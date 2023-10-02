@@ -1,0 +1,85 @@
+:root {
+  --brand-1: #4da953;
+  --brand-2: #59c23c;
+  --brand-3: #c1e8b6;
+  --gutter: 8px;
+}
+@toast-content-border-radius: 50px;
+
+.ChatApp,
+.MessageContainer,
+.Navbar,
+.Message .Bubble,
+.QuickReplies,
+.ChatFooter {
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+.Bubble.typing {
+  @apply shadow;
+}
+.Bubble.text {
+  @apply shadow whitespace-normal;
+}
+.Bubble.card {
+  @apply shadow w-full whitespace-normal;
+}
+.Toolbar-btn {
+  @apply w-full p-0;
+  min-width: 60px;
+}
+.Toolbar-btnIcon {
+  @apply shadow w-12 h-12 inline-flex justify-center items-center;
+  .Icon {
+    font-size: 24px;
+  }
+}
+
+.Message-inner {
+  max-width: 100%;
+}
+.Toast-content {
+  @apply rounded-full;
+}
+
+/* .w-card {
+  width: 100%;
+} */
+
+.Btn {
+  border-radius: 5px;
+}
+.QuickReply {
+  border-radius: 10px;
+}
+.Input {
+  border-radius: 5px;
+}
+.Message.left .Message-main {
+  flex-direction: column;
+}
+.Message.right .Message-main {
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.Message.right .Bubble {
+  margin-top: 0;
+  margin-left: 0;
+  border-top-right-radius: 0;
+}
+.Message.left .Bubble {
+  margin-top: 0;
+  margin-right: 0;
+  border-top-left-radius: 0;
+}
+.Composer-actions .IconBtn {
+  font-size: 1.2rem;
+}
+.Composer {
+  padding: 5px;
+  padding-bottom: 0;
+}
+.QuickReply {
+  padding: 0.25rem 0.25rem;
+}

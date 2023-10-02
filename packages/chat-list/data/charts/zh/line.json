@@ -1,0 +1,14 @@
+{
+  "折线图": {
+    "name": "Line",
+    "icon": "chart-line"
+  },
+  "柱状图": {
+    "name": "Column",
+    "icon": "chart-bar"
+  },
+  "饼图": {
+    "name": "Pie",
+    "icon": "chart-pie"
+  }
+}

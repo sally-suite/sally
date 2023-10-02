@@ -1,0 +1,75 @@
+import React from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import CodeCopyBtn from '../copy-button';
+import BubbleMenu from '../bubble-menu';
+import Table from './Table';
+interface IMarkdownProps {
+  copyCodeBtn?: boolean;
+  copyContentBtn?: boolean;
+  children: string;
+  className?: string;
+}
+
+export default function Markdown(props: IMarkdownProps) {
+  const {
+    copyCodeBtn = true,
+    copyContentBtn = true,
+    children,
+    className,
+  } = props;
+
+  const Pre = ({ children }: any) => {
+    if (!copyCodeBtn) {
+      return <pre>{children}</pre>;
+    }
+    const content = children[0].props.children[0];
+    return (
+      <div
+        className="relative py-2 rounded"
+        style={{
+          width: 'auto',
+          backgroundColor: '#ededed',
+        }}
+      >
+        <div className=" flex justify-center items-center w-7 h-7 absolute right-1 top-1 cursor-pointer z-10 border-2 border-gray-200 rounded-md bg-gray-200 ">
+          <CodeCopyBtn content={content}></CodeCopyBtn>
+        </div>
+        <pre>{children}</pre>
+      </div>
+    );
+  };
+  return (
+    <div className={`relative group w-full ${className}`}>
+      <ReactMarkdown
+        className={`markdown`}
+        children={children}
+        components={{
+          pre: Pre,
+          code({ node, inline, className, children, ...props }) {
+            return (
+              <code {...props} className={className}>
+                {children}
+              </code>
+            );
+          },
+          table: ({ node, ...props }: any) => {
+            // console.log(node);
+            // console.log(node.position.start.offset, node.position.end.offset);
+            // const str = children as string;
+            // const t = str.substring(
+            //   node.position.start.offset,
+            //   node.position.end.offset
+            // );
+            // console.log(t);
+            return <Table {...props}></Table>;
+          },
+        }}
+        remarkPlugins={[remarkGfm]}
+      />
+      {copyContentBtn && (
+        <BubbleMenu className=" hidden group-hover:flex" content={children} />
+      )}
+    </div>
+  );
+}

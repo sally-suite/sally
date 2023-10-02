@@ -1,0 +1,308 @@
+/* eslint-disable react/display-name */
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useImperativeHandle,
+  useCallback,
+} from "react";
+// import clsx from 'clsx';
+import { IconButtonProps } from "@chatui/core/lib/components/IconButton";
+import { Recorder, RecorderProps } from "./Recorder";
+import { Toolbar, ToolbarItemProps } from "@chatui/core/lib/components/Toolbar";
+import { AccessoryWrap } from "./AccessoryWrap";
+import { InputProps } from "@chatui/core/lib/components/Input";
+import { ComposerInput } from "./ComposerInput";
+import { SendButton } from "./SendButton";
+import { Action } from "./Action";
+import toggleClass from "@chatui/core/lib/utils/toggleClass";
+import { Icon } from "@chatui/core";
+import Switch from "chat-list/components/switch";
+export const CLASS_NAME_FOCUSING = "S--focusing";
+
+export type InputType = "voice" | "text";
+
+export type ComposerProps = {
+  wideBreakpoint?: string;
+  text?: string;
+  textOnce?: string;
+  inputOptions?: InputProps;
+  placeholder?: string;
+  inputType?: InputType;
+  onInputTypeChange?: (inputType: InputType) => void;
+  recorder?: RecorderProps;
+  onSend: (type: string, content: string) => void;
+  onImageSend?: (file: File) => Promise<any>;
+  onFocus?: (event: React.FocusEvent<HTMLTextAreaElement>) => void;
+  onChange?: (value: string, event: React.ChangeEvent<Element>) => void;
+  onBlur?: (event: React.FocusEvent<HTMLTextAreaElement>) => void;
+  toolbar?: ToolbarItemProps[];
+  onToolbarClick?: (item: ToolbarItemProps, event: React.MouseEvent) => void;
+  onAccessoryToggle?: (isAccessoryOpen: boolean) => void;
+  leftActions?: IconButtonProps[];
+  rightActions?: IconButtonProps[];
+};
+
+export interface ComposerHandle {
+  // setText: (text: string) => void;
+  focus: () => void;
+}
+
+export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
+  (props, ref) => {
+    const {
+      text,
+      textOnce: oTextOnce,
+      inputType: initialInputType = "text",
+      wideBreakpoint,
+      placeholder: oPlaceholder = "Please input...",
+      recorder = {},
+      onFocus,
+      onBlur,
+      onChange,
+      onSend,
+      onImageSend,
+      onAccessoryToggle,
+      toolbar = [],
+      onToolbarClick,
+      rightActions,
+      leftActions,
+      inputOptions,
+    } = props;
+
+    // const [text, setText] = useState(initialText);
+    const [textOnce, setTextOnce] = useState("");
+    const [placeholder, setPlaceholder] = useState(oPlaceholder);
+    const [isAccessoryOpen, setAccessoryOpen] = useState(false);
+    const [accessoryContent, setAccessoryContent] = useState("");
+    const inputRef = useRef<HTMLTextAreaElement>(null!);
+    const focused = useRef(false);
+    const blurTimer = useRef<any>();
+    const popoverTarget = useRef<any>();
+    const isMountRef = useRef(false);
+    const [isWide, setWide] = useState(false);
+
+    useEffect(() => {
+      const mq =
+        wideBreakpoint && window.matchMedia
+          ? window.matchMedia(`(min-width: ${wideBreakpoint})`)
+          : false;
+
+      function handleMq(e: MediaQueryListEvent) {
+        setWide(e.matches);
+      }
+
+      setWide(mq && mq.matches);
+
+      if (mq) {
+        mq.addListener(handleMq);
+      }
+      return () => {
+        if (mq) {
+          mq.removeListener(handleMq);
+        }
+      };
+    }, [wideBreakpoint]);
+
+    useEffect(() => {
+      toggleClass("S--wide", isWide);
+      if (!isWide) {
+        setAccessoryContent("");
+      }
+    }, [isWide]);
+
+    useEffect(() => {
+      if (isMountRef.current && onAccessoryToggle) {
+        onAccessoryToggle(isAccessoryOpen);
+      }
+    }, [isAccessoryOpen, onAccessoryToggle]);
+
+    useEffect(() => {
+      if (oTextOnce) {
+        setTextOnce(oTextOnce);
+        setPlaceholder(oTextOnce);
+      } else {
+        setTextOnce("");
+        setPlaceholder(oPlaceholder);
+      }
+    }, [oPlaceholder, oTextOnce]);
+
+    useEffect(() => {
+      isMountRef.current = true;
+    }, []);
+
+    useImperativeHandle(ref, () => ({
+      setPlaceholder,
+      // setText,
+      getText() {
+        return inputRef.current.value;
+      },
+      focus: () => {
+        inputRef.current.focus();
+      },
+    }));
+
+    const handleInputFocus = useCallback(
+      (e: React.FocusEvent<HTMLTextAreaElement>) => {
+        clearTimeout(blurTimer.current);
+        toggleClass(CLASS_NAME_FOCUSING, true);
+        focused.current = true;
+
+        if (onFocus) {
+          onFocus(e);
+        }
+      },
+      [onFocus]
+    );
+
+    const handleInputBlur = useCallback(
+      (e: React.FocusEvent<HTMLTextAreaElement>) => {
+        blurTimer.current = setTimeout(() => {
+          toggleClass(CLASS_NAME_FOCUSING, false);
+          focused.current = false;
+        }, 0);
+
+        if (onBlur) {
+          onBlur(e);
+        }
+      },
+      [onBlur]
+    );
+
+    const send = useCallback(() => {
+      if (text) {
+        onSend("text", text);
+        // setText('');
+      } else if (textOnce) {
+        onSend("text", textOnce);
+      }
+      if (textOnce) {
+        setTextOnce("");
+        setPlaceholder(oPlaceholder);
+      }
+      if (focused.current) {
+        inputRef.current.focus();
+      }
+    }, [oPlaceholder, onSend, text, textOnce]);
+
+    const handleInputKeyDown = useCallback(
+      (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+        if (!e.shiftKey && e.keyCode === 13) {
+          send();
+          e.preventDefault();
+        }
+      },
+      [send]
+    );
+
+    const handleTextChange = useCallback(
+      (value: string, e: React.ChangeEvent) => {
+        if (onChange) {
+          onChange(value, e);
+        }
+      },
+      [onChange]
+    );
+
+    const handleSendBtnClick = useCallback(
+      (e: React.MouseEvent<HTMLButtonElement>) => {
+        send();
+        e.preventDefault();
+      },
+      [send]
+    );
+
+    const handleAccessoryToggle = useCallback(() => {
+      setAccessoryOpen(!isAccessoryOpen);
+    }, [isAccessoryOpen]);
+
+    const handleAccessoryBlur = useCallback(() => {
+      setTimeout(() => {
+        setAccessoryOpen(false);
+        setAccessoryContent("");
+      });
+    }, []);
+
+    const handleToolbarClick = useCallback(
+      (item: ToolbarItemProps, e: React.MouseEvent) => {
+        if (onToolbarClick) {
+          onToolbarClick(item, e);
+        }
+        if (item.render) {
+          popoverTarget.current = e.currentTarget;
+          setAccessoryContent(item.render);
+        }
+      },
+      [onToolbarClick]
+    );
+    const handleClear = () => {
+      onChange("", null);
+    };
+
+    const hasToolbar = toolbar.length > 0;
+
+    const inputProps = {
+      ...inputOptions,
+      value: text,
+      inputRef,
+      placeholder,
+      onFocus: handleInputFocus,
+      onBlur: handleInputBlur,
+      onKeyDown: handleInputKeyDown,
+      onChange: handleTextChange,
+      onImageSend,
+    };
+    return (
+      <>
+        <div className="Composer flex flex-col">
+          <div className="Composer-inputWrap w-full">
+            <ComposerInput invisible={false} {...inputProps} />
+            {text && (
+              <Icon
+                className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer"
+                type="x-circle-fill"
+                onClick={handleClear}
+                aria-label="clear"
+              />
+            )}
+          </div>
+          <div className="flex flex-row w-full justify-between">
+            <div className="flex flex-row">
+              {recorder.canRecord && <Recorder {...recorder} />}
+              {hasToolbar && (
+                <Action
+                  className=" ml-1"
+                  icon="apps"
+                  title="show plugins"
+                  onClick={handleAccessoryToggle}
+                  aria-label={
+                    isAccessoryOpen ? "close toolbar" : "expand toolbar"
+                  }
+                />
+              )}
+              {leftActions.map((action, index: number) => (
+                <Action key={index} className=" ml-1" {...action} />
+              ))}
+            </div>
+            <div className="flex flex-row">
+              {rightActions.map((action, index: number) => (
+                <Action key={index} className=" mr-1" {...action} />
+              ))}
+              <SendButton
+                onClick={handleSendBtnClick}
+                disabled={!(text || textOnce)}
+              />
+            </div>
+          </div>
+        </div>
+        {isAccessoryOpen && (
+          <AccessoryWrap onClickOutside={handleAccessoryBlur}>
+            {accessoryContent || (
+              <Toolbar items={toolbar} onClick={handleToolbarClick} />
+            )}
+          </AccessoryWrap>
+        )}
+      </>
+    );
+  }
+);

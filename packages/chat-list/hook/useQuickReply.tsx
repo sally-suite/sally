@@ -1,0 +1,44 @@
+import { QuickReplyItemProps } from "@chatui/core";
+import { IChatPlugin } from "chat-list/types/plugin";
+import { useEffect, useState } from "react";
+
+export const useQuickReplies = (
+  plugin: IChatPlugin,
+  input: string,
+  typing: boolean,
+  defaultQuickReplies: QuickReplyItemProps[] = []
+) => {
+  const [replies, setReplies] = useState([]);
+
+  function updateReplies() {
+    if (input === "/") {
+      setReplies(defaultQuickReplies);
+      return;
+    }
+    if (!plugin) {
+      setReplies(defaultQuickReplies);
+      return;
+    }
+    const list = plugin.quickReplies(input);
+    if (list) {
+      setReplies(list);
+    }
+  }
+  useEffect(() => {
+    updateReplies();
+  }, [input, plugin]);
+  if (typing) {
+    return {
+      replies: [
+        {
+          action: "abort",
+          icon: "close-circle",
+          name: "Stop",
+        },
+      ],
+    };
+  }
+  return {
+    replies,
+  };
+};

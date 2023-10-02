@@ -1,0 +1,24 @@
+import Start from './start-sheet';
+import Create from './create';
+import SheetChat from './sheet-chat';
+import Format from './format';
+import Chart from './chart';
+import Translate from './translate';
+import Function from './function';
+// import Edit from './edit';
+import Edit from './edit-by-chat';
+
+export const plugins = [
+  Start,
+  Create,
+  Edit,
+  Function,
+  Format,
+  Chart,
+  Translate,
+  SheetChat,
+];
+
+export const homeQuickReplies = (): any[] => {
+  return [];
+};

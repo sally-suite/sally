@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "baseUrl": "../",
+    "rootDir": "../",
+    "noImplicitAny": true,
+    "module": "es6",
+    "target": "es5",
+    "jsx": "react",
+    "allowJs": true,
+    "moduleResolution": "node",
+    "resolveJsonModule": true,
+    "allowSyntheticDefaultImports": true,
+    "paths": {
+      "@api": ["static/_share/api"]
+    }
+  },
+  "exclude": ["static/_share/client", "static/_share/mock"],
+  "include": [
+    "static/**/*.ts",
+    "static/**/*.tsx",
+    "static/_share/data/charts/en/line.js"
+  ]
+}

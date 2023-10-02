@@ -1,0 +1,76 @@
+import { QuickReplyItemProps } from "@chatui/core";
+import { ChatState } from "chat-list/store/chatContext";
+import { IChatMessage } from "chat-list/types/message";
+
+
+export interface IModelConfig {
+    temperature: number;
+    prompt?: string;
+}
+
+export type DocType = 'sheet' | 'doc' | 'slide';
+
+export interface IChatPlugin {
+    context: ChatState;
+    docType?: DocType;
+    /**
+     * Add-on name, shown in placeholder
+     */
+    name: string;
+    /**
+     * Icon of plugin
+     */
+    icon: string;
+    /**
+     * Plugin startup command that uniquely identifies the plugin, starts with /.
+     */
+    action: string;
+    /**
+     * Will show in command list
+     */
+    description: string;
+    /**
+     * Parameters need to pass to gpt functions
+     */
+    parameters?: { type: string, properties: any }
+    /**
+     * Show placeholder in message input box
+     */
+    placeholder?: string;
+    /**
+     * When the user enters a command, use this field to reply user
+     * to tell user how to use this feature,or show a card
+     */
+    introduce: string | (() => React.ReactNode);
+    model?: IModelConfig | (() => Promise<IModelConfig>);
+    quickReplies: (input: string) => QuickReplyItemProps[];
+    onQuickReply: (quickReply: QuickReplyItemProps) => void;
+    /**
+     * Shen get message from GPT, we can use this function to detect it and transfer to 
+     * another messsage type
+     * @param message 
+     * @returns 
+     */
+    transfer?: (message: IChatMessage) => Promise<IChatMessage>;
+    /**
+     * From agent part, once sent message to user ,exec this function
+     * if gpt sent message, we can use this function get that message
+     * @param input 
+     * @returns 
+     */
+    onSend?: (input: IChatMessage) => void;
+    /**
+     * From agent part, once user sent message, agent will receive message, exec this funcion
+     * agent can receive message ,then sent user message
+     * if define this function , the response will make in this function, so will not call GPT.
+     * if don't define this function, will call GPT to handle user message
+     * @param message 
+     * @returns 
+     */
+    onReceive?: (message: IChatMessage) => void;
+    /**
+     * Excute on Plugin is loaded first
+     * @returns 
+     */
+    onLoad?: () => void;
+}

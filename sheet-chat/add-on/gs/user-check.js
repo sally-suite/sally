@@ -1,0 +1,131 @@
+/**
+ * Get User info from sheet chat site
+ * @returns
+ */
+function getUserState() {
+  const useEmail = Session.getActiveUser().getEmail();
+  const response = UrlFetchApp.fetch(`${SHEET_CHAT_BASE_URL}/api/user/check`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${SHEET_CHAT_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    payload: JSON.stringify({
+      email: useEmail,
+    }),
+    muteHttpExceptions: true,
+  });
+  const content = response.getContentText();
+
+  const result = JSON.parse(content);
+  if (result.code === 0) {
+    return result.data;
+  }
+  return {
+    state: 'free',
+    email: useEmail,
+    version: 'basic',
+    gpt: 0,
+  };
+}
+
+/**
+ * Check user state, and update cache,set a cache key 'gpt-allowed' to control api access
+ */
+function checkUser() {
+  const gptAccessKey = GPT_ACCESS_STATE;
+  const limitNum = GPT_LIMIT_NUM;
+  const userState = getUserState();
+  const { state, email, order, version, gpt, exp } = userState;
+
+  // free user need check api limit
+  if (state === 'free' || (state == 'paid' && exp <= Date.now())) {
+    const gptLimit = getApiLimit();
+    saveUserProperty(
+      gptAccessKey,
+      JSON.stringify({
+        gpt,
+        allowed: gptLimit <= limitNum,
+        state,
+      })
+    );
+    return {
+      ...userState,
+      state: 'free',
+      gptLimit: Number(gptLimit),
+    };
+  } else if (state === 'paid') {
+    // check api key and api host
+    if (gpt == 0) {
+      const apiKey = getUserProperty('OPENAI_API_KEY');
+      saveUserProperty(
+        gptAccessKey,
+        JSON.stringify({
+          gpt,
+          allowed: !!apiKey,
+          state,
+        })
+      );
+      return {
+        ...userState,
+        noApiKey: !apiKey,
+      };
+    } else if (gpt == 1) {
+      saveUserProperty(
+        gptAccessKey,
+        JSON.stringify({
+          gpt,
+          allowed: true,
+          state,
+        })
+      );
+      return {
+        ...userState,
+        noApiKey: false,
+      };
+    }
+  }
+}
+function updateApiLimit() {
+  // free user
+  const cacheKey = GPT_API_LIMIT_KEY;
+  const num = getUserProperty(cacheKey);
+  if (num === null) {
+    saveUserProperty(cacheKey, 0);
+    return true;
+  }
+  if (Number(num) > GPT_LIMIT_NUM) {
+    return false;
+  }
+  saveUserProperty(cacheKey, Number(num) + 1);
+}
+
+function getApiLimit() {
+  // free user
+  const cacheKey = GPT_API_LIMIT_KEY;
+  const num = getUserProperty(cacheKey);
+  if (num) {
+    return Number(num);
+  }
+  return num || 0;
+}
+
+function checkGptAccess() {
+  const gptAccessKey = GPT_ACCESS_STATE;
+  let cache = getUserProperty(gptAccessKey);
+  if (!cache) {
+    checkUser();
+    cache = getUserProperty(gptAccessKey);
+  }
+  const { allowed, state, gpt } = JSON.parse(cache);
+  if (allowed && state === 'free') {
+    const limit = getApiLimit();
+    if (limit <= GPT_LIMIT_NUM) {
+      updateApiLimit();
+      return { allowed: true, gpt };
+    } else {
+      return { allowed: false, gpt };
+    }
+  }
+  return { allowed, gpt };
+}

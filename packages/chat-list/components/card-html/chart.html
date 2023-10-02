@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <!-- Load Google Charts -->
+    <script
+      type="text/javascript"
+      src="https://www.gstatic.com/charts/loader.js"
+    ></script>
+    <script type="text/javascript">
+      google.charts.load('current', { packages: ['corechart'] });
+      google.charts.setOnLoadCallback(drawChart);
+
+      function drawChart() {
+        var data = new google.visualization.DataTable();
+        data.addColumn('string', 'Year');
+        data.addColumn('number', 'Revenue');
+        data.addRows([
+          ['2001', 15930],
+          ['2002', 12766],
+          ['2003', 21893],
+          ['2004', 24922],
+          ['2005', 358595],
+          ['2006', 482503],
+          ['2007', 541379],
+          ['2008', 437635],
+          ['2009', 777742],
+          ['2010', 1240346],
+        ]);
+
+        var options = {
+          title: 'E-commerce Company Revenue Over Time',
+          curveType: 'function',
+          legend: { position: 'bottom' },
+          height: 400,
+          width: 600,
+        };
+
+        var chart = new google.visualization.LineChart(
+          document.getElementById('chart')
+        );
+        chart.draw(data, options);
+      }
+    </script>
+  </head>
+  <body>
+    <!-- Div to render the chart -->
+    <div id="chart"></div>
+  </body>
+</html>

@@ -1,0 +1,64 @@
+import { IMessageBody, Role } from "chat-list/types/chat";
+import { IChatMessage } from "chat-list/types/message";
+import { IChatPlugin } from "chat-list/types/plugin";
+import { memoize } from "chat-list/utils";
+
+export const buildChatMessages = async (
+  messages: IChatMessage[],
+  role: Role,
+  content: string,
+  prompt?: string
+): Promise<IMessageBody[]> => {
+  let list: IMessageBody[] = (messages as IChatMessage[])
+    .filter(
+      (p) =>
+        p.type === 'text' && (p.role === 'assistant' || p.role === 'user')
+    )
+    .filter((p) => /^\/.+/.test(p.content) === false)
+    .slice(-5)
+    .map((item) => {
+      return {
+        role: item.role,
+        content: item.content,
+      } as IMessageBody;
+    });
+
+  if (content) {
+    list = list.concat([
+      {
+        role,
+        content,
+      },
+    ]);
+  }
+  if (!prompt) {
+    return list as IMessageBody[];
+  }
+  const msgList = [
+    {
+      role: 'system',
+      content: prompt,
+    },
+  ].concat(list) as IMessageBody[];
+  return msgList;
+};
+
+export const buildPluginFunctions = memoize((plugins: IChatPlugin[]) => {
+  return plugins.filter(p => p.action != '/start').map((plug) => {
+    return {
+      name: plug.name,
+      description: plug.description,
+      parameters: plug.parameters || {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": `User input message`
+          },
+        },
+        "required": [
+        ]
+      }
+    }
+  })
+});

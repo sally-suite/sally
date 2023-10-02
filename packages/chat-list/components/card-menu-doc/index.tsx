@@ -1,0 +1,41 @@
+import React, { useContext } from "react";
+import { Card, CardContent, CardTitle } from "@chatui/core";
+import { ChatContext } from "chat-list/store/chatContext";
+import { IChatPlugin } from "chat-list/types/plugin";
+
+interface ICardMenuProps {}
+
+export default function CardCreate(props: ICardMenuProps) {
+  const { plugins, sendMsg } = useContext(ChatContext);
+
+  const onCommand = (item: IChatPlugin) => {
+    sendMsg("text", item.action);
+  };
+  return (
+    <Card size="xl" className=" w-card">
+      <CardTitle>Start</CardTitle>
+      <CardContent>
+        <div className="markdown">
+          <p>Hello, My name is Sally, I can help to do follow tasks:</p>
+          <ol>
+            {plugins.map((item: IChatPlugin) => {
+              return (
+                <li key={item.name}>
+                  {item.name} (
+                  <a href="#" onClick={onCommand.bind(this, item)}>
+                    {item.action}
+                  </a>
+                  )
+                </li>
+              );
+            })}
+            <li>Summarize article</li>
+            <li>Improve article quality</li>
+          </ol>
+          <p>You can enter commands to explore my abilities.</p>
+          <p>Or ask me to how use them ,I will introduce it for you.</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

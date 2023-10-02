@@ -1,0 +1,17 @@
+{
+  "name": "mate-chat",
+  "version": "1.0.0",
+  "main": "index.js",
+  "private": true,
+  "workspaces": {
+    "packages": [
+      "packages/*"
+    ],
+    "nohoist": [
+      "**"
+    ]
+  },
+  "repository": "git@github.com:hongyin163/mate-chat.git",
+  "author": "hongyin163 <hongyin163@163.com>",
+  "license": "MIT"
+}

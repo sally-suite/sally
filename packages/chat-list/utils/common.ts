@@ -1,0 +1,113 @@
+import { SHEET_CHAT_SITE } from 'chat-list/config/site';
+
+export function template(template: string, data: any) {
+    return template.replace(/\{\{(.*?)\}\}/g, (_, key) => data[key.trim()] || '');
+}
+
+export const extractCodeFromMd = (inputText: string) => {
+
+    // Regular expression to extract JSON data
+    const regex = /```.*\n*([\s\S]+?)```/;
+    const match = regex.exec(inputText);
+
+    if (match && match[1]) {
+        const exp = match[1];
+        return exp;
+    }
+
+    return inputText;
+}
+
+export const extractJsonDataFromMd = (inputText: string) => {
+    try {
+        const result = JSON.parse(inputText);
+        return result;
+    } catch (err) {
+        // Regular expression to extract JSON data
+        const regex = /```.*\n([\s\S]+?)```/;
+        const match = regex.exec(inputText);
+
+        if (match && match[1]) {
+            const jsonData = match[1];
+            try {
+                const jsonObject = JSON.parse(jsonData);
+                return jsonObject;
+            } catch (error) {
+                console.error('Error parsing JSON:', error);
+                return {};
+            }
+        }
+    }
+    return;
+}
+
+
+export const extractJsFunctionFromMd = (inputText: string) => {
+    // Regular expression to extract JSON data
+    const regex = /```.*\n([\s\S]+?)```/;
+    const match = regex.exec(inputText);
+
+    if (match && match[1]) {
+        const jsCode = match[1];
+        try {
+            const fun = eval(`(function() {${jsCode}; \n return handleSheetData;})`);
+            return fun();
+        } catch (err) {
+            console.error("Error parsing JS:", err);
+        }
+    }
+
+    return () => {
+        throw new Error("No JS code found in the message");
+    };
+};
+
+
+export const absolute = (url: string) => {
+    return `${SHEET_CHAT_SITE}${url}`
+}
+
+export const sleep = (ms?: number) => {
+    return new Promise((resolve) => setTimeout(resolve, ms || 500));
+}
+
+export const uuid = () => {
+    return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+}
+
+export const isCtrlPlus = (e: any, key) => {
+    const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+    return (
+        (isMac && e.metaKey && !e.ctrlKey && !e.altKey && e.key === key) ||
+        (!isMac && e.ctrlKey && !e.metaKey && !e.altKey && e.key === key)
+    )
+}
+
+export const isProd = () => {
+    console.log(process.env.NODE_ENV)
+    return process.env.NODE_ENV === 'production';
+}
+
+export const memoize = (func: any) => {
+    let cache: any;
+    return function (...args: any[]) {
+        if (cache) {
+            return cache;
+        } else {
+            const result = func(...args);
+            cache = result;
+            return result;
+        }
+    };
+}
+
+export const blobToBase64 = async (blob: Blob): Promise<string> => {
+    return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = function () {
+            const base64 = (reader.result as string).split(',')[1];
+            resolve(base64);
+        };
+        reader.readAsDataURL(blob);
+    });
+}

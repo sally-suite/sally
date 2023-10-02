@@ -1,0 +1,14 @@
+{
+  "Line Chart": {
+    "name": "Line",
+    "icon": "chart-line"
+  },
+  "Column Chart": {
+    "name": "Column",
+    "icon": "chart-column"
+  },
+  "Pie Chart": {
+    "name": "Pie",
+    "icon": "chart-pie"
+  }
+}

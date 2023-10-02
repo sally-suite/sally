@@ -1,0 +1,86 @@
+const chartMap = {
+  Timeline: Charts.ChartType.TIMELINE,
+  Area: Charts.ChartType.AREA,
+  Bar: Charts.ChartType.BAR,
+  Bubble: Charts.ChartType.BUBBLE,
+  Candlestick: Charts.ChartType.CANDLESTICK,
+  Column: Charts.ChartType.COLUMN,
+  Combo: Charts.ChartType.COMBO,
+  Gauge: Charts.ChartType.GAUGE,
+  Geo: Charts.ChartType.GEO,
+  Histogram: Charts.ChartType.HISTOGRAM,
+  Radar: Charts.ChartType.RADAR,
+  Line: Charts.ChartType.LINE,
+  Org: Charts.ChartType.ORG,
+  Pie: Charts.ChartType.PIE,
+  Scatter: Charts.ChartType.SCATTER,
+  Sparkline: Charts.ChartType.SPARKLINE,
+  SteppedArea: Charts.ChartType.STEPPEDAREA,
+  Table: Charts.ChartType.TABLE,
+  Treemap: Charts.ChartType.TREEMAP,
+  Waterfall: Charts.ChartType.WATERFALL,
+};
+
+function AddChart(
+  type = 'Line',
+  title = '',
+  xAxisTitle = '',
+  yAxisTitle = '',
+  yAxisTitles = [],
+  isStacked = 'true'
+) {
+  const sheet = _getActiveSheet();
+  const range = _getActiveRange();
+  const row = range.getRow();
+  const col = range.getColumn();
+  const numRows = range.getNumRows();
+  const numCols = range.getNumColumns();
+  const values = range.getValues()[0];
+  const titles = [xAxisTitle];
+  const titleCols = titles.concat(yAxisTitles).map((title) => {
+    return values.indexOf(title) + col;
+  });
+
+  const ranges = titleCols.map((col) => {
+    return sheet.getRange(row, col, numRows, 1);
+  });
+
+  let chart = sheet.newChart().setChartType(chartMap[type]);
+
+  ranges.forEach((range) => {
+    chart = chart.addRange(range);
+  });
+  let chartTitle = title;
+  if (!title && yAxisTitles.length === 1) {
+    chartTitle = yAxisTitles[0];
+  }
+  chart = chart
+    .setMergeStrategy(Charts.ChartMergeStrategy.MERGE_COLUMNS)
+    .setTransposeRowsAndColumns(false)
+    .setNumHeaders(1)
+    .setHiddenDimensionStrategy(Charts.ChartHiddenDimensionStrategy.IGNORE_BOTH)
+    .setOption('useFirstColumnAsDomain', true)
+    .setOption('isStacked', isStacked)
+    .setOption('title', chartTitle);
+
+  if (chart.setXAxisTitle) {
+    chart = chart.setXAxisTitle(xAxisTitle);
+  }
+  if (chart.setYAxisTitle) {
+    chart = chart.setYAxisTitle(yAxisTitle);
+  }
+
+  chart = chart.setPosition(3, 1, 0, 7).build();
+  sheet.insertChart(chart);
+}
+function insertImage(imageDataUrl) {
+  const sheet = SpreadsheetApp.getActiveSheet();
+  let range = sheet.getActiveRange();
+  let col = 1,
+    row = 1;
+  if (range) {
+    col = range.getColumn();
+    row = range.getRow();
+  }
+  sheet.insertImage(imageDataUrl, col, row);
+}

@@ -1,0 +1,44 @@
+{
+  "timeZone": "Asia/Hong_Kong",
+  "dependencies": {
+    "enabledAdvancedServices": []
+  },
+  "exceptionLogging": "STACKDRIVER",
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/spreadsheets.currentonly",
+    "https://www.googleapis.com/auth/script.container.ui",
+    "https://www.googleapis.com/auth/userinfo.email",
+    "https://www.googleapis.com/auth/userinfo.profile",
+    "https://www.googleapis.com/auth/script.external_request",
+    "https://www.googleapis.com/auth/script.storage",
+    "https://www.googleapis.com/auth/documents.currentonly",
+    "https://www.googleapis.com/auth/documents"
+  ],
+  "urlFetchWhitelist": [
+    "https://api.openai.com/",
+    "https://sheet-chat-whisper.openai.azure.com/",
+    "https://www.sheet-chat.site/"
+  ],
+  "runtimeVersion": "V8",
+  "addOns": {
+    "common": {
+      "name": "Sheet™ Chat",
+      "logoUrl": "https://lh3.googleusercontent.com/-hOSQ9juGx_M/ZO7QzhM_07I/AAAAAAAAGF0/2CHW8a1NlMUEb0as7RqQuCXswjrhqsgvwCNcBGAsYHQ/s72-c/logo-32.png",
+      "layoutProperties": {
+        "primaryColor": "#2772ed"
+      }
+    },
+    "sheets": {
+      "homepageTrigger": {
+        "enabled": true,
+        "runFunction": "onSheetOpen"
+      }
+    },
+    "docs": {
+      "homepageTrigger": {
+        "enabled": true,
+        "runFunction": "onDocOpen"
+      }
+    }
+  }
+}
