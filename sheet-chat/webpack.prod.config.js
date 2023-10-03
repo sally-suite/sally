@@ -165,7 +165,7 @@ module.exports = {
       cluster: false,
     },
     alias: {
-      '@share': path.resolve(__dirname, 'static/_share'),
+      '@api': path.resolve(__dirname, 'static/_share/api'),
     },
   },
   plugins: [

@@ -1,1 +1,3 @@
-import 'chat-list/sheet';
+import { render } from 'chat-list/sheet';
+
+render();

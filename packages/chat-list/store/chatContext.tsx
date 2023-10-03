@@ -1,35 +1,35 @@
-import { QuickReplyItemProps, useMessages } from "@chatui/core";
-import { MessageId } from "@chatui/core/lib/components/Message";
-import { DocType, IChatPlugin, IModelConfig } from "chat-list/types/plugin";
-import { ChatMessageWithoutId, IChatMessage } from "chat-list/types/message";
+import { QuickReplyItemProps, useMessages } from '@chatui/core';
+import { MessageId } from '@chatui/core/lib/components/Message';
+import { DocType, IChatPlugin, IModelConfig } from 'chat-list/types/plugin';
+import { ChatMessageWithoutId, IChatMessage } from 'chat-list/types/message';
 import React, {
   createContext,
   useContext,
   useEffect,
   useRef,
   useState,
-} from "react";
-import { findPlugin } from "chat-list/plugins";
+} from 'react';
+import { findPlugin } from 'chat-list/plugins';
 import {
   IChatBody,
   IChatResult,
   ICompletionsBody,
   IMessageBody,
-} from "chat-list/types/chat";
-import { useQuickReplies } from "chat-list/hook/useQuickReply";
-import { UserContext } from "chat-list/store/userContext";
+} from 'chat-list/types/chat';
+import { useQuickReplies } from 'chat-list/hook/useQuickReply';
+import { UserContext } from 'chat-list/store/userContext';
 import {
   buildChatMessages,
   buildPluginFunctions,
-} from "chat-list/service/chat";
-import { chat, completions } from "chat-list/service/message";
-import { buildChatMessage } from "chat-list/utils/chat";
-import { absolute } from "chat-list/utils";
-import { GPT_LIMIT_NUM } from "chat-list/config/constant";
-import { IUserState } from "chat-list/types/user";
-import CardPriacy from "chat-list/components/card-privacy";
-import { getUserPrivacyState } from "chat-list/service/users";
-import useLocalStore from "chat-list/hook/useLocalStore";
+} from 'chat-list/service/chat';
+import { chat, completions } from 'chat-list/service/message';
+import { buildChatMessage } from 'chat-list/utils/chat';
+import { absolute } from 'chat-list/utils';
+import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
+import { IUserState } from 'chat-list/types/user';
+import CardPriacy from 'chat-list/components/card-privacy';
+import { getUserPrivacyState } from 'chat-list/service/users';
+import useLocalStore from 'chat-list/hook/useLocalStore';
 export type ChatState = {
   text: string;
   loading: boolean;
@@ -50,19 +50,19 @@ export type ChatState = {
   completions?: (body: ICompletionsBody) => Promise<string>;
   user?: IUserState;
   docType?: DocType;
-  mode: "plugin" | "chat";
-  setMode?: (mode: "plugin" | "chat") => void;
+  mode: 'plugin' | 'chat';
+  setMode?: (mode: 'plugin' | 'chat') => void;
 };
 
 const ChatContext = createContext<ChatState>({
-  text: "",
+  text: '',
   loading: false,
   typing: false,
   plugins: [],
   messages: [],
   plugin: null,
   replies: [],
-  mode: "plugin",
+  mode: 'plugin',
 });
 
 const ChatProvider = ({
@@ -75,10 +75,10 @@ const ChatProvider = ({
   children: React.ReactNode;
 }) => {
   const [loading, setLoading] = useState(true);
-  const [text, setText] = useState("");
+  const [text, setText] = useState('');
   const { user } = useContext(UserContext);
   const [plugin, setPlugin] = useState<IChatPlugin>(
-    plugins.find((p) => p.action === "/")
+    plugins.find((p) => p.action === '/')
   );
   const {
     messages,
@@ -92,8 +92,8 @@ const ChatProvider = ({
   // const { response, typing, streaming, submit, abort } = useChat();
   const context = useRef<ChatState>(null);
   const { value: mode, setValue: setMode } = useLocalStore(
-    "sheet-chat-mode",
-    "plugin"
+    'sheet-chat-mode',
+    'plugin'
   );
   const { replies } = useQuickReplies(plugin, text, typing);
 
@@ -127,10 +127,10 @@ const ChatProvider = ({
       setTyping(true);
       setTimeout(() => {
         setTyping(false);
-        if (typeof plugin.introduce === "string") {
+        if (typeof plugin.introduce === 'string') {
           appendMsg(buildChatMessage(plugin.introduce));
         } else {
-          appendMsg(buildChatMessage(plugin.introduce(), "card"));
+          appendMsg(buildChatMessage(plugin.introduce(), 'card'));
         }
       }, 500);
     }
@@ -142,22 +142,22 @@ const ChatProvider = ({
       return;
     }
     const text = val.trim();
-    if (type === "text" && text) {
-      if (text === "/") {
-        setPlugin(plugins.find((p) => p.action === "/"));
+    if (type === 'text' && text) {
+      if (text === '/') {
+        setPlugin(plugins.find((p) => p.action === '/'));
         resetList([]);
         return;
       }
-      if (text.startsWith("/")) {
+      if (text.startsWith('/')) {
         const result = findPlugin(plugins, text);
         if (result.exact || result.plugin) {
           if (plugin && plugin.action === result.plugin.action) {
             return;
           }
           if (plugin) {
-            (plugin as any)["messages"] = messages;
+            (plugin as any)['messages'] = messages;
           }
-          const msgs = (result.plugin as any)["messages"];
+          const msgs = (result.plugin as any)['messages'];
           if (msgs) {
             resetList(msgs);
           } else {
@@ -174,7 +174,7 @@ const ChatProvider = ({
         }
       }
 
-      const sentMessage: IChatMessage = buildChatMessage(text, "text", "user");
+      const sentMessage: IChatMessage = buildChatMessage(text, 'text', 'user');
 
       appendMsg(sentMessage);
       try {
@@ -183,14 +183,14 @@ const ChatProvider = ({
           setTyping(true);
           const msgs = await buildChatMessages(
             messages,
-            "user",
+            'user',
             text,
             `You are Sally, user's assistant. you can answer questions and assist user, \
              if your answer have code or table ,you need to return markdown format.\
              if no function is appropriate, reply only to the content `
           );
           // add use intent analyze here
-          if (mode === "plugin") {
+          if (mode === 'plugin') {
             const functions = buildPluginFunctions(plugins);
             const result = await chat({
               messages: msgs,
@@ -205,8 +205,8 @@ const ChatProvider = ({
                 appendMsg(
                   buildChatMessage(
                     `Plugin \`${plg.action}\` handle your request`,
-                    "text",
-                    "system"
+                    'text',
+                    'system'
                   )
                 );
                 setTyping(true);
@@ -230,14 +230,14 @@ const ChatProvider = ({
           } else {
             if (plugin.model) {
               let config = null;
-              if (typeof plugin.model === "function") {
+              if (typeof plugin.model === 'function') {
                 config = await plugin.model();
               } else {
                 config = plugin.model;
               }
               const msgs = await buildChatMessages(
                 messages,
-                "user",
+                'user',
                 text,
                 config.prompt
               );
@@ -248,12 +248,12 @@ const ChatProvider = ({
         // setTyping(false);
       } catch (err) {
         console.error(err);
-        const error = typeof err === "string" ? err : err.message;
+        const error = typeof err === 'string' ? err : err.message;
         appendMsg(
           buildChatMessage(
             `Sorry! there is an error:${error}}`,
-            "text",
-            "assistant"
+            'text',
+            'assistant'
           )
         );
       } finally {
@@ -272,15 +272,15 @@ const ChatProvider = ({
               appendMsg(
                 buildChatMessage(
                   `Welcome Aboard! 🚀 Thank you for confirming our Privacy Policy. We're excited to serve you. If you have any questions or need assistance, feel free to reach out. Let's get started!`,
-                  "text",
-                  "system"
+                  'text',
+                  'system'
                 )
               );
             }, 1000);
           }}
         />,
-        "card",
-        "system"
+        'card',
+        'system'
       );
       appendMsg(msg);
     }
@@ -292,14 +292,14 @@ const ChatProvider = ({
       "Hi! I'm Sally, your AI assistant, you can type in `/start` to learn about and select desired features, or chat with me.";
     if (plugin) {
       content =
-        typeof plugin.introduce == "string"
+        typeof plugin.introduce == 'string'
           ? plugin.introduce
           : plugin.introduce();
     }
     const message: IChatMessage = buildChatMessage(
       content,
-      typeof content == "string" ? "text" : "card",
-      "system"
+      typeof content == 'string' ? 'text' : 'card',
+      'system'
     );
 
     await checkPrivacyState();
@@ -308,7 +308,7 @@ const ChatProvider = ({
   };
 
   const quickReply = (item: any) => {
-    if (item.action === "abort") {
+    if (item.action === 'abort') {
       if (typing) {
         setTyping(false);
         setInputTyping(false);
@@ -324,28 +324,28 @@ const ChatProvider = ({
   const checkUserState = async () => {
     const { state, email, version, gpt, exp, gptLimit, noApiKey } = user;
 
-    if (state == "free" && gptLimit > GPT_LIMIT_NUM) {
+    if (state == 'free' && gptLimit > GPT_LIMIT_NUM) {
       appendMsg(
         buildChatMessage(
           <p className="p-2">
             You have reached the limit of 10 GPT-3.5 requests. Please upgrade
-            your plan to continue.{" "}
+            your plan to continue.{' '}
             <a
               className="link"
               target="_blank"
-              href={absolute("/#pricing")}
+              href={absolute('/#pricing')}
               rel="noreferrer"
             >
               Price and Plan
             </a>
           </p>,
-          "card"
+          'card'
         )
       );
-    } else if (state == "paid" && gpt == 0 && noApiKey) {
+    } else if (state == 'paid' && gpt == 0 && noApiKey) {
       appendMsg(
         buildChatMessage(
-          "Sorry! You have not set your API key. Please set your OpenAI key."
+          'Sorry! You have not set your API key. Please set your OpenAI key.'
         )
       );
     }

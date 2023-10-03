@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
-import Button from 'chat-list/components/button';
-import { Input } from '@chatui/core';
-import licensePng from 'chat-list/assets/img/license-key.png';
+import React, { useState } from "react";
+import Button from "chat-list/components/button";
+import { Input } from "@chatui/core";
+import licensePng from "chat-list/assets/img/license-key.png";
 
 export default function Setting() {
-  const [value1, setValue1] = useState('');
-  const [value2, setValue2] = useState('');
-  const [value3, setValue3] = useState('');
-  const [value4, setValue4] = useState('');
+  const [value1, setValue1] = useState("");
+  const [value2, setValue2] = useState("");
+  const [value3, setValue3] = useState("");
+  const [value4, setValue4] = useState("");
 
   return (
     <div className=" p-2">
@@ -18,13 +18,13 @@ export default function Setting() {
       <p className=" pt-1 pb-1">
         Enter the license activation key from purchase email. Please check spam
         folder. If you run into any activation issues, please contact our
-        support team email:{' '}
+        support team email:{" "}
         <a
           href="mailto:sally.wait.you@gmail.com"
           className=" text-blue-600 underline"
         >
           sally.wait.you@gmail.com
-        </a>{' '}
+        </a>{" "}
         .
       </p>
       <div className="mt-3">
@@ -36,7 +36,7 @@ export default function Setting() {
         />
       </div>
       <div className=" mt-5">
-        <Button color="primary" block action={'setting-submit'}>
+        <Button color="primary" block action={"setting-submit"}>
           Activate
         </Button>
       </div>

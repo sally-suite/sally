@@ -10,7 +10,9 @@
     "moduleResolution": "node",
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
-    "paths": {}
+    "paths": {
+      "@api/*": ["api/*"]
+    }
   },
   "exclude": [],
   "include": ["./**/*.ts"]

@@ -1,32 +1,6 @@
-import { IChatBody, ICompletionsBody, IMessageBody } from "chat-list/types/chat";
-import { IUserOrderState } from "chat-list/types/license";
-
-export type ColumnType = 'string' | 'number' | 'boolean';
-
-export interface DataValidationColConfig {
-  col: number,
-  type: ColumnType,
-  options: (string | number | boolean)[],
-}
-
-export interface IChatWithPromptOptions {
-  prompt: string;
-  temperature: number;
-}
-export interface SheetService {
-
-  insertToDocOrSheet: (value: string) => Promise<void>;
-  insertTableToDocOrSheet: (value: string[][]) => Promise<void>;
-  insertTextToDocOrSheet: (value: string) => Promise<void>;
-  translateDocByGoogle: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet'
-  ) => Promise<string>;
-  translateDocByGpt: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string
-  ) => Promise<string>;
-  chatWithPrompt: (messages: IMessageBody[], options: IChatWithPromptOptions) => Promise<string>
-}
+import { IDocService } from "chat-list/types/api/doc";
 
 const funs = [
-
   'insertToDocOrSheet',
   'insertTableToDocOrSheet',
   'insertTextToDocOrSheet',
@@ -52,4 +26,4 @@ const obj = funs.reduce((pre, cur) => {
   };
 }, {});
 
-export default obj as SheetService;
+export default obj as IDocService;

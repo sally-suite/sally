@@ -1,5 +1,5 @@
 
-import { ISheetService } from "chat-list/types/api";
+import { ISheetService } from "chat-list/types/api/sheet";
 
 const funs = [
   'getEmail',

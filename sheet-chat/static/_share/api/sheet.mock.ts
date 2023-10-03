@@ -1,8 +1,14 @@
 import { IChatBody, ICompletionsBody } from 'chat-list/types/chat';
 import { IUserOrderState } from 'chat-list/types/license';
-import { ISheetService, DataValidationColConfig, ITableOption, } from 'chat-list/types/api';
+import { ISheetService, DataValidationColConfig, ITableOption, } from 'chat-list/types/api/sheet';
 
 class SheetServiceMock implements ISheetService {
+  translateSheetByGpt: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) => void;
+  updateApiLimit: () => Promise<string>;
+  showModalDialog: (file: string, title: string, width?: number, height?: number) => Promise<void>;
+  insertToSelectedCells: (value: string) => Promise<void>;
+  insertToDocOrSheet: (value: string) => Promise<void>;
+  insertTableToDocOrSheet: (value: string[][], options: ITableOption) => Promise<void>;
   sleep() {
     return new Promise((resolve) => {
       setTimeout(resolve, 2000);

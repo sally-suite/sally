@@ -5,6 +5,7 @@ export const search = (input: string) => {
     return [
       {
         action: '/format',
+        code: '/format',
         icon: 'file',
         name: 'Format Table',
         weight: 1,
@@ -15,6 +16,7 @@ export const search = (input: string) => {
     return [
       {
         action: '/format',
+        code: '/format',
         icon: 'file',
         name: 'Format Table',
         weight: 0,
