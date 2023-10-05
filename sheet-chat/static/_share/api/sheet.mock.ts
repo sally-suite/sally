@@ -1,6 +1,8 @@
-import { IChatBody, ICompletionsBody } from 'chat-list/types/chat';
+import { IChatBody, IChatResult, ICompletionsBody } from 'chat-list/types/chat';
 import { IUserOrderState } from 'chat-list/types/license';
 import { ISheetService, DataValidationColConfig, ITableOption, } from 'chat-list/types/api/sheet';
+import api from './index';
+import { isProd } from 'chat-list/utils';
 
 class SheetServiceMock implements ISheetService {
   translateSheetByGpt: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) => void;
@@ -38,11 +40,33 @@ class SheetServiceMock implements ISheetService {
     |2009|777742.00$|
     |2010|1240346.00$|`)
   };
-  chat: (body: IChatBody) => Promise<string> = () => {
-    return Promise.resolve('Hello')
+  chat = async (chatBody: IChatBody): Promise<IChatResult> => {
+    const { messages = [], temperature = 0, ...rest } = chatBody;
+    if (!isProd()) {
+      console.log('chat input', JSON.stringify(chatBody));
+    }
+    const result = await api.chat({
+      data: {
+        messages,
+        temperature,
+        ...rest
+      }
+    });
+    return result;
   };
-  completions: (body: ICompletionsBody) => Promise<string> = () => {
-    return Promise.resolve('Hello')
+  completions: (body: ICompletionsBody) => Promise<string> = async (body: ICompletionsBody) => {
+    const { prompt = '', temperature = 0, ...rest } = body;
+    if (!isProd()) {
+      console.log('completions input', prompt);
+    }
+    const result = await api.completions({
+      data: {
+        prompt,
+        temperature,
+        ...rest
+      }
+    });
+    return result;
   };
   translateSheetByGoogle: (sourceLanguage: string, targetLanguage: string) => void = () => void 0;
   translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string> = () => void 0;
@@ -142,9 +166,17 @@ class SheetServiceMock implements ISheetService {
   insertTextToDocOrSheet = async () => {
     await this.sleep();
   };
-  speechToText = async (value: string) => {
-    await this.sleep();
-    return 'hello'
-  }
+  speechToText = async (audio: string): Promise<string> => {
+    const result: any = await api.speechToText({
+      data: {
+        audio
+      }
+    })
+    if (!isProd()) {
+      console.log('speechToText output', result);
+    }
+    return result;
+  };
 }
+
 export default new SheetServiceMock();

@@ -107,6 +107,7 @@ const ChatProvider = ({
       messages,
       temperature: config.temperature || 0,
     });
+    debugger;
     const msg = buildChatMessage(result?.content);
     let newMsg = msg;
     if (plugin && plugin.transfer) {
@@ -197,6 +198,7 @@ const ChatProvider = ({
               temperature: 0.7,
               functions,
             });
+            console.log('result', result);
             if (result.function_call) {
               const name = result.function_call.name;
               const plg = plugins.find((p) => p.name === name);
@@ -218,6 +220,8 @@ const ChatProvider = ({
               } else {
                 appendMsg(buildChatMessage(result.content));
               }
+            } else {
+              appendMsg(buildChatMessage(result.content));
             }
           } else {
             await chatComplete(msgs, { temperature: 0.7 });

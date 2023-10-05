@@ -10,6 +10,8 @@ import Composer from 'chat-list/components/composer';
 import ReactMarkdown from 'chat-list/components/markdown';
 import { ChatContext } from '../../store/chatContext';
 import Bubble from 'chat-list/components/bubble';
+import sheetApi from '@api/sheet';
+
 const App = () => {
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
@@ -42,6 +44,10 @@ const App = () => {
       }
     }
   }, [loading]);
+
+  useEffect(() => {
+    sheetApi.getEmail();
+  }, []);
 
   if (loading) {
     return null;

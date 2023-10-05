@@ -6,8 +6,8 @@ const HtmlWebpackPlugin = require("html-webpack-plugin");
 const webpack = require("webpack");
 const path = require("path");
 const fs = require("fs");
-const urlDev = "https://localhost:3000/";
-const urlProd = "https://www.contoso.com/"; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const urlDev = "https://localhost:3000";
+const urlProd = "https://www.sheet-chat.site"; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();
@@ -17,30 +17,34 @@ async function getHttpsOptions() {
 function getCssLoaders() {
   return ["style-loader", "css-loader", "postcss-loader"];
 }
-
+const isProd = process.env.NODE_ENV === "production";
+const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];
 module.exports = async (env, options) => {
   const dev = options.mode === "development";
   const config = {
     devtool: "source-map",
     mode: "development",
     entry: {
-      vendor: ["react", "react-dom"],
-      // taskpane: ["react-hot-loader/patch", "./src/taskpane/index.tsx", "./src/taskpane/sheetchat.html"],
+      // vendor: [],
       sheetchat: ["./src/sheet-chat/index.tsx"],
+      codeedit: ["./src/code-edit/index.tsx"],
+      chartedit: ["./src/chart-edit/index.tsx"],
       commands: "./src/commands/commands.ts",
     },
     output: {
+      path: path.resolve(__dirname, `dist`),
+      filename: "js/[name]-[hash:5].js",
+      publicPath: isProd ? urlProd : urlDev,
       clean: true,
     },
     externals: {
-      // react: "React",
-      // "react-dom": "ReactDOM",
+      react: "React",
+      "react-dom": "ReactDOM",
       echarts: "echarts",
     },
-
     resolve: {
       mainFields: ["main", "module"],
-      extensions: [".mock.ts", ".mock.tsx", ".tsx", ".ts", ".js"],
+      extensions: [...mockExts, ".excel.tsx", ".excel.ts", ".tsx", ".ts", ".js"],
       fallback: {
         os: require.resolve("os-browserify/browser"),
         buffer: false,
@@ -65,7 +69,7 @@ module.exports = async (env, options) => {
         cluster: false,
       },
       alias: {
-        "@api": path.resolve(__dirname, "src/api"),
+        "@api": path.resolve(__dirname, "src/_share/api"),
         // '@share': path.resolve(__dirname, 'static/_share'),
         // 'chat-list': path.resolve(__dirname, '../packages/chat-list'),
       },
@@ -166,9 +170,21 @@ module.exports = async (env, options) => {
         ],
       }),
       new HtmlWebpackPlugin({
-        filename: "taskpane.html",
+        filename: "html/code-edit.html",
+        template: "./src/code-edit/index.html",
+        chunks: ["codeedit"],
+        inject: "body",
+      }),
+      new HtmlWebpackPlugin({
+        filename: "html/chart-edit.html",
+        template: "./src/chart-edit/index.html",
+        chunks: ["chartedit"],
+        inject: "body",
+      }),
+      new HtmlWebpackPlugin({
+        filename: "sheetchat.html",
         template: "./src/sheet-chat/index.html",
-        chunks: ["sheetchat", "vendor"],
+        chunks: ["sheetchat"],
         inject: "body",
       }),
       new HtmlWebpackPlugin({
@@ -176,9 +192,6 @@ module.exports = async (env, options) => {
         template: "./src/commands/commands.html",
         chunks: ["commands"],
       }),
-      // new webpack.ProvidePlugin({
-      //   Promise: ["es6-promise", "Promise"],
-      // }),
     ],
     devServer: {
       hot: true,

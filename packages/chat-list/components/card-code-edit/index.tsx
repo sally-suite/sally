@@ -39,7 +39,17 @@ export function CardCodeEdit(props: ICardCodeEditProps) {
   };
   const onOpenInWindow = async () => {
     setCodeEditValue({ data, code: jsCode });
-    await sheetApi.showModalDialog('html/code-edit', 'Edit Function');
+    await sheetApi.showModalDialog(
+      'html/code-edit',
+      'Edit Function',
+      700,
+      600,
+      async (event: { type: string; data: any }) => {
+        if (event.type === 'save') {
+          await sheetApi.setSheetDataInJson(event.data);
+        }
+      }
+    );
   };
   const handleCancel = () => {
     onCancel?.();

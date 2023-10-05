@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import CodeEditor from '@uiw/react-codemirror';
 
-import { javascript } from '@codemirror/lang-javascript';
+// import { javascript } from '@codemirror/lang-javascript';
 import { githubLight } from '@uiw/codemirror-theme-github';
 
 import Console from './Console';
@@ -250,8 +250,8 @@ function App({
     };
   }, [onKeyDown]);
 
-  const cfx = javascript({ jsx: true });
-  console.log('====', cfx);
+  // const cfx = javascript({ jsx: true });
+  // console.log('====', cfx);
 
   return (
     <div className="flex flex-row items-stretch h-screen border border-gray-300">

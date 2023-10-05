@@ -28,6 +28,7 @@ export const chat = async (chatBody: IChatBody): Promise<IChatResult> => {
         temperature,
         ...rest
     })
+    debugger;
     // if (!isProd()) {
     console.log('chat output', result);
     // }

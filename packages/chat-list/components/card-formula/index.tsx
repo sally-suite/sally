@@ -20,7 +20,7 @@ export default function CardCreate(props: ICardFormulaProps) {
     <Card size="xl" className=" w-card">
       <CardTitle>Add Formula</CardTitle>
       <CardContent className=" flex flex-row flex-wrap justify-center">
-        <Markdown copyContentBtn={false}>{content}</Markdown>
+        {/* <Markdown copyContentBtn={false}>{content}</Markdown> */}
         <div className="markdown w-full mt-2">
           <Input rows={2} value={value} onChange={(val) => setValue(val)} />
           <p>Click Ok to apply formula to selected cell or range.</p>

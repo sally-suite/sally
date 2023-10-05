@@ -1,5 +1,7 @@
 import { render } from "chat-list/sheet";
+
 /* Render application after Office initializes */
+
 Office.onReady(() => {
   render();
 });

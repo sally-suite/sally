@@ -11,7 +11,7 @@ Example:
 [Output]: 
 ```
 {
-  "TableName":"Task List",
+  "tableName":"Task List",
   "columns": ["Name", "Person in Charge", "Start Time", "End Time", "Status"],
   "options": {
     "Status":["To Do","In Progress","Done"],

@@ -11,9 +11,10 @@
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
     "lib": ["ES2015"],
+    "typeRoots": ["/packages/chat-list/*"],
     "paths": {
-      "@api/*": ["./packages/chat-list/api/*"],
-      "chat-list/*": ["./packages/chat-list/*"]
+      "@api/*": ["/packages/chat-list/api/*"],
+      "chat-list/*": ["/packages/chat-list/*"]
     }
   },
   "exclude": [],

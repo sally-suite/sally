@@ -1,0 +1,16 @@
+{
+  "name": "chart-edit",
+  "version": "1.0.0",
+  "main": "index.js",
+  "license": "MIT",
+  "dependencies": {
+    "@types/react": "^18.2.15",
+    "@types/react-dom": "^18.2.7",
+    "@types/react-router-dom": "^5.3.3",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.16.0",
+    "echarts": "^5.4.3",
+    "echarts-for-react": "^3.0.2"
+  }
+}

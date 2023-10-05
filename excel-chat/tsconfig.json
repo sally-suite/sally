@@ -21,7 +21,7 @@
     "pretty": true,
     "typeRoots": ["node_modules/@types"],
     "paths": {
-      "@api/*": ["src/api/*"]
+      "@api/*": ["src/_share/api/*"]
     }
   },
   "exclude": ["node_modules"],

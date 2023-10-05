@@ -70,10 +70,10 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     setVisible(false);
     setText('');
     onSend('text', cmd);
-    // setMode(cmd);
   };
   const onSendMessage = (type: string, content: string) => {
     setVisible(false);
+    setText('');
     onSend(type, content);
     setTimeout(() => {
       const input: HTMLInputElement = document.querySelector('.Composer-input');

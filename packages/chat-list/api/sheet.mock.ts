@@ -1,6 +1,8 @@
-import { IChatBody, ICompletionsBody } from 'chat-list/types/chat';
+import { IChatBody, IChatResult, ICompletionsBody } from 'chat-list/types/chat';
 import { IUserOrderState } from 'chat-list/types/license';
 import { DataValidationColConfig, ITableOption, ISheetService } from '../types/api/sheet'
+import { isProd } from 'utils';
+import api from '.';
 
 class SheetServiceMock implements ISheetService {
   translateSheetByGpt: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) => void;
@@ -38,38 +40,39 @@ class SheetServiceMock implements ISheetService {
     |2009|777742.00$|
     |2010|1240346.00$|`)
   };
-  chat: (body: IChatBody) => Promise<string> = () => {
-    return Promise.resolve('Hello')
+  chat: (chatBody: IChatBody) => Promise<IChatResult> = async (chatBody: IChatBody) => {
+    const { messages = [], temperature = 0, ...rest } = chatBody;
+    if (!isProd()) {
+      console.log('chat input', JSON.stringify(chatBody));
+    }
+    const result = await api.chat({
+      data: {
+        messages,
+        temperature,
+        ...rest
+      }
+    });
+    return result;
   };
-  completions: (body: ICompletionsBody) => Promise<string> = () => {
-    return Promise.resolve('Hello')
+  completions: (body: ICompletionsBody) => Promise<string> = async (body: ICompletionsBody) => {
+    const { prompt = '', temperature = 0, ...rest } = body;
+    if (!isProd()) {
+      console.log('completions input', prompt);
+    }
+    const result = await api.completions({
+      data: {
+        prompt,
+        temperature,
+        ...rest
+      }
+    });
+    return result;
   };
   translateSheetByGoogle: (sourceLanguage: string, targetLanguage: string) => void = () => void 0;
   translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string> = () => void 0;
   setFormulaInRange: (formula: string) => void = () => void 0;
   transposeTable: () => Promise<void> = () => void 0;
   getSheetDataInJson: () => Promise<string[][]> = () => {
-    // return Promise.resolve([
-    //   [
-    //     '指标',
-    //     '居民消费价格指数(上年=100)',
-    //     '城市居民消费价格指数(上年=100)',
-    //     '农村居民消费价格指数(上年=100)',
-    //     '商品零售价格指数(上年=100)',
-    //     '工业生产者出厂价格指数(上年=100)',
-    //     '工业生产者购进价格指数(上年=100)',
-    //   ],
-    //   ['2022年', 102, 102, 102, 102.7, 104.1, 106.1],
-    //   ['2021年', 100.9, 101, 100.7, 101.6, 108.1, 111],
-    //   ['2020年', 102.5, 102.3, 103, 101.4, 98.2, 97.7],
-    //   ['2019年', 102.9, 102.8, 103.2, 102, 99.7, 99.3],
-    //   ['2018年', 102.1, 102.1, 102.1, 101.9, 103.5, 104.1],
-    //   ['2017年', 101.6, 101.7, 101.3, 101.1, 106.3, 108.1],
-    //   ['2016年', 102, 102.1, 101.9, 100.7, 98.6, 98],
-    //   ['2015年', 101.4, 101.5, 101.3, 100.1, 94.8, 93.9],
-    //   ['2014年', 102, 102.1, 101.8, 101, 98.1, 97.8],
-    //   ['2013年', 102.6, 102.6, 102.8, 101.4, 98.1, 98],
-    // ] as unknown as string[][]);
     return Promise.resolve([
       [
         "City",
@@ -142,9 +145,16 @@ class SheetServiceMock implements ISheetService {
   insertTextToDocOrSheet = async () => {
     await this.sleep();
   };
-  speechToText = async (value: string) => {
-    await this.sleep();
-    return 'hello'
-  }
+  speechToText = async (audio: string): Promise<string> => {
+    const result: any = await api.speechToText({
+      data: {
+        audio
+      }
+    })
+    if (!isProd()) {
+      console.log('speechToText output', result);
+    }
+    return result;
+  };
 }
 export default new SheetServiceMock();

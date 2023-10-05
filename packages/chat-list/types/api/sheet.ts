@@ -1,4 +1,4 @@
-import { IChatBody, ICompletionsBody } from "chat-list/types/chat";
+import { IChatBody, IChatResult, ICompletionsBody } from "chat-list/types/chat";
 import { IUserOrderState } from "chat-list/types/license";
 export type ColumnType = 'string' | 'number' | 'boolean';
 
@@ -14,6 +14,8 @@ export interface ITableOption {
     firstRowColor: string,
     secondRowColor: string,
     footerRowColor: string,
+    borderColor: string,
+    rowFontColor: string,
     theme: string;
 }
 
@@ -32,7 +34,7 @@ export interface ISheetService {
     ) => Promise<void>;
     initDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void>
     getSheetDataInMarkdown: () => Promise<string>;
-    chat: (body: IChatBody) => Promise<string>;
+    chat: (body: IChatBody) => Promise<IChatResult>;
     completions: (body: ICompletionsBody) => Promise<string>;
     translateSheetByGoogle: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet'
     ) => void;
@@ -51,7 +53,7 @@ export interface ISheetService {
     checkUser: () => Promise<IUserOrderState>;
     getRangeA1Notation: () => Promise<string>;
     updateApiLimit: () => Promise<string>;
-    showModalDialog: (file: string, title: string, width?: number, height?: number) => Promise<void>;
+    showModalDialog: (file: string, title: string, width?: number, height?: number, callback?: (args: any) => void) => Promise<void>;
     insertToSelectedCells: (value: string) => Promise<void>;
     insertToDocOrSheet: (value: string) => Promise<void>;
     insertTableToDocOrSheet: (value: string[][], options: ITableOption) => Promise<void>;
