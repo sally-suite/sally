@@ -1,11 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
-import ReactECharts, { EChartsInstance } from 'echarts-for-react';
-import { themes } from '../theme';
-import { resizeImg } from 'chat-list/utils';
+import React, { useEffect, useRef, useState } from "react";
+import ReactECharts, { EChartsInstance } from "echarts-for-react";
+import { themes } from "../theme";
+import { resizeImg } from "chat-list/utils";
 
 interface IPreviewProps {
   option: any;
-  onRender?: (imageSrc: string) => void;
+  onRender?: (imageSrc: string, width: number, height: number) => void;
 }
 export function Preview(props: IPreviewProps) {
   const { option = {}, onRender } = props;
@@ -19,11 +19,17 @@ export function Preview(props: IPreviewProps) {
     const height = echartInstance.getHeight();
     const width = echartInstance.getWidth();
     // console.log(height);
-    const newData: any = await resizeImg(base64, width, height);
+    let newData;
+    debugger;
+    if (typeof Office !== "undefined") {
+      newData = base64;
+    } else {
+      newData = await resizeImg(base64, width, height);
+    }
 
     // img.current.src = newData;
     // (document.getElementById('preview-img') as HTMLImageElement).src = newData;
-    onRender && onRender(newData);
+    onRender && onRender(newData, width, height);
   };
   const onSelectTheme = (theme: string) => {
     setCurrentTheme(theme);
@@ -56,7 +62,7 @@ export function Preview(props: IPreviewProps) {
           key={1}
           ref={echartRef}
           option={{
-            backgroundColor: themes[currentTheme]?.backgroundColor || '#FFF',
+            backgroundColor: themes[currentTheme]?.backgroundColor || "#FFF",
             ...option,
           }}
           notMerge={true}
@@ -72,9 +78,9 @@ export function Preview(props: IPreviewProps) {
           }
           // onEvents={EventsDict}
           opts={{
-            // devicePixelRatio: 1,
+            devicePixelRatio: 2,
             width: 600,
-            height: 'auto',
+            height: "auto",
           }}
         />
       )}
@@ -84,7 +90,7 @@ export function Preview(props: IPreviewProps) {
           return (
             <button
               className={`px-4 py-1 mx-2 bg-gray-200 rounded-md text-smfont-medium ${
-                currentTheme == theme ? ' bg-gray-500 text-white' : ''
+                currentTheme == theme ? " bg-gray-500 text-white" : ""
               }`}
               key={theme}
               onClick={onSelectTheme.bind(null, theme)}

@@ -17,7 +17,7 @@ Output format like this:
 
 `;
 
-function getSheetDataInJson(limit) {
+function getValues(limit) {
   const sheet = _getActiveSheet();
   let range = _getActiveRange();
   if (!limit) {
@@ -35,7 +35,7 @@ function getSheetDataInJson(limit) {
   return range.getValues();
 }
 
-function setSheetDataInJson(values) {
+function setValues(values) {
   const sheet = _getActiveSheet();
   const selection = sheet.getActiveRange();
   if (selection.getNumRows() > 1 || selection.getNumColumns() > 1) {
@@ -60,7 +60,7 @@ function setSheetDataInJson(values) {
 }
 
 function buildEditMessages(input) {
-  const data = getSheetDataInJson();
+  const data = getValues();
   const prompt = _template(editDataPrompt, {
     input,
     tableData: JSON.stringify(data),
@@ -97,7 +97,7 @@ function editSheetByGpt(input) {
       throw new Error(`I'm sorry, I can't deal with your request.`);
     }
   }
-  setSheetDataInJson(value);
+  setValues(value);
 }
 
 function editSheet() {

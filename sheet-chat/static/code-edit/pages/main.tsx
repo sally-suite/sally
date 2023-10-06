@@ -22,7 +22,7 @@ export default function Main() {
     setEditorCode(code);
   };
   const onSaveToSheet = async () => {
-    await sheetApi.setSheetDataInJson(executionResult);
+    await sheetApi.setValues(executionResult);
   };
   const onRun = (code: string) => {
     const fun = buildFunc(code); // 在浏览器中执行JavaScript代码

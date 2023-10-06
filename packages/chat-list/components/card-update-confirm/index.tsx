@@ -15,7 +15,7 @@ export default React.memo(function CardSelectRange(
   const { data, onUpdate, onCancel } = props;
 
   const onOk = async () => {
-    await sheetApi.setSheetDataInJson(data);
+    await sheetApi.setValues(data);
     onUpdate?.();
   };
   const handleCancel = () => {

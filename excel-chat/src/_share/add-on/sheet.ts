@@ -122,7 +122,7 @@ export const initSheet = async (name: string, titles: string[], options?: ITable
     });
 }
 
-export const initDataValidationAfterRow = async (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => {
+export const setDataValidationAfterRow = async (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => {
     await Excel.run(async (context) => {
         const sheet = context.workbook.worksheets.getActiveWorksheet();
         const range = sheet.getUsedRange();
@@ -158,7 +158,7 @@ export const initDataValidationAfterRow = async (row: number, colConfigs: DataVa
     })
 }
 
-export const getSheetDataInJson = async (limit?: number): Promise<string[][]> => {
+export const getValues = async (limit?: number): Promise<string[][]> => {
     return await Excel.run(async (context) => {
         const sheet = context.workbook.worksheets.getActiveWorksheet();
         const addr = await getRangeA1Notation();
@@ -172,7 +172,7 @@ export const getSheetDataInJson = async (limit?: number): Promise<string[][]> =>
     });
 }
 
-export const setSheetDataInJson = async (values: string[][]) => {
+export const setValues = async (values: string[][]) => {
     return await Excel.run(async (context) => {
         try {
             const sheet = context.workbook.worksheets.getActiveWorksheet();
@@ -234,26 +234,30 @@ export const getRangeA1Notation = async () => {
     });
 }
 
-export const setFormulaInRange = async (formula: string) => {
+export const getActiveRange = async (context?: Excel.RequestContext) => {
+    let ctx = context;
+    if (!ctx) {
+        ctx = await Excel.run(async (context) => context);
+    }
+    const sheet = ctx.workbook.worksheets.getActiveWorksheet();
+    let range = ctx.workbook.getSelectedRange();
+
+    range.load(['rowCount', 'rowIndex', 'columnIndex', 'columnCount', 'address'])
+    await ctx.sync();
+    if (range.rowCount > 1 || range.columnCount > 1) {
+        return range;
+    }
+    range = sheet.getUsedRange();
+    range.load(['rowCount', 'rowIndex', 'columnIndex', 'columnCount', 'address'])
+    await ctx.sync();
+    return range;
+}
+
+export const setFormula = async (formula: string) => {
     return await Excel.run(async function (context) {
         var selectedRange = context.workbook.getSelectedRange();
         selectedRange.formulas = [[`=${formula}`]];
         await context.sync();
-    })
-}
-
-export const getHeaderList = async (): Promise<string[]> => {
-    return await Excel.run(async function (context) {
-        const sheet = context.workbook.worksheets.getActiveWorksheet();
-        const range = sheet.getUsedRange(true);
-        range.load(['columnIndex', 'columnCount'])
-        await context.sync();
-        let col = range.columnIndex + 1;
-        let colNums = range.columnCount;
-        let firtRow = getRange(sheet, 1, col, 1, colNums);
-        firtRow.load('values')
-        await context.sync();
-        return firtRow.values[0];
     })
 }
 
@@ -275,43 +279,6 @@ export const getRowColNum = async (): Promise<{ rowNum: number; colNum: number; 
     })
 }
 
-export const getSheetDataInMarkdown = (): Promise<string> => {
-    return Excel.run(async function (context) {
-        const sheet = context.workbook.worksheets.getActiveWorksheet();
-        const range = sheet.getUsedRange(true);
-        range.load(['values']);
-        await context.sync();
-
-        var data = range.values;
-        var markdown = '|';
-
-        // 获取表头
-        var headerRow = data[0];
-        for (var i = 0; i < headerRow.length; i++) {
-            markdown += ' ' + headerRow[i] + ' |';
-        }
-
-        markdown += '\n|';
-
-        // 添加分隔符
-        for (var i = 0; i < headerRow.length; i++) {
-            markdown += ' --- |';
-        }
-
-        markdown += '\n';
-
-        // 添加数据行
-        for (var i = 1; i < data.length; i++) {
-            var rowData = data[i];
-            for (var j = 0; j < rowData.length; j++) {
-                markdown += ' ' + rowData[j] + ' |';
-            }
-            markdown += '\n';
-        }
-
-        return markdown;
-    })
-}
 
 export const transposeTable = () => {
     return Excel.run(async function (context) {
@@ -329,16 +296,19 @@ export const transposeTable = () => {
 
 }
 
-export const insertImage = (dataUrl: string) => {
+export const insertImage = (dataUrl: string, width?: number, height?: number) => {
     return Excel.run(async function (context) {
+        // const sheet = context.workbook.worksheets.getActiveWorksheet();
+        const startIndex = dataUrl.indexOf("base64,");
+        const myBase64 = dataUrl.substr(startIndex + 7);
         const range = context.workbook.getSelectedRange();
-        var image = range.worksheet.shapes.addImage(dataUrl);
         range.load(['top', 'left'])
         await context.sync();
+        var image = range.worksheet.shapes.addImage(myBase64);
         image.left = range.left;
         image.top = range.top;
-        image.width = 600;
-        image.height = 400;
+        image.width = width || 600;
+        image.height = height || 400;
         await context.sync();
     });
 }
@@ -363,4 +333,89 @@ export const showModalDialog = async (file: string, title: string, width?: numbe
             dialog.addEventHandler(Office.EventType.DialogMessageReceived, processMessage);
         }
     );
+}
+
+
+
+export const AddChart = async (type: string, title: string, xAxisTitle: string, yAxisTitle: string, yAxisTitles: string[]) => {
+    const chartMap: { [x: string]: Excel.ChartType } = {
+        // Timeline: Excel.ChartType.,
+        Area: Excel.ChartType.area,
+        Bar: Excel.ChartType.barClustered,
+        Bubble: Excel.ChartType.bubble,
+        // Candlestick: Excel.ChartType.can,
+        Column: Excel.ChartType.columnClustered,
+        // Combo: Excel.ChartType.combo,
+        // Gauge: Excel.ChartType.gauge,
+        Geo: Excel.ChartType.regionMap,
+        Histogram: Excel.ChartType.histogram,
+        Radar: Excel.ChartType.radar,
+        Line: Excel.ChartType.line,
+        // Org: Excel.ChartType.org,
+        Pie: Excel.ChartType.pie,
+        Scatter: Excel.ChartType.xyscatter,
+        // Sparkline: Excel.ChartType.sparkline,
+        // SteppedArea: Excel.ChartType.st,
+        // Table: Excel.ChartType.table,
+        Treemap: Excel.ChartType.treemap,
+        Waterfall: Excel.ChartType.waterfall,
+    };
+    await Excel.run(async (context) => {
+        let sheet = context.workbook.worksheets.getActiveWorksheet()
+        let activeRange = await getActiveRange(context);
+        activeRange.load("values");
+        await context.sync();
+
+        let values = activeRange.values[0];
+        const row = activeRange.rowIndex + 1;
+        const col = activeRange.columnIndex + 1;
+        const numRows = activeRange.rowCount;
+        const numCols = activeRange.columnCount;
+        const titles: any = [xAxisTitle];
+        // const ytitles=
+        const titleCols: { col: number, title: string }[] = titles.concat(yAxisTitles).map((tit: string) => {
+            return {
+                title: tit,
+                col: values.indexOf(tit) + col
+            }
+        });
+
+        const ranges = titleCols.map(({ col, title }) => {
+            return {
+                title,
+                range: getRange(sheet, row + 1, col, numRows - 1, 1)
+            }
+        });
+
+        let rg = sheet.getRange("A1:D20");
+        let chart = sheet.charts.add(
+            chartMap[type] || 'Line',
+            rg,
+            Excel.ChartSeriesBy.auto);
+
+        chart.axes.categoryAxis.setCategoryNames(ranges[0].range)
+        chart.title.text = title;
+        chart.legend.position = Excel.ChartLegendPosition.right;
+        chart.legend.format.fill.setSolidColor("white");
+        // chart.dataLabels.format.font.size = 15;
+        // chart.dataLabels.format.font.color = "black";
+        chart.left = 200;
+        chart.top = 100;
+
+        while (true) {
+            chart.series.load(['count', 'items', 'name']);
+            try {
+                await context.sync();
+            } catch (err) {
+                break;
+            }
+            let s = chart.series.items.find(p => !yAxisTitles.includes(p.name));
+            if (s) {
+                s.delete();
+            } else {
+                break;
+            }
+        }
+        await context.sync();
+    });
 }

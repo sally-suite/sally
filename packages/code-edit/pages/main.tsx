@@ -1,13 +1,13 @@
 import React, { useState } from "react";
-import data from "../data/data.json";
-import code from "../data/return.md";
+// import data from "../data/data.json";
+// import code from "../data/return.md";
 import CodeEditor from "chat-list/components/code-editor";
 import { getCodeEditValue } from "chat-list/local/session";
 import Preview from "../components/Preview";
 import sheetApi from "@api/sheet";
 import { editFunction } from "../service/edit";
 
-// const { code, data } = getCodeEditValue();
+const { code, data } = getCodeEditValue();
 // console.log(data);
 
 export default function Main() {
@@ -31,7 +31,7 @@ export default function Main() {
         Office.context.ui.messageParent(JSON.stringify({ type: "close" }));
       }, 500);
     } else {
-      await sheetApi.setSheetDataInJson(executionResult);
+      await sheetApi.setValues(executionResult);
     }
   };
   const onRun = (code: string) => {

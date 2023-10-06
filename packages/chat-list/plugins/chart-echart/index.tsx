@@ -50,7 +50,7 @@ export class CreateChart implements IChatPlugin {
       const jsCode = extractCodeFromMd(content);
 
       if (jsCode) {
-        const sourceData = await sheetApi.getSheetDataInJson();
+        const sourceData = await sheetApi.getValues();
 
         return buildChatMessage(
           <CardChartEchart

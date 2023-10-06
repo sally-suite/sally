@@ -52,7 +52,7 @@ export class EditSheet implements IChatPlugin {
         return buildChatMessage(`I'm sorry, I can't deal with your request.`);
       }
 
-      await sheetApi.setSheetDataInJson(data);
+      await sheetApi.setValues(data);
       return buildChatMessage(`Update successfully!`);
     } catch (err) {
       return buildChatMessage('Sorry, update failed.');

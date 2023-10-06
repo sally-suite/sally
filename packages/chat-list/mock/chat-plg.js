@@ -32,28 +32,9 @@ class GoogleService {
     await this.sleep();
     this.successCallback('');
   }
-  async getHeaderList() {
-    await this.sleep();
-    this.successCallback(['name', 'age']);
-  }
   async AddChart() {
     await this.sleep();
     this.successCallback('');
-  }
-  async getSheetDataInMarkdown(){
-    await this.sleep();
-    this.successCallback(`|Year|Revenue|
-    |---|---|
-    |2001|15930.00$|
-    |2002|12766.00$|
-    |2003|21893​​.00$|
-    |2004|24922.00$|
-    |2005|358595.00$|
-    |2006|482503.00$|
-    |2007|541379.00$|
-    |2008|437635.00$|
-    |2009|777742.00$|
-    |2010|1240346.00$|`);
   }
 }
 

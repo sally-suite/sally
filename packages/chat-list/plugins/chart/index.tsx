@@ -32,21 +32,12 @@ export class CreateChart implements IChatPlugin {
   introduce = () => {
     return (
       <CardChartIntroduce
-        onSetChartEngine={() => {
+        onSetChartEngine={(name) => {
           this.context.appendMsg(
             buildChatMessage(
-              <ChartSelectEngine
-                onChartEngineChange={(val, name) => {
-                  this.context.appendMsg(
-                    buildChatMessage(
-                      `Successfully set the chart engine to \`${name}\`. Now start entering your requirements!`,
-                      'text',
-                      'assistant'
-                    )
-                  );
-                }}
-              />,
-              'card'
+              `Successfully set the chart engine to \`${name}\`. Now start entering your requirements!`,
+              'text',
+              'assistant'
             )
           );
         }}
@@ -110,7 +101,7 @@ export class CreateChart implements IChatPlugin {
       const jsCode = extractCodeFromMd(content);
 
       if (jsCode) {
-        const sourceData = await sheetApi.getSheetDataInJson();
+        const sourceData = await sheetApi.getValues();
         return buildChatMessage(
           <CardChartEchart
             data={sourceData}
@@ -158,8 +149,9 @@ export class CreateChart implements IChatPlugin {
   };
   onReceive = async (message: IChatMessage) => {
     // 接收到GPT消息，解析消息，给回复
+
     const engine = getLocalStore(SHEET_CHAT_CHART_ENGINE) || 'google';
-    if (engine === 'google') {
+    if (engine === 'google' || engine === 'office') {
       return this.buildByGoogleChart(message);
     } else {
       return this.buildByECharts(message);

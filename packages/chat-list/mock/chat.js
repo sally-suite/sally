@@ -32,28 +32,10 @@ class GoogleService {
     await this.sleep();
     this.successCallback('');
   }
-  async getHeaderList() {
-    await this.sleep();
-    this.successCallback(['Year', 'Revenue']);
-  }
+
   async AddChart() {
     await this.sleep();
     this.successCallback('');
-  }
-  async getSheetDataInMarkdown() {
-    await this.sleep();
-    this.successCallback(`|Year|Revenue|
-    |---|---|
-    |2001|15930.00$|
-    |2002|12766.00$|
-    |2003|21893​​.00$|
-    |2004|24922.00$|
-    |2005|358595.00$|
-    |2006|482503.00$|
-    |2007|541379.00$|
-    |2008|437635.00$|
-    |2009|777742.00$|
-    |2010|1240346.00$|`);
   }
   async translateSheetByGoogle(sourceLanguage, targetLanguage) {
     await this.sleep();
@@ -63,7 +45,7 @@ class GoogleService {
     await this.sleep();
     this.successCallback(text);
   }
-  async setFormulaInRange(formula) {
+  async setFormula(formula) {
     await this.sleep();
     this.successCallback('');
   }
@@ -71,7 +53,7 @@ class GoogleService {
     await this.sleep();
     this.successCallback('');
   }
-  async getSheetDataInJson() {
+  async getValues() {
     await this.sleep();
     this.successCallback([
       [
@@ -95,7 +77,7 @@ class GoogleService {
       ['2013年', 102.6, 102.6, 102.8, 101.4, 98.1, 98],
     ]);
   }
-  async setSheetDataInJson() {
+  async setValues() {
     await this.sleep();
     this.successCallback('');
   }

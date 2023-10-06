@@ -11,7 +11,7 @@ function insertTableToDocOrSheet(values, options = {}) {
   }
   const sheet = SpreadsheetApp.getActiveSheet();
   if (sheet) {
-    setSheetDataInJson(values);
+    setValues(values);
     formatTable(options);
   }
 }

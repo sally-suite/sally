@@ -310,7 +310,7 @@ function setCellFormat(cell, colConfig) {
  * @param {Array} colConfigs
  * @param {Array} urls
  */
-function initDataValidationAfterRow(row = 1, colConfigs = [], urls = []) {
+function setDataValidationAfterRow(row = 1, colConfigs = [], urls = []) {
   const sheet = _getActiveSheet();
   const lastRow = sheet.getLastRow();
   const rownNum = lastRow - row <= 0 ? 5 : lastRow - row;
@@ -731,17 +731,12 @@ function formatTable(options = {}) {
   }
 }
 
-function getHeaderList() {
-  var range = _getActiveRange();
-  return range.getValues()[0];
-}
-
 function getEmail() {
   const email = Session.getActiveUser().getEmail();
   return email;
 }
 
-function setFormulaInRange(formula) {
+function setFormula(formula) {
   const range = SpreadsheetApp.getActiveRange();
 
   range.setFormula(formula);

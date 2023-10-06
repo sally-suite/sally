@@ -40,9 +40,12 @@ export default function CardEchart(props: ICardEchartProps) {
     // const echartInstance = instance.getEchartsInstance();
     // then you can use any API of echarts.
     const base64 = echartInstance.getDataURL();
+    const height = echartInstance.getHeight();
+    const width = echartInstance.getWidth();
     img.current.src = base64;
-    await onInsertToSheet();
+    // img.current
     setLoading(false);
+    await onInsertToSheet(base64, width, height);
   };
   const initFunc = (code: string) => {
     const fun = eval(`(function() {${code}; \n return createEchartOption;})`);
@@ -60,10 +63,13 @@ export default function CardEchart(props: ICardEchartProps) {
       onError && onError(err);
     }
   };
-  const onInsertToSheet = async () => {
-    // // 获取 <body> 内的 HTML 内容
-    // var iframeBodyHTML = iframeBody.innerHTML;
-    await sheetApi.insertImage(img.current.src);
+  const onInsertToSheet = async (
+    base64: string,
+    width: number,
+    height: number
+  ) => {
+    // const rect = img.current.getBoundingClientRect();
+    await sheetApi.insertImage(base64, width, height);
   };
   const onChartReadyCallback = (instance: EChartsInstance) => {
     // setLoading(false);
@@ -73,7 +79,24 @@ export default function CardEchart(props: ICardEchartProps) {
   };
   const onOpenInWindow = async () => {
     setChartEditValue({ data, code });
-    await sheetApi.showModalDialog('html/chart-edit', 'Edit Chart');
+    await sheetApi.showModalDialog(
+      'html/chart-edit',
+      'Edit Chart',
+      700,
+      600,
+      async (event: {
+        type: string;
+        data: { imageData: string; width: number; height: number };
+      }) => {
+        if (event.type === 'save') {
+          await sheetApi.insertImage(
+            event.data.imageData,
+            event.data.width,
+            event.data.height
+          );
+        }
+      }
+    );
   };
 
   useEffect(() => {
@@ -115,9 +138,9 @@ export default function CardEchart(props: ICardEchartProps) {
               onChartReady={onChartReadyCallback}
               // onEvents={EventsDict}
               opts={{
-                devicePixelRatio: 1,
+                devicePixelRatio: 2,
                 width: width,
-                height: height,
+                height: 'auto',
               }}
             />
           )}

@@ -9,7 +9,7 @@ import { ModeType } from 'chat-list/types/edit';
 
 
 export const buildDataModeMessages = async (input: string) => {
-  const data = await sheetApi.getSheetDataInJson();
+  const data = await sheetApi.getValues();
   const prompt = template(systemData, {
     input,
     tableData: JSON.stringify(data)
@@ -28,7 +28,7 @@ export const buildDataModeMessages = async (input: string) => {
 }
 
 export const buildFunctionModeMessages = async (requirements: string) => {
-  const data = await sheetApi.getSheetDataInJson(3);
+  const data = await sheetApi.getValues(3);
   const prompt = template(systemFunction, {
     requirements,
     tableData: JSON.stringify(data)

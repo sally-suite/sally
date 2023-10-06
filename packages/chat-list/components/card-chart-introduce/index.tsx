@@ -1,37 +1,66 @@
 /* eslint-disable react/no-children-prop */
-import React from "react";
-import { Card, CardContent } from "@chatui/core";
-import Button from "../button";
-import ReactMarkdown from "react-markdown";
-import indroduce from "./indroduce.md";
-import { template } from "chat-list/utils";
-import { getChartEngine } from "chat-list/local/local";
+import React from 'react';
+import { Card, CardContent, RadioGroup } from '@chatui/core';
+import Button from '../button';
+import ReactMarkdown from 'react-markdown';
+import indroduce from './indroduce.md';
+import { template } from 'chat-list/utils';
+import { getChartEngine } from 'chat-list/local/local';
+import useLocalStore from '../../hook/useLocalStore';
+import { SHEET_CHAT_CHART_ENGINE } from '../../config/chart';
+import { ChartEngine, ChartEngines, ChartNames } from '../../types/chart';
 export interface ICardChartIntroduceProps {
-  onSetChartEngine?: () => void;
+  onSetChartEngine?: (name: string) => void;
 }
+
+const isOffice = typeof Office !== 'undefined';
+const nativeChart = isOffice ? 'office' : 'google';
+
+const options = ChartEngines.filter((p) => {
+  if (nativeChart == 'office' && p == 'google') {
+    return false;
+  } else if (nativeChart === 'google' && p === 'office') {
+    return false;
+  }
+  return true;
+}).map((value) => {
+  return {
+    value,
+    label: ChartNames[value],
+  };
+});
 
 export default React.memo(function CardSelectChartEngine(
   props: ICardChartIntroduceProps
 ) {
   const { onSetChartEngine } = props;
-
-  const onOk = () => {
-    onSetChartEngine?.();
+  const { value: chartEngine, setValue: setChartEngine } = useLocalStore(
+    SHEET_CHAT_CHART_ENGINE,
+    'google'
+  );
+  const handleModeChange = (value: ChartEngine) => {
+    setChartEngine(value);
+    onSetChartEngine?.(ChartNames[value]);
   };
+
   const currentEngine =
-    getChartEngine() === "echarts" ? "ECharts" : "Google Chart";
+    getChartEngine() === 'echarts' ? 'ECharts' : ChartNames[nativeChart];
   return (
     <Card size="xl" className="w-card">
       <CardContent className=" flex flex-col justify-center overflow-hidden">
         <ReactMarkdown
           className={`markdown`}
           children={template(indroduce, {
+            NativeChat: ChartNames[nativeChart],
             currentEngine,
           })}
         />
-        <Button className="mt-2" action="change-chart-engine" onClick={onOk}>
-          Change Chart Engine
-        </Button>
+        <label className="label">Chart Engine:</label>
+        <RadioGroup
+          value={chartEngine}
+          options={options}
+          onChange={handleModeChange}
+        />
       </CardContent>
     </Card>
   );

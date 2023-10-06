@@ -46,7 +46,7 @@ export function CardCreate(props: ICardCreateProps) {
     const options = colors[colorIndex];
     await sheet.initSheet(name, titles, options);
     const colConfig = getColConfig(fields);
-    await sheet.initDataValidationAfterRow(1, colConfig, []);
+    await sheet.setDataValidationAfterRow(1, colConfig, []);
   };
   const onSelectTheme = (index: number) => {
     setColor(index);

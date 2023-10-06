@@ -80,7 +80,7 @@ Output format like this:
 `;
 
 function buildTransLateMessages(sourceLanguage, targetLanguage, style) {
-  const data = getSheetDataInJson();
+  const data = getValues();
   const prompt = _template(transDataPrompt, {
     sourceLanguage,
     targetLanguage,

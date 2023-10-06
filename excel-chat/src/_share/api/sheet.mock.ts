@@ -4,9 +4,9 @@ import { ISheetService, DataValidationColConfig, ITableOption, } from 'chat-list
 import api from './index';
 import { isProd } from 'chat-list/utils';
 import {
-  initSheet, getEmail, getHeaderList, getRowColNum, setFormulaInRange, formatTable,
-  initDataValidationAfterRow, getSheetDataInJson, getRangeA1Notation, getSheetDataInMarkdown,
-  setSheetDataInJson, transposeTable, insertImage, showModalDialog
+  initSheet, getEmail, getRowColNum, setFormula, formatTable,
+  setDataValidationAfterRow, getValues, getRangeA1Notation,
+  setValues, transposeTable, insertImage, showModalDialog, AddChart
 } from '../add-on/sheet'
 
 class SheetServiceMock implements ISheetService {
@@ -24,9 +24,8 @@ class SheetServiceMock implements ISheetService {
   getEmail = getEmail;
   initSheet = initSheet;;
   formatTable = formatTable;
-  getHeaderList = getHeaderList;
-  AddChart: (type: string, title: string, xAxisTitle: string, yAxisTitle: string, yAxisTitles: string[]) => Promise<void> = () => void 0;
-  initDataValidationAfterRow = initDataValidationAfterRow;
+  AddChart = AddChart;
+  setDataValidationAfterRow = setDataValidationAfterRow;
   chat = async (chatBody: IChatBody): Promise<IChatResult> => {
     const { messages = [], temperature = 0, ...rest } = chatBody;
     if (!isProd()) {
@@ -57,11 +56,10 @@ class SheetServiceMock implements ISheetService {
   };
   translateSheetByGoogle: (sourceLanguage: string, targetLanguage: string) => void = () => void 0;
   translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string> = () => void 0;
-  setFormulaInRange = setFormulaInRange;
+  setFormula = setFormula;
   transposeTable = transposeTable;
-  getSheetDataInJson = getSheetDataInJson;
-  setSheetDataInJson = setSheetDataInJson;
-  getSheetDataInMarkdown = getSheetDataInMarkdown;
+  getValues = getValues;
+  setValues = setValues;
   editSheetByGpt: (input: string) => Promise<void> = () => void 0;
   insertImage = insertImage;
   saveUserProperty: (key: string, value: string) => Promise<void> = async () => {

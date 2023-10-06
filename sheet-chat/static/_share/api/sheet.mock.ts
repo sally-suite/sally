@@ -21,25 +21,8 @@ class SheetServiceMock implements ISheetService {
   };
   initSheet: (name: string, titles: string[], options?: ITableOption) => Promise<void> = () => void 0;
   formatTable: (options?: ITableOption) => Promise<void> = () => void 0;
-  getHeaderList: () => Promise<string[]> = () => {
-    return Promise.resolve(['Year', 'Revenue'])
-  };
   AddChart: (type: string, title: string, xAxisTitle: string, yAxisTitle: string, yAxisTitles: string[]) => Promise<void> = () => void 0;
-  initDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void> = () => void 0;
-  getSheetDataInMarkdown: () => Promise<string> = () => {
-    return Promise.resolve(`|Year|Revenue|
-    |---|---|
-    |2001|15930.00$|
-    |2002|12766.00$|
-    |2003|21893​​.00$|
-    |2004|24922.00$|
-    |2005|358595.00$|
-    |2006|482503.00$|
-    |2007|541379.00$|
-    |2008|437635.00$|
-    |2009|777742.00$|
-    |2010|1240346.00$|`)
-  };
+  setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void> = () => void 0;
   chat = async (chatBody: IChatBody): Promise<IChatResult> => {
     const { messages = [], temperature = 0, ...rest } = chatBody;
     if (!isProd()) {
@@ -70,9 +53,9 @@ class SheetServiceMock implements ISheetService {
   };
   translateSheetByGoogle: (sourceLanguage: string, targetLanguage: string) => void = () => void 0;
   translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string> = () => void 0;
-  setFormulaInRange: (formula: string) => void = () => void 0;
+  setFormula: (formula: string) => void = () => void 0;
   transposeTable: () => Promise<void> = () => void 0;
-  getSheetDataInJson: () => Promise<string[][]> = () => {
+  getValues: () => Promise<string[][]> = () => {
     // return Promise.resolve([
     //   [
     //     '指标',
@@ -133,7 +116,7 @@ class SheetServiceMock implements ISheetService {
       ]
     ] as unknown as string[][]);
   };
-  setSheetDataInJson: (values: string[][]) => Promise<void> = () => void 0;
+  setValues: (values: string[][]) => Promise<void> = () => void 0;
   editSheetByGpt: (input: string) => Promise<void> = () => void 0;
   insertImage: (dataUrl: string) => Promise<void> = () => void 0;
   saveUserProperty: (key: string, value: string) => Promise<void> = async () => {

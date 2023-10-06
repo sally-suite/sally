@@ -4,7 +4,7 @@ import sheetApi from '@api/sheet';
 
 export const buildChartMessage = async (input: string) => {
 
-    const data = await sheetApi.getSheetDataInJson();
+    const data = await sheetApi.getValues();
     const prompt = template(genChartPrompt, {
         input,
         tableData: JSON.stringify(data)

@@ -17,7 +17,7 @@ export function CardCodeEdit(props: ICardCodeEditProps) {
   const [jsCode, setJsCode] = useState(code);
   const [result, setResult] = useState<string[][]>([]);
   const onOk = async () => {
-    await sheetApi.setSheetDataInJson(result);
+    await sheetApi.setValues(result);
     onUpdate();
   };
   const initFunc = (code: string) => {
@@ -46,7 +46,7 @@ export function CardCodeEdit(props: ICardCodeEditProps) {
       600,
       async (event: { type: string; data: any }) => {
         if (event.type === 'save') {
-          await sheetApi.setSheetDataInJson(event.data);
+          await sheetApi.setValues(event.data);
         }
       }
     );

@@ -135,7 +135,7 @@ export class EditSheet implements IChatPlugin {
     try {
       const jsCode = extractCodeFromMd(content);
       if (jsCode) {
-        const sourceData = await sheetApi.getSheetDataInJson();
+        const sourceData = await sheetApi.getValues();
         return buildChatMessage(
           <CardCodeEdit
             data={sourceData}

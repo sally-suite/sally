@@ -7,13 +7,14 @@ import prompt from './prompt.md';
 import { template } from 'chat-list/utils';
 import sheetApi from '@api/sheet';
 import { ChatState } from 'chat-list/store/chatContext';
-
+import { getSheetDataInMarkdown } from 'chat-list/service/sheet';
 export class SheetChat implements IChatPlugin {
   context: ChatState;
   name = 'chat-with-sheet';
   icon = 'message';
   model = async (): Promise<IModelConfig> => {
-    const tableData = await sheetApi.getSheetDataInMarkdown();
+    const values = await sheetApi.getValues();
+    const tableData = getSheetDataInMarkdown(values);
     const msg = template(prompt, {
       table: tableData,
     });

@@ -211,7 +211,7 @@ function App({
   const saveToSheet = async () => {
     try {
       await onSaveToSheet?.();
-      // await sheetApi.setSheetDataInJson(executionResult);
+      // await sheetApi.setValues(executionResult);
       // appendLog('Update successfully!', LogType.info);
     } catch (err) {
       appendLog(err.message, LogType.error);

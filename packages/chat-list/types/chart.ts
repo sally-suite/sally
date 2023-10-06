@@ -7,18 +7,18 @@ export enum ChartType {
     // BUBBLE = 'Bubble',
     // CANDLESTICK = 'Candlestick',
     COLUMN = 'Column',
-    COMBO = 'Combo',
-    GAUGE = 'Gauge',
+    // COMBO = 'Combo',
+    // GAUGE = 'Gauge',
     // GEO = 'Geo',
     HISTOGRAM = 'Histogram',
     RADAR = 'Radar',
     LINE = 'Line',
     // ORG = 'Org',
     PIE = 'Pie',
-    SCATTER = 'Scatter',
+    // SCATTER = 'Scatter',
     // SPARKLINE = 'Sparkline',
     // STEPPED_AREA = 'SteppedArea',
-    TABLE = 'Table',
+    // TABLE = 'Table',
     TREEMAP = 'Treemap',
     WATERFALL = 'Waterfall'
 }
@@ -34,12 +34,14 @@ const ChartTypeKeys = ChartTypes.reduce((pre, k) => {
 console.log(JSON.stringify(ChartTypeKeys, null, 2))
 export enum ChartEngine {
     ECHARTS = 'echarts',
-    GOOGLE = 'google'
+    GOOGLE = 'google',
+    OFFICE = 'office'
 }
 
 export const ChartEngines = Object.values(ChartEngine);
 
 export const ChartNames = {
     'echarts': "ECharts",
-    'google': "Google Chart"
+    'google': "Google Chart",
+    'office': "Office Chart",
 }

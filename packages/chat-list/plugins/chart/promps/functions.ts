@@ -20,10 +20,6 @@ export default function funcs(titles: string[]) {
                         "type": "string",
                         "description": `Column name corresponding to the X-axis`
                     },
-                    "yAxisTitle": {
-                        "type": "string",
-                        "description": `Column name corresponding to the Y-axis,If there is not Y-axis,pass empty string.`
-                    },
                     "yAxisTitles": {
                         "type": "array",
                         "description": `Column names user selected to show in chart at Y-axis`,
@@ -36,7 +32,6 @@ export default function funcs(titles: string[]) {
                     "type",
                     "title",
                     "xAxisTitle",
-                    "yAxisTitle",
                     "yAxisTitles"
                 ],
                 "additionalProperties": true

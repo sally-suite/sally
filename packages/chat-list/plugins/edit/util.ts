@@ -25,7 +25,7 @@ export const extractJsonDataFromMd = (inputText: string) => {
 }
 
 export const buildEditMessages = async (input: string) => {
-  const data = await sheetApi.getSheetDataInJson();
+  const data = await sheetApi.getValues();
   const prompt = template(editDataPrompt, {
     input,
     tableData: JSON.stringify(data)

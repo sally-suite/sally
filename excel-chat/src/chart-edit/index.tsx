@@ -1,4 +1,4 @@
-import { render } from "code-edit";
+import { render } from "chart-edit";
 
 /* Render application after Office initializes */
 

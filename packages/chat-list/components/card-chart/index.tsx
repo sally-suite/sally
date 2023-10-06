@@ -10,6 +10,7 @@ import {
 } from '@chatui/core';
 import Button from '../button';
 import sheetService from '@api/sheet';
+import { getHeaderList } from 'chat-list/service/sheet';
 import SelectList from '../select-list';
 import { RadioGroup } from '@chatui/core';
 import { ChartTypes } from 'chat-list/types/chart';
@@ -56,7 +57,7 @@ function CardChart(props: ICardFormatProps) {
   };
   const initHeaders = async () => {
     setLoading(true);
-    const list = await sheetService.getHeaderList();
+    const list = await getHeaderList();
     setTitles(
       list.map((name) => {
         return {

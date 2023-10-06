@@ -10,3 +10,4 @@ export const incldueFirstLine = (rows: string[]) => {
   if (rows.length === 1 && rowStart == 'A1') return true;
   return false;
 };
+

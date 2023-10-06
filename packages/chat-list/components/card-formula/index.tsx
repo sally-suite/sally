@@ -13,7 +13,7 @@ export default function CardCreate(props: ICardFormulaProps) {
   const [value, setValue] = useState(expressoin || '');
 
   const handleApply = async () => {
-    await sheetService.setFormulaInRange(value.replace('\n', ''));
+    await sheetService.setFormula(value.replace('\n', ''));
   };
 
   return (
