@@ -36,10 +36,6 @@ class GoogleService {
     await this.sleep();
     this.successCallback('');
   }
-  async translateSheetByGoogle(sourceLanguage, targetLanguage) {
-    await this.sleep();
-    this.successCallback('');
-  }
   async translateText(text, sourceLanguage, targetLanguage) {
     await this.sleep();
     this.successCallback('hell world');

@@ -1,7 +1,10 @@
 import React from 'react';
-import sheetApi from '@api/sheet';
 import { toast } from '@chatui/core';
 import Setting, { ILangItem } from './setting';
+import {
+  translateSheetByGpt,
+  translateSheetByGoogle,
+} from 'chat-list/service/translate';
 
 export default function CardTranslate() {
   const onTransSet = async ({
@@ -22,18 +25,9 @@ export default function CardTranslate() {
       return;
     }
     if (!engine || engine === 'google') {
-      await sheetApi.translateSheetByGoogle(
-        source?.value || '',
-        target.value,
-        mode
-      );
+      await translateSheetByGoogle(source?.value || '', target.value, mode);
     } else {
-      await sheetApi.translateSheetByGpt(
-        source?.value || '',
-        target.value,
-        mode,
-        style
-      );
+      await translateSheetByGpt(source?.value || '', target.value, mode, style);
     }
   };
   return <Setting title="Translate Sheet" onChange={onTransSet} />;

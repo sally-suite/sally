@@ -1,22 +1,3 @@
-const editDataPrompt = `This is JSON format data , I need you to edit the data according to user's input ,output new data.
-
-JSON Data:
-\`\`\`
-{{tableData}}
-\`\`\`
-
-Output format like this:
-\`\`\`
-{
-  "data":[
-    ["comumn1","comumn2"],
-    ["value1","value2"]
-  ]
-}
-\`\`\`
-
-`;
-
 function getValues(limit) {
   const sheet = _getActiveSheet();
   let range = _getActiveRange();
@@ -57,49 +38,4 @@ function setValues(values) {
       dataRange.activate();
     }
   }
-}
-
-function buildEditMessages(input) {
-  const data = getValues();
-  const prompt = _template(editDataPrompt, {
-    input,
-    tableData: JSON.stringify(data),
-  });
-  const context = {
-    role: 'system',
-    content: prompt,
-  };
-
-  return [
-    context,
-    {
-      role: 'user',
-      content: input,
-    },
-  ];
-}
-
-function editSheetByGpt(input) {
-  const messages = buildEditMessages(input);
-  const result = chat({
-    messages,
-    temperature: 0,
-  });
-  const data = _extractJsonDataFromMd(result);
-  if (!data) {
-    throw new Error(`I'm sorry, I can't deal with your request.`);
-  }
-  let value = data;
-  if (!Array.isArray(data)) {
-    if (Array.isArray(data.data)) {
-      value = data.data;
-    } else {
-      throw new Error(`I'm sorry, I can't deal with your request.`);
-    }
-  }
-  setValues(value);
-}
-
-function editSheet() {
-  editSheetByGpt('I want to you to help to translate data to english');
 }

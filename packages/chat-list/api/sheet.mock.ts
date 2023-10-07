@@ -5,10 +5,8 @@ import { isProd } from 'utils';
 import api from '.';
 
 class SheetServiceMock implements ISheetService {
-  translateSheetByGpt: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) => void;
   updateApiLimit: () => Promise<string>;
   showModalDialog: (file: string, title: string, width?: number, height?: number) => Promise<void>;
-  insertToSelectedCells: (value: string) => Promise<void>;
   insertToDocOrSheet: (value: string) => Promise<void>;
   insertTableToDocOrSheet: (value: string[][], options: ITableOption) => Promise<void>;
   sleep() {
@@ -52,7 +50,6 @@ class SheetServiceMock implements ISheetService {
     });
     return result;
   };
-  translateSheetByGoogle: (sourceLanguage: string, targetLanguage: string) => void = () => void 0;
   translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string> = () => void 0;
   setFormula: (formula: string) => void = () => void 0;
   transposeTable: () => Promise<void> = () => void 0;
@@ -97,7 +94,6 @@ class SheetServiceMock implements ISheetService {
     ] as unknown as string[][]);
   };
   setValues: (values: string[][]) => Promise<void> = () => void 0;
-  editSheetByGpt: (input: string) => Promise<void> = () => void 0;
   insertImage: (dataUrl: string) => Promise<void> = () => void 0;
   saveUserProperty: (key: string, value: string) => Promise<void> = async () => {
     await this.sleep()

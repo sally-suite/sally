@@ -1,0 +1,126 @@
+import sheeApi from '@api/sheet'
+import { extractJsonDataFromMd, template } from '../utils';
+
+export async function translateSheetByGoogle(sourceLanguage: string, targetLanguage: string, mode: string) {
+    // const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    // const sheet = activeSpreadsheet.getActiveSheet();
+    // const range = _getActiveRange();
+    const values = await sheeApi.getValues();
+
+    // 将数据转换为 CSV 文本
+    let csvContent = '';
+    for (let i = 0; i < values.length; i++) {
+        for (let j = 0; j < values[i].length; j++) {
+            const cellValue = values[i][j];
+            if (j > 0) {
+                csvContent += '|';
+            }
+            csvContent += cellValue;
+        }
+        csvContent += '\n';
+    }
+    // 翻译 CSV 文本
+    const translatedCSV = await sheeApi.translateText(
+        csvContent,
+        sourceLanguage,
+        targetLanguage
+    );
+
+    // 将翻译后的 CSV 转换为二维数组
+    const translatedData = CSVToArray(translatedCSV);
+
+    // 回填翻译后的数据到原始 Sheet
+    if (!mode || mode == 'overwrite') {
+        sheeApi.setValues(translatedData);
+    } else {
+        // const destinationSheet = activeSpreadsheet.insertSheet();
+        // destinationSheet
+        //     .getRange(1, 1, translatedData.length, translatedData[0].length)
+        //     .setValues(translatedData);
+    }
+}
+
+
+function CSVToArray(csv: string) {
+    const rows: string[] = csv.split('\n');
+    const result = [];
+
+    for (let i = 0; i < rows.length - 1; i++) {
+        const row = rows[i].split('|');
+        if (row.length <= 0) {
+            continue;
+        }
+        result.push(row);
+    }
+    return result;
+}
+
+const transDataPrompt = `
+  This is JSON format data , I need you to translate it to {{targetLanguage}} in a {{style}} style,output new data.
+  
+  JSON Data:
+  \`\`\`
+  {{tableData}}
+  \`\`\`
+  
+  Output format like this:
+  \`\`\`
+  {
+    "data":[
+      ["comumn1","comumn2"],
+      ["value1","value2"]
+    ]
+  }
+  \`\`\`
+  `;
+
+function buildTransLateMessages(data: string[][], sourceLanguage: string, targetLanguage: string, style: string) {
+    const prompt = template(transDataPrompt, {
+        sourceLanguage,
+        targetLanguage,
+        style,
+        tableData: JSON.stringify(data),
+    });
+    const context = {
+        role: 'system',
+        content: prompt,
+    };
+
+    return [context];
+}
+
+export async function translateSheetByGpt(sourceLanguage: string, targetLanguage: string, mode: 'overwrite' | 'new-sheet', style: string) {
+    // const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    const values = await sheeApi.getValues();
+    const messages: any = buildTransLateMessages(
+        values,
+        sourceLanguage,
+        targetLanguage,
+        style
+    );
+    const result = await sheeApi.chat({
+        messages,
+        temperature: 0,
+    });
+    const data = extractJsonDataFromMd(result.content);
+
+    if (!data) {
+        throw new Error(`I'm sorry, I can't deal with your request.`);
+    }
+    let value = data;
+    if (!Array.isArray(data)) {
+        if (Array.isArray(data.data)) {
+            value = data.data;
+        } else {
+            throw new Error(`I'm sorry, I can't deal with your request.`);
+        }
+    }
+    if (!mode || mode == 'overwrite') {
+        sheeApi.setValues(value);
+    } else {
+        // const destinationSheet = activeSpreadsheet.insertSheet();
+        // destinationSheet
+        //     .getRange(1, 1, value.length, value[0].length)
+        //     .setValues(value);
+    }
+}

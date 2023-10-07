@@ -37,10 +37,6 @@ class GoogleService {
     await this.sleep();
     this.successCallback('');
   }
-  async translateSheetByGoogle(sourceLanguage, targetLanguage) {
-    await this.sleep();
-    this.successCallback('');
-  }
   async translateText(text, sourceLanguage, targetLanguage) {
     await this.sleep();
     this.successCallback(text);
@@ -80,10 +76,6 @@ class GoogleService {
   async setValues() {
     await this.sleep();
     this.successCallback('');
-  }
-  async editSheetByGpt() {
-    await this.sleep();
-    this.failureCallback('异常信息');
   }
   async chat() {
     await this.sleep();

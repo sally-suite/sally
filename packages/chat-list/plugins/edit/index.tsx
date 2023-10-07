@@ -60,7 +60,7 @@ export class EditSheet implements IChatPlugin {
   };
   onReceive = async (message: IChatMessage) => {
     try {
-      await sheetApi.editSheetByGpt(message.content);
+      // await sheetApi.editSheetByGpt(message.content);
       this.context.appendMsg(buildChatMessage('Update successfully!'));
     } catch (err) {
       const msg = buildChatMessage(

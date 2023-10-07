@@ -10,10 +10,8 @@ import {
 } from '../add-on/sheet'
 
 class SheetServiceMock implements ISheetService {
-  translateSheetByGpt: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) => void;
   updateApiLimit: () => Promise<string>;
   showModalDialog = showModalDialog;
-  insertToSelectedCells: (value: string) => Promise<void>;
   insertToDocOrSheet: (value: string) => Promise<void>;
   insertTableToDocOrSheet: (value: string[][], options: ITableOption) => Promise<void>;
   sleep() {
@@ -54,13 +52,11 @@ class SheetServiceMock implements ISheetService {
     });
     return result;
   };
-  translateSheetByGoogle: (sourceLanguage: string, targetLanguage: string) => void = () => void 0;
   translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string> = () => void 0;
   setFormula = setFormula;
   transposeTable = transposeTable;
   getValues = getValues;
   setValues = setValues;
-  editSheetByGpt: (input: string) => Promise<void> = () => void 0;
   insertImage = insertImage;
   saveUserProperty: (key: string, value: string) => Promise<void> = async () => {
     await this.sleep()

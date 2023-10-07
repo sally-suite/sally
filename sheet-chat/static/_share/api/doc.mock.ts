@@ -21,7 +21,6 @@ class SheetServiceMock implements SheetService {
   completions: (body: ICompletionsBody) => Promise<string> = () => {
     return Promise.resolve('Hello')
   };
-  translateSheetByGoogle: (sourceLanguage: string, targetLanguage: string) => void = () => void 0;
   translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string> = () => void 0;
   setFormula: (formula: string) => void = () => void 0;
   transposeTable: () => Promise<void> = () => void 0;
@@ -87,7 +86,6 @@ class SheetServiceMock implements SheetService {
     ] as unknown as string[][]);
   };
   setValues: (values: string[][]) => Promise<void> = () => void 0;
-  editSheetByGpt: (input: string) => Promise<void> = () => void 0;
   insertImage: (dataUrl: string) => Promise<void> = () => void 0;
   saveUserProperty: (key: string, value: string) => Promise<void> = async () => {
     await this.sleep()

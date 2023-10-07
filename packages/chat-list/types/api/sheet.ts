@@ -34,16 +34,11 @@ export interface ISheetService {
     setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void>
     chat: (body: IChatBody) => Promise<IChatResult>;
     completions: (body: ICompletionsBody) => Promise<string>;
-    translateSheetByGoogle: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet'
-    ) => void;
-    translateSheetByGpt: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string
-    ) => void;
     translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string>;
     setFormula: (formula: string) => void;
     transposeTable: () => Promise<void>;
     getValues: (limit?: number) => Promise<string[][]>;
     setValues: (values: string[][]) => Promise<void>;
-    editSheetByGpt: (input: string) => Promise<void>;
     insertImage: (dataUrl: string, width?: number, height?: number) => Promise<void>;
     saveUserProperty: (key: string, value: string) => Promise<void>;
     getUserProperty: (key: string) => Promise<string>;
@@ -52,7 +47,6 @@ export interface ISheetService {
     getRangeA1Notation: () => Promise<string>;
     updateApiLimit: () => Promise<string>;
     showModalDialog: (file: string, title: string, width?: number, height?: number, callback?: (args: any) => void) => Promise<void>;
-    insertToSelectedCells: (value: string) => Promise<void>;
     insertToDocOrSheet: (value: string) => Promise<void>;
     insertTableToDocOrSheet: (value: string[][], options: ITableOption) => Promise<void>;
     insertTextToDocOrSheet: (value: string) => Promise<void>;
