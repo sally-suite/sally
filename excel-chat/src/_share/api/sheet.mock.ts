@@ -20,7 +20,7 @@ class SheetServiceMock implements ISheetService {
     });
   }
   getEmail = getEmail;
-  initSheet = initSheet;;
+  initSheet = initSheet;
   formatTable = formatTable;
   AddChart = AddChart;
   setDataValidationAfterRow = setDataValidationAfterRow;

@@ -20,7 +20,7 @@ export interface ITableOption {
 }
 
 export interface ISheetService {
-    initSheet: (name: string, titles: string[], options?: ITableOption) => Promise<void>;
+    initSheet: (name?: string, titles?: string[], options?: ITableOption) => Promise<void>;
     getEmail: () => Promise<string>;
     formatTable: (options?: ITableOption) => Promise<void>;
     AddChart: (

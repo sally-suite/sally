@@ -1,4 +1,5 @@
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
+import { Platform } from 'types/plugin';
 
 export function template(template: string, data: any) {
     return template.replace(/\{\{(.*?)\}\}/g, (_, key) => data[key.trim()] || '');
@@ -110,4 +111,14 @@ export const blobToBase64 = async (blob: Blob): Promise<string> => {
         };
         reader.readAsDataURL(blob);
     });
+}
+
+export const platform = (): Platform => {
+    if (typeof google !== 'undefined') {
+        return 'google'
+    }
+    if (typeof Office !== 'undefined') {
+        return 'office'
+    }
+    return 'other'
 }

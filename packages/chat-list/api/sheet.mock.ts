@@ -17,7 +17,7 @@ class SheetServiceMock implements ISheetService {
   getEmail = (): Promise<string> => {
     return Promise.resolve('hongyin163@gmail.com');
   };
-  initSheet: (name: string, titles: string[], options?: ITableOption) => Promise<void> = () => void 0;
+  initSheet: (name: string, titles?: string[], options?: ITableOption) => Promise<void> = () => void 0;
   formatTable: (options?: ITableOption) => Promise<void> = () => void 0;
   AddChart: (type: string, title: string, xAxisTitle: string, yAxisTitle: string, yAxisTitles: string[]) => Promise<void> = () => void 0;
   setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void> = () => void 0;

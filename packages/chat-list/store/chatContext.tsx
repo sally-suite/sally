@@ -1,6 +1,11 @@
 import { QuickReplyItemProps, useMessages } from '@chatui/core';
 import { MessageId } from '@chatui/core/lib/components/Message';
-import { DocType, IChatPlugin, IModelConfig } from 'chat-list/types/plugin';
+import {
+  DocType,
+  IChatPlugin,
+  IModelConfig,
+  Platform,
+} from 'chat-list/types/plugin';
 import { ChatMessageWithoutId, IChatMessage } from 'chat-list/types/message';
 import React, {
   createContext,
@@ -24,13 +29,14 @@ import {
 } from 'chat-list/service/chat';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
-import { absolute } from 'chat-list/utils';
+import { absolute, platform } from 'chat-list/utils';
 import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
 import { IUserState } from 'chat-list/types/user';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 export type ChatState = {
+  platform: Platform;
   text: string;
   loading: boolean;
   typing: boolean;
@@ -55,6 +61,7 @@ export type ChatState = {
 };
 
 const ChatContext = createContext<ChatState>({
+  platform: platform(),
   text: '',
   loading: false,
   typing: false,
@@ -107,7 +114,6 @@ const ChatProvider = ({
       messages,
       temperature: config.temperature || 0,
     });
-    debugger;
     const msg = buildChatMessage(result?.content);
     let newMsg = msg;
     if (plugin && plugin.transfer) {

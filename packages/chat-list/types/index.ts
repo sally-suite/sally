@@ -24,3 +24,5 @@ declare module '*.text' {
   export default value;
 }
 
+declare const Office: any;
+

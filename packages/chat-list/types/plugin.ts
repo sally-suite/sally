@@ -10,6 +10,8 @@ export interface IModelConfig {
 
 export type DocType = 'sheet' | 'doc' | 'slide';
 
+export type Platform = 'google' | 'office' | 'other';
+
 export interface IChatPlugin {
     context: ChatState;
     docType?: DocType;

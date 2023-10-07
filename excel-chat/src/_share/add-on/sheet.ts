@@ -97,9 +97,14 @@ export const formatTableByRange = async (row: number, col: number, rowNum: numbe
     });
 }
 
-export const initSheet = async (name: string, titles: string[], options?: ITableOption): Promise<void> => {
+export const initSheet = async (name: string, titles?: string[], options?: ITableOption): Promise<void> => {
     await Excel.run(async (context) => {
         let sheets = context.workbook.worksheets;
+        if (!name) {
+            sheets.add().activate();
+            await context.sync();
+            return;
+        }
         // let tarSheet: Excel.Worksheet = worksheet.getActiveWorksheet();//worksheet.getItem(name);
         var tarSheet = sheets.getItemOrNullObject(name);
 
@@ -173,12 +178,15 @@ export const getValues = async (limit?: number): Promise<string[][]> => {
 }
 
 export const setValues = async (values: string[][]) => {
+    debugger;
     return await Excel.run(async (context) => {
         try {
             const sheet = context.workbook.worksheets.getActiveWorksheet();
             let range = context.workbook.getSelectedRange();
             range.load(['rowCount', 'rowIndex', 'columnCount', 'columnIndex'])
             await context.sync();
+            debugger;
+
             if (range.rowCount > 1 || range.columnCount > 1) {
                 if (range.rowCount === values.length && range.columnCount === values[0].length) {
                     range.values = values;
@@ -419,3 +427,5 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
         await context.sync();
     });
 }
+
+

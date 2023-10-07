@@ -1,5 +1,5 @@
 {
-  "name": "office-addin-taskpane-react",
+  "name": "excel-chat",
   "version": "0.0.1",
   "repository": {
     "type": "git",
@@ -24,7 +24,8 @@
     "start:web": "NODE_ENV=development office-addin-debugging start manifest.xml web",
     "stop": "office-addin-debugging stop manifest.xml",
     "validate": "office-addin-manifest validate manifest.xml",
-    "watch": "NODE_ENV=development webpack --mode development --watch"
+    "watch": "NODE_ENV=development webpack --mode development --watch",
+    "test": "npm run start:web -- --document 'https://onedrive.live.com/edit.aspx?resid=A9404808F9508531!1871&cid=a9404808f9508531&CT=1696668134909&OR=ItemsView'"
   },
   "dependencies": {
     "@chatui/core": "^2.4.2",

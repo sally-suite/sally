@@ -82,7 +82,7 @@ export class TranslateSheet implements IChatPlugin {
           <CardTranslateSet
             title="Setting"
             onChange={() => {
-              toast.show('Set successfully!', 'success');
+              this.context.appendMsg(buildChatMessage('Set successfully!'));
             }}
           />
         ),
@@ -142,7 +142,10 @@ export class TranslateSheet implements IChatPlugin {
   };
   async translateText(content: string, from: any, to: any) {
     const engine = getLocalStore(SHEET_CHAT_TRANSLATE_ENGINE);
-    if (!engine || engine === 'google') {
+    if (
+      this.context.platform === 'google' &&
+      (!engine || engine === 'google')
+    ) {
       return this.translateTextByGoogle(content, from, to);
     }
     return this.translateTextByGpt(content, from, to);
