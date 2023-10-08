@@ -178,15 +178,12 @@ export const getValues = async (limit?: number): Promise<string[][]> => {
 }
 
 export const setValues = async (values: string[][]) => {
-    debugger;
     return await Excel.run(async (context) => {
         try {
             const sheet = context.workbook.worksheets.getActiveWorksheet();
             let range = context.workbook.getSelectedRange();
             range.load(['rowCount', 'rowIndex', 'columnCount', 'columnIndex'])
             await context.sync();
-            debugger;
-
             if (range.rowCount > 1 || range.columnCount > 1) {
                 if (range.rowCount === values.length && range.columnCount === values[0].length) {
                     range.values = values;
@@ -428,4 +425,15 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
     });
 }
 
+export const insertText = async (text: string) => {
+    const context = await Excel.run(async (context) => context);
+    const range = context.workbook.getSelectedRange();
+    range.values = [[text]];
+    await context.sync();
+}
 
+
+export const insertTable = async (values: string[][], options: ITableOption) => {
+    await setValues(values);
+    await formatTable(options)
+}

@@ -12,7 +12,7 @@ import {
 class SheetServiceMock implements ISheetService {
   updateApiLimit: () => Promise<string>;
   showModalDialog = showModalDialog;
-  insertTableToDocOrSheet: (value: string[][], options: ITableOption) => Promise<void>;
+  insertTable: (value: string[][], options: ITableOption) => Promise<void>;
   sleep() {
     return new Promise((resolve) => {
       setTimeout(resolve, 2000);
@@ -77,7 +77,7 @@ class SheetServiceMock implements ISheetService {
     } as unknown as IUserOrderState)
   };
   getRangeA1Notation = getRangeA1Notation;
-  insertTextToDocOrSheet = async () => {
+  insertText = async () => {
     await this.sleep();
   };
   speechToText = async (audio: string): Promise<string> => {

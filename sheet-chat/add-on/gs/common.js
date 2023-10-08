@@ -3,7 +3,7 @@
  * @param {string[][]} values
  * @returns
  */
-function insertTableToDocOrSheet(values, options = {}) {
+function insertTable(values, options = {}) {
   const doc = DocumentApp.getActiveDocument();
   if (doc) {
     insertTableAtCursor(values, options);
@@ -16,7 +16,7 @@ function insertTableToDocOrSheet(values, options = {}) {
   }
 }
 
-function insertTextToDocOrSheet(text) {
+function insertText(text) {
   const doc = DocumentApp.getActiveDocument();
   if (doc) {
     insertTextAtCursor(text);

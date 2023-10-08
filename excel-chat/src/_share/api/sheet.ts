@@ -30,8 +30,8 @@ const funs = [
   'getRangeA1Notation',
   'updateApiLimit',
   'showModalDialog',
-  'insertTableToDocOrSheet',
-  'insertTextToDocOrSheet',
+  'insertTable',
+  'insertText',
   'speechToText'
 ];
 

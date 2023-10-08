@@ -122,3 +122,35 @@ export const platform = (): Platform => {
     }
     return 'other'
 }
+
+export const copyByClipboard = async (content: string, html: string) => {
+    try {
+        const htmlBlob = new Blob([html], {
+            type: 'text/html',
+        });
+        const textBlob = new Blob([content], {
+            type: 'text/plain',
+        });
+        await navigator.clipboard.write([
+            new ClipboardItem({
+                [htmlBlob.type]: htmlBlob,
+                [textBlob.type]: textBlob,
+            }),
+        ]);
+    } catch (e) {
+        const textarea = document.createElement('div');
+        textarea.innerHTML = html;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'absolute';
+        textarea.style.left = '-99999px';
+
+        document.body.appendChild(textarea);
+        const selection = document.getSelection();
+        const range = document.createRange();
+        range.selectNode(textarea);
+        selection.addRange(range);
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+    }
+
+}

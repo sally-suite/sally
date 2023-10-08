@@ -6,13 +6,16 @@ import { isProd } from 'chat-list/utils';
 import {
   initSheet, getEmail, getRowColNum, setFormula, formatTable,
   setDataValidationAfterRow, getValues, getRangeA1Notation,
-  setValues, transposeTable, insertImage, showModalDialog, AddChart
+  setValues, transposeTable, insertImage, showModalDialog, AddChart,
+  insertText, insertTable
 } from '../add-on/sheet'
 
+import {
+  getUserProperty, setUserProperty
+} from '../add-on/user'
+
 class SheetServiceMock implements ISheetService {
-  updateApiLimit: () => Promise<string>;
   showModalDialog = showModalDialog;
-  insertTableToDocOrSheet: (value: string[][], options: ITableOption) => Promise<void>;
   sleep() {
     return new Promise((resolve) => {
       setTimeout(resolve, 2000);
@@ -57,12 +60,10 @@ class SheetServiceMock implements ISheetService {
   getValues = getValues;
   setValues = setValues;
   insertImage = insertImage;
-  setUserProperty: (key: string, value: string) => Promise<void> = async () => {
-    await this.sleep()
-    return Promise.resolve();
-  };
-  getUserProperty: (key: string) => Promise<string> = () => void 0;
+  setUserProperty = setUserProperty;
+  getUserProperty = getUserProperty;
   getRowColNum = getRowColNum;
+  updateApiLimit: () => Promise<string>;
   checkUser = async (): Promise<IUserOrderState> => {
     await this.sleep();
     return Promise.resolve({
@@ -77,9 +78,8 @@ class SheetServiceMock implements ISheetService {
     } as unknown as IUserOrderState)
   };
   getRangeA1Notation = getRangeA1Notation;
-  insertTextToDocOrSheet = async () => {
-    await this.sleep();
-  };
+  insertText = insertText;
+  insertTable = insertTable;
   speechToText = async (audio: string): Promise<string> => {
     const result: any = await api.speechToText({
       data: {

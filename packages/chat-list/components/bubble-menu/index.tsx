@@ -7,7 +7,7 @@ import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import remarkGfm from 'remark-gfm';
 import { unified } from 'unified';
-
+import { copyByClipboard } from 'chat-list/utils';
 interface IBubbleMenuProps {
   content: string;
   className: string;
@@ -19,7 +19,7 @@ export default (function index(props: IBubbleMenuProps) {
 
   const onInsertCell = async () => {
     setWaiting(true);
-    await sheetApi.insertTextToDocOrSheet(content);
+    await sheetApi.insertText(content);
     setWaiting(false);
   };
   const [copyOk, setCopyOk] = React.useState(false);
@@ -42,19 +42,8 @@ export default (function index(props: IBubbleMenuProps) {
       .use(rehypeStringify);
 
     const hastNode = await processor.process(content);
-    const html = hastNode.value;
-    const htmlBlob = new Blob([html], {
-      type: 'text/html',
-    });
-    const textBlob = new Blob([content], {
-      type: 'text/plain',
-    });
-    navigator.clipboard.write([
-      new ClipboardItem({
-        [htmlBlob.type]: htmlBlob,
-        [textBlob.type]: textBlob,
-      }),
-    ]);
+    const html = hastNode.value as string;
+    await copyByClipboard(content, html);
     setCopyOk(true);
     setTimeout(() => {
       setCopyOk(false);

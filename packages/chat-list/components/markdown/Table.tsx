@@ -85,7 +85,7 @@ export default function Table({ className, children, ...props }: ITableProps) {
 
   const onInsert = async () => {
     const theme = themes[colorIndex];
-    await sheetApi.insertTableToDocOrSheet(convertToArray(), {
+    await sheetApi.insertTable(convertToArray(), {
       theme,
       ...colors[colorIndex],
     });

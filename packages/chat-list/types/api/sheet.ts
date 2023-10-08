@@ -47,8 +47,8 @@ export interface ISheetService {
     getRangeA1Notation: () => Promise<string>;
     updateApiLimit: () => Promise<string>;
     showModalDialog: (file: string, title: string, width?: number, height?: number, callback?: (args: any) => void) => Promise<void>;
-    insertTableToDocOrSheet: (value: string[][], options: ITableOption) => Promise<void>;
-    insertTextToDocOrSheet: (value: string) => Promise<void>;
+    insertTable: (value: string[][], options: ITableOption) => Promise<void>;
+    insertText: (value: string) => Promise<void>;
     speechToText: (value: string) => Promise<string>;
 }
 
