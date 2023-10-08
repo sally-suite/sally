@@ -5,7 +5,6 @@ export interface IChatWithPromptOptions {
     temperature: number;
 }
 export interface IDocService {
-    insertToDocOrSheet: (value: string) => Promise<void>;
     insertTableToDocOrSheet: (value: string[][]) => Promise<void>;
     insertTextToDocOrSheet: (value: string) => Promise<void>;
     translateDocByGoogle: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet'

@@ -12,7 +12,6 @@ import {
 class SheetServiceMock implements ISheetService {
   updateApiLimit: () => Promise<string>;
   showModalDialog = showModalDialog;
-  insertToDocOrSheet: (value: string) => Promise<void>;
   insertTableToDocOrSheet: (value: string[][], options: ITableOption) => Promise<void>;
   sleep() {
     return new Promise((resolve) => {
@@ -58,7 +57,7 @@ class SheetServiceMock implements ISheetService {
   getValues = getValues;
   setValues = setValues;
   insertImage = insertImage;
-  saveUserProperty: (key: string, value: string) => Promise<void> = async () => {
+  setUserProperty: (key: string, value: string) => Promise<void> = async () => {
     await this.sleep()
     return Promise.resolve();
   };

@@ -4,7 +4,7 @@ const USER_LICENSE_KEY = 'sheet-chat-license-key';
 
 export function setUserConfig(key: string, value: any) {
   window.sessionStorage.setItem(key, JSON.stringify(value));
-  return sheetApi.saveUserProperty(key, JSON.stringify(value));
+  return sheetApi.setUserProperty(key, JSON.stringify(value));
 }
 
 export async function getUserConfig(key: string) {
@@ -27,7 +27,7 @@ export interface IConnectionConfig {
 }
 
 export const setLicenseConfig = (value: any) => {
-  return sheetApi.saveUserProperty(USER_LICENSE_KEY, JSON.stringify(value));
+  return sheetApi.setUserProperty(USER_LICENSE_KEY, JSON.stringify(value));
 };
 
 export const getLicenseConfig = async () => {

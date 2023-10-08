@@ -88,7 +88,7 @@ class SheetServiceMock implements SheetService {
   };
   setValues: (values: string[][]) => Promise<void> = () => void 0;
   insertImage: (dataUrl: string) => Promise<void> = () => void 0;
-  saveUserProperty: (key: string, value: string) => Promise<void> = async () => {
+  setUserProperty: (key: string, value: string) => Promise<void> = async () => {
     await this.sleep()
     return Promise.resolve();
   };

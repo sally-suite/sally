@@ -1,11 +1,15 @@
 {
   "compilerOptions": {
+    "baseUrl": "./",
+    "rootDir": "./",
+    "noImplicitAny": true,
     "allowUnusedLabels": false,
     "emitDecoratorMetadata": true,
     "esModuleInterop": true,
     "experimentalDecorators": true,
     "jsx": "react",
-    "module": "CommonJS",
+    "module": "es6",
+    "allowJs": true,
     "moduleResolution": "node",
     "noImplicitReturns": true,
     "noUnusedParameters": true,
@@ -13,21 +17,17 @@
     "removeComments": false,
     "sourceMap": true,
     "target": "es5",
-    "lib": [
-      "es7",
-      "dom"
-    ],
+    "lib": ["ES2015", "dom"],
     "pretty": true,
-    "typeRoots": [
-      "node_modules/@types"
-    ]
+    "typeRoots": ["node_modules/@types"],
+    "paths": {
+      "@api/*": ["src/_share/api/*"]
+    }
   },
-  "exclude": [
-    "node_modules"
-  ],
+  "exclude": ["node_modules"],
   "compileOnSave": false,
   "buildOnSave": false,
-  "ts-node": { 
-    "files": true 
+  "ts-node": {
+    "files": true
   }
 }

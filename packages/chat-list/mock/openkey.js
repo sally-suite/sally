@@ -44,7 +44,7 @@ class GoogleService {
     await this.sleep();
     this.successCallback('hell world');
   }
-  async saveUserProperty() {
+  async setUserProperty() {
     await this.sleep();
     this.successCallback('');
   }

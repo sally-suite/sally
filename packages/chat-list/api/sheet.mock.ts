@@ -7,7 +7,6 @@ import api from '.';
 class SheetServiceMock implements ISheetService {
   updateApiLimit: () => Promise<string>;
   showModalDialog: (file: string, title: string, width?: number, height?: number) => Promise<void>;
-  insertToDocOrSheet: (value: string) => Promise<void>;
   insertTableToDocOrSheet: (value: string[][], options: ITableOption) => Promise<void>;
   sleep() {
     return new Promise((resolve) => {
@@ -95,7 +94,7 @@ class SheetServiceMock implements ISheetService {
   };
   setValues: (values: string[][]) => Promise<void> = () => void 0;
   insertImage: (dataUrl: string) => Promise<void> = () => void 0;
-  saveUserProperty: (key: string, value: string) => Promise<void> = async () => {
+  setUserProperty: (key: string, value: string) => Promise<void> = async () => {
     await this.sleep()
     return Promise.resolve();
   };

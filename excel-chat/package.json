@@ -7,7 +7,7 @@
   },
   "license": "MIT",
   "config": {
-    "app_to_debug": "excel",
+    "app_to_debug": "word",
     "app_type_to_debug": "desktop",
     "dev_server_port": 3000
   },
@@ -25,7 +25,8 @@
     "stop": "office-addin-debugging stop manifest.xml",
     "validate": "office-addin-manifest validate manifest.xml",
     "watch": "NODE_ENV=development webpack --mode development --watch",
-    "test": "npm run start:web -- --document 'https://onedrive.live.com/edit.aspx?resid=A9404808F9508531!1871&cid=a9404808f9508531&CT=1696668134909&OR=ItemsView'"
+    "testexcel": "npm run start:web -- --document 'https://onedrive.live.com/edit.aspx?resid=A9404808F9508531!1871&cid=a9404808f9508531&CT=1696668134909&OR=ItemsView'",
+    "testword": "npm run start:web -- --document 'https://onedrive.live.com/edit.aspx?resid=A9404808F9508531!1681&ithint=file%2cdocx&ct=1696745987373&wdOrigin=OFFICECOM-WEB.START.EDGEWORTH&wdPreviousSessionSrc=HarmonyWeb&wdPreviousSession=49f3d7b7-4799-4045-9524-4cebb9574b87&wdo=2'"
   },
   "dependencies": {
     "@chatui/core": "^2.4.2",
@@ -81,7 +82,6 @@
     "@typescript-eslint/eslint-plugin": "^5.56.0",
     "@typescript-eslint/parser": "^5.56.0",
     "babel-loader": "^8.2.3",
-    "babel-runtime": "^6.26.0",
     "copy-webpack-plugin": "^9.0.1",
     "css-loader": "^6.5.1",
     "eslint": "^8.36.0",

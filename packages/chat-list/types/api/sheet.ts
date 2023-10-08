@@ -40,14 +40,13 @@ export interface ISheetService {
     getValues: (limit?: number) => Promise<string[][]>;
     setValues: (values: string[][]) => Promise<void>;
     insertImage: (dataUrl: string, width?: number, height?: number) => Promise<void>;
-    saveUserProperty: (key: string, value: string) => Promise<void>;
+    setUserProperty: (key: string, value: string) => Promise<void>;
     getUserProperty: (key: string) => Promise<string>;
     getRowColNum: () => Promise<{ rowNum: number, colNum: number }>;
     checkUser: () => Promise<IUserOrderState>;
     getRangeA1Notation: () => Promise<string>;
     updateApiLimit: () => Promise<string>;
     showModalDialog: (file: string, title: string, width?: number, height?: number, callback?: (args: any) => void) => Promise<void>;
-    insertToDocOrSheet: (value: string) => Promise<void>;
     insertTableToDocOrSheet: (value: string[][], options: ITableOption) => Promise<void>;
     insertTextToDocOrSheet: (value: string) => Promise<void>;
     speechToText: (value: string) => Promise<string>;

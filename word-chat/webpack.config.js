@@ -4,59 +4,149 @@ const devCerts = require("office-addin-dev-certs");
 const CopyWebpackPlugin = require("copy-webpack-plugin");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 const webpack = require("webpack");
-
-const urlDev = "https://localhost:3000/";
-const urlProd = "https://www.contoso.com/"; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const path = require("path");
+const fs = require("fs");
+const urlDev = "https://localhost:3000";
+const urlProd = "https://www.sheet-chat.site"; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();
   return { ca: httpsOptions.ca, key: httpsOptions.key, cert: httpsOptions.cert };
 }
 
+function getCssLoaders() {
+  return ["style-loader", "css-loader", "postcss-loader"];
+}
+const isProd = process.env.NODE_ENV === "production";
+const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];
 module.exports = async (env, options) => {
   const dev = options.mode === "development";
   const config = {
     devtool: "source-map",
+    mode: "development",
     entry: {
-      polyfill: ["core-js/stable", "regenerator-runtime/runtime"],
-      vendor: ["react", "react-dom", "core-js", "@fluentui/react"],
-      taskpane: ["react-hot-loader/patch", "./src/taskpane/index.tsx", "./src/taskpane/taskpane.html"],
+      // vendor: [],
+      wordchat: ["./src/word-chat/index.tsx"],
+      // sheetchat: ["./src/sheet-chat/index.tsx"],
+      codeedit: ["./src/code-edit/index.tsx"],
+      chartedit: ["./src/chart-edit/index.tsx"],
       commands: "./src/commands/commands.ts",
     },
     output: {
+      path: path.resolve(__dirname, `dist`),
+      filename: "js/[name]-[hash:5].js",
+      publicPath: isProd ? urlProd : urlDev,
       clean: true,
     },
+    externals: {
+      react: "React",
+      "react-dom": "ReactDOM",
+      echarts: "echarts",
+    },
     resolve: {
-      extensions: [".ts", ".tsx", ".html", ".js"],
+      mainFields: ["main", "module"],
+      extensions: [...mockExts, ".excel.tsx", ".excel.ts", ".tsx", ".ts", ".js"],
+      fallback: {
+        os: require.resolve("os-browserify/browser"),
+        buffer: false,
+        child_process: false,
+        path: false,
+        assert: false,
+        crypto: false,
+        url: false,
+        http: false,
+        https: false,
+        querystring: false,
+        stream: false,
+        fs: false,
+        zlib: false,
+        tty: false,
+        util: false,
+        net: false,
+        log4js: false,
+        "graceful-fs": false,
+        constants: false,
+        events: false,
+        cluster: false,
+      },
+      alias: {
+        "@api": path.resolve(__dirname, "src/_share/api"),
+        // '@share': path.resolve(__dirname, 'static/_share'),
+        // 'chat-list': path.resolve(__dirname, '../packages/chat-list'),
+      },
     },
     module: {
       rules: [
         {
-          test: /\.ts$/,
-          exclude: /node_modules/,
+          test: /\.m?js$/,
+          exclude: /(node_modules|bower_components)/,
           use: {
             loader: "babel-loader",
             options: {
-              presets: ["@babel/preset-typescript"],
+              presets: ["@babel/preset-env", "@babel/preset-react"],
+              plugins: ["@babel/plugin-transform-runtime", "styled-jsx/babel"],
             },
           },
         },
         {
           test: /\.tsx?$/,
-          exclude: /node_modules/,
-          use: ["react-hot-loader/webpack", "ts-loader"],
+          exclude: /(node_modules|bower_components)/,
+          use: {
+            loader: "babel-loader",
+            options: {
+              presets: ["@babel/preset-env", "@babel/preset-typescript", "@babel/preset-react"],
+              plugins: ["@babel/plugin-transform-runtime", "styled-jsx/babel"],
+            },
+          },
         },
         {
-          test: /\.html$/,
-          exclude: /node_modules/,
-          use: "html-loader",
+          test: /\.css$/,
+          use: getCssLoaders(1),
         },
+        {
+          test: /\.less$/,
+          use: [
+            // postcss-loader + less-loader 两个 loader，所以 importLoaders 应该设置为 2
+            ...getCssLoaders(2),
+            {
+              loader: "less-loader",
+              options: {
+                sourceMap: true,
+              },
+            },
+          ],
+        },
+        // {
+        //   test: /\.html$/,
+        //   exclude: /node_modules/,
+        //   use: "html-loader",
+        // },
         {
           test: /\.(png|jpg|jpeg|gif|ico)$/,
           type: "asset/resource",
           generator: {
             filename: "assets/[name][ext][query]",
           },
+        },
+        {
+          test: /\.svg$/,
+          use: [
+            {
+              loader: "svg-sprite-loader",
+              options: {
+                symbolId: (filePath) => {
+                  return `icon-${path.basename(filePath, ".svg")}`;
+                },
+              },
+            },
+            "svg-transform-loader",
+            "svgo-loader",
+          ],
+        },
+        {
+          test: /\.(md|html|text)$/,
+          loader: "raw-loader",
+          options: {},
         },
       ],
     },
@@ -81,17 +171,27 @@ module.exports = async (env, options) => {
         ],
       }),
       new HtmlWebpackPlugin({
-        filename: "taskpane.html",
-        template: "./src/taskpane/taskpane.html",
-        chunks: ["taskpane", "vendor", "polyfills"],
+        filename: "html/code-edit.html",
+        template: "./src/code-edit/index.html",
+        chunks: ["codeedit"],
+        inject: "body",
+      }),
+      new HtmlWebpackPlugin({
+        filename: "html/chart-edit.html",
+        template: "./src/chart-edit/index.html",
+        chunks: ["chartedit"],
+        inject: "body",
+      }),
+      new HtmlWebpackPlugin({
+        filename: "wordchat.html",
+        template: "./src/sheet-chat/index.html",
+        chunks: ["wordchat"],
+        inject: "body",
       }),
       new HtmlWebpackPlugin({
         filename: "commands.html",
         template: "./src/commands/commands.html",
         chunks: ["commands"],
-      }),
-      new webpack.ProvidePlugin({
-        Promise: ["es6-promise", "Promise"],
       }),
     ],
     devServer: {

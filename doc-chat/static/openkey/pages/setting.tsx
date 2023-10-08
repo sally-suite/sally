@@ -13,8 +13,8 @@ export default function Setting() {
   const [loading, setLoading] = useState(true);
   const onSetOpenAI = async () => {
     try {
-      await sheetApi.saveUserProperty(OPENAI_API_KEY, openAIKey);
-      await sheetApi.saveUserProperty(OPENAI_API_HOST, openAIHost);
+      await sheetApi.setUserProperty(OPENAI_API_KEY, openAIKey);
+      await sheetApi.setUserProperty(OPENAI_API_HOST, openAIHost);
       toast.success('Save successfully!');
     } catch (err) {
       toast.fail('Save failed');

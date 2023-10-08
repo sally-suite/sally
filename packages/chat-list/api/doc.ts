@@ -1,7 +1,6 @@
 import { IDocService } from "../types/api/doc";
 
 const funs = [
-  'insertToDocOrSheet',
   'insertTableToDocOrSheet',
   'insertTextToDocOrSheet',
   'translateDocByGpt',

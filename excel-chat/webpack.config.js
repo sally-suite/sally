@@ -27,8 +27,11 @@ module.exports = async (env, options) => {
     entry: {
       // vendor: [],
       sheetchat: ["./src/sheet-chat/index.tsx"],
+      wordchat: ["./src/word-chat/index.tsx"],
       codeedit: ["./src/code-edit/index.tsx"],
       chartedit: ["./src/chart-edit/index.tsx"],
+      openkey: ["./src/openkey/index.tsx"],
+      profile: ["./src/profile/index.tsx"],
       commands: "./src/commands/commands.ts",
     },
     output: {
@@ -153,8 +156,8 @@ module.exports = async (env, options) => {
       new CopyWebpackPlugin({
         patterns: [
           {
-            from: "assets/*",
-            to: "assets/[name][ext][query]",
+            from: "assets",
+            to: "assets",
           },
           {
             from: "manifest*.xml",
@@ -185,6 +188,24 @@ module.exports = async (env, options) => {
         filename: "sheetchat.html",
         template: "./src/sheet-chat/index.html",
         chunks: ["sheetchat"],
+        inject: "body",
+      }),
+      new HtmlWebpackPlugin({
+        filename: "wordchat.html",
+        template: "./src/word-chat/index.html",
+        chunks: ["wordchat"],
+        inject: "body",
+      }),
+      new HtmlWebpackPlugin({
+        filename: "openkey.html",
+        template: "./src/openkey/index.html",
+        chunks: ["openkey"],
+        inject: "body",
+      }),
+      new HtmlWebpackPlugin({
+        filename: "profile.html",
+        template: "./src/profile/index.html",
+        chunks: ["profile"],
         inject: "body",
       }),
       new HtmlWebpackPlugin({

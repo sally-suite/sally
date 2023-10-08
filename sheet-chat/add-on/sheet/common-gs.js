@@ -169,7 +169,7 @@ function activeSheet(name) {
  * @param {string} key
  * @param {object} info
  */
-function saveUserProperty(key, info) {
+function setUserProperty(key, info) {
   var userProperties = PropertiesService.getUserProperties();
   userProperties.setProperty(key, info);
 }

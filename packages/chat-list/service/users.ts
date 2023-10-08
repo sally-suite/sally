@@ -23,5 +23,5 @@ export const getUserPrivacyState = async () => {
 
 export const setUserPrivacyState = async (state: string) => {
   setPrivacyState(state);
-  await sheetApi.saveUserProperty('sheet-chat-privacy-state', state);
+  await sheetApi.setUserProperty('sheet-chat-privacy-state', state);
 }
