@@ -104,7 +104,7 @@ export const LANGUAGE_MAP = [
   { text: 'Yiddish', val: 'yi' },
   { text: 'Yoruba', val: 'yo' },
   { text: 'Zulu', val: 'zu' },
-];
+] as { text: string, val: string }[];
 
 export const TRANSLATE_STYLE = [
   {
@@ -167,4 +167,4 @@ export const TRANSLATE_STYLE = [
     label: 'Imperative',
     value: 'Imperative',
   },
-];
+] as { label: string, value: string }[];

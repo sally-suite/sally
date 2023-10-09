@@ -1,13 +1,16 @@
 import React from 'react';
-import docApi from '@api/doc';
 import { toast } from '@chatui/core';
 import Setting, { ILangItem } from './setting';
+import useChatState from 'chat-list/hook/useChatState';
+import { translateDocByGoogle, translateDocByGpt } from 'chat-list/service/doc';
 
 interface ICardTranslateDocProps {
   onTranslate: (text: string) => void;
 }
 
 export default function CardTranslate({ onTranslate }: ICardTranslateDocProps) {
+  const chatState = useChatState();
+
   const onTransSet = async ({
     source,
     target,
@@ -26,14 +29,10 @@ export default function CardTranslate({ onTranslate }: ICardTranslateDocProps) {
       return;
     }
     let result = '';
-    if (!engine || engine === 'google') {
-      result = await docApi.translateDocByGoogle(
-        source?.value || '',
-        target.value,
-        mode
-      );
+    if (chatState.platform == 'google' && (!engine || engine === 'google')) {
+      result = await translateDocByGoogle(source?.value || '', target.value);
     } else {
-      result = await docApi.translateDocByGpt(
+      result = await translateDocByGpt(
         source?.value || '',
         target.value,
         mode,

@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from "react";
-import { Input, List, ListItem, Modal } from "@chatui/core";
+import React, { useEffect, useState } from 'react';
+import { Input, List, ListItem, Modal } from '@chatui/core';
 
-import { LANGUAGE_MAP } from "chat-list/data/translate/languages";
-import { ILanguage } from "chat-list/types/translate";
+import { LANGUAGE_MAP } from 'chat-list/data/translate/languages';
+import { ILanguage } from 'chat-list/types/translate';
 
 interface LanguageListProps {
   value: string;
@@ -11,7 +11,7 @@ interface LanguageListProps {
 }
 
 export default function LanguageList(props: LanguageListProps) {
-  const { value = "", placeholder = "Select language", onChange } = props;
+  const { value = '', placeholder = 'Select language', onChange } = props;
   const [open, setOpen] = useState(false);
 
   const [current, setCurrent] = useState<ILanguage>(null);
@@ -47,7 +47,7 @@ export default function LanguageList(props: LanguageListProps) {
         onClose={handleClose}
         actions={[
           {
-            label: "Close",
+            label: 'Close',
             onClick: handleClose,
           },
         ]}
@@ -57,7 +57,7 @@ export default function LanguageList(props: LanguageListProps) {
             return (
               <ListItem
                 className={`cursor-pointer hover:bg-gray-100 ${
-                  current?.val === lng.val ? "bg-gray-100" : ""
+                  current?.val === lng.val ? 'bg-gray-100' : ''
                 }`}
                 key={lng.text}
                 content={lng.text}

@@ -4,6 +4,7 @@ import CardPrompt from '../card-prompt';
 import { IModelOption } from 'chat-list/types/chat';
 import { ChatContext } from 'chat-list/store/chatContext';
 import { convertMessages } from 'chat-list/utils';
+import { chatWithPrompt } from 'chat-list/service/doc';
 import prompt from './prompt/v1.md';
 
 interface ICardDocOptimizeProps {
@@ -15,7 +16,7 @@ export default function CardArticleQuality(props: ICardDocOptimizeProps) {
   const chatState = useContext(ChatContext);
   const onOptoinSubmit = async (option: IModelOption) => {
     const messages = convertMessages(chatState.messages);
-    const result = await docApi.chatWithPrompt(messages, option);
+    const result = await chatWithPrompt(messages, option);
     onMessage(result);
   };
   return (

@@ -5,8 +5,9 @@ import {
   translateSheetByGpt,
   translateSheetByGoogle,
 } from 'chat-list/service/translate';
-
-export default function CardTranslate() {
+import useChatState from 'chat-list/hook/useChatState';
+export default React.memo(function CardTranslate() {
+  const chatState = useChatState();
   const onTransSet = async ({
     source,
     target,
@@ -24,11 +25,11 @@ export default function CardTranslate() {
       toast.fail('Please select target language');
       return;
     }
-    if (!engine || engine === 'google') {
+    if (chatState.platform == 'google' && (!engine || engine === 'google')) {
       await translateSheetByGoogle(source?.value || '', target.value, mode);
     } else {
       await translateSheetByGpt(source?.value || '', target.value, mode, style);
     }
   };
   return <Setting title="Translate Sheet" onChange={onTransSet} />;
-}
+});

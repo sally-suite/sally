@@ -8,5 +8,5 @@ import { plugins } from 'chat-list/plugins/doc';
 export const render = () => {
   const container: any = document.getElementById('root');
   const root = createRoot(container); // createRoot(container!) if you use TypeScript
-  root.render(<Main docType="sheet" plugins={plugins} />);
+  root.render(<Main docType="doc" plugins={plugins} />);
 };

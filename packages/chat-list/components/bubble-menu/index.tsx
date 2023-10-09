@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import sheetApi from '@api/sheet';
+import docApi from '@api/doc';
+
 import { Icon } from '@chatui/core';
 // import rehypeSanitize from 'rehype-sanitize'
 import rehypeStringify from 'rehype-stringify';
@@ -8,18 +10,24 @@ import remarkRehype from 'remark-rehype';
 import remarkGfm from 'remark-gfm';
 import { unified } from 'unified';
 import { copyByClipboard } from 'chat-list/utils';
+import useChatState from 'chat-list/hook/useChatState';
+
 interface IBubbleMenuProps {
   content: string;
   className: string;
 }
 
-export default (function index(props: IBubbleMenuProps) {
+export default React.memo(function index(props: IBubbleMenuProps) {
   const { content, className } = props;
   const [waiting, setWaiting] = useState(false);
-
+  const chatState = useChatState();
   const onInsertCell = async () => {
     setWaiting(true);
-    await sheetApi.insertText(content);
+    if (chatState.docType === 'sheet') {
+      await sheetApi.insertText(content);
+    } else {
+      await docApi.insertText(content);
+    }
     setWaiting(false);
   };
   const [copyOk, setCopyOk] = React.useState(false);

@@ -12,6 +12,12 @@ const package = require('./package.json');
 
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
+const ExtConfig = {
+  'sheet-chat': ['.sheet.tsx', '.sheet.ts'],
+  'doc-chat': ['.doc.tsx', '.doc.ts'],
+};
+
+const ExtArray = ExtConfig[name] || [];
 
 function getCssLoaders() {
   return ['style-loader', 'css-loader', 'postcss-loader'];
@@ -140,7 +146,7 @@ module.exports = {
   },
   resolve: {
     mainFields: ['module', 'main'],
-    extensions: ['.tsx', '.ts', '.js'],
+    extensions: [...ExtArray, '.tsx', '.ts', '.js'],
     fallback: {
       os: require.resolve('os-browserify/browser'),
       buffer: false,

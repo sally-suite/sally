@@ -176,7 +176,7 @@
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://go.microsoft.com/fwlink/?LinkId=276812"/>
         <bt:Url id="Commands.Url" DefaultValue="https://localhost:3000/commands.html"/>
         <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3000/sheetchat.html"/>
-        <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3000/wordchat.html"/>
+        <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3000/docchat.html"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="GetStarted.Title" DefaultValue="Get started with your sample add-in!"/>

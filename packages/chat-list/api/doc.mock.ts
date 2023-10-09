@@ -6,7 +6,5 @@ class SheetServiceMock implements IDocService {
     insertText: (value: string) => Promise<void>;
     translateDocByGoogle: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet') => Promise<string>;
     translateDocByGpt: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) => Promise<string>;
-    chatWithPrompt: (messages: IMessageBody[], options: IChatWithPromptOptions) => Promise<string>;
-
 }
 export default new SheetServiceMock();

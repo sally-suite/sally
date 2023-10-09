@@ -1,12 +1,16 @@
 import { IChatBody, ICompletionsBody } from 'chat-list/types/chat';
 import { IUserOrderState } from 'chat-list/types/license';
-import { DataValidationColConfig, ITableOption, SheetService } from './sheet'
+import { DataValidationColConfig, ITableOption, } from 'chat-list/types/api/sheet';
+import { IDocService } from 'chat-list/types/api/doc';
 
-class SheetServiceMock implements SheetService {
+class SheetServiceMock implements IDocService {
   sleep() {
     return new Promise((resolve) => {
       setTimeout(resolve, 2000);
     });
+  }
+  getSelectedText() {
+    return Promise.resolve('Hello');
   }
   getEmail = (): Promise<string> => {
     return Promise.resolve('hongyin163@gmail.com');

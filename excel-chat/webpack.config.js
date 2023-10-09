@@ -27,12 +27,12 @@ module.exports = async (env, options) => {
     entry: {
       // vendor: [],
       sheetchat: ["./src/sheet-chat/index.tsx"],
-      wordchat: ["./src/word-chat/index.tsx"],
+      docchat: ["./src/doc-chat/index.tsx"],
       codeedit: ["./src/code-edit/index.tsx"],
       chartedit: ["./src/chart-edit/index.tsx"],
       openkey: ["./src/openkey/index.tsx"],
       profile: ["./src/profile/index.tsx"],
-      commands: "./src/commands/commands.ts",
+      commands: "./src/commands/index.tsx",
     },
     output: {
       path: path.resolve(__dirname, `dist`),
@@ -47,7 +47,7 @@ module.exports = async (env, options) => {
     },
     resolve: {
       mainFields: ["main", "module"],
-      extensions: [...mockExts, ".excel.tsx", ".excel.ts", ".tsx", ".ts", ".js"],
+      extensions: [...mockExts, ".excel.tsx", ".excel.ts", ".word.tsx", ".word.ts", ".tsx", ".ts", ".js"],
       fallback: {
         os: require.resolve("os-browserify/browser"),
         buffer: false,
@@ -191,9 +191,9 @@ module.exports = async (env, options) => {
         inject: "body",
       }),
       new HtmlWebpackPlugin({
-        filename: "wordchat.html",
-        template: "./src/word-chat/index.html",
-        chunks: ["wordchat"],
+        filename: "docchat.html",
+        template: "./src/doc-chat/index.html",
+        chunks: ["docchat"],
         inject: "body",
       }),
       new HtmlWebpackPlugin({
@@ -210,7 +210,7 @@ module.exports = async (env, options) => {
       }),
       new HtmlWebpackPlugin({
         filename: "commands.html",
-        template: "./src/commands/commands.html",
+        template: "./src/commands/index.html",
         chunks: ["commands"],
       }),
     ],

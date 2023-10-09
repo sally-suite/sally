@@ -44,24 +44,4 @@ const g = getGlobal() as any;
 g.action = action;
 
 
-// The command function.
-async function highlightSelection(event) {
 
-  // Implement your custom code here. The following code is a simple Excel example.  
-  try {
-    await Excel.run(async (context) => {
-      const range = context.workbook.getSelectedRange();
-      range.format.fill.color = "yellow";
-      await context.sync();
-    });
-  } catch (error) {
-    // Note: In a production add-in, notify the user through your add-in's UI.
-    console.error(error);
-  }
-
-  // Calling event.completed is required. event.completed lets the platform know that processing has completed.
-  event.completed();
-}
-
-// You must register the function with the following line.
-Office.actions.associate("highlightSelection", highlightSelection);

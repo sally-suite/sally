@@ -5,7 +5,7 @@ const funs = [
   'insertText',
   'translateDocByGpt',
   'translateDocByGoogle',
-  'chatWithPrompt'
+  'getSelectedText'
 ];
 
 const obj = funs.reduce((pre, cur) => {

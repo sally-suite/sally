@@ -3,6 +3,7 @@ import { IDocService } from "chat-list/types/api/doc";
 const funs = [
   'insertTable',
   'insertText',
+  'getSelectedText',
   'translateDocByGpt',
   'translateDocByGoogle',
   'chatWithPrompt'

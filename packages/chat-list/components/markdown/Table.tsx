@@ -1,18 +1,25 @@
 import Button from 'chat-list/components/button';
 import React, { useEffect, useRef, useState } from 'react';
 import sheetApi from '@api/sheet';
+import docApi from '@api/doc';
+
 import colors, { themes } from 'chat-list/data/templates/colors';
 import { Modal } from '@chatui/core';
-
+import useChatState from 'chat-list/hook/useChatState';
 interface ITableProps {
   className?: string;
   children?: React.ReactNode;
 }
 
-export default function Table({ className, children, ...props }: ITableProps) {
+export default React.memo(function Table({
+  className,
+  children,
+  ...props
+}: ITableProps) {
   const [colorIndex, setColor] = useState(0);
   const [open, setOpen] = useState(false);
   const table = useRef<HTMLTableElement>(null);
+  const chatState = useChatState();
   const convertToArray = () => {
     const tb = table.current;
     const data = [];
@@ -85,7 +92,11 @@ export default function Table({ className, children, ...props }: ITableProps) {
 
   const onInsert = async () => {
     const theme = themes[colorIndex];
-    await sheetApi.insertTable(convertToArray(), {
+    let api: any = sheetApi;
+    if (chatState.docType === 'doc') {
+      api = docApi;
+    }
+    await api.insertTable(convertToArray(), {
       theme,
       ...colors[colorIndex],
     });
@@ -176,4 +187,4 @@ export default function Table({ className, children, ...props }: ITableProps) {
       </Modal>
     </div>
   );
-}
+});

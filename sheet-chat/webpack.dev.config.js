@@ -13,6 +13,13 @@ const package = require('./package.json');
 
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
+const ExtConfig = {
+  'sheet-chat': ['.sheet.tsx', '.sheet.ts'],
+  'doc-chat': ['.doc.tsx', '.doc.ts'],
+};
+
+const ExtArray = ExtConfig[name] || [];
+
 console.log(`Start up ${name}`);
 
 function buildMock() {
@@ -157,7 +164,7 @@ module.exports = {
   },
   resolve: {
     mainFields: ['main', 'module'],
-    extensions: ['.mock.ts', '.mock.tsx', '.tsx', '.ts', '.js'],
+    extensions: ['.mock.ts', '.mock.tsx', ...ExtArray, '.tsx', '.ts', '.js'],
     fallback: {
       os: require.resolve('os-browserify/browser'),
       buffer: false,

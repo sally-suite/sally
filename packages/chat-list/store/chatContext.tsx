@@ -45,22 +45,22 @@ export type ChatState = {
   setPlugin?: (plugin: IChatPlugin) => void;
   messages: IChatMessage[];
   replies: QuickReplyItemProps[];
-  quickReply?: (item: QuickReplyItemProps, index: number) => void;
-  appendMsg?: (message: IChatMessage) => void;
-  setTyping?: (typing: boolean) => void;
-  prependMsgs?: (messages: IChatMessage[]) => void;
-  updateMsg?: (messageId: MessageId, messages: ChatMessageWithoutId) => void;
-  sendMsg?: (type: string, content: string) => void;
-  setText?: (content: string) => void;
-  chat?: (body: IChatBody) => Promise<IChatResult>;
+  quickReply: (item: QuickReplyItemProps, index: number) => void;
+  appendMsg: (message: IChatMessage) => void;
+  setTyping: (typing: boolean) => void;
+  prependMsgs: (messages: IChatMessage[]) => void;
+  updateMsg: (messageId: MessageId, messages: ChatMessageWithoutId) => void;
+  sendMsg: (type: string, content: string) => void;
+  setText: (content: string) => void;
+  chat: (body: IChatBody) => Promise<IChatResult>;
   completions?: (body: ICompletionsBody) => Promise<string>;
-  user?: IUserState;
+  user: IUserState;
   docType?: DocType;
   mode: 'plugin' | 'chat';
   setMode?: (mode: 'plugin' | 'chat') => void;
 };
 
-const ChatContext = createContext<ChatState>({
+const ChatContext = createContext<Partial<ChatState>>({
   platform: platform(),
   text: '',
   loading: false,
@@ -355,7 +355,7 @@ const ChatProvider = ({
     } else if (state == 'paid' && gpt == 0 && noApiKey) {
       appendMsg(
         buildChatMessage(
-          'Sorry! You have not set your API key. Please set your OpenAI key.'
+          `Sorry! You have not set your API key. Please set your OpenAI key.`
         )
       );
     }

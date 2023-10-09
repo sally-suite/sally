@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "baseUrl": "./",
-    "rootDir": "./",
+    "rootDir": "../",
     "noImplicitAny": true,
     "module": "es6",
     "target": "es5",
@@ -10,10 +10,12 @@
     "moduleResolution": "node",
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
+    "lib": ["ES2015"],
+    "typeRoots": ["./"],
     "paths": {
       "@api/*": ["api/*"]
     }
   },
   "exclude": [],
-  "include": ["./**/*.ts"]
+  "include": ["**/*.ts", "**/*.tsx"]
 }

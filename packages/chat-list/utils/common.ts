@@ -139,15 +139,17 @@ export const copyByClipboard = async (content: string, html: string) => {
         ]);
     } catch (e) {
         const textarea = document.createElement('div');
+        textarea.className = "markdown";
         textarea.innerHTML = html;
         textarea.setAttribute('readonly', '');
         textarea.style.position = 'absolute';
         textarea.style.left = '-99999px';
 
         document.body.appendChild(textarea);
-        const selection = document.getSelection();
         const range = document.createRange();
         range.selectNode(textarea);
+        const selection = document.getSelection();
+        selection.empty();
         selection.addRange(range);
         document.execCommand('copy');
         document.body.removeChild(textarea);

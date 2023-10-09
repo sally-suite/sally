@@ -1,9 +1,9 @@
 import React, { useContext } from 'react';
-import docApi from '@api/doc';
 import CardPrompt from '../card-prompt';
 import { IModelOption } from 'chat-list/types/chat';
 import { ChatContext } from 'chat-list/store/chatContext';
 import { convertMessages } from 'chat-list/utils';
+import { chatWithPrompt } from 'chat-list/service/doc';
 import prompt from './prompt/v1.md';
 interface ICardSummarizeProps {
   onMessage: (message: string) => void;
@@ -14,7 +14,8 @@ export default function CardSummarize(props: ICardSummarizeProps) {
   const chatState = useContext(ChatContext);
   const onOptoinSubmit = async (option: IModelOption) => {
     const messages = convertMessages(chatState.messages);
-    const result = await docApi.chatWithPrompt(messages, option);
+    const result = await chatWithPrompt(messages, option);
+    debugger;
     onMessage(result);
   };
   return (

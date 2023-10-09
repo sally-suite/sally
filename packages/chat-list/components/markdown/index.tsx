@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import CodeCopyBtn from '../copy-button';
 import BubbleMenu from '../bubble-menu';
-import Table from './Table';
+import Table from './table';
 interface IMarkdownProps {
   copyCodeBtn?: boolean;
   copyContentBtn?: boolean;
