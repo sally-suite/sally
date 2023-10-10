@@ -3,6 +3,7 @@ import { Card, CardContent, CardTitle, CardActions, Input } from '@chatui/core';
 import Button from '../button';
 import sheetApi from '@api/sheet';
 import { setCodeEditValue } from 'chat-list/local/session';
+import useChatState from 'chat-list/hook/useChatState'
 // import Markdown from '../markdown';
 export interface ICardCodeEditProps {
   code: string;
@@ -14,6 +15,7 @@ export interface ICardCodeEditProps {
 
 export function CardCodeEdit(props: ICardCodeEditProps) {
   const { code, data, onUpdate, onError, onCancel } = props;
+  const chatState = useChatState();
   const [jsCode, setJsCode] = useState(code);
   const [result, setResult] = useState<string[][]>([]);
   const onOk = async () => {
@@ -39,17 +41,25 @@ export function CardCodeEdit(props: ICardCodeEditProps) {
   };
   const onOpenInWindow = async () => {
     setCodeEditValue({ data, code: jsCode });
-    await sheetApi.showModalDialog(
-      'html/code-edit',
-      'Edit Function',
-      700,
-      600,
-      async (event: { type: string; data: any }) => {
-        if (event.type === 'save') {
-          await sheetApi.setValues(event.data);
+    if (chatState.platform === 'google') {
+      await sheetApi.showModalDialog(
+        'html/code-edit',
+        'Edit Function'
+      );
+    } else {
+      await sheetApi.showModalDialog(
+        'html/code-edit',
+        'Edit Function',
+        700,
+        600,
+        async (event: { type: string; data: any }) => {
+          if (event.type === 'save') {
+            await sheetApi.setValues(event.data);
+          }
         }
-      }
-    );
+      );
+    }
+
   };
   const handleCancel = () => {
     onCancel?.();
