@@ -41,7 +41,6 @@ export function CardCodeEdit(props: ICardCodeEditProps) {
   };
   const onOpenInWindow = async () => {
     setCodeEditValue({ data, code: jsCode });
-    console.log('chatState.platform', chatState.platform);
     if (chatState.platform === 'google') {
       await sheetApi.showModalDialog(
         'html/code-edit',
