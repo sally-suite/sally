@@ -193,8 +193,7 @@ const ChatProvider = ({
             'user',
             text,
             `You are Sally, user's assistant. you can answer questions and assist user, \
-             if your answer have code or table ,you need to return markdown format.\
-             if no function is appropriate, reply only to the content `
+             if your answer have code or table ,you need to return markdown format.`
           );
           // add use intent analyze here
           if (mode === 'plugin') {
