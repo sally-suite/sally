@@ -128,7 +128,7 @@ export function CardCodeEdit(props: ICardCodeEditProps) {
           onClick={onOpenInWindow}
           title="Click to open new window to edit function."
         >
-          Edit Function
+          Edit
         </Button>
         <Button
           action="edit-cancel"
