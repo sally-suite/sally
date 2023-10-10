@@ -9,6 +9,7 @@ import {
 import { ChatMessageWithoutId, IChatMessage } from 'chat-list/types/message';
 import React, {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -29,12 +30,16 @@ import {
 } from 'chat-list/service/chat';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
-import { absolute, platform } from 'chat-list/utils';
+import { absolute, platform, template } from 'chat-list/utils';
 import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
 import { IUserState } from 'chat-list/types/user';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
+
+const PLATFORM = platform();
+
+
 export type ChatState = {
   platform: Platform;
   text: string;
@@ -61,7 +66,7 @@ export type ChatState = {
 };
 
 const ChatContext = createContext<Partial<ChatState>>({
-  platform: platform(),
+  platform: PLATFORM,
   text: '',
   loading: false,
   typing: false,
@@ -71,6 +76,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   replies: [],
   mode: 'plugin',
 });
+
 
 const ChatProvider = ({
   docType,
@@ -104,12 +110,12 @@ const ChatProvider = ({
   );
   const { replies } = useQuickReplies(plugin, text, typing);
 
-  const setTyping = (typeing: boolean) => {
+  const setTyping = useCallback((typeing: boolean) => {
     setBotTyping(typeing);
     setInputTyping(typeing);
-  };
+  }, [setBotTyping, setInputTyping])
 
-  async function chatComplete(messages: IMessageBody[], config: IModelConfig) {
+  const chatComplete = useCallback(async (messages: IMessageBody[], config: IModelConfig) => {
     const result = await chat({
       messages,
       temperature: config.temperature || 0,
@@ -127,9 +133,9 @@ const ChatProvider = ({
     if (plugin && plugin.onSend) {
       plugin.onSend(newMsg);
     }
-  }
+  }, [plugin]);
 
-  const showIntro = (plugin: IChatPlugin) => {
+  const showIntro = useCallback((plugin: IChatPlugin) => {
     if (plugin.introduce) {
       setTyping(true);
       setTimeout(() => {
@@ -141,9 +147,9 @@ const ChatProvider = ({
         }
       }, 500);
     }
-  };
+  }, [appendMsg, setTyping]);
 
-  async function sendMsg(type: string, val: string) {
+  const sendMsg = useCallback(async (type: string, val: string) => {
     const privacyState = await checkPrivacyState();
     if (!privacyState) {
       return;
@@ -203,7 +209,6 @@ const ChatProvider = ({
               temperature: 0.7,
               functions,
             });
-            console.log('result', result);
             if (result.function_call) {
               const name = result.function_call.name;
               const plg = plugins.find((p) => p.name === name);
@@ -269,8 +274,9 @@ const ChatProvider = ({
         setTyping(false);
       }
     }
-  }
-  const checkPrivacyState = async () => {
+  }, [plugin, messages]);
+
+  const checkPrivacyState = useCallback(async () => {
     const privacyState = await getUserPrivacyState();
     if (!privacyState) {
       const msg = buildChatMessage(
@@ -294,8 +300,8 @@ const ChatProvider = ({
       appendMsg(msg);
     }
     return privacyState;
-  };
-  const loadMessages = async () => {
+  }, []);
+  const loadMessages = useCallback(async () => {
     setLoading(true);
     let content: string | React.ReactNode =
       "Hi! I'm Sally, your AI assistant, you can type in `/start` to learn about and select desired features, or chat with me.";
@@ -314,9 +320,9 @@ const ChatProvider = ({
     await checkPrivacyState();
     prependMsgs([message]);
     setLoading(false);
-  };
+  }, [plugin, checkPrivacyState, prependMsgs]);
 
-  const quickReply = (item: any) => {
+  const quickReply = useCallback((item: any) => {
     if (item.action === 'abort') {
       if (typing) {
         setTyping(false);
@@ -328,9 +334,9 @@ const ChatProvider = ({
     if (plugin) {
       plugin.onQuickReply(item);
     }
-  };
+  }, [plugin, typing, setTyping, setInputTyping]);
 
-  const checkUserState = async () => {
+  const checkUserState = useCallback(async () => {
     const { state, email, version, gpt, exp, gptLimit, noApiKey } = user;
 
     if (state == 'free' && gptLimit > GPT_LIMIT_NUM) {
@@ -358,9 +364,10 @@ const ChatProvider = ({
         )
       );
     }
-  };
+  }, [user]);
 
   context.current = {
+    platform: PLATFORM,
     plugins,
     plugin,
     messages,

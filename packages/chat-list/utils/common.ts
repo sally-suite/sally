@@ -114,10 +114,10 @@ export const blobToBase64 = async (blob: Blob): Promise<string> => {
 }
 
 export const platform = (): Platform => {
-    if (typeof google !== 'undefined') {
+    if (typeof window.google !== 'undefined') {
         return 'google'
     }
-    if (typeof Office !== 'undefined') {
+    if (typeof window.Office !== 'undefined') {
         return 'office'
     }
     return 'other'
