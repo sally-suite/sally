@@ -10,7 +10,7 @@
     "moduleResolution": "node",
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
-    "lib": ["ES2015"],
+    "lib": ["ES2015", "DOM"],
     "typeRoots": ["./"],
     "paths": {
       "@api/*": ["api/*"]

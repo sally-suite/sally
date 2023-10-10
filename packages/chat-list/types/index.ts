@@ -25,4 +25,5 @@ declare module '*.text' {
 }
 
 declare const Office: any;
-
+declare const google: any;
+declare const process: any;
