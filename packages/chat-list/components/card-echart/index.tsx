@@ -7,6 +7,7 @@ import ReactECharts, {
   EChartsOption,
 } from 'echarts-for-react';
 import { setChartEditValue } from 'chat-list/local/session';
+import useChatState from 'chat-list/hook/useChatState'
 
 export interface ICardEchartProps {
   code: string;
@@ -28,6 +29,8 @@ export default function CardEchart(props: ICardEchartProps) {
     width = CHART_WIDTH,
     height = CHART_HEIGHT,
   } = props;
+  const chatState = useChatState();
+
   const [loading, setLoading] = useState(true);
   const [option, setOption] = useState<EChartsOption>(null);
   const echartRef = useRef(null);
@@ -79,24 +82,31 @@ export default function CardEchart(props: ICardEchartProps) {
   };
   const onOpenInWindow = async () => {
     setChartEditValue({ data, code });
-    await sheetApi.showModalDialog(
-      'html/chart-edit',
-      'Edit Chart',
-      700,
-      600,
-      async (event: {
-        type: string;
-        data: { imageData: string; width: number; height: number };
-      }) => {
-        if (event.type === 'save') {
-          await sheetApi.insertImage(
-            event.data.imageData,
-            event.data.width,
-            event.data.height
-          );
+    if (chatState.platform === 'google') {
+      await sheetApi.showModalDialog(
+        'html/chart-edit',
+        'Edit Chart'
+      );
+    } else {
+      await sheetApi.showModalDialog(
+        'html/chart-edit',
+        'Edit Chart',
+        700,
+        600,
+        async (event: {
+          type: string;
+          data: { imageData: string; width: number; height: number };
+        }) => {
+          if (event.type === 'save') {
+            await sheetApi.insertImage(
+              event.data.imageData,
+              event.data.width,
+              event.data.height
+            );
+          }
         }
-      }
-    );
+      );
+    }
   };
 
   useEffect(() => {
