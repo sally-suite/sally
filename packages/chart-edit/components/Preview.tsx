@@ -20,7 +20,6 @@ export function Preview(props: IPreviewProps) {
     const width = echartInstance.getWidth();
     // console.log(height);
     let newData;
-    debugger;
     if (typeof Office !== "undefined") {
       newData = base64;
     } else {
@@ -89,9 +88,8 @@ export function Preview(props: IPreviewProps) {
         {Object.keys(themes).map((theme) => {
           return (
             <button
-              className={`px-4 py-1 mx-2 bg-gray-200 rounded-md text-smfont-medium ${
-                currentTheme == theme ? " bg-gray-500 text-white" : ""
-              }`}
+              className={`px-4 py-1 mx-2 bg-gray-200 rounded-md text-smfont-medium ${currentTheme == theme ? " bg-gray-500 text-white" : ""
+                }`}
               key={theme}
               onClick={onSelectTheme.bind(null, theme)}
             >

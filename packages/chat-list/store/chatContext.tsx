@@ -221,11 +221,8 @@ const ChatProvider = ({
                   )
                 );
                 setTyping(true);
-                const args = JSON.parse(result.function_call.arguments);
-                await plg.onReceive({
-                  ...sentMessage,
-                  ...args,
-                });
+                // const args = JSON.parse(result.function_call.arguments);
+                await plg.onReceive(sentMessage);
               } else {
                 appendMsg(buildChatMessage(result.content));
               }

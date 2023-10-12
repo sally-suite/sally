@@ -28,7 +28,7 @@ export class CreateChart implements IChatPlugin {
     };
   };
   action = '/chart';
-  description = 'Help you to create Chart.';
+  description = 'Help user to create Chart';
   introduce = () => {
     return (
       <CardChartIntroduce
