@@ -29,7 +29,7 @@ export class CreateSheet implements IChatPlugin {
     };
   };
   action = '/create';
-  description = 'Help you to create Sheet by Sheet name.';
+  description = 'Helps users create sheet where the user provides table name or data requirements';
   placeholder = 'Input the table name to create it';
   introduce = introduce;
   quickReplies = (input: string) => {

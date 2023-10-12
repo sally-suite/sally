@@ -18,7 +18,7 @@ export class FormatSheet implements IChatPlugin {
     };
   };
   action = '/format';
-  description = 'Help you to format Sheet.';
+  description = 'Help users to beautify the sheet, including background color, font color.';
   introduce = () => {
     return <FormatCreate />;
   };
