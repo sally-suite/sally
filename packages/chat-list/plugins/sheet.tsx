@@ -1,7 +1,7 @@
 import Start from './start-sheet';
 import Create from './create';
 import SheetChat from './sheet-chat';
-import Format from './format';
+// import Format from './format';
 import Chart from './chart';
 import Translate from './translate';
 import Function from './function';
@@ -13,7 +13,7 @@ export const plugins = [
   Create,
   Edit,
   Function,
-  Format,
+  // Format,
   Chart,
   Translate,
   SheetChat,

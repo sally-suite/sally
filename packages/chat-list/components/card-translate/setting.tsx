@@ -20,11 +20,9 @@ import {
 import TransStyleList from "../trans-style-list";
 
 import Icon from "../icon";
+import { ILangItem } from "types/translate";
 
-export type ILangItem = {
-  value: string;
-  text: string;
-};
+
 
 export interface ICardSettingProps {
   title: string;

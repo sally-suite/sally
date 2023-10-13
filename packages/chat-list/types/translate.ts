@@ -6,3 +6,8 @@ export interface ITransStyle {
     label: string;
     value: string;
 }
+
+export type ILangItem = {
+    value: string;
+    text: string;
+};

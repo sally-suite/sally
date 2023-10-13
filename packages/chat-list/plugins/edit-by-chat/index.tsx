@@ -21,6 +21,8 @@ import {
 } from 'chat-list/utils';
 import { ModeType } from 'chat-list/types/edit';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
+import FormatCreate from 'chat-list/components/card-format';
+
 // import returnFuncion from './prompts/return.md';
 
 const mode = getLocalStore('sheet-chat-edit-mode') || 'auto';
@@ -82,6 +84,12 @@ export class EditSheet implements IChatPlugin {
       },
       {
         action: '/edit',
+        name: 'Format',
+        code: 'format-table',
+        icon: 'plume',
+      },
+      {
+        action: '/edit',
         name: 'Reselect',
         code: 'reselect-range',
         icon: 'refresh',
@@ -93,6 +101,13 @@ export class EditSheet implements IChatPlugin {
       toast.loading('Wait a moment...');
       await sheetApi.transposeTable();
       toast.success('Success');
+    } else if (item.code === 'format-table') {
+      this.context.appendMsg?.({
+        _id: Date.now(),
+        type: 'card',
+        content: <FormatCreate />,
+        position: 'left',
+      });
     } else if (item.code === 'reselect-range') {
       this.reset();
     }

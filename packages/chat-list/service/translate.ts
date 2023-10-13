@@ -1,7 +1,7 @@
 import sheeApi from '@api/sheet'
 import { extractJsonDataFromMd, template } from '../utils';
 
-export async function translateSheetByGoogle(sourceLanguage: string, targetLanguage: string, mode: string) {
+export async function translateSheetByGoogle(sourceLanguage: string, targetLanguage: string, mode?: string) {
     // const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     // const sheet = activeSpreadsheet.getActiveSheet();
     // const range = _getActiveRange();
@@ -89,14 +89,14 @@ function buildTransLateMessages(data: string[][], sourceLanguage: string, target
     return [context];
 }
 
-export async function translateSheetByGpt(sourceLanguage: string, targetLanguage: string, mode: 'overwrite' | 'new-sheet', style: string) {
+export async function translateSheetByGpt(sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) {
     // const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     const values = await sheeApi.getValues();
     const messages: any = buildTransLateMessages(
         values,
         sourceLanguage,
         targetLanguage,
-        style
+        style || 'Formal'
     );
     const result = await sheeApi.chat({
         messages,

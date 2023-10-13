@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Input, List, ListItem, Modal } from '@chatui/core';
 
 import { LANGUAGE_MAP } from 'chat-list/data/translate/languages';
-import { ILanguage } from 'chat-list/types/translate';
+import { ILangItem } from 'chat-list/types/translate';
 
 interface LanguageListProps {
   value: string;
@@ -14,15 +14,15 @@ export default function LanguageList(props: LanguageListProps) {
   const { value = '', placeholder = 'Select language', onChange } = props;
   const [open, setOpen] = useState(false);
 
-  const [current, setCurrent] = useState<ILanguage>(null);
+  const [current, setCurrent] = useState<ILangItem>(null);
   function handleClose() {
     setOpen(false);
   }
-  const onLngSelect = (item: ILanguage) => {
+  const onLngSelect = (item: ILangItem) => {
     setCurrent(item);
     setOpen(false);
     if (onChange) {
-      onChange(item.val, item.text);
+      onChange(item.value, item.text);
     }
   };
   const showList = () => {
@@ -30,7 +30,7 @@ export default function LanguageList(props: LanguageListProps) {
   };
   useEffect(() => {
     if (value) {
-      const item = LANGUAGE_MAP.find((p) => p.val === value);
+      const item = LANGUAGE_MAP.find((p) => p.value === value);
       setCurrent(item);
     }
   }, [value]);
@@ -56,9 +56,8 @@ export default function LanguageList(props: LanguageListProps) {
           {LANGUAGE_MAP.map((lng) => {
             return (
               <ListItem
-                className={`cursor-pointer hover:bg-gray-100 ${
-                  current?.val === lng.val ? 'bg-gray-100' : ''
-                }`}
+                className={`cursor-pointer hover:bg-gray-100 ${current?.value === lng.value ? 'bg-gray-100' : ''
+                  }`}
                 key={lng.text}
                 content={lng.text}
                 onClick={onLngSelect.bind(this, lng)}

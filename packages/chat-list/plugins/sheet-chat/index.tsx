@@ -1,7 +1,5 @@
 import { QuickReplyItemProps } from '@chatui/core';
-import { ReactNode } from 'react';
 import { IChatPlugin, IModelConfig } from 'chat-list/types/plugin';
-import { search as searchTemplate } from 'chat-list/service/templates';
 import { IChatMessage } from 'chat-list/types/message';
 import prompt from './prompt.md';
 import { buildChatMessage, template } from 'chat-list/utils';

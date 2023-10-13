@@ -1,7 +1,8 @@
-import { template } from 'chat-list/utils'
+import { isProd, template } from 'chat-list/utils'
 import prompt from './prompts/trunslate-text-v2.md'
-import { IMessageBody } from 'chat-list/types/chat'
-
+import promptWithFunction from './prompts/translate-with-functions.md'
+import { ChatCompletionFunctions, IMessageBody } from 'chat-list/types/chat'
+import getFunctions from './prompts/functions'
 
 const languageReply: IMessageBody = {
     role: 'assistant',
@@ -25,4 +26,30 @@ export const buildTranslateMessages = (to: string, content: string): IMessageBod
         // { role: 'assistant', content: `Ok,Target language is ${to}.Please provide the text you'd like me to translate.` },
         // { role: 'user', content }
     ]
+}
+
+
+export const buildTranslateFunctionMessage = (input: string): {
+    messages: IMessageBody[],
+    functions: ChatCompletionFunctions[],
+} => {
+    const functions: ChatCompletionFunctions[] = getFunctions();
+    // const prompt = template(promptWithFunction, {
+    //     input,
+    //     target,
+    // })
+
+    const context: IMessageBody = {
+        role: 'user',
+        content: input
+    }
+
+    const messages: IMessageBody[] = [
+        context
+    ]
+    return {
+        messages,
+        functions
+    }
+
 }

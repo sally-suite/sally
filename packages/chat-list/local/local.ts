@@ -1,3 +1,6 @@
+import { SHEET_CHAT_FROM_LANG, SHEET_CHAT_TO_LANG, SHEET_CHAT_TRANSLATE_ENGINE } from "chat-list/config/translate";
+import { ILangItem } from "chat-list/types/translate";
+
 const PREFIX = 'sheet-chat-state';
 const PRIVACY_STATE_KEY = 'privacy-state';
 const SHEET_CHAT_CHART_ENGINE = 'sheet-chat-chart-engine'
@@ -50,4 +53,28 @@ export const getChartEngine = () => {
 }
 export const setChartEngine = (engine: 'google' | 'echarts') => {
   return setLocalStore(SHEET_CHAT_CHART_ENGINE, engine)
+}
+
+export const getTargetLanguage = () => {
+  return getLocalStore(SHEET_CHAT_TO_LANG) || ''
+}
+
+export const setTargetLanguage = (lng: ILangItem) => {
+  return setLocalStore(SHEET_CHAT_TO_LANG, lng)
+}
+
+export const getSourceLanguage = () => {
+  return getLocalStore(SHEET_CHAT_FROM_LANG) || ''
+}
+
+export const setSourceLanguage = (lng: ILangItem) => {
+  return setLocalStore(SHEET_CHAT_FROM_LANG, lng)
+}
+
+export const getTranslateEngine = () => {
+  return getLocalStore(SHEET_CHAT_TRANSLATE_ENGINE) || ''
+}
+
+export const setTranslateEngine = (engine: string) => {
+  return setLocalStore(SHEET_CHAT_TRANSLATE_ENGINE, engine)
 }

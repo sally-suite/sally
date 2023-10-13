@@ -10,7 +10,6 @@ import { buildEChartMessage, buildGoogleChartMessage } from './util';
 import { buildChatMessage } from 'chat-list/utils/chat';
 import { extractCodeFromMd } from 'chat-list/utils';
 import { FunctionCall, IMessageBody } from 'chat-list/types/chat';
-import ChartSelectEngine from 'chat-list/components/card-select-chart-engine';
 import CardChartEchart from 'chat-list/components/card-echart';
 import CardChartIntroduce from 'chat-list/components/card-chart-introduce';
 import { SHEET_CHAT_CHART_ENGINE } from 'chat-list/config/chart';

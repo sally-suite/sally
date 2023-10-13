@@ -17,7 +17,6 @@ import {
 } from './util';
 import { IMessageBody } from 'chat-list/types/chat';
 import { buildChatMessage } from 'chat-list/utils/chat';
-import funcs from './prompts/functions';
 export class CreateSheet implements IChatPlugin {
   context: ChatState;
   name = 'create-sheet';
