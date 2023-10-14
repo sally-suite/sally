@@ -28,7 +28,7 @@ export class TranslateSheet implements IChatPlugin {
   };
   action = '/translate';
   placeholder = 'Translate your input';
-  description = "Translate Sheet or user's input";
+  description = "Help users translate sheets or user input";
   introduce = introduce;
   quickReplies = (input: string) => {
     return [

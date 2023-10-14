@@ -22,7 +22,7 @@ export class EditFunction implements IChatPlugin {
     };
   };
   action = '/function';
-  description = 'Help you to write Function.';
+  description = 'Help users write functions or formulas.';
   placeholder = 'Sum of the second column ...';
   introduce = introduce;
   quickReplies = (input: string) => {

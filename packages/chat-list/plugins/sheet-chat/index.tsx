@@ -28,7 +28,7 @@ export class SheetChat implements IChatPlugin {
     return this.modelCache;
   };
   action = '/sheet-chat';
-  description = "Answer user's questions, Help users gain insight into data";
+  description = "Answer user's questions, Help users gain insight into data.";
   placeholder = 'Input your question';
   introduce =
     'Hi! You can chat with this Sheet, first of all can you briefly introduce this Sheet?';

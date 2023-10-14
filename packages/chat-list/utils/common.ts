@@ -124,22 +124,9 @@ export const platform = (): Platform => {
 }
 
 export const copyByClipboard = async (content: string, html: string) => {
-    try {
-        const htmlBlob = new Blob([html], {
-            type: 'text/html',
-        });
-        const textBlob = new Blob([content], {
-            type: 'text/plain',
-        });
-        await navigator.clipboard.write([
-            new ClipboardItem({
-                [htmlBlob.type]: htmlBlob,
-                [textBlob.type]: textBlob,
-            }),
-        ]);
-    } catch (e) {
+    if (typeof document.execCommand !== 'undefined') {
         const textarea = document.createElement('div');
-        textarea.className = "markdown";
+        // textarea.className = "markdown";
         textarea.innerHTML = html;
         textarea.setAttribute('readonly', '');
         textarea.style.position = 'absolute';
@@ -153,6 +140,19 @@ export const copyByClipboard = async (content: string, html: string) => {
         selection.addRange(range);
         document.execCommand('copy');
         document.body.removeChild(textarea);
+    } else {
+        const htmlBlob = new Blob([html], {
+            type: 'text/html',
+        });
+        const textBlob = new Blob([content], {
+            type: 'text/plain',
+        });
+        await navigator.clipboard.write([
+            new ClipboardItem({
+                [htmlBlob.type]: htmlBlob,
+                [textBlob.type]: textBlob,
+            }),
+        ]);
     }
 
 }

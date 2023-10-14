@@ -51,7 +51,8 @@ export default React.memo(function index(props: IBubbleMenuProps) {
 
     const hastNode = await processor.process(content);
     const html = hastNode.value as string;
-    await copyByClipboard(content, html);
+    // console.log(html)
+    await copyByClipboard(content, `<div class="markdown">${html}</div>`);
     setCopyOk(true);
     setTimeout(() => {
       setCopyOk(false);

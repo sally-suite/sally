@@ -40,7 +40,7 @@ export class EditSheet implements IChatPlugin {
     };
   };
   action = '/edit';
-  description = 'Help you to edit or update Sheet.';
+  description = 'Help you to edit sheet data or format sheet.';
   placeholder = 'Add $ to the second column.';
   introduce = () => {
     return (

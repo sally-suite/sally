@@ -53,12 +53,13 @@ export default React.memo(function Table({
     if (thead) {
       for (let i = 0; i < thead.rows.length; i++) {
         const row = thead.rows[i];
-        row.style.backgroundColor = headerRowColor;
-        row.style.color = headerFontColor;
+
         for (let j = 0; j < row.cells.length; j++) {
           const cell = row.cells[j];
           cell.style.border = '1px solid #cccccc';
           cell.style.fontWeight = 'bold';
+          cell.style.backgroundColor = headerRowColor;
+          cell.style.color = headerFontColor;
         }
       }
     }
@@ -81,10 +82,10 @@ export default React.memo(function Table({
     if (tfoot) {
       for (let i = 0; i < tfoot.rows.length; i++) {
         const row = tfoot.rows[i];
-        row.style.backgroundColor = footerRowColor;
         for (let j = 0; j < row.cells.length; j++) {
           const cell = row.cells[j];
           cell.style.border = '1px solid #cccccc';
+          cell.style.backgroundColor = footerRowColor;
         }
       }
     }
@@ -114,7 +115,7 @@ export default React.memo(function Table({
     setTableStyle(colors[0]);
   }, []);
   return (
-    <div>
+    <>
       <div className="w-full overflow-auto max-h-52">
         <table ref={table} className={className} {...props}>
           {children}
@@ -141,13 +142,13 @@ export default React.memo(function Table({
         title="Table Style"
         showClose={true}
         onClose={handleClose}
-        // actions={[
-        //   {
-        //     label: 'Ok',
-        //     color: 'primary',
-        //     onClick: handleOk,
-        //   },
-        // ]}
+      // actions={[
+      //   {
+      //     label: 'Ok',
+      //     color: 'primary',
+      //     onClick: handleOk,
+      //   },
+      // ]}
       >
         <div className="flex flex-row flex-wrap">
           {colors.map(
@@ -157,9 +158,8 @@ export default React.memo(function Table({
             ) => {
               return (
                 <div
-                  className={`m-1 h-12 border-2 border-black-50 hover:border-primary cursor-pointer ${
-                    colorIndex === index ? 'border-primary' : ''
-                  }`}
+                  className={`m-1 h-12 border-2 border-black-50 hover:border-primary cursor-pointer ${colorIndex === index ? 'border-primary' : ''
+                    }`}
                   key={index}
                   onClick={onSelectTheme.bind(null, index)}
                 >
@@ -185,6 +185,6 @@ export default React.memo(function Table({
           )}
         </div>
       </Modal>
-    </div>
+    </>
   );
 });
