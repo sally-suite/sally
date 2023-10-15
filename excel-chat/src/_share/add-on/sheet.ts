@@ -334,6 +334,7 @@ export const showModalDialog = async (file: string, title: string, width?: numbe
         `${DOMAIN_NAME}/${file}.html`,
         { height: 70, width: 80, displayInIframe: true },
         function (result) {
+            debugger;
             dialog = result.value;
             dialog.addEventHandler(Office.EventType.DialogMessageReceived, processMessage);
         }

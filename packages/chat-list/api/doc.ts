@@ -1,10 +1,9 @@
 import { IDocService } from "../types/api/doc";
 
 const funs = [
+  'chat',
   'insertTable',
   'insertText',
-  'translateDocByGpt',
-  'translateDocByGoogle',
   'getSelectedText'
 ];
 

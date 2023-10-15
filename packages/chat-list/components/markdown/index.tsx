@@ -11,7 +11,7 @@ interface IMarkdownProps {
   className?: string;
 }
 
-export default function Markdown(props: IMarkdownProps) {
+export default React.memo(function Markdown(props: IMarkdownProps) {
   const {
     copyCodeBtn = true,
     copyContentBtn = true,
@@ -72,4 +72,4 @@ export default function Markdown(props: IMarkdownProps) {
       )}
     </div>
   );
-}
+})

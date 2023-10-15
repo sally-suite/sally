@@ -56,13 +56,14 @@ export const translateDocByGoogle = async (sourceLanguage: string, targetLanguag
 
 export async function translateDocByGpt(sourceLanguage: string, targetLanguage: string, mode: string, style: string) {
     const text = await docApi.getSelectedText();
+    debugger;
     const messages = buildTransLateDocMessages(
         text,
         sourceLanguage,
         targetLanguage,
         style
     ) as IMessageBody[];
-
+    debugger;
     const result = await docApi.chat({
         messages,
         temperature: 0,

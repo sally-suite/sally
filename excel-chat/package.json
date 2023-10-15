@@ -9,7 +9,7 @@
   "config": {
     "app_to_debug": "excel",
     "app_type_to_debug": "desktop",
-    "dev_server_port": 3000
+    "dev_server_port": 3001
   },
   "private": true,
   "scripts": {
@@ -26,7 +26,7 @@
     "validate": "office-addin-manifest validate manifest.xml",
     "watch": "NODE_ENV=development webpack --mode development --watch",
     "build-prod": "node ./script/build-prod.mjs",
-    "testexcel": "npm run start:web -- --document 'https://onedrive.live.com/edit.aspx?resid=A9404808F9508531!1871&cid=a9404808f9508531&CT=1696668134909&OR=ItemsView'",
+    "testexcel": "npm run start:web -- --document 'https://onedrive.live.com/edit.aspx?resid=2DA6BBF29F39028B!s215aa017ed1f42e9bd24eb7bd2c230d2&app=Excel&nd=1'",
     "testword": "npm run start:web -- --document 'https://onedrive.live.com/edit.aspx?resid=A9404808F9508531!1681&ithint=file%2cdocx&ct=1696745987373&wdOrigin=OFFICECOM-WEB.START.EDGEWORTH&wdPreviousSessionSrc=HarmonyWeb&wdPreviousSession=49f3d7b7-4799-4045-9524-4cebb9574b87&wdo=2'"
   },
   "dependencies": {

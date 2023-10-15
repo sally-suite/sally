@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "main": "index.js",
   "private": true,
+  "scripts": {
+    "deploy:sheet": "cd sheet-chat && npm run build && git add . && git commit -m release && git push",
+    "push:sheet": "git pull && cd sheet-chat &&npm run gs:push"
+  },
   "workspaces": {
     "packages": [
       "packages/*"
