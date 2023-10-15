@@ -1,12 +1,10 @@
 import { IDocService } from "chat-list/types/api/doc";
 
 const funs = [
+  'chat',
   'insertTable',
   'insertText',
-  'getSelectedText',
-  'translateDocByGpt',
-  'translateDocByGoogle',
-  'chatWithPrompt'
+  'getSelectedText'
 ];
 
 const obj = funs.reduce((pre, cur) => {
