@@ -66,3 +66,14 @@ function onDocOpen() {
     .addItem('Profile', 'showLicensePanel')
     .addToUi();
 }
+
+function showSheetChat() {
+  const doc = DocumentApp.getActiveDocument();
+  if (doc) {
+    showChatPanelForDoc();
+  }
+  const sheet = SpreadsheetApp.getActiveSheet();
+  if (sheet) {
+    showChatPanelForSheet();
+  }
+}

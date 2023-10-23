@@ -1,3 +1,4 @@
+/* eslint-disable no-undef */
 import fs from 'fs';
 // import ora from "ora";
 import path from 'path';
@@ -31,7 +32,25 @@ function buildProject(name) {
   });
 }
 
+function createClaspConfig() {
+  const env = process.env.NODE_ENV;
+  return new Promise((resolve, reject) => {
+    fs.copyFile(
+      path.resolve(__dirname, `../.clasp.${env}.json`),
+      path.resolve(__dirname, `../.clasp.json`),
+      (err) => {
+        if (err) {
+          reject(err);
+        }
+        console.log(chalk.green(`create .clasp.json success`));
+        resolve();
+      }
+    );
+  });
+}
+
 async function main() {
+  await createClaspConfig();
   const projects = getProjects();
   // const spinner = ora({
   //   text: `Building`,

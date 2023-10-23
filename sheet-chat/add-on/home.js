@@ -7,15 +7,16 @@ const LOGIN_BUTTON = {
 };
 const BUTTONS = [
   {
-    text: 'Open Tool',
-    desc: 'Open TestRail Tool',
-    action: 'showChatPanel',
+    text: 'Open Chat',
+    type: 'button',
+    desc: '',
+    action: 'showSheetChat',
   },
   {
-    text: 'About',
+    text: 'Open Site',
+    type: 'link',
     desc: '',
-    action: 'showAboutDialog',
-    style: CardService.TextButtonStyle.TEXT,
+    action: 'https://www.sheet-chat.site/',
   },
 ];
 /**
@@ -65,13 +66,29 @@ function buildButtonsSection(builder) {
   return builder;
 }
 
-function buildButton({ text, desc, action, style }) {
-  return CardService.newCardSection()
-    .addWidget(
+function buildButton({ text, type, desc, action, style }) {
+  if (type === 'button') {
+    let widget = CardService.newCardSection().addWidget(
       CardService.newTextButton()
         .setText(text)
         .setTextButtonStyle(style || CardService.TextButtonStyle.FILLED)
         .setOnClickAction(CardService.newAction().setFunctionName(action))
-    )
-    .addWidget(CardService.newTextParagraph().setText(desc));
+    );
+    if (desc) {
+      return widget.addWidget(CardService.newTextParagraph().setText(desc));
+    }
+    return widget;
+  } else if (type === 'link') {
+    let widget = CardService.newCardSection().addWidget(
+      CardService.newTextButton()
+        .setText(text)
+        .setOpenLink(
+          CardService.newOpenLink()
+            .setUrl(action)
+            .setOpenAs(CardService.OpenAs.FULL_SIZE)
+            .setOnClose(CardService.OnClose.RELOAD_ADD_ON)
+        )
+    );
+    return widget;
+  }
 }

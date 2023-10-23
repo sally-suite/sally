@@ -10,7 +10,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "webpack serve --config webpack.dev.config.js --name ",
-    "build": "node ./script/build-prod.mjs",
+    "build": "NODE_ENV=production node ./script/build-prod.mjs",
+    "build:test": "NODE_ENV=test node ./script/build-prod.mjs",
     "buildAll": "webpack --config webpack.prod.config.js --name test-case && webpack --config webpack.prod.config.js --name test-run",
     "editor": "webpack --config webpack.editor.config.js",
     "build:chat": "webpack --config webpack.prod.config.js --name chat",
@@ -19,7 +20,8 @@
     "gs:push": "clasp push",
     "gs:deploy": "clasp deploy",
     "deploy": "yarn build && yarn gs:push",
-    "push": "npm run build && git commit -am release && git push"
+    "push": "NODE_ENV=production npm run build && git commit -am release && git push",
+    "push:test": "NODE_ENV=test npm run build && git commit -am release && git push"
   },
   "repository": {
     "type": "git",
