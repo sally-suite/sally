@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useCallback, useContext, useEffect, useState } from "react";
 
 // import { ACTIONS } from 'chat-list/config/commands';
 import { ChatContext } from "chat-list/store/chatContext";
@@ -7,23 +7,34 @@ import { matchTextWithWeight } from "chat-list/utils/search";
 
 interface ICommandsProps {
   input: string;
-  visible: boolean;
   onSelect: (command: string) => void;
   className: string;
-  style: React.CSSProperties;
+  style?: React.CSSProperties;
 }
 
 export default React.memo(function Commands(props: ICommandsProps) {
-  const { input, visible, onSelect, className = "", style = {} } = props;
+  const { input, onSelect, className = "", style = {} } = props;
   const { plugins } = useContext(ChatContext);
   const [list, setList] = useState(plugins);
+  const [bottom, setBottom] = useState(0);
+  const [visible, setVisible] = useState(false)
+
   const [home, setHome] = useState(plugins.find((p) => p.action === "/"));
   const onSelectCommand = (cmd: string) => {
     if (onSelect) {
       onSelect(cmd);
     }
   };
-  useEffect(() => {
+  const showPanel = () => {
+    const chatFooter = document.getElementsByClassName('ChatFooter')[0];
+    const rect = chatFooter.getBoundingClientRect();
+    const inputHeight = rect.height;
+    const botm = inputHeight + 5;
+    setBottom(botm);
+    setVisible(true);
+  };
+  const onInputChange = useCallback(() => {
+
     const ls = plugins.filter((p) => {
       if (!input) {
         return false;
@@ -35,6 +46,17 @@ export default React.memo(function Commands(props: ICommandsProps) {
       return false;
     });
     setList(ls);
+  }, [input])
+
+  useEffect(() => {
+    if (!input) {
+      setVisible(false)
+      return;
+    }
+    if (input.startsWith('/')) {
+      showPanel();
+    }
+    onInputChange()
   }, [input]);
 
   if (!visible) {
@@ -47,6 +69,8 @@ export default React.memo(function Commands(props: ICommandsProps) {
       style={{
         width: "auto",
         margin: "0 12px 0 12px",
+        bottom,
+        zIndex: 200,
         ...style,
       }}
     >
@@ -68,9 +92,8 @@ export default React.memo(function Commands(props: ICommandsProps) {
         {list.map((item) => {
           return (
             <ListItem
-              className={`flex flex-row cursor-pointer hover:bg-gray-100 p-1 ${
-                list.length == 1 ? "bg-gray-200" : ""
-              }`}
+              className={`flex flex-row cursor-pointer hover:bg-gray-100 p-1 ${list.length == 1 ? "bg-gray-200" : ""
+                }`}
               key={item.action}
               content={
                 <>

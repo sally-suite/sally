@@ -30,7 +30,7 @@ import {
 } from 'chat-list/service/chat';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
-import { absolute, platform, template } from 'chat-list/utils';
+import { absolute, extractMentions, platform, template } from 'chat-list/utils';
 import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
 import { IUserState } from 'chat-list/types/user';
 import CardPriacy from 'chat-list/components/card-privacy';
@@ -149,6 +149,158 @@ const ChatProvider = ({
     }
   }, [appendMsg, setTyping]);
 
+  const handleSlash = useCallback(
+    (text: string, messages: any) => {
+      const result = findPlugin(plugins, text);
+      if (result.exact || result.plugin) {
+        if (plugin && plugin.action === result.plugin.action) {
+          return true;
+        }
+        if (plugin) {
+          (plugin as any)['messages'] = messages;
+        }
+        const msgs = (result.plugin as any)['messages'];
+        if (msgs) {
+          resetList(msgs);
+        } else {
+          resetList([]);
+          showIntro(result.plugin);
+        }
+        // if exact match set default prompt
+        setPlugin(result.plugin as IChatPlugin);
+
+        if (result.plugin.onLoad) {
+          result.plugin.onLoad();
+        }
+        return true;
+      }
+      return false;
+    }, []
+  )
+  const handleNoPlugin = useCallback(async (text: string, messages: any) => {
+    const sentMessage: IChatMessage = buildChatMessage(text, 'text', 'user');
+
+    // no plugin ,chat with GPT
+    setTyping(true);
+    const msgs = await buildChatMessages(
+      messages,
+      'user',
+      text,
+      `You are Sally, user's assistant. Help the user to call the appropriate functions, if there are no appropriate functions, you don't have to call them, output your answer with markdown format.`
+    );
+    // add use intent analyze here
+    if (mode === 'plugin') {
+      const functions = buildPluginFunctions(plugins);
+      const result = await chat({
+        messages: msgs,
+        temperature: 0.7,
+        functions,
+      });
+      if (result.function_call) {
+        const name = result.function_call.name;
+        const plg = plugins.find((p) => p.name === name);
+        if (plg) {
+          plg.context = context.current;
+          appendMsg(
+            buildChatMessage(
+              `Plugin \`${plg.action}\` handle your request`,
+              'text',
+              'system'
+            )
+          );
+          setTyping(true);
+          // const args = JSON.parse(result.function_call.arguments);
+          await plg.onReceive(sentMessage);
+        } else {
+          appendMsg(buildChatMessage(result.content));
+        }
+      } else {
+        appendMsg(buildChatMessage(result.content));
+      }
+    } else {
+      await chatComplete(msgs, { temperature: 0.7 });
+    }
+    setTyping(false);
+
+  }, [])
+  const handleWithPlugin = useCallback(async (text: string, messages: any) => {
+    const sentMessage: IChatMessage = buildChatMessage(text, 'text', 'user');
+
+    setTyping(true);
+    if (plugin.onReceive) {
+      await plugin.onReceive(sentMessage);
+    } else {
+      if (plugin.model) {
+        let config = null;
+        if (typeof plugin.model === 'function') {
+          config = await plugin.model();
+        } else {
+          config = plugin.model;
+        }
+        const msgs = await buildChatMessages(
+          messages,
+          'user',
+          text,
+          config.prompt
+        );
+        await chatComplete(msgs, config);
+      }
+    }
+  }, [])
+
+  const handelWithMentions = useCallback(async (text: string, mentions: string[], messages: any) => {
+    // if there is none plugin ,use that plugin handle request
+    // if there are two or more plugins ,build function_call by these plugins
+    if (mentions.length <= 0) {
+      return false;
+    }
+
+    setTyping(true);
+
+    const sentMessage: IChatMessage = buildChatMessage(text, 'text', 'user');
+    const plgs = plugins.filter((p) => mentions.includes(p.action.slice(1)));
+    if (plgs.length == 1) {
+      plgs[0].context = context.current;
+      plgs[0].onReceive(sentMessage)
+    } else {
+      const msgs = await buildChatMessages(
+        messages,
+        'user',
+        text,
+        `You are Sally, user's assistant. Help the user to call the appropriate functions, if there are no appropriate functions, you don't have to call them, output your answer with markdown format.`
+      );
+      const functions = buildPluginFunctions(plgs);
+      const result = await chat({
+        messages: msgs,
+        temperature: 0.7,
+        functions,
+      });
+      if (result.function_call) {
+        const name = result.function_call.name;
+        const plg = plugins.find((p) => p.name === name);
+        if (plg) {
+          plg.context = context.current;
+          appendMsg(
+            buildChatMessage(
+              `Plugin \`${plg.action}\` handle your request`,
+              'text',
+              'system'
+            )
+          );
+          setTyping(true);
+          // const args = JSON.parse(result.function_call.arguments);
+          await plg.onReceive(sentMessage);
+        } else {
+          appendMsg(buildChatMessage(result.content));
+        }
+      } else {
+        appendMsg(buildChatMessage(result.content));
+      }
+    }
+    return true;
+
+  }, [])
+
   const sendMsg = useCallback(async (type: string, val: string) => {
     const privacyState = await checkPrivacyState();
     if (!privacyState) {
@@ -162,109 +314,32 @@ const ChatProvider = ({
         return;
       }
       if (text.startsWith('/')) {
-        const result = findPlugin(plugins, text);
-        if (result.exact || result.plugin) {
-          if (plugin && plugin.action === result.plugin.action) {
-            return;
-          }
-          if (plugin) {
-            (plugin as any)['messages'] = messages;
-          }
-          const msgs = (result.plugin as any)['messages'];
-          if (msgs) {
-            resetList(msgs);
-          } else {
-            resetList([]);
-            showIntro(result.plugin);
-          }
-          // if exact match set default prompt
-          setPlugin(result.plugin as IChatPlugin);
-
-          if (result.plugin.onLoad) {
-            result.plugin.onLoad();
-          }
+        const pass = handleSlash(text, messages);
+        if (pass) {
           return;
         }
       }
-
       const sentMessage: IChatMessage = buildChatMessage(text, 'text', 'user');
-
       appendMsg(sentMessage);
+      setTyping(true);
       try {
+        // if there are metions, hightest priority
+        const mentions: string[] = extractMentions(text);
+        if (mentions.length > 0) {
+          await handelWithMentions(text, mentions, messages);
+          return;
+        }
+
+        // no mention 
         if (!plugin) {
           // no plugin ,chat with GPT
-          setTyping(true);
-          const msgs = await buildChatMessages(
-            messages,
-            'user',
-            text,
-            `You are Sally, user's assistant. Help the user to call the appropriate functions, if there are no appropriate functions, you don't have to call them, output your answer with markdown format.`
-          );
-          // add use intent analyze here
-          if (mode === 'plugin') {
-            const functions = buildPluginFunctions(plugins);
-            const result = await chat({
-              messages: msgs,
-              temperature: 0.7,
-              functions,
-            });
-            if (result.function_call) {
-              const name = result.function_call.name;
-              const plg = plugins.find((p) => p.name === name);
-              if (plg) {
-                plg.context = context.current;
-                appendMsg(
-                  buildChatMessage(
-                    `Plugin \`${plg.action}\` handle your request`,
-                    'text',
-                    'system'
-                  )
-                );
-                setTyping(true);
-                // const args = JSON.parse(result.function_call.arguments);
-                await plg.onReceive(sentMessage);
-              } else {
-                appendMsg(buildChatMessage(result.content));
-              }
-            } else {
-              appendMsg(buildChatMessage(result.content));
-            }
-          } else {
-            await chatComplete(msgs, { temperature: 0.7 });
-          }
-          setTyping(false);
+          await handleNoPlugin(text, messages);
         } else {
-          setTyping(true);
-          if (plugin.onReceive) {
-            await plugin.onReceive(sentMessage);
-          } else {
-            if (plugin.model) {
-              let config = null;
-              if (typeof plugin.model === 'function') {
-                config = await plugin.model();
-              } else {
-                config = plugin.model;
-              }
-              const msgs = await buildChatMessages(
-                messages,
-                'user',
-                text,
-                config.prompt
-              );
-              await chatComplete(msgs, config);
-            }
-          }
+          await handleWithPlugin(text, messages);
         }
-        // setTyping(false);
       } catch (err) {
-        console.error(err);
         const error = typeof err === 'string' ? err : err.message;
-        appendMsg(
-          buildChatMessage(
-            `Sorry! there is an error:${error}}`,
-            'text',
-            'assistant'
-          )
+        appendMsg(buildChatMessage(`Sorry! there is an error:${error}}`, 'text', 'assistant')
         );
       } finally {
         setTyping(false);

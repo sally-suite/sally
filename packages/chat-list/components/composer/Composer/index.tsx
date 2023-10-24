@@ -17,9 +17,8 @@ import { SendButton } from "./SendButton";
 import { Action } from "./Action";
 import toggleClass from "@chatui/core/lib/utils/toggleClass";
 import { Icon } from "@chatui/core";
-import Switch from "chat-list/components/switch";
 export const CLASS_NAME_FOCUSING = "S--focusing";
-
+import Mentions, { completeTextWithMetion, completeTextWithSelectedMetion } from './Mentions';
 export type InputType = "voice" | "text";
 
 export type ComposerProps = {
@@ -41,6 +40,7 @@ export type ComposerProps = {
   onAccessoryToggle?: (isAccessoryOpen: boolean) => void;
   leftActions?: IconButtonProps[];
   rightActions?: IconButtonProps[];
+  mentions: { name: string, avatar: string, icon: string }[]
 };
 
 export interface ComposerHandle {
@@ -68,6 +68,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       rightActions,
       leftActions,
       inputOptions,
+      mentions
     } = props;
 
     // const [text, setText] = useState(initialText);
@@ -81,6 +82,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const popoverTarget = useRef<any>();
     const isMountRef = useRef(false);
     const [isWide, setWide] = useState(false);
+    const [cursorPosition, setCursorPosition] = useState(0);
 
     useEffect(() => {
       const mq =
@@ -188,6 +190,12 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const handleInputKeyDown = useCallback(
       (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
         if (!e.shiftKey && e.keyCode === 13) {
+          const output = completeTextWithMetion(mentions, text, cursorPosition);
+          if (output) {
+            e.preventDefault();
+            onChange(output, e as any);
+            return;
+          }
           send();
           e.preventDefault();
         }
@@ -196,7 +204,11 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     );
 
     const handleTextChange = useCallback(
-      (value: string, e: React.ChangeEvent) => {
+      (value: string, e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e) {
+          const newCursorPosition = e.target.selectionStart;
+          setCursorPosition(newCursorPosition);
+        }
         if (onChange) {
           onChange(value, e);
         }
@@ -238,6 +250,13 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const handleClear = () => {
       onChange("", null);
     };
+    const onMenionSelect = (item: any) => {
+      const output = completeTextWithSelectedMetion(item, text, cursorPosition);
+      if (output) {
+        onChange(output, null);
+        return;
+      }
+    }
 
     const hasToolbar = toolbar.length > 0;
 
@@ -256,6 +275,11 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       <>
         <div className="Composer flex flex-col">
           <div className="Composer-inputWrap w-full">
+            <Mentions mentions={mentions}
+              input={text}
+              cursorPosition={cursorPosition}
+              onSelect={onMenionSelect}
+            />
             <ComposerInput invisible={false} {...inputProps} />
             {text && (
               <Icon

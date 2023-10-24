@@ -3,7 +3,6 @@ import React, {
   useState,
   useContext,
   useMemo,
-  useCallback,
 } from 'react';
 import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
@@ -25,11 +24,11 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     placeholder: oldPlaceholder,
     ...rest
   } = props;
-  const [visible, setVisible] = useState(false);
-  const [bottom, setBottom] = useState(0);
   const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, sendMsg, plugins, mode, setMode, appendMsg } =
     useContext(ChatContext);
+  const [mentions] = useState(plugins.map(p => ({ name: p.action.slice(1), icon: p.icon, avatar: '' })))
+
   const [toolbars] = useState(
     plugins
       .filter((p) => p.action != '/')
@@ -46,33 +45,20 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   const placeholder = plugin
     ? `${plugin.placeholder || plugin.description}`
     : oldPlaceholder;
-  const showPanel = () => {
-    const chatFooter = document.getElementsByClassName('ChatFooter')[0];
-    const rect = chatFooter.getBoundingClientRect();
-    const inputHeight = rect.height;
-    const botm = inputHeight + 5;
-    setBottom(botm);
-    setVisible(true);
-  };
+
   const onInputChange = (value: string, e: any) => {
-    if (value == '') {
-      setVisible(false);
-    }
-    if (value.startsWith('/')) {
-      showPanel();
-    }
+
     if (onChange) {
       onChange(value, e);
     }
     // setInput(value);
   };
   const onCommandSelect = (cmd: string) => {
-    setVisible(false);
     setText('');
     onSend('text', cmd);
   };
+
   const onSendMessage = (type: string, content: string) => {
-    setVisible(false);
     setText('');
     onSend(type, content);
     setTimeout(() => {
@@ -147,10 +133,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
             setMode(mode === 'plugin' ? 'chat' : 'plugin');
             appendMsg(
               buildChatMessage(
-                `${
-                  mode == 'plugin'
-                    ? 'Close plugin mode.'
-                    : 'Open plugin mode, Your request may be handled by the plugin.'
+                `${mode == 'plugin'
+                  ? 'Close plugin mode.'
+                  : 'Open plugin mode, Your request may be handled by the plugin.'
                 } `,
                 'text',
                 'system'
@@ -168,17 +153,12 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
       {!isAccessoryOpen && (
         <Commands
           input={text}
-          visible={visible}
           className=" absolute left-0 right-0"
-          style={{
-            bottom,
-            zIndex: 200,
-          }}
           onSelect={onCommandSelect}
         />
       )}
 
-      <div ref={inputPanelRef}>
+      < div ref={inputPanelRef}>
         <Composer
           ref={inputRef}
           {...rest}
@@ -196,8 +176,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           toolbar={toolbars}
           onToolbarClick={onToolbarClick}
           onAccessoryToggle={onAccessoryToggle}
+          mentions={mentions}
         />
-      </div>
+      </div >
     </>
   );
 });
