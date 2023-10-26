@@ -1,17 +1,16 @@
 import React from 'react';
 import { QuickReplyItemProps, toast } from '@chatui/core';
-import { IChatPlugin } from 'chat-list/types/plugin';
+import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { ChatState } from 'chat-list/store/chatContext';
 import { buildFunctionCreateMessages } from './util';
 import { IMessageBody } from 'chat-list/types/chat';
-import { buildChatMessage } from 'chat-list/utils/chat';
 import introduce from './prompts/introduce.md';
 import CardFormula from 'chat-list/components/card-formula';
 import sheetApi from '@api/sheet';
 import { extractCodeFromMd } from 'chat-list/utils';
 
-export class EditFunction implements IChatPlugin {
+export class EditFunction extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'write-function';
   icon = 'function';
@@ -21,7 +20,7 @@ export class EditFunction implements IChatPlugin {
       prompt: '',
     };
   };
-  action = '/function';
+  action = 'function';
   description = 'Help users write functions or formulas.';
   placeholder = 'Sum of the second column ...';
   introduce = introduce;
@@ -65,8 +64,8 @@ export class EditFunction implements IChatPlugin {
       message.content
     )) as IMessageBody[];
     const { content } = await this.context.chat({ messages, temperature: 0 });
-    const newMsg = await this.transfer(buildChatMessage(content));
-    this.context.appendMsg(newMsg);
+    const newMsg = await this.transfer(this.buildChatMessage(content));
+    this.sendMsg(newMsg);
     return;
   };
 }

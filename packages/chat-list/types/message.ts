@@ -20,6 +20,11 @@ export interface IMessageEntity {
  * Used in chat ui
  */
 export interface IChatMessage extends MessageProps {
+  to?: string;
+  from?: {
+    name: string,
+    avatar: string,
+  },
   role?: Role
 }
 

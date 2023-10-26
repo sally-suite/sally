@@ -1,13 +1,12 @@
 import React from 'react';
 import { QuickReplyItemProps } from '@chatui/core';
-import { IChatPlugin } from 'chat-list/types/plugin';
+import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { search } from 'chat-list/service/chart';
 import { IChatMessage } from 'chat-list/types/message';
 // import prompt from './prompt.md';
 import { ChatState } from 'chat-list/store/chatContext';
 import CardChart from 'chat-list/components/card-chart';
 import { buildEChartMessage, buildGoogleChartMessage } from './util';
-import { buildChatMessage } from 'chat-list/utils/chat';
 import { extractCodeFromMd } from 'chat-list/utils';
 import { FunctionCall, IMessageBody } from 'chat-list/types/chat';
 import CardChartEchart from 'chat-list/components/card-echart';
@@ -16,7 +15,7 @@ import { SHEET_CHAT_CHART_ENGINE } from 'chat-list/config/chart';
 import { getLocalStore } from 'chat-list/local/local';
 import sheetApi from '@api/sheet';
 
-export class CreateChart implements IChatPlugin {
+export class CreateChart extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'create-chart';
   icon = 'chart-line';
@@ -26,17 +25,16 @@ export class CreateChart implements IChatPlugin {
       prompt: '',
     };
   };
-  action = '/chart';
+  action = 'chart';
   description = 'Help users create charts';
   introduce = () => {
     return (
       <CardChartIntroduce
         onSetChartEngine={(name) => {
-          this.context.appendMsg(
-            buildChatMessage(
+          this.sendMsg(
+            this.buildChatMessage(
               `Successfully set the chart engine to \`${name}\`. Now start entering your requirements!`,
-              'text',
-              'assistant'
+              'text'
             )
           );
         }}
@@ -47,7 +45,7 @@ export class CreateChart implements IChatPlugin {
     return search(input) as QuickReplyItemProps[];
   };
   onQuickReply = (item: QuickReplyItemProps) => {
-    this.context.appendMsg({
+    this.sendMsg({
       _id: Date.now(),
       type: 'card',
       content: (
@@ -72,25 +70,25 @@ export class CreateChart implements IChatPlugin {
       const data = extractCodeFromMd(content);
       // console.log('output:' + JSON.stringify(expression));
       if (!data) {
-        return buildChatMessage(`I'm sorry, I can't deal with your request.`);
+        return this.buildChatMessage(`I'm sorry, I can't deal with your request.`);
       }
 
-      return buildChatMessage(JSON.stringify(data), 'text', 'assistant');
+      return this.buildChatMessage(JSON.stringify(data), 'text');
     } catch (err) {
-      return buildChatMessage(`I'm sorry, I can't deal with your request.`);
+      return this.buildChatMessage(`I'm sorry, I can't deal with your request.`);
     }
   };
   transferGoogleChart = async (functionCall: FunctionCall) => {
     try {
       const options = JSON.parse(functionCall.arguments);
 
-      return buildChatMessage(
+      return this.buildChatMessage(
         <CardChart options={options} autoAdd={true} />,
         'card',
         'assistant'
       );
     } catch (err) {
-      return buildChatMessage(`I'm sorry, I can't deal with your request.`);
+      return this.buildChatMessage(`I'm sorry, I can't deal with your request.`);
     }
   };
   transferEChart = async (input: IChatMessage) => {
@@ -101,26 +99,26 @@ export class CreateChart implements IChatPlugin {
 
       if (jsCode) {
         const sourceData = await sheetApi.getValues();
-        return buildChatMessage(
+        return this.buildChatMessage(
           <CardChartEchart
             data={sourceData}
             code={jsCode}
             onError={(err) => {
-              this.context.appendMsg(
-                buildChatMessage(
+              this.sendMsg(
+                this.buildChatMessage(
                   `Sorry, there are some errors when excute function. \`${err.message}\``
                 )
               );
-              this.context.appendMsg(buildChatMessage(content));
+              this.sendMsg(this.buildChatMessage(content));
             }}
           />,
           'card',
           'assistant'
         );
       }
-      return buildChatMessage(content);
+      return this.buildChatMessage(content);
     } catch (err) {
-      return buildChatMessage(content);
+      return this.buildChatMessage(content);
     }
   };
   buildByGoogleChart = async (message: IChatMessage) => {
@@ -134,7 +132,7 @@ export class CreateChart implements IChatPlugin {
     });
     const { function_call } = result;
     const newMsg = await this.transferGoogleChart(function_call);
-    this.context.appendMsg(newMsg);
+    this.sendMsg(newMsg);
   };
   buildByECharts = async (message: IChatMessage) => {
     const messages = (await buildEChartMessage(
@@ -142,8 +140,8 @@ export class CreateChart implements IChatPlugin {
     )) as IMessageBody[];
     const result = await this.context.chat({ messages, temperature: 0 });
     // const text = returned;
-    const newMsg = await this.transferEChart(buildChatMessage(result.content));
-    this.context.appendMsg(newMsg);
+    const newMsg = await this.transferEChart(this.buildChatMessage(result.content));
+    this.sendMsg(newMsg);
     return message;
   };
   onReceive = async (message: IChatMessage) => {

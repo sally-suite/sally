@@ -168,3 +168,20 @@ export function extractMentions(text: string) {
 
     return mentions;
 }
+
+export function removeMentions(text: string) {
+    // 使用正则表达式将文本中的所有@提及替换为空字符串
+    const mentionRegex = /@(\w+)/g;
+    const textWithoutMentions = text.replace(mentionRegex, '');
+    return textWithoutMentions;
+}
+
+export const extractCommand = (text: string) => {
+    const commandRegex = /^\/(\w+)/;
+    const match = text.match(commandRegex);
+    if (match) {
+        return match[1];
+    }
+    return '';
+
+}

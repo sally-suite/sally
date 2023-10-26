@@ -1,12 +1,11 @@
 import { QuickReplyItemProps, toast } from '@chatui/core';
-import { IChatPlugin } from 'chat-list/types/plugin';
+import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { ChatState } from 'chat-list/store/chatContext';
 import { extractJsonDataFromMd } from './util';
-import { buildChatMessage } from 'chat-list/utils/chat';
 import introduce from './prompts/introduce.md';
 import sheetApi from '@api/sheet';
-export class EditSheet implements IChatPlugin {
+export class EditSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'edit-sheet';
   icon = 'editor';
@@ -16,7 +15,7 @@ export class EditSheet implements IChatPlugin {
       prompt: '',
     };
   };
-  action = '/edit';
+  action = 'edit';
   description = 'Help you to edit Sheet.';
   placeholder = 'Add $ to the second column.';
   introduce = introduce;
@@ -45,13 +44,13 @@ export class EditSheet implements IChatPlugin {
       const data = extractJsonDataFromMd(content);
       // console.log('output:' + JSON.stringify(expression));
       if (!data) {
-        return buildChatMessage(`I'm sorry, I can't deal with your request.`);
+        return this.buildChatMessage(`I'm sorry, I can't deal with your request.`);
       }
 
       await sheetApi.setValues(data);
-      return buildChatMessage(`Update successfully!`);
+      return this.buildChatMessage(`Update successfully!`);
     } catch (err) {
-      return buildChatMessage('Sorry, update failed.');
+      return this.buildChatMessage('Sorry, update failed.');
     }
   };
   onSend = (input: IChatMessage) => {
@@ -61,12 +60,12 @@ export class EditSheet implements IChatPlugin {
   onReceive = async (message: IChatMessage) => {
     try {
       // await sheetApi.editSheetByGpt(message.content);
-      this.context.appendMsg(buildChatMessage('Update successfully!'));
+      this.sendMsg(this.buildChatMessage('Update successfully!'));
     } catch (err) {
-      const msg = buildChatMessage(
+      const msg = this.buildChatMessage(
         `I'm sorry, I can't deal with your request.`
       );
-      this.context.appendMsg(msg);
+      this.sendMsg(msg);
     }
 
     return;

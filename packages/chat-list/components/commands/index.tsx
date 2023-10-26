@@ -4,6 +4,7 @@ import React, { useCallback, useContext, useEffect, useState } from "react";
 import { ChatContext } from "chat-list/store/chatContext";
 import { List, ListItem } from "@chatui/core";
 import { matchTextWithWeight } from "chat-list/utils/search";
+import { extractCommand } from "chat-list/utils";
 
 interface ICommandsProps {
   input: string;
@@ -39,7 +40,8 @@ export default React.memo(function Commands(props: ICommandsProps) {
       if (!input) {
         return false;
       }
-      const { weight, match } = matchTextWithWeight(p.action, input);
+      const command = extractCommand(input);
+      const { weight, match } = matchTextWithWeight(p.action, command);
       if (match) {
         return true;
       }

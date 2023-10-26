@@ -27,7 +27,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, sendMsg, plugins, mode, setMode, appendMsg } =
     useContext(ChatContext);
-  const [mentions] = useState(plugins.map(p => ({ name: p.action.slice(1), icon: p.icon, avatar: '' })))
+  const [mentions] = useState(plugins.map(p => ({ name: p.action, icon: p.icon, avatar: '' })))
 
   const [toolbars] = useState(
     plugins

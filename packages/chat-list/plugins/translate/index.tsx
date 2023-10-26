@@ -1,6 +1,6 @@
 import React from 'react';
 import { QuickReplyItemProps } from '@chatui/core';
-import { IChatPlugin } from 'chat-list/types/plugin';
+import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import prompt from './prompts/prompt.md';
 import CardTranslate from 'chat-list/components/card-translate';
@@ -8,7 +8,6 @@ import CardTranslateSet from 'chat-list/components/card-translate/setting';
 
 import { ChatState } from 'chat-list/store/chatContext';
 import { getSourceLanguage, getTargetLanguage, getTranslateEngine, setTargetLanguage } from 'chat-list/local/local';
-import { buildChatMessage } from 'chat-list/utils/chat';
 import sheetApi from '@api/sheet';
 import { buildTranslateFunctionMessage, buildTranslateMessages } from './translate-messages';
 import introduce from './prompts/introduce.md';
@@ -16,7 +15,7 @@ import { LANGUAGE_MAP } from 'chat-list/data/translate/languages';
 import { translateSheetByGoogle, translateSheetByGpt } from 'chat-list/service/translate';
 import { ILangItem } from 'chat-list/types/translate';
 
-export class TranslateSheet implements IChatPlugin {
+export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'translate-sheet';
   icon = 'translate';
@@ -26,7 +25,7 @@ export class TranslateSheet implements IChatPlugin {
       prompt: prompt,
     };
   };
-  action = '/translate';
+  action = 'translate';
   placeholder = 'Translate your input';
   description = "Help users translate sheets or user input";
   introduce = introduce;
@@ -46,63 +45,22 @@ export class TranslateSheet implements IChatPlugin {
   };
   onQuickReply = (item: QuickReplyItemProps) => {
     if (item.name == 'Translate Sheet') {
-      this.context.appendMsg(buildChatMessage(<CardTranslate />, 'card', 'assistant'));
+      this.sendMsg(this.buildChatMessage(<CardTranslate />, 'card'));
     }
     if (item.name === 'Setting') {
-      this.context.appendMsg(buildChatMessage(<CardTranslateSet
+      this.sendMsg(this.buildChatMessage(<CardTranslateSet
         title="Setting"
         onChange={() => {
-          this.context.appendMsg(buildChatMessage('Set successfully!'));
+          this.sendMsg(this.buildChatMessage('Set successfully!'));
         }}
-      />, 'card', 'assistant'));
+      />, 'card'));
     }
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return;
   };
-  onReceive = async ({ content }: any) => {
-    // let lng;
-    // if (languageName) {
-    //   lng = LANGUAGE_MAP.find((p) => p.text === languageName);
-    // } else if (languageCode) {
-    //   lng = LANGUAGE_MAP.find((p) => p.value === languageCode);
-    // }
-
-    // const target = lng
-    //   ? {
-    //     value: lng.val,
-    //     text: lng.text,
-    //   }
-    //   : getLocalStore(SHEET_CHAT_TO_LANG) || {
-    //     value: '',
-    //   };
-
-    // const source = getLocalStore(SHEET_CHAT_FROM_LANG) || { value: '' };
-
-    // if (!target?.value) {
-    //   // const engine = getLocalStore(SHEET_CHAT_TRANSLATE_ENGINE);
-
-    //   this.context.appendMsg(
-    //     buildChatMessage('Please set your target language')
-    //   );
-    //   this.context.appendMsg(
-    //     buildChatMessage(
-    //       <CardTranslateSet
-    //         title="Language setting"
-    //         onChange={async ({ source, target }) => {
-    //           const result = await this.translateText(content, source, target);
-
-    //           this.context.appendMsg(buildChatMessage(result));
-    //         }}
-    //       />,
-    //       'card'
-    //     )
-    //   );
-    //   return;
-    // }
-
-    // build function call message, if function call return null, translate input content
+  onReceive = async ({ content, from }: IChatMessage) => {
     const res = await this.checkInput(content);
     if (res.function_call) {
       const name = res.function_call.name;
@@ -124,16 +82,17 @@ export class TranslateSheet implements IChatPlugin {
         } else {
           await translateSheetByGpt('', lng.text);
         }
-        this.context.appendMsg(buildChatMessage(<CardTranslate />, 'card', 'assistant'));
+        this.sendMsg(this.buildChatMessage(<CardTranslate />, 'card', from?.name));
       } else if (name == 'translateText') {
         const result = await this.translateText(content, null, lng);
-        this.context.appendMsg(buildChatMessage(result));
+
+        this.sendMsg(this.buildChatMessage(result, 'text', from?.name));
       }
     } else {
       const source = getSourceLanguage();
       const target = getTargetLanguage();
       const result = await this.translateText(content, source, target);
-      this.context.appendMsg(buildChatMessage(result));
+      this.sendMsg(this.buildChatMessage(result, 'text', from?.name));
     }
 
     return;

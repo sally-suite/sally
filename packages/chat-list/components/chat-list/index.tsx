@@ -1,7 +1,7 @@
 import React, { useContext, useEffect } from 'react';
 import '@chatui/core/es/styles/index.less';
 // 引入组件
-import Chat from '@chatui/core';
+import Chat, { Icon } from '@chatui/core';
 // 引入样式
 import '@chatui/core/dist/index.css';
 
@@ -29,12 +29,27 @@ const App = () => {
 
   function renderMessageContent(msg: IChatMessage) {
     const { type, content } = msg;
+    let contentNode;
     if (type === 'card') {
-      return <Bubble className="Bubble" type="card" content={content} />;
+      contentNode = <Bubble className="Bubble" type="card" content={content} />;
     }
+
     if (type === 'text') {
-      return <ReactMarkdown className="Bubble text">{content}</ReactMarkdown>;
+      contentNode = <ReactMarkdown className="Bubble text">{content}</ReactMarkdown>;
     }
+
+    if (msg?.from?.avatar) {
+      return (
+        <div>
+          {/* <span className='text-slate-400'>
+            <Icon type={msg?.from?.avatar} className='w-4 h-4' /><span>{msg?.from?.name}</span>
+          </span> */}
+          <Icon type={msg?.from?.avatar} className='w-4 h-4' />
+          {contentNode}
+        </div>
+      )
+    }
+    return contentNode;
   }
   useEffect(() => {
     if (!loading) {

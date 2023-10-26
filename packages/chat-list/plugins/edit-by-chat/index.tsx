@@ -1,6 +1,6 @@
 import React from 'react';
 import { QuickReplyItemProps, toast } from '@chatui/core';
-import { IChatPlugin } from 'chat-list/types/plugin';
+import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { ChatState } from 'chat-list/store/chatContext';
 import {
@@ -8,7 +8,6 @@ import {
   buildFunctionModeMessages,
   checkUserMode,
 } from './util';
-import { buildChatMessage } from 'chat-list/utils/chat';
 import sheetApi from '@api/sheet';
 import CardSelectRange from 'chat-list/components/card-select-range';
 import CardUpdateConfirm from 'chat-list/components/card-update-confirm';
@@ -27,7 +26,7 @@ import FormatCreate from 'chat-list/components/card-format';
 
 const mode = getLocalStore('sheet-chat-edit-mode') || 'auto';
 
-export class EditSheet implements IChatPlugin {
+export class EditSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'edit-sheet';
   icon = 'editor';
@@ -39,7 +38,7 @@ export class EditSheet implements IChatPlugin {
       prompt: '',
     };
   };
-  action = '/edit';
+  action = 'edit';
   description = 'Help you to edit sheet data or format sheet.';
   placeholder = 'Add $ to the second column.';
   introduce = () => {
@@ -59,19 +58,18 @@ export class EditSheet implements IChatPlugin {
   };
   reset = () => {
     this.selectedRange = '';
-    this.context.appendMsg(
-      buildChatMessage(this.introduce(), 'card', 'assistant')
+    this.sendMsg(
+      this.buildChatMessage(this.introduce(), 'card')
     );
   };
   askRequirements = async () => {
     this.context.setTyping(true);
     await sleep();
-    const msg = buildChatMessage(
+    const msg = this.buildChatMessage(
       'Could you please provide me with the specific requirements for editing the data?',
-      'text',
-      'assistant'
+      'text'
     );
-    this.context.appendMsg(msg);
+    this.sendMsg(msg);
     this.context.setTyping(false);
   };
   quickReplies = (input: string) => {
@@ -102,7 +100,7 @@ export class EditSheet implements IChatPlugin {
       await sheetApi.transposeTable();
       toast.success('Success');
     } else if (item.code === 'format-table') {
-      this.context.appendMsg?.({
+      this.sendMsg?.({
         _id: Date.now(),
         type: 'card',
         content: <FormatCreate />,
@@ -124,24 +122,23 @@ export class EditSheet implements IChatPlugin {
         }
       }
       if (value) {
-        return buildChatMessage(
+        return this.buildChatMessage(
           <CardUpdateConfirm
             data={value}
             onUpdate={() => {
-              this.context.appendMsg(buildChatMessage(`Update successfully!`));
+              this.sendMsg(this.buildChatMessage(`Update successfully!`));
               this.reset();
             }}
             onCancel={() => {
               this.reset();
             }}
           />,
-          'card',
-          'assistant'
+          'card'
         );
       }
-      return buildChatMessage(content);
+      return this.buildChatMessage(content);
     } catch (err) {
-      return buildChatMessage(content);
+      return this.buildChatMessage(content);
     }
   };
   transferForFunction = async (input: IChatMessage) => {
@@ -151,34 +148,33 @@ export class EditSheet implements IChatPlugin {
       const jsCode = extractCodeFromMd(content);
       if (jsCode) {
         const sourceData = await sheetApi.getValues();
-        return buildChatMessage(
+        return this.buildChatMessage(
           <CardCodeEdit
             data={sourceData}
             code={jsCode}
             onUpdate={() => {
-              this.context.appendMsg(buildChatMessage(`Update successfully!`));
+              this.sendMsg(this.buildChatMessage(`Update successfully!`));
               this.reset();
             }}
             onCancel={() => {
               this.reset();
             }}
             onError={(err) => {
-              this.context.appendMsg(
-                buildChatMessage(
+              this.sendMsg(
+                this.buildChatMessage(
                   `Sorry, there are some errors when excute function. \`${err.message}\``
                 )
               );
-              this.context.appendMsg(buildChatMessage(content));
+              this.sendMsg(this.buildChatMessage(content));
             }}
           />,
-          'card',
-          'assistant'
+          'card'
         );
       }
 
-      return buildChatMessage(content);
+      return this.buildChatMessage(content);
     } catch (err) {
-      return buildChatMessage(content);
+      return this.buildChatMessage(content);
     }
   };
   onSend = (input: IChatMessage) => {
@@ -192,8 +188,8 @@ export class EditSheet implements IChatPlugin {
     const { content } = await this.context.chat({ messages, temperature: 0 });
     // const text = returnCode;
     // You can use this function to sort the data by the second column. The  returned.`;
-    const newMsg = await this.transferForData(buildChatMessage(content));
-    this.context.appendMsg(newMsg);
+    const newMsg = await this.transferForData(this.buildChatMessage(content));
+    this.sendMsg(newMsg);
     this.context.setTyping(false);
   };
   handleFunction = async (message: any) => {
@@ -203,8 +199,8 @@ export class EditSheet implements IChatPlugin {
     )) as IMessageBody[];
     const { content } = await this.context.chat({ messages, temperature: 0 });
     // const text = returnFuncion;
-    const newMsg = await this.transferForFunction(buildChatMessage(content));
-    this.context.appendMsg(newMsg);
+    const newMsg = await this.transferForFunction(this.buildChatMessage(content));
+    this.sendMsg(newMsg);
     this.context.setTyping(false);
   };
   handleByMode = async (mode: ModeType, message: IChatMessage) => {

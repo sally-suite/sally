@@ -1,6 +1,6 @@
 import React from 'react';
 import { QuickReplyItemProps } from '@chatui/core';
-import { IChatPlugin } from 'chat-list/types/plugin';
+import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import {
   getTemplate,
   search as searchTemplate,
@@ -16,8 +16,7 @@ import {
   transformToFieldFormat,
 } from './util';
 import { IMessageBody } from 'chat-list/types/chat';
-import { buildChatMessage } from 'chat-list/utils/chat';
-export class CreateSheet implements IChatPlugin {
+export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'create-sheet';
   icon = 'file';
@@ -27,7 +26,7 @@ export class CreateSheet implements IChatPlugin {
       prompt: prompt,
     };
   };
-  action = '/create';
+  action = 'create';
   description = 'Helps users create sheet where the user provides table name or data requirements';
   placeholder = 'Input the table name to create it';
   introduce = introduce;
@@ -36,7 +35,7 @@ export class CreateSheet implements IChatPlugin {
   };
   onQuickReply = (item: QuickReplyItemProps) => {
     const fields: string[] = getTemplate(item.name);
-    this.context.appendMsg?.({
+    this.sendMsg?.({
       _id: Date.now(),
       type: 'card',
       content: <CardCreate name={item.name} fields={fields} />,
@@ -75,8 +74,8 @@ export class CreateSheet implements IChatPlugin {
       messages,
       temperature: 0,
     });
-    const newMsg = await this.transfer(buildChatMessage(content));
-    this.context.appendMsg(newMsg);
+    const newMsg = await this.transfer(this.buildChatMessage(content));
+    this.sendMsg(newMsg);
 
     return;
   };

@@ -1,6 +1,6 @@
 import React from 'react';
 import { QuickReplyItemProps } from '@chatui/core';
-import { IChatPlugin } from 'chat-list/types/plugin';
+import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import prompt from './prompts/prompt.md';
 import CardTranslate from 'chat-list/components/card-translate-doc';
@@ -8,7 +8,6 @@ import CardTranslateSet from 'chat-list/components/card-translate-doc/setting';
 
 import { ChatState } from 'chat-list/store/chatContext';
 import { getLocalStore } from 'chat-list/local/local';
-import { buildChatMessage } from 'chat-list/utils/chat';
 import sheetApi from '@api/sheet';
 import { toast } from '@chatui/core';
 import {
@@ -19,7 +18,7 @@ import {
 import { buildTranslateMessages } from './translate-messages';
 import introduce from './prompts/introduce.md';
 
-export class TranslateSheet implements IChatPlugin {
+export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'translate-doc';
   icon = 'translate';
@@ -29,7 +28,7 @@ export class TranslateSheet implements IChatPlugin {
       prompt: prompt,
     };
   };
-  action = '/translate';
+  action = 'translate';
   placeholder = 'Translate your input';
   description = 'Help users translate document or user input';
   introduce = introduce;
@@ -51,14 +50,14 @@ export class TranslateSheet implements IChatPlugin {
   };
   onQuickReply = (item: QuickReplyItemProps) => {
     if (item.code == '/translate') {
-      this.context.appendMsg({
+      this.sendMsg({
         _id: Date.now(),
         type: 'card',
         content: (
           <CardTranslate
             onTranslate={(text) => {
-              this.context.appendMsg(
-                buildChatMessage(text, 'text', 'assistant')
+              this.sendMsg(
+                this.buildChatMessage(text, 'text')
               );
             }}
           />
@@ -67,7 +66,7 @@ export class TranslateSheet implements IChatPlugin {
       });
     }
     if (item.code === '/setting') {
-      this.context.appendMsg({
+      this.sendMsg({
         _id: Date.now(),
         type: 'card',
         content: (
@@ -95,11 +94,11 @@ export class TranslateSheet implements IChatPlugin {
     // const engine = getLocalStore(SHEET_CHAT_TRANSLATE_ENGINE);
 
     if (!target?.value) {
-      this.context.appendMsg(
-        buildChatMessage('Please set your target language', 'text', 'assistant')
+      this.sendMsg(
+        this.buildChatMessage('Please set your target language', 'text')
       );
-      this.context.appendMsg(
-        buildChatMessage(
+      this.sendMsg(
+        this.buildChatMessage(
           <CardTranslateSet
             title="Language setting"
             onChange={async ({ source, target }) => {
@@ -109,8 +108,8 @@ export class TranslateSheet implements IChatPlugin {
                 target
               );
 
-              this.context.appendMsg(
-                buildChatMessage(result, 'text', 'assistant')
+              this.sendMsg(
+                this.buildChatMessage(result, 'text')
               );
             }}
           />,
@@ -122,7 +121,7 @@ export class TranslateSheet implements IChatPlugin {
     }
     const result = await this.translateText(message.content, source, target);
 
-    this.context.appendMsg(buildChatMessage(result, 'text', 'assistant'));
+    this.sendMsg(this.buildChatMessage(result, 'text'));
 
     return;
   };

@@ -1,13 +1,13 @@
 import { QuickReplyItemProps } from '@chatui/core';
-import { IChatPlugin, IModelConfig } from 'chat-list/types/plugin';
+import { ChatPluginBase, IChatPlugin, IModelConfig } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import prompt from './prompt.md';
-import { buildChatMessage, template } from 'chat-list/utils';
+import { template } from 'chat-list/utils';
 import sheetApi from '@api/sheet';
 import { ChatState } from 'chat-list/store/chatContext';
 import { getSheetDataInMarkdown } from 'chat-list/service/sheet';
 import { buildChatMessages } from 'chat-list/service/chat';
-export class SheetChat implements IChatPlugin {
+export class SheetChat extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'chat-with-sheet';
   icon = 'message';
@@ -27,7 +27,7 @@ export class SheetChat implements IChatPlugin {
     } as IModelConfig;
     return this.modelCache;
   };
-  action = '/sheet-chat';
+  action = 'sheet-chat';
   description = "Answer user's questions, Help users gain insight into data.";
   placeholder = 'Input your question';
   introduce =
@@ -52,8 +52,8 @@ export class SheetChat implements IChatPlugin {
       (await this.model()).prompt
     );
     const { content } = await this.context.chat({ messages, temperature: 0 });
-    const newMsg = buildChatMessage(content);
-    this.context.appendMsg(newMsg);
+    const newMsg = this.buildChatMessage(content);
+    this.sendMsg(newMsg);
     return message;
   };
 }

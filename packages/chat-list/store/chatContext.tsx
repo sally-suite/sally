@@ -21,6 +21,7 @@ import {
   IChatResult,
   ICompletionsBody,
   IMessageBody,
+  Role,
 } from 'chat-list/types/chat';
 import { useQuickReplies } from 'chat-list/hook/useQuickReply';
 import { UserContext } from 'chat-list/store/userContext';
@@ -30,7 +31,7 @@ import {
 } from 'chat-list/service/chat';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
-import { absolute, extractMentions, platform, template } from 'chat-list/utils';
+import { absolute, extractCommand, extractMentions, platform, removeMentions, template } from 'chat-list/utils';
 import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
 import { IUserState } from 'chat-list/types/user';
 import CardPriacy from 'chat-list/components/card-privacy';
@@ -55,7 +56,7 @@ export type ChatState = {
   setTyping: (typing: boolean) => void;
   prependMsgs: (messages: IChatMessage[]) => void;
   updateMsg: (messageId: MessageId, messages: ChatMessageWithoutId) => void;
-  sendMsg: (type: string, content: string) => void;
+  sendMsg: (type: 'text' | 'card', content: string | React.ReactNode, role?: Role) => void;
   setText: (content: string) => void;
   chat: (body: IChatBody) => Promise<IChatResult>;
   completions?: (body: ICompletionsBody) => Promise<string>;
@@ -151,7 +152,8 @@ const ChatProvider = ({
 
   const handleSlash = useCallback(
     (text: string, messages: any) => {
-      const result = findPlugin(plugins, text);
+      const command = extractCommand(text);
+      const result = findPlugin(plugins, command);
       if (result.exact || result.plugin) {
         if (plugin && plugin.action === result.plugin.action) {
           return true;
@@ -237,12 +239,7 @@ const ChatProvider = ({
         } else {
           config = plugin.model;
         }
-        const msgs = await buildChatMessages(
-          messages,
-          'user',
-          text,
-          config.prompt
-        );
+        const msgs = await buildChatMessages(messages, 'user', text, config.prompt);
         await chatComplete(msgs, config);
       }
     }
@@ -257,12 +254,13 @@ const ChatProvider = ({
 
     setTyping(true);
 
-    const sentMessage: IChatMessage = buildChatMessage(text, 'text', 'user');
-    const plgs = plugins.filter((p) => mentions.includes(p.action.slice(1)));
+    const plgs = plugins.filter((p) => mentions.includes(p.action));
     if (plgs.length == 1) {
+      const textWithNoMetion = removeMentions(text);
       plgs[0].context = context.current;
-      plgs[0].onReceive(sentMessage)
+      plgs[0].onReceive(buildChatMessage(textWithNoMetion, 'text', 'user'))
     } else {
+      const sentMessage: IChatMessage = buildChatMessage(text, 'text', 'user');
       const msgs = await buildChatMessages(
         messages,
         'user',
@@ -301,13 +299,32 @@ const ChatProvider = ({
 
   }, [])
 
-  const sendMsg = useCallback(async (type: string, val: string) => {
+  const sendMsg = useCallback(async (type: 'text' | 'card', val: string, role?: Role) => {
+    // role is assistant
+    if (role === 'assistant') {
+      if (type == 'text') {
+        const text = val.trim();
+        const mentions: string[] = extractMentions(text);
+        if (mentions.length > 0) {
+          await handelWithMentions(text, mentions, messages);
+          return;
+        }
+        appendMsg(buildChatMessage(text, type, 'assistant'));
+      } else if (type == 'card') {
+        appendMsg(buildChatMessage(val, type, 'assistant'));
+      }
+      return;
+    }
+
+    // role is null or role is user
     const privacyState = await checkPrivacyState();
     if (!privacyState) {
       return;
     }
+
     const text = val.trim();
     if (type === 'text' && text) {
+
       if (text === '/') {
         setPlugin(plugins.find((p) => p.action === '/'));
         resetList([]);
@@ -345,6 +362,8 @@ const ChatProvider = ({
         setTyping(false);
       }
     }
+
+
   }, [plugin, messages]);
 
   const checkPrivacyState = useCallback(async () => {

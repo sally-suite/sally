@@ -1,6 +1,8 @@
 import { QuickReplyItemProps } from "@chatui/core";
 import { ChatState } from "chat-list/store/chatContext";
 import { IChatMessage } from "chat-list/types/message";
+import { Role } from "./chat";
+import { ReactNode } from "react";
 
 
 export interface IModelConfig {
@@ -76,3 +78,50 @@ export interface IChatPlugin {
      */
     onLoad?: () => void;
 }
+
+export abstract class ChatPluginBase implements IChatPlugin {
+    context: ChatState;
+    docType?: DocType;
+    icon: string;
+    action: string;
+    description: string;
+    parameters?: { type: string; properties: any; };
+    placeholder?: string;
+    introduce: string | (() => ReactNode);
+    model?: IModelConfig | (() => Promise<IModelConfig>);
+    name: string;
+    config: IModelConfig;
+    quickReplies: (input: string) => QuickReplyItemProps[];
+    onQuickReply: (quickReply: QuickReplyItemProps) => void;
+    onSend?: (input: IChatMessage) => void;
+    onReceive?: (message: IChatMessage) => void;
+    onLoad?: () => void;
+    transfer?: (message: IChatMessage) => Promise<IChatMessage>
+    buildChatMessage(content: string | React.ReactNode, type?: 'text' | 'card', to?: string): IChatMessage {
+        let msgType = type;
+        if (!msgType) {
+            msgType = typeof content === 'string' ? 'text' : 'card';
+        }
+        let msgContent = content;
+        if (to) {
+            msgContent = `@${to} ${content}`;
+        }
+        return {
+            _id: Date.now(),
+            type: msgType,
+            content: msgContent,
+            position: 'left',
+            role: 'assistant',
+            to: to || '',
+            from: {
+                avatar: this.icon,
+                name: this.action
+            }
+        }
+    }
+    sendMsg(message: IChatMessage) {
+        const { content, type } = message;
+        this.context.sendMsg(type as any, content, 'assistant');
+    }
+}
+

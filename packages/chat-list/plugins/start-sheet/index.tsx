@@ -1,13 +1,12 @@
 import { QuickReplyItemProps } from "@chatui/core";
-import { IChatPlugin, IModelConfig } from "chat-list/types/plugin";
+import { ChatPluginBase, IChatPlugin, IModelConfig } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import { ChatState } from "chat-list/store/chatContext";
 import CardMenu from "chat-list/components/card-menu";
 import React from "react";
 import { buildIntroPrompt, buildStartMessages } from "./util";
 import { IMessageBody } from "chat-list/types/chat";
-import { buildChatMessage } from "chat-list/utils/chat";
-export class Start implements IChatPlugin {
+export class Start extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   onQuickReply: (quickReply: QuickReplyItemProps) => void;
   name = "introduce-sheet-chat";
@@ -16,7 +15,7 @@ export class Start implements IChatPlugin {
     temperature: 0,
     prompt: buildIntroPrompt(),
   };
-  action = "/start";
+  action = "start";
   placeholder = "Tell me your requirements";
   description = "Tell you how to use this tool.";
   introduce = () => {
@@ -34,8 +33,8 @@ export class Start implements IChatPlugin {
       message.content
     )) as IMessageBody[];
     const { content } = await this.context.chat({ messages, temperature: 0 });
-    const newMsg = buildChatMessage(content);
-    this.context.appendMsg(newMsg);
+    const newMsg = this.buildChatMessage(content);
+    this.sendMsg(newMsg);
     return;
   };
 }
