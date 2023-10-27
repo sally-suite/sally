@@ -55,7 +55,7 @@ function checkUser() {
   // free user need check api limit
   if (state === 'free' || (state == 'paid' && exp <= Date.now())) {
     const gptLimit = getApiLimit();
-    saveUserProperty(
+    setUserProperty(
       gptAccessKey,
       JSON.stringify({
         gpt,
@@ -72,7 +72,7 @@ function checkUser() {
     // check api key and api host
     if (gpt == 0) {
       const apiKey = getUserProperty('OPENAI_API_KEY');
-      saveUserProperty(
+      setUserProperty(
         gptAccessKey,
         JSON.stringify({
           gpt,
@@ -85,7 +85,7 @@ function checkUser() {
         noApiKey: !apiKey,
       };
     } else if (gpt == 1) {
-      saveUserProperty(
+      setUserProperty(
         gptAccessKey,
         JSON.stringify({
           gpt,
@@ -105,13 +105,13 @@ function updateApiLimit() {
   const cacheKey = GPT_API_LIMIT_KEY;
   const num = getUserProperty(cacheKey);
   if (num === null) {
-    saveUserProperty(cacheKey, 0);
+    setUserProperty(cacheKey, 0);
     return true;
   }
   if (Number(num) > GPT_LIMIT_NUM) {
     return false;
   }
-  saveUserProperty(cacheKey, Number(num) + 1);
+  setUserProperty(cacheKey, Number(num) + 1);
 }
 
 function getApiLimit() {
