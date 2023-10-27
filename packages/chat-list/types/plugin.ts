@@ -120,8 +120,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
     }
     sendMsg(message: IChatMessage) {
-        const { content, type } = message;
-        this.context.sendMsg(type as any, content, 'assistant');
+        this.context.sendMsg(message);
     }
 }
 

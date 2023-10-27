@@ -19,7 +19,7 @@ class SheetServiceMock implements IDocService {
                 ...rest
             }
         });
-        debugger;
+
         return result;
     };
     completions: (body: ICompletionsBody) => Promise<string> = async (body: ICompletionsBody) => {

@@ -1,6 +1,4 @@
-import { MessageProps } from "@chatui/core";
 import { Role } from "./chat";
-import { MessageId } from "@chatui/core/lib/components/Message";
 
 /**
  * Used in API , server datebase entity 
@@ -19,15 +17,37 @@ export interface IMessageEntity {
 /**
  * Used in chat ui
  */
-export interface IChatMessage extends MessageProps {
+export interface IChatMessage {
+  _id: string;
+  type: string;
+  content?: string | React.ReactNode;
   to?: string;
   from?: {
     name: string,
     avatar: string,
   },
-  role?: Role
+  role?: Role,
+  position?: 'left' | 'right' | 'center' | 'pop';
+  createdAt?: number;
+  hasTime?: boolean;
 }
 
+export type IChatMessages = IChatMessage[];
+
 export type ChatMessageWithoutId = Omit<IChatMessage, '_id'> & {
-  _id?: MessageId;
+  _id?: string;
 };
+
+export interface QuickReplyItem {
+  name: string;
+  code?: string;
+  icon?: string;
+  img?: string;
+  isNew?: boolean;
+  isHighlight?: boolean;
+}
+export interface QuickReplyProps {
+  item: QuickReplyItem;
+  index: number;
+  onClick: (item: QuickReplyItem, index: number) => void;
+}

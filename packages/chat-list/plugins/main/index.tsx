@@ -4,7 +4,7 @@ import { IChatMessage } from "chat-list/types/message";
 import { ChatState } from "chat-list/store/chatContext";
 import CardMenu from "chat-list/components/card-menu";
 import React from "react";
-import { buildMainMessages, parseNextTask } from "./util";
+import { buildMainMessages, buildSystemMessage, parseNextTask } from "./util";
 import { IMessageBody } from "chat-list/types/chat";
 
 /**
@@ -13,7 +13,7 @@ import { IMessageBody } from "chat-list/types/chat";
 export class Main extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   onQuickReply: (quickReply: QuickReplyItemProps) => void;
-  name = "Introduce Sheet Chat for you";
+  name = "Main";
   icon = "smile";
   // model = null;
   action = "main";
@@ -29,22 +29,50 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  onReceive = async (message: IChatMessage) => {
-    const messages = this.context.messages || [];
-    const plugins = this.context.plugins || [];
-    const msgs = (await buildMainMessages(
-      messages,
-      message.content,
-      plugins
-    )) as IMessageBody[];
-
-    const { content } = await this.context.chat({ messages: msgs, temperature: 0 });
-    const nextTask = parseNextTask(content);
-    if (nextTask) {
-      const newMsg = this.buildChatMessage(nextTask.requirement, 'text', nextTask.name);
+  conversationMemory: IMessageBody[] = [];
+  currentTask: { name: string, requirement: string };
+  step = 0;
+  nextTask = async (input: string) => {
+    const { content } = await this.context.chat({ messages: this.conversationMemory, temperature: 0.8 });
+    const tasks = parseNextTask(content);
+    if (tasks && tasks.length > 0) {
+      this.currentTask = tasks[0];
+      console.log('task', this.currentTask.name, this.currentTask.requirement);
+      this.conversationMemory.push({
+        role: 'assistant',
+        content: content
+      })
+      const newMsg = this.buildChatMessage(this.currentTask.requirement, 'text', this.currentTask.name);
       this.sendMsg(newMsg);
     } else {
-      this.sendMsg(this.buildChatMessage("Done", 'text'));
+      this.currentTask = null;
+      this.conversationMemory = [];
+      this.sendMsg(this.buildChatMessage('Done', 'text'));
+    }
+  }
+  onReceive = async (message: IChatMessage) => {
+    // 接收用户的任务，拆解任务，然后派发任务给Agent
+    // 接收Agent的执行结果，派发任务给下一个Agent
+    // 检查执行结果，FINISH 以后，清理context，给用户结果消息
+
+    const { content: input, role } = message;
+    const plugins = this.context.plugins || [];
+
+    if (!role || role == 'user') {
+      // receive use info
+      this.conversationMemory = [];
+      this.step = 0;
+      this.conversationMemory.push(buildSystemMessage(input as string, plugins));
+      this.nextTask('');
+    } else if (role === 'assistant') {
+      if (input && this.currentTask) {
+        this.conversationMemory.push({
+          role: 'user',
+          // content: `exec :${this.currentTask.name}, result:${input},return next task in json format.`
+          content: `Execute ${++this.step} task ${this.currentTask.requirement}, the result is ${input}, bring the result to the next task, return new task list, the task format refers to the previous task.`
+        });
+      }
+      this.nextTask(input as string);
     }
     return;
   };

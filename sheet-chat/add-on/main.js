@@ -1,12 +1,12 @@
 function onOpen() {
-  const doc = DocumentApp.getActiveDocument();
-  if (doc) {
-    onDocOpen();
-  }
-  const sheet = SpreadsheetApp.getActiveSheet();
-  if (sheet) {
-    onSheetOpen();
-  }
+  // const doc = DocumentApp.getActiveDocument();
+  // if (doc) {
+  //   onDocOpen();
+  // }
+  // const sheet = SpreadsheetApp.getActiveSheet();
+  // if (sheet) {
+  onSheetOpen();
+  // }
 }
 
 function onInstall() {

@@ -20,7 +20,7 @@ import { isProd } from "chat-list/utils";
 
 export const chat = async (chatBody: IChatBody): Promise<IChatResult> => {
     // if (!isProd()) {
-    console.log('chat input', JSON.stringify(chatBody));
+    console.log('chat input', chatBody.messages, chatBody.functions);
     // }
     const { messages = [], temperature = 0, ...rest } = chatBody;
     const result: any = await sheetApi.chat({
@@ -28,7 +28,7 @@ export const chat = async (chatBody: IChatBody): Promise<IChatResult> => {
         temperature,
         ...rest
     })
-    debugger;
+
     // if (!isProd()) {
     console.log('chat output', result);
     // }

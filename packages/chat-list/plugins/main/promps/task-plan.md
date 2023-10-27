@@ -1,19 +1,14 @@
-你需要将用户的需求分解成一个一个的具体可执行的任务，拆解需求的步骤如下：
+Help me break down the task used into N executed subtasks.
 
-1.分析 - 分析任务的整体需求，了解其背景和目标。
-2.定义 - 确定任务的定义和范围。
-3.细化 - 将任务分解成更小的子任务。
-4.优先级 - 确定每个子任务的优先级和重要性。
-5.负责人 - 确定需要的人员
 
-[用户需求如下]
+[user requirement]
 {{user_requirement}}
 
-[负责人列表]
+[agent list]
 {{agents_list}}
 
-拆解需求后返回任务列表，任务列表的 json schema：
-```json
+use agent above and return task list as follow json schema:
+```
 {
     "type": "object",
     "properties": {
@@ -23,7 +18,8 @@
                 "type": "object",
                 "properties": {
                     "name": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "agent name"
                     },
                     "requirement": {
                         "type": "string"
@@ -46,9 +42,6 @@
 }
 ```
 
-参考已经执行的任务，确定下一步要执行的任务，返回这个任务，任务的 json schema 参考任务列表，
+Refer to the tasks that have already been executed, update task and return new task list, and refer to the json schema of the preview task.
 
-不要自动执行后续任务，不要自动执行后续任务。
-
-确保所有任务完成后，返回 `FINISH`
-
+after all tasks are completed return 'FINISH'

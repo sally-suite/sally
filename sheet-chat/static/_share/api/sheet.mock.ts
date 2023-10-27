@@ -22,9 +22,9 @@ class SheetServiceMock implements ISheetService {
   setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void> = () => void 0;
   chat = async (chatBody: IChatBody): Promise<IChatResult> => {
     const { messages = [], temperature = 0, ...rest } = chatBody;
-    if (!isProd()) {
-      console.log('chat input', JSON.stringify(chatBody));
-    }
+    // if (!isProd()) {
+    //   console.log('chat input', chatBody);
+    // }
     const result = await api.chat({
       data: {
         messages,

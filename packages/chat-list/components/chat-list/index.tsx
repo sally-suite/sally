@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from 'react';
+import React, { useCallback, useContext, useEffect } from 'react';
 import '@chatui/core/es/styles/index.less';
 // 引入组件
 import Chat, { Icon } from '@chatui/core';
@@ -11,7 +11,7 @@ import ReactMarkdown from 'chat-list/components/markdown';
 import { ChatContext } from '../../store/chatContext';
 import Bubble from 'chat-list/components/bubble';
 import sheetApi from '@api/sheet';
-
+import { buildChatMessage } from 'chat-list/utils'
 const App = () => {
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
@@ -35,7 +35,7 @@ const App = () => {
     }
 
     if (type === 'text') {
-      contentNode = <ReactMarkdown className="Bubble text">{content}</ReactMarkdown>;
+      contentNode = <ReactMarkdown className="Bubble text">{content + ''}</ReactMarkdown>;
     }
 
     if (msg?.from?.avatar) {
@@ -51,6 +51,9 @@ const App = () => {
     }
     return contentNode;
   }
+  const onSendMsg = useCallback((type: string, content: string) => {
+    sendMsg(buildChatMessage(content, type as any, 'user'))
+  }, [])
   useEffect(() => {
     if (!loading) {
       const loading = document.getElementById('loading');
@@ -75,7 +78,7 @@ const App = () => {
       navbar={null}
       messages={messages}
       renderMessageContent={renderMessageContent}
-      onSend={sendMsg}
+      onSend={onSendMsg}
       onInputChange={setText}
       quickReplies={replies}
       onQuickReplyClick={quickReply}

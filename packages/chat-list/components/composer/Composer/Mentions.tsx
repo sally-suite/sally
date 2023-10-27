@@ -87,7 +87,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
     // const handleKeyPress = useCallback((e: KeyboardEvent) => {
     //     if (e.key === 'Enter') {
     //         if (showMentionList && list.length > 0) {
-    //             debugger;
+    //             
     //             e.preventDefault();
     //             e.stopPropagation();
     //             handleMentionSelect(list[0]);

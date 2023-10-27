@@ -1,12 +1,12 @@
-import { QuickReplyItemProps } from "@chatui/core";
 import { IChatPlugin } from "chat-list/types/plugin";
 import { useEffect, useState } from "react";
+import { QuickReplyItem } from "chat-list/types/message";
 
 export const useQuickReplies = (
   plugin: IChatPlugin,
   input: string,
   typing: boolean,
-  defaultQuickReplies: QuickReplyItemProps[] = []
+  defaultQuickReplies: QuickReplyItem[] = []
 ) => {
   const [replies, setReplies] = useState([]);
 

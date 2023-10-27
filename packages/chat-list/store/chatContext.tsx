@@ -1,12 +1,11 @@
-import { QuickReplyItemProps, useMessages } from '@chatui/core';
-import { MessageId } from '@chatui/core/lib/components/Message';
+import useMessages from 'chat-list/hook/useMesssages'
 import {
   DocType,
   IChatPlugin,
   IModelConfig,
   Platform,
 } from 'chat-list/types/plugin';
-import { ChatMessageWithoutId, IChatMessage } from 'chat-list/types/message';
+import { ChatMessageWithoutId, IChatMessage, QuickReplyItem } from 'chat-list/types/message';
 import React, {
   createContext,
   useCallback,
@@ -50,13 +49,14 @@ export type ChatState = {
   plugin: IChatPlugin;
   setPlugin?: (plugin: IChatPlugin) => void;
   messages: IChatMessage[];
-  replies: QuickReplyItemProps[];
-  quickReply: (item: QuickReplyItemProps, index: number) => void;
+  replies: QuickReplyItem[];
+  quickReply: (item: QuickReplyItem, index: number) => void;
   appendMsg: (message: IChatMessage) => void;
   setTyping: (typing: boolean) => void;
   prependMsgs: (messages: IChatMessage[]) => void;
-  updateMsg: (messageId: MessageId, messages: ChatMessageWithoutId) => void;
-  sendMsg: (type: 'text' | 'card', content: string | React.ReactNode, role?: Role) => void;
+  updateMsg: (messageId: string, messages: ChatMessageWithoutId) => void;
+  // sendMsg: (type: 'text' | 'card', content: string | React.ReactNode, role?: Role) => void;
+  sendMsg: (message: IChatMessage) => void;
   setText: (content: string) => void;
   chat: (body: IChatBody) => Promise<IChatResult>;
   completions?: (body: ICompletionsBody) => Promise<string>;
@@ -179,9 +179,9 @@ const ChatProvider = ({
       return false;
     }, []
   )
-  const handleNoPlugin = useCallback(async (text: string, messages: any) => {
-    const sentMessage: IChatMessage = buildChatMessage(text, 'text', 'user');
-
+  const handleNoPlugin = useCallback(async (sentMessage: IChatMessage, messages: any) => {
+    // const sentMessage: IChatMessage = buildChatMessage(text, 'text', 'user');
+    const text = sentMessage.content as string;
     // no plugin ,chat with GPT
     setTyping(true);
     const msgs = await buildChatMessages(
@@ -192,6 +192,7 @@ const ChatProvider = ({
     );
     // add use intent analyze here
     if (mode === 'plugin') {
+
       const functions = buildPluginFunctions(plugins);
       const result = await chat({
         messages: msgs,
@@ -200,7 +201,7 @@ const ChatProvider = ({
       });
       if (result.function_call) {
         const name = result.function_call.name;
-        const plg = plugins.find((p) => p.name === name);
+        const plg = plugins.find((p) => p.action === name);
         if (plg) {
           plg.context = context.current;
           appendMsg(
@@ -225,8 +226,7 @@ const ChatProvider = ({
     setTyping(false);
 
   }, [])
-  const handleWithPlugin = useCallback(async (text: string, messages: any) => {
-    const sentMessage: IChatMessage = buildChatMessage(text, 'text', 'user');
+  const handleWithPlugin = useCallback(async (sentMessage: IChatMessage, messages: any) => {
 
     setTyping(true);
     if (plugin.onReceive) {
@@ -245,22 +245,22 @@ const ChatProvider = ({
     }
   }, [])
 
-  const handelWithMentions = useCallback(async (text: string, mentions: string[], messages: any) => {
+  const handelWithMentions = useCallback(async (message: IChatMessage, mentions: string[], messages: any) => {
     // if there is none plugin ,use that plugin handle request
     // if there are two or more plugins ,build function_call by these plugins
     if (mentions.length <= 0) {
       return false;
     }
 
-    setTyping(true);
-
+    const text = message.content as string;
     const plgs = plugins.filter((p) => mentions.includes(p.action));
     if (plgs.length == 1) {
+
       const textWithNoMetion = removeMentions(text);
       plgs[0].context = context.current;
-      plgs[0].onReceive(buildChatMessage(textWithNoMetion, 'text', 'user'))
+      plgs[0].onReceive(buildChatMessage(textWithNoMetion, 'text', message.role, message?.from, message?.to))
     } else {
-      const sentMessage: IChatMessage = buildChatMessage(text, 'text', 'user');
+      const sentMessage: IChatMessage = buildChatMessage(text, 'text', message.role, message?.from, message?.to);
       const msgs = await buildChatMessages(
         messages,
         'user',
@@ -285,7 +285,7 @@ const ChatProvider = ({
               'system'
             )
           );
-          setTyping(true);
+          // setTyping(true);
           // const args = JSON.parse(result.function_call.arguments);
           await plg.onReceive(sentMessage);
         } else {
@@ -299,19 +299,19 @@ const ChatProvider = ({
 
   }, [])
 
-  const sendMsg = useCallback(async (type: 'text' | 'card', val: string, role?: Role) => {
+  const sendMsg = useCallback(async (sentMessage: IChatMessage) => {
     // role is assistant
+    const { role, type, content: val } = sentMessage;
+
     if (role === 'assistant') {
+      appendMsg(sentMessage);
       if (type == 'text') {
-        const text = val.trim();
+        const text = val as string;
         const mentions: string[] = extractMentions(text);
         if (mentions.length > 0) {
-          await handelWithMentions(text, mentions, messages);
+          await handelWithMentions(sentMessage, mentions, messages);
           return;
         }
-        appendMsg(buildChatMessage(text, type, 'assistant'));
-      } else if (type == 'card') {
-        appendMsg(buildChatMessage(val, type, 'assistant'));
       }
       return;
     }
@@ -322,9 +322,8 @@ const ChatProvider = ({
       return;
     }
 
-    const text = val.trim();
+    const text = val as string;
     if (type === 'text' && text) {
-
       if (text === '/') {
         setPlugin(plugins.find((p) => p.action === '/'));
         resetList([]);
@@ -336,23 +335,22 @@ const ChatProvider = ({
           return;
         }
       }
-      const sentMessage: IChatMessage = buildChatMessage(text, 'text', 'user');
       appendMsg(sentMessage);
       setTyping(true);
       try {
         // if there are metions, hightest priority
         const mentions: string[] = extractMentions(text);
         if (mentions.length > 0) {
-          await handelWithMentions(text, mentions, messages);
+          await handelWithMentions(sentMessage, mentions, messages);
           return;
         }
 
         // no mention 
         if (!plugin) {
           // no plugin ,chat with GPT
-          await handleNoPlugin(text, messages);
+          await handleNoPlugin(sentMessage, messages);
         } else {
-          await handleWithPlugin(text, messages);
+          await handleWithPlugin(sentMessage, messages);
         }
       } catch (err) {
         const error = typeof err === 'string' ? err : err.message;
@@ -493,7 +491,6 @@ const ChatProvider = ({
   useEffect(() => {
     checkUserState();
   }, []);
-
   return (
     <ChatContext.Provider value={context.current}>
       {children}

@@ -15,7 +15,7 @@ export default function CardSummarize(props: ICardSummarizeProps) {
   const onOptoinSubmit = async (option: IModelOption) => {
     const messages = convertMessages(chatState.messages);
     const result = await chatWithPrompt(messages, option);
-    debugger;
+
     onMessage(result);
   };
   return (

@@ -1,23 +1,24 @@
-import { template } from 'chat-list/utils';
-import genExp from './prompts/gen-exp-v1.md'
-import sheetApi from '@api/sheet'
-import { getHeaderList } from 'chat-list/service/sheet'
+import { ChatCompletionFunctions, IMessageBody } from 'chat-list/types/chat';
+import getFunctions from './prompts/functions';
 
-export const buildFunctionCreateMessages = async (input: string) => {
-  const columns = await getHeaderList();
-  const rowColNum = await sheetApi.getRowColNum();
-  const prompt = template(genExp, {
-    input,
-    rowNum: rowColNum.rowNum,
-    colNum: rowColNum.colNum,
-    columns: columns.join(',')
-  })
-  const context = {
+
+export const buildFunctionMessage = (input: string): {
+  messages: IMessageBody[],
+  functions: ChatCompletionFunctions[],
+} => {
+  const functions: ChatCompletionFunctions[] = getFunctions();
+
+  const context: IMessageBody = {
     role: 'user',
-    content: prompt
+    content: input
   }
 
-  return [
+  const messages: IMessageBody[] = [
     context
   ]
+  return {
+    messages,
+    functions
+  }
+
 }
