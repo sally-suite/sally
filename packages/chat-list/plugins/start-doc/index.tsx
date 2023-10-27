@@ -30,7 +30,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   onReceive = async (message: IChatMessage) => {
     const messages = (await buildStartMessages(
-      message.content
+      message.content as string
     )) as IMessageBody[];
     const { content } = await this.context.chat({ messages, temperature: 0 });
     const newMsg = this.buildChatMessage(content);

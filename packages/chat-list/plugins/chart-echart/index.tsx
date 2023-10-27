@@ -31,12 +31,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     return search(input) as QuickReplyItemProps[];
   };
   onQuickReply = (item: QuickReplyItemProps) => {
-    this.sendMsg({
-      _id: Date.now(),
-      type: 'card',
-      content: <CardChart type={item.name} />,
-      position: 'left',
-    });
+    this.sendMsg(this.buildChatMessage(<CardChart type={item.name} />, 'card'));
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
@@ -64,8 +59,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
               this.sendMsg(this.buildChatMessage(content));
             }}
           />,
-          'card',
-          'assistant'
+          'card'
         );
       }
       return this.buildChatMessage(content);

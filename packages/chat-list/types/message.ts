@@ -20,7 +20,7 @@ export interface IMessageEntity {
 export interface IChatMessage {
   _id: string;
   type: string;
-  content?: string | React.ReactNode;
+  content?: string | React.ReactNode | any;
   to?: string;
   from?: {
     name: string,

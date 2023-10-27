@@ -45,18 +45,11 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     return search(input) as QuickReplyItemProps[];
   };
   onQuickReply = (item: QuickReplyItemProps) => {
-    this.sendMsg({
-      _id: Date.now(),
-      type: 'card',
-      content: (
-        <CardChart
-          options={{
-            type: item.name,
-          }}
-        />
-      ),
-      position: 'left',
-    });
+    this.sendMsg(this.buildChatMessage(<CardChart
+      options={{
+        type: item.name,
+      }}
+    />, 'card'));
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
@@ -84,8 +77,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
 
       return this.buildChatMessage(
         <CardChart options={options} autoAdd={true} />,
-        'card',
-        'assistant'
+        'card'
       );
     } catch (err) {
       return this.buildChatMessage(`I'm sorry, I can't deal with your request.`);
@@ -95,7 +87,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     // GPT发送的消息，拦截，自定义一些操作
     const content = input.content;
     try {
-      const jsCode = extractCodeFromMd(content);
+      const jsCode = extractCodeFromMd(content as string);
 
       if (jsCode) {
         const sourceData = await sheetApi.getValues();
@@ -112,8 +104,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
               this.sendMsg(this.buildChatMessage(content));
             }}
           />,
-          'card',
-          'assistant'
+          'card'
         );
       }
       return this.buildChatMessage(content);
@@ -123,7 +114,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
   };
   buildByGoogleChart = async (message: IChatMessage) => {
     const { messages, functions } = await buildGoogleChartMessage(
-      message.content
+      message.content as string
     );
     const result = await this.context.chat({
       messages,
@@ -136,7 +127,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
   };
   buildByECharts = async (message: IChatMessage) => {
     const messages = (await buildEChartMessage(
-      message.content
+      message.content as string
     )) as IMessageBody[];
     const result = await this.context.chat({ messages, temperature: 0 });
     // const text = returned;

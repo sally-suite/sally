@@ -35,40 +35,24 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   };
   onQuickReply = (item: QuickReplyItemProps) => {
     const fields: string[] = getTemplate(item.name);
-    this.sendMsg?.({
-      _id: Date.now(),
-      type: 'card',
-      content: <CardCreate name={item.name} fields={fields} />,
-      position: 'left',
-    });
+    this.sendMsg?.(this.buildChatMessage(<CardCreate name={item.name} fields={fields} />, 'card'));
   };
   transfer = async (input: IChatMessage) => {
     // GPT发送的消息，拦截，自定义一些操作
     const content = input.content;
-    const info = extractTableInfoFromMd(content);
+    const info = extractTableInfoFromMd(content as string);
     if (!info?.columns || info?.columns.length <= 0) {
-      return {
-        _id: Date.now(),
-        type: 'text',
-        content:
-          'Sorry, no table information was detected, Your can try again or change another name.',
-        position: 'left',
-      } as IChatMessage;
+      return this.buildChatMessage('Sorry, no table information was detected, Your can try again or change another name.', 'text')
     }
     const fields = transformToFieldFormat(info.columns, info.options);
-    return {
-      _id: Date.now(),
-      type: 'card',
-      content: <CardCreate name={info.tableName} fields={fields} />,
-      position: 'left',
-    } as IChatMessage;
+    return this.buildChatMessage(<CardCreate name={info.tableName} fields={fields} />, 'card')
   };
   onSend = (input: IChatMessage) => {
     return input;
   };
   onReceive = async (message: IChatMessage) => {
     const messages = buildSheetCreateMessages(
-      message.content
+      message.content as string
     ) as IMessageBody[];
     const { content } = await this.context.chat({
       messages,

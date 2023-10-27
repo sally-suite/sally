@@ -44,50 +44,29 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   onQuickReply = (item: QuickReplyItemProps) => {
     if (item.code == 'translate') {
-      this.sendMsg({
-        _id: Date.now(),
-        type: 'card',
-        content: (
-          <CardTranslate
-            onTranslate={(text) => {
-              this.sendMsg(
-                this.buildChatMessage(text, 'text')
-              );
-            }}
-          />
-        ),
-        position: 'left',
-      });
+      this.sendMsg(this.buildChatMessage(<CardTranslate
+        onTranslate={(text) => {
+          this.sendMsg(
+            this.buildChatMessage(text, 'text')
+          );
+        }}
+      />, 'card'));
     } else if (item.code == 'summarize') {
-      this.sendMsg({
-        _id: Date.now(),
-        type: 'card',
-        content: (
-          <CardSummarize
-            onMessage={(text) => {
-              this.sendMsg(
-                this.buildChatMessage(text, 'text')
-              );
-            }}
-          />
-        ),
-        position: 'left',
-      });
+      this.sendMsg(this.buildChatMessage(<CardSummarize
+        onMessage={(text) => {
+          this.sendMsg(
+            this.buildChatMessage(text, 'text')
+          );
+        }}
+      />, 'card'));
     } else if (item.code == 'optimize') {
-      this.sendMsg({
-        _id: Date.now(),
-        type: 'card',
-        content: (
-          <CardArticleQuality
-            onMessage={(text) => {
-              this.sendMsg(
-                this.buildChatMessage(text, 'text')
-              );
-            }}
-          />
-        ),
-        position: 'left',
-      });
+      this.sendMsg(this.buildChatMessage(<CardArticleQuality
+        onMessage={(text) => {
+          this.sendMsg(
+            this.buildChatMessage(text, 'text')
+          );
+        }}
+      />, 'card'));
     }
   };
   onSend = (input: IChatMessage) => {

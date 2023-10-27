@@ -100,12 +100,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
       await sheetApi.transposeTable();
       toast.success('Success');
     } else if (item.code === 'format-table') {
-      this.sendMsg?.({
-        _id: Date.now(),
-        type: 'card',
-        content: <FormatCreate />,
-        position: 'left',
-      });
+      this.sendMsg?.(this.buildChatMessage(<FormatCreate />, 'card'));
     } else if (item.code === 'reselect-range') {
       this.reset();
     }
@@ -114,7 +109,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     // GPT发送的消息，拦截，自定义一些操作
     const content = input.content;
     try {
-      const data = extractJsonDataFromMd(content);
+      const data = extractJsonDataFromMd(content as string);
       let value = data;
       if (!Array.isArray(data)) {
         if (Array.isArray(data.data)) {
@@ -145,7 +140,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     // GPT发送的消息，拦截，自定义一些操作
     const content = input.content;
     try {
-      const jsCode = extractCodeFromMd(content);
+      const jsCode = extractCodeFromMd(content as string);
       if (jsCode) {
         const sourceData = await sheetApi.getValues();
         return this.buildChatMessage(
@@ -213,7 +208,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   onReceive = async (message: IChatMessage) => {
     let mode: ModeType | '' = this.mode;
     if (this.mode === 'auto') {
-      mode = await checkUserMode(this.context.chat, message.content);
+      mode = await checkUserMode(this.context.chat, message.content as string);
       if (!mode) {
         mode = 'data';
       }

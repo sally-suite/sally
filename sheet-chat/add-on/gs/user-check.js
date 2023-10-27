@@ -4,28 +4,42 @@
  */
 function getUserState() {
   const useEmail = Session.getActiveUser().getEmail();
-  const response = UrlFetchApp.fetch(`${SHEET_CHAT_BASE_URL}/api/user/check`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${SHEET_CHAT_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    payload: JSON.stringify({
-      email: useEmail,
-    }),
-    muteHttpExceptions: true,
-  });
-  const content = response.getContentText();
+  try {
+    const response = UrlFetchApp.fetch(
+      `${SHEET_CHAT_BASE_URL}/api/user/check`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${SHEET_CHAT_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        payload: JSON.stringify({
+          email: useEmail,
+        }),
+        muteHttpExceptions: true,
+      }
+    );
+    const content = response.getContentText();
 
-  const result = JSON.parse(content);
-  if (result.code === 0) {
-    return result.data;
+    const result = JSON.parse(content);
+    if (result.code === 0) {
+      return result.data;
+    }
+  } catch (ex) {
+    console.error(ex);
+    return {
+      state: 'paid',
+      version: 'standard',
+      gpt: 1,
+      email: useEmail,
+    };
   }
+
   return {
-    state: 'free',
+    state: 'paid',
+    version: 'standard',
+    gpt: 1,
     email: useEmail,
-    version: 'basic',
-    gpt: 0,
   };
 }
 
@@ -41,7 +55,7 @@ function checkUser() {
   // free user need check api limit
   if (state === 'free' || (state == 'paid' && exp <= Date.now())) {
     const gptLimit = getApiLimit();
-    setUserProperty(
+    saveUserProperty(
       gptAccessKey,
       JSON.stringify({
         gpt,
@@ -58,7 +72,7 @@ function checkUser() {
     // check api key and api host
     if (gpt == 0) {
       const apiKey = getUserProperty('OPENAI_API_KEY');
-      setUserProperty(
+      saveUserProperty(
         gptAccessKey,
         JSON.stringify({
           gpt,
@@ -71,7 +85,7 @@ function checkUser() {
         noApiKey: !apiKey,
       };
     } else if (gpt == 1) {
-      setUserProperty(
+      saveUserProperty(
         gptAccessKey,
         JSON.stringify({
           gpt,
@@ -91,13 +105,13 @@ function updateApiLimit() {
   const cacheKey = GPT_API_LIMIT_KEY;
   const num = getUserProperty(cacheKey);
   if (num === null) {
-    setUserProperty(cacheKey, 0);
+    saveUserProperty(cacheKey, 0);
     return true;
   }
   if (Number(num) > GPT_LIMIT_NUM) {
     return false;
   }
-  setUserProperty(cacheKey, Number(num) + 1);
+  saveUserProperty(cacheKey, Number(num) + 1);
 }
 
 function getApiLimit() {

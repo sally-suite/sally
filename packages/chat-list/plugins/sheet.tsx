@@ -7,7 +7,7 @@ import Translate from './translate';
 import Function from './function';
 // import Edit from './edit';
 import Edit from './edit-by-chat';
-
+import Leader from './leader'
 export const plugins = [
   Start,
   Create,

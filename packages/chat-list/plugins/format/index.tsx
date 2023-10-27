@@ -26,12 +26,7 @@ export class FormatSheet extends ChatPluginBase implements IChatPlugin {
   };
   onQuickReply = (item: QuickReplyItemProps) => {
     if (item.code === '/format')
-      this.sendMsg?.({
-        _id: Date.now(),
-        type: 'card',
-        content: <FormatCreate />,
-        position: 'left',
-      });
+      this.sendMsg?.(this.buildChatMessage(<FormatCreate />, 'card'));
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

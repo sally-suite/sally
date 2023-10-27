@@ -45,14 +45,9 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
     // GPT发送的消息，拦截，自定义一些操作
     const content = input.content;
     // console.log('input:' + JSON.stringify(content));
-    const expression = extractCodeFromMd(content);
+    const expression = extractCodeFromMd(content as string);
 
-    return {
-      _id: Date.now(),
-      type: 'card',
-      content: <CardFormula expressoin={expression} content={content} />,
-      position: 'left',
-    } as IChatMessage;
+    return this.buildChatMessage(<CardFormula expressoin={expression} content={content} />, 'card')
   };
   onSend = (input: IChatMessage) => {
     // GPT发送的消息，拦截，自定义一些操作
@@ -61,7 +56,7 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
   onReceive = async (message: IChatMessage) => {
     // 接收到GPT消息，解析消息，给回复
     const messages = (await buildFunctionCreateMessages(
-      message.content
+      message.content as string
     )) as IMessageBody[];
     const { content } = await this.context.chat({ messages, temperature: 0 });
     const newMsg = await this.transfer(this.buildChatMessage(content));

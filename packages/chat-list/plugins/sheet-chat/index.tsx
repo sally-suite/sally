@@ -48,7 +48,7 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
     const messages = await buildChatMessages(
       this.context.messages,
       'user',
-      message.content,
+      message.content as string,
       (await this.model()).prompt
     );
     const { content } = await this.context.chat({ messages, temperature: 0 });

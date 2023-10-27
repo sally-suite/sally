@@ -148,7 +148,7 @@ const ChatProvider = ({
         }
       }, 500);
     }
-  }, [appendMsg, setTyping]);
+  }, [setTyping]);
 
   const handleSlash = useCallback(
     (text: string, messages: any) => {
@@ -177,9 +177,8 @@ const ChatProvider = ({
         return true;
       }
       return false;
-    }, []
-  )
-  const handleNoPlugin = useCallback(async (sentMessage: IChatMessage, messages: any) => {
+    }, [plugins])
+  const handleNoPlugin = useCallback(async (sentMessage: IChatMessage, messages: any, mode: string) => {
     // const sentMessage: IChatMessage = buildChatMessage(text, 'text', 'user');
     const text = sentMessage.content as string;
     // no plugin ,chat with GPT
@@ -226,6 +225,7 @@ const ChatProvider = ({
     setTyping(false);
 
   }, [])
+
   const handleWithPlugin = useCallback(async (sentMessage: IChatMessage, messages: any) => {
 
     setTyping(true);
@@ -243,7 +243,8 @@ const ChatProvider = ({
         await chatComplete(msgs, config);
       }
     }
-  }, [])
+    setTyping(false);
+  }, [plugin])
 
   const handelWithMentions = useCallback(async (message: IChatMessage, mentions: string[], messages: any) => {
     // if there is none plugin ,use that plugin handle request
@@ -251,6 +252,7 @@ const ChatProvider = ({
     if (mentions.length <= 0) {
       return false;
     }
+    setTyping(true);
 
     const text = message.content as string;
     const plgs = plugins.filter((p) => mentions.includes(p.action));
@@ -258,7 +260,7 @@ const ChatProvider = ({
 
       const textWithNoMetion = removeMentions(text);
       plgs[0].context = context.current;
-      plgs[0].onReceive(buildChatMessage(textWithNoMetion, 'text', message.role, message?.from, message?.to))
+      await plgs[0].onReceive(buildChatMessage(textWithNoMetion, 'text', message.role, message?.from, message?.to))
     } else {
       const sentMessage: IChatMessage = buildChatMessage(text, 'text', message.role, message?.from, message?.to);
       const msgs = await buildChatMessages(
@@ -295,9 +297,10 @@ const ChatProvider = ({
         appendMsg(buildChatMessage(result.content));
       }
     }
+    setTyping(false);
     return true;
 
-  }, [])
+  }, [setTyping])
 
   const sendMsg = useCallback(async (sentMessage: IChatMessage) => {
     // role is assistant
@@ -306,7 +309,6 @@ const ChatProvider = ({
     if (role === 'assistant') {
       try {
         appendMsg(sentMessage);
-        setTyping(false);
         if (type == 'text') {
           const text = val as string;
           const mentions: string[] = extractMentions(text);
@@ -314,8 +316,9 @@ const ChatProvider = ({
             await handelWithMentions(sentMessage, mentions, messages);
           }
         }
-      } finally {
-        setTyping(false);
+      } catch (err) {
+        const error = typeof err === 'string' ? err : err.message;
+        appendMsg(buildChatMessage(`Sorry! there is an error:${error}}`, 'text', 'assistant'));
       }
       return;
     }
@@ -340,7 +343,6 @@ const ChatProvider = ({
         }
       }
       appendMsg(sentMessage);
-      setTyping(true);
       try {
         // if there are metions, hightest priority
         const mentions: string[] = extractMentions(text);
@@ -352,21 +354,16 @@ const ChatProvider = ({
         // no mention 
         if (!plugin) {
           // no plugin ,chat with GPT
-          await handleNoPlugin(sentMessage, messages);
+          await handleNoPlugin(sentMessage, messages, mode);
         } else {
           await handleWithPlugin(sentMessage, messages);
         }
       } catch (err) {
         const error = typeof err === 'string' ? err : err.message;
-        appendMsg(buildChatMessage(`Sorry! there is an error:${error}}`, 'text', 'assistant')
-        );
-      } finally {
-        setTyping(false);
+        appendMsg(buildChatMessage(`Sorry! there is an error:${error}}`, 'text', 'assistant'));
       }
     }
-
-
-  }, [plugin, messages]);
+  }, [plugin, messages, handleWithPlugin, handleNoPlugin, handelWithMentions]);
 
   const checkPrivacyState = useCallback(async () => {
     const privacyState = await getUserPrivacyState();

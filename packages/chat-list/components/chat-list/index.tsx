@@ -53,7 +53,8 @@ const App = () => {
   }
   const onSendMsg = useCallback((type: string, content: string) => {
     sendMsg(buildChatMessage(content, type as any, 'user'))
-  }, [])
+  }, [sendMsg])
+
   useEffect(() => {
     if (!loading) {
       const loading = document.getElementById('loading');

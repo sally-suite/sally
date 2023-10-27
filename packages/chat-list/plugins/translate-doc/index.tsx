@@ -50,35 +50,21 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   };
   onQuickReply = (item: QuickReplyItemProps) => {
     if (item.code == '/translate') {
-      this.sendMsg({
-        _id: Date.now(),
-        type: 'card',
-        content: (
-          <CardTranslate
-            onTranslate={(text) => {
-              this.sendMsg(
-                this.buildChatMessage(text, 'text')
-              );
-            }}
-          />
-        ),
-        position: 'left',
-      });
+      this.sendMsg(this.buildChatMessage(<CardTranslate
+        onTranslate={(text) => {
+          this.sendMsg(
+            this.buildChatMessage(text, 'text')
+          );
+        }}
+      />, 'card'));
     }
     if (item.code === '/setting') {
-      this.sendMsg({
-        _id: Date.now(),
-        type: 'card',
-        content: (
-          <CardTranslateSet
-            title="Setting"
-            onChange={() => {
-              toast.show('Set successfully!', 'success');
-            }}
-          />
-        ),
-        position: 'left',
-      });
+      this.sendMsg(this.buildChatMessage(<CardTranslateSet
+        title="Setting"
+        onChange={() => {
+          toast.show('Set successfully!', 'success');
+        }}
+      />, 'card'));
     }
   };
   onSend = (input: IChatMessage) => {
@@ -103,7 +89,7 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
             title="Language setting"
             onChange={async ({ source, target }) => {
               const result = await this.translateText(
-                message.content,
+                message.content as string,
                 source,
                 target
               );
@@ -113,13 +99,12 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
               );
             }}
           />,
-          'card',
-          'assistant'
+          'card'
         )
       );
       return;
     }
-    const result = await this.translateText(message.content, source, target);
+    const result = await this.translateText(message.content as string, source, target);
 
     this.sendMsg(this.buildChatMessage(result, 'text'));
 
