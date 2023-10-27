@@ -304,14 +304,18 @@ const ChatProvider = ({
     const { role, type, content: val } = sentMessage;
 
     if (role === 'assistant') {
-      appendMsg(sentMessage);
-      if (type == 'text') {
-        const text = val as string;
-        const mentions: string[] = extractMentions(text);
-        if (mentions.length > 0) {
-          await handelWithMentions(sentMessage, mentions, messages);
-          return;
+      try {
+        appendMsg(sentMessage);
+        setTyping(false);
+        if (type == 'text') {
+          const text = val as string;
+          const mentions: string[] = extractMentions(text);
+          if (mentions.length > 0) {
+            await handelWithMentions(sentMessage, mentions, messages);
+          }
         }
+      } finally {
+        setTyping(false);
       }
       return;
     }

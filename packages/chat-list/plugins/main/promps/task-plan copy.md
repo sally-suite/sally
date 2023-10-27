@@ -23,7 +23,8 @@
                 "type": "object",
                 "properties": {
                     "name": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "任务名称"
                     },
                     "requirement": {
                         "type": "string"

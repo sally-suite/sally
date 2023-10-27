@@ -27,16 +27,7 @@
       }
     },
     "sheets": {
-      "homepageTrigger": {
-        "enabled": true,
-        "runFunction": "onSheetOpen"
-      }
-    },
-    "docs": {
-      "homepageTrigger": {
-        "enabled": true,
-        "runFunction": "onDocOpen"
-      }
+      "macros": []
     }
   }
 }

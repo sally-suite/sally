@@ -25,7 +25,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     ...rest
   } = props;
   const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
-  const { plugin, setText, sendMsg, plugins, mode, setMode, appendMsg } =
+  const { plugin, setText, plugins, mode, setMode, appendMsg } =
     useContext(ChatContext);
   const [mentions] = useState(plugins.map(p => ({ name: p.action, icon: p.icon, avatar: '' })))
 
@@ -34,7 +34,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
       .filter((p) => p.action != '/')
       .map((item) => {
         return {
-          type: item.action,
+          type: `/${item.action}`,
           title: item.action,
           icon: item.icon,
         };
@@ -67,7 +67,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     }, 1000);
   };
   const onToolbarClick = (item: ToolbarItemProps) => {
-    sendMsg('text', item.type);
+    onSend('text', item.type);
   };
   const onAccessoryToggle = (isAccessoryOpen: boolean) => {
     setIsAccessoryOpen(isAccessoryOpen);

@@ -103,7 +103,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
                   <span className="ml-2">{item.description}</span>
                 </>
               }
-              onClick={onSelectCommand.bind(this, item.action)}
+              onClick={onSelectCommand.bind(this, `/${item.action}`)}
             />
           );
         })}

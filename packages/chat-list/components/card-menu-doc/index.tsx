@@ -2,14 +2,15 @@ import React, { useContext } from "react";
 import { Card, CardContent, CardTitle } from "@chatui/core";
 import { ChatContext } from "chat-list/store/chatContext";
 import { IChatPlugin } from "chat-list/types/plugin";
+import { buildChatMessage } from "chat-list/utils";
 
-interface ICardMenuProps {}
+interface ICardMenuProps { }
 
 export default function CardCreate(props: ICardMenuProps) {
   const { plugins, sendMsg } = useContext(ChatContext);
 
   const onCommand = (item: IChatPlugin) => {
-    sendMsg("text", item.action);
+    sendMsg(buildChatMessage(item.action, 'text', 'user'));
   };
   return (
     <Card size="xl" className=" w-card">
