@@ -1,9 +1,11 @@
 import { IChatMessage } from 'types/message';
 import taskPlanPrompt from './promps/task-plan.md';
-import { extractJsonDataFromMd, template } from 'chat-list/utils';
+import { extractJsonDataFromMd, removeMentions, template } from 'chat-list/utils';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import { IMessageBody } from 'chat-list/types/chat';
-
+import taskCreatePrompt from './promps/task-create.md';
+import taskExamples from './examples/1.json';
+import { ITask } from 'chat-list/types/task';
 
 export const buildPrompt = (user_requirement: string, plugins: IChatPlugin[]) => {
     const agents_list = plugins.filter(p => p.action !== 'leader' && p.action !== 'start').map((plg, index) => {
@@ -39,13 +41,66 @@ export const buildMainMessages = async (messages: IChatMessage[], input: string,
     ]
 }
 
-export const parseNextTask = (content: string) => {
-    const result = extractJsonDataFromMd(content)
-
+export const parseTaskList = (content: string): ITask[] => {
+    const result: ITask[] = extractJsonDataFromMd(content)
     if (!result) {
         return [];
     }
-    if (result.tasks && result.tasks.length > 0)
-        return result.tasks;
-    return [];
+    return result;
+}
+
+export const parseNextTask = (tasks: ITask[]): any => {
+    if (tasks && tasks.length > 0)
+        return tasks.find(p => p.status === 'pending');
+    return null;
+}
+
+export function extractField(filed: string, text: string) {
+    const reasonMatch = text.match(new RegExp(`${filed}: (.*?)$`, 'i'));
+    if (reasonMatch && reasonMatch.length > 1) {
+        return reasonMatch[1];
+    } else {
+        return "Reason not found";
+    }
+}
+
+export const parseTaskResult = (input: string): { status: 'successfully' | 'failed', reason?: string, result?: string } => {
+    const content = removeMentions(input)
+    if (content.includes('successfully')) {
+        const result = extractField('result', content);
+        return {
+            status: 'successfully',
+            result
+        }
+    }
+    if (content.includes('failed')) {
+        const reason = extractField('reason', content);
+        return {
+            status: 'failed',
+            reason
+        }
+    }
+    return {
+        status: 'successfully',
+        result: content
+    }
+}
+
+export const buildCreateTaskPrompt = (objective: string, plugins: IChatPlugin[]): IMessageBody => {
+    const skill_descriptions = plugins.filter(p => p.action !== '/' && p.action !== '/start' && p.action !== 'leader').map((p, i) => {
+        return `${i + 1}. ${p.action}: ${p.description}`;
+    }).join('\n');
+    const example_objective = taskExamples.objective;
+    const example_tasklist = JSON.stringify(taskExamples.examples, null, 2);
+    const content = template(taskCreatePrompt, {
+        objective,
+        skill_descriptions,
+        example_objective,
+        example_tasklist
+    });
+
+    return {
+        role: 'user',
+        content
+    }
 }

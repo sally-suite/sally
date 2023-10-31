@@ -11,7 +11,7 @@ interface ICardCreateProps {
   fields: FieldConfig[];
 }
 
-function getTitles(fields: FieldConfig[]) {
+export function getTitles(fields: FieldConfig[]) {
   const titles = fields.map((field: FieldConfig) => {
     if (typeof field === 'string') {
       return field;
@@ -20,7 +20,7 @@ function getTitles(fields: FieldConfig[]) {
   });
   return titles;
 }
-function getColConfig(fields: FieldConfig[]): DataValidationColConfig[] {
+export function getColConfig(fields: FieldConfig[]): DataValidationColConfig[] {
   const titles = fields
     // .filter((p) => typeof p !== 'string')
     .map((field: FieldConfig, index) => {
@@ -74,9 +74,8 @@ export function CardCreate(props: ICardCreateProps) {
           ) => {
             return (
               <div
-                className={`m-1 h-12 border-2 border-black-50 hover:border-primary cursor-pointer ${
-                  colorIndex === index ? ' border-primary ' : ''
-                }`}
+                className={`m-1 h-12 border-2 border-black-50 hover:border-primary cursor-pointer ${colorIndex === index ? ' border-primary ' : ''
+                  }`}
                 key={index}
                 onClick={onSelectTheme.bind(null, index)}
               >

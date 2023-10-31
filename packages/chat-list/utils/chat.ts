@@ -1,5 +1,5 @@
-import { Role } from "chat-list/types/chat";
-import { IChatMessage } from "chat-list/types/message";
+import { IMessageBody, Role } from "chat-list/types/chat";
+import { IChatMessage, Sender } from "chat-list/types/message";
 import { uuid } from "./common";
 
 export const convertMessages = (messages: IChatMessage[]) => {
@@ -29,7 +29,7 @@ export const buildChatMessages = (messages: IChatMessage[], role: Role, content:
             },
         ]);
 };
-export const buildChatMessage = (content: string | React.ReactNode, type: 'text' | 'card' = 'text', role: Role = 'assistant', from?: { name: string, avatar: string }, to?: string): IChatMessage => {
+export const buildChatMessage = (content: string | React.ReactNode, type: 'text' | 'card' = 'text', role: Role = 'assistant', from?: Sender, mentions?: string[]): IChatMessage => {
     return {
         _id: uuid(),
         type,
@@ -37,8 +37,19 @@ export const buildChatMessage = (content: string | React.ReactNode, type: 'text'
         position: (role == 'assistant' || role == 'system') ? 'left' : 'right',
         role,
         from,
-        to
+        mentions
     }
 
 }
-
+let memory: IMessageBody[] = [];
+export const shortTermMemory = {
+    push(msg: IMessageBody) {
+        memory.push(msg)
+    },
+    list(): IMessageBody[] {
+        return memory;
+    },
+    clear() {
+        memory = [];
+    }
+}

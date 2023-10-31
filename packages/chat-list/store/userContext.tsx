@@ -24,6 +24,7 @@ const UserProvider = ({ children }: any) => {
       exp,
       gptLimit,
       noApiKey,
+      username: email.split('@')[0],
     });
   };
   useLayoutEffect(() => {

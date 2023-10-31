@@ -9,7 +9,7 @@ import React, {
 // import clsx from 'clsx';
 import { IconButtonProps } from "@chatui/core/lib/components/IconButton";
 import { Recorder, RecorderProps } from "./Recorder";
-import { Toolbar, ToolbarItemProps } from "@chatui/core/lib/components/Toolbar";
+import { Toolbar, ToolbarItemProps } from "./Toolbar";
 import { AccessoryWrap } from "./AccessoryWrap";
 import { InputProps } from "@chatui/core/lib/components/Input";
 import { ComposerInput } from "./ComposerInput";

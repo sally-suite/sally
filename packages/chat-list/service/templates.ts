@@ -19,7 +19,6 @@ export const search = (input: string) => {
   return result.map((item) => {
     return {
       action: '/create',
-      icon: 'file',
       name: item.name,
       weight: item.weight,
     };

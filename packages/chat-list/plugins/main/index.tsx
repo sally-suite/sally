@@ -6,6 +6,8 @@ import CardMenu from "chat-list/components/card-menu";
 import React from "react";
 import { buildMainMessages, buildSystemMessage, parseNextTask } from "./util";
 import { IMessageBody } from "chat-list/types/chat";
+import { buildChatMessages, buildPluginFunctions } from "chat-list/service/chat";
+import { buildChatMessage } from "chat-list/utils/chat";
 
 /**
  * Main service, task split ,plan
@@ -16,12 +18,10 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   name = "Main";
   icon = "smile";
   // model = null;
-  action = "main";
+  action = "/";
   placeholder = "Tell me your requirements";
-  description = "Task splitting and distribution.";
-  introduce = () => {
-    return <CardMenu />;
-  };
+  description = "Chat with GPT3.5";
+  introduce = "Hi! I'm Sally, your AI assistant, you can type in `/start` to learn about and select desired features, or chat with me."
   quickReplies = (input: string) => {
     return [] as QuickReplyItemProps[];
   };
@@ -51,30 +51,52 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     }
   }
   onReceive = async (message: IChatMessage) => {
-    // 接收用户的任务，拆解任务，然后派发任务给Agent
-    // 接收Agent的执行结果，派发任务给下一个Agent
-    // 检查执行结果，FINISH 以后，清理context，给用户结果消息
-
-    const { content: input, role } = message;
-    const plugins = this.context.plugins || [];
-
-    if (!role || role == 'user') {
-      // receive use info
-      this.conversationMemory = [];
-      this.step = 0;
-      this.conversationMemory.push(buildSystemMessage(input as string, plugins));
-      this.nextTask('');
-    } else if (role === 'assistant') {
-      if (input && this.currentTask) {
-        this.conversationMemory.push({
-          role: 'user',
-          // content: `exec :${this.currentTask.name}, result:${input},return next task in json format.`
-          content: `Execute ${++this.step} task ${this.currentTask.requirement}, the result is ${input}, bring the result to the next task, return new task list, the task format refers to the previous task.`
-        });
+    const { setTyping, messages, plugin, mode, plugins, chat, appendMsg, sendMsg } = this.context;
+    const text = message.content as string;
+    // no plugin ,chat with GPT
+    setTyping(true);
+    const msgs = await buildChatMessages(
+      messages,
+      'user',
+      text,
+      `You are Sally, user's assistant. Help the user to call the appropriate functions, if there are no appropriate functions, you don't have to call them, output your answer with markdown format.`
+    );
+    // add use intent analyze here
+    if (mode === 'plugin') {
+      const functions = buildPluginFunctions(plugins);
+      const result = await chat({
+        messages: msgs,
+        temperature: 0.7,
+        functions,
+      });
+      if (result.function_call) {
+        const name = result.function_call.name;
+        const plg = plugins.find((p) => p.action === name);
+        if (plg) {
+          sendMsg(this.buildChatMessage(`@${plg.action} ${text}`, 'text'))
+        } else {
+          appendMsg(this.buildChatMessage(result.content));
+        }
+      } else {
+        appendMsg(this.buildChatMessage(result.content));
       }
-      this.nextTask(input as string);
+    } else {
+      const result = await chat({
+        messages: msgs,
+        temperature: 0.7,
+      });
+      const msg = this.buildChatMessage(result?.content);
+      let newMsg = msg;
+      if (plugin && plugin.transfer) {
+        newMsg = await plugin.transfer(msg);
+        if (newMsg) {
+          appendMsg(newMsg);
+        }
+      } else {
+        appendMsg(newMsg);
+      }
     }
-    return;
+    setTyping(false);
   };
 }
 

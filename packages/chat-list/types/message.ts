@@ -1,5 +1,11 @@
 import { Role } from "./chat";
 
+export type Sender = {
+  name: string;
+  avatar?: string;
+  icon?: string;
+}
+
 /**
  * Used in API , server datebase entity 
  */
@@ -22,10 +28,8 @@ export interface IChatMessage {
   type: string;
   content?: string | React.ReactNode | any;
   to?: string;
-  from?: {
-    name: string,
-    avatar: string,
-  },
+  mentions: string[];
+  from?: Sender,
   role?: Role,
   position?: 'left' | 'right' | 'center' | 'pop';
   createdAt?: number;

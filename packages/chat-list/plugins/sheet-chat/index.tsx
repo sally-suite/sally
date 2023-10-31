@@ -7,10 +7,12 @@ import sheetApi from '@api/sheet';
 import { ChatState } from 'chat-list/store/chatContext';
 import { getSheetDataInMarkdown } from 'chat-list/service/sheet';
 import { buildChatMessages } from 'chat-list/service/chat';
+import { MessagesSquare } from 'lucide-react';
+import React from 'react';
 export class SheetChat extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'chat-with-sheet';
-  icon = 'message';
+  icon = <MessagesSquare />;
   modelCache: any = null;
   model = async (): Promise<IModelConfig> => {
     if (this.modelCache) {
@@ -45,16 +47,21 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
   };
   onReceive = async (message: IChatMessage) => {
     // 接收到GPT消息，解析消息，给回复
-    const messages = await buildChatMessages(
-      this.context.messages,
-      'user',
-      message.content as string,
-      (await this.model()).prompt
-    );
-    const { content } = await this.context.chat({ messages, temperature: 0 });
-    const newMsg = this.buildChatMessage(content);
-    this.sendMsg(newMsg);
-    return message;
+    try {
+      const messages = await buildChatMessages(
+        this.context.messages,
+        'user',
+        message.content as string,
+        (await this.model()).prompt
+      );
+      const { content } = await this.context.chat({ messages, temperature: 0 });
+      const newMsg = this.buildChatMessage(content);
+      this.sendMsg(newMsg);
+      this.sendTaskSuccessMsg('', message.from);
+      return message;
+    } catch (e) {
+      this.sendTaskFailedMsg(e.message, message.from)
+    }
   };
 }
 

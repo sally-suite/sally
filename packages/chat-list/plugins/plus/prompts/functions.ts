@@ -3,7 +3,7 @@ export default function funcs() {
     return [
         {
             "name": "sum",
-            "description": `Calculate the sum of the input numbers`,
+            "description": `Calculate the sum of a and b`,
             "parameters": {
                 "type": "object",
                 "properties": {

@@ -8,7 +8,7 @@ import {
 import { IChatMessage } from 'chat-list/types/message';
 import prompt from './prompts/prompt-v3.md';
 import introduce from './prompts/introduce.md';
-import CardCreate from 'chat-list/components/card-create';
+import CardCreate, { getColConfig, getTitles } from 'chat-list/components/card-create';
 import { ChatState } from 'chat-list/store/chatContext';
 import {
   buildSheetCreateMessages,
@@ -16,10 +16,14 @@ import {
   transformToFieldFormat,
 } from './util';
 import { IMessageBody } from 'chat-list/types/chat';
+import colors from 'chat-list/data/templates/colors';
+import sheet from '@api/sheet';
+import { FileSpreadsheet } from 'lucide-react';
+
 export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'create-sheet';
-  icon = 'file';
+  icon = <FileSpreadsheet />;
   model = async () => {
     return {
       temperature: 0,
@@ -45,22 +49,31 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
       return this.buildChatMessage('Sorry, no table information was detected, Your can try again or change another name.', 'text')
     }
     const fields = transformToFieldFormat(info.columns, info.options);
-    return this.buildChatMessage(<CardCreate name={info.tableName} fields={fields} />, 'card')
+    this.sendMsg(this.buildChatMessage(<CardCreate name={info.tableName} fields={fields} />, 'card'))
+    const titles = getTitles(fields);
+    const options = colors[0];
+    await sheet.initSheet(info.tableName, titles, options);
+    const colConfig = getColConfig(fields);
+    await sheet.setDataValidationAfterRow(1, colConfig, []);
   };
   onSend = (input: IChatMessage) => {
     return input;
   };
   onReceive = async (message: IChatMessage) => {
-    const messages = buildSheetCreateMessages(
-      message.content as string
-    ) as IMessageBody[];
-    const { content } = await this.context.chat({
-      messages,
-      temperature: 0,
-    });
-    const newMsg = await this.transfer(this.buildChatMessage(content));
-    this.sendMsg(newMsg);
-
+    // analyze input content is include sheet name
+    try {
+      const messages = buildSheetCreateMessages(
+        message.content as string
+      ) as IMessageBody[];
+      const { content } = await this.context.chat({
+        messages,
+        temperature: 0,
+      });
+      await this.transfer(this.buildChatMessage(content));
+      this.sendTaskSuccessMsg('', message.from);
+    } catch (e) {
+      this.sendTaskFailedMsg(e.message, message.from)
+    }
     return;
   };
 }

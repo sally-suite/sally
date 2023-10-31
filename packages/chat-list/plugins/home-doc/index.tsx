@@ -9,6 +9,7 @@ import CardSummarize from 'chat-list/components/card-doc-summarize';
 import CardArticleQuality from 'chat-list/components/card-doc-optimize';
 import React from 'react';
 import { matchTextWithWeight } from 'chat-list/utils';
+import { Book } from 'lucide-react';
 
 const quickReplies: QuickReplyItemProps[] = [
   {
@@ -31,7 +32,7 @@ const quickReplies: QuickReplyItemProps[] = [
 export class Start extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'Chat with GPT3.5';
-  icon = 'home';
+  icon = <Book />;
   action = '/';
   placeholder = 'Input your message...';
   description = 'Chat with GPT3.5';

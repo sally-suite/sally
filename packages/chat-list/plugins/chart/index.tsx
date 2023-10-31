@@ -14,11 +14,12 @@ import CardChartIntroduce from 'chat-list/components/card-chart-introduce';
 import { SHEET_CHAT_CHART_ENGINE } from 'chat-list/config/chart';
 import { getLocalStore } from 'chat-list/local/local';
 import sheetApi from '@api/sheet';
+import { PieChart } from 'lucide-react';
 
 export class CreateChart extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'create-chart';
-  icon = 'chart-line';
+  icon = <PieChart />;
   model = async () => {
     return {
       temperature: 0,
@@ -137,12 +138,17 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
   };
   onReceive = async (message: IChatMessage) => {
     // 接收到GPT消息，解析消息，给回复
-
-    const engine = getLocalStore(SHEET_CHAT_CHART_ENGINE) || 'google';
-    if (engine === 'google' || engine === 'office') {
-      return this.buildByGoogleChart(message);
-    } else {
-      return this.buildByECharts(message);
+    this.context.setTyping(true);
+    try {
+      const engine = getLocalStore(SHEET_CHAT_CHART_ENGINE) || 'google';
+      if (engine === 'google' || engine === 'office') {
+        await this.buildByGoogleChart(message);
+      } else {
+        await this.buildByECharts(message);
+      }
+      this.sendTaskSuccessMsg('', message.from);
+    } catch (e) {
+      this.sendTaskFailedMsg(e.message, message.from)
     }
   };
 }

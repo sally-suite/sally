@@ -1,0 +1,30 @@
+{
+    "objective": "help me add 100 to the second column,and translate the sheet data to english,and create a pie chart about sales",
+    "examples": [
+        {
+            "id": "a",
+            "task": "add 100 to the seconc column.",
+            "skill": "edit",
+            "dependent_task_ids": [],
+            "status": "pending"
+        },
+        {
+            "id": "b",
+            "task": "translate the sheet data to english.",
+            "skill": "translate",
+            "dependent_task_ids": [
+                1
+            ],
+            "status": "done"
+        },
+        {
+            "id": "c",
+            "task": "create a pie chart about sales.",
+            "skill": "chart",
+            "dependent_task_ids": [
+                2
+            ],
+            "status": "failed"
+        }
+    ]
+}

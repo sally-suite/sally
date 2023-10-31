@@ -9,11 +9,12 @@ import introduce from './prompts/introduce.md';
 import CardFormula from 'chat-list/components/card-formula';
 import sheetApi from '@api/sheet';
 import { extractCodeFromMd } from 'chat-list/utils';
+import { Sigma } from 'lucide-react';
 
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'write-function';
-  icon = 'function';
+  icon = <Sigma />;
   model = async () => {
     return {
       temperature: 0,
@@ -29,8 +30,7 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
       {
         action: '/function',
         name: 'Rotate Tale',
-        code: 'rotate-table',
-        icon: 'cancel',
+        code: 'rotate-table'
       },
     ];
   };
@@ -55,13 +55,19 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
   };
   onReceive = async (message: IChatMessage) => {
     // 接收到GPT消息，解析消息，给回复
-    const messages = (await buildFunctionCreateMessages(
-      message.content as string
-    )) as IMessageBody[];
-    const { content } = await this.context.chat({ messages, temperature: 0 });
-    const newMsg = await this.transfer(this.buildChatMessage(content));
-    this.sendMsg(newMsg);
-    return;
+    try {
+      const messages = (await buildFunctionCreateMessages(
+        message.content as string
+      )) as IMessageBody[];
+      const { content } = await this.context.chat({ messages, temperature: 0 });
+      const newMsg = await this.transfer(this.buildChatMessage(content));
+      this.sendMsg(newMsg);
+      this.sendTaskSuccessMsg(message.from)
+      return;
+    } catch (e) {
+      this.sendTaskFailedMsg(e.message, message.from)
+    }
+
   };
 }
 

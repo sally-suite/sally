@@ -56,6 +56,7 @@ export default function useMessages(initialState: ChatMessageWithoutId[] = []) {
         setMessages(list);
     }, []);
     const setTyping = useCallback(function (typing: boolean) {
+        debugger;
         if (typing === isTypingRef.current) return;
 
         if (typing) {

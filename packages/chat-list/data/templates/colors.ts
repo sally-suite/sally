@@ -2,14 +2,16 @@
 //   .setFirstRowColor('#ffffff')
 //   .setSecondRowColor('#e0f7fa')
 //   .setFooterRowColor(null);
-interface IColorOptoin {
-  headerRowColor: string;
-  headerFontColor: string;
-  firstRowColor: string;
-  secondRowColor: string;
-  footerRowColor: string;
-  theme: string;
-}
+// interface ITableOptoin {
+//   headerRowColor: string;
+//   headerFontColor: string;
+//   firstRowColor: string;
+//   secondRowColor: string;
+//   footerRowColor: string;
+//   theme: string;
+// }
+
+import { ITableOption } from "chat-list/types/api/sheet";
 
 export default [
   {
@@ -109,7 +111,7 @@ export default [
     footerRowColor: '#e88faf',
     theme: 'PINK',
   },
-] as IColorOptoin[];
+] as ITableOption[];
 
 export const themes = [
   'LIGHT_GREY',

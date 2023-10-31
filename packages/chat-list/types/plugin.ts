@@ -1,8 +1,10 @@
 import { QuickReplyItemProps } from "@chatui/core";
 import { ChatState } from "chat-list/store/chatContext";
 import { IChatMessage } from "chat-list/types/message";
-import { Role } from "./chat";
+// import { Role } from "./chat";
 import { ReactNode } from "react";
+import { uuid } from "chat-list/utils";
+import { IMessageBody } from "./chat";
 
 
 export interface IModelConfig {
@@ -24,7 +26,7 @@ export interface IChatPlugin {
     /**
      * Icon of plugin
      */
-    icon: string;
+    icon: string | React.ReactNode;
     /**
      * Plugin startup command that uniquely identifies the plugin, starts with /.
      */
@@ -77,12 +79,15 @@ export interface IChatPlugin {
      * @returns 
      */
     onLoad?: () => void;
+    shortTermMemory: IMessageBody[];
+    sendTaskSuccessMsg: (result: string, from: IChatMessage['from']) => void;
+    sendTaskFailedMsg: (reason: string, from: IChatMessage['from']) => void;
 }
 
 export abstract class ChatPluginBase implements IChatPlugin {
     context: ChatState;
     docType?: DocType;
-    icon: string;
+    icon: string | React.ReactNode;
     action: string;
     description: string;
     parameters?: { type: string; properties: any; };
@@ -97,22 +102,24 @@ export abstract class ChatPluginBase implements IChatPlugin {
     onReceive?: (message: IChatMessage) => void;
     onLoad?: () => void;
     transfer?: (message: IChatMessage) => Promise<IChatMessage>
+    shortTermMemory = [];
     buildChatMessage(content: string | React.ReactNode, type?: 'text' | 'card', to?: string): IChatMessage {
         let msgType = type;
         if (!msgType) {
             msgType = typeof content === 'string' ? 'text' : 'card';
         }
         let msgContent = content;
-        if (to) {
+        if (to && msgType === 'text') {
             msgContent = `@${to} ${content}`;
         }
         return {
-            _id: Date.now(),
+            _id: uuid(),
             type: msgType,
             content: msgContent,
             position: 'left',
             role: 'assistant',
             to: to || '',
+            mentions: [to] || [],
             from: {
                 avatar: this.icon,
                 name: this.action
@@ -121,6 +128,17 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     sendMsg(message: IChatMessage) {
         this.context.sendMsg(message);
+    }
+    sendTaskSuccessMsg(result: string, from: IChatMessage['from']) {
+        if (!result) {
+            this.sendMsg(this.buildChatMessage(`Task executed successfully`, 'text', from?.name));
+        } else {
+            this.sendMsg(this.buildChatMessage(`Task executed successfully, result: ${result}`, 'text', from?.name));
+        }
+
+    }
+    sendTaskFailedMsg(reason: string, from: IChatMessage['from']) {
+        this.sendMsg(this.buildChatMessage(`Task executed failed, reason: ${reason}`, 'text', from?.name));
     }
 }
 

@@ -17,11 +17,12 @@ import {
 } from 'chat-list/config/translate';
 import { buildTranslateMessages } from './translate-messages';
 import introduce from './prompts/introduce.md';
+import { Languages } from 'lucide-react';
 
 export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'translate-doc';
-  icon = 'translate';
+  icon = <Languages />;
   model = async () => {
     return {
       temperature: 0,
@@ -37,14 +38,12 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
       {
         action: '/translate',
         code: '/translate',
-        name: 'Translate',
-        icon: 'translate',
+        name: 'Translate'
       },
       {
         action: '/translate',
         code: '/setting',
-        name: 'Setting',
-        icon: 'setting',
+        name: 'Setting'
       },
     ] as unknown as QuickReplyItemProps[];
   };

@@ -3,11 +3,13 @@ import { IChatMessage } from 'chat-list/types/message';
 import { ChatState } from 'chat-list/store/chatContext';
 // import introduce from './prompts/introduce.md';
 import { buildFunctionMessage } from './util';
-
+import { shortTermMemory } from 'chat-list/utils/chat'
+import { Minus } from 'lucide-react';
+import React from 'react';
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'Minus';
-  icon = 'close';
+  icon = <Minus />;
   model = async () => {
     return {
       temperature: 0,
@@ -26,8 +28,15 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
     console.log(message)
     const { from } = message;
     const { messages, functions } = buildFunctionMessage(message.content as string);
+    // const msgs = this.context.messages.filter(p => p.type === 'text').map(p => {
+    //   return {
+    //     role: p.role,
+    //     content: p.content
+    //   }
+    // })
+    // console.log(this.shortTermMemory)
     const result = await this.context.chat({
-      messages,
+      messages: shortTermMemory.list().concat(messages),
       functions,
     })
     const { function_call, content } = result;
@@ -38,7 +47,9 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
 
       const sum = Number(a) - Number(b);
 
-      this.sendMsg(this.buildChatMessage(sum, 'text', from?.name));
+      // this.sendMsg(this.buildChatMessage(sum, 'text', from?.name));
+      this.sendTaskSuccessMsg(sum + '', from)
+
     }
     return;
   };

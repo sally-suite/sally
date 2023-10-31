@@ -21,6 +21,7 @@ import {
 import { ModeType } from 'chat-list/types/edit';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import FormatCreate from 'chat-list/components/card-format';
+import { FileEdit } from 'lucide-react';
 
 // import returnFuncion from './prompts/return.md';
 
@@ -29,7 +30,7 @@ const mode = getLocalStore('sheet-chat-edit-mode') || 'auto';
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'edit-sheet';
-  icon = 'editor';
+  icon = <FileEdit />;
   selectedRange = '';
   mode: 'data' | 'function' | 'auto' = mode || 'auto';
   model = async () => {
@@ -78,19 +79,16 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
         action: '/edit',
         name: 'Rotate',
         code: 'rotate-table',
-        icon: 'cancel',
       },
       {
         action: '/edit',
         name: 'Format',
         code: 'format-table',
-        icon: 'plume',
       },
       {
         action: '/edit',
         name: 'Reselect',
         code: 'reselect-range',
-        icon: 'refresh',
       },
     ];
   };
@@ -207,13 +205,19 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   };
   onReceive = async (message: IChatMessage) => {
     let mode: ModeType | '' = this.mode;
-    if (this.mode === 'auto') {
-      mode = await checkUserMode(this.context.chat, message.content as string);
-      if (!mode) {
-        mode = 'data';
+    this.context.setTyping(true);
+    try {
+      if (this.mode === 'auto') {
+        mode = await checkUserMode(this.context.chat, message.content as string);
+        if (!mode) {
+          mode = 'data';
+        }
       }
+      await this.handleByMode(mode, message);
+      this.sendTaskSuccessMsg('', message.from)
+    } catch (e) {
+      this.sendTaskFailedMsg(e.message, message.from)
     }
-    await this.handleByMode(mode, message);
     return;
   };
 }

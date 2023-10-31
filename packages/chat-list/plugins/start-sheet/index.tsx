@@ -6,11 +6,13 @@ import CardMenu from "chat-list/components/card-menu";
 import React from "react";
 import { buildIntroPrompt, buildStartMessages } from "./util";
 import { IMessageBody } from "chat-list/types/chat";
+import { Book } from 'lucide-react';
+
 export class Start extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   onQuickReply: (quickReply: QuickReplyItemProps) => void;
   name = "introduce-sheet-chat";
-  icon = "compass";
+  icon = <Book />;
   model: IModelConfig = {
     temperature: 0,
     prompt: buildIntroPrompt(),

@@ -13,11 +13,12 @@ import { extractCodeFromMd } from 'chat-list/utils';
 import sheetApi from '@api/sheet';
 
 import indroduce from './promps/indroduce.md';
+import { PieChart } from 'lucide-react';
 // import returned from './promps/returned.md';
 export class CreateChart extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'create-chart';
-  icon = 'chart-line';
+  icon = <PieChart />;
   model = async () => {
     return {
       temperature: 0,

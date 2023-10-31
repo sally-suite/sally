@@ -20,6 +20,7 @@ import {
 import TransStyleList from "../trans-style-list";
 
 import Icon from "../icon";
+import { ArrowUpDown } from "lucide-react";
 
 export type ILangItem = {
   value: string;
@@ -103,15 +104,7 @@ export default function CardTranslateSetting(props: ICardSettingProps) {
             onChange={onSelectSource}
           />
           <div className=" relative flex justify-center  mt-1 mb-1">
-            <Icon
-              className=" absolute cursor-pointer top-1 right-0"
-              style={{
-                height: 20,
-                width: 20,
-              }}
-              name="arrow_up_down"
-              onClick={onExchange}
-            />
+            <ArrowUpDown className=" absolute cursor-pointer top-1 right-0" onClick={onExchange} />
           </div>
           <h3 className="label">To Language:</h3>
           <LanguageList value={target?.value} onChange={onSelectTarget} />

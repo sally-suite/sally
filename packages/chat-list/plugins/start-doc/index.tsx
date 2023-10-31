@@ -6,11 +6,12 @@ import CardMenu from "chat-list/components/card-menu-doc";
 import React from "react";
 import { buildIntroPrompt, buildStartMessages } from "./util";
 import { IMessageBody } from "chat-list/types/chat";
+import { Book } from "lucide-react";
 export class Start extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   onQuickReply: (quickReply: QuickReplyItemProps) => void;
   name = "Introduce Doc Chat for you";
-  icon = "compass";
+  icon = <Book />;
   model: IModelConfig = {
     temperature: 0,
     prompt: buildIntroPrompt(),

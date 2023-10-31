@@ -12,6 +12,7 @@ import { ChatContext } from '../../store/chatContext';
 import Bubble from 'chat-list/components/bubble';
 import sheetApi from '@api/sheet';
 import { buildChatMessage } from 'chat-list/utils'
+import TaskList from 'chat-list/components/card-tasks/progress'
 const App = () => {
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
@@ -25,6 +26,7 @@ const App = () => {
     quickReply,
     text,
     setText,
+    user
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -41,10 +43,11 @@ const App = () => {
     if (msg?.from?.avatar) {
       return (
         <div>
-          {/* <span className='text-slate-400'>
-            <Icon type={msg?.from?.avatar} className='w-4 h-4' /><span>{msg?.from?.name}</span>
-          </span> */}
-          <Icon type={msg?.from?.avatar} className='w-4 h-4' />
+          <span className='text-slate-400'>
+            {msg?.from?.name}
+            {/* <Icon type={msg?.from?.avatar} className='w-4 h-4' /><span>{msg?.from?.name}</span> */}
+          </span>
+          {/* <Icon type={msg?.from?.avatar} className='w-4 h-4' /> */}
           {contentNode}
         </div>
       )
@@ -52,7 +55,7 @@ const App = () => {
     return contentNode;
   }
   const onSendMsg = useCallback((type: string, content: string) => {
-    sendMsg(buildChatMessage(content, type as any, 'user'))
+    sendMsg(buildChatMessage(content, type as any, 'user', { name: user.username }))
   }, [sendMsg])
 
   useEffect(() => {
@@ -71,6 +74,7 @@ const App = () => {
   if (loading) {
     return null;
   }
+
   return (
     <Chat
       text={text}

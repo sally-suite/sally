@@ -6,10 +6,11 @@ import { IChatMessage } from 'chat-list/types/message';
 import prompt from './prompt.md';
 import FormatCreate from 'chat-list/components/card-format';
 import { ChatState } from 'chat-list/store/chatContext';
+import { Palette } from 'lucide-react';
 export class FormatSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'format-sheet';
-  icon = 'plume';
+  icon = <Palette />;
   model = async () => {
     return {
       temperature: 0,

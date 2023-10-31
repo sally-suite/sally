@@ -14,11 +14,12 @@ import introduce from './prompts/introduce.md';
 import { LANGUAGE_MAP } from 'chat-list/data/translate/languages';
 import { translateSheetByGoogle, translateSheetByGpt } from 'chat-list/service/translate';
 import { ILangItem } from 'chat-list/types/translate';
+import { Languages } from 'lucide-react';
 
 export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'translate-sheet';
-  icon = 'translate';
+  icon = <Languages />;
   model = async () => {
     return {
       temperature: 0,
@@ -33,13 +34,11 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
     return [
       {
         action: '/translate',
-        name: 'Translate Sheet',
-        icon: 'translate',
+        name: 'Translate Sheet'
       },
       {
         action: '/translate',
-        name: 'Setting',
-        icon: 'setting',
+        name: 'Setting'
       },
     ] as unknown as QuickReplyItemProps[];
   };
@@ -61,40 +60,43 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
     return;
   };
   onReceive = async ({ content, from }: IChatMessage) => {
-    const res = await this.checkInput(content);
-    if (res.function_call) {
-      const name = res.function_call.name;
-      const args = JSON.parse(res.function_call.arguments);
-      const engine = getTranslateEngine();
-      let lng: ILangItem;
-      if (args.target) {
-        lng = LANGUAGE_MAP.find((p) => p.value === args.target);
-      }
-      if (!lng) {
-        lng = LANGUAGE_MAP.find((p) => p.text === args.target);
-      }
-      if (lng) {
-        setTargetLanguage(lng)
-      }
-      if (name === 'translateSheet') {
-        if (this.context.platform == 'google' && (!engine || engine === 'google')) {
-          await translateSheetByGoogle('', lng.value);
-        } else {
-          await translateSheetByGpt('', lng.text);
+    try {
+      const res = await this.checkInput(content);
+      if (res.function_call) {
+        const name = res.function_call.name;
+        const args = JSON.parse(res.function_call.arguments);
+        const engine = getTranslateEngine();
+        let lng: ILangItem;
+        if (args.target) {
+          lng = LANGUAGE_MAP.find((p) => p.value === args.target);
         }
-        this.sendMsg(this.buildChatMessage(<CardTranslate />, 'card', from?.name));
-      } else if (name == 'translateText') {
-        const result = await this.translateText(content, null, lng);
-
+        if (!lng) {
+          lng = LANGUAGE_MAP.find((p) => p.text === args.target);
+        }
+        if (lng) {
+          setTargetLanguage(lng)
+        }
+        if (name === 'translateSheet') {
+          if (this.context.platform == 'google' && (!engine || engine === 'google')) {
+            await translateSheetByGoogle('', lng.value);
+          } else {
+            await translateSheetByGpt('', lng.text);
+          }
+          this.sendMsg(this.buildChatMessage(<CardTranslate />, 'card', from?.name));
+        } else if (name == 'translateText') {
+          const result = await this.translateText(content, null, lng);
+          this.sendMsg(this.buildChatMessage(result, 'text', from?.name));
+        }
+      } else {
+        const source = getSourceLanguage();
+        const target = getTargetLanguage();
+        const result = await this.translateText(content, source, target);
         this.sendMsg(this.buildChatMessage(result, 'text', from?.name));
       }
-    } else {
-      const source = getSourceLanguage();
-      const target = getTargetLanguage();
-      const result = await this.translateText(content, source, target);
-      this.sendMsg(this.buildChatMessage(result, 'text', from?.name));
+      this.sendTaskSuccessMsg('', from);
+    } catch (e) {
+      this.sendTaskFailedMsg(e.message, from)
     }
-
     return;
   };
   async checkInput(input: string) {
