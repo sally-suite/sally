@@ -12,6 +12,7 @@ import { toast } from '@chatui/core/lib/components/Toast';
 import { LiveAudioVisualizer } from 'react-audio-visualize';
 
 import { Action } from './Action';
+import { Mic } from 'lucide-react';
 
 let ts = 0;
 
@@ -179,7 +180,7 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
         <Action
           className="Composer-inputTypeBtn"
           data-icon="mic"
-          icon={'mic'}
+          icon={Mic}
           title="press and talk"
           onMouseLeave={handleMouseLeave}
           onMouseDown={handleTouchStart}

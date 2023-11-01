@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 
-import { Icon } from '@chatui/core';
 // import rehypeSanitize from 'rehype-sanitize'
 import rehypeStringify from 'rehype-stringify';
 import remarkParse from 'remark-parse';
@@ -11,6 +10,7 @@ import remarkGfm from 'remark-gfm';
 import { unified } from 'unified';
 import { copyByClipboard } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
+import { Check, Copy, FileOutput, Loader2 } from 'lucide-react';
 
 interface IBubbleMenuProps {
   content: string;
@@ -64,10 +64,11 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     >
       {/* <div> */}
       <div
-        className=" flex justify-center items-center w-5 h-5 ml-1 border bg-white rounded"
+        className=" flex justify-center items-center cursor-pointer w-5 h-5 ml-1 border bg-white rounded"
         title="Copy"
+        onClick={handleClick}
       >
-        <Icon
+        {/* <Icon
           className={`h-full w-full cursor-pointer`}
           style={{
             margin: 0,
@@ -76,23 +77,31 @@ export default React.memo(function index(props: IBubbleMenuProps) {
           }}
           onClick={handleClick}
           type={copyOk ? 'check' : 'copy'}
-        />
+        /> */}
+        {
+          copyOk && <Check height={14} width={14} color={copyOk ? 'green' : ''} />
+        }
+        {
+          !copyOk && <Copy height={14} width={14} />
+        }
       </div>
       <div
-        className=" flex justify-center items-center w-5 h-5 ml-1 border bg-white rounded"
-        title="Insert to Sheet or Doc"
+        className=" flex justify-center items-center w-5 h-5 ml-1 border cursor-pointer bg-white rounded"
+        title="Insert to Sheet"
+        onClick={onInsertCell}
       >
-        {waiting && <Icon type="spinner" spin />}
+        {waiting && <Loader2 height={14} width={14} className='rotate' />}
         {!waiting && (
-          <Icon
-            type="file"
-            className="cursor-pointer"
-            onClick={onInsertCell}
-            style={{
-              width: '90%',
-              height: '90%',
-            }}
-          />
+          // <Icon
+          //   type="file"
+          //   className="cursor-pointer"
+          //   onClick={onInsertCell}
+          //   style={{
+          //     width: '90%',
+          //     height: '90%',
+          //   }}
+          // />
+          <FileOutput height={14} width={14} />
         )}
       </div>
 

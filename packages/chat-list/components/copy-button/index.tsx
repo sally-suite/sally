@@ -1,6 +1,6 @@
 import React from 'react';
-import { Icon } from '@chatui/core';
 import { copyByClipboard } from '../../utils';
+import { Check, Copy } from 'lucide-react';
 
 interface ICopyBtnProps {
   type?: 'text' | 'html';
@@ -34,15 +34,23 @@ export default function CodeCopyBtn(props: ICopyBtnProps) {
     }, 1000);
   };
   return (
-    <Icon
-      className={`h-full w-full ${className}`}
-      style={{
-        margin: 0,
-        padding: 0,
-        fill: copyOk ? 'green' : '',
-      }}
-      onClick={handleClick}
-      type={copyOk ? 'check' : 'copy'}
-    />
+    // <Icon
+    //   className={`h-full w-full ${className}`}
+    //   style={{
+    //     margin: 0,
+    //     padding: 0,
+    //     fill: copyOk ? 'green' : '',
+    //   }}
+    //   onClick={handleClick}
+    //   type={copyOk ? 'check' : 'copy'}
+    // />
+    <>
+      {
+        copyOk && <Check height={14} width={14} color={copyOk ? 'green' : ''} />
+      }
+      {
+        !copyOk && <Copy onClick={handleClick} height={14} width={14} />
+      }
+    </>
   );
 }

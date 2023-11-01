@@ -16,9 +16,9 @@ import { ComposerInput } from "./ComposerInput";
 import { SendButton } from "./SendButton";
 import { Action } from "./Action";
 import toggleClass from "@chatui/core/lib/utils/toggleClass";
-import { Icon } from "@chatui/core";
 export const CLASS_NAME_FOCUSING = "S--focusing";
 import Mentions, { completeTextWithMetion, completeTextWithSelectedMetion } from './Mentions';
+import { LayoutGrid, XCircle } from "lucide-react";
 export type InputType = "voice" | "text";
 
 export type ComposerProps = {
@@ -282,12 +282,13 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
             />
             <ComposerInput invisible={false} {...inputProps} />
             {text && (
-              <Icon
-                className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer"
-                type="x-circle-fill"
-                onClick={handleClear}
-                aria-label="clear"
-              />
+              // <Icon
+              //   className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer"
+              //   type="x-circle-fill"
+              //   onClick={handleClear}
+              //   aria-label="clear"
+              // />
+              <XCircle onClick={handleClear} className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer" />
             )}
           </div>
           <div className="flex flex-row w-full justify-between">
@@ -296,7 +297,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               {hasToolbar && (
                 <Action
                   className=" ml-1"
-                  icon="apps"
+                  icon={LayoutGrid}
                   title="show plugins"
                   onClick={handleAccessoryToggle}
                   aria-label={

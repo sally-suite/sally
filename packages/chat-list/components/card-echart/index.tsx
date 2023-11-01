@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Card, CardContent, CardTitle, CardActions, Icon } from '@chatui/core';
+import { Card, CardContent, CardTitle, CardActions } from '@chatui/core';
 import Button from '../button';
 import sheetApi from '@api/sheet';
 import ReactECharts, {
@@ -8,6 +8,7 @@ import ReactECharts, {
 } from 'echarts-for-react';
 import { setChartEditValue } from 'chat-list/local/session';
 import useChatState from 'chat-list/hook/useChatState'
+import { Loader2 } from 'lucide-react';
 
 export interface ICardEchartProps {
   code: string;
@@ -124,7 +125,7 @@ export default function CardEchart(props: ICardEchartProps) {
             width: 256,
           }}
         >
-          {loading && <Icon type="spinner" spin />}
+          {loading && <Loader2 className='rotate' />}
           <img
             style={{
               display: loading ? 'none' : 'block',
