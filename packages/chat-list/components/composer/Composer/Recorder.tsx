@@ -180,7 +180,7 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
         <Action
           className="Composer-inputTypeBtn"
           data-icon="mic"
-          icon={Mic}
+          icon="mic"
           title="press and talk"
           onMouseLeave={handleMouseLeave}
           onMouseDown={handleTouchStart}

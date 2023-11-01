@@ -18,7 +18,7 @@ import { Action } from "./Action";
 import toggleClass from "@chatui/core/lib/utils/toggleClass";
 export const CLASS_NAME_FOCUSING = "S--focusing";
 import Mentions, { completeTextWithMetion, completeTextWithSelectedMetion } from './Mentions';
-import { LayoutGrid, XCircle } from "lucide-react";
+import { XCircle } from "lucide-react";
 export type InputType = "voice" | "text";
 
 export type ComposerProps = {
@@ -297,7 +297,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               {hasToolbar && (
                 <Action
                   className=" ml-1"
-                  icon={LayoutGrid}
+                  icon="apps"
                   title="show plugins"
                   onClick={handleAccessoryToggle}
                   aria-label={

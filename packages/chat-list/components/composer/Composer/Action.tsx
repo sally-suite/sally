@@ -1,5 +1,7 @@
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
+import { Icon } from '@chatui/core/lib/components/Icon';
+// import Icon from 'chat-list/components/icon'
 
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   className?: string;
@@ -19,11 +21,14 @@ export const Action = (props: IconButtonProps) => {
   const ItemIcon = icon as unknown as LucideIcon;
   return (
     <div className=" flex flex-row items-center justify-center " data-action-icon={props.icon} {...rest}>
-      {icon && typeof icon == 'object' && (
-        <span className='px-1 cursor-pointer' >
+      <span className='px-1 cursor-pointer text-lg' >
+        {icon && typeof icon == 'string' && (
+          <Icon type={icon} />
+        )}
+        {icon && typeof icon == 'object' && (
           <ItemIcon className={className || ' text-gray-600'} height={18} width={18} />
-        </span>
-      )}
+        )}
+      </span>
     </div>
   );
 }

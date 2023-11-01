@@ -10,7 +10,6 @@ import Commands from 'chat-list/components/commands';
 import { IconButtonProps, ToolbarItemProps } from '@chatui/core';
 import { speechToText } from 'chat-list/service/message';
 import { blobToBase64, buildChatMessage } from 'chat-list/utils';
-import { Home, Lightbulb } from 'lucide-react'
 type ChatComposerExtProps = {};
 
 type IChatComposerProps = ComposerProps &
@@ -112,7 +111,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     if (plugin && plugin.action !== '/') {
       leftActions = leftActions.concat([
         {
-          icon: Home,
+          icon: 'home',
           title: 'back to home',
           onClick: () => {
             onSend('text', '/');
@@ -124,7 +123,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     if (!plugin || plugin.action == '/') {
       leftActions = leftActions.concat([
         {
-          icon: Lightbulb,
+          icon: 'lamp',
           style: {
             color: mode === 'plugin' ? 'var(--brand-1)' : 'var(--gray-1)',
             // fontSize: '1rem',
