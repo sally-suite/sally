@@ -18,7 +18,7 @@ import { PieChart } from 'lucide-react';
 export class CreateChart extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'create-chart';
-  icon = <PieChart />;
+  icon = PieChart;
   model = async () => {
     return {
       temperature: 0,

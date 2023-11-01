@@ -5,11 +5,10 @@ import { ChatState } from 'chat-list/store/chatContext';
 import { buildFunctionMessage } from './util';
 import { shortTermMemory } from 'chat-list/utils/chat'
 import { Minus } from 'lucide-react';
-import React from 'react';
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'Minus';
-  icon = <Minus />;
+  icon = Minus;
   model = async () => {
     return {
       temperature: 0,

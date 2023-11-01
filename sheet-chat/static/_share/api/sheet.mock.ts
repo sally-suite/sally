@@ -126,13 +126,13 @@ class SheetServiceMock implements ISheetService {
     })
   };
   checkUser = async (): Promise<IUserOrderState> => {
-    await this.sleep();
-    const res = await api.checkUser({
-      data: {
-        email: 'hongyin163@gmail.com'
-      }
-    })
-    debugger;
+    // await this.sleep();
+    // const res = await api.checkUser({
+    //   data: {
+    //     email: 'hongyin163@gmail.com'
+    //   }
+    // })
+    // debugger;
     return Promise.resolve({
       state: 'free',
       email: 'hongyin163@gmail.com',
@@ -140,7 +140,7 @@ class SheetServiceMock implements ISheetService {
       version: 'standard',
       gpt: 0,
       exp: Date.now(),
-      gptLimit: 12,
+      gptLimit: 9999,
       noApiKey: true,
     } as unknown as IUserOrderState)
   };

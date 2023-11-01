@@ -23,7 +23,7 @@ import { FileSpreadsheet } from 'lucide-react';
 export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'create-sheet';
-  icon = <FileSpreadsheet />;
+  icon = FileSpreadsheet;
   model = async () => {
     return {
       temperature: 0,

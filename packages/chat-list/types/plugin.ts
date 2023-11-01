@@ -26,7 +26,7 @@ export interface IChatPlugin {
     /**
      * Icon of plugin
      */
-    icon: string | React.ReactNode;
+    icon: string | React.ReactNode | any;
     /**
      * Plugin startup command that uniquely identifies the plugin, starts with /.
      */
@@ -87,7 +87,7 @@ export interface IChatPlugin {
 export abstract class ChatPluginBase implements IChatPlugin {
     context: ChatState;
     docType?: DocType;
-    icon: string | React.ReactNode;
+    icon: string | React.ReactElement | any;
     action: string;
     description: string;
     parameters?: { type: string; properties: any; };

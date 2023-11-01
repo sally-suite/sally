@@ -12,7 +12,7 @@ import React from 'react';
 export class SheetChat extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'chat-with-sheet';
-  icon = <MessagesSquare />;
+  icon = MessagesSquare;
   modelCache: any = null;
   model = async (): Promise<IModelConfig> => {
     if (this.modelCache) {

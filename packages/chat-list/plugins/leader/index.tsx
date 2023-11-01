@@ -20,7 +20,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   onQuickReply: (quickReply: QuickReplyItemProps) => void;
   name = "Leader";
-  icon = <Crown />;
+  icon = Crown;
   // model = null;
   action = "leader";
   placeholder = "Tell me your requirements";

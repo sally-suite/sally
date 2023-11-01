@@ -19,7 +19,7 @@ import { Languages } from 'lucide-react';
 export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'translate-sheet';
-  icon = <Languages />;
+  icon = Languages;
   model = async () => {
     return {
       temperature: 0,

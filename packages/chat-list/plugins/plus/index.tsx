@@ -10,7 +10,7 @@ import React from 'react';
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'Plus';
-  icon = <Plus />;
+  icon = Plus;
   model = async () => {
     return {
       temperature: 0,

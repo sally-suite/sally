@@ -9,7 +9,7 @@ import React from 'react';
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'Multi';
-  icon = <X />;
+  icon = X;
   model = async () => {
     return {
       temperature: 0,

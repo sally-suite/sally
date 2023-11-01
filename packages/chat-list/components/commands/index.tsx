@@ -20,7 +20,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
   const [bottom, setBottom] = useState(0);
   const [visible, setVisible] = useState(false)
 
-  const [home, setHome] = useState(plugins.find((p) => p.action === "/"));
+  const [home, setHome] = useState(plugins);
   const onSelectCommand = (cmd: string) => {
     if (onSelect) {
       onSelect(cmd);
@@ -77,7 +77,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
       }}
     >
       <List>
-        {!home && (
+        {/* {!home && (
           <ListItem
             className=" cursor-pointer hover:bg-gray-100 p-1"
             key={"/"}
@@ -89,7 +89,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
             }
             onClick={onSelectCommand.bind(this, "/")}
           />
-        )}
+        )} */}
 
         {list.map((item) => {
           return (
@@ -99,7 +99,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
               key={item.action}
               content={
                 <>
-                  <code>{item.action}</code>
+                  <code>{item.action == '/' ? '/' : `/${item.action}`}</code>
                   <span className="ml-2">{item.description}</span>
                 </>
               }

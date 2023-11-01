@@ -12,7 +12,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   onQuickReply: (quickReply: QuickReplyItemProps) => void;
   name = "introduce-sheet-chat";
-  icon = <Book />;
+  icon = Book;
   model: IModelConfig = {
     temperature: 0,
     prompt: buildIntroPrompt(),
