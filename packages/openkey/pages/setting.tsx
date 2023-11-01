@@ -56,6 +56,18 @@ export default function Setting() {
         onChange={(val) => setOpenAIHost(val)}
         placeholder="Please input OpenAI Host"
       /> */}
+      <p className="p-1 mt-4 ">
+        If you already have an OpenAI Key, you can set it up here, or go to <a
+          className=" text-blue-700"
+          target="_blank"
+          href="https://platform.openai.com/account/api-keys"
+        >
+          Open AI
+        </a> to get your key.
+      </p>
+      <p>
+        If you don't have one, you can <a target="_blank" className=" text-blue-700" href="https://www.sheet-chat.site/#pricing">Purchase</a> our GPT services.
+      </p>
       <div className=" mt-5">
         <Button
           color="primary"

@@ -20,8 +20,8 @@ export default function BasicVersion({ data }: { data: IUserOrderState }) {
         Thank you for using this product. If you have any questions, feel free
         to reach out to the following email for support:
         <br />
-        <a className=" text-blue-500" href="mailto:sally.wait.you@gmail.com">
-          sally.wait.you@gmail.com
+        <a className=" text-blue-500" href="mailto:sheet.chat.service@gmail.com">
+          sheet.chat.service@gmail.com
         </a>
       </p>
     </div>

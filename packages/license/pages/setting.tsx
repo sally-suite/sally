@@ -20,10 +20,10 @@ export default function Setting() {
         folder. If you run into any activation issues, please contact our
         support team email:{" "}
         <a
-          href="mailto:sally.wait.you@gmail.com"
+          href="mailto:sheet.chat.service@gmail.com"
           className=" text-blue-600 underline"
         >
-          sally.wait.you@gmail.com
+          sheet.chat.service@gmail.com
         </a>{" "}
         .
       </p>
