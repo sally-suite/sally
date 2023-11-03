@@ -123,11 +123,14 @@ const ChatProvider = ({
     }
   }, [setTyping]);
 
-  const handleSlash = useCallback(
+  const handleAt = useCallback(
     (text: string, messages: any) => {
-      const command = extractCommand(text);
-      const result = findPlugin(plugins, command);
-      if (result.exact || result.plugin) {
+      const input = text.trimEnd().replace(/^[@/]/g, '');
+      // const command = extractCommand(text);
+
+      const result = findPlugin(plugins, input);
+      ;
+      if (result.exact) {
         if (plugin && plugin.action === result.plugin.action) {
           return true;
         }
@@ -151,6 +154,7 @@ const ChatProvider = ({
       }
       return false;
     }, [plugins])
+
 
   const checkPrivacyState = useCallback(async () => {
     const privacyState = await getUserPrivacyState();
@@ -257,8 +261,9 @@ const ChatProvider = ({
           resetList([]);
           return;
         }
-        if (text.startsWith('/')) {
-          const pass = handleSlash(text, messages);
+
+        if (text.startsWith('@') || text.startsWith('/')) {
+          const pass = handleAt(text, messages);
           if (pass) {
             return;
           }

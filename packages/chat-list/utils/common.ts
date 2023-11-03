@@ -177,7 +177,7 @@ export function removeMentions(text: string) {
 }
 
 export const extractCommand = (text: string) => {
-    const commandRegex = /^\/(\w+)/;
+    const commandRegex = /^[/@](\w+)/;
     const match = text.match(commandRegex);
     if (match) {
         return match[1];
