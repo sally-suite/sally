@@ -40,7 +40,7 @@ export type ComposerProps = {
   onAccessoryToggle?: (isAccessoryOpen: boolean) => void;
   leftActions?: IconButtonProps[];
   rightActions?: IconButtonProps[];
-  mentions: { name: string, avatar: string, icon: string }[]
+  mentions: { name: string, avatar: string, description?: string, icon: string }[]
 };
 
 export interface ComposerHandle {

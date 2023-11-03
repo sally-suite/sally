@@ -13,6 +13,7 @@ import Bubble from 'chat-list/components/bubble';
 import sheetApi from '@api/sheet';
 import { buildChatMessage, existMentions } from 'chat-list/utils'
 import TaskList from 'chat-list/components/card-tasks/progress'
+import { LucideIcon, Smile } from 'lucide-react';
 const App = () => {
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
@@ -41,13 +42,21 @@ const App = () => {
       contentNode = <ReactMarkdown className="Bubble text">{content + ''}</ReactMarkdown>;
     }
 
-    if (msg?.from?.avatar) {
+    if (msg?.from?.icon) {
+      const ItemIcon = msg?.from?.icon as unknown as LucideIcon
       return (
         <div>
-          <span className='text-slate-400'>
-            {msg?.from?.name}
-            {/* <Icon type={msg?.from?.avatar} className='w-4 h-4' /><span>{msg?.from?.name}</span> */}
-          </span>
+          {
+            msg?.from?.name !== '/' && (
+              <span className='text-slate-400'>
+                {/* {msg?.from?.name} */}
+                {msg?.from?.icon && typeof msg?.from?.icon == 'object' && (
+                  <ItemIcon height={24} width={24} className='py-1' color='#000' />
+                )}
+                {/* <Icon type={msg?.from?.avatar} className='w-4 h-4' /><span>{msg?.from?.name}</span> */}
+              </span>
+            )
+          }
           {/* <Icon type={msg?.from?.avatar} className='w-4 h-4' /> */}
           {contentNode}
         </div>
@@ -80,7 +89,7 @@ const App = () => {
     <Chat
       text={text}
       locale="en-US"
-      placeholder={'Type / to start, Or chat with me'}
+      placeholder={'Chat with me Or type @ to let agent help you.'}
       navbar={null}
       messages={messages}
       renderMessageContent={renderMessageContent}

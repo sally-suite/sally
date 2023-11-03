@@ -19,7 +19,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   icon = "smile";
   // model = null;
   action = "/";
-  placeholder = "Tell me your requirements";
+  placeholder = "Chat with me Or type @ to let agent help you.";
   description = "Chat with GPT3.5";
   introduce = "Hi! I'm Sally, your AI assistant, you can type in `/start` to learn about and select desired features, or chat with me."
   quickReplies = (input: string) => {
@@ -62,6 +62,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       `You are Sally, user's assistant. Help the user to call the appropriate functions, if there are no appropriate functions, you don't have to call them, output your answer with markdown format.`
     );
     // add use intent analyze here
+    debugger;
     if (mode === 'plugin') {
       const functions = buildPluginFunctions(plugins);
       const result = await chat({

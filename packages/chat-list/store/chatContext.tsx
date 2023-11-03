@@ -23,7 +23,7 @@ import { useQuickReplies } from 'chat-list/hook/useQuickReply';
 import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
-import { absolute, extractCommand, platform } from 'chat-list/utils';
+import { absolute, extractCommand, platform, removeMentions } from 'chat-list/utils';
 import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
 import { IUserState } from 'chat-list/types/user';
 import CardPriacy from 'chat-list/components/card-privacy';
@@ -67,7 +67,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   messages: [],
   plugin: null,
   replies: [],
-  mode: 'plugin',
+  mode: 'chat',
 });
 
 
@@ -99,7 +99,7 @@ const ChatProvider = ({
   const context = useRef<ChatState>(null);
   const { value: mode, setValue: setMode } = useLocalStore(
     'sheet-chat-mode',
-    'plugin'
+    'chat'
   );
   const { replies } = useQuickReplies(plugin, text, typing);
 
@@ -299,8 +299,8 @@ const ChatProvider = ({
       .filter(p => p.action !== '/').forEach((plg) => {
         subscribe(async (message) => {
           plg.context = context.current;
-
           try {
+            message.content = removeMentions(message.content);
             await plg.onReceive(message)
           } catch (e) {
             sendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));

@@ -158,7 +158,7 @@ export const copyByClipboard = async (content: string, html: string) => {
 }
 
 export function extractMentions(text: string) {
-    const mentionRegex = /@(\w+)/g;
+    const mentionRegex = /@([\w-]+)/g;
     const mentions = [];
     let match;
 
@@ -171,7 +171,7 @@ export function extractMentions(text: string) {
 
 export function removeMentions(text: string) {
     // 使用正则表达式将文本中的所有@提及替换为空字符串
-    const mentionRegex = /@(\w+)/g;
+    const mentionRegex = /@([\w-]+)/g;
     const textWithoutMentions = text.replace(mentionRegex, '');
     return textWithoutMentions;
 }
@@ -187,6 +187,6 @@ export const extractCommand = (text: string) => {
 }
 
 export function existMentions(text: string) {
-    const mentionRegex = /@(\w+)/g;
+    const mentionRegex = /@([\w-]+)/g;
     return mentionRegex.test(text);
 }

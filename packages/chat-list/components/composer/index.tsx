@@ -24,10 +24,10 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     placeholder: oldPlaceholder,
     ...rest
   } = props;
-  const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
+  // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, plugins, mode, setMode, appendMsg } =
     useContext(ChatContext);
-  const [mentions] = useState(plugins.filter(p => p.action !== '/').map(p => ({ name: p.action, icon: p.icon, avatar: '' })))
+  const [mentions] = useState(plugins.filter(p => p.action !== '/').map(p => ({ name: p.action, icon: p.icon, avatar: '', description: p.description })))
 
   const [toolbars] = useState(
     plugins
@@ -70,7 +70,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     onSend('text', item.type);
   };
   const onAccessoryToggle = (isAccessoryOpen: boolean) => {
-    setIsAccessoryOpen(isAccessoryOpen);
+    // setIsAccessoryOpen(isAccessoryOpen);
   };
 
   const transToText = async (audioBlob: Blob) => {
@@ -120,43 +120,43 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
       ]);
       return leftActions;
     }
-    if (!plugin || plugin.action == '/') {
-      leftActions = leftActions.concat([
-        {
-          icon: 'lamp',
-          style: {
-            color: mode === 'plugin' ? 'var(--brand-1)' : 'var(--gray-1)',
-            // fontSize: '1rem',
-          },
-          title: `${mode == 'plugin' ? 'disable' : 'enable'} plugin mode`,
-          onClick: () => {
-            setMode(mode === 'plugin' ? 'chat' : 'plugin');
-            appendMsg(
-              buildChatMessage(
-                `${mode == 'plugin'
-                  ? 'Close plugin mode.'
-                  : 'Open plugin mode, Your request may be handled by the plugin.'
-                } `,
-                'text',
-                'system'
-              )
-            );
-          },
-        },
-      ]);
-    }
+    // if (!plugin || plugin.action == '/') {
+    //   leftActions = leftActions.concat([
+    //     {
+    //       icon: 'lamp',
+    //       style: {
+    //         color: mode === 'plugin' ? 'var(--brand-1)' : 'var(--gray-1)',
+    //         // fontSize: '1rem',
+    //       },
+    //       title: `${mode == 'plugin' ? 'disable' : 'enable'} plugin mode`,
+    //       onClick: () => {
+    //         setMode(mode === 'plugin' ? 'chat' : 'plugin');
+    //         appendMsg(
+    //           buildChatMessage(
+    //             `${mode == 'plugin'
+    //               ? 'Close plugin mode.'
+    //               : 'Open plugin mode, Your request may be handled by the plugin.'
+    //             } `,
+    //             'text',
+    //             'system'
+    //           )
+    //         );
+    //       },
+    //     },
+    //   ]);
+    // }
     return leftActions;
   }, [mode, plugin]);
 
   return (
     <>
-      {!isAccessoryOpen && (
+      {/* {!isAccessoryOpen && (
         <Commands
           input={text}
           className=" absolute left-0 right-0"
           onSelect={onCommandSelect}
         />
-      )}
+      )} */}
 
       < div ref={inputPanelRef}>
         <Composer

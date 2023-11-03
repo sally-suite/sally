@@ -95,7 +95,6 @@ class MentionedMessageBus {
         let mentions: string[] = [];
         if (type === 'text') {
             mentions = extractMentions(content);
-            // const contentWithoutMention = removeMentions(content);
             message = new MentionedMessage(uuid(), content, type, sender, role, mentions);
         } else {
             message = new MentionedMessage(uuid(), content, type, sender, role, []);

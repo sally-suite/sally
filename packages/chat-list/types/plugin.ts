@@ -4,7 +4,7 @@ import { IChatMessage } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
 import { uuid } from "chat-list/utils";
-import { IMessageBody } from "./chat";
+import { IMessageBody, Role } from "./chat";
 
 
 export interface IModelConfig {
@@ -121,6 +121,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             to: to || '',
             mentions: [to] || [],
             from: {
+                icon: this.icon,
                 avatar: this.icon,
                 name: this.action
             }
@@ -130,12 +131,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
         this.context.sendMsg(message);
     }
     sendTaskSuccessMsg(result: string, to: IChatMessage['from']) {
+        if (to?.name !== 'leader') {
+            return;
+        }
         if (!result) {
             this.sendMsg(this.buildChatMessage(`Task executed successfully`, 'text', to?.name));
         } else {
             this.sendMsg(this.buildChatMessage(`Task executed successfully, result: ${result}`, 'text', to?.name));
         }
-
+        this.context.setTyping(false)
     }
     sendTaskFailedMsg(reason: string, to: IChatMessage['from']) {
         this.sendMsg(this.buildChatMessage(`Task executed failed, reason: ${reason}`, 'text', to?.name));

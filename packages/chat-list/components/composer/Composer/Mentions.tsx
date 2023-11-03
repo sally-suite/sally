@@ -1,7 +1,7 @@
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { List, ListItem } from "@chatui/core";
-import Icon from 'chat-list/components/icon'
-import { LucideIcon } from "lucide-react";
+// import Icon from 'chat-list/components/icon'
+// import { LucideIcon } from "lucide-react";
 
 interface IMention {
     name: string, avatar?: string, icon?: string
@@ -125,24 +125,30 @@ export default React.memo(function Commands(props: ICommandsProps) {
         >
             <List className=" absolute left-0 bottom-2 right-0">
                 {list.map((item) => {
-                    const ItemIcon = item.icon as LucideIcon;
+                    // const ItemIcon = item.icon as LucideIcon;
 
                     return (
                         <ListItem
-                            className={` cursor-pointer hover:bg-gray-100 p-1 ${list.length == 1 ? "bg-gray-200" : ""
+                            className={` markdown cursor-pointer hover:bg-gray-100 p-1 ${list.length == 1 ? "bg-gray-200" : ""
                                 }`}
                             key={item.name}
                             content={
-                                <div className="flex flex-row items-center ">
-                                    {item.icon && typeof item.icon == 'string' && (
-                                        <Icon name={item.icon} style={{ height: 16, width: 16 }} />
-                                    )}
-                                    {item.icon && typeof item.icon == 'object' && (
-                                        <ItemIcon height={16} width={16} />
-                                    )}
-                                    {(!item.icon && item.avatar) && <img src={item.avatar} className="w-4 h-4 mr-2" />}
-                                    <span className="ml-2">{item.name}</span>
-                                </div>
+                                <>
+                                    <div className="flex flex-row items-start ">
+                                        {/* <span className="flex items-center w-6 h-6"> */}
+                                        {/* {item.icon && typeof item.icon == 'string' && (
+                                                <Icon name={item.icon} style={{ height: 16, width: 16 }} />
+                                            )} */}
+                                        {/* {item.icon && typeof item.icon == 'object' && (
+                                                <ItemIcon height={16} width={16} />
+                                            )} */}
+                                        {/* {(!item.icon && item.avatar) && <img src={item.avatar} className="w-4 h-4 mr-2" />} */}
+                                        {/* </span> */}
+
+                                        <span className="ml-1"><code>@{item.name}</code>{' '}{item.description}</span>
+                                    </div>
+                                </>
+
                             }
                             onClick={onSelectCommand.bind(this, item)}
                         />

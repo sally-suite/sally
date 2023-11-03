@@ -29,7 +29,7 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
     } as IModelConfig;
     return this.modelCache;
   };
-  action = 'sheet-chat';
+  action = 'chat-with-sheet';
   description = "Answer user's questions, Help users gain insight into data.";
   placeholder = 'Input your question';
   introduce =
@@ -62,6 +62,7 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)
     }
+    this.context.setTyping(false)
   };
 }
 

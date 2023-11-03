@@ -67,7 +67,7 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)
     }
-
+    this.context.setTyping(false)
   };
 }
 

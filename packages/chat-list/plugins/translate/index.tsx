@@ -97,6 +97,8 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
     } catch (e) {
       this.sendTaskFailedMsg(e.message, from)
     }
+    this.context.setTyping(false)
+
     return;
   };
   async checkInput(input: string) {
