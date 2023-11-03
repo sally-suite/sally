@@ -189,7 +189,17 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
 
     const handleInputKeyDown = useCallback(
       (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-        if (!e.shiftKey && e.keyCode === 13) {
+
+        if (!e.shiftKey && e.key == "Tab") {
+          const output = completeTextWithMetion(mentions, text, cursorPosition);
+          if (output) {
+            e.preventDefault();
+            onChange(output, e as any);
+            return;
+          }
+          e.preventDefault();
+        }
+        if (!e.shiftKey && e.key === "Enter") {
           const output = completeTextWithMetion(mentions, text, cursorPosition);
           if (output) {
             e.preventDefault();

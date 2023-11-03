@@ -13,6 +13,7 @@ import { SHEET_CHAT_TASK_AUTO_EXEC } from "chat-list/config/task";
 import { getLocalStore } from "chat-list/local/local";
 import { shortTermMemory } from 'chat-list/utils/chat'
 import { Crown } from "lucide-react";
+import introduce from './promps/introduce.md'
 /**
  * Main service, task split ,plan
  */
@@ -25,7 +26,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   action = "leader";
   placeholder = "Tell me your requirements";
   description = "Task planning and coordinating agents to complete tasks..";
-  introduce = `Tell me what you need, and I'll coordinate with the agent to get it done.`;
+  introduce = introduce;
   quickReplies = (input: string) => {
     return [] as QuickReplyItemProps[];
   };

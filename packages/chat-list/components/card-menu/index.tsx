@@ -10,7 +10,7 @@ export default function CardCreate(props: ICardMenuProps) {
   const { plugins, sendMsg } = useContext(ChatContext);
 
   const onCommand = (item: IChatPlugin) => {
-    sendMsg(buildChatMessage(item.action, 'text', 'user'));
+    sendMsg(buildChatMessage(`/${item.action}`, 'text', 'user'));
   };
   return (
     <Card size="xl" className=" w-card">
@@ -19,7 +19,7 @@ export default function CardCreate(props: ICardMenuProps) {
         <div className="markdown">
           <p>Hello, My name is Sally, I can help to do follow tasks:</p>
           <ol>
-            {plugins.map((item: IChatPlugin) => {
+            {plugins.filter(p => p.action !== '/').map((item: IChatPlugin) => {
               return (
                 <li key={item.name}>
                   {item.name} (
