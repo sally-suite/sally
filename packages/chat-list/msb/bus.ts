@@ -73,8 +73,10 @@ class MentionedMessageBus {
                     await callback(message);
                     continue;
                 }
-                if (option.mentions.length > 0 && option.mentions.some(name => message.content.includes(`@${name}`))) {
-                    await callback(message);
+                if (option.mentions.length > 0) {
+                    if (option.mentions.some(name => message.content.includes(`@${name}`))) {
+                        await callback(message);
+                    }
                     continue;
                 }
                 if (option.role && option.role === role) {

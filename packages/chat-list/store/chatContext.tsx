@@ -288,6 +288,7 @@ const ChatProvider = ({
       // if (message.mentions.length > 0) {
       //   return;
       // }
+      debugger;
       plugin.onReceive(message)
     }, {
       sender: plugin.action,

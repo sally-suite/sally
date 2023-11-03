@@ -28,7 +28,7 @@ export interface IChatMessage {
   type: string;
   content?: string | React.ReactNode | any;
   to?: string;
-  mentions: string[];
+  mentions?: string[];
   from?: Sender,
   role?: Role,
   position?: 'left' | 'right' | 'center' | 'pop';

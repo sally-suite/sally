@@ -10,8 +10,7 @@ RULES:
 - dependent_task_ids should always be an empty array, or an array of numbers representing the task ID it should pull results from.
 - task IDs is a sequential alphabet
 - Make sure all task IDs are in chronological order.
-- Return pending task list in JSON format in markdown.
-- If there are mathematical expressions, according to the parentheses, priority is considered in terms of multiplication and division first, followed by addition and subtraction.
+- Return task list in JSON format in markdown.
 
 TASK STATUS:pending,done,failed
 

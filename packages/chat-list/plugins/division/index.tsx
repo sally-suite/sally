@@ -17,7 +17,7 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'division';
-  description = 'Sum the input parameters';
+  description = 'Calculate the result of dividing two numbers';
   placeholder = 'input numbers';
   introduce = 'Calculate the result of dividing two numbers';
   onSend = (input: IChatMessage) => {
