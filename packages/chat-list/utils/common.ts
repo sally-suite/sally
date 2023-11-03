@@ -185,3 +185,8 @@ export const extractCommand = (text: string) => {
     return '';
 
 }
+
+export function existMentions(text: string) {
+    const mentionRegex = /@(\w+)/g;
+    return mentionRegex.test(text);
+}

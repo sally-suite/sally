@@ -1,4 +1,4 @@
-import { extractMentions, uuid } from '../utils/common'
+import { extractMentions, removeMentions, uuid } from '../utils/common'
 
 
 import { IChatMessage, Sender } from '../types/message'
@@ -59,6 +59,47 @@ class MentionedMessageBus {
         if (!this.subscriptions[topic] || this.subscriptions[topic].length <= 0) {
             return;
         }
+        // const tarList = this.subscriptions[topic]
+        //     .filter(p => p.option.sender != sender.name);
+        // handle mention msessage
+        // if (type === 'text') {
+        //     const mentions = extractMentions(content);
+        //     // const contentWithoutMention = removeMentions(content);
+        //     const message = new MentionedMessage(uuid(), content, type, sender, role, mentions);
+        //     let result = tarList.find(({ option }) => {
+        //         if (option.mentions.length > 0) {
+        //             return option.mentions.some(name => mentions.includes(name))
+        //         }
+        //         return false;
+        //     })
+        //     debugger;
+        //     if (!result) {
+        //         result = tarList.find(({ option }) => {
+        //             if (option.role) {
+        //                 return option.role == role;
+        //             }
+        //             return false;
+        //         })
+        //     }
+        //     debugger;
+        //     if (result) {
+        //         return await result.callback(message);
+        //     }
+        // } else if (type == 'card') {
+        //     const message = new MentionedMessage(uuid(), content, type, sender, role, []);
+        //     const fun = tarList.find(p => p.option.role === role)
+        //         ?.callback;
+        //     await fun?.(message);
+        // }
+        let message: MentionedMessage;
+        let mentions: string[] = [];
+        if (type === 'text') {
+            mentions = extractMentions(content);
+            // const contentWithoutMention = removeMentions(content);
+            message = new MentionedMessage(uuid(), content, type, sender, role, mentions);
+        } else {
+            message = new MentionedMessage(uuid(), content, type, sender, role, []);
+        }
 
 
         for (const { callback, option } of this.subscriptions[topic]) {
@@ -66,18 +107,15 @@ class MentionedMessageBus {
                 continue;
             }
             if (type === 'text') {
-                const mentions = extractMentions(content);
-                const message = new MentionedMessage(uuid(), content, type, sender, role, mentions);
-
                 if (!option) {
                     await callback(message);
                     continue;
                 }
-                if (option.mentions.length > 0) {
-                    if (option.mentions.some(name => message.content.includes(`@${name}`))) {
+                if (option.mentions.length > 0 && mentions.length > 0) {
+                    if (option.mentions.some(name => mentions.includes(name))) {
                         await callback(message);
+                        continue;
                     }
-                    continue;
                 }
                 if (option.role && option.role === role) {
                     await callback(message);
@@ -85,8 +123,7 @@ class MentionedMessageBus {
                 }
             } else if (type === 'card') {
                 // only user can receive card message
-                const message = new MentionedMessage(uuid(), content, type, sender, role, []);
-                if (option?.role && option.role === 'assistant') {
+                if (option?.role && option.role === role) {
                     await callback(message);
                     continue;
                 }

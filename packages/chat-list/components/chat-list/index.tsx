@@ -11,7 +11,7 @@ import ReactMarkdown from 'chat-list/components/markdown';
 import { ChatContext } from '../../store/chatContext';
 import Bubble from 'chat-list/components/bubble';
 import sheetApi from '@api/sheet';
-import { buildChatMessage } from 'chat-list/utils'
+import { buildChatMessage, existMentions } from 'chat-list/utils'
 import TaskList from 'chat-list/components/card-tasks/progress'
 const App = () => {
   // const [loading, setLoading] = useState(true);
@@ -26,7 +26,8 @@ const App = () => {
     quickReply,
     text,
     setText,
-    user
+    user,
+    plugin
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {

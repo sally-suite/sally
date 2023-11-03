@@ -90,13 +90,20 @@ export const buildCreateTaskPrompt = (objective: string, plugins: IChatPlugin[])
     const skill_descriptions = plugins.filter(p => p.action !== '/' && p.action !== '/start' && p.action !== 'leader').map((p, i) => {
         return `${i + 1}. ${p.action}: ${p.description}`;
     }).join('\n');
-    const example_objective = taskExamples.objective;
-    const example_tasklist = JSON.stringify(taskExamples.examples, null, 2);
+    const examples = taskExamples.map(({ objective, examples }) => {
+        return `
+        [EXAMPLE OBJECTIVE]
+        ${objective}
+        [EXAMPLE TASKLIST]
+        ${JSON.stringify(examples, null, 2)}
+        `
+    }).join('/n')
+
+    // const example_tasklist = JSON.stringify(taskExamples.examples, null, 2);
     const content = template(taskCreatePrompt, {
         objective,
         skill_descriptions,
-        example_objective,
-        example_tasklist
+        examples,
     });
 
     return {

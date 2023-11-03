@@ -40,7 +40,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'edit';
-  description = 'Help you to edit sheet data or format sheet.';
+  description = 'Help users to edit sheet data.';
   placeholder = 'Add $ to the second column.';
   fromLeader = false;
   introduce = () => {

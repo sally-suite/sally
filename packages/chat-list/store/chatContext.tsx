@@ -283,33 +283,33 @@ const ChatProvider = ({
       mentions: [],
       role: 'assistant'
     })
-    // subscribe message from user,not include message with mention
+    // current plugin subscribe message from user,no mention
     subscribe((message) => {
-      // if (message.mentions.length > 0) {
-      //   return;
-      // }
-      debugger;
+      if (message.mentions.length > 0) {
+        return;
+      }
       plugin.onReceive(message)
     }, {
       sender: plugin.action,
-      mentions: [plugin.action],
+      mentions: [],
       role: 'user'
     })
     // plugin only subscribe message that include mention
-    plugins.filter(p => p.action != plugin.action).forEach((plg) => {
-      subscribe(async (message) => {
-        plg.context = context.current;
+    plugins
+      .filter(p => p.action !== '/').forEach((plg) => {
+        subscribe(async (message) => {
+          plg.context = context.current;
 
-        try {
-          await plg.onReceive(message)
-        } catch (e) {
-          sendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
-        }
-      }, {
-        sender: plg.action,
-        mentions: [plg.action]
+          try {
+            await plg.onReceive(message)
+          } catch (e) {
+            sendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
+          }
+        }, {
+          sender: plg.action,
+          mentions: [plg.action]
+        })
       })
-    })
   }, [plugin]);
 
   context.current = {

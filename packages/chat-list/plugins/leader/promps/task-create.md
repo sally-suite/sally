@@ -14,13 +14,8 @@ RULES:
 
 TASK STATUS:pending,done,failed
 
-[EXAMPLE OBJECTIVE]
-${{example_objective}}
+{{examples}}
 
-[TASK LIST]
-```
-{{example_tasklist}}
-```
 OBJECTIVE={{objective}}
 
 Return task list in JSON format in markdown.
