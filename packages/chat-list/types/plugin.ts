@@ -129,16 +129,16 @@ export abstract class ChatPluginBase implements IChatPlugin {
     sendMsg(message: IChatMessage) {
         this.context.sendMsg(message);
     }
-    sendTaskSuccessMsg(result: string, from: IChatMessage['from']) {
+    sendTaskSuccessMsg(result: string, to: IChatMessage['from']) {
         if (!result) {
-            this.sendMsg(this.buildChatMessage(`Task executed successfully`, 'text', from?.name));
+            this.sendMsg(this.buildChatMessage(`Task executed successfully`, 'text', to?.name));
         } else {
-            this.sendMsg(this.buildChatMessage(`Task executed successfully, result: ${result}`, 'text', from?.name));
+            this.sendMsg(this.buildChatMessage(`Task executed successfully, result: ${result}`, 'text', to?.name));
         }
 
     }
-    sendTaskFailedMsg(reason: string, from: IChatMessage['from']) {
-        this.sendMsg(this.buildChatMessage(`Task executed failed, reason: ${reason}`, 'text', from?.name));
+    sendTaskFailedMsg(reason: string, to: IChatMessage['from']) {
+        this.sendMsg(this.buildChatMessage(`Task executed failed, reason: ${reason}`, 'text', to?.name));
     }
 }
 

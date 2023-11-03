@@ -42,6 +42,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   action = 'edit';
   description = 'Help you to edit sheet data or format sheet.';
   placeholder = 'Add $ to the second column.';
+  fromLeader = false;
   introduce = () => {
     return (
       <CardSelectRange
@@ -103,6 +104,39 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
       this.reset();
     }
   };
+  getSheetDataByDataMode = async (message: any): Promise<string[][]> => {
+    const messages = (await buildDataModeMessages(
+      message.content
+    )) as IMessageBody[];
+    const { content } = await this.context.chat({ messages, temperature: 0 });
+    // const content = input.content;
+    const data = extractJsonDataFromMd(content as string);
+    let value = data;
+    if (!Array.isArray(data)) {
+      if (Array.isArray(data.data)) {
+        value = data.data;
+      }
+    }
+    return value;
+  };
+  getSheetDataByFunctionMode = async (message: any): Promise<string[][]> => {
+    const messages = (await buildFunctionModeMessages(
+      message.content
+    )) as IMessageBody[];
+    const { content } = await this.context.chat({ messages, temperature: 0 });
+    const jsCode = extractCodeFromMd(content as string);
+    const initFunc = (code: string) => {
+      const fun = eval(`(function() {${code}; \n return handleSheetData;})`);
+      return fun();
+    };
+
+    const data = await sheetApi.getValues();
+    const fun = initFunc(jsCode);
+    const copy = JSON.parse(JSON.stringify(data));
+    const result = fun(copy);
+    return result;
+
+  };
   transferForData = async (input: IChatMessage) => {
     // GPT发送的消息，拦截，自定义一些操作
     const content = input.content;
@@ -129,6 +163,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
           'card'
         );
       }
+
       return this.buildChatMessage(content);
     } catch (err) {
       return this.buildChatMessage(content);
@@ -174,6 +209,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   handleData = async (message: any) => {
+
     this.context.setTyping(true);
     const messages = (await buildDataModeMessages(
       message.content
@@ -196,6 +232,16 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     this.sendMsg(newMsg);
     this.context.setTyping(false);
   };
+  handleFromLeader = async (mode: ModeType, message: IChatMessage) => {
+    if (mode === 'data') {
+      const value = await this.getSheetDataByDataMode(message);
+      await sheetApi.setValues(value);
+    } else if (mode == 'function') {
+      const value = await this.getSheetDataByFunctionMode(message);
+      await sheetApi.setValues(value);
+    }
+    this.sendTaskSuccessMsg('', message.from)
+  };
   handleByMode = async (mode: ModeType, message: IChatMessage) => {
     if (mode === 'data') {
       await this.handleData(message);
@@ -203,8 +249,10 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
       await this.handleFunction(message);
     }
   };
+
   onReceive = async (message: IChatMessage) => {
     let mode: ModeType | '' = this.mode;
+
     this.context.setTyping(true);
     try {
       if (this.mode === 'auto') {
@@ -213,8 +261,13 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
           mode = 'data';
         }
       }
-      await this.handleByMode(mode, message);
-      this.sendTaskSuccessMsg('', message.from)
+      // if message from leader, need to auto update sheet data,and return successfully message
+      if (message?.from?.name == 'leader') {
+        await this.handleFromLeader(mode, message)
+      } else {
+        await this.handleByMode(mode, message);
+      }
+
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)
     }

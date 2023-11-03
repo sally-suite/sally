@@ -62,7 +62,7 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
       const { content } = await this.context.chat({ messages, temperature: 0 });
       const newMsg = await this.transfer(this.buildChatMessage(content));
       this.sendMsg(newMsg);
-      this.sendTaskSuccessMsg(message.from)
+      this.sendTaskSuccessMsg('', message.from)
       return;
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)
