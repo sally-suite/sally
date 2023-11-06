@@ -45,19 +45,16 @@ const App = () => {
     if (msg?.from?.icon) {
       const ItemIcon = msg?.from?.icon as unknown as LucideIcon
       return (
-        <div>
+        <div className=' w-full overflow-hidden'>
           {
             msg?.from?.name !== '/' && (
               <span className='text-slate-400'>
-                {/* {msg?.from?.name} */}
                 {msg?.from?.icon && typeof msg?.from?.icon == 'object' && (
                   <ItemIcon height={24} width={24} className='py-1' color='#000' />
                 )}
-                {/* <Icon type={msg?.from?.avatar} className='w-4 h-4' /><span>{msg?.from?.name}</span> */}
               </span>
             )
           }
-          {/* <Icon type={msg?.from?.avatar} className='w-4 h-4' /> */}
           {contentNode}
         </div>
       )
