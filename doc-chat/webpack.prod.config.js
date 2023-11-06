@@ -12,6 +12,12 @@ const package = require('./package.json');
 
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
+const ExtConfig = {
+  'sheet-chat': ['.sheet.tsx', '.sheet.ts'],
+  'doc-chat': ['.doc.tsx', '.doc.ts'],
+};
+
+const ExtArray = ExtConfig[name] || [];
 
 function getCssLoaders() {
   return ['style-loader', 'css-loader', 'postcss-loader'];
@@ -40,7 +46,7 @@ module.exports = {
   module: {
     rules: [
       {
-        test: /\.m?js$|\.tsx?$/,
+        test: /\.m?js$/,
         exclude: /(node_modules|bower_components)/,
         use: {
           loader: 'babel-loader',
@@ -51,6 +57,21 @@ module.exports = {
               '@babel/preset-react',
             ],
             plugins: ['@babel/plugin-transform-runtime'],
+          },
+        },
+      },
+      {
+        test: /\.tsx?$/,
+        exclude: /(node_modules|bower_components)/,
+        use: {
+          loader: 'babel-loader',
+          options: {
+            presets: [
+              '@babel/preset-env',
+              '@babel/preset-typescript',
+              '@babel/preset-react',
+            ],
+            plugins: ['@babel/plugin-transform-runtime', 'styled-jsx/babel'],
           },
         },
       },
@@ -72,8 +93,11 @@ module.exports = {
         ],
       },
       {
-        test: /\.(png|jpg|gif|svg)$/i,
-        exclude: path.resolve(__dirname, './static/_share/assets/icon'),
+        test: /\.(png|jpg|gif)$/i,
+        exclude: path.resolve(
+          __dirname,
+          '../node_modules/chat-list/assets/icon'
+        ),
         use: [
           {
             loader: 'url-loader',
@@ -85,7 +109,6 @@ module.exports = {
       },
       {
         test: /\.svg$/,
-        include: path.resolve(__dirname, './static/_share/assets/icon'),
         use: [
           {
             loader: 'svg-sprite-loader',
@@ -123,7 +146,7 @@ module.exports = {
   },
   resolve: {
     mainFields: ['module', 'main'],
-    extensions: ['.tsx', '.ts', '.js'],
+    extensions: [...ExtArray, '.tsx', '.ts', '.js'],
     fallback: {
       os: require.resolve('os-browserify/browser'),
       buffer: false,
@@ -148,7 +171,7 @@ module.exports = {
       cluster: false,
     },
     alias: {
-      '@share': path.resolve(__dirname, 'static/_share'),
+      '@api': path.resolve(__dirname, 'static/_share/api'),
     },
   },
   plugins: [

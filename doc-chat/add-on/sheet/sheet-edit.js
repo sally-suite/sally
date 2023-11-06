@@ -1,4 +1,4 @@
-function getSheetDataInJson(limit) {
+function getValues(limit) {
   const sheet = _getActiveSheet();
   let range = _getActiveRange();
   if (!limit) {
@@ -16,7 +16,7 @@ function getSheetDataInJson(limit) {
   return range.getValues();
 }
 
-function setSheetDataInJson(values) {
+function setValues(values) {
   const sheet = _getActiveSheet();
   const selection = sheet.getActiveRange();
   if (selection.getNumRows() > 1 || selection.getNumColumns() > 1) {
@@ -38,24 +38,4 @@ function setSheetDataInJson(values) {
       dataRange.activate();
     }
   }
-}
-
-function buildEditMessages(input) {
-  const data = getSheetDataInJson();
-  const prompt = _template(editDataPrompt, {
-    input,
-    tableData: JSON.stringify(data),
-  });
-  const context = {
-    role: 'system',
-    content: prompt,
-  };
-
-  return [
-    context,
-    {
-      role: 'user',
-      content: input,
-    },
-  ];
 }

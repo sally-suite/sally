@@ -13,6 +13,13 @@ const package = require('./package.json');
 
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
+const ExtConfig = {
+  'sheet-chat': ['.sheet.tsx', '.sheet.ts'],
+  'doc-chat': ['.doc.tsx', '.doc.ts'],
+};
+
+const ExtArray = ExtConfig[name] || [];
+
 console.log(`Start up ${name}`);
 
 function buildMock() {
@@ -53,11 +60,18 @@ module.exports = {
   module: {
     rules: [
       {
-        test: /\.m?js$|\.tsx?$/,
-        // include: [
-        //   path.resolve('./static'),
-        //   path.resolve('./node_modules/codemirror')
-        // ],
+        test: /\.m?js$/,
+        exclude: /(node_modules|bower_components)/,
+        use: {
+          loader: 'babel-loader',
+          options: {
+            presets: ['@babel/preset-env', '@babel/preset-react'],
+            plugins: ['@babel/plugin-transform-runtime', 'styled-jsx/babel'],
+          },
+        },
+      },
+      {
+        test: /\.tsx?$/,
         exclude: /(node_modules|bower_components)/,
         use: {
           loader: 'babel-loader',
@@ -88,19 +102,22 @@ module.exports = {
           },
         ],
       },
-      // {
-      //   test: /\.scss$/,
-      //   use: [
-      //     ...getCssLoaders(2),
-      //     {
-      //       loader: 'sass-loader',
-      //       options: { sourceMap: true },
-      //     },
-      //   ],
-      // },
       {
-        test: /\.(png|jpg|gif|svg)$/i,
-        exclude: path.resolve(__dirname, '../chat-list/assets/icon'),
+        test: /\.scss$/,
+        use: [
+          ...getCssLoaders(2),
+          {
+            loader: 'sass-loader',
+            options: { sourceMap: true },
+          },
+        ],
+      },
+      {
+        test: /\.(png|jpg|gif)$/i,
+        exclude: path.resolve(
+          __dirname,
+          '../node_modules/chat-list/assets/icon'
+        ),
         use: [
           {
             loader: 'url-loader',
@@ -112,7 +129,6 @@ module.exports = {
       },
       {
         test: /\.svg$/,
-        include: path.resolve(__dirname, '../chat-list/assets/icon'),
         use: [
           {
             loader: 'svg-sprite-loader',
@@ -145,14 +161,10 @@ module.exports = {
     // 'react-marked-editor':'MarkedEditor',
     // lodash: '_',
     echarts: 'echarts',
-    // 'firebase/app': 'firebaseApp',
-    // 'firebase/analytics': 'firebaseAnalytics',
-    // 'firebase/firestore': 'firebaseFirestore',
-    // 'firebase/auth': 'firebaseAuth',
   },
   resolve: {
     mainFields: ['main', 'module'],
-    extensions: ['.mock.ts', '.mock.tsx', '.tsx', '.ts', '.js'],
+    extensions: ['.mock.ts', '.mock.tsx', ...ExtArray, '.tsx', '.ts', '.js'],
     fallback: {
       os: require.resolve('os-browserify/browser'),
       buffer: false,
@@ -177,7 +189,9 @@ module.exports = {
       cluster: false,
     },
     alias: {
-      '@share': path.resolve(__dirname, 'static/_share'),
+      '@api': path.resolve(__dirname, 'static/_share/api'),
+      // '@share': path.resolve(__dirname, 'static/_share'),
+      // 'chat-list': path.resolve(__dirname, '../packages/chat-list'),
     },
   },
   plugins: [

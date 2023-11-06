@@ -512,7 +512,9 @@ function getOpenAISetting(gpt) {
 function chat(params) {
   const { allowed, gpt } = checkGptAccess();
   if (!allowed) {
-    throw new Error('Sorry! Please check your profile or Open AI Setting;');
+    throw new Error(
+      'Sorry! Please review your profile and Open AI Setting, check if you have reached the trial limit or if your OpenAI key has expired.'
+    );
   }
   const { apiHost, apiKey } = getOpenAISetting(gpt);
 

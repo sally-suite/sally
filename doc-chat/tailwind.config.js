@@ -5,7 +5,13 @@ const path = require('path');
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: ['class'],
-  content: ['./static/**/*.{ts,tsx}', '../chat-list/**/*.{ts,tsx}'],
+  content: [
+    './static/**/*.{ts,tsx}',
+    '../node_modules/chat-list/**/*.{ts,tsx}',
+    '../node_modules/openkey/**/*.{ts,tsx}',
+    '../node_modules/license/**/*.{ts,tsx}',
+    // '../packages/**/*.{ts,tsx}',
+  ],
   theme: {
     container: {
       center: true,
@@ -28,4 +34,7 @@ module.exports = {
     },
   },
   plugins: [],
+  experimental: {
+    optimizeUniversalDefaults: true,
+  },
 };

@@ -4,28 +4,42 @@
  */
 function getUserState() {
   const useEmail = Session.getActiveUser().getEmail();
-  const response = UrlFetchApp.fetch(`${SHEET_CHAT_BASE_URL}/api/user/check`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${SHEET_CHAT_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    payload: JSON.stringify({
-      email: useEmail,
-    }),
-    muteHttpExceptions: true,
-  });
-  const content = response.getContentText();
+  try {
+    const response = UrlFetchApp.fetch(
+      `${SHEET_CHAT_BASE_URL}/api/user/check`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${SHEET_CHAT_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        payload: JSON.stringify({
+          email: useEmail,
+        }),
+        muteHttpExceptions: true,
+      }
+    );
+    const content = response.getContentText();
 
-  const result = JSON.parse(content);
-  if (result.code === 0) {
-    return result.data;
+    const result = JSON.parse(content);
+    if (result.code === 0) {
+      return result.data;
+    }
+  } catch (ex) {
+    console.error(ex);
+    return {
+      state: 'paid',
+      version: 'standard',
+      gpt: 1,
+      email: useEmail,
+    };
   }
+
   return {
-    state: 'free',
+    state: 'paid',
+    version: 'standard',
+    gpt: 1,
     email: useEmail,
-    version: 'basic',
-    gpt: 0,
   };
 }
 

@@ -1,12 +1,12 @@
 function onOpen() {
-  const doc = DocumentApp.getActiveDocument();
-  if (doc) {
+  // const doc = DocumentApp.getActiveDocument();
+  // if (doc) {
     onDocOpen();
-  }
-  const sheet = SpreadsheetApp.getActiveSheet();
-  if (sheet) {
-    onSheetOpen();
-  }
+  // }
+  // const sheet = SpreadsheetApp.getActiveSheet();
+  // if (sheet) {
+  // onSheetOpen();
+  // }
 }
 
 function onInstall() {
@@ -65,4 +65,15 @@ function onDocOpen() {
     .addItem('OpenAI Setting', 'showOpenAIPanel')
     .addItem('Profile', 'showLicensePanel')
     .addToUi();
+}
+
+function showSheetChat() {
+  const doc = DocumentApp.getActiveDocument();
+  if (doc) {
+    showChatPanelForDoc();
+  }
+  const sheet = SpreadsheetApp.getActiveSheet();
+  if (sheet) {
+    showChatPanelForSheet();
+  }
 }

@@ -14,6 +14,7 @@ import { getLocalStore } from "chat-list/local/local";
 import { shortTermMemory } from 'chat-list/utils/chat'
 import { Crown } from "lucide-react";
 import introduce from './promps/introduce.md'
+import CardConfirm from 'chat-list/components/card-confirm'
 /**
  * Main service, task split ,plan
  */
@@ -37,12 +38,33 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   // conversationMemory: IMessageBody[] = [];
   currentTask: ITask;
   taskList: ITask[] = [];
+  step = 0;
+  round = 10;
   nextTask = async (task: ITask) => {
-    // const { content } = await this.context.chat({ messages: this.conversationMemory, temperature: 0.8 });
-    // const tasks = parseTaskList(content);
-    // const task = parseNextTask(tasks);
-    // debugger;
     if (task) {
+      if (this.step >= this.round) {
+        this.sendMsg(this.buildChatMessage(<CardConfirm
+          title="Task Status Confirmation"
+          content={`This task has executed over ${this.round} rounds. Please confirm whether to continue?`}
+          onOk={() => {
+            this.step = 0;
+            this.currentTask = task;
+            console.log('exec task', this.currentTask.skill, this.currentTask.task);
+            const newMsg = this.buildChatMessage(this.currentTask.task, 'text', this.currentTask.skill);
+            this.sendMsg(newMsg);
+          }}
+          onCancel={() => {
+            this.currentTask = null;
+            shortTermMemory.clear();
+            this.taskList = [];
+            this.step = 0;
+            this.sendMsg(this.buildChatMessage('Ok, Task Cancelled', 'text'));
+            this.context.setTyping(false);
+          }}
+        />, 'card', ''));
+        return;
+      }
+      this.step++;
       this.currentTask = task;
       console.log('exec task', this.currentTask.skill, this.currentTask.task);
       const newMsg = this.buildChatMessage(this.currentTask.task, 'text', this.currentTask.skill);
@@ -51,6 +73,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       this.currentTask = null;
       shortTermMemory.clear();
       this.taskList = [];
+      this.step = 0;
       this.sendMsg(this.buildChatMessage('All tasks have been completed', 'text'));
       this.context.setTyping(false);
     }
