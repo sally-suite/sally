@@ -5,7 +5,7 @@
 The Doc Chat plugin is an AI assistant that helps users to Translate document , Summarize document or  Improve article quality.
 
 ## Translate Doc
-You can type `/` and select `/translate` command to enable this feature, you can translate all Document, or translate selected text.
+You can type `@` and send `@translate` command to enable this feature, you can translate all Document, or translate selected text.
 
 We supply two translate engin: Google and GPT3.5, you can chose the engine you like.
 
