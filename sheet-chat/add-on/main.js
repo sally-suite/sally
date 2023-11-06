@@ -27,12 +27,19 @@ function showSidePanel(name, type = 'sheet') {
   }
 }
 
-function showLicensePanel() {
-  showSidePanel('license');
+function showLicensePanelForDoc() {
+  showSidePanel('license', 'doc');
 }
 
-function showOpenAIPanel() {
-  showSidePanel('openkey');
+function showLicensePanelForSheet() {
+  showSidePanel('license', 'sheet');
+}
+
+function showOpenAIPanelForDoc() {
+  showSidePanel('openkey', 'doc');
+}
+function showOpenAIPanelForSheet() {
+  showSidePanel('openkey', 'sheet');
 }
 
 function showChatPanelForSheet() {
@@ -55,8 +62,8 @@ function onSheetOpen() {
     .createMenu(APP_NAME)
     // .addItem('Start', 'showMainPanel')
     .addItem('Open Chat', 'showChatPanelForSheet')
-    .addItem('OpenAI Setting', 'showOpenAIPanel')
-    .addItem('Profile', 'showLicensePanel')
+    .addItem('OpenAI Setting', 'showOpenAIPanelForSheet')
+    .addItem('Profile', 'showLicensePanelForSheet')
     .addToUi();
 }
 
@@ -65,8 +72,8 @@ function onDocOpen() {
     .createMenu(APP_NAME)
     // .addItem('Start', 'showMainPanel')
     .addItem('Open Chat', 'showChatPanelForDoc')
-    .addItem('OpenAI Setting', 'showOpenAIPanel')
-    .addItem('Profile', 'showLicensePanel')
+    .addItem('OpenAI Setting', 'showOpenAIPanelForDoc')
+    .addItem('Profile', 'showLicensePanelForDoc')
     .addToUi();
 }
 
