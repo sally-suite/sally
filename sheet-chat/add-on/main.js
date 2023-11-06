@@ -74,9 +74,11 @@ function showSheetChat() {
   const doc = DocumentApp.getActiveDocument();
   if (doc) {
     showChatPanelForDoc();
+    return;
   }
   const sheet = SpreadsheetApp.getActiveSheet();
   if (sheet) {
     showChatPanelForSheet();
+    return;
   }
 }
