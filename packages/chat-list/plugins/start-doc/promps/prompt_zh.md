@@ -1,8 +1,8 @@
-# Fusion Chat 介绍
+# Sheet™ Chat 介绍
 
 ## Introduce
 
-The Fusion Chat 插件是一个 AI 助理，他帮助用户简化 Sheet 的操作，提高用户的工作效率，深入洞察数据。
+The Sheet™ Chat 插件是一个 AI 助理，他帮助用户简化 Sheet 的操作，提高用户的工作效率，深入洞察数据。
 
 插件主要提供了辅助创建表格，格式化表格，创建图表，翻译等基础功能，同时借助 ChatGPT，实现和 Sheet 对话，借助 ChatGPT 帮助你分析数据，深度洞察数据，让数据创造更大的价值。
 

@@ -1,4 +1,4 @@
-# Fusion Chat
+# Sheet™ Chat
 
 ## Install
 

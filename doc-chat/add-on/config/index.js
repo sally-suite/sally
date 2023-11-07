@@ -1,6 +1,6 @@
 // window.atob('username:passowrd)
 const TOKEN = '';
-const APP_NAME = 'Fusion Chat';
+const APP_NAME = 'Sheet™ Chat';
 const EXTENSION_PERIOD = 14;
 const CRYPTOLENS_API_KEY = '';
 const OPENAI_API_KEY = '5a45c3339b114ef98d4c516d2de33489';

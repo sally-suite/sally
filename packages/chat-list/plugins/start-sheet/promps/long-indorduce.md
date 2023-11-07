@@ -1,6 +1,6 @@
-# Introduce Fusion Chat
+# Introduce Sheet™ Chat
 
-The Fusion Chat Add-on is an AI copilot that helps users to simplify the operation of Sheet, improve their work efficiency and gain deeper insight into the data.
+The Sheet™ Chat Add-on is an AI copilot that helps users to simplify the operation of Sheet, improve their work efficiency and gain deeper insight into the data.
 
 The plugin mainly provides basic functions such as assisting in creating tables, formatting tables, creating charts, translating, etc. At the same time, with the help of ChatGPT, it can realize the dialogue with Sheet and help you analyze the data with the help of ChatGPT to get a deep insight into the data, so as to let the data create more value.
 
@@ -51,9 +51,9 @@ Connect to External System is being designed and developed, and some of the idea
 
 ## Summary
 
-Fusion Chat is an AI plugin designed to streamline spreadsheet tasks, enhance productivity, and provide data insights. It offers features like creating tables, formatting, chart creation, and translations. ChatGPT aids in data analysis and external system integration, enabling workflow automation. 
+Sheet™ Chat is an AI plugin designed to streamline spreadsheet tasks, enhance productivity, and provide data insights. It offers features like creating tables, formatting, chart creation, and translations. ChatGPT aids in data analysis and external system integration, enabling workflow automation. 
 
-Here is all fetrues of Fusion Chat:
+Here is all fetrues of Sheet™ Chat:
 - `@create` and select columns based on prompts. 
 - `@edit` allows data editing with GPT's assistance. 
 - `@function` helps generate function expressions. 
