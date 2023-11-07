@@ -1,4 +1,4 @@
-# Google Sheet Chat
+# Fusion Chat
 
 ## Install
 

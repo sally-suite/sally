@@ -20,7 +20,7 @@
   "runtimeVersion": "V8",
   "addOns": {
     "common": {
-      "name": "Sheet™ Chat",
+      "name": "Fusion Chat",
       "logoUrl": "https://lh3.googleusercontent.com/-hOSQ9juGx_M/ZO7QzhM_07I/AAAAAAAAGF0/2CHW8a1NlMUEb0as7RqQuCXswjrhqsgvwCNcBGAsYHQ/s72-c/logo-32.png",
       "layoutProperties": {
         "primaryColor": "#2772ed"
