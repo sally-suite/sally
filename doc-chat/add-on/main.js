@@ -1,11 +1,14 @@
 function onOpen() {
-  // const doc = DocumentApp.getActiveDocument();
-  // if (doc) {
-    onDocOpen();
-  // }
   // const sheet = SpreadsheetApp.getActiveSheet();
   // if (sheet) {
   // onSheetOpen();
+  //   return;
+  // }
+
+  // const doc = DocumentApp.getActiveDocument();
+  // if (doc) {
+  onDocOpen();
+  //   return;
   // }
 }
 
@@ -13,7 +16,7 @@ function onInstall() {
   onOpen();
 }
 
-function showSidePanel(name, type = 'sheet') {
+function showSidePanel(name, type = 'doc') {
   var html = HtmlService.createHtmlOutputFromFile(`html/${name}`).setTitle(
     APP_NAME
   );
@@ -24,12 +27,19 @@ function showSidePanel(name, type = 'sheet') {
   }
 }
 
-function showLicensePanel() {
-  showSidePanel('license');
+function showLicensePanelForDoc() {
+  showSidePanel('license', 'doc');
 }
 
-function showOpenAIPanel() {
-  showSidePanel('openkey');
+function showLicensePanelForSheet() {
+  showSidePanel('license', 'sheet');
+}
+
+function showOpenAIPanelForDoc() {
+  showSidePanel('openkey', 'doc');
+}
+function showOpenAIPanelForSheet() {
+  showSidePanel('openkey', 'sheet');
 }
 
 function showChatPanelForSheet() {
@@ -52,8 +62,8 @@ function onSheetOpen() {
     .createMenu(APP_NAME)
     // .addItem('Start', 'showMainPanel')
     .addItem('Open Chat', 'showChatPanelForSheet')
-    .addItem('OpenAI Setting', 'showOpenAIPanel')
-    .addItem('Profile', 'showLicensePanel')
+    .addItem('OpenAI Setting', 'showOpenAIPanelForSheet')
+    .addItem('Profile', 'showLicensePanelForSheet')
     .addToUi();
 }
 
@@ -62,8 +72,8 @@ function onDocOpen() {
     .createMenu(APP_NAME)
     // .addItem('Start', 'showMainPanel')
     .addItem('Open Chat', 'showChatPanelForDoc')
-    .addItem('OpenAI Setting', 'showOpenAIPanel')
-    .addItem('Profile', 'showLicensePanel')
+    .addItem('OpenAI Setting', 'showOpenAIPanelForDoc')
+    .addItem('Profile', 'showLicensePanelForDoc')
     .addToUi();
 }
 
@@ -71,9 +81,11 @@ function showSheetChat() {
   const doc = DocumentApp.getActiveDocument();
   if (doc) {
     showChatPanelForDoc();
+    return;
   }
   const sheet = SpreadsheetApp.getActiveSheet();
   if (sheet) {
     showChatPanelForSheet();
+    return;
   }
 }

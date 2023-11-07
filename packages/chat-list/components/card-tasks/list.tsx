@@ -23,7 +23,7 @@ const AutomaticExecutionOptions = [
 ];
 
 
-export default function CardCreate(props: ICardTasksProps) {
+export default React.memo(function CardCreate(props: ICardTasksProps) {
     const { tasks, title, onConfirm } = props;
     const [checkState, setCheckState] = useState<any>(tasks.reduce((pre, cur) => {
         return {
@@ -90,4 +90,4 @@ export default function CardCreate(props: ICardTasksProps) {
             </CardActions>
         </Card>
     );
-}
+});

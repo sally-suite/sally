@@ -45,7 +45,7 @@ const transModeOptions = [
   { label: "New Sheet", value: "new-sheet" },
 ];
 
-export default function CardTranslateSetting(props: ICardSettingProps) {
+export default React.memo(function CardTranslateSetting(props: ICardSettingProps) {
   const { title, onChange } = props;
   const { value: source, setValue: setSource } =
     useLocalStore(SHEET_CHAT_FROM_LANG);
@@ -155,4 +155,4 @@ export default function CardTranslateSetting(props: ICardSettingProps) {
       </CardActions>
     </Card>
   );
-}
+});

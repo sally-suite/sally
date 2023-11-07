@@ -15,7 +15,7 @@ export const Status: any = {
     'done': <Check height={20} width={20} className="text-green-700" />,
     'failed': <X height={20} width={20} className="text-red-500 h-5 w-5" />
 }
-export default function CardCreate(props: ICardTasksProps) {
+export default React.memo(function CardCreate(props: ICardTasksProps) {
     const { tasks, title } = props;
     return (
         <Card size="xl" className=" w-card">
@@ -40,4 +40,4 @@ export default function CardCreate(props: ICardTasksProps) {
             </CardContent>
         </Card>
     );
-}
+});

@@ -1,11 +1,9 @@
 import { QuickReplyItemProps } from "@chatui/core";
-import { ChatPluginBase, IChatPlugin, IModelConfig } from "chat-list/types/plugin";
+import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import { ChatState } from "chat-list/store/chatContext";
-import CardMenu from "chat-list/components/card-menu";
 import React from "react";
-import { buildMainMessages, buildSystemMessage, buildCreateTaskPrompt, parseNextTask, parseTaskList, parseTaskResult } from "./util";
-import { IMessageBody } from "chat-list/types/chat";
+import { buildCreateTaskPrompt, parseNextTask, parseTaskList, parseTaskResult } from "./util";
 import { ITask } from "chat-list/types/task";
 import CardTaskList from 'chat-list/components/card-tasks/list'
 import CardProgress from 'chat-list/components/card-tasks/progress'
@@ -42,7 +40,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   round = 10;
   nextTask = async (task: ITask) => {
     if (task) {
-      if (this.step >= this.round) {
+      if (this.step > this.round) {
         this.sendMsg(this.buildChatMessage(<CardConfirm
           title="Task Status Confirmation"
           content={`This task has executed over ${this.round} rounds. Please confirm whether to continue?`}
@@ -88,9 +86,14 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   confirmTasks = async (tasks: ITask[]) => {
     const auto = getLocalStore(SHEET_CHAT_TASK_AUTO_EXEC);
     if (auto == 'auto') {
+      this.round = tasks.length + 1;
       this.context.appendMsg(this.buildChatMessage(<CardTaskList
         tasks={tasks}
       />))
+      shortTermMemory.push({
+        role: 'user',
+        content: `Only need to excute tasks :\n ${JSON.stringify(tasks, null, 2)}`
+      });
       const task = parseNextTask(tasks);
       this.nextTask(task);
     } else {
@@ -98,6 +101,10 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         tasks={tasks}
         onConfirm={(tasks) => {
           // this.taskList = tasks;
+          this.round = tasks.length + 1;
+          shortTermMemory.clear();
+          const requirements = tasks.map(t => t.task).join(';');
+          shortTermMemory.push(buildCreateTaskPrompt(requirements as string, this.context.plugins));
           shortTermMemory.push({
             role: 'user',
             content: `Only need to excute tasks :\n ${JSON.stringify(tasks, null, 2)}`
@@ -142,6 +149,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
           content
         });
         const tasks = parseTaskList(content);
+        this.sendMsg(this.buildChatMessage(<CardProgress tasks={tasks} />, 'card'));
         const task = parseNextTask(tasks);
         this.nextTask(task);
       }

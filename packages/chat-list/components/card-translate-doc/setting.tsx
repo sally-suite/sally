@@ -42,7 +42,7 @@ const engineOptions = [
   { label: "GPT 3.5", value: "gpt3.5" },
 ];
 
-export default function CardTranslateSetting(props: ICardSettingProps) {
+export default React.memo(function CardTranslateSetting(props: ICardSettingProps) {
   const { title, description = "", onChange } = props;
   const { value: source, setValue: setSource } =
     useLocalStore(SHEET_CHAT_FROM_LANG);
@@ -129,4 +129,4 @@ export default function CardTranslateSetting(props: ICardSettingProps) {
       </CardActions>
     </Card>
   );
-}
+});

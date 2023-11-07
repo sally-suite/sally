@@ -9,7 +9,7 @@ interface ICardSummarizeProps {
   onMessage: (message: string) => void;
 }
 
-export default function CardSummarize(props: ICardSummarizeProps) {
+export default React.memo(function CardSummarize(props: ICardSummarizeProps) {
   const { onMessage } = props;
   const chatState = useContext(ChatContext);
   const onOptoinSubmit = async (option: IModelOption) => {
@@ -29,4 +29,4 @@ export default function CardSummarize(props: ICardSummarizeProps) {
       onSubmit={onOptoinSubmit}
     />
   );
-}
+});

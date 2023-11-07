@@ -6,7 +6,7 @@ import { buildChatMessage } from "chat-list/utils";
 
 interface ICardMenuProps { }
 
-export default function CardCreate(props: ICardMenuProps) {
+export default React.memo(function CardCreate(props: ICardMenuProps) {
   const { plugins, sendMsg } = useContext(ChatContext);
 
   const onCommand = (item: IChatPlugin) => {
@@ -37,4 +37,4 @@ export default function CardCreate(props: ICardMenuProps) {
       </CardContent>
     </Card>
   );
-}
+});

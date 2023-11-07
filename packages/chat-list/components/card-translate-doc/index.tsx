@@ -8,7 +8,7 @@ interface ICardTranslateDocProps {
   onTranslate: (text: string) => void;
 }
 
-export default function CardTranslate({ onTranslate }: ICardTranslateDocProps) {
+export default React.memo(function CardTranslate({ onTranslate }: ICardTranslateDocProps) {
   const chatState = useChatState();
 
   const onTransSet = async ({
@@ -54,4 +54,4 @@ export default function CardTranslate({ onTranslate }: ICardTranslateDocProps) {
       onChange={onTransSet}
     />
   );
-}
+});

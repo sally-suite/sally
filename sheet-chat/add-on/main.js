@@ -1,15 +1,15 @@
 function onOpen() {
-  const sheet = SpreadsheetApp.getActiveSheet();
-  if (sheet) {
-    onSheetOpen();
-    return;
-  }
+  // const sheet = SpreadsheetApp.getActiveSheet();
+  // if (sheet) {
+  onSheetOpen();
+  //   return;
+  // }
 
-  const doc = DocumentApp.getActiveDocument();
-  if (doc) {
-    onDocOpen();
-    return;
-  }
+  // const doc = DocumentApp.getActiveDocument();
+  // if (doc) {
+  //   onDocOpen();
+  //   return;
+  // }
 }
 
 function onInstall() {

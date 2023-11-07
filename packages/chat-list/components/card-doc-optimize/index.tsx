@@ -11,7 +11,7 @@ interface ICardDocOptimizeProps {
   onMessage: (message: string) => void;
 }
 
-export default function CardArticleQuality(props: ICardDocOptimizeProps) {
+export default React.memo(function CardArticleQuality(props: ICardDocOptimizeProps) {
   const { onMessage } = props;
   const chatState = useContext(ChatContext);
   const onOptoinSubmit = async (option: IModelOption) => {
@@ -30,4 +30,4 @@ export default function CardArticleQuality(props: ICardDocOptimizeProps) {
       onSubmit={onOptoinSubmit}
     />
   );
-}
+});
