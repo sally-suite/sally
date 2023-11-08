@@ -32,7 +32,7 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
   description = "Answer user questions based on document content.";
   placeholder = 'Input your question';
   introduce =
-    'Hi! You can chat with this document, Do you have any questions??';
+    'Hi! You can chat with this document, Do you have any questions?';
   quickReplies = (input: string) => {
     // return searchTemplate(input) as QuickReplyItemProps[];
     return [] as QuickReplyItemProps[];
