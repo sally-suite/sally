@@ -57,11 +57,11 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
       const newMsg = this.buildChatMessage(content);
       this.sendMsg(newMsg);
       this.sendTaskSuccessMsg('', message.from);
+      this.context.setTyping(false)
       return message;
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)
     }
-    this.context.setTyping(false)
   };
 }
 

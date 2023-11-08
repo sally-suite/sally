@@ -270,7 +270,7 @@ const ChatProvider = ({
           }
         }
         appendMsg(message);
-        setTyping(true);
+        // setTyping(true);
       }
     }
 
@@ -294,6 +294,7 @@ const ChatProvider = ({
       if (message.mentions.length > 0) {
         return;
       }
+      setTyping(true);
       plugin.onReceive(message)
     }, {
       sender: plugin.action,
@@ -307,6 +308,7 @@ const ChatProvider = ({
           plg.context = context.current;
           try {
             message.content = removeMentions(message.content);
+            setTyping(true);
             await plg.onReceive(message)
           } catch (e) {
             sendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
