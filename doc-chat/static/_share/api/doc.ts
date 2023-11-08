@@ -4,7 +4,8 @@ const funs = [
   'chat',
   'insertTable',
   'insertText',
-  'getSelectedText'
+  'getSelectedText',
+  'getDocumentContent'
 ];
 
 const obj = funs.reduce((pre, cur) => {

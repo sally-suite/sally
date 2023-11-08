@@ -42,5 +42,8 @@ class SheetServiceMock implements IDocService {
   insertText = async (value: string) => {
     return;
   };
+  getDocumentContent = async (value: string) => {
+    return 'the Users table stores information about each user, such as their username, email, and password. The Tasks table stores information about each task, including its title, description, due date, and status.'
+  };
 }
 export default new SheetServiceMock();

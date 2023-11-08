@@ -193,3 +193,13 @@ function chatWithPrompt(messages, options) {
 
   return result;
 }
+
+function getDocumentContent() {
+  const document = DocumentApp.getActiveDocument();
+
+  const body = document.getBody();
+
+  const content = body.getText();
+
+  return content;
+}

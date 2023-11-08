@@ -1,5 +1,4 @@
 import React, { useContext } from 'react';
-import docApi from '@api/doc';
 import CardPrompt from '../card-prompt';
 import { IModelOption } from 'chat-list/types/chat';
 import { ChatContext } from 'chat-list/store/chatContext';
@@ -22,7 +21,7 @@ export default React.memo(function CardArticleQuality(props: ICardDocOptimizePro
   return (
     <CardPrompt
       title="Optimize"
-      storeKey="doc-chat-qptimize"
+      storeKey="doc-chat-optimize"
       defaultOption={{
         prompt: prompt,
         temperature: 0.7,

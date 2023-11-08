@@ -171,6 +171,7 @@ const ChatProvider = ({
                   'system'
                 )
               );
+              setTyping(false)
             }, 1000);
           }}
         />,

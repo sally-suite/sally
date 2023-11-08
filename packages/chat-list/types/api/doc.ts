@@ -11,4 +11,5 @@ export interface IDocService {
     getSelectedText: () => Promise<string>;
     chat: (body: IChatBody) => Promise<IChatResult>;
     completions: (body: ICompletionsBody) => Promise<string>;
+    getDocumentContent: () => Promise<string>;
 }
