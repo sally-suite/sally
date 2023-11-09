@@ -23,13 +23,14 @@ import { useQuickReplies } from 'chat-list/hook/useQuickReply';
 import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
-import { absolute, extractCommand, platform, removeMentions } from 'chat-list/utils';
+import { absolute, platform, removeMentions } from 'chat-list/utils';
 import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
 import { IUserState } from 'chat-list/types/user';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { publish, subscribe, unsubscribe } from 'chat-list/msb/public'
+import useModel from 'chat-list/hook/useModel';
 const PLATFORM = platform();
 
 
@@ -102,7 +103,7 @@ const ChatProvider = ({
     'chat'
   );
   const { replies } = useQuickReplies(plugin, text, typing);
-
+  const { model } = useModel();
   const setTyping = useCallback((typeing: boolean) => {
     setBotTyping(typeing);
     setInputTyping(typeing);
@@ -320,6 +321,11 @@ const ChatProvider = ({
       })
   }, [plugin]);
 
+  const chatByModel = useCallback((args: IChatBody) => {
+    args.model = model;
+    return chat(args)
+  }, [model]);
+
   context.current = {
     platform: PLATFORM,
     plugins,
@@ -337,7 +343,7 @@ const ChatProvider = ({
     quickReply,
     text,
     setText,
-    chat,
+    chat: chatByModel,
     completions,
     user,
     docType,

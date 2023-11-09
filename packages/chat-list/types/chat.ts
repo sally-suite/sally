@@ -11,11 +11,13 @@ export interface IMessageBody {
 
 export type Role = 'assistant' | 'user' | 'system';
 
+export type GptModel = 'gpt-3.5-turbo' | 'gpt-4';
+
 /**
  * Used in GPT chat request
  */
 export interface IChatBody {
-  model?: string;
+  model?: GptModel;
   messages: IMessageBody[];
   temperature?: number;
   max_tokens?: number,

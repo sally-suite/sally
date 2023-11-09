@@ -1,35 +1,52 @@
 import React, { useEffect, useState } from "react";
 import Button from "chat-list/components/button";
-import { Input } from "@chatui/core";
+import { Input, RadioGroup } from "@chatui/core";
 import openaiLogo from "chat-list/assets/img/openai.png";
 import sheetApi from "@api/sheet";
 import { toast } from "@chatui/core";
 import Loading from "chat-list/components/loading-logo";
-import { OPENAI_API_HOST, OPENAI_API_KEY } from "chat-list/config/openai";
+import { OPENAI_API_HOST, OPENAI_API_KEY, OPENAI_API_MODEL } from "chat-list/config/openai";
 
 export default function Setting() {
   const [openAIKey, setOpenAIKey] = useState("");
+  const [model, setModel] = useState('gpt-3.5-turbo');
   const [openAIHost, setOpenAIHost] = useState("https://api.openai.com");
   const [loading, setLoading] = useState(true);
   const onSetOpenAI = async () => {
     try {
       await sheetApi.setUserProperty(OPENAI_API_KEY, openAIKey);
-      await sheetApi.setUserProperty(OPENAI_API_HOST, openAIHost);
+      // await sheetApi.setUserProperty(OPENAI_API_HOST, openAIHost);
+      await sheetApi.setUserProperty(OPENAI_API_MODEL, model);
       toast.success("Save successfully!");
     } catch (err) {
       toast.fail("Save failed");
     }
   };
+  const onClear = async () => {
+    try {
+      await sheetApi.setUserProperty(OPENAI_API_KEY, '');
+      // await sheetApi.setUserProperty(OPENAI_API_HOST, '');
+      await sheetApi.setUserProperty(OPENAI_API_MODEL, '');
+      setOpenAIKey('')
+      toast.success("Clear successfully!");
+    } catch (err) {
+      toast.fail("Clear failed");
+    }
+  }
+  const onModelChange = (value: string) => {
+    setModel(value);
+  }
   const loadSetting = async () => {
     setLoading(true);
     const openAIKey = await sheetApi.getUserProperty(OPENAI_API_KEY);
-    const openAIHost = await sheetApi.getUserProperty(OPENAI_API_HOST);
+    // const openAIHost = await sheetApi.getUserProperty(OPENAI_API_HOST);
     setOpenAIKey(openAIKey);
     if (openAIHost) {
       setOpenAIHost(openAIHost);
     }
     setLoading(false);
   };
+
   useEffect(() => {
     loadSetting();
   }, []);
@@ -42,6 +59,15 @@ export default function Setting() {
       <div className=" flex justify-center items-center py-7">
         <img className="w-20 h-20" src={openaiLogo} alt="" />
       </div>
+      <h3 className="label">Model</h3>
+      <RadioGroup
+        value={model}
+        options={[
+          { label: 'gpt-3.5-turbo', value: 'gpt-3.5-turbo' },
+          { label: 'gpt-4', value: 'gpt-4' },
+        ]}
+        onChange={onModelChange}
+      />
       <h3 className="label">OpenAI Key</h3>
       <Input
         rows={3}
@@ -68,14 +94,20 @@ export default function Setting() {
       <p>
         If you don't have one, you can <a target="_blank" className=" text-blue-700" href="https://www.sheet-chat.site/#pricing">Purchase</a> our GPT services.
       </p>
-      <div className=" mt-5">
+      <div className="flex flex-row mt-5 justify-end">
         <Button
           color="primary"
-          block
           action={"setting-submit"}
           onClick={onSetOpenAI}
         >
           Ok
+        </Button>
+        <Button
+          className=" ml-2"
+          action={"setting-clear"}
+          onClick={onClear}
+        >
+          Clear
         </Button>
       </div>
     </div>

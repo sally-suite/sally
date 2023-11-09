@@ -3,6 +3,7 @@ import { IUserOrderState } from 'chat-list/types/license';
 import { ISheetService, DataValidationColConfig, ITableOption, } from 'chat-list/types/api/sheet';
 import api from './index';
 import { isProd } from 'chat-list/utils';
+import { setLocalStore, getLocalStore } from 'chat-list/local/local'
 
 class SheetServiceMock implements ISheetService {
   updateApiLimit: () => Promise<string>;
@@ -114,11 +115,14 @@ class SheetServiceMock implements ISheetService {
   };
   setValues: (values: string[][]) => Promise<void> = () => void 0;
   insertImage: (dataUrl: string) => Promise<void> = () => void 0;
-  setUserProperty: (key: string, value: string) => Promise<void> = async () => {
+  setUserProperty: (key: string, value: string) => Promise<void> = async (key, value) => {
     await this.sleep()
+    setLocalStore(key, value);
     return Promise.resolve();
   };
-  getUserProperty: (key: string) => Promise<string> = () => void 0;
+  getUserProperty: (key: string) => Promise<string> = (key) => {
+    return getLocalStore(key);
+  };
   getRowColNum: () => Promise<{ rowNum: number; colNum: number; }> = () => {
     return Promise.resolve({
       rowNum: 5,

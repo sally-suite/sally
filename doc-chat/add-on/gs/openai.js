@@ -1,8 +1,31 @@
+const OPENAI_CONFIG = {
+  chat: {
+    openai: {
+      'gpt-3.5-turbo': 'https://api.openai.com/v1/chat/completions',
+      'gpt-4': 'https://api.openai.com/v1/chat/completions',
+    },
+    azure: {
+      'gpt-3.5-turbo':
+        'https://sheet-chat-whisper.openai.azure.com/openai/deployments/chat/chat/completions?api-version=2023-07-01-preview',
+      'gpt-4':
+        'https://sheet-chat-gpt4.openai.azure.com/openai/deployments/sheet-chat-gpt4-23k/chat/completions?api-version=2023-07-01-preview',
+    },
+  },
+  audio: {
+    openai: {
+      'whisper-1': 'https://api.openai.com/v1/audio/translations',
+    },
+    azure: {
+      'whisper-1':
+        'https://sheet-chat-whisper.openai.azure.com/openai/deployments/speech-to-text/audio/translations?api-version=2023-09-01-preview',
+    },
+  },
+};
+
 class OpenAIApp {
   constructor(api_key, api_host = 'https://api.openai.com') {
     this.api_key = api_key;
     this.api_host = api_host;
-
     if (!api_host || api_host.indexOf('api.openai.com') > 0) {
       this.endpoint = 'openai';
       this.connect = this.buildOpenAIConnect(this.api_key, this.api_host);
@@ -13,7 +36,7 @@ class OpenAIApp {
   }
   buildAzureOpenAIConnect(api_key, api_host) {
     return function connect(options) {
-      var url = `${api_host}/openai/deployments/${options.url}`;
+      var { url } = options;
       var opt = {
         method: options.method,
         headers: {
@@ -39,7 +62,7 @@ class OpenAIApp {
   }
   buildOpenAIConnect(api_key, api_host) {
     return function connect(options) {
-      var url = `${api_host}/v1/${options.url}`;
+      var { url } = options;
       var opt = {
         method: 'post',
         headers: {
@@ -213,13 +236,12 @@ class OpenAIApp {
           if (params.messages == undefined) {
             throw new Error('Set CreateChatCompletion params.messages');
           }
+          const { model } = params;
+          const url = OPENAI_CONFIG.chat[this.endpoint][model];
           var options = {
             method: 'POST',
             contentType: 'application/json',
-            url:
-              this.endpoint == 'azure'
-                ? 'chat/chat/completions?api-version=2023-07-01-preview'
-                : 'chat/completions',
+            url,
             payload: params,
           };
           return this.connect(options);
@@ -431,12 +453,11 @@ class OpenAIApp {
           if (params.model == undefined) {
             throw new Error('Set CreateTranscription params.model');
           }
+          const { model } = params;
+          const url = OPENAI_CONFIG.audio[this.endpoint][model];
           var options = {
             method: 'post',
-            url:
-              this.endpoint == 'azure'
-                ? 'speech-to-text/audio/translations?api-version=2023-09-01-preview'
-                : 'audio/translations',
+            url,
             payload: params,
           };
           return this.connect(options);
@@ -494,7 +515,23 @@ class OpenAIApp {
   }
 }
 
-function getOpenAISetting(gpt) {
+function getOpenAISetting(gpt, model) {
+  if (gpt == 1) {
+    return {
+      apiKey: model === 'gpt-3.5-turbeo' ? OPENAI_API_KEY : OPENAI_API_KEY_GPT4,
+      apiHost:
+        model === 'gpt-3.5-turbeo' ? OPENAI_API_HOST : OPENAI_API_HOST_GPT4,
+    };
+  }
+  const apiKey = getUserProperty('OPENAI_API_KEY');
+  // const apiHost = getUserProperty('OPENAI_API_HOST');
+  return {
+    apiKey: apiKey || '',
+    apiHost: OPENAI_API_HOST_OFFICIAL,
+  };
+}
+
+function getOpenAIAudioSetting(gpt) {
   if (gpt == 1) {
     return {
       apiKey: OPENAI_API_KEY,
@@ -502,10 +539,10 @@ function getOpenAISetting(gpt) {
     };
   }
   const apiKey = getUserProperty('OPENAI_API_KEY');
-  const apiHost = getUserProperty('OPENAI_API_HOST');
+  // const apiHost = getUserProperty('OPENAI_API_HOST');
   return {
-    apiKey: apiKey || OPENAI_API_KEY,
-    apiHost: apiHost || OPENAI_API_HOST,
+    apiKey: apiKey || '',
+    apiHost: OPENAI_API_HOST_OFFICIAL,
   };
 }
 
@@ -516,10 +553,10 @@ function chat(params) {
       'Sorry! Please review your profile and Open AI Setting, check if you have reached the trial limit or if your OpenAI key has expired.'
     );
   }
-  const { apiHost, apiKey } = getOpenAISetting(gpt);
-
-  var openai = new OpenAIApp(apiKey, apiHost);
   var { messages, temperature, model, ...rest } = params;
+
+  const { apiHost, apiKey } = getOpenAISetting(gpt, model);
+  var openai = new OpenAIApp(apiKey, apiHost);
   var result = openai.Chat().CreateChatCompletion({
     model: model || 'gpt-3.5-turbo',
     messages: messages,
@@ -540,7 +577,7 @@ function speechToText(audioData) {
   if (!allowed) {
     throw new Error('Sorry! Please check your profile or Open AI Setting;');
   }
-  const { apiHost, apiKey } = getOpenAISetting(gpt);
+  const { apiHost, apiKey } = getOpenAIAudioSetting(gpt);
 
   var openai = new OpenAIApp(apiKey, apiHost);
   var file = base64ToFile(audioData, 'audio/wav', 'audio');

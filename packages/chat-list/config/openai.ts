@@ -1,2 +1,3 @@
 export const OPENAI_API_KEY = 'OPENAI_API_KEY';
 export const OPENAI_API_HOST = 'OPENAI_API_HOST';
+export const OPENAI_API_MODEL = 'OPENAI_API_MODEL';
