@@ -75,18 +75,21 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
         }
         if (lng) {
           setTargetLanguage(lng)
-        }
-        if (name === 'translateSheet') {
-          if (this.context.platform == 'google' && (!engine || engine === 'google')) {
-            await translateSheetByGoogle('', lng.value);
-          } else {
-            await translateSheetByGpt('', lng.text);
+          if (name === 'translateSheet') {
+            if (this.context.platform == 'google' && (!engine || engine === 'google')) {
+              await translateSheetByGoogle('', lng.value);
+            } else {
+              await translateSheetByGpt('', lng.text);
+            }
+            this.sendMsg(this.buildChatMessage(<CardTranslate />, 'card', from?.name));
+          } else if (name == 'translateText') {
+            const result = await this.translateText(content, null, lng);
+            this.sendMsg(this.buildChatMessage(result, 'text', from?.name));
           }
+        } else {
           this.sendMsg(this.buildChatMessage(<CardTranslate />, 'card', from?.name));
-        } else if (name == 'translateText') {
-          const result = await this.translateText(content, null, lng);
-          this.sendMsg(this.buildChatMessage(result, 'text', from?.name));
         }
+
       } else {
         const source = getSourceLanguage();
         const target = getTargetLanguage();

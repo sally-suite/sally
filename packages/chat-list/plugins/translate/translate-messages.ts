@@ -3,6 +3,7 @@ import prompt from './prompts/trunslate-text-v2.md'
 import promptWithFunction from './prompts/translate-with-functions.md'
 import { ChatCompletionFunctions, IMessageBody } from 'chat-list/types/chat'
 import getFunctions from './prompts/functions'
+import { LANGUAGE_MAP } from 'chat-list/data/translate/languages';
 
 const languageReply: IMessageBody = {
     role: 'assistant',
@@ -38,15 +39,20 @@ export const buildTranslateFunctionMessage = (input: string): {
     //     input,
     //     target,
     // })
+    const lngs = LANGUAGE_MAP.filter(p => p.value != '').map((item) => {
+        return `${item.value}:${item.text}`
+    }).join('\n');
+    const context: IMessageBody[] = [
+        {
+            role: 'system',
+            content: `You are a translator and you need to call the function with the following language code and language name as parameters:\n ${lngs}`
+        },
+        {
+            role: 'user',
+            content: input
+        }]
 
-    const context: IMessageBody = {
-        role: 'user',
-        content: input
-    }
-
-    const messages: IMessageBody[] = [
-        context
-    ]
+    const messages: IMessageBody[] = context;
     return {
         messages,
         functions
