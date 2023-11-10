@@ -114,7 +114,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
             options={engineOptions}
             onChange={onEngineChanage}
           />
-          <h3 className="label">Translation Style:</h3>
+          <h3 className="label">Tone:</h3>
           <TransStyleList value={style?.value} onChange={onSelectStyle} />
         </div>
       </CardContent>

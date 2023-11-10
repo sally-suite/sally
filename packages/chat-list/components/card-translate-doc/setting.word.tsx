@@ -102,7 +102,7 @@ export default function CardTranslateSetting(props: ICardSettingProps) {
           </div>
           <h3 className="label">To Language:</h3>
           <LanguageList value={target?.value} onChange={onSelectTarget} />
-          <h3 className="label">Translation Style:</h3>
+          <h3 className="label">Tone:</h3>
           <TransStyleList value={style?.value} onChange={onSelectStyle} />
         </div>
       </CardContent>
