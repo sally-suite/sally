@@ -14,9 +14,9 @@ export default function Setting() {
   const [loading, setLoading] = useState(true);
   const onSetOpenAI = async () => {
     try {
-      await sheetApi.setUserProperty(OPENAI_API_KEY, openAIKey);
+      await sheetApi.setUserProperty(OPENAI_API_KEY, openAIKey || '');
       // await sheetApi.setUserProperty(OPENAI_API_HOST, openAIHost);
-      await sheetApi.setUserProperty(OPENAI_API_MODEL, model);
+      await sheetApi.setUserProperty(OPENAI_API_MODEL, model || 'gpt-3.5-turbo');
       setLocalStore(OPENAI_API_MODEL, model);
       toast.success("Save successfully!");
     } catch (err) {
@@ -42,8 +42,8 @@ export default function Setting() {
     setLoading(true);
     const openAIKey = await sheetApi.getUserProperty(OPENAI_API_KEY);
     const model = await sheetApi.getUserProperty(OPENAI_API_MODEL);
-    setOpenAIKey(openAIKey);
-    setModel(model);
+    setOpenAIKey(openAIKey || '');
+    setModel(model || 'gpt-3.5-turbo');
     setLoading(false);
   };
 
