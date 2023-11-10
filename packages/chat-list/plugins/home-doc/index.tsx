@@ -35,7 +35,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   icon = Book;
   action = '/';
   placeholder = 'Input your message...';
-  description = 'Chat with GPT3.5';
+  description = 'Chat with GPT';
   introduce = `Hi! I'm Sally,How can I assist you today?`;
   quickReplies = (input: string) => {
     return (quickReplies as QuickReplyItemProps[]).filter((p) => {

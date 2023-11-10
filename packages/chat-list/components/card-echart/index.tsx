@@ -116,7 +116,7 @@ export default function CardEchart(props: ICardEchartProps) {
 
   return (
     <Card size="xl" className="w-card">
-      <CardTitle>Add Chart (Powered by GPT3.5)</CardTitle>
+      <CardTitle>Add Chart (Powered by GPT)</CardTitle>
       <CardContent className="markdown flex flex-col justify-center items-center overflow-hidden">
         <div
           className="flex justify-center items-center "

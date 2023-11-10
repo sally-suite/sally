@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Card,
   CardContent,
   CardTitle,
   CardActions,
-  RadioGroup,
 } from '@chatui/core';
 import Button from '../button';
 import LanguageList from 'chat-list/components/language-list';
@@ -13,13 +12,10 @@ import useLocalStore from 'chat-list/hook/useLocalStore';
 import {
   SHEET_CHAT_FROM_LANG,
   SHEET_CHAT_TO_LANG,
-  SHEET_CHAT_TRANSLATE_ENGINE,
-  SHEET_CHAT_TRANSLATE_MODE,
   SHEET_CHAT_TRANSLATE_STYLE,
 } from 'chat-list/config/translate';
 import TransStyleList from '../trans-style-list';
 
-import Icon from '../icon';
 import { ArrowUpDown } from 'lucide-react';
 
 export type ILangItem = {
@@ -37,10 +33,6 @@ export interface ICardSettingProps {
     style: string;
   }) => void;
 }
-const engineOptions = [
-  { label: 'Google', value: 'google' },
-  { label: 'GPT 3.5', value: 'gpt3.5' },
-];
 
 export default function CardTranslateSetting(props: ICardSettingProps) {
   const { title, description = '', onChange } = props;

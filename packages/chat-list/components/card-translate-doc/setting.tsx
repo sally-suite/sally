@@ -39,7 +39,7 @@ export interface ICardSettingProps {
 }
 const engineOptions = [
   { label: "Google", value: "google" },
-  { label: "GPT 3.5", value: "gpt3.5" },
+  { label: "GPT", value: "gpt3.5" },
 ];
 
 export default React.memo(function CardTranslateSetting(props: ICardSettingProps) {

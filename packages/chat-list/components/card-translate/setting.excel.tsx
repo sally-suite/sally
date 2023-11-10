@@ -38,11 +38,6 @@ export interface ICardSettingProps {
   }) => void;
 }
 
-// const engineOptions = [
-//   { label: 'Google', value: 'google' },
-//   { label: 'GPT 3.5', value: 'gpt3.5' },
-// ];
-
 const transModeOptions = [
   { label: 'Overwrite', value: 'overwrite' },
   { label: 'New Sheet', value: 'new-sheet' },

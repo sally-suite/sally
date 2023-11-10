@@ -225,7 +225,7 @@ const ChatProvider = ({
       appendMsg(
         buildChatMessage(
           <p className="p-2">
-            You have reached the limit of 10 GPT-3.5 requests. Please upgrade
+            You have reached the limit of 10 GPT requests. Please upgrade
             your plan to continue.{' '}
             <a
               className="link"

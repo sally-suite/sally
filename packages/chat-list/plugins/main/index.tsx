@@ -20,7 +20,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "/";
   placeholder = "Chat with me Or type @ to let agent help you.";
-  description = "Chat with GPT3.5";
+  description = "Chat with GPT";
   introduce = "Hi! I'm Sally, your AI assistant, you can type in `@start` to learn about and select desired features, or chat with me."
   quickReplies = (input: string) => {
     return [] as QuickReplyItemProps[];

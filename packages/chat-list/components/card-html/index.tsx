@@ -42,7 +42,7 @@ export default function CardHtml(props: ICardHtmlProps) {
   };
   return (
     <Card size="xl" className="w-card">
-      <CardTitle>Add Chart (Powered by GPT3.5)</CardTitle>
+      <CardTitle>Add Chart (Powered by GPT)</CardTitle>
       <CardContent className="flex flex-col justify-center items-center overflow-hidden">
         <div
           style={{
