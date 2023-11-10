@@ -13,10 +13,9 @@ I need you to write Google Sheet Function according to user's input that is deli
 Only return google sheet function expression, output by excel markdown format, using triple backticks.
 
 sample:
-"""
-```excel
+
+```
 SUM(B2,B12)
 ```
-"""
 
 Do not return other language code.

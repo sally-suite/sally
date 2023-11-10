@@ -295,8 +295,15 @@ const ChatProvider = ({
       if (message.mentions.length > 0) {
         return;
       }
-      setTyping(true);
-      plugin.onReceive(message)
+      try {
+        setTyping(true);
+        plugin.onReceive(message)
+      } catch (e) {
+        sendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
+      } finally {
+        setTyping(false);
+      }
+
     }, {
       sender: plugin.action,
       mentions: [],
@@ -313,6 +320,8 @@ const ChatProvider = ({
             await plg.onReceive(message)
           } catch (e) {
             sendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
+          } finally {
+            setTyping(false);
           }
         }, {
           sender: plg.action,
