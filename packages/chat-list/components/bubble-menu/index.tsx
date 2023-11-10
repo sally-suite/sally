@@ -87,7 +87,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
       </div>
       <div
         className=" flex justify-center items-center w-5 h-5 ml-1 border cursor-pointer bg-white rounded"
-        title="Insert to Sheet"
+        title="Insert to Sheet/Doc"
         onClick={onInsertCell}
       >
         {waiting && <Loader2 height={14} width={14} className='rotate' />}

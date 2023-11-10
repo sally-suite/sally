@@ -32,7 +32,12 @@ const App = () => {
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
-    const { type, content } = msg;
+
+    const { type, content, role } = msg;
+    if (role === 'user' && type === 'text') {
+      return <Bubble className="Bubble" type="text" content={content} />;
+    }
+
     let contentNode;
     if (type === 'card') {
       contentNode = <Bubble className="Bubble" type="card" content={content} />;

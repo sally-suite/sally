@@ -33,11 +33,14 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     const text = message.content as string;
     // no plugin ,chat with GPT
     setTyping(true);
-    if (message.mentions.length > 0) {
-      appendMsg(this.buildChatMessage(text, 'text'))
-    } else {
-      appendMsg(this.buildChatMessage('Copy the message you sent to the document,do not insert 😄', 'text'))
-    }
+    // if (message.mentions.length > 0) {
+    //   appendMsg(this.buildChatMessage(text, 'text'))
+    // } else {
+    //   appendMsg(this.buildChatMessage('Copy the message you sent to the document,do not insert 😄', 'text'))
+    // }
+    appendMsg(this.buildChatMessage(text, 'text'))
+    appendMsg(this.buildChatMessage('Copy above message to the document, do not insert 😄', 'text'))
+
     setTyping(false);
   };
 }
