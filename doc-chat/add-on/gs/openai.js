@@ -518,9 +518,9 @@ class OpenAIApp {
 function getOpenAISetting(gpt, model) {
   if (gpt == 1) {
     return {
-      apiKey: model === 'gpt-3.5-turbeo' ? OPENAI_API_KEY : OPENAI_API_KEY_GPT4,
+      apiKey: model === 'gpt-3.5-turbo' ? OPENAI_API_KEY : OPENAI_API_KEY_GPT4,
       apiHost:
-        model === 'gpt-3.5-turbeo' ? OPENAI_API_HOST : OPENAI_API_HOST_GPT4,
+        model === 'gpt-3.5-turbo' ? OPENAI_API_HOST : OPENAI_API_HOST_GPT4,
     };
   }
   const apiKey = getUserProperty('OPENAI_API_KEY');
