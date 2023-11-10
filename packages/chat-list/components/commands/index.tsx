@@ -77,19 +77,6 @@ export default React.memo(function Commands(props: ICommandsProps) {
       }}
     >
       <List>
-        {/* {!home && (
-          <ListItem
-            className=" cursor-pointer hover:bg-gray-100 p-1"
-            key={"/"}
-            content={
-              <>
-                <code>/</code>
-                <span className="ml-2">Chat with GPT3.5</span>
-              </>
-            }
-            onClick={onSelectCommand.bind(this, "/")}
-          />
-        )} */}
 
         {list.map((item) => {
           return (

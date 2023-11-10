@@ -30,14 +30,14 @@ export interface ICardSettingProps {
   onChange: (result: {
     source: ILangItem;
     target: ILangItem;
-    engine: "google" | "gpt3.5";
+    engine: "google" | "gpt";
     mode: "overwrite" | "new-sheet";
     style: string;
   }) => void;
 }
 const engineOptions = [
   { label: "Google", value: "google" },
-  { label: "GPT", value: "gpt3.5" },
+  { label: "GPT", value: "gpt" },
 ];
 
 const transModeOptions = [

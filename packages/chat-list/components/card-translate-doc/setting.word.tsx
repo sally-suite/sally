@@ -29,7 +29,7 @@ export interface ICardSettingProps {
   onChange: (result: {
     source: ILangItem;
     target: ILangItem;
-    engine?: 'google' | 'gpt3.5';
+    engine?: 'google' | 'gpt';
     style: string;
   }) => void;
 }
@@ -56,7 +56,7 @@ export default function CardTranslateSetting(props: ICardSettingProps) {
       await onChange({
         source,
         target,
-        engine: 'gpt3.5',
+        engine: 'gpt',
         style,
       });
     }

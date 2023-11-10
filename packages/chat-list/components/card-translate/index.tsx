@@ -17,7 +17,7 @@ export default React.memo(function CardTranslate() {
   }: {
     source: ILangItem;
     target: ILangItem;
-    engine: 'google' | 'gpt3.5';
+    engine: 'google' | 'gpt';
     mode: 'overwrite' | 'new-sheet';
     style: string;
   }) => {

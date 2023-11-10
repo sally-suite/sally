@@ -31,7 +31,7 @@ const quickReplies: QuickReplyItemProps[] = [
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
-  name = 'Chat with GPT3.5';
+  name = 'Chat with GPT';
   icon = Book;
   action = '/';
   placeholder = 'Input your message...';
