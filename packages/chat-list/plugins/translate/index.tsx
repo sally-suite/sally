@@ -9,6 +9,7 @@ import CardTranslateSet from 'chat-list/components/card-translate/setting';
 import { ChatState } from 'chat-list/store/chatContext';
 import { getSourceLanguage, getTargetLanguage, getTranslateEngine, setTargetLanguage } from 'chat-list/local/local';
 import sheetApi from '@api/sheet';
+
 import { buildTranslateFunctionMessage, buildTranslateMessages } from './translate-messages';
 import introduce from './prompts/introduce.md';
 import { LANGUAGE_MAP } from 'chat-list/data/translate/languages';
@@ -137,8 +138,7 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
     const messages = buildTranslateMessages(to?.text, content);
     const result = await this.context.chat({
       messages,
-      temperature: 0,
-      model: '',
+      temperature: 0
     });
     return result?.content;
   }

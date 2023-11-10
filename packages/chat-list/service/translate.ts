@@ -1,4 +1,6 @@
 import sheeApi from '@api/sheet'
+import { chat, completions } from 'chat-list/service/message';
+
 import { extractJsonDataFromMd, template } from '../utils';
 
 export async function translateSheetByGoogle(sourceLanguage: string, targetLanguage: string, mode?: string) {
@@ -98,7 +100,7 @@ export async function translateSheetByGpt(sourceLanguage: string, targetLanguage
         targetLanguage,
         style || 'Formal'
     );
-    const result = await sheeApi.chat({
+    const result = await chat({
         messages,
         temperature: 0,
     });

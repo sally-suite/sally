@@ -1,7 +1,7 @@
 import { IChatBody, IChatResult, ICompletionsBody } from 'chat-list/types/chat';
 import { IUserOrderState } from 'chat-list/types/license';
 import { DataValidationColConfig, ITableOption, ISheetService } from '../types/api/sheet'
-import { isProd } from 'utils';
+import { isProd } from 'chat-list/utils';
 import api from '.';
 
 class SheetServiceMock implements ISheetService {

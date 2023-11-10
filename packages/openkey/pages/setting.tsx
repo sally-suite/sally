@@ -5,8 +5,8 @@ import openaiLogo from "chat-list/assets/img/openai.png";
 import sheetApi from "@api/sheet";
 import { toast } from "@chatui/core";
 import Loading from "chat-list/components/loading-logo";
-import { OPENAI_API_HOST, OPENAI_API_KEY, OPENAI_API_MODEL } from "chat-list/config/openai";
-
+import { OPENAI_API_KEY, OPENAI_API_MODEL } from "chat-list/config/openai";
+import { setLocalStore } from 'chat-list/local/local'
 export default function Setting() {
   const [openAIKey, setOpenAIKey] = useState("");
   const [model, setModel] = useState('gpt-3.5-turbo');
@@ -17,6 +17,7 @@ export default function Setting() {
       await sheetApi.setUserProperty(OPENAI_API_KEY, openAIKey);
       // await sheetApi.setUserProperty(OPENAI_API_HOST, openAIHost);
       await sheetApi.setUserProperty(OPENAI_API_MODEL, model);
+      setLocalStore(OPENAI_API_MODEL, model);
       toast.success("Save successfully!");
     } catch (err) {
       toast.fail("Save failed");
@@ -27,6 +28,7 @@ export default function Setting() {
       await sheetApi.setUserProperty(OPENAI_API_KEY, '');
       // await sheetApi.setUserProperty(OPENAI_API_HOST, '');
       await sheetApi.setUserProperty(OPENAI_API_MODEL, '');
+      setLocalStore(OPENAI_API_MODEL, '');
       setOpenAIKey('')
       toast.success("Clear successfully!");
     } catch (err) {

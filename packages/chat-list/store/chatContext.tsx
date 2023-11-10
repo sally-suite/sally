@@ -321,10 +321,10 @@ const ChatProvider = ({
       })
   }, [plugin]);
 
-  const chatByModel = useCallback((args: IChatBody) => {
-    args.model = model;
-    return chat(args)
-  }, [model]);
+  // const chatByModel = useCallback((args: IChatBody) => {
+  //   args.model = model;
+  //   return chat(args)
+  // }, [model]);
 
   context.current = {
     platform: PLATFORM,
@@ -343,7 +343,7 @@ const ChatProvider = ({
     quickReply,
     text,
     setText,
-    chat: chatByModel,
+    chat,
     completions,
     user,
     docType,

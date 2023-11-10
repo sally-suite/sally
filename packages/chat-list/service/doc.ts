@@ -1,6 +1,7 @@
 import { IMessageBody, IModelOption, Role } from "types/chat";
 import docApi from '@api/doc'
 import sheetApi from '@api/sheet'
+import { chat } from './message'
 import { template } from "../utils";
 
 export const chatWithPrompt = async (messages: IMessageBody[], options: IModelOption): Promise<string> => {
@@ -15,7 +16,7 @@ export const chatWithPrompt = async (messages: IMessageBody[], options: IModelOp
             content,
         },
     ])
-    const result = await docApi.chat({
+    const result = await chat({
         messages: msgs,
         temperature,
     });
@@ -64,7 +65,7 @@ export async function translateDocByGpt(sourceLanguage: string, targetLanguage: 
         style
     ) as IMessageBody[];
 
-    const result = await docApi.chat({
+    const result = await chat({
         messages,
         temperature: 0,
     });

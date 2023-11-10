@@ -1,5 +1,8 @@
-import { IChatBody, IChatResult, ICompletionsBody } from "chat-list/types/chat";
+import { GptModel, IChatBody, IChatResult, ICompletionsBody } from "chat-list/types/chat";
 import sheetApi from '@api/sheet'
+import { OPENAI_API_MODEL } from "chat-list/config/openai";
+import { getLocalStore, setLocalStore } from 'chat-list/local/local'
+import { memoize } from "chat-list/utils";
 // import { isProd } from "chat-list/utils";
 
 // export const getMessages = async (
@@ -15,15 +18,25 @@ import sheetApi from '@api/sheet'
 // ) => {
 //     return await addMessage(conversationId, senderId, message);
 // };
-
+export const getModel = async (): Promise<GptModel> => {
+    let model = getLocalStore(OPENAI_API_MODEL) as GptModel
+    if (model) {
+        return model;
+    }
+    model = await sheetApi.getUserProperty(OPENAI_API_MODEL) as GptModel;
+    setLocalStore(OPENAI_API_MODEL, model || 'gpt-3.5-turbo');
+    return model;
+}
 
 
 export const chat = async (chatBody: IChatBody): Promise<IChatResult> => {
     // if (!isProd()) {
     console.log('chat input', chatBody.messages, chatBody.functions);
     // }
+    const model = await getModel();
     const { messages = [], temperature = 0, ...rest } = chatBody;
     const result: any = await sheetApi.chat({
+        model,
         messages,
         temperature,
         ...rest
