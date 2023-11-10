@@ -39,11 +39,9 @@ export default function Setting() {
   const loadSetting = async () => {
     setLoading(true);
     const openAIKey = await sheetApi.getUserProperty(OPENAI_API_KEY);
-    // const openAIHost = await sheetApi.getUserProperty(OPENAI_API_HOST);
+    const model = await sheetApi.getUserProperty(OPENAI_API_MODEL);
     setOpenAIKey(openAIKey);
-    if (openAIHost) {
-      setOpenAIHost(openAIHost);
-    }
+    setModel(model);
     setLoading(false);
   };
 

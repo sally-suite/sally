@@ -61,8 +61,9 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
       return message;
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)
+    } finally {
+      this.context.setTyping(false)
     }
-    this.context.setTyping(false)
   };
 }
 

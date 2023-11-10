@@ -15,6 +15,7 @@
   "urlFetchWhitelist": [
     "https://api.openai.com/",
     "https://sheet-chat-whisper.openai.azure.com/",
+    "https://sheet-chat-gpt4.openai.azure.com/",
     "https://www.sheet-chat.site/"
   ],
   "runtimeVersion": "V8",

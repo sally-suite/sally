@@ -270,6 +270,8 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
 
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)
+    } finally {
+      this.context.setTyping(false);
     }
     return;
   };
