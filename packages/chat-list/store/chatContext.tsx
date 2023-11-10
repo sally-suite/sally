@@ -291,13 +291,13 @@ const ChatProvider = ({
       role: 'assistant'
     })
     // current plugin subscribe message from user,no mention
-    subscribe((message) => {
+    subscribe(async (message) => {
       if (message.mentions.length > 0) {
         return;
       }
       try {
         setTyping(true);
-        plugin.onReceive(message)
+        await plugin.onReceive(message)
       } catch (e) {
         sendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
       } finally {
