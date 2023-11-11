@@ -18,9 +18,20 @@ export default function Setting() {
     loadUserState();
   }, []);
 
+  useEffect(() => {
+    if (!loading) {
+      const loading = document.getElementById('loading');
+      if (loading) {
+        loading.remove();
+      }
+    }
+  }, [loading]);
+
+
   if (loading) {
-    return <Loading />;
+    return null;
   }
+
   return (
     <div className=" p-2">
       <div className="flex justify-center pt-10 pb-10">

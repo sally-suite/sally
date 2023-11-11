@@ -4,7 +4,7 @@ import { Input, RadioGroup } from "@chatui/core";
 import openaiLogo from "chat-list/assets/img/openai.png";
 import sheetApi from "@api/sheet";
 import { toast } from "@chatui/core";
-import Loading from "chat-list/components/loading-logo";
+// import Loading from "chat-list/components/loading-logo";
 import { OPENAI_API_KEY, OPENAI_API_MODEL } from "chat-list/config/openai";
 import { setLocalStore } from 'chat-list/local/local'
 export default function Setting() {
@@ -51,9 +51,21 @@ export default function Setting() {
     loadSetting();
   }, []);
 
+  useEffect(() => {
+    if (!loading) {
+      const loading = document.getElementById('loading');
+      if (loading) {
+        loading.remove();
+      }
+    }
+  }, [loading]);
+
+
   if (loading) {
-    return <Loading />;
+    return null;
   }
+
+
   return (
     <div className=" p-2">
       <div className=" flex justify-center items-center py-7">
