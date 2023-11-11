@@ -1,34 +1,25 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import React, { useEffect } from 'react';
+import React from 'react';
 import Setting from '../pages/setting';
 import { UserProvider } from 'chat-list/store/userContext';
-import { ChatProvider } from 'chat-list/store/chatContext';
-import { LocaleProvider } from '@chatui/core';
 
-import {
-  createHashRouter,
-  createBrowserRouter,
-  createMemoryRouter,
-  RouterProvider,
-} from 'react-router-dom';
-
-const router = createHashRouter(
-  [
-    {
-      path: '/',
-      element: <Setting />,
-    },
-  ],
-  {
-    basename: '/',
-  }
-);
+// const router = createHashRouter(
+//   [
+//     {
+//       path: '/',
+//       element: <Setting />,
+//     },
+//   ],
+//   {
+//     basename: '/',
+//   }
+// );
 
 export default function routes() {
   return (
     <React.StrictMode>
       <UserProvider>
-        <RouterProvider router={router} />
+        <Setting />
       </UserProvider>
     </React.StrictMode>
   );
