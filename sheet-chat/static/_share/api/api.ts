@@ -13,7 +13,7 @@
 const api = {
   login: 'POST /auth/login', //token
   regist: 'POST /regist',
-  getMessages: 'GET /get_messages',
+  getMessages: 'GET /message/get_messages',
   sentMessage: 'POST /sent_message',
   getConversation: 'GET /get_conversation',
   chat: 'POST /chat',

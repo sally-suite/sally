@@ -6,14 +6,14 @@ column numbers:{{colNum}}
 
 I need you to write Google Sheet Function according to user's input that is delimited by triple backticks.
 
+[input]
 ```
 {{input}}
 ```
 
-Only return google sheet function expression, output by excel markdown format, using triple backticks.
+Return google sheet function expression by markdown format, and explain this function expression.
 
 sample:
-
 ```
 SUM(B2,B12)
 ```

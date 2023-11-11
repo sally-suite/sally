@@ -7,6 +7,9 @@ import {
   buildDataModeMessages,
   buildFunctionModeMessages,
   checkUserMode,
+  buildDataModeSystemMessage,
+  buildFunctionModeSystemMessage,
+  buildFunctionUpdateMessage
 } from './util';
 import sheetApi from '@api/sheet';
 import CardSelectRange from 'chat-list/components/card-select-range';
@@ -60,6 +63,9 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   };
   reset = () => {
     this.selectedRange = '';
+    this.shortTermMemory = [];
+    this.modeCache = '';
+    this.currentCode = '';
     this.sendMsg(
       this.buildChatMessage(this.introduce(), 'card')
     );
@@ -208,26 +214,48 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   onSend = (input: IChatMessage) => {
     return input;
   };
-  handleData = async (message: any) => {
-
+  shortTermMemory: IMessageBody[] = [];
+  modeCache: ModeType | '';
+  handleData = async (message: IChatMessage) => {
     this.context.setTyping(true);
-    const messages = (await buildDataModeMessages(
-      message.content
-    )) as IMessageBody[];
-    const { content } = await this.context.chat({ messages, temperature: 0 });
-    // const text = returnCode;
-    // You can use this function to sort the data by the second column. The  returned.`;
+    if (this.shortTermMemory.length == 0) {
+      const context = await buildDataModeSystemMessage();
+      this.shortTermMemory.push(context);
+    }
+    this.shortTermMemory.push({
+      role: message.role,
+      content: `Refer to the most recent update result to complete this requirement:${message.content}`,
+    })
+
+    const { content } = await this.context.chat({ messages: this.shortTermMemory, temperature: 0 });
+
+    this.shortTermMemory.push({
+      role: 'assistant',
+      content
+    })
     const newMsg = await this.transferForData(this.buildChatMessage(content));
     this.sendMsg(newMsg);
     this.context.setTyping(false);
   };
+  currentCode = '';
   handleFunction = async (message: any) => {
     this.context.setTyping(true);
-    const messages = (await buildFunctionModeMessages(
-      message.content
-    )) as IMessageBody[];
-    const { content } = await this.context.chat({ messages, temperature: 0 });
-    // const text = returnFuncion;
+    if (this.shortTermMemory.length == 0) {
+      const context = await buildFunctionModeSystemMessage();
+      this.shortTermMemory.push(context);
+    }
+    if (!this.currentCode) {
+      this.shortTermMemory.push({
+        role: message.role,
+        content: `Requirements:${message.content}`,
+      })
+    } else {
+      this.shortTermMemory.push(buildFunctionUpdateMessage(this.currentCode, message.content))
+    }
+
+    const { content } = await this.context.chat({ messages: this.shortTermMemory, temperature: 0 });
+    this.currentCode = extractCodeFromMd(content as string);
+    this.shortTermMemory.pop();
     const newMsg = await this.transferForFunction(this.buildChatMessage(content));
     this.sendMsg(newMsg);
     this.context.setTyping(false);
@@ -240,6 +268,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
       const value = await this.getSheetDataByFunctionMode(message);
       await sheetApi.setValues(value);
     }
+    this.modeCache = '';
     this.sendTaskSuccessMsg('', message.from)
   };
   handleByMode = async (mode: ModeType, message: IChatMessage) => {
@@ -255,17 +284,21 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
 
     this.context.setTyping(true);
     try {
-      if (this.mode === 'auto') {
-        mode = await checkUserMode(this.context.chat, message.content as string);
-        if (!mode) {
-          mode = 'data';
+      if (!this.modeCache) {
+        if (this.mode === 'auto') {
+          mode = await checkUserMode(this.context.chat, message.content as string);
+          if (!mode) {
+            mode = 'data';
+          }
         }
+        this.modeCache = mode;
       }
+      console.log(this.modeCache)
       // if message from leader, need to auto update sheet data,and return successfully message
       if (message?.from?.name == 'leader') {
-        await this.handleFromLeader(mode, message)
+        await this.handleFromLeader(this.modeCache, message)
       } else {
-        await this.handleByMode(mode, message);
+        await this.handleByMode(this.modeCache, message);
       }
 
     } catch (e) {

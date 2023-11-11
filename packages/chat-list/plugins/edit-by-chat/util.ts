@@ -2,11 +2,24 @@ import { extractJsonDataFromMd, template } from 'chat-list/utils';
 import systemFunction from './prompts/system-function.md';
 import systemData from './prompts/system-data.md'
 import modeCheck from './prompts/mode-check.md'
+import functionUpdate from './prompts/function-update.md'
 import sheetApi from '@api/sheet'
 import { ChatFunction, IMessageBody } from 'chat-list/types/chat';
 import { ModeType } from 'chat-list/types/edit';
 
 
+export const buildDataModeSystemMessage = async (): Promise<IMessageBody> => {
+  const data = await sheetApi.getValues();
+  const prompt = template(systemData, {
+    tableData: JSON.stringify(data)
+  })
+  const context: IMessageBody = {
+    role: 'system',
+    content: prompt
+  }
+
+  return context;
+}
 
 export const buildDataModeMessages = async (input: string) => {
   const data = await sheetApi.getValues();
@@ -26,7 +39,17 @@ export const buildDataModeMessages = async (input: string) => {
     }
   ]
 }
-
+export const buildFunctionModeSystemMessage = async (): Promise<IMessageBody> => {
+  const data = await sheetApi.getValues(3);
+  const prompt = template(systemFunction, {
+    tableData: JSON.stringify(data)
+  })
+  const context: IMessageBody = {
+    role: 'system',
+    content: prompt
+  }
+  return context;
+}
 export const buildFunctionModeMessages = async (requirements: string) => {
   const data = await sheetApi.getValues(3);
   const prompt = template(systemFunction, {
@@ -44,6 +67,17 @@ export const buildFunctionModeMessages = async (requirements: string) => {
       content: requirements
     }
   ]
+}
+
+export const buildFunctionUpdateMessage = (code: string, input: string): IMessageBody => {
+  const prompt = template(functionUpdate, {
+    code,
+    input
+  })
+  return {
+    role: 'user',
+    content: prompt
+  }
 }
 
 export const checkUserMode = async (chat: ChatFunction, input: string): Promise<ModeType | ''> => {

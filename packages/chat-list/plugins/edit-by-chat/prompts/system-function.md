@@ -5,8 +5,3 @@ Function name is "handleSheetData", parameter is data and return new data.
 ```json
 {{tableData}}
 ```
-
-User requirement:
-"""
-{{requirements}}
-"""
