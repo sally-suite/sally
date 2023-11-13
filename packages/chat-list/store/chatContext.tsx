@@ -88,14 +88,15 @@ const ChatProvider = ({
     plugins.find((p) => p.action === '/')
   );
   const {
+    typing,
     messages,
     appendMsg,
-    setTyping: setBotTyping,
+    setTyping,
     prependMsgs,
     updateMsg,
     resetList,
   } = useMessages([]);
-  const [typing, setInputTyping] = useState(false);
+  // const [typing, setInputTyping] = useState(false);
   // const { response, typing, streaming, submit, abort } = useChat();
   const context = useRef<ChatState>(null);
   const { value: mode, setValue: setMode } = useLocalStore(
@@ -103,11 +104,11 @@ const ChatProvider = ({
     'chat'
   );
   const { replies } = useQuickReplies(plugin, text, typing);
-  const { model } = useModel();
-  const setTyping = useCallback((typeing: boolean) => {
-    setBotTyping(typeing);
-    setInputTyping(typeing);
-  }, [setBotTyping, setInputTyping])
+  // const { model } = useModel();
+  // const setTyping = useCallback((typeing: boolean) => {
+  //   setBotTyping(typeing);
+  //   setInputTyping(typeing);
+  // }, [setBotTyping, setInputTyping])
 
 
   const showIntro = useCallback((plugin: IChatPlugin) => {
@@ -208,7 +209,6 @@ const ChatProvider = ({
     if (item.action === 'abort') {
       if (typing) {
         setTyping(false);
-        setInputTyping(false);
       }
       // abort();
       return;
@@ -216,7 +216,7 @@ const ChatProvider = ({
     if (plugin) {
       plugin.onQuickReply(item);
     }
-  }, [plugin, typing, setTyping, setInputTyping]);
+  }, [plugin, typing, setTyping]);
 
   const checkUserState = useCallback(async () => {
     const { state, email, version, gpt, exp, gptLimit, noApiKey } = user;

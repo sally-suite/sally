@@ -1,6 +1,6 @@
 import { QuickReplyItemProps } from "@chatui/core";
 import { ChatState } from "chat-list/store/chatContext";
-import { IChatMessage } from "chat-list/types/message";
+import { ChatMessageType, IChatMessage } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
 import { uuid } from "chat-list/utils";
@@ -103,7 +103,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     onLoad?: () => void;
     transfer?: (message: IChatMessage) => Promise<IChatMessage>
     shortTermMemory = [];
-    buildChatMessage(content: string | React.ReactNode, type?: 'text' | 'card', to?: string): IChatMessage {
+    buildChatMessage(content: string | React.ReactNode, type?: ChatMessageType, to?: string): IChatMessage {
         let msgType = type;
         if (!msgType) {
             msgType = typeof content === 'string' ? 'text' : 'card';
@@ -127,6 +127,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }
         }
     }
+
     sendMsg(message: IChatMessage) {
         this.context.sendMsg(message);
     }
