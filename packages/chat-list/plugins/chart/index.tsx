@@ -77,7 +77,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
       const options = JSON.parse(functionCall.arguments);
 
       return this.buildChatMessage(
-        <CardChart options={options} autoAdd={true} />,
+        <CardChart options={options} autoAdd={false} />,
         'card'
       );
     } catch (err) {
@@ -125,6 +125,19 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     const { function_call } = result;
     const newMsg = await this.transferGoogleChart(function_call);
     this.sendMsg(newMsg);
+
+    const {
+      type = '',
+      title = '',
+      xAxisTitle = '',
+      yAxisTitle = '',
+      yAxisTitles = []
+    } = JSON.parse(function_call.arguments);
+    const chartImageUrl = await sheetApi.AddChart(type, title, xAxisTitle, yAxisTitle, yAxisTitles, 'false');
+    return {
+      title,
+      chartImageUrl
+    };
   };
   buildByECharts = async (message: IChatMessage) => {
     const messages = (await buildEChartMessage(
@@ -140,13 +153,20 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     // 接收到GPT消息，解析消息，给回复
     this.context.setTyping(true);
     try {
+      // message from other assistant, only use google chart 
+      if (message.role === 'assistant') {
+        const chartResult = await this.buildByGoogleChart(message);
+        this.sendTaskSuccessMsg(`
+          ![${chartResult.title}](${chartResult.chartImageUrl})
+        `, message.from);
+        return;
+      }
       const engine = getLocalStore(SHEET_CHAT_CHART_ENGINE) || 'google';
       if (engine === 'google' || engine === 'office') {
         await this.buildByGoogleChart(message);
       } else {
         await this.buildByECharts(message);
       }
-      this.sendTaskSuccessMsg('', message.from);
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)
     }

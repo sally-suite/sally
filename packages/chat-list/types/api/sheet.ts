@@ -30,7 +30,7 @@ export interface ISheetService {
         yAxisTitle: string,
         yAxisTitles: string[],
         isStacked: 'false' | 'true'
-    ) => Promise<void>;
+    ) => Promise<string>;
     setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void>
     chat: (body: IChatBody) => Promise<IChatResult>;
     completions: (body: ICompletionsBody) => Promise<string>;
