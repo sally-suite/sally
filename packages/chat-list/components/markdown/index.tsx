@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 import CodeCopyBtn from '../copy-button';
 import BubbleMenu from '../bubble-menu';
 import Table from './table';
+import image from 'chat-list/service/image';
 interface IMarkdownProps {
   copyCodeBtn?: boolean;
   copyContentBtn?: boolean;
@@ -52,6 +53,12 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
                 {children}
               </code>
             );
+          },
+          img: ({ src, ...props }) => {
+            // debugger;
+            console.log(props)
+            const url = image.get(src)
+            return <img src={url} {...props} />
           },
           table: ({ node, ...props }: any) => {
             // console.log(node);

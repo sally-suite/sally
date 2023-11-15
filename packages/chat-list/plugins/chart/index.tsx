@@ -15,6 +15,7 @@ import { SHEET_CHAT_CHART_ENGINE } from 'chat-list/config/chart';
 import { getLocalStore } from 'chat-list/local/local';
 import sheetApi from '@api/sheet';
 import { PieChart } from 'lucide-react';
+import image from 'chat-list/service/image';
 
 export class CreateChart extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
@@ -84,7 +85,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
       return this.buildChatMessage(`I'm sorry, I can't deal with your request.`);
     }
   };
-  transferEChart = async (input: IChatMessage) => {
+  transferEChart = async (input: IChatMessage, onRender: (base64: string) => void) => {
     // GPT发送的消息，拦截，自定义一些操作
     const content = input.content;
     try {
@@ -104,6 +105,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
               );
               this.sendMsg(this.buildChatMessage(content));
             }}
+            onRender={onRender}
           />,
           'card'
         );
@@ -134,6 +136,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
       yAxisTitles = []
     } = JSON.parse(function_call.arguments);
     const chartImageUrl = await sheetApi.AddChart(type, title, xAxisTitle, yAxisTitle, yAxisTitles, 'false');
+    debugger;
     return {
       title,
       chartImageUrl
@@ -145,7 +148,13 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     )) as IMessageBody[];
     const result = await this.context.chat({ messages, temperature: 0 });
     // const text = returned;
-    const newMsg = await this.transferEChart(this.buildChatMessage(result.content));
+    const newMsg = await this.transferEChart(this.buildChatMessage(result.content), (base64) => {
+      debugger;
+      const url = image.set(base64)
+      this.sendTaskSuccessMsg(`
+        ![image](${url})
+      `, message.from);
+    });
     this.sendMsg(newMsg);
     return message;
   };
@@ -156,14 +165,19 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
       // message from other assistant, only use google chart 
       if (message.role === 'assistant') {
         const chartResult = await this.buildByGoogleChart(message);
+        const url = image.set(chartResult.chartImageUrl)
         this.sendTaskSuccessMsg(`
-          ![${chartResult.title}](${chartResult.chartImageUrl})
+          ![${chartResult.title}](${url})
         `, message.from);
         return;
       }
       const engine = getLocalStore(SHEET_CHAT_CHART_ENGINE) || 'google';
       if (engine === 'google' || engine === 'office') {
-        await this.buildByGoogleChart(message);
+        const chartResult = await this.buildByGoogleChart(message);
+        const url = image.set(chartResult.chartImageUrl)
+        this.sendTaskSuccessMsg(`
+          ![${chartResult.title}](${url})
+        `, message.from);
       } else {
         await this.buildByECharts(message);
       }

@@ -65,7 +65,7 @@ export default React.memo(function CardCreate(props: ICardTasksProps) {
                                         {Status[checkState[item.id]]}
                                     </span>
 
-                                    <span className="ml-2">{item.id}. {item.task}</span>
+                                    <span className="ml-2">{item.id}. [{item.skill}] {item.task}</span>
                                 </li>
                             );
                         })}

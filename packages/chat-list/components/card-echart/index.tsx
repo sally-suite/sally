@@ -51,6 +51,7 @@ export default function CardEchart(props: ICardEchartProps) {
     img.current.src = base64;
     // img.current
     setLoading(false);
+    debugger;
     onRender?.(base64);
     await onInsertToSheet(base64, width, height);
   };
