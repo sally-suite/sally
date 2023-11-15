@@ -3,7 +3,7 @@ import introduce from './promps/long-indorduce.md'
 
 export const buildIntroPrompt = () => {
     return `
-        Your name is Sally, Here is introduce about Sheet™ Chat Add-on, user will enter their requirements,
+        Your name is Sally, Here is introduce about Copilot for Sheet™ And Doc™ Add-on, user will enter their requirements,
         You need to refer to the intruduce then give them feedback including the command and short description.
         Output plain text.
        
