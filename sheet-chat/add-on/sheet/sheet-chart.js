@@ -29,7 +29,7 @@ function AddChart(
   yAxisTitles = [],
   isStacked = 'true'
 ) {
-  const sheet = _getActiveSheet();
+  const sheet = SpreadsheetApp.getActiveSheet();
   const range = _getActiveRange();
   const row = range.getRow();
   const col = range.getColumn();
@@ -72,6 +72,8 @@ function AddChart(
 
   chart = chart.setPosition(3, 1, 0, 7).build();
   sheet.insertChart(chart);
+  const blob = chart.getAs('image/jpeg');
+  return `data:image/jpeg;base64,${blobToBase64(blob)}`;
 }
 function insertImage(imageDataUrl) {
   const sheet = SpreadsheetApp.getActiveSheet();

@@ -323,3 +323,15 @@ function _extractJsonDataFromMd(inputText) {
   }
   return;
 }
+
+function base64ToBlob(base64String, contentType) {
+  var bytes = Utilities.base64Decode(base64String);
+  var blob = Utilities.newBlob(bytes, contentType);
+  return blob;
+}
+
+function blobToBase64(blob) {
+  var bytes = blob.getBytes();
+  var base64String = Utilities.base64Encode(bytes);
+  return base64String;
+}
