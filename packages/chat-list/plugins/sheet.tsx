@@ -8,11 +8,15 @@ import Function from './function';
 // import Edit from './edit';
 import Edit from './edit-by-chat';
 import Leader from './leader'
+import Analyst from './analyst'
+import Calculator from './calculator'
 import Main from './main'
 export const plugins = [
   Main,
   Start,
   Leader,
+  Analyst,
+  Calculator,
   Create,
   Edit,
   Function,

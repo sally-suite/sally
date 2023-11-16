@@ -17,7 +17,7 @@ export const buildGoogleChartMessage = async (input: string): Promise<{
     })
 
     const context: IMessageBody = {
-        role: 'system',
+        role: 'user',
         content: prompt
     }
 
@@ -39,7 +39,7 @@ export const buildEChartMessage = async (input: string) => {
     })
 
     const context = {
-        role: 'system',
+        role: 'user',
         content: prompt
     }
 

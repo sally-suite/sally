@@ -66,14 +66,14 @@ export function extractField(filed: string, text: string) {
 
 export const parseTaskResult = (input: string): { status: 'successfully' | 'failed', reason?: string, result?: string } => {
     const content = removeMentions(input)
-    if (content.includes('successfully')) {
-        const result = extractField('result', content);
-        return {
-            status: 'successfully',
-            result
-        }
-    }
-    if (content.includes('failed')) {
+    // if (content.includes('successfully')) {
+    //     const result = extractField('result', content);
+    //     return {
+    //         status: 'successfully',
+    //         result
+    //     }
+    // }
+    if (content.startsWith('Task executed failed')) {
         const reason = extractField('reason', content);
         return {
             status: 'failed',

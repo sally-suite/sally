@@ -17,6 +17,7 @@ export interface ICardEchartProps {
   width?: number;
   height?: number;
   onError: (error: Error) => void;
+  onRender?: (base64: string) => void;
 }
 
 const CHART_HEIGHT = 400;
@@ -29,6 +30,7 @@ export default function CardEchart(props: ICardEchartProps) {
     onError,
     width = CHART_WIDTH,
     height = CHART_HEIGHT,
+    onRender
   } = props;
   const chatState = useChatState();
 
@@ -49,6 +51,8 @@ export default function CardEchart(props: ICardEchartProps) {
     img.current.src = base64;
     // img.current
     setLoading(false);
+    debugger;
+    onRender?.(base64);
     await onInsertToSheet(base64, width, height);
   };
   const initFunc = (code: string) => {
@@ -79,7 +83,7 @@ export default function CardEchart(props: ICardEchartProps) {
     // setLoading(false);
     setTimeout(() => {
       drawImag(instance);
-    }, 1000);
+    }, 500);
   };
   const onOpenInWindow = async () => {
     setChartEditValue({ data, code });

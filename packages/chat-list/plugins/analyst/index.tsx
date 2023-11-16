@@ -1,0 +1,181 @@
+import { QuickReplyItemProps } from "@chatui/core";
+import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
+import { IChatMessage } from "chat-list/types/message";
+import { ChatState } from "chat-list/store/chatContext";
+import React from "react";
+import { buildCreateTaskPrompt, parseNextTask, parseTaskList, parseTaskResult } from "./util";
+import { ITask } from "chat-list/types/task";
+import CardTaskList from 'chat-list/components/card-tasks/list'
+import CardProgress from 'chat-list/components/card-tasks/progress'
+import { SHEET_CHAT_TASK_AUTO_EXEC } from "chat-list/config/task";
+import { getLocalStore } from "chat-list/local/local";
+import { shortTermMemory } from 'chat-list/utils/chat'
+import { Glasses } from "lucide-react";
+import introduce from './promps/introduce.md'
+import CardConfirm from 'chat-list/components/card-confirm'
+import analyzSummary from './promps/analyz-summary.md'
+import { getHeaderList } from 'chat-list/service/sheet'
+
+/**
+ * Main service, task split ,plan
+ */
+export class Analyst extends ChatPluginBase implements IChatPlugin {
+  context: ChatState;
+  onQuickReply: (quickReply: QuickReplyItemProps) => void;
+  name = "Analyst";
+  icon = Glasses;
+  // model = null;
+  action = "analyst";
+  placeholder = "Tell me your data analysis requirements.";
+  description = "Task planning and execution tasks for your data analysis requirements.";
+  introduce = introduce;
+  quickReplies = (input: string) => {
+    return [] as QuickReplyItemProps[];
+  };
+  onSend = (input: IChatMessage) => {
+    // 用户发送的消息，拦截，自定义一些操作
+    return input;
+  };
+  // conversationMemory: IMessageBody[] = [];
+  currentTask: ITask;
+  taskList: ITask[] = [];
+  step = 0;
+  round = 10;
+  nextTask = async (task: ITask) => {
+    if (task) {
+      if (this.step > this.round) {
+        this.sendMsg(this.buildChatMessage(<CardConfirm
+          title="Task Status Confirmation"
+          content={`This task has executed over ${this.round} rounds. Please confirm whether to continue?`}
+          onOk={() => {
+            this.step = 0;
+            this.currentTask = task;
+            console.log('exec task', this.currentTask.skill, this.currentTask.task);
+            const newMsg = this.buildChatMessage(this.currentTask.task, 'text', this.currentTask.skill);
+            this.sendMsg(newMsg);
+          }}
+          onCancel={() => {
+            this.currentTask = null;
+            shortTermMemory.clear();
+            this.taskList = [];
+            this.step = 0;
+            this.sendMsg(this.buildChatMessage('Ok, Task Cancelled', 'text'));
+            this.context.setTyping(false);
+          }}
+        />, 'card', ''));
+        return;
+      }
+      this.step++;
+      this.currentTask = task;
+      console.log('exec task', this.currentTask.skill, this.currentTask.task);
+      const newMsg = this.buildChatMessage(this.currentTask.task, 'text', this.currentTask.skill);
+      this.sendMsg(newMsg);
+    } else {
+      shortTermMemory.push({
+        role: 'user',
+        content: analyzSummary
+      })
+      const { content } = await this.context.chat({ messages: shortTermMemory.list(), temperature: 0.8 });
+
+      this.sendMsg(this.buildChatMessage('All tasks have been completed', 'text'));
+
+      this.sendMsg(this.buildChatMessage(content, 'text'));
+
+      this.currentTask = null;
+      shortTermMemory.clear();
+      this.taskList = [];
+      this.step = 0;
+      this.context.setTyping(false);
+    }
+  }
+  updateTaskStatus = async (id: number, status: ITask['status']) => {
+    const task = this.taskList.find(t => t.id === id);
+    if (task) {
+      task.status = status;
+      this.sendMsg(this.buildChatMessage(<CardProgress tasks={this.taskList} />, 'card'));
+    }
+  }
+  confirmTasks = async (tasks: ITask[], plugins: IChatPlugin[]) => {
+    const auto = getLocalStore(SHEET_CHAT_TASK_AUTO_EXEC);
+    if (auto == 'auto') {
+      this.round = tasks.length + 1;
+      this.context.appendMsg(this.buildChatMessage(<CardTaskList
+        tasks={tasks}
+      />))
+      shortTermMemory.push({
+        role: 'user',
+        content: `Excute tasks :\n ${JSON.stringify(tasks, null, 2)}`
+      });
+      const task = parseNextTask(tasks);
+      this.nextTask(task);
+    } else {
+      this.context.appendMsg(this.buildChatMessage(<CardTaskList
+        tasks={tasks}
+        onConfirm={async (tasks) => {
+          // this.taskList = tasks;
+          this.round = tasks.length + 1;
+          shortTermMemory.clear();
+          const requirements = tasks.map(t => t.task).join(';');
+          const columns = await getHeaderList();
+          shortTermMemory.push(buildCreateTaskPrompt(requirements as string, columns, plugins));
+          shortTermMemory.push({
+            role: 'user',
+            content: `Excute tasks :\n ${JSON.stringify(tasks, null, 2)}`
+          });
+          const task = parseNextTask(tasks);
+
+          this.nextTask(task);
+        }}
+      />))
+    }
+  }
+  onReceive = async (message: IChatMessage) => {
+    const { content: input, role } = message;
+    const include = ['edit', 'chart', 'chatsheet', 'translate', 'calculator'];
+    const plugins = (this.context.plugins || []).filter(p => include.includes(p.action));
+
+    if (!role || role == 'user') {
+      // receive use info
+      const columns = await getHeaderList();
+      const systemContext = buildCreateTaskPrompt(input as string, columns, plugins)
+      shortTermMemory.clear();
+      shortTermMemory.push(systemContext);
+      const { content } = await this.context.chat({ messages: shortTermMemory.list(), temperature: 0.8 });
+      const tasks = parseTaskList(content);
+      await this.confirmTasks(tasks, plugins);
+    } else if (role === 'assistant') {
+      if (input && this.currentTask) {
+        const result = parseTaskResult(input);
+        if (result.status == 'successfully') {
+          // this.updateTaskStatus(this.currentTask.id, 'done')
+          shortTermMemory.push({
+            role: 'user',
+            content: `Task ${this.currentTask.id} is done.` + ((result.result ? `the task result is ${result.result}` : '') + ', return new task list in JSON format that is delimited by triple backticks')
+          });
+        } else {
+          // this.updateTaskStatus(this.currentTask.id, 'failed')
+          shortTermMemory.push({
+            role: 'user',
+            content: `Task ${this.currentTask.id} executed failed, reason is ${result.reason}.`
+          });
+        }
+        const { content } = await this.context.chat({ messages: shortTermMemory.list(), temperature: 0.8 });
+        shortTermMemory.push({
+          role: 'assistant',
+          content
+        });
+        const tasks = parseTaskList(content);
+        if (tasks.length > 0) {
+          this.sendMsg(this.buildChatMessage(<CardProgress tasks={tasks} />, 'card'));
+          const task = parseNextTask(tasks);
+          this.nextTask(task);
+        } else {
+          this.nextTask(null);
+        }
+      }
+    }
+    return;
+  };
+}
+
+export default new Analyst();

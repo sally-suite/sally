@@ -1,0 +1,77 @@
+import { QuickReplyItemProps } from '@chatui/core';
+import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
+import { IChatMessage } from 'chat-list/types/message';
+import { ChatState } from 'chat-list/store/chatContext';
+import {
+  buildFunctionModeMessages
+} from './util';
+import sheetApi from '@api/sheet';
+import { IMessageBody } from 'chat-list/types/chat';
+import {
+  extractCodeFromMd,
+} from 'chat-list/utils';
+import { getLocalStore } from 'chat-list/local/local';
+import { Calculator } from 'lucide-react';
+
+// import returnFuncion from './prompts/return.md';
+
+const mode = getLocalStore('sheet-chat-edit-mode') || 'auto';
+
+export class EditSheet extends ChatPluginBase implements IChatPlugin {
+  context: ChatState;
+  name = 'Calculator';
+  icon = Calculator;
+  model = async () => {
+    return {
+      temperature: 0,
+      prompt: '',
+    };
+  };
+  action = 'calculator';
+  description = 'Data calculation and aggregation.';
+  placeholder = 'Tell me about your data calculation needs.';
+  fromLeader = false;
+  introduce = 'Hi, I am the calculator. I can help you with data calculation based on your dataset.';
+  quickReplies = (input: string) => {
+    return [];
+  };
+  onQuickReply = async (item: QuickReplyItemProps) => {
+    return [];
+  };
+  getSheetDataByFunctionMode = async (message: any): Promise<string[][]> => {
+    const messages = (await buildFunctionModeMessages(
+      message.content
+    )) as IMessageBody[];
+    const { content } = await this.context.chat({ messages, temperature: 0 });
+    const jsCode = extractCodeFromMd(content as string);
+    const initFunc = (code: string) => {
+      const fun = eval(`(function() {${code}; \n return handleSheetData;})`);
+      return fun();
+    };
+
+    const data = await sheetApi.getValues();
+    const fun = initFunc(jsCode);
+    const copy = JSON.parse(JSON.stringify(data));
+    const result = fun(copy);
+    return result;
+
+  };
+  onSend = (input: IChatMessage) => {
+    return input;
+  };
+  shortTermMemory: IMessageBody[] = [];
+  onReceive = async (message: IChatMessage) => {
+    this.context.setTyping(true);
+    try {
+      const value = await this.getSheetDataByFunctionMode(message);
+      this.sendTaskSuccessMsg(JSON.stringify(value), message.from);
+    } catch (e) {
+      this.sendTaskFailedMsg(e.message, message.from)
+    } finally {
+      this.context.setTyping(false);
+    }
+    return;
+  };
+}
+
+export default new EditSheet();
