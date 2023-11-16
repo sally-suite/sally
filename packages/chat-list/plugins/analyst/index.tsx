@@ -150,7 +150,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
           // this.updateTaskStatus(this.currentTask.id, 'done')
           shortTermMemory.push({
             role: 'user',
-            content: `Task ${this.currentTask.id} is done.` + ((result.result ? `the task result is ${result.result}` : '') + ', return new task list.')
+            content: `Task ${this.currentTask.id} is done.` + ((result.result ? `the task result is ${result.result}` : '') + ', return new task list in JSON format that is delimited by triple backticks')
           });
         } else {
           // this.updateTaskStatus(this.currentTask.id, 'failed')
@@ -165,9 +165,13 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
           content
         });
         const tasks = parseTaskList(content);
-        this.sendMsg(this.buildChatMessage(<CardProgress tasks={tasks} />, 'card'));
-        const task = parseNextTask(tasks);
-        this.nextTask(task);
+        if (tasks.length > 0) {
+          this.sendMsg(this.buildChatMessage(<CardProgress tasks={tasks} />, 'card'));
+          const task = parseNextTask(tasks);
+          this.nextTask(task);
+        } else {
+          this.nextTask(null);
+        }
       }
     }
     return;

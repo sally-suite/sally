@@ -16,6 +16,7 @@ RULES:
 - Make sure all task IDs are in chronological order.
 - Return task list in JSON format in markdown.
 - Do not ask questions
+- If task execution fails, retry once
 
 TASK STATUS:pending,done,failed
 

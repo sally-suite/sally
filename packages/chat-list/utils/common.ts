@@ -123,37 +123,49 @@ export const platform = (): Platform => {
     return 'other'
 }
 
-export const copyByClipboard = async (content: string, html: string) => {
-    if (typeof document.execCommand !== 'undefined') {
-        const textarea = document.createElement('div');
-        // textarea.className = "markdown";
-        textarea.innerHTML = html;
-        textarea.setAttribute('readonly', '');
-        textarea.style.position = 'absolute';
-        textarea.style.left = '-99999px';
+export const copyByClipboard = async (content: string, html?: string) => {
+    if (html) {
+        if (typeof document.execCommand !== 'undefined') {
+            const textarea = document.createElement('div');
+            // textarea.className = "markdown";
+            textarea.innerHTML = html;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'absolute';
+            textarea.style.left = '-99999px';
 
-        document.body.appendChild(textarea);
-        const range = document.createRange();
-        range.selectNode(textarea);
-        const selection = document.getSelection();
-        selection.empty();
-        selection.addRange(range);
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
+            document.body.appendChild(textarea);
+            const range = document.createRange();
+            range.selectNode(textarea);
+            const selection = document.getSelection();
+            selection.empty();
+            selection.addRange(range);
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+        } else {
+            const htmlBlob = new Blob([html], {
+                type: 'text/html',
+            });
+            const textBlob = new Blob([content], {
+                type: 'text/plain',
+            });
+            await navigator.clipboard.write([
+                new ClipboardItem({
+                    [htmlBlob.type]: htmlBlob,
+                    [textBlob.type]: textBlob,
+                }),
+            ]);
+        }
     } else {
-        const htmlBlob = new Blob([html], {
-            type: 'text/html',
-        });
         const textBlob = new Blob([content], {
             type: 'text/plain',
         });
         await navigator.clipboard.write([
             new ClipboardItem({
-                [htmlBlob.type]: htmlBlob,
                 [textBlob.type]: textBlob,
             }),
         ]);
     }
+
 
 }
 

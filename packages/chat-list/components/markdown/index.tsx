@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import CodeCopyBtn from '../copy-button';
@@ -12,6 +12,23 @@ interface IMarkdownProps {
   className?: string;
 }
 
+
+function replaceImageLinks(markdownText: string,) {
+  const regex = /!\[(.*?)\]\((.*?)\)/g;
+
+  // 使用replace方法替换匹配到的图片链接
+  const replacedText = markdownText.replace(regex, function (match, altText, imageUrl) {
+    // match是整个匹配到的字符串，altText是第一个捕获组，即alt文本，imageUrl是第二个捕获组，即图片链接部分
+    // 在这里你可以根据需要进行逻辑处理，例如替换成固定链接或者加上额外的参数
+    const newImageUrl = image.get(imageUrl);
+    if (newImageUrl) {
+      return `![${altText}](${newImageUrl})`;
+    }
+    return `![${altText}](${imageUrl})`;
+  });
+
+  return replacedText;
+}
 export default React.memo(function Markdown(props: IMarkdownProps) {
   const {
     copyCodeBtn = true,
@@ -19,7 +36,6 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     children,
     className,
   } = props;
-
   const Pre = ({ children }: any) => {
     if (!copyCodeBtn) {
       return <pre>{children}</pre>;
@@ -40,11 +56,13 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
       </div>
     );
   };
+  const content = replaceImageLinks(children)
+
   return (
     <div className={`relative group w-full ${className}`}>
       <ReactMarkdown
         className={`markdown`}
-        children={children}
+        children={content}
         components={{
           pre: Pre,
           code({ node, inline, className, children, ...props }) {
@@ -54,12 +72,12 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
               </code>
             );
           },
-          img: ({ src, ...props }) => {
-            // debugger;
-            console.log(props)
-            const url = image.get(src)
-            return <img src={url} {...props} />
-          },
+          // img: ({ src, ...props }) => {
+          //   // debugger;
+          //   console.log(props)
+          //   const url = image.get(src)
+          //   return <img src={url} {...props} />
+          // },
           table: ({ node, ...props }: any) => {
             // console.log(node);
             // console.log(node.position.start.offset, node.position.end.offset);
@@ -75,7 +93,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
         remarkPlugins={[remarkGfm]}
       />
       {copyContentBtn && (
-        <BubbleMenu className=" hidden group-hover:flex" content={children} />
+        <BubbleMenu className=" hidden group-hover:flex" content={content} />
       )}
     </div>
   );
