@@ -1,4 +1,4 @@
-# Copilot for Sheet™ And Doc™
+# Sheet Chat
 
 ## Install
 

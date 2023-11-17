@@ -1,6 +1,6 @@
-# Introduce Copilot for Sheet™ And Doc™
+# Introduce Sheet Chat
 
-The Copilot for Sheet™ And Doc™ Add-on is an AI copilot that helps users to simplify the operation of Sheet, improve their work efficiency and gain deeper insight into the data.
+The Sheet Chat Add-on is an AI copilot that helps users to simplify the operation of Sheet, improve their work efficiency and gain deeper insight into the data.
 
 The plugin mainly provides basic functions such as assisting in creating tables, formatting tables, creating charts, translating, etc. At the same time, with the help of ChatGPT, it can realize the dialogue with Sheet and help you analyze the data with the help of ChatGPT to get a deep insight into the data, so as to let the data create more value.
 
@@ -22,11 +22,12 @@ You can type `@` and send `@function` command to enable this feature. Enter your
 
 ## Create Chart
 
-You can type `@` and send `@chart` command to enable this function, input the chart you want to create, such as line chart, bar chart, pie chart, you can select chart from quick replies, then create it. 
+You can type `@` and send `@chart` command to enable this function, input the chart you want to create, such as line chart, bar chart, pie chart, you can select chart from quick replies, then create it.
 
 If you enable GPT3.5, you can enter your requirements about chart, then we will upload Sheet data to GPT, and GPT will help you create chart , then add it to current Sheet.
 
 ## Translate Sheet
+
 You can type `@` and send `@translate` command to enable this feature, you can translate all Sheet, or translate selected range.
 
 We supply two translate engin: Google and GPT3.5, if use GPT3.5, we will upload your sheet to GPT3.5, and translate it for you, you can chose the engine you like.
@@ -46,17 +47,18 @@ You can ask questions like the following:
 
 Connect to External System is being designed and developed, and some of the ideas are as follows:
 
-1. you can let GPT help you do task splitting, import tasks to Jira or Google Tasks/Calendar. 
+1. you can let GPT help you do task splitting, import tasks to Jira or Google Tasks/Calendar.
 1. you can let GPT help you write test cases and import them to TestRail system, and at the same time, you can do batch Jira or TestRail operations.
 
 ## Summary
 
-Copilot for Sheet™ And Doc™ is an AI plugin designed to streamline spreadsheet tasks, enhance productivity, and provide data insights. It offers features like creating tables, formatting, chart creation, and translations. ChatGPT aids in data analysis and external system integration, enabling workflow automation. 
+Sheet Chat is an AI plugin designed to streamline spreadsheet tasks, enhance productivity, and provide data insights. It offers features like creating tables, formatting, chart creation, and translations. ChatGPT aids in data analysis and external system integration, enabling workflow automation.
 
-Here is all fetrues of Copilot for Sheet™ And Doc™:
-- `@create` and select columns based on prompts. 
-- `@edit` allows data editing with GPT's assistance. 
-- `@function` helps generate function expressions. 
-- `@chart` creates various chart types. 
-- `@translate` supports sheet-wide or selected range translation with Google or GPT3.5 engines. 
-- `@chatsheet` enables dialogues with Sheet for data insights. 
+Here is all fetrues of Sheet Chat:
+
+- `@create` and select columns based on prompts.
+- `@edit` allows data editing with GPT's assistance.
+- `@function` helps generate function expressions.
+- `@chart` creates various chart types.
+- `@translate` supports sheet-wide or selected range translation with Google or GPT3.5 engines.
+- `@chatsheet` enables dialogues with Sheet for data insights.

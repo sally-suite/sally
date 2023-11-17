@@ -1,6 +1,6 @@
 // window.atob('username:passowrd)
 const TOKEN = '';
-const APP_NAME = 'Copilot for Sheet™ And Doc™';
+const APP_NAME = 'Sheet™ Chat™';
 const EXTENSION_PERIOD = 14;
 const CRYPTOLENS_API_KEY = '';
 
