@@ -52,6 +52,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
         mode={this.mode}
         onModeChange={(mode) => {
           this.mode = mode;
+          this.modeCache = '';
           setLocalStore('sheet-chat-edit-mode', mode);
         }}
         onRangeChange={(range) => {
