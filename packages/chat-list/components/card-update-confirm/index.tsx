@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Card, CardContent, CardTitle, CardActions } from '@chatui/core';
 import Button from '../button';
 import sheetApi from '@api/sheet';
@@ -21,6 +21,7 @@ export default React.memo(function CardSelectRange(
   const handleCancel = () => {
     onCancel?.();
   };
+
   return (
     <Card size="xl" className="w-card">
       <CardTitle>Confirm and update to Sheet</CardTitle>

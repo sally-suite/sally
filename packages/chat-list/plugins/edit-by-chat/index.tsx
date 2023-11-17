@@ -196,10 +196,10 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
             onError={(err) => {
               this.sendMsg(
                 this.buildChatMessage(
-                  `Sorry, there are some errors when excute function. \`${err.message}\``
+                  `Sorry, there are some errors when excute function. \`${err?.message}\``
                 )
               );
-              this.sendMsg(this.buildChatMessage(content));
+              // this.sendMsg(this.buildChatMessage(content));
             }}
           />,
           'card'
@@ -293,9 +293,9 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
         }
         this.modeCache = mode;
       }
-      console.log(this.modeCache)
+
       // if message from leader, need to auto update sheet data,and return successfully message
-      if (message?.from?.name == 'leader') {
+      if (message?.role === 'assistant') {
         await this.handleFromLeader(this.modeCache, message)
       } else {
         await this.handleByMode(this.modeCache, message);

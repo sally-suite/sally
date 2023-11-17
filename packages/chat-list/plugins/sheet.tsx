@@ -15,16 +15,16 @@ import Filter from './filter'
 export const plugins = [
   Main,
   Start,
-  Leader,
-  Analyst,
-  Calculator,
+  // Leader,
+  // Analyst,
+  // Calculator,
   Create,
   Edit,
   Function,
   // Format,
   Chart,
   Translate,
-  Filter,
+  // Filter,
   SheetChat,
 ];
 
