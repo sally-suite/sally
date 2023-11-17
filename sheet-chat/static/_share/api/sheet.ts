@@ -24,7 +24,9 @@ const funs = [
   'showModalDialog',
   'insertTable',
   'insertText',
-  'speechToText'
+  'speechToText',
+  'highlightRowsWithColor',
+  'clearHighlightRows'
 ];
 
 const obj = funs.reduce((pre, cur) => {

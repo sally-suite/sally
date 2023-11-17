@@ -202,3 +202,24 @@ export function existMentions(text: string) {
     const mentionRegex = /@([\w-]+)/g;
     return mentionRegex.test(text);
 }
+
+export function arrayToMarkdownTable(dataArray: string[][]) {
+    if (!Array.isArray(dataArray) || dataArray.length === 0 || !Array.isArray(dataArray[0])) {
+        return 'Invalid input. Please provide a non-empty 2D array.';
+    }
+
+    // 构建表头
+    const headers = dataArray[0].map(header => header.toString());
+    const headerRow = `| ${headers.join(' | ')} |`;
+
+    // 构建分隔线
+    const separatorRow = `|${Array.from({ length: headers.length }, () => ' --- ').join('|')}|`;
+
+    // 构建数据行
+    const dataRows = dataArray.slice(1).map(row => `| ${row.map(item => item.toString()).join(' | ')} |`);
+
+    // 拼接成Markdown表格
+    const markdownTable = [headerRow, separatorRow, ...dataRows].join('\n');
+
+    return markdownTable;
+}

@@ -56,13 +56,13 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
       </div>
     );
   };
-  const content = replaceImageLinks(children)
+  // const content = replaceImageLinks(children)
 
   return (
     <div className={`relative group w-full ${className}`}>
       <ReactMarkdown
         className={`markdown`}
-        children={content}
+        children={children}
         components={{
           pre: Pre,
           code({ node, inline, className, children, ...props }) {
@@ -87,13 +87,14 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
             //   node.position.end.offset
             // );
             // console.log(t);
+            debugger;
             return <Table {...props}></Table>;
           },
         }}
         remarkPlugins={[remarkGfm]}
       />
       {copyContentBtn && (
-        <BubbleMenu className=" hidden group-hover:flex" content={content} />
+        <BubbleMenu className=" hidden group-hover:flex" content={children} />
       )}
     </div>
   );

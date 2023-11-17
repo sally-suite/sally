@@ -6,6 +6,12 @@ import { isProd } from 'chat-list/utils';
 import { setLocalStore, getLocalStore } from 'chat-list/local/local'
 
 class SheetServiceMock implements ISheetService {
+  highlightRowsWithColor = (rows: number[], color: string): Promise<void> => {
+    return;
+  };
+  clearHighlightRows = (): Promise<void> => {
+    return;
+  };
   updateApiLimit: () => Promise<string>;
   showModalDialog: (file: string, title: string, width?: number, height?: number) => Promise<void>;
   insertTable: (value: string[][], options: ITableOption) => Promise<void>;

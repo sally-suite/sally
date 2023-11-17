@@ -11,6 +11,7 @@ import Leader from './leader'
 import Analyst from './analyst'
 import Calculator from './calculator'
 import Main from './main'
+import Filter from './filter'
 export const plugins = [
   Main,
   Start,
@@ -23,6 +24,7 @@ export const plugins = [
   // Format,
   Chart,
   Translate,
+  Filter,
   SheetChat,
 ];
 

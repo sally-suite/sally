@@ -127,3 +127,9 @@ export const themes = [
   'INDIGO',
   'PINK',
 ] as string[];
+
+export const colors = [
+  "Gray", "Silver", "Red", "Blue",
+  "Green", "Yellow", "Purple", "Orange",
+  "Pink", "Brown", "LightGray", "DarkGray"
+];

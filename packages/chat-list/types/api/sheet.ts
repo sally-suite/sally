@@ -50,6 +50,8 @@ export interface ISheetService {
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
     insertText: (value: string) => Promise<void>;
     speechToText: (value: string) => Promise<string>;
+    highlightRowsWithColor: (rows: number[], color: string) => Promise<void>;
+    clearHighlightRows: () => Promise<void>;
 }
 
 export interface IGptService {
