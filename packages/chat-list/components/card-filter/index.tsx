@@ -50,5 +50,5 @@ export default function CardFilter(props: ICardFilterProps) {
         </Button>
       </CardActions>
     </Card>
-  );
+  )
 }

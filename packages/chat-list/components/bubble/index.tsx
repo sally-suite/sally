@@ -17,7 +17,7 @@ export default React.memo(function Bubble(props: BubbleProps) {
   const { type, content } = props;
   return (
     <ErrorBoundary fallbackRender={fallbackRender} >
-      <div className={`Bubble ${type}`}>{content}</div>;
+      <div className={`Bubble ${type}`}>{content}</div>
     </ErrorBoundary>
   )
 }) 

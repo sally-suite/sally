@@ -105,9 +105,9 @@ ${mark}
     this.context.setTyping(true);
     try {
       this.sampleData = await sheetApi.getValues(3);
-      const msgs = await buildHightlightFunctionMessage(message.content)
-      this.shortTermMemory.push(...msgs.messages);
-      const { content, function_call } = await this.context.chat({ messages: this.shortTermMemory, functions: msgs.functions, temperature: 0 });
+      const { messages, functions } = await buildHightlightFunctionMessage(message.content)
+      this.shortTermMemory.push(...messages);
+      const { content, function_call } = await this.context.chat({ messages: this.shortTermMemory, functions, temperature: 0 });
       if (function_call) {
         if (function_call.name === 'highlightRowsWithColor') {
           const args = JSON.parse(function_call.arguments);
@@ -116,8 +116,8 @@ ${mark}
             color,
           } = args;
           this.shortTermMemory.push({
-            role: 'assistant',
-            content: `color is ${color}`
+            role: 'user',
+            content: `do not use ${color}`
           })
           const rows = await this.getSheetDataByFunctionMode(condition, this.sampleData);
           if (rows.length <= 0) {
