@@ -11,8 +11,7 @@ interface ICardFilterProps {
 
 export default function CardFilter(props: ICardFilterProps) {
   const { rows, color } = props;
-  const [colorIndex, setColor] = useState(0);
-
+  const [colorIndex, setColor] = useState(colors.findIndex(p => p === color));
   const hightLightRow = async () => {
     // const theme = themes[colorIndex];
     const rowNums = rows.map(p => p.row);
@@ -23,7 +22,7 @@ export default function CardFilter(props: ICardFilterProps) {
   };
   return (
     <Card size="xl" className=" w-card">
-      <CardTitle>Filter Sheet</CardTitle>
+      <CardTitle>Update Highlight Color</CardTitle>
       <CardContent className=" flex flex-row flex-wrap justify-center">
         {colors.map(
           (
@@ -32,19 +31,18 @@ export default function CardFilter(props: ICardFilterProps) {
           ) => {
             return (
               <div
-                className={`m-1 h-12 w-1/4 border-2 border-black-50 hover:border-primary cursor-pointer ${colorIndex === index ? 'border-primary' : ''
+                className={`h-12 w-1/4 border-2 hover:border-primary cursor-pointer ${colorIndex === index ? 'border-primary' : 'border-white '
                   }`}
                 key={index}
                 onClick={onSelectTheme.bind(null, index)}
                 style={{
                   backgroundColor: color
                 }}
-              >
-                {color}
-              </div>
-            );
+              />
+            )
           }
         )}
+
       </CardContent>
       <CardActions>
         <Button action="create" color="primary" onClick={hightLightRow}>

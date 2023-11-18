@@ -129,7 +129,16 @@ export const themes = [
 ] as string[];
 
 export const colors = [
-  "Gray", "Silver", "Red", "Blue",
-  "Green", "Yellow", "Purple", "Orange",
-  "Pink", "Brown", "LightGray", "DarkGray"
+  "#dfbab1",
+  "#eecdcd",
+  "#f8e6d0",
+  "#fdf2d0",
+  "#dce9d5",
+  "#d3dfe2",
+  "#ccd9f5",
+  "#d3e1f1",
+  "#d8d2e7",
+  "#e6d2db",
+  "#fbe6a3",
+  "#efefef"
 ];

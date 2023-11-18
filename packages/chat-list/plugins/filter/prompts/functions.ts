@@ -1,4 +1,4 @@
-
+import { colors } from 'chat-list/data/templates/colors'
 export default function funcs() {
     return [
         {
@@ -13,7 +13,7 @@ export default function funcs() {
                     },
                     "color": {
                         "type": "string",
-                        "description": `highlight color`
+                        "description": `highlight color, here are colors can select:${colors.join(',')}`
                     }
                 },
                 "required": [

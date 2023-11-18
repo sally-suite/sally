@@ -15,7 +15,7 @@ function highlightRowsWithColor(
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
 
   // 清除之前的高亮
-  sheet.getDataRange().setBackground(null);
+  // sheet.getDataRange().setBackground(null);
 
   // 遍历每一行，如果行号在 rowsToHighlight 中，则高亮该行
   rowsToHighlight.forEach(function (row) {

@@ -30,13 +30,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   description = 'Filter the current dataset by conditions and highlight them.';
   placeholder = 'Tell me about your filter conditions.';
   fromLeader = false;
-  introduce = `Hi, I can help you filter the current dataset by condition and highlight them.
-  
-  | 0 | 1 | 2 |
-  | --- | --- | --- |
-  | $6,000 | 32 | 1700 |
-  | $5,800 | 31 | 1600 |
-  `;
+  introduce = `Hi, I can help you filter the current dataset by condition and highlight them.`;
   quickReplies = (input: string) => {
     return [];
   };
