@@ -32,9 +32,17 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   fromLeader = false;
   introduce = `Hi, I can help you filter the current dataset by condition and highlight them, or Clean up filtered results and highlighting.`;
   quickReplies = (input: string) => {
-    return [];
+    return [
+      {
+        name: 'Clean',
+        code: 'clean-filter',
+      }
+    ];
   };
-  onQuickReply = async (item: QuickReplyItemProps) => {
+  onQuickReply = async (item: QuickReplyItemProps): Promise<any> => {
+    if (item.code === 'clean-filter') {
+      await sheetApi.clearHighlightRows();
+    }
     return [];
   };
   getSheetDataByFunctionMode = async (input: any, sampleData: string[][]): Promise<{ row: number, data: any[] }[]> => {
