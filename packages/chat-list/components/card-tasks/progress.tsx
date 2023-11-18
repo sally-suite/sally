@@ -40,7 +40,7 @@ export default React.memo(function CardCreate(props: ICardTasksProps) {
                                     </span>
                                     <span className="ml-2">{item.id}. {item.task}</span>
                                 </li>
-                            );
+                            )
                         })}
                     </ol>
                 </div>
