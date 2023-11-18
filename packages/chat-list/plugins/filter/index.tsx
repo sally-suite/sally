@@ -27,10 +27,10 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'filter';
-  description = 'Filter the current dataset by conditions and highlight them.';
+  description = 'Filter the current Sheet data by conditions and highlight them or Clean up filtered results and highlighting.';
   placeholder = 'Tell me about your filter conditions.';
   fromLeader = false;
-  introduce = `Hi, I can help you filter the current dataset by condition and highlight them.`;
+  introduce = `Hi, I can help you filter the current dataset by condition and highlight them, or Clean up filtered results and highlighting.`;
   quickReplies = (input: string) => {
     return [];
   };
@@ -59,14 +59,19 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   getConditionAndColor = async (content: string) => {
     const msgs = await buildHightlightFunctionMessage(content)
     const { function_call } = await this.context.chat({ ...msgs, temperature: 0 });
-    const args = JSON.parse(function_call.arguments);
-    const {
-      condition,
-      color,
-    } = args;
-    return {
-      condition, color
+    if (function_call.name === 'highlightRowsWithColor') {
+      const args = JSON.parse(function_call.arguments);
+      const {
+        condition,
+        color,
+      } = args;
+      return {
+        condition, color
+      }
+    } else if (function_call.name === 'clearHighlightRows') {
+      await sheetApi.clearHighlightRows();
     }
+
   };
   hightlightRowsByColor = async (rows: { row: number, data: any[] }[], color: string) => {
     const rowNums = rows.map(p => p.row);
@@ -91,17 +96,29 @@ ${mark}
     this.context.setTyping(true);
     try {
       this.sampleData = await sheetApi.getValues(3);
-
-      const { condition, color } = await this.getConditionAndColor(message.content);
-
-      const rows = await this.getSheetDataByFunctionMode(condition, this.sampleData);
-      if (rows.length <= 0) {
-        return this.sendTaskSuccessMsg(`Filter result is empty.`, message.from);
+      const msgs = await buildHightlightFunctionMessage(message.content)
+      const { content, function_call } = await this.context.chat({ ...msgs, temperature: 0 });
+      if (function_call) {
+        if (function_call.name === 'highlightRowsWithColor') {
+          const args = JSON.parse(function_call.arguments);
+          const {
+            condition,
+            color,
+          } = args;
+          const rows = await this.getSheetDataByFunctionMode(condition, this.sampleData);
+          if (rows.length <= 0) {
+            return this.sendTaskSuccessMsg(`Filter result is empty.`, message.from);
+          }
+          await this.hightlightRowsByColor(rows, color);
+          const result = await this.buildMarkdownTable(rows, this.sampleData);
+          this.sendTaskSuccessMsg(result, message.from);
+          this.showFilterCard(rows, color);
+        } else if (function_call.name === 'clearHighlightRows') {
+          await sheetApi.clearHighlightRows();
+        }
+      } else {
+        this.sendMsg(this.buildChatMessage(content, 'text', message?.from?.name))
       }
-      await this.hightlightRowsByColor(rows, color);
-      const result = await this.buildMarkdownTable(rows, this.sampleData);
-      this.sendTaskSuccessMsg(result, message.from);
-      this.showFilterCard(rows, color);
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)
     } finally {
