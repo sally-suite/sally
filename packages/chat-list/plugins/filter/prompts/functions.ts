@@ -13,7 +13,7 @@ export default function funcs() {
                     },
                     "color": {
                         "type": "string",
-                        "description": `highlight color, here are colors can select:${colors.join(',')}`
+                        "description": `highlight color, here are colors can select:${colors.join(',')},color does not repeat `
                     }
                 },
                 "required": [

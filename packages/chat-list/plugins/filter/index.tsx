@@ -41,6 +41,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   };
   onQuickReply = async (item: QuickReplyItemProps): Promise<any> => {
     if (item.code === 'clean-filter') {
+      this.shortTermMemory = [];
       await sheetApi.clearHighlightRows();
     }
     return [];
@@ -105,7 +106,8 @@ ${mark}
     try {
       this.sampleData = await sheetApi.getValues(3);
       const msgs = await buildHightlightFunctionMessage(message.content)
-      const { content, function_call } = await this.context.chat({ ...msgs, temperature: 0 });
+      this.shortTermMemory.push(...msgs.messages);
+      const { content, function_call } = await this.context.chat({ messages: this.shortTermMemory, functions: msgs.functions, temperature: 0 });
       if (function_call) {
         if (function_call.name === 'highlightRowsWithColor') {
           const args = JSON.parse(function_call.arguments);
@@ -113,6 +115,10 @@ ${mark}
             condition,
             color,
           } = args;
+          this.shortTermMemory.push({
+            role: 'assistant',
+            content: `color is ${color}`
+          })
           const rows = await this.getSheetDataByFunctionMode(condition, this.sampleData);
           if (rows.length <= 0) {
             return this.sendTaskSuccessMsg(`Filter result is empty.`, message.from);
@@ -122,6 +128,7 @@ ${mark}
           this.sendTaskSuccessMsg(result, message.from);
           this.showFilterCard(rows, color);
         } else if (function_call.name === 'clearHighlightRows') {
+          this.shortTermMemory = [];
           await sheetApi.clearHighlightRows();
         }
       } else {
