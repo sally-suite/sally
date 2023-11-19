@@ -114,17 +114,16 @@ export default React.memo(function Commands(props: ICommandsProps) {
 
     return (
         <div
-            className={` relative markdown ml-3 mr-3 overflow-auto ${className}`}
+            className={` relative markdown ml-3 mr-3  ${className}`}
             style={{
                 width: "auto",
                 margin: "0 12px 0 12px",
                 bottom,
                 zIndex: 200,
-                maxHeight: 500,
                 ...style,
             }}
         >
-            <List className=" absolute left-0 shadow shadow-gray-500 rounded bottom-2 right-0">
+            <List className=" absolute left-0 shadow shadow-gray-500 rounded bottom-2 right-0 max-h-96 overflow-auto">
                 {list.map((item) => {
                     // const ItemIcon = item.icon as LucideIcon;
 
