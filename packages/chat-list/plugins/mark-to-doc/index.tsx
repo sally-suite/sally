@@ -13,7 +13,7 @@ import { FileText } from 'lucide-react'
 export class Main extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   onQuickReply: (quickReply: QuickReplyItemProps) => void;
-  name = "mark-to-doc";
+  name = "Markdown to Doc";
   icon = FileText;
   // model = null;
   action = "markdoc";

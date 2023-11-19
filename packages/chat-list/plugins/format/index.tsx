@@ -9,7 +9,7 @@ import { ChatState } from 'chat-list/store/chatContext';
 import { Palette } from 'lucide-react';
 export class FormatSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
-  name = 'format-sheet';
+  name = 'Format Sheet';
   icon = Palette;
   model = async () => {
     return {

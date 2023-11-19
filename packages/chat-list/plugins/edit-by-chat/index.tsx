@@ -32,7 +32,7 @@ const mode = getLocalStore('sheet-chat-edit-mode') || 'auto';
 
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
-  name = 'edit-sheet';
+  name = 'Edit Sheet';
   icon = FileEdit;
   selectedRange = '';
   mode: 'data' | 'function' | 'auto' = mode || 'auto';

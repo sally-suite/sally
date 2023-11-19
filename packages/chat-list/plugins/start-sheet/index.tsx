@@ -11,7 +11,7 @@ import { Book } from 'lucide-react';
 export class Start extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   onQuickReply: (quickReply: QuickReplyItemProps) => void;
-  name = "introduce-sheet-chat";
+  name = "Introduce Sheet Chat";
   icon = Book;
   model: IModelConfig = {
     temperature: 0,

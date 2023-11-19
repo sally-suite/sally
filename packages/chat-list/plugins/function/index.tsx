@@ -13,7 +13,7 @@ import { Sigma } from 'lucide-react';
 
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
-  name = 'write-function';
+  name = 'Write Function';
   icon = Sigma;
   model = async () => {
     return {

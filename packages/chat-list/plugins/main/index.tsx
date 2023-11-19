@@ -15,7 +15,7 @@ import { buildChatMessage } from "chat-list/utils/chat";
 export class Main extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   onQuickReply: (quickReply: QuickReplyItemProps) => void;
-  name = "chat-with-gpt";
+  name = "Chat with GPT";
   icon = "smile";
   // model = null;
   action = "/";

@@ -19,7 +19,7 @@ import image from 'chat-list/service/image';
 
 export class CreateChart extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
-  name = 'create-chart';
+  name = 'Create Chart';
   icon = PieChart;
   model = async () => {
     return {

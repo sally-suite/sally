@@ -22,7 +22,7 @@ import { getHeaderList } from 'chat-list/service/sheet'
 export class Analyst extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   onQuickReply: (quickReply: QuickReplyItemProps) => void;
-  name = "Analyst";
+  name = "Data Analyst";
   icon = Glasses;
   // model = null;
   action = "analyst";

@@ -11,7 +11,7 @@ import { MessagesSquare } from 'lucide-react';
 import React from 'react';
 export class SheetChat extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
-  name = 'chat-with-doc';
+  name = 'Chat with Doc';
   icon = MessagesSquare;
   modelCache: any = null;
   model = async (): Promise<IModelConfig> => {

@@ -22,7 +22,7 @@ import { FileSpreadsheet } from 'lucide-react';
 
 export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
-  name = 'create-sheet';
+  name = 'Create Sheet';
   icon = FileSpreadsheet;
   model = async () => {
     return {
