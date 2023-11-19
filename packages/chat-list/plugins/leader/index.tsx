@@ -24,7 +24,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "leader";
   placeholder = "Tell me your requirements";
-  description = "Task planning and coordinating agents to complete tasks.";
+  description = "Plan and coordinate agents to complete tasks.";
   introduce = introduce;
   quickReplies = (input: string) => {
     return [] as QuickReplyItemProps[];

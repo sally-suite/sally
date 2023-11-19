@@ -137,7 +137,6 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
       yAxisTitles = []
     } = JSON.parse(function_call.arguments);
     const chartImageUrl = await sheetApi.AddChart(type, title, xAxisTitle, yAxisTitle, yAxisTitles, 'false');
-    debugger;
     return {
       title,
       chartImageUrl
@@ -150,7 +149,6 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     const result = await this.context.chat({ messages, temperature: 0 });
     // const text = returned;
     const newMsg = await this.transferEChart(this.buildChatMessage(result.content), (base64) => {
-      debugger;
       const url = image.set(base64)
       this.sendTaskSuccessMsg(`
         ![image](${url})

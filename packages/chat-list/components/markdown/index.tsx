@@ -73,7 +73,6 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
             );
           },
           img: ({ src, ...props }) => {
-            // debugger;
             // console.log(props)
             const url = image.get(src)
             return <img src={url} {...props} />
