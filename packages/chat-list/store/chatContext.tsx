@@ -46,6 +46,7 @@ export type ChatState = {
   replies: QuickReplyItem[];
   quickReply: (item: QuickReplyItem, index: number) => void;
   appendMsg: (message: IChatMessage) => void;
+  resetList: (message?: IChatMessage[]) => void;
   setTyping: (typing: boolean) => void;
   prependMsgs: (messages: IChatMessage[]) => void;
   updateMsg: (messageId: string, messages: ChatMessageWithoutId) => void;
@@ -345,6 +346,7 @@ const ChatProvider = ({
     typing,
     setPlugin,
     appendMsg,
+    resetList,
     setTyping,
     prependMsgs,
     updateMsg,

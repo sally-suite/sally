@@ -10,6 +10,7 @@ import Commands from 'chat-list/components/commands';
 import { IconButtonProps, ToolbarItemProps } from '@chatui/core';
 import { speechToText } from 'chat-list/service/message';
 import { blobToBase64, buildChatMessage } from 'chat-list/utils';
+import { Eraser } from 'lucide-react';
 type ChatComposerExtProps = {};
 
 type IChatComposerProps = ComposerProps &
@@ -25,7 +26,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     ...rest
   } = props;
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
-  const { plugin, setText, plugins, mode, setMode, appendMsg } =
+  const { plugin, setText, plugins, mode, setMode, appendMsg, resetList } =
     useContext(ChatContext);
   const [mentions] = useState(plugins.filter(p => p.action !== '/').map(p => ({ name: p.action, icon: p.icon, avatar: '', description: p.description })))
 
@@ -114,7 +115,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           icon: 'home',
           title: 'back to home',
           onClick: () => {
-            onSend('text', '/');
+            // onSend('text', '/');
+            resetList([])
           },
         },
       ]);
@@ -148,6 +150,20 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     return leftActions;
   }, [mode, plugin]);
 
+
+  const rightActions: IconButtonProps[] = useMemo(() => {
+    const actions: IconButtonProps[] = [
+      {
+        icon: Eraser as any,
+        title: 'Clean',
+        onClick: () => {
+          resetList([])
+        },
+      },
+    ];
+    return actions;
+  }, []);
+
   return (
     <>
       {/* {!isAccessoryOpen && (
@@ -164,7 +180,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           {...rest}
           text={text}
           placeholder={placeholder}
-          rightActions={[]}
+          rightActions={rightActions}
           leftActions={leftActions}
           recorder={{
             canRecord: true,

@@ -10,7 +10,7 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   variant?: 'text' | 'outline';
   size?: 'sm' | 'md' | 'lg';
   block?: boolean;
-  icon?: string;
+  icon?: string | LucideIcon;
   loading?: boolean;
   disabled?: boolean;
   onClick?: (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
