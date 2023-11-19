@@ -43,7 +43,16 @@ export type SubscribeItem = {
 }
 
 class MentionedMessageBus {
+    private queue: {
+        [x: string]: MentionedMessage[]
+    } = {};
+
     private subscriptions: Record<string, SubscribeItem[]> = {};
+
+    constructor() {
+        this.queue = {}
+        this.subscriptions = {};
+    }
 
     async subscribe(topic: string, callback: MessageCallback, option: SubscribeOption = { mentions: [], sender: '' }): Promise<void> {
         if (!this.subscriptions[topic]) {
@@ -59,38 +68,7 @@ class MentionedMessageBus {
         if (!this.subscriptions[topic] || this.subscriptions[topic].length <= 0) {
             return;
         }
-        // const tarList = this.subscriptions[topic]
-        //     .filter(p => p.option.sender != sender.name);
-        // handle mention msessage
-        // if (type === 'text') {
-        //     const mentions = extractMentions(content);
-        //     // const contentWithoutMention = removeMentions(content);
-        //     const message = new MentionedMessage(uuid(), content, type, sender, role, mentions);
-        //     let result = tarList.find(({ option }) => {
-        //         if (option.mentions.length > 0) {
-        //             return option.mentions.some(name => mentions.includes(name))
-        //         }
-        //         return false;
-        //     })
-        //     debugger;
-        //     if (!result) {
-        //         result = tarList.find(({ option }) => {
-        //             if (option.role) {
-        //                 return option.role == role;
-        //             }
-        //             return false;
-        //         })
-        //     }
-        //     debugger;
-        //     if (result) {
-        //         return await result.callback(message);
-        //     }
-        // } else if (type == 'card') {
-        //     const message = new MentionedMessage(uuid(), content, type, sender, role, []);
-        //     const fun = tarList.find(p => p.option.role === role)
-        //         ?.callback;
-        //     await fun?.(message);
-        // }
+
         let message: MentionedMessage;
         let mentions: string[] = [];
         if (type === 'text') {
@@ -100,9 +78,81 @@ class MentionedMessageBus {
             message = new MentionedMessage(uuid(), content, type, sender, role, []);
         }
 
+        if (!this.queue[topic]) {
+            this.queue[topic] = [];
+        }
+        this.queue[topic].push(message);
+
+        setTimeout(() => {
+            this.processQueue(topic);
+        }, 0);
+
+        // let message: MentionedMessage;
+        // let mentions: string[] = [];
+        // if (type === 'text') {
+        //     mentions = extractMentions(content);
+        //     message = new MentionedMessage(uuid(), content, type, sender, role, mentions);
+        // } else {
+        //     message = new MentionedMessage(uuid(), content, type, sender, role, []);
+        // }
+
+
+        // for (const { callback, option } of this.subscriptions[topic]) {
+        //     if (option.sender === sender.name) {
+        //         continue;
+        //     }
+        //     if (type === 'text') {
+        //         if (!option) {
+        //             await callback(message);
+        //             continue;
+        //         }
+        //         if (option.mentions.length > 0 && mentions.length > 0) {
+        //             if (option.mentions.some(name => mentions.includes(name))) {
+        //                 await callback(message);
+        //                 continue;
+        //             }
+        //         }
+        //         if (option.role && option.role === role) {
+        //             await callback(message);
+        //             continue;
+        //         }
+        //     } else if (type === 'card') {
+        //         // only user can receive card message
+        //         if (option?.role && option.role === role) {
+        //             await callback(message);
+        //             continue;
+        //         }
+        //     }
+
+        // }
+
+
+
+    }
+    async processQueue(topic: string) {
+        if (this.queue[topic]) {
+            while (this.queue[topic].length > 0) {
+                const message = this.queue[topic].shift();
+                await this.notifyListeners(topic, message);
+            }
+        }
+    }
+    async notifyListeners(topic: string, message: MentionedMessage) {
+        // if (this.listeners[event]) {
+        //     this.listeners[event].forEach(callback => {
+        //         // 模拟异步操作
+        //         setTimeout(() => {
+        //             callback(data);
+        //         }, 0);
+        //     });
+        // }
+        const sender = message.from;
+        const type = message.type;
+        const mentions = message.mentions;
+        const role = message.role;
 
         for (const { callback, option } of this.subscriptions[topic]) {
-            if (option.sender === sender.name) {
+            if (option.sender === sender?.name) {
                 continue;
             }
             if (type === 'text') {
@@ -127,38 +177,8 @@ class MentionedMessageBus {
                     continue;
                 }
             }
-
         }
-        // card message,only user can receive
-        // if (type == 'card') {
-        //     const message = new MentionedMessage(uuid(), content, type, sender, role, []);
-        //     const fun = this.subscriptions[topic]
-        //         .filter(p => p.option.sender != sender.name)
-        //         .find(p => p.option.role === 'user')
-        //         ?.callback;
-        //     await fun?.(message);
-        // }
-        // if (type == 'text') {
-        //     const mentions = extractMentions(content);
-        //     const message = new MentionedMessage(uuid(), content, type, sender, role, mentions);
-        //     if (mentions.length == 0) {
-        //         const fun = this.subscriptions[topic]
-        //             .filter(p => p.option.sender != sender.name)
-        //             .find(p => p.option.mentions.length == 0)
-        //             ?.callback
-        //         await fun?.(message);
-        //     } else {
-        //         const fun = this.subscriptions[topic]
-        //             .filter(p => p.option.sender != sender.name)
-        //             .find(p => p.option.mentions.some(name => message.content.includes(`@${name}`)))
-        //             ?.callback;
-        //         await fun?.(message);
-        //     }
-
-        // }
-
     }
-
     async unsubscribe(topic: string, callback?: MessageCallback): Promise<void> {
         if (this.subscriptions[topic]) {
             if (callback) {
