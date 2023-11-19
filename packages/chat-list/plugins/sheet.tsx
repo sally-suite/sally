@@ -15,17 +15,16 @@ import Filter from './filter'
 export const plugins = [
   Main,
   Start,
-  Leader,
-  Analyst,
-  Calculator,
   Create,
   Edit,
   Function,
-  // Format,
+  Calculator,
   Chart,
   Translate,
   Filter,
   SheetChat,
+  Leader,
+  Analyst
 ];
 
 export const homeQuickReplies = (): any[] => {
