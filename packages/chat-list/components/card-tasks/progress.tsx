@@ -19,9 +19,14 @@ export default React.memo(function CardCreate(props: ICardTasksProps) {
     const { tasks, title } = props;
     if (tasks.length === 0) {
         return (
-            <div>
-                <p>Hi, No tasks need to execution now. 😊:</p>
-            </div>
+            <Card size="xl" className=" w-card">
+                <CardTitle>{title || 'Task Progress'}</CardTitle>
+                <CardContent>
+                    <div>
+                        <p>Hi, No tasks need to execution now. 😊:</p>
+                    </div>
+                </CardContent>
+            </Card>
         )
     }
     return (

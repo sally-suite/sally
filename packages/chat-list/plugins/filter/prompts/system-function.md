@@ -11,8 +11,9 @@ RULES:
 - Function name is "filterSheetData"
 - Parameter is above data
 - Filter results without table headers.
-- Return the rows data user wants and row index in original data
 - Consider performance optimization
+- Return the rows data user wants
+- Return row number in original data,row number starts from 1
 
 RETURN EXAMPLES:
 
