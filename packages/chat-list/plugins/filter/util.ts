@@ -41,7 +41,7 @@ export const buildHightlightFunctionMessage = async (input: string): Promise<{
     // },
     {
       role: 'user',
-      content: ` ${input}
+      content: `Filter conditon: ${input}
       `
     }]
 

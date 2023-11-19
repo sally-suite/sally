@@ -4,11 +4,6 @@
  * @returns
  */
 function insertTable(values, options = {}) {
-  const doc = DocumentApp.getActiveDocument();
-  if (doc) {
-    insertTableAtCursor(values, options);
-    return;
-  }
   const sheet = SpreadsheetApp.getActiveSheet();
   if (sheet) {
     setValues(values);
@@ -17,11 +12,6 @@ function insertTable(values, options = {}) {
 }
 
 function insertText(text) {
-  const doc = DocumentApp.getActiveDocument();
-  if (doc) {
-    insertTextAtCursor(text);
-    return;
-  }
   const sheet = SpreadsheetApp.getActiveSheet();
   if (sheet) {
     insertToSelectedCells(text);

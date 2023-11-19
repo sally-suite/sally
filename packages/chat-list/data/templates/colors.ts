@@ -130,15 +130,15 @@ export const themes = [
 
 export const colors = [
   "#dfbab1",
-  "#eecdcd",
   "#f8e6d0",
-  "#fdf2d0",
+  "#eecdcd",
   "#dce9d5",
-  "#d3dfe2",
+  "#fdf2d0",
   "#ccd9f5",
-  "#d3e1f1",
+  "#d3dfe2",
   "#d8d2e7",
-  "#e6d2db",
+  "#d3e1f1",
   "#fbe6a3",
+  "#e6d2db",
   "#efefef"
 ];

@@ -13,7 +13,8 @@ import {
 } from 'chat-list/utils';
 import { getLocalStore } from 'chat-list/local/local';
 import { Calculator, Filter } from 'lucide-react';
-import CardFilter from '../../components/card-filter'
+import CardFilter from '../../components/card-filter';
+import { colors } from 'chat-list/data/templates/colors'
 import React from 'react';
 
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
@@ -41,7 +42,6 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   };
   onQuickReply = async (item: QuickReplyItemProps): Promise<any> => {
     if (item.code === 'clean-filter') {
-      this.shortTermMemory = [];
       await sheetApi.clearHighlightRows();
     }
     return [];
@@ -101,34 +101,35 @@ ${mark}
   };
   shortTermMemory: IMessageBody[] = [];
   sampleData: string[][] = [];
+  colors = colors;
+  colorIndex = 0;
+  getColor = () => {
+    const color = this.colors[this.colorIndex];
+    this.colorIndex = (this.colorIndex + 1) % this.colors.length;
+    return color;
+  };
   onReceive = async (message: IChatMessage) => {
     this.context.setTyping(true);
     try {
       this.sampleData = await sheetApi.getValues(3);
       const { messages, functions } = await buildHightlightFunctionMessage(message.content)
-      this.shortTermMemory.push(...messages);
-      const { content, function_call } = await this.context.chat({ messages: this.shortTermMemory, functions, temperature: 0 });
+      const { content, function_call } = await this.context.chat({ messages, functions, temperature: 0 });
       if (function_call) {
         if (function_call.name === 'highlightRowsWithColor') {
           const args = JSON.parse(function_call.arguments);
           const {
             condition,
-            color,
           } = args;
-          this.shortTermMemory.push({
-            role: 'user',
-            content: `do not use ${color}`
-          })
           const rows = await this.getSheetDataByFunctionMode(condition, this.sampleData);
           if (rows.length <= 0) {
             return this.sendTaskSuccessMsg(`Filter result is empty.`, message.from);
           }
+          const color = this.getColor();
           await this.hightlightRowsByColor(rows, color);
           const result = await this.buildMarkdownTable(rows, this.sampleData);
           this.sendTaskSuccessMsg(result, message.from);
           this.showFilterCard(rows, color);
         } else if (function_call.name === 'clearHighlightRows') {
-          this.shortTermMemory = [];
           await sheetApi.clearHighlightRows();
         }
       } else {
