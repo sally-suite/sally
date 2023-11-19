@@ -13,7 +13,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import { Check, Code, Copy, FileOutput, Heading, Loader2 } from 'lucide-react';
 
 interface IBubbleMenuProps {
-  onTypeChange: (isMark: boolean) => void;
+  onTypeChange?: (isMark: boolean) => void;
   content: string;
   className: string;
 }
