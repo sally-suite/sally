@@ -28,7 +28,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'chart';
-  description = 'Help users create charts';
+  description = 'Create charts';
   placeholder = 'Help me create bar chart about...';
   introduce = () => {
     return (

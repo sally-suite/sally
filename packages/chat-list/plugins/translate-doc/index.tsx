@@ -31,7 +31,7 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   };
   action = 'translate';
   placeholder = 'Translate your input';
-  description = 'Help users translate document or user input';
+  description = 'Translate document or user input';
   introduce = introduce;
   quickReplies = (input: string) => {
     return [

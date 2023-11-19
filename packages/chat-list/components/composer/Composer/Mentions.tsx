@@ -114,12 +114,13 @@ export default React.memo(function Commands(props: ICommandsProps) {
 
     return (
         <div
-            className={` relative markdown ml-3 mr-3  ${className}`}
+            className={` relative markdown ml-3 mr-3 overflow-auto ${className}`}
             style={{
                 width: "auto",
                 margin: "0 12px 0 12px",
                 bottom,
                 zIndex: 200,
+                maxHeight: 500,
                 ...style,
             }}
         >

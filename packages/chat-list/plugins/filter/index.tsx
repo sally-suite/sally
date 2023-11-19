@@ -28,7 +28,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'filter';
-  description = 'Filter the current Sheet data by conditions and highlight them or Clean up filtered results and highlighting.';
+  description = 'Filter sheet data by conditions and highlight them.';
   placeholder = 'Tell me about your filter conditions.';
   fromLeader = false;
   introduce = `Hi, I can help you filter the current dataset by condition and highlight them, or Clean up filtered results and highlighting.`;
