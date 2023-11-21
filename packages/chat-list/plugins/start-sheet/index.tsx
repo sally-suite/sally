@@ -36,7 +36,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     )) as IMessageBody[];
     const { content } = await this.context.chat({ messages, temperature: 0 });
     const newMsg = this.buildChatMessage(content);
-    this.sendMsg(newMsg);
+    this.context.appendMsg(newMsg);
     return;
   };
 }

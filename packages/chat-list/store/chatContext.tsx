@@ -259,6 +259,7 @@ const ChatProvider = ({
       const { type, content } = message;
       const text = content as string;
       if (type === 'text' && text) {
+        debugger;
         if (text === '/') {
           setPlugin(plugins.find((p) => p.action === '/'));
           resetList([]);

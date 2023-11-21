@@ -1,49 +1,50 @@
 # Introduce Sheet Chat
 
-The Sheet Chat Add-on is an AI copilot that helps users to simplify the operation of Sheet, improve their work efficiency and gain deeper insight into the data.
+The Sheet Chat Add-on is your AI co-pilot, streamlining your Sheet experience, boosting work efficiency, and unlocking profound data insights.
 
-The plugin mainly provides basic functions such as assisting in creating tables, formatting tables, creating charts, translating, etc. At the same time, with the help of ChatGPT, it can realize the dialogue with Sheet and help you analyze the data with the help of ChatGPT to get a deep insight into the data, so as to let the data create more value.
-
-At the same time, you can also realize and connect to external systems, such as Jira, TestRail and other systems, to realize the automation of personal workflow.
+Our plugin simplifies core tasks like table creation, formatting, charting, and translation. Plus, harness the power of ChatGPT for dynamic Sheet conversations, enabling data analysis that goes beyond the surface. Unleash the potential of your data to create real value.
 
 ## Create Sheet
 
-You can type `@` and send `@create` command to enable this feature. Enter the name of the sheet you want to create, and the assistant will suggest the columns of the sheet according to the prompts to help you create the sheet quickly.
+To activate this feature, simply type `@` and send the `@create` command. Specify the sheet name, and the assistant will guide you through column suggestions, expediting the sheet creation process.
 
-The system will build in some of the forms for you to choose, in the quick reply you can select the form you need, you can get the prompts to create the form, and at the same time, select the style of the form.
+Choose from pre-built forms presented in quick replies. Select your desired form, receive prompts for form creation, and customize the style—all in one seamless experience.
 
 ## Edit Sheet
 
-You can type `@` and send `@edit` command to enable this feature. Enter your requirements about how to edit current Sheet data, we will upload all Sheet data or part Sheet data to GPT, then GPT will help you to edit data or generate the function that can handle data on local.
+Activate this feature by typing `@` and sending the `@edit` command. Share your specifications on how to edit the current Sheet data. We'll upload all or part of the Sheet data to GPT, where it will assist in data editing or generate functions tailored to your local data.
 
 ## Write Function
 
-You can type `@` and send `@function` command to enable this feature. Enter your requirements about Function, then GPT will recommend the function expression , then add it to cell.
+Unlock this feature by typing `@` and sending the `@function` command. Outline your function requirements, and GPT will propose the function expression, seamlessly integrating it into the designated cell.
 
 ## Create Chart
 
-You can type `@` and send `@chart` command to enable this function, input the chart you want to create, such as line chart, bar chart, pie chart, you can select chart from quick replies, then create it.
+Activate this function with the `@` and `@chart` command. Input the type of chart you desire—whether it's a line chart, bar chart, or pie chart. Select your preferred chart from the quick replies, and it will be generated instantly.
 
-If you enable GPT3.5, you can enter your requirements about chart, then we will upload Sheet data to GPT, and GPT will help you create chart , then add it to current Sheet.
+For advanced capabilities with GPT3.5, input your specific chart requirements. We'll upload your Sheet data to GPT, and GPT will assist in creating a customized chart. Once complete, it will seamlessly integrate into your current Sheet.
 
 ## Translate Sheet
 
-You can type `@` and send `@translate` command to enable this feature, you can translate all Sheet, or translate selected range.
+Activate this feature by typing `@` and sending the `@translate` command. Translate either the entire Sheet or a selected range effortlessly.
 
-We supply two translate engin: Google and GPT3.5, if use GPT3.5, we will upload your sheet to GPT3.5, and translate it for you, you can chose the engine you like.
+Choose between two translation engines: Google and GPT3.5. Opt for GPT3.5, and we'll upload your sheet, allowing GPT3.5 to provide a tailored translation. The choice is yours!
 
 ## Calculator
-You can type `@` and send `@calculator` command to enable this feature, the calculator can help you perform data calculations based on the current Sheet data, you do not need to write functions.
 
+Enable this feature with the `@` and `@calculator` command. The calculator is your go-to tool for data calculations based on the current Sheet data—no need to write complex functions. Simplify your calculations effortlessly!
 
 ## Filter Sheet
 
-You can type `@` and send `@filter` command to enable this feature, you can filter all Sheet, or filter selected range, you just input your filter requirements, then we will filter the data for you, and hightlight the filtered data.
+Activate this feature by typing `@` and sending the `@filter` command. Whether it's the entire Sheet or a selected range, input your filter requirements, and we'll handle the rest. Watch as the data is filtered, and the results are highlighted for easy identification. Streamline your data filtering effortlessly!
+
+## Format
+
+Enable this feature with the `@` and `@format` command. Transform chaotic data into well-organized tables effortlessly. Append the formatted data to sheets based on the existing columns. Say goodbye to messy data, and hello to structured and organized information!
 
 ## Chat with Sheet
 
-You can choose to enable this feature by typing `@` and send `@chatsheet` command. According to the prompts, you'd better make some introductions to the application scenarios of the sheet first, so that ChatGPT can understand the sheet better, then well will upload all Sheet data or part Sheet data to Open AI or Azure Open AI, then you can ask any questions to the sheet.
-
+Activate this feature by typing `@` and sending the `@chatsheet` command. Prior to interaction, provide some introductory information about the application scenarios of the sheet. This helps ChatGPT better understand the context. Afterward, we'll upload all or part of your Sheet data to OpenAI or Azure OpenAI. Once connected, feel free to ask any questions and let the sheet do the talking!
 You can ask questions like the following:
 
 1. what are 3 insights from this dataset?
@@ -53,24 +54,30 @@ You can ask questions like the following:
 
 ## Leader
 
-You can type `@` and send `@leader` command to enable this feature, you can inpu your requirements, then leader will make a task plan for you, then  coordinate ohter agents to complete tasks, here the leader just make plan but does not know the sheet data ,so if you want to do some tasks about the current sheet, you should tell leader the sheet data structure and background, then leader will make a plan for you.
+Activate this feature by typing `@` and sending the `@leader` command. Input your requirements, and the leader will craft a task plan for you. It will then efficiently coordinate other agents to complete the tasks seamlessly.
+
+Note: The leader is task-focused and doesn't have knowledge of the sheet data. To execute tasks related to the current sheet, provide the leader with the sheet data structure and background information. The leader will then tailor a plan specifically for your needs.
 
 ## Data Analyst
 
-You can type `@` and send `@analyst` command to enable this feature, the analyst can help you make data analysis, here the analyst can know the sheet data structure and you need to tell him the background, then the analyst will make a analysis plan for you, then he will coordinate other agents to complete tasks, in final, the analyst will send you an analysis report.
+Activate this feature by typing `@` and sending the `@analyst` command. The analyst is here to assist with data analysis. Provide the analyst with the sheet data structure, and share relevant background information. The analyst will create a comprehensive analysis plan, coordinate other agents to execute tasks, and finally, deliver an insightful analysis report tailored to your needs. Let the analyst take the lead in unraveling the story behind your data!
 
 ## Summary
 
-Sheet Chat is an AI plugin designed to streamline spreadsheet tasks, enhance productivity, and provide data insights. It offers features like creating tables, formatting, chart creation, and translations. ChatGPT aids in data analysis and external system integration, enabling workflow automation.
+Sheet Chat is an AI plugin crafted to simplify spreadsheet tasks, boost productivity, and offer valuable data insights. Its versatile features include table creation, formatting, chart generation, and translations. With the support of ChatGPT, it extends capabilities to data analysis and seamless integration with external systems, facilitating workflow automation. Experience a more efficient and insightful approach to managing your spreadsheets!
 
 Here is all fetrues of Sheet Chat:
 
-- `@create` and select columns based on prompts.
-- `@edit` allows data editing with GPT's assistance.
-- `@function` helps generate function expressions.
-- `@chart` creates various chart types.
+- `@start` chat with introduce of Sheet Chat.
+- `@create` create sheet by sheet name.
+- `@edit`  Facilitates easy editing of current Sheet data.
+- `@function` Allows the creation of functions without manual coding.
+- `@chart` Enables quick and easy chart creation.
 - `@translate` supports sheet-wide or selected range translation with Google or GPT3.5 engines.
-- `@filter` enables dialogues with Sheet for data insights.
-- `@chatsheet` enables dialogues with Sheet for data insights.
-- `@chatsheet` enables dialogues with Sheet for data insights.
-- `@chatsheet` enables dialogues with Sheet for data insights.
+- `@calculator` data calculation and aggregation.
+- `@filter` filter sheet data by conditions and highlight them.
+- `@format` convert messy data into organized tables and add it to Sheets.
+- `@chatsheet` chat with sheet for data insights.
+- `@leader` plan and execute tasks.
+- `@analyst` plan and execute data analysis tasks.
+

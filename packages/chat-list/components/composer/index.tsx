@@ -115,7 +115,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           icon: 'home',
           title: 'back to home',
           onClick: () => {
-            // onSend('text', '/');
+            onSend('text', '/');
             resetList([])
           },
         },
