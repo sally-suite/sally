@@ -1,15 +1,15 @@
 import { extractMentions, removeMentions, uuid } from '../utils/common'
 
 
-import { IChatMessage, Sender } from '../types/message'
+import { ChatMessageType, IChatMessage, Sender } from '../types/message'
 import { Role } from '../types/chat';
 export class MentionedMessage implements IChatMessage {
     content: string;
-    type: string | 'text' | 'card';
+    type: ChatMessageType;
     from: Sender;
     role: Role;
     mentions: string[];
-    constructor(id: string, content: string, type: string, from: Sender, role: Role, mentions: string[] = []) {
+    constructor(id: string, content: string, type: ChatMessageType, from: Sender, role: Role, mentions: string[] = []) {
         this._id = id;
         this.content = content;
         this.type = type;

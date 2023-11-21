@@ -48,6 +48,7 @@ export interface ISheetService {
     updateApiLimit: () => Promise<string>;
     showModalDialog: (file: string, title: string, width?: number, height?: number, callback?: (args: any) => void) => Promise<void>;
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
+    appendRows: (value: string[][]) => Promise<void>;
     insertText: (value: string) => Promise<void>;
     speechToText: (value: string) => Promise<string>;
     highlightRowsWithColor: (rows: number[], color: string) => Promise<void>;

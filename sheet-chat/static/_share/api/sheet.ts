@@ -23,6 +23,7 @@ const funs = [
   'updateApiLimit',
   'showModalDialog',
   'insertTable',
+  'appendRows',
   'insertText',
   'speechToText',
   'highlightRowsWithColor',

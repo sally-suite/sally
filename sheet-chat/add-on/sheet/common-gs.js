@@ -69,34 +69,6 @@ function insertDataArrayAfterRow(row, dataArray) {
 }
 
 /**
- * 更新（覆盖）某一行数据，并且
- *  【取消】1. 对于 Task 的 Summary 字体加粗，对于 Subtask 的 Summary 字体取消加粗
- *  2. 给 Task key 加链接
- *  3. 参数 data 某个值若为空，则跳过此单元格，避免以空值覆盖
- * @param {number} row 行号，指定数据插入该行之下
- * @param {(string|number|null)[]} data
- * @param {string=} parentKey 若为subtask，此处有所属的上级 task key，否则空值
- */
-function replaceTaskDataToRow(row, data, parentKey) {
-  const sheet = _getActiveSheet();
-  const targetRange = sheet.getRange(row, 1, 1, data.length);
-  const oldValues = targetRange.getValues();
-  const newValues = oldValues[0];
-  if (data && data.length) {
-    data.forEach((v, i) => {
-      if (!v || v === 'null') {
-        return;
-      }
-      if (v) {
-        newValues[i] = v;
-      }
-    });
-    targetRange.activate();
-    targetRange.setValues([newValues]);
-  }
-}
-
-/**
  * 选中一行（用于高亮展示）
  * @param {number} row
  * @param {number|string=} columnNumber
@@ -319,7 +291,7 @@ function setDataValidationAfterRow(row = 1, colConfigs = [], urls = []) {
     setCellFormat(cell, { type, options });
   });
   urls.forEach(([col, url]) => {
-    addIDLink(col, url);
+    addLink(col, url);
   });
 }
 
@@ -341,7 +313,7 @@ function initDataValidationByRange(range, colConfigs = [], urls = []) {
   });
 
   urls.forEach(([col, url]) => {
-    addIDLink(col, url);
+    addLink(col, url);
   });
 }
 
@@ -353,7 +325,7 @@ function initDataValidationByRange(range, colConfigs = [], urls = []) {
  * @param {Array} urls id link
  * @returns
  */
-function insertRows(row, dataArray, colConfigs = [], urls = []) {
+function insertRows(row, dataArray) {
   const newRowNum = dataArray.length;
   if (!newRowNum) {
     return;
@@ -370,7 +342,6 @@ function insertRows(row, dataArray, colConfigs = [], urls = []) {
   const newRange = sheet.getRange(row + 1, 1, newRowNum, newColNum);
   newRange.setValues(dataArray);
 
-  initDataValidationByRange(newRange, colConfigs, urls);
   return newRange.getA1Notation();
 }
 
@@ -401,52 +372,6 @@ function overrideRows(row, dataArray, colConfigs = [], urls = []) {
 
   initDataValidationByRange(newRange, colConfigs, urls);
   return newRange.getA1Notation();
-}
-
-/**
- * Insert new rows, diff with old rows
- * @param {string} row
- * @param {Array} dataArray
- * @param {Array} colConfigs
- * @param {Array} urls
- * @returns
- */
-function insertNewRows(
-  row,
-  dataArray,
-  colConfigs = [],
-  urls = [],
-  override = false
-) {
-  const rowNum = dataArray.length;
-  if (!rowNum) {
-    return;
-  }
-  const sheet = _getActiveSheet();
-  const lastRow = sheet.getLastRow();
-  const ranges = [];
-  if (override || lastRow <= 1) {
-    const rangeA1Notion = insertRows(row, dataArray, colConfigs, urls);
-    ranges.push(rangeA1Notion);
-    if (ranges.length > 0) {
-      const rangeList = sheet.getRangeList(ranges);
-      rangeList.activate();
-    }
-    return {
-      add: rowNum,
-    };
-  }
-
-  const { addArray, updateArray, deletedArray } = diffRows(dataArray);
-  overrideRows(row, dataArray, colConfigs, urls);
-  setBgColor(addArray, '#d9ead3');
-  setBgColor(updateArray, '#fff2cc');
-
-  return {
-    add: addArray.length,
-    update: updateArray.length,
-    deleted: deletedArray.length,
-  };
 }
 
 function setBgColor(modifyRows, color) {
@@ -486,7 +411,7 @@ function resetBgColor() {
   } catch (err) {}
 }
 
-function updateRows(updateArray, colConfigs, urls) {
+function updateRows(updateArray) {
   const sheet = _getActiveSheet();
   const ranges = [];
   for (let i = 0; i < updateArray.length; i++) {
@@ -503,7 +428,7 @@ function updateRows(updateArray, colConfigs, urls) {
  * @param {number} columnIndex column index,start from 0
  * @param {string} url url
  */
-function addIDLink(columnIndex, url) {
+function addLink(columnIndex, url) {
   const activeSheet = _getActiveSheet();
   const lastRow = activeSheet.getLastRow();
   const ranges = activeSheet.getRange(2, columnIndex + 1, lastRow);
@@ -520,18 +445,16 @@ function addIDLink(columnIndex, url) {
 /**
  * Append rows to sheet
  * @param {Array} dataArray data[][]
- * @param {Array} colConfigs
- * @param {Array} urls
  * @returns
  */
-function appendRows(dataArray = [], colConfigs = [], urls = []) {
+function appendRows(dataArray = []) {
   const newRowNum = dataArray.length;
   if (!newRowNum) {
     return;
   }
   const sheet = _getActiveSheet();
   const lastRow = sheet.getLastRow();
-  insertRows(lastRow, dataArray, colConfigs, urls);
+  insertRows(lastRow, dataArray);
 }
 
 /**

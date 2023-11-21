@@ -1,4 +1,3 @@
-import Button from 'chat-list/components/button';
 import React, { useEffect, useRef, useState } from 'react';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
@@ -6,6 +5,7 @@ import docApi from '@api/doc';
 import colors, { themes } from 'chat-list/data/templates/colors';
 import { Modal } from '@chatui/core';
 import useChatState from 'chat-list/hook/useChatState';
+import { ListEnd, Palette, Sheet } from 'lucide-react';
 interface ITableProps {
   className?: string;
   children?: React.ReactNode;
@@ -20,11 +20,11 @@ export default React.memo(function Table({
   const [open, setOpen] = useState(false);
   const table = useRef<HTMLTableElement>(null);
   const chatState = useChatState();
-  const convertToArray = () => {
+  const convertToArray = (withHeader = true) => {
     const tb = table.current;
     const data = [];
-
-    for (let i = 0; i < tb.rows.length; i++) {
+    const start = withHeader ? 0 : 1;
+    for (let i = start; i < tb.rows.length; i++) {
       const row = tb.rows[i];
       const cells = [];
       for (let j = 0; j < row.cells.length; j++) {
@@ -102,6 +102,9 @@ export default React.memo(function Table({
       ...colors[colorIndex],
     });
   };
+  const onAppend = async () => {
+    await sheetApi.appendRows(convertToArray(false))
+  }
   const onSelectTheme = (index: number) => {
     setColor(index);
     const config = colors[index];
@@ -122,19 +125,28 @@ export default React.memo(function Table({
         </table>
       </div>
 
-      <div className="flex flex-row my-2 w-full justify-between">
-        <Button
-          icon={'hexagon'}
-          style={{ color: colors[colorIndex].headerRowColor }}
-          action="copy-table"
-          size="sm"
+      <div className="flex flex-row mb-2 w-full text-sm justify-start">
+        <div
+          className=" flex justify-center items-center w-5 h-5 border cursor-pointer bg-white rounded"
+          title='Set table style'
           onClick={() => setOpen(true)}
         >
-          Style
-        </Button>
-        <Button icon="file" action="insert-table" size="sm" onClick={onInsert}>
-          Insert
-        </Button>
+          <Palette size={14} style={{ color: colors[colorIndex].headerRowColor }} />
+        </div>
+        <div
+          className=" flex justify-center items-center w-5 h-5 ml-1 border cursor-pointer bg-white rounded"
+          title='Insert with headers'
+          onClick={onInsert}
+        >
+          <Sheet size={14} onClick={onInsert} />
+        </div>
+        <div
+          className=" flex justify-center items-center w-5 h-5 ml-1 border cursor-pointer bg-white rounded"
+          title='Append rows to sheet'
+          onClick={onAppend}
+        >
+          <ListEnd size={14} />
+        </div>
       </div>
 
       <Modal

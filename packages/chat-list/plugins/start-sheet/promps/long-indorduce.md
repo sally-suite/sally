@@ -32,9 +32,17 @@ You can type `@` and send `@translate` command to enable this feature, you can t
 
 We supply two translate engin: Google and GPT3.5, if use GPT3.5, we will upload your sheet to GPT3.5, and translate it for you, you can chose the engine you like.
 
+## Calculator
+You can type `@` and send `@calculator` command to enable this feature, the calculator can help you perform data calculations based on the current Sheet data, you do not need to write functions.
+
+
+## Filter Sheet
+
+You can type `@` and send `@filter` command to enable this feature, you can filter all Sheet, or filter selected range, you just input your filter requirements, then we will filter the data for you, and hightlight the filtered data.
+
 ## Chat with Sheet
 
-You can choose to enable this feature by typing `@` and send `/chatsheet` command. According to the prompts, you'd better make some introductions to the application scenarios of the sheet first, so that ChatGPT can understand the sheet better, then well will upload all Sheet data or part Sheet data to Open AI or Azure Open AI, then you can ask any questions to the sheet.
+You can choose to enable this feature by typing `@` and send `@chatsheet` command. According to the prompts, you'd better make some introductions to the application scenarios of the sheet first, so that ChatGPT can understand the sheet better, then well will upload all Sheet data or part Sheet data to Open AI or Azure Open AI, then you can ask any questions to the sheet.
 
 You can ask questions like the following:
 
@@ -43,12 +51,13 @@ You can ask questions like the following:
 3. Can you summarize this dataset?
 4. What trends do you see in this data?
 
-## Connect to External System
+## Leader
 
-Connect to External System is being designed and developed, and some of the ideas are as follows:
+You can type `@` and send `@leader` command to enable this feature, you can inpu your requirements, then leader will make a task plan for you, then  coordinate ohter agents to complete tasks, here the leader just make plan but does not know the sheet data ,so if you want to do some tasks about the current sheet, you should tell leader the sheet data structure and background, then leader will make a plan for you.
 
-1. you can let GPT help you do task splitting, import tasks to Jira or Google Tasks/Calendar.
-1. you can let GPT help you write test cases and import them to TestRail system, and at the same time, you can do batch Jira or TestRail operations.
+## Data Analyst
+
+You can type `@` and send `@analyst` command to enable this feature, the analyst can help you make data analysis, here the analyst can know the sheet data structure and you need to tell him the background, then the analyst will make a analysis plan for you, then he will coordinate other agents to complete tasks, in final, the analyst will send you an analysis report.
 
 ## Summary
 
@@ -61,4 +70,7 @@ Here is all fetrues of Sheet Chat:
 - `@function` helps generate function expressions.
 - `@chart` creates various chart types.
 - `@translate` supports sheet-wide or selected range translation with Google or GPT3.5 engines.
+- `@filter` enables dialogues with Sheet for data insights.
+- `@chatsheet` enables dialogues with Sheet for data insights.
+- `@chatsheet` enables dialogues with Sheet for data insights.
 - `@chatsheet` enables dialogues with Sheet for data insights.

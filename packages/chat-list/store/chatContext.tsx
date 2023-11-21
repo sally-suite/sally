@@ -298,7 +298,7 @@ const ChatProvider = ({
       }
       try {
         setTyping(true);
-        await plugin.onReceive(message)
+        await plugin.chatWithAgent(message)
       } catch (e) {
         sendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
       } finally {
@@ -318,7 +318,7 @@ const ChatProvider = ({
           try {
             message.content = removeMentions(message.content);
             setTyping(true);
-            await plg.onReceive(message)
+            await plg.chatWithAgent(message)
           } catch (e) {
             sendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
           } finally {

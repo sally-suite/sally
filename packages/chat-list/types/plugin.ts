@@ -82,6 +82,7 @@ export interface IChatPlugin {
     shortTermMemory: IMessageBody[];
     sendTaskSuccessMsg: (result: string, from: IChatMessage['from']) => void;
     sendTaskFailedMsg: (reason: string, from: IChatMessage['from']) => void;
+    chatWithAgent: (message: IChatMessage) => Promise<void>;
 }
 
 export abstract class ChatPluginBase implements IChatPlugin {
@@ -102,7 +103,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     onReceive?: (message: IChatMessage) => void;
     onLoad?: () => void;
     transfer?: (message: IChatMessage) => Promise<IChatMessage>
-    shortTermMemory = [];
+    shortTermMemory: IMessageBody[] = [];
     buildChatMessage(content: string | React.ReactNode, type?: ChatMessageType, to?: string): IChatMessage {
         let msgType = type;
         if (!msgType) {
@@ -110,7 +111,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
         let msgContent = content;
         if (to && msgType === 'text') {
-            msgContent = `@${to} ${content}`;
+            msgContent = `@${to}\n${content}`;
         }
         return {
             _id: uuid(),
@@ -144,6 +145,55 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     sendTaskFailedMsg(reason: string, to: IChatMessage['from']) {
         this.sendMsg(this.buildChatMessage(`Task executed failed, reason: ${reason}`, 'text', to?.name));
+    }
+    modelConfig: IModelConfig = null;
+    async chatWithAgent(message: IChatMessage) {
+        if (this.onReceive) {
+            await this.onReceive(message);
+            return;
+        }
+
+        if (!this.model) {
+            this.sendMsg(this.buildChatMessage(`Not set agent model.`, 'text', message.from.name));
+            return;
+        }
+
+        if (!this.modelConfig) {
+            if (typeof this.model === 'function') {
+                this.modelConfig = await this.model();
+            } else {
+                this.modelConfig = this.model;
+            }
+        }
+
+        if (this.shortTermMemory.length == 0) {
+            this.shortTermMemory.push({
+                role: 'system',
+                content: this.modelConfig.prompt
+            })
+        }
+        this.shortTermMemory.push({
+            role: 'user',
+            content: message.content
+        })
+        try {
+            const { content } = await this.context.chat({
+                messages: this.shortTermMemory,
+                temperature: this.modelConfig.temperature
+            })
+            this.shortTermMemory.push({
+                role: 'assistant',
+                content: content
+            })
+            // this.context.appendMsg(this.buildChatMessage(content));
+            this.sendTaskSuccessMsg(content, message.from);
+            return;
+        } catch (e) {
+            this.sendTaskFailedMsg(e.message, message.from);
+        } finally {
+            this.context.setTyping(false);
+        }
+
     }
 }
 

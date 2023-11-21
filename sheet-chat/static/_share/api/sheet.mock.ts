@@ -6,6 +6,9 @@ import { isProd } from 'chat-list/utils';
 import { setLocalStore, getLocalStore } from 'chat-list/local/local'
 
 class SheetServiceMock implements ISheetService {
+  appendRows = async (value: string[][]) => {
+    return;
+  };
   highlightRowsWithColor = (rows: number[], color: string): Promise<void> => {
     return;
   };

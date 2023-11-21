@@ -3,43 +3,51 @@ import { QuickReplyItemProps } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { search } from 'chat-list/service/format';
 import { IChatMessage } from 'chat-list/types/message';
-import prompt from './prompt.md';
+import introduce from './prompts/introduce.md'
 import FormatCreate from 'chat-list/components/card-format';
 import { ChatState } from 'chat-list/store/chatContext';
-import { Palette } from 'lucide-react';
-export class FormatSheet extends ChatPluginBase implements IChatPlugin {
+import { buildFormatPrompt } from './util';
+import { IMessageBody } from 'chat-list/types/chat';
+import { Table } from 'lucide-react'
+export class Format extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
-  name = 'Format Sheet';
-  icon = Palette;
+  name = 'Format';
+  icon = Table;
   model = async () => {
+    const prompt = await buildFormatPrompt();
     return {
-      temperature: 0,
+      temperature: 0.5,
       prompt: prompt,
     };
   };
   action = 'format';
-  description = 'Help users to beautify the sheet, including background color, font color.';
-  introduce = () => {
-    return <FormatCreate />;
-  };
+  description = 'Convert messy data into organized tables and add it to Sheets.';
+  introduce = introduce;
   quickReplies = (input: string) => {
-    return search(input) as QuickReplyItemProps[];
+    return []
   };
   onQuickReply = (item: QuickReplyItemProps) => {
-    if (item.code === '/format')
-      this.sendMsg?.(this.buildChatMessage(<FormatCreate />, 'card'));
+    return;
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return;
   };
-  onReceive = (message: IChatMessage) => {
-    // 接收到GPT消息，解析消息，给回复
-    this.sendMsg?.(
-      this.buildChatMessage(<FormatCreate />, 'card')
-    );
-    return message;
-  };
+  // onReceive = async (message: IChatMessage) => {
+  //   try {
+  //     const messages = (await buildExtractMessage(
+  //       message.content as string
+  //     )) as IMessageBody[];
+  //     const { content } = await this.context.chat({ messages, temperature: 0 });
+  //     this.context.appendMsg(this.buildChatMessage(content));
+  //     this.sendTaskSuccessMsg(content, message.from);
+  //     return;
+  //   } catch (e) {
+  //     this.sendTaskFailedMsg(e.message, message.from);
+  //   } finally {
+  //     this.context.setTyping(false);
+  //   }
+  // };
 }
 
-export default new FormatSheet();
+export default new Format();
