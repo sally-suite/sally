@@ -157,7 +157,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
           value = data.data;
         }
       }
-      if (value) {
+      if (Array.isArray(value) && value.length > 0 && Array.isArray(value[0]) && value[0].length > 0) {
         return this.buildChatMessage(
           <CardUpdateConfirm
             data={value}

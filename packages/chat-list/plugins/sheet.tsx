@@ -19,14 +19,14 @@ export const plugins = [
   Create,
   Edit,
   Function,
-  Calculator,
+  // Calculator,
   Chart,
   Translate,
-  Filter,
-  Format,
+  // Filter,
+  // Format,
   SheetChat,
-  Leader,
-  Analyst
+  // Leader,
+  // Analyst
 ];
 
 export const homeQuickReplies = (): any[] => {

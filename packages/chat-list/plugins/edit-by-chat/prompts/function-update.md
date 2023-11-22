@@ -10,4 +10,15 @@ User's requirement:
 {{input}}
 ```
 
+RULES:
+
+- Function name is "handleSheetData"
+- Parameter is above data
+- Return new data with the same structure
+- Consider data type in advance when call functions 
+- Consider performance optimization
+- Consider column index out-of-bounds
+- Don't reference other libraries
+- If you don't know how to implement it, return the raw data
+
 Please provide the modified JavaScript code.

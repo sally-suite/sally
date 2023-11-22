@@ -68,16 +68,16 @@ Sheet Chat is an AI plugin crafted to simplify spreadsheet tasks, boost producti
 
 Here is all fetrues of Sheet Chat:
 
-- `@start` chat with introduce of Sheet Chat.
-- `@create` create sheet by sheet name.
+- `@start` Chat with introduce of Sheet Chat.
+- `@create` Facilitates the creation of new sheets with sheet name.
 - `@edit`  Facilitates easy editing of current Sheet data.
 - `@function` Allows the creation of functions without manual coding.
 - `@chart` Enables quick and easy chart creation.
-- `@translate` supports sheet-wide or selected range translation with Google or GPT3.5 engines.
-- `@calculator` data calculation and aggregation.
-- `@filter` filter sheet data by conditions and highlight them.
-- `@format` convert messy data into organized tables and add it to Sheets.
+- `@translate` Translates either the entire Sheet or a selected range.
+- `@calculator` Performs data calculations based on the current Sheet data without the need for manual function writing.
+- `@filter` Effortlessly filters either the entire Sheet or a selected range based on user input.
+- `@format` Transforms messy data into neatly organized tables and appends the formatted data to sheets based on columns.
 - `@chatsheet` chat with sheet for data insights.
-- `@leader` plan and execute tasks.
-- `@analyst` plan and execute data analysis tasks.
+- `@leader` Crafts task plans and coordinates agents to complete tasks efficiently.
+- `@analyst` Conducts comprehensive data analysis, creates analysis plans, coordinates task execution, and delivers insightful analysis reports.
 

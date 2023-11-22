@@ -56,12 +56,22 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
     const colConfig = getColConfig(fields);
     await sheet.setDataValidationAfterRow(1, colConfig, []);
   };
+  showTableCard = async (info: any) => {
+    const fields = transformToFieldFormat(info.columns, info.options);
+    this.sendMsg(this.buildChatMessage(<CardCreate name={info.tableName} fields={fields} />, 'card'))
+    const titles = getTitles(fields);
+    const options = colors[0];
+    await sheet.initSheet(info.tableName, titles, options);
+    const colConfig = getColConfig(fields);
+    await sheet.setDataValidationAfterRow(1, colConfig, []);
+  };
   onSend = (input: IChatMessage) => {
     return input;
   };
   onReceive = async (message: IChatMessage) => {
     // analyze input content is include sheet name
     try {
+
       const messages = buildSheetCreateMessages(
         message.content as string
       ) as IMessageBody[];
@@ -69,8 +79,14 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
         messages,
         temperature: 0,
       });
-      await this.transfer(this.buildChatMessage(content));
-      this.sendTaskSuccessMsg('', message.from);
+      const info = extractTableInfoFromMd(content as string);
+
+      if (!info?.columns || info?.columns.length <= 0) {
+        this.sendTaskSuccessMsg(content, message.from);
+      } else {
+        this.showTableCard(info);
+      }
+
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)
     }
