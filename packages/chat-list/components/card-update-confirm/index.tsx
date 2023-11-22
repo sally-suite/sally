@@ -22,35 +22,57 @@ export default React.memo(function CardSelectRange(
     onCancel?.();
   };
 
-  return (
-    <Card size="xl" className="w-card">
-      <CardTitle>Confirm and update to Sheet</CardTitle>
-      <CardContent className="flex flex-col justify-center items-center overflow-hidden">
-        <div className="markdown">
+  const renderTable = () => {
+    try {
+      const trs = data.map((row, index) => {
+        return (
+          <tr key={index} className="border-b border-gray-200">
+            {row.map((cell, cellIndex) => {
+              return (
+                <td
+                  key={cellIndex}
+                  className="px-2 py-1 border-b border-gray-200"
+                >
+                  {cell}
+                </td>
+              );
+            })}
+          </tr>
+        );
+      })
+      return (
+        <>
           <p>
             This is the result of the editing, if you confirm that there are no
             problems, click Ok to update to the Sheet{' '}
           </p>
           <div className=" overflow-auto max-h-52">
-            <table>
-              {data.map((row, index) => {
-                return (
-                  <tr key={index} className="border-b border-gray-200">
-                    {row.map((cell, cellIndex) => {
-                      return (
-                        <td
-                          key={cellIndex}
-                          className="px-2 py-1 border-b border-gray-200"
-                        >
-                          {cell}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
-            </table>
+            <table>{trs}</table>
           </div>
+        </>
+
+      )
+    } catch (e) {
+      return (
+        <>
+          <p>
+            Sorry, the GPT generated results may not meet your expectations, please review the results and then adjust your needs!
+          </p>
+          <pre>
+            {JSON.stringify(data, null, 2)}
+          </pre>
+        </>
+      )
+    }
+  }
+  return (
+    <Card size="xl" className="w-card">
+      <CardTitle>Confirm and update to Sheet</CardTitle>
+      <CardContent className="flex flex-col justify-center items-center overflow-hidden">
+        <div className="markdown">
+          {
+            renderTable()
+          }
         </div>
       </CardContent>
       <CardActions>

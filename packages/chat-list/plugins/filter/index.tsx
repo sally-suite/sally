@@ -109,11 +109,12 @@ ${mark}
     return color;
   };
   onReceive = async (message: IChatMessage) => {
-    this.context.setTyping(true);
+    const { setTyping, chat } = this.context;
     try {
+      setTyping(true)
       this.sampleData = await sheetApi.getValues(3);
       const { messages, functions } = await buildHightlightFunctionMessage(message.content)
-      const { content, function_call } = await this.context.chat({ messages, functions, temperature: 0 });
+      const { content, function_call } = await chat({ messages, functions, temperature: 0 });
       if (function_call) {
         if (function_call.name === 'highlightRowsWithColor') {
           const args = JSON.parse(function_call.arguments);
@@ -138,7 +139,7 @@ ${mark}
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)
     } finally {
-      this.context.setTyping(false);
+      setTyping(false);
     }
     return;
   };
