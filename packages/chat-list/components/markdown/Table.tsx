@@ -6,6 +6,8 @@ import colors, { themes } from 'chat-list/data/templates/colors';
 import { Modal } from '@chatui/core';
 import useChatState from 'chat-list/hook/useChatState';
 import { ListEnd, Palette, Sheet } from 'lucide-react';
+import IconButton from '../icon-button';
+
 interface ITableProps {
   className?: string;
   children?: React.ReactNode;
@@ -126,27 +128,37 @@ export default React.memo(function Table({
       </div>
 
       <div className="flex flex-row mb-2 w-full text-sm justify-start">
-        <div
-          className=" flex justify-center items-center w-5 h-5 border cursor-pointer bg-white rounded"
+        <IconButton
           title='Set table style'
           onClick={() => setOpen(true)}
-        >
-          <Palette size={14} style={{ color: colors[colorIndex].headerRowColor }} />
-        </div>
-        <div
+          icon={<Palette size={14} style={{ color: colors[colorIndex].headerRowColor }} />}
+        />
+        <IconButton
+          title='Insert with headers'
+          className='ml-1'
+          onClick={onInsert}
+          icon={<Sheet size={14} onClick={onInsert} />}
+        />
+        {/* <div
           className=" flex justify-center items-center w-5 h-5 ml-1 border cursor-pointer bg-white rounded"
           title='Insert with headers'
           onClick={onInsert}
         >
           <Sheet size={14} onClick={onInsert} />
-        </div>
-        <div
+        </div> */}
+        <IconButton
+          title='Append rows to sheet'
+          className='ml-1'
+          onClick={onAppend}
+          icon={<ListEnd size={14} />}
+        />
+        {/* <div
           className=" flex justify-center items-center w-5 h-5 ml-1 border cursor-pointer bg-white rounded"
           title='Append rows to sheet'
           onClick={onAppend}
         >
           <ListEnd size={14} />
-        </div>
+        </div> */}
       </div>
 
       <Modal

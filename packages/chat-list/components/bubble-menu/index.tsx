@@ -11,7 +11,7 @@ import { unified } from 'unified';
 import { copyByClipboard, removeMentions } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { Check, Code, Copy, FileOutput, Loader2 } from 'lucide-react';
-
+import IconButton from '../icon-button';
 interface IBubbleMenuProps {
   content: string;
   className: string;
@@ -74,7 +74,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     <div
       className={`absolute flex flex-row bottom-1 right-1 ${className}`}
     >
-      <div
+      {/* <div
         className=" flex justify-center items-center cursor-pointer w-5 h-5 ml-1 border bg-white rounded"
         title="Copy"
         onClick={handleClick}
@@ -85,8 +85,15 @@ export default React.memo(function index(props: IBubbleMenuProps) {
         {
           !copyOk && <Copy height={14} width={14} />
         }
-      </div>
-      <div
+      </div> */}
+      <IconButton
+        title="Copy"
+        onClick={handleClick}
+        icon={(
+          copyOk ? <Check height={14} width={14} color={copyOk ? 'green' : ''} /> : <Copy height={14} width={14} />
+        )}
+      />
+      {/* <div
         className=" flex justify-center items-center w-5 h-5 ml-1 border cursor-pointer bg-white rounded"
         title="Copy Markdown"
         onClick={onCopyMark}
@@ -97,8 +104,15 @@ export default React.memo(function index(props: IBubbleMenuProps) {
         {!copyMarkOk && (
           <Code height={14} width={14} />
         )}
-      </div>
-      <div
+      </div> */}
+      <IconButton
+        title="Copy Markdown"
+        onClick={onCopyMark}
+        icon={(
+          copyMarkOk ? <Check height={14} width={14} color={copyMarkOk ? 'green' : ''} /> : <Code height={14} width={14} />
+        )}
+      />
+      {/* <div
         className=" flex justify-center items-center w-5 h-5 ml-1 border cursor-pointer bg-white rounded"
         title="Insert to Sheet/Doc"
         onClick={onInsertCell}
@@ -107,7 +121,12 @@ export default React.memo(function index(props: IBubbleMenuProps) {
         {!waiting && (
           <FileOutput height={14} width={14} />
         )}
-      </div>
+      </div> */}
+      <IconButton
+        title="Insert to Sheet/Doc"
+        onClick={onInsertCell}
+        icon={<FileOutput height={14} width={14} />}
+      />
     </div>
   );
 });

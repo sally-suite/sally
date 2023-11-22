@@ -58,7 +58,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     const msgs = await buildChatMessages(
       messages,
       'user',
-      text,
+      '',
       `You are Sally, user's assistant. Help the user to call the appropriate functions, if there are no appropriate functions, you don't have to call them, output your answer with markdown format.`
     );
     // add use intent analyze here

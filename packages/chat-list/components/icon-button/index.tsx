@@ -1,14 +1,29 @@
-import React from 'react'
-import Button from '../button'
+import { Loader2 } from 'lucide-react';
+import React, { useState } from 'react'
 interface IIconButtonProps {
-    icon: string
+    title: string;
+    icon: React.ReactNode;
+    onClick?: (e?: any) => void;
+    className?: string;
 }
 
 export default function IconButton(props: IIconButtonProps) {
-    const { icon } = props;
+    const { icon, onClick, className = '', ...rest } = props;
+    const [loading, setLoading] = useState(false);
+    const onBtnClick = async (e: any) => {
+        try {
+            setLoading(true);
+            //   logEvent(action);
+            await onClick?.(e);
+        } finally {
+            setLoading(false);
+        }
+    };
     return (
-        <Button>
-
-        </Button>
+        <span className={`flex justify-center items-center w-5 h-5 border cursor-pointer bg-white rounded ${className}`}
+            onClick={onBtnClick} {...rest}>
+            {loading && <Loader2 height={14} width={14} className='rotate' />}
+            {!loading && icon}
+        </span>
     )
 }
