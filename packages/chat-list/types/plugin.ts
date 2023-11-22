@@ -3,7 +3,7 @@ import { ChatState } from "chat-list/store/chatContext";
 import { ChatMessageType, IChatMessage } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
-import { uuid } from "chat-list/utils";
+import { removeMentions, uuid } from "chat-list/utils";
 import { IMessageBody, Role } from "./chat";
 
 
@@ -148,6 +148,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     modelConfig: IModelConfig = null;
     async chatWithAgent(message: IChatMessage) {
+
+        message.content = removeMentions(message.content);
         if (this.onReceive) {
             await this.onReceive(message);
             return;

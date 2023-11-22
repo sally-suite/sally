@@ -8,7 +8,7 @@ import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import remarkGfm from 'remark-gfm';
 import { unified } from 'unified';
-import { copyByClipboard } from 'chat-list/utils';
+import { copyByClipboard, removeMentions } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { Check, Code, Copy, FileOutput, Loader2 } from 'lucide-react';
 
@@ -23,10 +23,11 @@ export default React.memo(function index(props: IBubbleMenuProps) {
   const chatState = useChatState();
   const onInsertCell = async () => {
     setWaiting(true);
+    const result = removeMentions(content)
     if (chatState.docType === 'sheet') {
-      await sheetApi.insertText(content);
+      await sheetApi.insertText(result);
     } else {
-      await docApi.insertText(content);
+      await docApi.insertText(result);
     }
     setWaiting(false);
   };
@@ -42,6 +43,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     //   // .use(rehypeSanitize)
     //   // .use(rehypeStringify)
     //   .process(content);
+    const result = removeMentions(content)
 
     const processor = unified()
       .use(remarkParse)
@@ -51,18 +53,18 @@ export default React.memo(function index(props: IBubbleMenuProps) {
       })
       .use(rehypeStringify);
 
-    const hastNode = await processor.process(content);
+    const hastNode = await processor.process(result);
     const html = hastNode.value as string;
     // console.log(html)
-    await copyByClipboard(content, `<div class="markdown">${html}</div>`);
+    await copyByClipboard(result, `<div class="markdown">${html}</div>`);
     setCopyOk(true);
     setTimeout(() => {
       setCopyOk(false);
     }, 1000);
   };
   const onCopyMark = async () => {
-    console.log(content)
-    await copyByClipboard(content);
+    const result = removeMentions(content)
+    await copyByClipboard(result);
     setCopyMarkOk(true);
     setTimeout(() => {
       setCopyMarkOk(false);

@@ -317,7 +317,6 @@ const ChatProvider = ({
         subscribe(async (message) => {
           plg.context = context.current;
           try {
-            message.content = removeMentions(message.content);
             setTyping(true);
             await plg.chatWithAgent(message)
           } catch (e) {
