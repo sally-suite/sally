@@ -226,7 +226,6 @@ function _formatTable(row, col, rowNum, colNum, options = {}) {
   } = options;
   var spreadsheet = _getActiveSheet();
   var range = spreadsheet.getRange(row, col, rowNum, colNum);
-  range.activate();
   var banding = range.getBandings();
   if (banding.length > 0) {
     banding[0].remove();
