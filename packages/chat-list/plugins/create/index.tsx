@@ -12,6 +12,7 @@ import CardCreate, { getColConfig, getTitles } from 'chat-list/components/card-c
 import { ChatState } from 'chat-list/store/chatContext';
 import {
   buildSheetCreateMessages,
+  buildTableCreateMessages,
   extractTableInfoFromMd,
   transformToFieldFormat,
 } from './util';
@@ -19,7 +20,8 @@ import { IMessageBody } from 'chat-list/types/chat';
 import colors from 'chat-list/data/templates/colors';
 import sheet from '@api/sheet';
 import { FileSpreadsheet } from 'lucide-react';
-
+import systemPrompt from './prompts/prompt-v5.md'
+import { arrayToMarkdownTable, extractJsonDataFromMd } from 'chat-list/utils';
 export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'Create Sheet';
@@ -41,30 +43,30 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
     const fields: string[] = getTemplate(item.name);
     this.sendMsg?.(this.buildChatMessage(<CardCreate name={item.name} fields={fields} />, 'card'));
   };
-  transfer = async (input: IChatMessage) => {
-    // GPT发送的消息，拦截，自定义一些操作
-    const content = input.content;
-    const info = extractTableInfoFromMd(content as string);
-    if (!info?.columns || info?.columns.length <= 0) {
-      return this.buildChatMessage('Sorry, no table information was detected, Your can try again or change another name.', 'text')
-    }
-    const fields = transformToFieldFormat(info.columns, info.options);
-    this.sendMsg(this.buildChatMessage(<CardCreate name={info.tableName} fields={fields} />, 'card'))
-    const titles = getTitles(fields);
-    const options = colors[0];
-    await sheet.initSheet(info.tableName, titles, options);
-    const colConfig = getColConfig(fields);
-    await sheet.setDataValidationAfterRow(1, colConfig, []);
-  };
-  showTableCard = async (info: any) => {
-    const fields = transformToFieldFormat(info.columns, info.options);
-    this.sendMsg(this.buildChatMessage(<CardCreate name={info.tableName} fields={fields} />, 'card'))
-    const titles = getTitles(fields);
-    const options = colors[0];
-    await sheet.initSheet(info.tableName, titles, options);
-    const colConfig = getColConfig(fields);
-    await sheet.setDataValidationAfterRow(1, colConfig, []);
-  };
+  // transfer = async (input: IChatMessage) => {
+  //   // GPT发送的消息，拦截，自定义一些操作
+  //   const content = input.content;
+  //   const info = extractTableInfoFromMd(content as string);
+  //   if (!info?.columns || info?.columns.length <= 0) {
+  //     return this.buildChatMessage('Sorry, no table information was detected, Your can try again or change another name.', 'text')
+  //   }
+  //   const fields = transformToFieldFormat(info.columns, info.options);
+  //   this.sendMsg(this.buildChatMessage(<CardCreate name={info.tableName} fields={fields} />, 'card'))
+  //   const titles = getTitles(fields);
+  //   const options = colors[0];
+  //   await sheet.initSheet(info.tableName, titles, options);
+  //   const colConfig = getColConfig(fields);
+  //   await sheet.setDataValidationAfterRow(1, colConfig, []);
+  // };
+  // showTableCard = async (info: { tableName: string, data: string[][] }) => {
+  //   // const fields = transformToFieldFormat(info.columns, info.options);
+  //   this.sendMsg(this.buildChatMessage(<CardCreate name={info.tableName} fields={fields} />, 'card'))
+  //   const titles = getTitles(fields);
+  //   const options = colors[0];
+  //   await sheet.initSheet(info.tableName, titles, options);
+  //   const colConfig = getColConfig(fields);
+  //   await sheet.setDataValidationAfterRow(1, colConfig, []);
+  // };
   onSend = (input: IChatMessage) => {
     return input;
   };
@@ -72,19 +74,41 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
     // analyze input content is include sheet name
     try {
 
-      const messages = buildSheetCreateMessages(
-        message.content as string
-      ) as IMessageBody[];
-      const { content } = await this.context.chat({
-        messages,
-        temperature: 0,
-      });
-      const info = extractTableInfoFromMd(content as string);
+      // const messages = buildTableCreateMessages(
+      //   message.content as string
+      // ) as IMessageBody[];
+      if (this.shortTermMemory.length == 0) {
+        this.shortTermMemory.push({
+          role: 'system',
+          content: systemPrompt
+        })
+      }
+      this.shortTermMemory.push({
+        role: 'user',
+        content: message.content
+      })
 
-      if (!info?.columns || info?.columns.length <= 0) {
-        this.sendTaskSuccessMsg(content, message.from);
+      const { content } = await this.context.chat({
+        messages: this.shortTermMemory,
+        temperature: 0.7,
+      });
+
+      this.shortTermMemory.push({
+        role: 'user',
+        content: content
+      })
+
+      const info = extractJsonDataFromMd(content as string);
+
+      if (info && Array.isArray(info.data) && info.data.length > 0 && Array.isArray(info.data[0]) && info.data[0].length > 0) {
+        const mark = arrayToMarkdownTable(info.data)
+        this.sendTaskSuccessMsg(mark, message.from);
+        // this.showTableCard(info);
+        await sheet.initSheet(info.tableName, info.data[0]);
+        await sheet.setValues(info.data);
+
       } else {
-        this.showTableCard(info);
+        this.sendTaskSuccessMsg(content, message.from);
       }
 
     } catch (e) {

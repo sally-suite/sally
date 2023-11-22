@@ -1,6 +1,7 @@
 import { FieldConfig } from 'chat-list/types/field';
 // import { template } from 'chat-list/utils';
 import promptV3 from './prompts/prompt-v3.md'
+import promptV5 from './prompts/prompt-v5.md'
 interface ITableInfo {
   tableName: string;
   columns: string[];
@@ -111,3 +112,19 @@ export const buildSheetCreateMessages = (tableName: string) => {
     { role: 'user', content: tableName }
   ]
 }
+
+export const buildTableCreateMessages = (input: string) => {
+  const context = {
+    role: 'system',
+    content: promptV5
+  }
+
+  if (!input) {
+    return []
+  }
+  return [
+    context,
+    { role: 'user', content: input }
+  ]
+}
+
