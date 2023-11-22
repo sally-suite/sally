@@ -1,7 +1,7 @@
 import sheeApi from '@api/sheet'
 import { chat, completions } from 'chat-list/service/message';
 
-import { extractJsonDataFromMd, template } from '../utils';
+import { extractJsonDataFromMd, isTwoDimensionalArray, template } from '../utils';
 
 export async function translateSheetByGoogle(sourceLanguage: string, targetLanguage: string, mode?: string) {
     // const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
@@ -64,15 +64,13 @@ const transDataPrompt = `
   \`\`\`
   {{tableData}}
   \`\`\`
-  
-  Output format like this:
+
+  Output two-dimensional array in JSON format like this:
   \`\`\`
-  {
-    "data":[
-      ["comumn1","comumn2"],
-      ["value1","value2"]
-    ]
-  }
+  [
+    ["comumn1","comumn2"],
+    ["value1","value2"]
+  ]
   \`\`\`
   `;
 
@@ -102,7 +100,7 @@ export async function translateSheetByGpt(sourceLanguage: string, targetLanguage
     );
     const result = await chat({
         messages,
-        temperature: 0,
+        temperature: 0.5,
     });
     const data = extractJsonDataFromMd(result.content);
 
@@ -117,14 +115,18 @@ export async function translateSheetByGpt(sourceLanguage: string, targetLanguage
             throw new Error(`I'm sorry, I can't deal with your request.`);
         }
     }
-    if (!mode || mode == 'overwrite') {
-        sheeApi.setValues(value);
+    if (isTwoDimensionalArray(value)) {
+        if (!mode || mode == 'overwrite') {
+            sheeApi.setValues(value);
+        } else {
+            await sheeApi.initSheet();
+            await sheeApi.setValues(value);
+            // const destinationSheet = activeSpreadsheet.insertSheet();
+            // destinationSheet
+            //     .getRange(1, 1, value.length, value[0].length)
+            //     .setValues(value);
+        }
     } else {
-        await sheeApi.initSheet();
-        await sheeApi.setValues(value);
-        // const destinationSheet = activeSpreadsheet.insertSheet();
-        // destinationSheet
-        //     .getRange(1, 1, value.length, value[0].length)
-        //     .setValues(value);
+        throw new Error(`The result from GPT is ${value}, there may be something wrong, you can retry it.`);
     }
 }

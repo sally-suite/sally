@@ -223,3 +223,7 @@ export function arrayToMarkdownTable(dataArray: string[][]) {
 
     return markdownTable;
 }
+
+export function isTwoDimensionalArray(value: string[][]) {
+    return Array.isArray(value) && value.length > 0 && Array.isArray(value[0]);
+}
