@@ -60,7 +60,7 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return;
   };
-  onReceive = async ({ content, from }: IChatMessage) => {
+  onReceive = async ({ content, from, role }: IChatMessage) => {
     try {
       const res = await this.checkInput(content);
       if (res.function_call) {
@@ -97,7 +97,6 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
         const result = await this.translateText(content, source, target);
         this.sendMsg(this.buildChatMessage(result, 'text', from?.name));
       }
-      this.sendTaskSuccessMsg('', from);
     } catch (e) {
       this.sendTaskFailedMsg(e.message, from)
     }
