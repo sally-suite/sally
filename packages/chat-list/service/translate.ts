@@ -58,15 +58,14 @@ function CSVToArray(csv: string) {
 }
 
 const transDataPrompt = `
-  This is JSON format data , I need you to translate it to {{targetLanguage}} in a {{style}} style,output new data.
-  
+This is data in JSON format, I need you to translate it to {{targetLanguage}} format using {{style}} style and output the new data in the same format as the original data.  
   JSON Data:
-  \`\`\`
+  \`\`\`json
   {{tableData}}
   \`\`\`
 
-  Output two-dimensional array in JSON format like this:
-  \`\`\`
+  Output data in JSON format like this:
+  \`\`\`json
   [
     ["comumn1","comumn2"],
     ["value1","value2"]
