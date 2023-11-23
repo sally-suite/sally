@@ -121,6 +121,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             role: 'assistant',
             to: to || '',
             mentions: [to] || [],
+            card: type === 'card' ? content : undefined,
             from: {
                 icon: this.icon,
                 avatar: this.icon,
@@ -128,7 +129,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }
         }
     }
-
     sendMsg(message: IChatMessage) {
         this.context.sendMsg(message);
     }

@@ -82,7 +82,7 @@ export default function CardEchart(props: ICardEchartProps) {
     // setLoading(false);
     setTimeout(() => {
       drawImag(instance);
-    }, 500);
+    }, 1000);
   };
   const onOpenInWindow = async () => {
     setChartEditValue({ data, code });
@@ -143,6 +143,7 @@ export default function CardEchart(props: ICardEchartProps) {
             <ReactECharts
               ref={echartRef}
               option={{
+                animation: false,
                 backgroundColor: '#FFF',
                 ...option,
               }}
@@ -151,11 +152,13 @@ export default function CardEchart(props: ICardEchartProps) {
               // theme={'theme_name'}
               onChartReady={onChartReadyCallback}
               // onEvents={EventsDict}
+
               opts={{
+                animation: false,
                 devicePixelRatio: 2,
                 width: width,
                 height: 'auto',
-              }}
+              } as any}
             />
           )}
         </div>
