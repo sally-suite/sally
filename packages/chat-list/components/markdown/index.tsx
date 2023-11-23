@@ -72,11 +72,6 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
               </code>
             );
           },
-          img: ({ src, ...props }) => {
-            // console.log(props)
-            const url = image.get(src)
-            return <img src={url} {...props} />
-          },
           table: ({ node, ...props }: any) => {
             // console.log(node);
             // console.log(node.position.start.offset, node.position.end.offset);

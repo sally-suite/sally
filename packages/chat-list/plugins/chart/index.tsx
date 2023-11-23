@@ -149,9 +149,10 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     const result = await this.context.chat({ messages, temperature: 0 });
     // const text = returned;
     const newMsg = await this.transferEChart(this.buildChatMessage(result.content), (base64) => {
-      const url = image.set(base64)
+      const url = image.set(base64);
+      debugger;
       this.sendTaskSuccessMsg(`
-        ![image](${url})
+![image](${url})
       `, message.from);
     });
     this.sendMsg(newMsg);
@@ -166,7 +167,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
         const chartResult = await this.buildByGoogleChart(message);
         const url = image.set(chartResult.chartImageUrl)
         this.sendTaskSuccessMsg(`
-          ![${chartResult.title}](${url})
+![${chartResult.title}](${url})
         `, message.from);
         return;
       }
