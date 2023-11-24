@@ -293,9 +293,9 @@ const ChatProvider = ({
     })
     // current plugin subscribe message from user,no mention
     subscribe(async (message) => {
-      // if (message.mentions.length > 0) {
-      //   return;
-      // }
+      if (message.mentions.length > 0) {
+        return;
+      }
       try {
         setTyping(true);
         await plugin.chatWithAgent(message)
