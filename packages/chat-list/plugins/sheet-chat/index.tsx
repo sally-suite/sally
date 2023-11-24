@@ -50,13 +50,13 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
     try {
       if (message.role === 'assistant') {
         const messages = await buildChatMessages(
-          this.context.messages,
+          [],
           'user',
           message.content as string,
           (await this.model()).prompt
         );
-        const { content } = await this.context.chat({ messages, temperature: 0 });
-        this.sendTaskSuccessMsg(`\n ${content}`, message.from);
+        const { content } = await this.context.chat({ messages, temperature: 0.5 });
+        this.sendTaskSuccessMsg(`${content}`, message.from);
         return;
       }
       const messages = await buildChatMessages(
@@ -65,7 +65,7 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
         message.content as string,
         (await this.model()).prompt
       );
-      const { content } = await this.context.chat({ messages, temperature: 0 });
+      const { content } = await this.context.chat({ messages, temperature: 0.5 });
       const newMsg = this.buildChatMessage(content);
       this.sendMsg(newMsg);
       return message;
