@@ -19,6 +19,7 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
     //   return this.modelCache;
     // }
     const values = await sheetApi.getValues();
+    console.log(values)
     const tableData = getSheetDataInMarkdown(values);
     const msg = template(prompt, {
       table: tableData,
