@@ -15,6 +15,7 @@ import introduce from './promps/introduce.md'
 import CardConfirm from 'chat-list/components/card-confirm'
 import analyzSummary from './promps/analyz-summary.md'
 import { getHeaderList } from 'chat-list/service/sheet'
+import sheetApi from '@api/sheet'
 
 /**
  * Main service, task split ,plan
@@ -136,8 +137,8 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
 
     if (!role || role == 'user') {
       // receive use info
-      const columns = await getHeaderList();
-      const systemContext = buildCreateTaskPrompt(input as string, columns, plugins)
+      const values = await sheetApi.getValues();
+      const systemContext = buildCreateTaskPrompt(input as string, values, plugins)
       shortTermMemory.clear();
       shortTermMemory.push(systemContext);
       const { content } = await this.context.chat({ messages: shortTermMemory.list(), temperature: 0.8 });
