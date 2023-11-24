@@ -14,7 +14,6 @@ import { Glasses } from "lucide-react";
 import introduce from './promps/introduce.md'
 import CardConfirm from 'chat-list/components/card-confirm'
 import analyzSummary from './promps/analyz-summary.md'
-import { getHeaderList } from 'chat-list/service/sheet'
 import sheetApi from '@api/sheet'
 
 /**
@@ -42,6 +41,14 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
   taskList: ITask[] = [];
   step = 0;
   round = 10;
+  dateset: string[][] = [];
+  reset() {
+    this.currentTask = null;
+    shortTermMemory.clear();
+    this.taskList = [];
+    this.step = 0;
+    this.dateset = [];
+  };
   nextTask = async (task: ITask) => {
     if (task) {
       if (this.step > this.round) {
@@ -56,10 +63,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
             this.sendMsg(newMsg);
           }}
           onCancel={() => {
-            this.currentTask = null;
-            shortTermMemory.clear();
-            this.taskList = [];
-            this.step = 0;
+            this.reset();
             this.sendMsg(this.buildChatMessage('Ok, Task Cancelled', 'text'));
             this.context.setTyping(false);
           }}
@@ -76,16 +80,12 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
         role: 'user',
         content: analyzSummary
       })
-      const { content } = await this.context.chat({ messages: shortTermMemory.list(), temperature: 0.8 });
-
       this.sendMsg(this.buildChatMessage('All tasks have been completed', 'text'));
+      this.context.setTyping(true);
 
+      const { content } = await this.context.chat({ messages: shortTermMemory.list(), temperature: 0.8 });
       this.sendMsg(this.buildChatMessage(content, 'text'));
-
-      this.currentTask = null;
-      shortTermMemory.clear();
-      this.taskList = [];
-      this.step = 0;
+      this.reset();
       this.context.setTyping(false);
     }
   }
@@ -116,9 +116,11 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
           // this.taskList = tasks;
           this.round = tasks.length + 1;
           shortTermMemory.clear();
+          if (this.dateset.length <= 0) {
+            this.dateset = await sheetApi.getValues();
+          }
           const requirements = tasks.map(t => t.task).join(';');
-          const columns = await getHeaderList();
-          shortTermMemory.push(buildCreateTaskPrompt(requirements as string, columns, plugins));
+          shortTermMemory.push(buildCreateTaskPrompt(requirements as string, this.dateset, plugins));
           shortTermMemory.push({
             role: 'user',
             content: `Excute tasks :\n ${JSON.stringify(tasks, null, 2)}`
@@ -138,7 +140,8 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
     if (!role || role == 'user') {
       // receive use info
       const values = await sheetApi.getValues();
-      const systemContext = buildCreateTaskPrompt(input as string, values, plugins)
+      this.dateset = values;
+      const systemContext = buildCreateTaskPrompt(input as string, this.dateset, plugins)
       shortTermMemory.clear();
       shortTermMemory.push(systemContext);
       const { content } = await this.context.chat({ messages: shortTermMemory.list(), temperature: 0.8 });
@@ -154,7 +157,6 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
             content: `Task ${this.currentTask.id} is done.` + ((result.result ? `the task result is ${result.result}` : '') + ', return new task list in JSON format that is delimited by triple backticks')
           });
         } else {
-          // this.updateTaskStatus(this.currentTask.id, 'failed')
           shortTermMemory.push({
             role: 'user',
             content: `Task ${this.currentTask.id} executed failed, reason is ${result.reason}.`
