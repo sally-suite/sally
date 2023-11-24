@@ -1,4 +1,4 @@
-import { extractMentions, removeMentions, uuid } from '../utils/common'
+import { extractMentions, uuid } from '../utils/common'
 
 
 import { ChatMessageType, IChatMessage, Sender } from '../types/message'
@@ -46,7 +46,7 @@ class MentionedMessageBus {
     private queue: {
         [x: string]: MentionedMessage[]
     } = {};
-
+    private senders = new Map();
     private subscriptions: Record<string, SubscribeItem[]> = {};
 
     constructor() {
@@ -59,20 +59,21 @@ class MentionedMessageBus {
             this.subscriptions[topic] = [];
         }
         this.subscriptions[topic].push({ callback, option });
+        this.senders.set(option.sender, option);
     }
 
-    async publish(topic: string, content = '', type: string, sender: Sender, role: Role): Promise<void> {
+    async publish(topic: string, content = '', type: ChatMessageType, sender: Sender, role: Role): Promise<void> {
         if (!content) {
             return;
         }
         if (!this.subscriptions[topic] || this.subscriptions[topic].length <= 0) {
             return;
         }
-
         let message: MentionedMessage;
         let mentions: string[] = [];
         if (type === 'text') {
-            mentions = extractMentions(content);
+
+            mentions = extractMentions(content).filter(x => this.senders.has(x)).map(x => x.toLowerCase());
             message = new MentionedMessage(uuid(), content, type, sender, role, mentions);
         } else {
             message = new MentionedMessage(uuid(), content, type, sender, role, []);

@@ -259,7 +259,6 @@ const ChatProvider = ({
       const { type, content } = message;
       const text = content as string;
       if (type === 'text' && text) {
-        debugger;
         if (text === '/') {
           setPlugin(plugins.find((p) => p.action === '/'));
           resetList([]);
@@ -294,9 +293,9 @@ const ChatProvider = ({
     })
     // current plugin subscribe message from user,no mention
     subscribe(async (message) => {
-      if (message.mentions.length > 0) {
-        return;
-      }
+      // if (message.mentions.length > 0) {
+      //   return;
+      // }
       try {
         setTyping(true);
         await plugin.chatWithAgent(message)
