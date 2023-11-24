@@ -15,9 +15,9 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
   icon = MessagesSquare;
   modelCache: any = null;
   model = async (): Promise<IModelConfig> => {
-    if (this.modelCache) {
-      return this.modelCache;
-    }
+    // if (this.modelCache) {
+    //   return this.modelCache;
+    // }
     const values = await sheetApi.getValues();
     const tableData = getSheetDataInMarkdown(values);
     const msg = template(prompt, {
