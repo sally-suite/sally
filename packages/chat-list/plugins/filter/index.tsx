@@ -91,7 +91,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     const headers = [sampleData[0]];
     const mark = arrayToMarkdownTable(headers.concat(records));
     return `
-    Filter result is
+Filter result is
 
 ${mark}
 `;
