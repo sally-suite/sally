@@ -3,12 +3,11 @@ import { ChatPluginBase, IChatPlugin, IModelConfig } from 'chat-list/types/plugi
 import { IChatMessage } from 'chat-list/types/message';
 import prompt from './prompt.md';
 import { template } from 'chat-list/utils';
-import sheetApi from '@api/sheet';
 import { ChatState } from 'chat-list/store/chatContext';
 import { getSheetDataInMarkdown } from 'chat-list/service/sheet';
 import { buildChatMessages } from 'chat-list/service/chat';
 import { MessagesSquare } from 'lucide-react';
-import React from 'react';
+import { getValues } from 'chat-list/service/sheet';
 export class SheetChat extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'Chat with Sheet';
@@ -18,7 +17,7 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
     // if (this.modelCache) {
     //   return this.modelCache;
     // }
-    const values = await sheetApi.getValues();
+    const values = await getValues();
     console.log(values)
     const tableData = getSheetDataInMarkdown(values);
     const msg = template(prompt, {

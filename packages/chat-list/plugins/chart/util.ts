@@ -5,6 +5,8 @@ import sheetApi from '@api/sheet';
 import { getHeaderList } from 'chat-list/service/sheet'
 import getFunctions from './promps/functions'
 import { ChatCompletionFunctions, IMessageBody } from 'chat-list/types/chat';
+import { getValues } from 'chat-list/service/sheet'
+
 export const buildGoogleChartMessage = async (input: string): Promise<{
     messages: IMessageBody[],
     functions: ChatCompletionFunctions[],
@@ -32,7 +34,7 @@ export const buildGoogleChartMessage = async (input: string): Promise<{
 
 export const buildEChartMessage = async (input: string) => {
 
-    const data = await sheetApi.getValues();
+    const data = await getValues();
     const prompt = template(genEChartPrompt, {
         input,
         tableData: JSON.stringify(data)

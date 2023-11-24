@@ -37,7 +37,7 @@ export interface ISheetService {
     translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string>;
     setFormula: (formula: string) => void;
     transposeTable: () => Promise<void>;
-    getValues: (limit?: number) => Promise<string[][]>;
+    getValues: (limit?: number) => Promise<string>;
     setValues: (values: string[][]) => Promise<void>;
     insertImage: (dataUrl: string, width?: number, height?: number) => Promise<void>;
     setUserProperty: (key: string, value: string) => Promise<void>;
@@ -79,7 +79,7 @@ export interface IExcelService {
     addSheet: (name: string, titles: string[], options?: ITableOption) => Promise<void>;
     formatTable: (options?: ITableOption) => Promise<void>;
     getRange: (range: string) => Promise<IRange>;
-    getValues: (limit?: number) => Promise<string[][]>;
+    getValues: (limit?: number) => Promise<string>;
     setValues: (values: string[][]) => Promise<void>;
     setFormula: (formula: string) => void;
     AddChart: (

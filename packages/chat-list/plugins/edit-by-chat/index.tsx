@@ -25,6 +25,7 @@ import { ModeType } from 'chat-list/types/edit';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import FormatCreate from 'chat-list/components/card-format';
 import { FileEdit } from 'lucide-react';
+import { getValues } from 'chat-list/service/sheet'
 
 // import returnFuncion from './prompts/return.md';
 
@@ -139,7 +140,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
       return fun();
     };
 
-    const data = await sheetApi.getValues();
+    const data = await getValues();
     const fun = initFunc(jsCode);
     const copy = JSON.parse(JSON.stringify(data));
     const result = fun(copy);
@@ -184,7 +185,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     try {
       const jsCode = extractCodeFromMd(content as string);
       if (jsCode) {
-        const sourceData = await sheetApi.getValues();
+        const sourceData = await getValues();
         return this.buildChatMessage(
           <CardCodeEdit
             data={sourceData}

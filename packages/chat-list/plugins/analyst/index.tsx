@@ -16,7 +16,7 @@ import CardConfirm from 'chat-list/components/card-confirm'
 import analyzSummary from './promps/analyz-summary.md'
 import sheetApi from '@api/sheet'
 import { arrayToMarkdownTable } from "chat-list/utils";
-
+import { getValues } from 'chat-list/service/sheet'
 /**
  * Main service, task split ,plan
  */
@@ -51,7 +51,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
     this.dateset = '';
   };
   getDataByMarkdown = async () => {
-    const values = await sheetApi.getValues();
+    const values = await getValues();
     return arrayToMarkdownTable(values);
   }
   nextTask = async (task: ITask) => {

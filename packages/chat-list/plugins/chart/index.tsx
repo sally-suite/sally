@@ -16,6 +16,7 @@ import { getLocalStore } from 'chat-list/local/local';
 import sheetApi from '@api/sheet';
 import { PieChart } from 'lucide-react';
 import image from 'chat-list/service/image';
+import { getValues } from 'chat-list/service/sheet'
 
 export class CreateChart extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
@@ -93,7 +94,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
       const jsCode = extractCodeFromMd(content as string);
 
       if (jsCode) {
-        const sourceData = await sheetApi.getValues();
+        const sourceData = await getValues();
         return this.buildChatMessage(
           <CardChartEchart
             data={sourceData}

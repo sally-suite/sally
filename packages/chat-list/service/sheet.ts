@@ -1,8 +1,10 @@
 import sheetApi from '@api/sheet'
+
 export const getHeaderList = async () => {
-    const values = await sheetApi.getValues(1);
+    const values = await getValues(1);
     return values[0];
 }
+
 export const getSheetDataInMarkdown = (data: string[][]) => {
     let markdown = '|';
 
@@ -31,4 +33,9 @@ export const getSheetDataInMarkdown = (data: string[][]) => {
     }
 
     return markdown;
+}
+
+export const getValues = async (limit?: number): Promise<string[][]> => {
+    const result = await sheetApi.getValues(limit);
+    return JSON.parse(result);
 }

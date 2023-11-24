@@ -1,13 +1,13 @@
 import sheeApi from '@api/sheet'
 import { chat, completions } from 'chat-list/service/message';
-
+import { getValues } from 'chat-list/service/sheet';
 import { extractJsonDataFromMd, isTwoDimensionalArray, template } from '../utils';
 
 export async function translateSheetByGoogle(sourceLanguage: string, targetLanguage: string, mode?: string) {
     // const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     // const sheet = activeSpreadsheet.getActiveSheet();
     // const range = _getActiveRange();
-    const values = await sheeApi.getValues();
+    const values = await getValues();
 
     // 将数据转换为 CSV 文本
     let csvContent = '';
@@ -90,7 +90,7 @@ function buildTransLateMessages(data: string[][], sourceLanguage: string, target
 
 export async function translateSheetByGpt(sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) {
     // const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-    const values = await sheeApi.getValues();
+    const values = await getValues();
     const messages: any = buildTransLateMessages(
         values,
         sourceLanguage,

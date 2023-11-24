@@ -30,10 +30,7 @@ export const buildHightlightFunctionMessage = async (input: string): Promise<{
   functions: ChatCompletionFunctions[],
 }> => {
   const functions: ChatCompletionFunctions[] = getFunctions();
-  // const data = await sheetApi.getValues(3);
-  // const prompt = template(systemFunction, {
-  //   tableData: JSON.stringify(data)
-  // })
+
   const context: IMessageBody[] = [
     // {
     //   role: 'system',

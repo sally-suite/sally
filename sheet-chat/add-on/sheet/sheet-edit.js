@@ -2,7 +2,7 @@ function getValues(limit) {
   const sheet = _getActiveSheet();
   let range = _getActiveRange();
   if (!limit) {
-    return range.getValues();
+    return JSON.stringify(range.getValues());
   }
   // const sheet = SpreadsheetApp.getActiveSheet();
   // let range = SpreadsheetApp.setActiveRange();
@@ -13,7 +13,7 @@ function getValues(limit) {
   if (rowNum > limit) {
     range = sheet.getRange(row, col, limit, colNum);
   }
-  return range.getValues();
+  return JSON.stringify(range.getValues());
 }
 
 function setValues(values) {

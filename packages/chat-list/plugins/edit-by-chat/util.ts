@@ -6,10 +6,11 @@ import functionUpdate from './prompts/function-update.md'
 import sheetApi from '@api/sheet'
 import { ChatFunction, IMessageBody } from 'chat-list/types/chat';
 import { ModeType } from 'chat-list/types/edit';
+import { getValues } from 'chat-list/service/sheet'
 
 
 export const buildDataModeSystemMessage = async (): Promise<IMessageBody> => {
-  const data = await sheetApi.getValues();
+  const data = await getValues();
   const prompt = template(systemData, {
     tableData: JSON.stringify(data)
   })
@@ -22,7 +23,7 @@ export const buildDataModeSystemMessage = async (): Promise<IMessageBody> => {
 }
 
 export const buildDataModeMessages = async (input: string) => {
-  const data = await sheetApi.getValues();
+  const data = await getValues();
   const prompt = template(systemData, {
     input,
     tableData: JSON.stringify(data)
@@ -40,7 +41,7 @@ export const buildDataModeMessages = async (input: string) => {
   ]
 }
 export const buildFunctionModeSystemMessage = async (): Promise<IMessageBody> => {
-  const data = await sheetApi.getValues(3);
+  const data = await getValues(3);
   const prompt = template(systemFunction, {
     tableData: JSON.stringify(data)
   })
@@ -51,7 +52,7 @@ export const buildFunctionModeSystemMessage = async (): Promise<IMessageBody> =>
   return context;
 }
 export const buildFunctionModeMessages = async (requirements: string) => {
-  const data = await sheetApi.getValues(3);
+  const data = await getValues(3);
   const prompt = template(systemFunction, {
     requirements,
     tableData: JSON.stringify(data)

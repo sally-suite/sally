@@ -53,7 +53,7 @@ class SheetServiceMock implements ISheetService {
   setFormula: (formula: string) => void = () => void 0;
   transposeTable: () => Promise<void> = () => void 0;
   getValues: () => Promise<string[][]> = () => {
-    return Promise.resolve([
+    return Promise.resolve(JSON.stringify([
       [
         "City",
         "Sales",
@@ -90,7 +90,7 @@ class SheetServiceMock implements ISheetService {
         31,
         1600
       ]
-    ] as unknown as string[][]);
+    ] as unknown as string[][]));
   };
   setValues: (values: string[][]) => Promise<void> = () => void 0;
   insertImage: (dataUrl: string) => Promise<void> = () => void 0;

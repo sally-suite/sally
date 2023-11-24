@@ -16,6 +16,8 @@ import { Calculator, Filter } from 'lucide-react';
 import CardFilter from '../../components/card-filter';
 import { colors } from 'chat-list/data/templates/colors'
 import React from 'react';
+import { getValues } from 'chat-list/service/sheet'
+
 
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
@@ -55,7 +57,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
       return fun();
     };
 
-    const data = await sheetApi.getValues();
+    const data = await getValues();
     const fun = initFunc(jsCode);
     const copy = JSON.parse(JSON.stringify(data));
     const result = fun(copy);
@@ -112,7 +114,7 @@ ${mark}
     const { setTyping, chat } = this.context;
     try {
       setTyping(true)
-      this.sampleData = await sheetApi.getValues(3);
+      this.sampleData = await getValues(3);
       const { messages, functions } = await buildHightlightFunctionMessage(message.content)
       const { content, function_call } = await chat({ messages, functions, temperature: 0 });
       if (function_call) {
