@@ -37,7 +37,6 @@
 
 .Message-inner {
   max-width: 100%;
-  min-width: 80%;
 }
 .Toast-content {
   @apply rounded-full;
@@ -62,6 +61,10 @@
 .Message.right .Message-main {
   flex-direction: column;
   align-items: flex-end;
+}
+
+.Message.left .Message-inner {
+  min-width: 80%;
 }
 
 .Message.right .Bubble {
