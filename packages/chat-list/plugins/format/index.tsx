@@ -6,7 +6,7 @@ import { IChatMessage } from 'chat-list/types/message';
 import introduce from './prompts/introduce.md'
 import FormatCreate from 'chat-list/components/card-format';
 import { ChatState } from 'chat-list/store/chatContext';
-import { buildFormatPrompt } from './util';
+import { buildExtractMessage, buildFormatPrompt } from './util';
 import { IMessageBody } from 'chat-list/types/chat';
 import { Table } from 'lucide-react'
 export class Format extends ChatPluginBase implements IChatPlugin {
@@ -33,21 +33,21 @@ export class Format extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return;
   };
-  // onReceive = async (message: IChatMessage) => {
-  //   try {
-  //     const messages = (await buildExtractMessage(
-  //       message.content as string
-  //     )) as IMessageBody[];
-  //     const { content } = await this.context.chat({ messages, temperature: 0 });
-  //     this.context.appendMsg(this.buildChatMessage(content));
-  //     this.sendTaskSuccessMsg(content, message.from);
-  //     return;
-  //   } catch (e) {
-  //     this.sendTaskFailedMsg(e.message, message.from);
-  //   } finally {
-  //     this.context.setTyping(false);
-  //   }
-  // };
+  onReceive = async (message: IChatMessage) => {
+    try {
+      const messages = (await buildExtractMessage(
+        message.content as string
+      )) as IMessageBody[];
+      const { content } = await this.context.chat({ messages, temperature: 0 });
+      // this.context.appendMsg(this.buildChatMessage(content));
+      this.sendTaskSuccessMsg(content, message.from);
+      return;
+    } catch (e) {
+      this.sendTaskFailedMsg(e.message, message.from);
+    } finally {
+      this.context.setTyping(false);
+    }
+  };
 }
 
 export default new Format();

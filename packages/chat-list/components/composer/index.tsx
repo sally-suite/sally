@@ -3,6 +3,7 @@ import React, {
   useState,
   useContext,
   useMemo,
+  useCallback,
 } from 'react';
 import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
@@ -91,21 +92,28 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
   const onRecorderEnd = ({
     data,
-    duration,
+    // duration,
   }: {
     data: Blob;
     duration: number;
   }) => {
-    console.log(duration);
-    console.log(text);
     const val = inputRef.current.getText();
     if (!val) {
       transToText(data);
     }
   };
-  const onRecorderOutput = (text: string) => {
+
+  const onRecorderOutput = useCallback((text: string) => {
     setText(text);
-  };
+  }, []);
+
+  const clearMemory = useCallback(() => {
+    plugins.forEach((plg) => {
+      if (plg.shortTermMemory) {
+        plg.shortTermMemory = [];
+      }
+    })
+  }, [plugins]);
 
   const leftActions: IconButtonProps[] = useMemo(() => {
     let leftActions: IconButtonProps[] = [];
@@ -158,6 +166,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
         title: 'Clean',
         onClick: () => {
           resetList([])
+          clearMemory();
         },
       },
     ];
