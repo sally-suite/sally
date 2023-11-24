@@ -15,6 +15,7 @@ import introduce from './promps/introduce.md'
 import CardConfirm from 'chat-list/components/card-confirm'
 import analyzSummary from './promps/analyz-summary.md'
 import sheetApi from '@api/sheet'
+import { arrayToMarkdownTable } from "chat-list/utils";
 
 /**
  * Main service, task split ,plan
@@ -41,14 +42,18 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
   taskList: ITask[] = [];
   step = 0;
   round = 10;
-  dateset: string[][] = [];
+  dateset: string;
   reset() {
     this.currentTask = null;
     shortTermMemory.clear();
     this.taskList = [];
     this.step = 0;
-    this.dateset = [];
+    this.dateset = '';
   };
+  getDataByMarkdown = async () => {
+    const values = await sheetApi.getValues();
+    return arrayToMarkdownTable(values);
+  }
   nextTask = async (task: ITask) => {
     if (task) {
       if (this.step > this.round) {
@@ -116,8 +121,8 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
           // this.taskList = tasks;
           this.round = tasks.length + 1;
           shortTermMemory.clear();
-          if (this.dateset.length <= 0) {
-            this.dateset = await sheetApi.getValues();
+          if (!this.dateset) {
+            this.dateset = await this.getDataByMarkdown();
           }
           const requirements = tasks.map(t => t.task).join(';');
           shortTermMemory.push(buildCreateTaskPrompt(requirements as string, this.dateset, plugins));
@@ -139,8 +144,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
 
     if (!role || role == 'user') {
       // receive use info
-      const values = await sheetApi.getValues();
-      this.dateset = values;
+      this.dateset = await this.getDataByMarkdown();
       const systemContext = buildCreateTaskPrompt(input as string, this.dateset, plugins)
       shortTermMemory.clear();
       shortTermMemory.push(systemContext);
