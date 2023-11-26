@@ -63,7 +63,7 @@ class SheetServiceMock implements ISheetService {
   translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string> = () => void 0;
   setFormula: (formula: string) => void = () => void 0;
   transposeTable: () => Promise<void> = () => void 0;
-  getValues: () => Promise<string[][]> = () => {
+  getValues: () => Promise<string> = () => {
     // return Promise.resolve([
     //   [
     //     '指标',
@@ -85,7 +85,7 @@ class SheetServiceMock implements ISheetService {
     //   ['2014年', 102, 102.1, 101.8, 101, 98.1, 97.8],
     //   ['2013年', 102.6, 102.6, 102.8, 101.4, 98.1, 98],
     // ] as unknown as string[][]);
-    return Promise.resolve([
+    return Promise.resolve(JSON.stringify([
       [
         "City",
         "Sales",
@@ -122,7 +122,7 @@ class SheetServiceMock implements ISheetService {
         31,
         1600
       ]
-    ] as unknown as string[][]);
+    ]) as unknown as string);
   };
   setValues: (values: string[][]) => Promise<void> = () => void 0;
   insertImage: (dataUrl: string) => Promise<void> = () => void 0;

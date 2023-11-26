@@ -17,6 +17,7 @@ import sheetApi from '@api/sheet';
 import { PieChart } from 'lucide-react';
 import image from 'chat-list/service/image';
 import { getValues } from 'chat-list/service/sheet'
+import { renderEChart } from 'chat-list/utils/chart';
 
 export class CreateChart extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
@@ -87,7 +88,21 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
       return this.buildChatMessage(`I'm sorry, I can't deal with your request.`);
     }
   };
-  transferEChart = async (input: IChatMessage, onRender: (base64: string) => void) => {
+  buildEchartOption = async (content: string) => {
+    const data = await getValues();
+    const code = extractCodeFromMd(content as string);
+
+    const initFunc = (code: string) => {
+      const fun = eval(`(function() {${code}; \n return createEchartOption;})`);
+      return fun();
+    };
+    const fun = initFunc(code);
+    const copy = JSON.parse(JSON.stringify(data));
+    const option = fun(copy);
+    return option;
+  }
+
+  transferEChart = async (input: IChatMessage, onRender?: (base64: string) => void) => {
     // GPT发送的消息，拦截，自定义一些操作
     const content = input.content;
     try {
@@ -146,43 +161,51 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
       chartImageUrl
     };
   };
-  buildByECharts = async (message: IChatMessage) => {
+  buildByECharts = async (message: IChatMessage, showCard = true) => {
     const messages = (await buildEChartMessage(
       message.content as string
     )) as IMessageBody[];
     const result = await this.context.chat({ messages, temperature: 0 });
     // const text = returned;
-    const newMsg = await this.transferEChart(this.buildChatMessage(result.content), (base64) => {
-      //       const url = image.set(base64);
-      //       this.sendTaskSuccessMsg(`
-      // ![image](${url})
-      //       `, message.from);
-    });
-    this.sendMsg(newMsg);
-    return message;
+    if (showCard) {
+      const newMsg = await this.transferEChart(this.buildChatMessage(result.content));
+      this.sendMsg(newMsg);
+    }
+
+    const option = await this.buildEchartOption(result.content);
+    const base64 = renderEChart(option);
+
+    return {
+      title: option?.title?.text || 'chart',
+      chartImageUrl: base64
+    };
+
   };
   onReceive = async (message: IChatMessage) => {
     // 接收到GPT消息，解析消息，给回复
     this.context.setTyping(true);
+    const engine = getLocalStore(SHEET_CHAT_CHART_ENGINE) || 'google';
     try {
       // message from other assistant, only use google chart 
       if (message.role === 'assistant') {
-        const chartResult = await this.buildByGoogleChart(message, false);
+        let chartResult;
+        if (engine === 'google' || engine === 'office') {
+          chartResult = await this.buildByGoogleChart(message, false);
+
+        } else {
+          chartResult = await this.buildByECharts(message, false)
+        }
+
         const url = image.set(chartResult.chartImageUrl)
         this.sendTaskSuccessMsg(`
 ![${chartResult.title}](${url})
-        `, message.from);
+      `, message.from);
         return;
+
       }
 
-      const engine = getLocalStore(SHEET_CHAT_CHART_ENGINE) || 'google';
       if (engine === 'google' || engine === 'office') {
         await this.buildByGoogleChart(message);
-        // const chartResult = await this.buildByGoogleChart(message);
-        // const url = image.set(chartResult.chartImageUrl)
-        //         this.sendTaskSuccessMsg(`
-        // ![${chartResult.title}](${url})
-        //         `, message.from);
       } else {
         await this.buildByECharts(message);
       }

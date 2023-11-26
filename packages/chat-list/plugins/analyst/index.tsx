@@ -6,7 +6,7 @@ import React from "react";
 import { buildCreateTaskPrompt, parseNextTask, parseTaskList, parseTaskResult } from "./util";
 import { ITask } from "chat-list/types/task";
 import CardTaskList from 'chat-list/components/card-tasks/list'
-import CardProgress from 'chat-list/components/card-tasks/progress'
+// import CardProgress from 'chat-list/components/card-tasks/progress'
 import { SHEET_CHAT_TASK_AUTO_EXEC } from "chat-list/config/task";
 import { getLocalStore } from "chat-list/local/local";
 import { shortTermMemory } from 'chat-list/utils/chat'
@@ -99,7 +99,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
     const task = this.taskList.find(t => t.id === id);
     if (task) {
       task.status = status;
-      this.sendMsg(this.buildChatMessage(<CardProgress tasks={this.taskList} />, 'card'));
+      // this.sendMsg(this.buildChatMessage(<CardProgress tasks={this.taskList} />, 'card'));
     }
   }
   confirmTasks = async (tasks: ITask[], plugins: IChatPlugin[]) => {

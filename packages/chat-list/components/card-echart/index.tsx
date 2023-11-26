@@ -9,6 +9,7 @@ import ReactECharts, {
 import { setChartEditValue } from 'chat-list/local/session';
 import useChatState from 'chat-list/hook/useChatState'
 import { Loader2 } from 'lucide-react';
+import { renderEChart } from 'chat-list/utils/chart';
 
 export interface ICardEchartProps {
   code: string;
@@ -35,25 +36,8 @@ export default function CardEchart(props: ICardEchartProps) {
   const chatState = useChatState();
 
   const [loading, setLoading] = useState(true);
-  const [option, setOption] = useState<EChartsOption>(null);
-  const echartRef = useRef(null);
   const img = useRef<HTMLImageElement>(null);
-  const drawImag = async (echartInstance: any) => {
-    if (!echartInstance) {
-      return;
-    }
-    setLoading(true);
-    // const echartInstance = instance.getEchartsInstance();
-    // then you can use any API of echarts.
-    const base64 = echartInstance.getDataURL();
-    const height = echartInstance.getHeight();
-    const width = echartInstance.getWidth();
-    img.current.src = base64;
-    // img.current
-    setLoading(false);
-    onRender?.(base64);
-    await onInsertToSheet(base64, width, height);
-  };
+
   const initFunc = (code: string) => {
     const fun = eval(`(function() {${code}; \n return createEchartOption;})`);
     return fun();
@@ -65,7 +49,9 @@ export default function CardEchart(props: ICardEchartProps) {
       const fun = initFunc(code);
       const copy = JSON.parse(JSON.stringify(data));
       const option = fun(copy);
-      setOption(option);
+      const base64 = renderEChart(option);
+      img.current.src = base64;
+      setLoading(false);
     } catch (err) {
       onError && onError(err);
     }
@@ -78,12 +64,7 @@ export default function CardEchart(props: ICardEchartProps) {
     // const rect = img.current.getBoundingClientRect();
     await sheetApi.insertImage(base64, width, height);
   };
-  const onChartReadyCallback = (instance: EChartsInstance) => {
-    // setLoading(false);
-    setTimeout(() => {
-      drawImag(instance);
-    }, 1000);
-  };
+
   const onOpenInWindow = async () => {
     setChartEditValue({ data, code });
     if (chatState.platform === 'google') {
@@ -138,7 +119,7 @@ export default function CardEchart(props: ICardEchartProps) {
             alt=""
           />
         </div>
-        <div className=" hidden">
+        {/* <div className=" hidden">
           {option && (
             <ReactECharts
               ref={echartRef}
@@ -161,7 +142,7 @@ export default function CardEchart(props: ICardEchartProps) {
               } as any}
             />
           )}
-        </div>
+        </div> */}
         <p>
           Click on Ok to insert chart to current Sheet or Edit it in new window.
         </p>
