@@ -117,7 +117,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
       return this.buildChatMessage(content);
     }
   };
-  buildByGoogleChart = async (message: IChatMessage) => {
+  buildByGoogleChart = async (message: IChatMessage, showCard = true) => {
     const { messages, functions } = await buildGoogleChartMessage(
       message.content as string
     );
@@ -127,8 +127,11 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
       functions,
     });
     const { function_call } = result;
-    const newMsg = await this.transferGoogleChart(function_call);
-    this.sendMsg(newMsg);
+
+    if (showCard) {
+      const newMsg = await this.transferGoogleChart(function_call);
+      this.sendMsg(newMsg);
+    }
 
     const {
       type = '',
@@ -164,7 +167,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     try {
       // message from other assistant, only use google chart 
       if (message.role === 'assistant') {
-        const chartResult = await this.buildByGoogleChart(message);
+        const chartResult = await this.buildByGoogleChart(message, false);
         const url = image.set(chartResult.chartImageUrl)
         this.sendTaskSuccessMsg(`
 ![${chartResult.title}](${url})

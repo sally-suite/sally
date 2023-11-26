@@ -38,6 +38,14 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   taskList: ITask[] = [];
   step = 0;
   round = 10;
+  retries: any = {};
+  reset() {
+    this.currentTask = null;
+    shortTermMemory.clear();
+    this.taskList = [];
+    this.step = 0;
+    this.retries = {};
+  };
   nextTask = async (task: ITask) => {
     if (task) {
       if (this.step > this.round) {
@@ -90,10 +98,11 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       this.context.appendMsg(this.buildChatMessage(<CardTaskList
         tasks={tasks}
       />))
-      shortTermMemory.push({
-        role: 'user',
-        content: `Only need to excute tasks :\n ${JSON.stringify(tasks, null, 2)}`
-      });
+      // shortTermMemory.push({
+      //   role: 'user',
+      //   content: `Only need to excute tasks :\n ${JSON.stringify(tasks, null, 2)}`
+      // });
+      this.taskList = tasks;
       const task = parseNextTask(tasks);
       this.nextTask(task);
     } else {
@@ -102,13 +111,14 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         onConfirm={(tasks) => {
           // this.taskList = tasks;
           this.round = tasks.length + 1;
-          shortTermMemory.clear();
-          const requirements = tasks.map(t => t.task).join(';');
-          shortTermMemory.push(buildCreateTaskPrompt(requirements as string, this.context.plugins));
-          shortTermMemory.push({
-            role: 'user',
-            content: `Only need to excute tasks :\n ${JSON.stringify(tasks, null, 2)}`
-          });
+          // shortTermMemory.clear();
+          // const requirements = tasks.map(t => t.task).join(';');
+          // shortTermMemory.push(buildCreateTaskPrompt(requirements as string, this.context.plugins));
+          // shortTermMemory.push({
+          //   role: 'user',
+          //   content: `Only need to excute tasks :\n ${JSON.stringify(tasks, null, 2)}`
+          // });
+          this.taskList = tasks;
           const task = parseNextTask(tasks);
 
           this.nextTask(task);
@@ -131,27 +141,40 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       if (input && this.currentTask) {
         const result = parseTaskResult(input);
         if (result.status == 'successfully') {
-          // this.updateTaskStatus(this.currentTask.id, 'done')
-          shortTermMemory.push({
-            role: 'user',
-            content: `Execute task ${this.currentTask.id}:${this.currentTask.task} ${result.status}, the task is done.` + ((result.result ? `the task result is ${result.result}` : '') + ', return new task list.')
-          });
+          this.updateTaskStatus(this.currentTask.id, 'done')
+          // shortTermMemory.push({
+          //   role: 'user',
+          //   content: `Execute task ${this.currentTask.id}:${this.currentTask.task} ${result.status}, the task is done.` + ((result.result ? `the task result is ${result.result}` : '') + ', return new task list.')
+          // });
+          const task = parseNextTask(this.taskList);
+          this.nextTask(task);
         } else {
-          // this.updateTaskStatus(this.currentTask.id, 'failed')
-          shortTermMemory.push({
-            role: 'user',
-            content: `Execute task ${this.currentTask.id}:${this.currentTask.task}, the task executed failed, reason is ${result.reason}.`
-          });
+          this.updateTaskStatus(this.currentTask.id, 'failed')
+          // shortTermMemory.push({
+          //   role: 'user',
+          //   content: `Execute task ${this.currentTask.id}:${this.currentTask.task}, the task executed failed, reason is ${result.reason}.`
+          // });
+          if (!this.retries[this.currentTask.id]) {
+            this.retries[this.currentTask.id] = 0;
+          }
+          this.retries[this.currentTask.id]++;
+
+          if (this.retries[this.currentTask.id] <= 1) {
+            this.nextTask(this.currentTask);
+          } else {
+            const task = parseNextTask(this.taskList);
+            this.nextTask(task);
+          }
         }
-        const { content } = await this.context.chat({ messages: shortTermMemory.list(), temperature: 0.8 });
-        shortTermMemory.push({
-          role: 'assistant',
-          content
-        });
-        const tasks = parseTaskList(content);
-        this.sendMsg(this.buildChatMessage(<CardProgress tasks={tasks} />, 'card'));
-        const task = parseNextTask(tasks);
-        this.nextTask(task);
+        // const { content } = await this.context.chat({ messages: shortTermMemory.list(), temperature: 0.8 });
+        // shortTermMemory.push({
+        //   role: 'assistant',
+        //   content
+        // });
+        // const tasks = parseTaskList(content);
+        // this.sendMsg(this.buildChatMessage(<CardProgress tasks={tasks} />, 'card'));
+        // const task = parseNextTask(tasks);
+
       }
     }
     return;

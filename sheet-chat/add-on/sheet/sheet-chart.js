@@ -36,6 +36,19 @@ function AddChart(
   const numRows = range.getNumRows();
   const numCols = range.getNumColumns();
   const values = range.getValues()[0];
+
+  const yCols = yAxisTitles.map((title) => {
+    return values.indexOf(title) + col;
+  });
+
+  const yRanges = yCols.map((col) => {
+    return sheet.getRange(row, col, numRows, 1);
+  });
+
+  yRanges.forEach((range) => {
+    range.setNumberFormat('General');
+  });
+
   const titles = [xAxisTitle];
   const titleCols = titles.concat(yAxisTitles).map((title) => {
     return values.indexOf(title) + col;
