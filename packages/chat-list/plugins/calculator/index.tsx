@@ -8,7 +8,8 @@ import {
 import sheetApi from '@api/sheet';
 import { IMessageBody } from 'chat-list/types/chat';
 import {
-  extractCodeFromMd,
+  arrayToMarkdownTable,
+  extractCodeFromMd, isTwoDimensionalArray,
 } from 'chat-list/utils';
 import { getLocalStore } from 'chat-list/local/local';
 import { Calculator } from 'lucide-react';
@@ -65,7 +66,12 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     this.context.setTyping(true);
     try {
       const value = await this.getSheetDataByFunctionMode(message);
-      this.sendTaskSuccessMsg(JSON.stringify(value), message.from);
+      if (isTwoDimensionalArray(value)) {
+        const result = arrayToMarkdownTable(value);
+        this.sendTaskSuccessMsg(result, message.from);
+      } else {
+        this.sendTaskSuccessMsg(JSON.stringify(value), message.from);
+      }
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)
     } finally {
