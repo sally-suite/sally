@@ -86,13 +86,14 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
         role: 'user',
         content: analyzSummary
       })
-      this.sendMsg(this.buildChatMessage('All tasks have been completed', 'text'));
-      this.context.setTyping(true);
-
-      const { content } = await this.context.chat({ messages: shortTermMemory.list(), temperature: 0.8 });
-      this.sendMsg(this.buildChatMessage(content, 'text'));
-      this.reset();
-      this.context.setTyping(false);
+      this.context.appendMsg(this.buildChatMessage(`All tasks have been completed, I'll summarize a data analysis for you`, 'text'));
+      setTimeout(async () => {
+        this.context.setTyping(true);
+        const { content } = await this.context.chat({ messages: shortTermMemory.list(), temperature: 0.8 });
+        this.sendMsg(this.buildChatMessage(content, 'text'));
+        this.reset();
+        this.context.setTyping(false);
+      }, 0);
     }
   }
   updateTaskStatus = async (id: number, status: ITask['status']) => {

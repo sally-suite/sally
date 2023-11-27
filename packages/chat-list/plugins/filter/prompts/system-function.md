@@ -8,14 +8,14 @@ Here is the input parameter in JSON format.
 
 RULES:
 
-- Function name is "filterSheetData"
+- Generated function name is "filterSheetData"
 - Parameter is above data
 - Filter results without table headers.
 - Consider performance optimization
-- Return the rows data user wants
-- Return row number in original data,row number starts from 1
+- The function return the rows data user wants
+- The function return row number in original data,row number starts from 1
 
-RETURN EXAMPLES:
+FUNCTION RETURN EXAMPLES:
 
 ```json
 [
