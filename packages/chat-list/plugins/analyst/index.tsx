@@ -9,7 +9,7 @@ import CardTaskList from 'chat-list/components/card-tasks/list'
 // import CardProgress from 'chat-list/components/card-tasks/progress'
 import { SHEET_CHAT_TASK_AUTO_EXEC } from "chat-list/config/task";
 import { getLocalStore } from "chat-list/local/local";
-import { shortTermMemory } from 'chat-list/utils/chat'
+// import { shortTermMemory } from 'chat-list/utils/chat'
 import { Glasses } from "lucide-react";
 import introduce from './promps/introduce.md'
 import CardConfirm from 'chat-list/components/card-confirm'
@@ -45,7 +45,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
   retries: any = {};
   reset() {
     this.currentTask = null;
-    shortTermMemory.clear();
+    // this.shortTermMemory = [];
     this.taskList = [];
     this.step = 0;
     this.dateset = '';
@@ -82,15 +82,25 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
       const newMsg = this.buildChatMessage(this.currentTask.task, 'text', this.currentTask.skill);
       this.sendMsg(newMsg);
     } else {
-      shortTermMemory.push({
+      this.shortTermMemory.push({
         role: 'user',
         content: analyzSummary
       })
       this.context.appendMsg(this.buildChatMessage(`All tasks have been completed, I'll summarize a data analysis for you`, 'text'));
       setTimeout(async () => {
         this.context.setTyping(true);
-        const { content } = await this.context.chat({ messages: shortTermMemory.list(), temperature: 0.8 });
+        const { content } = await this.context.chat({ messages: this.shortTermMemory, temperature: 0.8 });
+        this.shortTermMemory.push({
+          role: 'assistant',
+          content: content
+        });
         this.sendMsg(this.buildChatMessage(content, 'text'));
+        const askQuestMsg = `You can ask me questions about this data analysis report, Or clean messages and start another analyze task.`;
+        this.sendMsg(this.buildChatMessage(askQuestMsg, 'text'))
+        this.shortTermMemory.push({
+          role: 'assistant',
+          content: askQuestMsg
+        })
         this.reset();
         this.context.setTyping(false);
       }, 0);
@@ -110,7 +120,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
       this.context.appendMsg(this.buildChatMessage(<CardTaskList
         tasks={tasks}
       />))
-      shortTermMemory.push({
+      this.shortTermMemory.push({
         role: 'user',
         content: `Excute tasks :\n ${JSON.stringify(tasks, null, 2)}`
       });
@@ -123,13 +133,13 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
         onConfirm={async (tasks) => {
           this.taskList = tasks;
           this.round = tasks.length + 1;
-          shortTermMemory.clear();
+          this.shortTermMemory = [];
           if (!this.dateset) {
             this.dateset = await this.getDataByMarkdown();
           }
           const requirements = tasks.map(t => t.task).join(';');
-          shortTermMemory.push(buildCreateTaskPrompt(requirements as string, this.dateset, plugins));
-          shortTermMemory.push({
+          this.shortTermMemory.push(buildCreateTaskPrompt(requirements as string, this.dateset, plugins));
+          this.shortTermMemory.push({
             role: 'user',
             content: `Excute tasks :\n ${JSON.stringify(tasks, null, 2)}`
           });
@@ -142,24 +152,38 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
   }
   onReceive = async (message: IChatMessage) => {
     const { content: input, role } = message;
-    const include = ['edit', 'chart', 'chatsheet', 'translate', 'calculator', 'filter'];
+    const include = ['edit', 'chart', 'chatsheet', 'calculator', 'filter'];
     const plugins = (this.context.plugins || []).filter(p => include.includes(p.action));
 
     if (!role || role == 'user') {
       // receive use info
-      this.dateset = await this.getDataByMarkdown();
-      const systemContext = buildCreateTaskPrompt(input as string, this.dateset, plugins)
-      shortTermMemory.clear();
-      shortTermMemory.push(systemContext);
-      const { content } = await this.context.chat({ messages: shortTermMemory.list(), temperature: 0.8 });
-      const tasks = parseTaskList(content);
-      await this.confirmTasks(tasks, plugins);
+      if (this.shortTermMemory.length > 0) {
+        this.shortTermMemory.push({
+          role: 'user',
+          content: message.content
+        })
+        const { content } = await this.context.chat({ messages: this.shortTermMemory, temperature: 0.8 });
+        this.shortTermMemory.push({
+          role: 'assistant',
+          content: content
+        })
+        this.sendMsg(this.buildChatMessage(content, 'text'));
+      } else {
+        this.dateset = await this.getDataByMarkdown();
+        const systemContext = buildCreateTaskPrompt(input as string, this.dateset, plugins)
+        this.shortTermMemory = []
+        this.shortTermMemory.push(systemContext);
+        const { content } = await this.context.chat({ messages: this.shortTermMemory, temperature: 0.8 });
+        const tasks = parseTaskList(content);
+        await this.confirmTasks(tasks, plugins);
+      }
+
     } else if (role === 'assistant') {
       if (input && this.currentTask) {
         const result = parseTaskResult(input);
         if (result.status == 'successfully') {
           this.updateTaskStatus(this.currentTask.id, 'done')
-          shortTermMemory.push({
+          this.shortTermMemory.push({
             role: 'user',
             content: `Task ${this.currentTask.id} is done.` + ((result.result ? `the task result is ${result.result}` : '') + ', return new task list in JSON format that is delimited by triple backticks')
           });
@@ -167,7 +191,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
           this.nextTask(task);
         } else {
           this.updateTaskStatus(this.currentTask.id, 'failed')
-          shortTermMemory.push({
+          this.shortTermMemory.push({
             role: 'user',
             content: `Task ${this.currentTask.id} executed failed, reason is ${result.reason}.`
           });

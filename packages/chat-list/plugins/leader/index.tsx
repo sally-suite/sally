@@ -13,6 +13,7 @@ import { shortTermMemory } from 'chat-list/utils/chat'
 import { Crown } from "lucide-react";
 import introduce from './promps/introduce.md'
 import CardConfirm from 'chat-list/components/card-confirm'
+import { getHeaderList } from 'chat-list/service/sheet'
 /**
  * Main service, task split ,plan
  */
@@ -133,7 +134,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     if (!role || role == 'user') {
       // receive use info
       shortTermMemory.clear();
-      shortTermMemory.push(buildCreateTaskPrompt(input as string, plugins));
+      const columns = await getHeaderList();
+      shortTermMemory.push(buildCreateTaskPrompt(input as string, columns, plugins));
       const { content } = await this.context.chat({ messages: shortTermMemory.list(), temperature: 0.8 });
       const tasks = parseTaskList(content);
       await this.confirmTasks(tasks);

@@ -60,7 +60,7 @@ export default React.memo(function CardCreate(props: ICardTasksProps) {
                     <ol style={{ padding: 0 }}>
                         {tasks.map((item: ITask, index) => {
                             return (
-                                <li className="flex flex-row py-1 items-center cursor-pointer hover:bg-slate-100" key={item.id} onClick={onChose.bind(null, item)}>
+                                <li className="flex flex-row py-1 items-start cursor-pointer hover:bg-slate-100" key={item.id} onClick={onChose.bind(null, item)}>
                                     <span className="h-5 w-5">
                                         {Status[checkState[item.id]]}
                                     </span>

@@ -58,6 +58,7 @@ export type ChatState = {
   docType?: DocType;
   mode: 'plugin' | 'chat';
   setMode?: (mode: 'plugin' | 'chat') => void;
+  mute?: boolean;
 };
 
 const ChatContext = createContext<Partial<ChatState>>({
@@ -70,6 +71,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   plugin: null,
   replies: [],
   mode: 'chat',
+  mute: false,
 });
 
 
@@ -104,7 +106,8 @@ const ChatProvider = ({
     'sheet-chat-mode',
     'chat'
   );
-  const { replies } = useQuickReplies(plugin, text, typing);
+  const [mute, setMute] = useState(false);
+  const { replies } = useQuickReplies(plugin, text, typing, [], mute);
   // const { model } = useModel();
   // const setTyping = useCallback((typeing: boolean) => {
   //   setBotTyping(typeing);
@@ -208,16 +211,24 @@ const ChatProvider = ({
 
   const quickReply = useCallback((item: any) => {
     if (item.action === 'abort') {
-      if (typing) {
-        setTyping(false);
-      }
+      // if (typing) {
+      setMute(!mute);
+      setTyping(false);
+      appendMsg({
+        role: 'user',
+        content: mute ? 'Okay, continue chatting.' : 'Okay, you guys can stop chatting!',
+        type: 'text',
+        position: 'right'
+      })
+      // }
+
       // abort();
       return;
     }
     if (plugin) {
       plugin.onQuickReply(item);
     }
-  }, [plugin, typing, setTyping]);
+  }, [plugin, typing, setTyping, mute]);
 
   const checkUserState = useCallback(async () => {
     const { state, email, version, gpt, exp, gptLimit, noApiKey } = user;
@@ -359,6 +370,7 @@ const ChatProvider = ({
     docType,
     mode,
     setMode,
+    mute
   };
   useEffect(() => {
     loadMessages();

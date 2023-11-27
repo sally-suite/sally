@@ -148,7 +148,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     modelConfig: IModelConfig = null;
     async chatWithAgent(message: IChatMessage) {
-
+        if (this.context.mute) {
+            return;
+        }
         message.content = removeMentions(message.content);
         if (this.onReceive) {
             await this.onReceive(message);

@@ -74,6 +74,10 @@ class MentionedMessageBus {
         if (type === 'text') {
 
             mentions = extractMentions(content).filter(x => this.senders.has(x)).map(x => x.toLowerCase());
+            if (mentions.length > 1) {
+                // if mentions > 1, send to leader to make task plan
+                mentions = ['leader']
+            }
             message = new MentionedMessage(uuid(), content, type, sender, role, mentions);
         } else {
             message = new MentionedMessage(uuid(), content, type, sender, role, []);

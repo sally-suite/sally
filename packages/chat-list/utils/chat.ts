@@ -51,5 +51,8 @@ export const shortTermMemory = {
     },
     clear() {
         memory = [];
+    },
+    length() {
+        return memory.length;
     }
 }
