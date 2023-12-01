@@ -30,7 +30,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'calculator';
-  description = 'Data calculation and aggregation.';
+  description = 'Calculations based on current spreadsheets, or on exact conditions.';
   placeholder = 'Tell me about your data calculation needs.';
   fromLeader = false;
   introduce = 'Hi, I am the calculator. I can help you with data calculation based on your dataset.';
