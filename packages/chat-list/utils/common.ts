@@ -224,6 +224,19 @@ export function arrayToMarkdownTable(dataArray: string[][]) {
     return markdownTable;
 }
 
+export function objectToHorizontalArray(obj: any) {
+    // 初始化一个空数组，用于存储转换后的二维数组
+    const resultArray: any = [];
+
+    // 将对象的所有属性名作为第一行添加到结果数组中
+    resultArray.push(Object.keys(obj));
+
+    // 将对象的所有属性值作为第二行添加到结果数组中
+    resultArray.push(Object.values(obj));
+
+    return resultArray;
+}
+
 export function isTwoDimensionalArray(value: string[][]) {
     return Array.isArray(value) && value.length > 0 && Array.isArray(value[0]);
 }
