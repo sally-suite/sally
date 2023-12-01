@@ -55,6 +55,7 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
   };
   buildUserPrompt = async () => {
     const values = await getValues();
+    console.log(values)
     const tableData = getSheetDataInMarkdown(values);
     const msg = template(chatUserPrompt, {
       table: tableData,
