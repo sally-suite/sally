@@ -37,7 +37,7 @@ const App = () => {
     // if (role === 'user' && type === 'text') {
     //   return <Bubble className="Bubble" type="text" content={content} />;
     // }
-    debugger;
+
     let contentNode;
     if (type === 'card') {
       contentNode = <Bubble className="Bubble" type="card" content={content} />;

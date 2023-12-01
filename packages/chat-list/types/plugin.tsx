@@ -5,7 +5,8 @@ import { ChatMessageType, IChatMessage } from "chat-list/types/message";
 import { ReactNode } from "react";
 import { removeMentions, uuid } from "chat-list/utils";
 import { IMessageBody, Role } from "./chat";
-
+import CardMute from 'chat-list/components/card-mute'
+import React from "react";
 
 export interface IModelConfig {
     temperature: number;
@@ -149,6 +150,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
     modelConfig: IModelConfig = null;
     async chatWithAgent(message: IChatMessage) {
         if (this.context.mute) {
+            this.context.appendMsg(this.buildChatMessage(<CardMute message={message} onContinue={() => {
+                this.context.setMute(false);
+                this.context.sendMsg(message)
+            }} />, 'card'))
             return;
         }
         message.content = removeMentions(message.content);

@@ -59,6 +59,7 @@ export type ChatState = {
   mode: 'plugin' | 'chat';
   setMode?: (mode: 'plugin' | 'chat') => void;
   mute?: boolean;
+  setMute?: (mute?: boolean) => void;
 };
 
 const ChatContext = createContext<Partial<ChatState>>({
@@ -216,7 +217,7 @@ const ChatProvider = ({
       setTyping(false);
       appendMsg({
         role: 'user',
-        content: mute ? 'Okay, continue chatting.' : 'Okay, you guys can stop chatting!',
+        content: mute ? 'Okay, you guys keep talking.' : 'Okay, you guys, stop talking!',
         type: 'text',
         position: 'right'
       })
@@ -370,7 +371,8 @@ const ChatProvider = ({
     docType,
     mode,
     setMode,
-    mute
+    mute,
+    setMute
   };
   useEffect(() => {
     loadMessages();
