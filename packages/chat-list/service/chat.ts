@@ -14,7 +14,7 @@ export const buildChatMessages = async (
       (p) =>
         p.type === 'text' && (p.role === 'assistant' || p.role === 'user')
     )
-    .filter((p) => /^\/.+/.test(p.content) === false)
+    // .filter((p) => /^\/.+/.test(p.content) === false)
     .slice(-10)
     .map((item) => {
       return {
