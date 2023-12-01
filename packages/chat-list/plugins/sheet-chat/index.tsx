@@ -67,9 +67,9 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
     try {
       if (message.role === 'assistant') {
         const messages = await buildChatMessages(
-          [],
+          this.context.messages,
           'user',
-          message.content as string,
+          '',
           (await this.buildAssistPrompt())
         );
         const { content } = await this.context.chat({ messages, temperature: 0.5 });

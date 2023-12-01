@@ -1,7 +1,7 @@
 import { IMessageBody, Role } from "chat-list/types/chat";
 import { IChatMessage } from "chat-list/types/message";
 import { IChatPlugin } from "chat-list/types/plugin";
-import { memoize } from "chat-list/utils";
+import { memoize, removeMentions } from "chat-list/utils";
 
 export const buildChatMessages = async (
   messages: IChatMessage[],
@@ -19,7 +19,7 @@ export const buildChatMessages = async (
     .map((item) => {
       return {
         role: item.role,
-        content: item.content,
+        content: removeMentions(item.content),
       } as IMessageBody;
     });
 
