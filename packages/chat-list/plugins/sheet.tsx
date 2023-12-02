@@ -13,6 +13,7 @@ import Calculator from './calculator'
 import Main from './main'
 import Filter from './filter'
 import Format from './format'
+import Flow from './flow'
 export const plugins = [
   Main,
   Start,
@@ -26,6 +27,7 @@ export const plugins = [
   Format,
   SheetChat,
   // Leader,
+  Flow,
   Analyst
 ];
 

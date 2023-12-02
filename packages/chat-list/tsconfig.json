@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "baseUrl": "./",
+    "baseUrl": "../",
     "rootDir": "../",
     "noImplicitAny": true,
     "module": "es6",
