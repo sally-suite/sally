@@ -15,14 +15,13 @@ const WelcomePage = ({ onStart }: IWelcomePageProps) => {
     return (
         <div className="flex flex-col items-center justify-center h-screen p-2">
             {/* Logo at the top */}
-            <Icon name='logo' className="mb-8 text-4xl" />
+            <Icon name='logo' className="mb-4 text-4xl" />
             {/* Introduction text */}
             <div className="text-center mb-8">
-                <h1 className="text-4xl font-bold mb-4">Welcome to Sheet™ Chat™</h1>
-                <p className="text-gray-600">Sheet™ Chat™ is an Spreadsheet Copilot based on Agents. Let the Agent automate your tasks, dramatically enhancing the efficiency of editing Google Sheets. </p>
+                <h1 className="text-3xl font-bold mb-4">Welcome to Sheet™ Chat™</h1>
+                <p className="text-gray-600">Sheet™ Chat™ is a Spreadsheet Copilot based on Agents. Let the Agent automate your tasks, dramatically enhancing the efficiency of editing Google Sheets. You can find more <a target='_blank' rel="noreferrer" className=' text-blue-500' href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">Video Tutorials</a>  here.</p>
                 <p className="text-gray-600 mt-2">Now, you can enjoy these services for just <b>$12/year(No GPT service)</b>. </p>
                 <p className="text-gray-600 mt-2">Check out more <a target='_blank' rel="noreferrer" className=' text-blue-500' href="https://www.sheet-chat.site/#pricing">Plans & Pricing</a>.</p>
-                <p className="text-gray-600 mt-2">You can find more <a target='_blank' rel="noreferrer" className=' text-blue-500' href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">Video Tutorials</a>  here.</p>
 
             </div>
 
