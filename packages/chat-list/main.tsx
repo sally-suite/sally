@@ -35,20 +35,23 @@ interface IMainProps {
 
 export default function Main({ docType, plugins }: IMainProps) {
   const [wellcome, setWellcome] = useState(getLocalStore('sheet-chat-wellcome'));
-  if (!wellcome) {
-    return (
-      <Wellcome onStart={() => {
-        setLocalStore('sheet-chat-wellcome', '1')
-        setWellcome('1')
-      }} />
-    )
-  }
   return (
     <React.StrictMode>
       <UserProvider>
-        <ChatProvider docType={docType} plugins={plugins}>
-          {/* <RouterProvider router={router} /> */}
-          <ChatList />
+        <ChatProvider docType={docType} plugins={plugins}>        
+          {
+            wellcome&&(
+              <ChatList />
+            )
+          }
+          {
+            !wellcome&&(
+              <Wellcome onStart={() => {
+                setLocalStore('sheet-chat-wellcome', '1')
+                setWellcome('1')
+              }} />
+            )
+          }
         </ChatProvider>
       </UserProvider>
     </React.StrictMode>
