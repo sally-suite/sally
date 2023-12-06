@@ -13,8 +13,6 @@ import { buildChatMessage } from "chat-list/utils/chat";
  * Main service, task split ,plan
  */
 export class Main extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
-  onQuickReply: (quickReply: QuickReplyItemProps) => void;
   name = "Chat with GPT";
   icon = "smile";
   // model = null;
@@ -23,8 +21,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   description = "Chat with GPT";
   introduce = "Hi! I'm Sally, your AI assistant, you can type in `@start` to learn about and select desired features, or chat with me.";
   accept = {
-    'image/png': ['.png'],
-    'image/jpeg': ['.jpg', '.jpeg'],
+    // 'image/png': ['.png'],
+    // 'image/jpeg': ['.jpg', '.jpeg'],
     'text/pdf': ['.pdf'],
     'text/plain': ['.txt'],
     'application/msword': ['.doc', '.docx'],
@@ -88,7 +86,6 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         appendMsg(this.buildChatMessage(result.content));
       }
     } else {
-      console.log(msgs)
       if (message.type !== 'text') {
         return;
       }

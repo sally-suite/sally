@@ -20,9 +20,6 @@ export default function ImageFile(props: ImageFileProps) {
         return null;
     }
     return (
-        <div>
-            <img src={base64} {...rest} />
-            <p></p>
-        </div>
+        <img src={base64} {...rest} />
     )
 }

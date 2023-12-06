@@ -320,7 +320,7 @@ const ChatProvider = ({
         const files = message.files;
         const progress = showProgress();
         const fileContent = await parseDocuments(message.files, async (file, i) => {
-          await sleep(1000);
+          await sleep(100);
           progress(((i + 1) / files.length) * 100)
         });
         if (fileContent) {

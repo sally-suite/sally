@@ -1,6 +1,7 @@
-import React, { useCallback } from 'react';
-import { useDropzone } from 'react-dropzone';
+import React, { useCallback, useState } from 'react';
+import { FileRejection, useDropzone } from 'react-dropzone';
 import { Paperclip } from 'lucide-react';
+import { Modal, toast } from '@chatui/core';
 interface IFileSelectorProps {
     accept?: { [x: string]: string[] },
     onSelect?: (files: File[]) => void;
@@ -8,6 +9,8 @@ interface IFileSelectorProps {
 
 const FileSelector = (props: IFileSelectorProps) => {
     const { accept, onSelect } = props;
+    const [open, setOpen] = useState(false)
+    const [rejectedFiles, setRejectedFiles] = useState([] as FileRejection[])
     // const onDrop = (acceptedFiles: File[]) => {
     //     // 处理文件上传逻辑，可以使用 fetch 或其他方式发送文件到服务器
     //     // console.log('上传的文件:', acceptedFiles);
@@ -22,9 +25,16 @@ const FileSelector = (props: IFileSelectorProps) => {
             'application/msword': ['.doc', '.docx'],
         },
         onDrop: (acceptedFiles: File[]) => {
-
             onSelect?.(acceptedFiles)
         },
+        onDropRejected: (rejectedFiles: FileRejection[]) => {
+            // console.log('Rejected files: ', rejectedFiles, event);
+            // rejectedFiles.map(p => p.errors[0].message)
+            // toast.show('')
+            setRejectedFiles(rejectedFiles);
+            setOpen(true)
+        },
+        maxSize: 5 * 1014 * 1024,
         maxFiles: 10,
         multiple: true,
         noDrag: true,
@@ -33,10 +43,51 @@ const FileSelector = (props: IFileSelectorProps) => {
         onDragLeave: null,
     });
 
+    function handleClose() {
+        setOpen(false);
+    }
+    function handleConfirm() {
+        setOpen(false);
+        setRejectedFiles([]);
+    }
     return (
         <div className='flex justify-center items-center w-7 h-7 cursor-pointer' {...getRootProps()} >
             <input {...getInputProps()} />
             <Paperclip height={16} width={16} />
+            <Modal
+                active={open}
+                title="File Upload Error"
+                showClose={false}
+                onClose={handleClose}
+                actions={[
+                    {
+                        label: 'Ok',
+                        color: 'primary',
+                        onClick: handleConfirm,
+                    }
+                ]}
+            >
+                <div className='markdown' onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                }}>
+                    <p className='mb-2'>
+                        These files failed to upload, please check the reason for the failure.
+                    </p>
+                    {
+                        rejectedFiles.map((fi, i) => {
+                            return (
+                                <div className='text-sm mb-1' key={fi.file.name}>
+                                    <div className='mb-1 overflow-hidden text-ellipsis whitespace-nowrap'>
+                                        {i + 1}. {fi.file.name}
+                                    </div>
+                                    <div className=' text-red-500 pl-4'>{fi.errors[0].message}</div>
+                                </div>
+                            )
+                        })
+                    }
+                </div>
+            </Modal>
         </div>
     );
 };

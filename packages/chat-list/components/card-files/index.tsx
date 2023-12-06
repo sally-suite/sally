@@ -2,6 +2,7 @@
 import { Paperclip } from 'lucide-react';
 import React, { useState } from 'react';
 import ImageFile from '../ImageFile'
+import { formatFileSize } from 'chat-list/utils/file';
 // export const FileCard = ({ file }: IFileCardProps) => {
 //     const { name, size, type } = file;
 
@@ -57,7 +58,13 @@ const FileList = ({ files }: IFileListProps) => {
     const renderPreview = (file: File & { content: string }) => {
         if (file.type.startsWith('image')) {
             return (
-                <ImageFile file={file} />
+                <div className=' overflow-hidden rounded'>
+                    <ImageFile file={file} />
+                    <p>
+                        {file.content}
+                    </p>
+                </div>
+
             )
         }
         return file.content;
@@ -72,19 +79,19 @@ const FileList = ({ files }: IFileListProps) => {
                 {
                     files.map((file: File & { content: string }, i) => {
                         return (
-                            <div className="flex flex-col text-sm p-1  text-gray-600" key={file.name}>
+                            <div className="flex flex-col text-sm p-1  text-gray-600 mb-1" key={file.name}>
                                 <div className='flex flex-row items-center justify-between overflow-hidden'>
                                     <span className="flex flex-row flex-1 overflow-hidden">
-                                        <span className="flex justify-center items-center w-4 mr-1">
+                                        <span className="flex justify-center items-center w-4">
                                             <Paperclip height={14} width={14} />
                                         </span>
                                         <span className="whitespace-nowrap overflow-ellipsis overflow-hidden w-4/5">{file.name}</span>
                                     </span>
                                     <span className="flex justify-center items-center mr-1 cursor-pointer" >
-                                        {parseInt((file.size / 1000) + '', 0)}k
+                                        {formatFileSize(file.size)}
                                     </span>
                                 </div>
-                                <div className={`text-ellipsis overflow-hidden w-full  text-gray-400 cursor-pointer ${visible[file.name] ? '' : ' whitespace-nowrap'}`} onClick={showMore.bind(null, file.name)}>
+                                <div className={`text-ellipsis overflow-hidden w-full pl-4 pr-1  text-gray-400 cursor-pointer ${visible[file.name] ? '' : ' whitespace-nowrap'}`} onClick={showMore.bind(null, file.name)}>
                                     {
                                         renderPreview(file)
                                     }

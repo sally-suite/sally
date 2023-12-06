@@ -7,8 +7,6 @@ import React, {
   useEffect,
 } from 'react';
 import clsx from 'clsx';
-import { Flex } from '@chatui/core/lib/components/Flex';
-import { toast } from '@chatui/core/lib/components/Toast';
 import { LiveAudioVisualizer } from 'react-audio-visualize';
 
 import { Action } from './Action';
@@ -16,7 +14,6 @@ import useLocalStore from 'chat-list/hook/useLocalStore';
 import LANGUAGES from 'chat-list/data/speech-to-text/language'
 import LanguageList from 'chat-list/components/language-list';
 import { XCircle } from 'lucide-react'
-const SPEECH_RECOGNITION_LNG = 'SPEECH_RECOGNITION_LNG';
 
 let ts = 0;
 
@@ -85,7 +82,6 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
       };
 
       recognition.onend = function () {
-        console.log('onend');
         finalTranscript = '';
         setRecognizing(false);
       };
@@ -199,7 +195,6 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
         return;
       }
       if (langVisible == 1) {
-        console.log(status)
         if (status === 'recording') {
           setOpenLangSelect(true);
         } else {

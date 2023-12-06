@@ -80,12 +80,14 @@ export function parseDocument(file: File): Promise<string> {
     } else if (file.type === 'text/plain') {
         return parseText(file);
         // console.error('Unsupported file type');
-    } else {
+    }
+    else if (file.type.startsWith('image')) {
+        // return parseImage(file);
         return Promise.resolve('');
     }
-    // else if (file.type.startsWith('image')) {
-    //     return parseImage(file);
-    // }
+    else {
+        return Promise.resolve('');
+    }
 
 }
 
@@ -109,4 +111,16 @@ ${file['content']}
                 `
     }).join('\n');
     return content;
+}
+
+export function formatFileSize(fileSizeInBytes: number) {
+    if (fileSizeInBytes < 1024) {
+        return fileSizeInBytes + ' B';
+    } else if (fileSizeInBytes < 1024 * 1024) {
+        return (fileSizeInBytes / 1024).toFixed(2) + ' KB';
+    } else if (fileSizeInBytes < 1024 * 1024 * 1024) {
+        return (fileSizeInBytes / (1024 * 1024)).toFixed(2) + ' MB';
+    } else {
+        return (fileSizeInBytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+    }
 }
