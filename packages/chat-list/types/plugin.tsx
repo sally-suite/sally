@@ -4,7 +4,7 @@ import { ChatMessageType, IChatMessage } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
 import { removeMentions, uuid } from "chat-list/utils";
-import { IMessageBody, Role } from "./chat";
+import { IMessageBody } from "./chat";
 import CardMute from 'chat-list/components/card-mute'
 import React from "react";
 
@@ -84,6 +84,16 @@ export interface IChatPlugin {
     sendTaskSuccessMsg: (result: string, from: IChatMessage['from']) => void;
     sendTaskFailedMsg: (reason: string, from: IChatMessage['from']) => void;
     chatWithAgent: (message: IChatMessage) => Promise<void>;
+    /**
+     * Set file type that agent can accept
+     *  
+     *      'image/png': ['.png'],
+             'image/jpeg': ['.jpg', '.jpeg'],
+            'text/pdf': ['.pdf'],
+            'text/plain': ['.txt'],
+            'application/msword': ['.doc', '.docx'],
+     */
+    accept?: { [x: string]: string[] }
 }
 
 export abstract class ChatPluginBase implements IChatPlugin {
@@ -130,22 +140,20 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }
         }
     }
-    sendMsg(message: IChatMessage) {
-        this.context.sendMsg(message);
+    async sendMsg(message: IChatMessage) {
+        await this.context.sendMsg(message);
     }
-    sendTaskSuccessMsg(result: string, to: IChatMessage['from']) {
-        // if (to?.name !== 'leader') {
-        //     return;
-        // }
+    async sendTaskSuccessMsg(result: string, to: IChatMessage['from']) {
+
         if (!result) {
-            this.sendMsg(this.buildChatMessage(`Task completed.`, 'text', to?.name));
+            await this.sendMsg(this.buildChatMessage(`Task completed.`, 'text', to?.name));
         } else {
-            this.sendMsg(this.buildChatMessage(result, 'text', to?.name));
+            await this.sendMsg(this.buildChatMessage(result, 'text', to?.name));
         }
         this.context.setTyping(false)
     }
-    sendTaskFailedMsg(reason: string, to: IChatMessage['from']) {
-        this.sendMsg(this.buildChatMessage(`Task executed failed, reason: ${reason}`, 'text', to?.name));
+    async sendTaskFailedMsg(reason: string, to: IChatMessage['from']) {
+        await this.sendMsg(this.buildChatMessage(`Task executed failed, reason: ${reason}`, 'text', to?.name));
     }
     modelConfig: IModelConfig = null;
     async chatWithAgent(message: IChatMessage) {
@@ -156,7 +164,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }} />, 'card'))
             return;
         }
-        message.content = removeMentions(message.content);
+        if (typeof message.content === 'string' && message.content.startsWith('@')) {
+            message.content = removeMentions(message.content);
+        }
         if (this.onReceive) {
             await this.onReceive(message);
             return;

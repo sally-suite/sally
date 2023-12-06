@@ -23,14 +23,15 @@ import { useQuickReplies } from 'chat-list/hook/useQuickReply';
 import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
-import { absolute, platform, removeMentions } from 'chat-list/utils';
+import { absolute, platform, removeMentions, sleep, uuid } from 'chat-list/utils';
 import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
 import { IUserState } from 'chat-list/types/user';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { publish, subscribe, unsubscribe } from 'chat-list/msb/public'
-import useModel from 'chat-list/hook/useModel';
+import Progress from 'chat-list/components/progress'
+import { parseDocuments } from 'chat-list/utils/file';
 const PLATFORM = platform();
 
 
@@ -99,6 +100,7 @@ const ChatProvider = ({
     prependMsgs,
     updateMsg,
     resetList,
+    deleteMsg
   } = useMessages([]);
   // const [typing, setInputTyping] = useState(false);
   // const { response, typing, streaming, submit, abort } = useChat();
@@ -255,13 +257,42 @@ const ChatProvider = ({
     } else if (state == 'paid' && gpt == 0 && noApiKey) {
       appendMsg(
         buildChatMessage(
-          `Sorry! You have not set your API key. Please set your OpenAI key.`
+          `Sorry! You have not set your API key. Please set your OpenAI key.`, 'text'
         )
       );
     }
   }, [user]);
 
+  const showProgress = () => {
+    // const msg = buildChatMessage(0, 'progress', 'user')
+    const msg: ChatMessageWithoutId = {
+      _id: uuid(),
+      type: 'progress',
+      content: 0,
+      position: 'right',
+      role: 'user',
+    }
+    appendMsg(msg)
+    const id = msg._id;
+    return (value: number) => {
+      console.log(value)
+      if (value === 100) {
+        deleteMsg(id)
+        return;
+      }
+      console.log(id)
+      const msg: ChatMessageWithoutId = {
+        type: 'progress',
+        content: value,
+        position: 'right',
+        role: 'user',
+      }
+      updateMsg(id, msg)
+    }
+  }
+
   const sendMsg = useCallback(async (message: IChatMessage) => {
+    console.log('send', message.type, message)
     if (!message.role || message.role === 'user') {
       // role is null or role is user
       const privacyState = await checkPrivacyState();
@@ -285,11 +316,28 @@ const ChatProvider = ({
         }
         appendMsg(message);
         // setTyping(true);
+      } else if (type === 'file') {
+        const files = message.files;
+        const progress = showProgress();
+        const fileContent = await parseDocuments(message.files, async (file, i) => {
+          await sleep(1000);
+          progress(((i + 1) / files.length) * 100)
+        });
+        if (fileContent) {
+          message.content = fileContent;
+        } else {
+          message.content = '';
+        }
+        appendMsg(message);
+      }
+      else {
+        appendMsg(message);
       }
     }
-
-    publish(message.content, message.type, message.from, message.role)
+    console.log('publish', message)
+    publish(message)
   }, [],)
+
 
   const subscribeMessage = useCallback(() => {
     if (!context.current) {
@@ -305,7 +353,7 @@ const ChatProvider = ({
     })
     // current plugin subscribe message from user,no mention
     subscribe(async (message) => {
-      if (message.mentions.length > 0) {
+      if (message?.mentions?.length > 0) {
         return;
       }
       try {

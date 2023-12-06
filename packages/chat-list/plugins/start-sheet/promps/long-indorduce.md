@@ -52,11 +52,11 @@ You can ask questions like the following:
 3. Can you summarize this dataset?
 4. What trends do you see in this data?
 
-## Leader
+## Flow
 
-Activate this feature by typing `@` and sending the `@leader` command. Input your requirements, and the leader will craft a task plan for you. It will then efficiently coordinate other agents to complete the tasks seamlessly.
+Activate this feature by typing `@` and sending the `@flow` command. Input your requirements, and the flow will craft a task plan for you. It will then efficiently coordinate other agents to complete the tasks seamlessly.
 
-Note: The leader is task-focused and doesn't have knowledge of the sheet data. To execute tasks related to the current sheet, provide the leader with the sheet data structure and background information. The leader will then tailor a plan specifically for your needs.
+Note: The flow is task-focused and doesn't have knowledge of the sheet data. To execute tasks related to the current sheet, provide the flow with the sheet data structure and background information. The flow will then tailor a plan specifically for your needs.
 
 ## Data Analyst
 
@@ -70,7 +70,7 @@ Here is all fetrues of Sheet Chat:
 
 - `@start` Chat with introduce of Sheet Chat.
 - `@create` Facilitates the creation of new sheets with sheet name.
-- `@edit`  Facilitates easy editing of current Sheet data.
+- `@edit` Facilitates easy editing of current Sheet data.
 - `@function` Allows the creation of functions without manual coding.
 - `@chart` Enables quick and easy chart creation.
 - `@translate` Translates either the entire Sheet or a selected range.
@@ -78,6 +78,5 @@ Here is all fetrues of Sheet Chat:
 - `@filter` Effortlessly filters either the entire Sheet or a selected range based on user input.
 - `@format` Transforms messy data into neatly organized tables and appends the formatted data to sheets based on columns.
 - `@chatsheet` chat with sheet for data insights.
-- `@leader` Crafts task plans and coordinates agents to complete tasks efficiently.
+- `@flow` Crafts task plans and coordinates agents to complete tasks efficiently.
 - `@analyst` Conducts comprehensive data analysis, creates analysis plans, coordinates task execution, and delivers insightful analysis reports.
-

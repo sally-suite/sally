@@ -161,6 +161,8 @@ module.exports = {
     // 'react-marked-editor':'MarkedEditor',
     // lodash: '_',
     echarts: 'echarts',
+    pdfjsLib: 'pdfjsLib',
+    Tesseract: 'Tesseract',
   },
   resolve: {
     mainFields: ['main', 'module'],

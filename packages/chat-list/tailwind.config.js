@@ -24,6 +24,7 @@ module.exports = {
         primary: 'var(--brand-1)',
         secondary: 'var(--brand-2)',
         code: '#ededed',
+        text: '#333',
       },
     },
   },

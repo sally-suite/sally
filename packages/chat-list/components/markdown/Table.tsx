@@ -66,20 +66,23 @@ export default React.memo(function Table({
       }
     }
     const tbody = tb.tBodies[0];
-    for (let i = 0; i < tbody.rows.length; i++) {
-      const row = tbody.rows[i];
-      for (let j = 0; j < row.cells.length; j++) {
-        const cell = row.cells[j];
-        cell.style.border = '1px solid #cccccc';
-        cell.style.color = '#586e75';
-        cell.style.padding = '5px';
-        if (i % 2 == 0) {
-          cell.style.backgroundColor = secondRowColor;
-        } else {
-          cell.style.backgroundColor = firstRowColor;
+    if (tbody) {
+      for (let i = 0; i < tbody.rows.length; i++) {
+        const row = tbody.rows[i];
+        for (let j = 0; j < row.cells.length; j++) {
+          const cell = row.cells[j];
+          cell.style.border = '1px solid #cccccc';
+          cell.style.color = '#586e75';
+          cell.style.padding = '5px';
+          if (i % 2 == 0) {
+            cell.style.backgroundColor = secondRowColor;
+          } else {
+            cell.style.backgroundColor = firstRowColor;
+          }
         }
       }
     }
+
     const tfoot = tb.tFoot;
     if (tfoot) {
       for (let i = 0; i < tfoot.rows.length; i++) {

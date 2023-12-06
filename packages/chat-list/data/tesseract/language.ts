@@ -1,0 +1,22 @@
+export default [
+    { "value": "eng", "text": "English" },
+    { "value": "chi_sim", "text": "Chinese - Simplified" },
+    { "value": "chi_tra", "text": "Chinese - Traditional" },
+    { "value": "spa", "text": "Spanish; Castilian" },
+    { "value": "ara", "text": "Arabic" },
+    { "value": "rus", "text": "Russian" },
+    { "value": "fra", "text": "French" },
+    { "value": "deu", "text": "German" },
+    { "value": "ind", "text": "Indonesian" },
+    { "value": "por", "text": "Portuguese" },
+    { "value": "ben", "text": "Bengali" },
+    { "value": "jpn", "text": "Japanese" },
+    { "value": "urd", "text": "Urdu" },
+    { "value": "kor", "text": "Korean" },
+    { "value": "ita", "text": "Italian" },
+    { "value": "tur", "text": "Turkish" },
+    { "value": "vie", "text": "Vietnamese" },
+    { "value": "nld", "text": "Dutch; Flemish" },
+    { "value": "fas", "text": "Persian" },
+    { "value": "uzb_cyrl", "text": "Uzbek - Cyrillic" }
+]

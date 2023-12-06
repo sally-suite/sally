@@ -23,6 +23,13 @@ export class Format extends ChatPluginBase implements IChatPlugin {
   action = 'format';
   description = 'Convert messy data into organized tables and add it to Sheets.';
   introduce = introduce;
+  accept = {
+    // 'image/png': ['.png'],
+    // 'image/jpeg': ['.jpg', '.jpeg'],
+    'text/pdf': ['.pdf'],
+    'text/plain': ['.txt'],
+    'application/msword': ['.doc', '.docx'],
+  }
   quickReplies = (input: string) => {
     return []
   };

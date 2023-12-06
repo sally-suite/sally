@@ -21,7 +21,14 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   action = "/";
   placeholder = "Chat with me Or type @ to let agent help you.";
   description = "Chat with GPT";
-  introduce = "Hi! I'm Sally, your AI assistant, you can type in `@start` to learn about and select desired features, or chat with me."
+  introduce = "Hi! I'm Sally, your AI assistant, you can type in `@start` to learn about and select desired features, or chat with me.";
+  accept = {
+    'image/png': ['.png'],
+    'image/jpeg': ['.jpg', '.jpeg'],
+    'text/pdf': ['.pdf'],
+    'text/plain': ['.txt'],
+    'application/msword': ['.doc', '.docx'],
+  };
   quickReplies = (input: string) => {
     return [] as QuickReplyItemProps[];
   };
@@ -81,6 +88,10 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         appendMsg(this.buildChatMessage(result.content));
       }
     } else {
+      console.log(msgs)
+      if (message.type !== 'text') {
+        return;
+      }
       const result = await chat({
         messages: msgs,
         temperature: 0.7,

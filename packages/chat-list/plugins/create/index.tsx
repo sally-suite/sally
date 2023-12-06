@@ -22,6 +22,10 @@ import sheet from '@api/sheet';
 import { FileSpreadsheet } from 'lucide-react';
 import systemPrompt from './prompts/prompt-v5.md'
 import { arrayToMarkdownTable, extractJsonDataFromMd } from 'chat-list/utils';
+import parseImage, { parseImages } from 'chat-list/utils/image';
+import CardLanguage from 'chat-list/components/card-language'
+// import second from 'tes'
+
 export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'Create Sheet';
@@ -36,6 +40,13 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   description = 'Create sheet by table name or data requirements';
   placeholder = 'Input the table name to create it';
   introduce = introduce;
+  accept = {
+    'image/png': ['.png'],
+    'image/jpeg': ['.jpg', '.jpeg'],
+    'text/pdf': ['.pdf'],
+    'text/plain': ['.txt'],
+    'application/msword': ['.doc', '.docx'],
+  }
   quickReplies = (input: string) => {
     return searchTemplate(input) as QuickReplyItemProps[];
   };
@@ -70,45 +81,113 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   onSend = (input: IChatMessage) => {
     return input;
   };
+  createTableByContent = async (content: string, from: any) => {
+    this.context.setTyping(true);
+    const msgs: any = [
+      {
+        role: 'system',
+        content: systemPrompt
+      },
+      {
+        role: 'user',
+        content: content
+      }
+    ]
+
+    const result = await this.context.chat({
+      messages: msgs,
+      temperature: 0.7,
+    });
+
+    const info = extractJsonDataFromMd(result.content as string);
+
+    if (info && Array.isArray(info.data) && info.data.length > 0 && Array.isArray(info.data[0]) && info.data[0].length > 0) {
+      const mark = arrayToMarkdownTable(info.data)
+      await this.sendTaskSuccessMsg(mark, from);
+      // this.showTableCard(info);
+      await sheet.initSheet(info.tableName, info.data[0]);
+      await sheet.setValues(info.data);
+
+    } else {
+      await this.sendTaskSuccessMsg(result.content, from);
+    }
+  }
+  createTableByMessage = async (message: IChatMessage) => {
+    this.context.setTyping(true);
+
+    this.shortTermMemory.push({
+      role: 'user',
+      content: message.content
+    })
+
+    const { content } = await this.context.chat({
+      messages: this.shortTermMemory,
+      temperature: 0.7,
+    });
+
+    this.shortTermMemory.push({
+      role: 'user',
+      content: content
+    })
+
+    const info = extractJsonDataFromMd(content as string);
+
+    if (info && Array.isArray(info.data) && info.data.length > 0 && Array.isArray(info.data[0]) && info.data[0].length > 0) {
+      const mark = arrayToMarkdownTable(info.data)
+      this.sendTaskSuccessMsg(mark, message.from);
+      // this.showTableCard(info);
+      await sheet.initSheet(info.tableName, info.data[0]);
+      await sheet.setValues(info.data);
+
+    } else {
+      this.sendTaskSuccessMsg(content, message.from);
+    }
+  };
   onReceive = async (message: IChatMessage) => {
     // analyze input content is include sheet name
     try {
-
-      // const messages = buildTableCreateMessages(
-      //   message.content as string
-      // ) as IMessageBody[];
       if (this.shortTermMemory.length == 0) {
         this.shortTermMemory.push({
           role: 'system',
           content: systemPrompt
         })
       }
-      this.shortTermMemory.push({
-        role: 'user',
-        content: message.content
-      })
+      // const messages = buildTableCreateMessages(
+      //   message.content as string
+      // ) as IMessageBody[];
+      if (message.type === 'file') {
+        if (message.files.some(p => p.type.startsWith('image'))) {
+          // message.content =
+          this.context.appendMsg(this.buildChatMessage(<CardLanguage title='Select Target Language' onChange={async ({ target }) => {
 
-      const { content } = await this.context.chat({
-        messages: this.shortTermMemory,
-        temperature: 0.7,
-      });
+            const result = await parseImages(message.files.filter(p => p.type.startsWith('image')), target.value);
+            const fileContents = result.map((file: any) => {
+              return file['content']
+            });
+            for (let i = 0; i < fileContents.length; i++) {
+              const fileContent = fileContents[i];
+              this.context.appendMsg(this.buildChatMessage(`
+This is text extracted from an image, and the recognition might not be entirely accurate. Ensure the image is clear.
+\`\`\`
+${fileContent}
+\`\`\`
+`
+                , 'text'));
 
-      this.shortTermMemory.push({
-        role: 'user',
-        content: content
-      })
+              await this.createTableByContent(fileContent, message.from);
 
-      const info = extractJsonDataFromMd(content as string);
-
-      if (info && Array.isArray(info.data) && info.data.length > 0 && Array.isArray(info.data[0]) && info.data[0].length > 0) {
-        const mark = arrayToMarkdownTable(info.data)
-        this.sendTaskSuccessMsg(mark, message.from);
-        // this.showTableCard(info);
-        await sheet.initSheet(info.tableName, info.data[0]);
-        await sheet.setValues(info.data);
-
+            }
+          }} />, 'card'))
+        } else {
+          message.files.forEach((file: File & { content: string }) => {
+            this.shortTermMemory.push({
+              role: 'user',
+              content: file.content,
+            })
+          })
+        }
       } else {
-        this.sendTaskSuccessMsg(content, message.from);
+        await this.createTableByMessage(message);
       }
 
     } catch (e) {

@@ -1,5 +1,5 @@
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
-import { Platform } from 'types/plugin';
+import { Platform } from 'chat-list/types/plugin';
 
 export function template(template: string, data: any) {
     return template.replace(/\{\{(.*?)\}\}/g, (_, key) => data[key.trim()] || '');
@@ -240,3 +240,4 @@ export function objectToHorizontalArray(obj: any) {
 export function isTwoDimensionalArray(value: string[][]) {
     return Array.isArray(value) && value.length > 0 && Array.isArray(value[0]);
 }
+

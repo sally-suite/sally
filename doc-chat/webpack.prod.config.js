@@ -143,6 +143,8 @@ module.exports = {
     // 'firebase/firestore': 'firebaseFirestore',
     // 'firebase/auth': 'firebaseAuth',
     echarts: 'echarts',
+    pdfjsLib: 'pdfjsLib',
+    Tesseract: 'Tesseract',
   },
   resolve: {
     mainFields: ['module', 'main'],

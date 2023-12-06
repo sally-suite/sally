@@ -9,12 +9,13 @@ export const buildChatMessages = async (
   content: string,
   prompt?: string
 ): Promise<IMessageBody[]> => {
+  console.log(messages)
   let list: IMessageBody[] = (messages as IChatMessage[])
     .filter(
       (p) =>
-        p.type === 'text' && (p.role === 'assistant' || p.role === 'user')
+        (p.type === 'text' || p.type === 'file') && (p.role === 'assistant' || p.role === 'user')
     )
-    // .filter((p) => /^\/.+/.test(p.content) === false)
+    .filter((p) => p.content)
     .slice(-10)
     .map((item) => {
       return {

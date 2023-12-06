@@ -9,7 +9,7 @@ export class MentionedMessage implements IChatMessage {
     from: Sender;
     role: Role;
     mentions: string[];
-    constructor(id: string, content: string, type: ChatMessageType, from: Sender, role: Role, mentions: string[] = []) {
+    constructor(id: string, content: string, type: ChatMessageType, from: Sender, role: Role, mentions: string[] = [], rest: any = {}) {
         this._id = id;
         this.content = content;
         this.type = type;
@@ -19,6 +19,7 @@ export class MentionedMessage implements IChatMessage {
         this.createdAt = new Date().getTime();
         this.hasTime = true;
         this.position = (role == 'assistant' || role == 'system') ? 'left' : 'right';
+        Object.assign(this, rest);
     }
     _id: string;
     position?: 'pop' | 'left' | 'right' | 'center';
@@ -61,6 +62,36 @@ class MentionedMessageBus {
         this.subscriptions[topic].push({ callback, option });
         this.senders.set(option.sender, option);
     }
+    async publishMessage(topic: string, messageBody: IChatMessage): Promise<void> {
+
+        if (!this.subscriptions[topic] || this.subscriptions[topic].length <= 0) {
+            return;
+        }
+        const { _id, type, content, from, role, ...rest } = messageBody;
+        let message: MentionedMessage = messageBody as MentionedMessage;
+        let mentions: string[] = [];
+        debugger;
+        if (type === 'text') {
+            mentions = extractMentions(content).filter(x => this.senders.has(x)).map(x => x.toLowerCase());
+            if (mentions.length > 1) {
+                // if mentions > 1, send to leader to make task plan
+                mentions = ['flow']
+            }
+            message = new MentionedMessage(_id || uuid(), content, type, from, role, mentions, rest);
+        } else {
+            message = new MentionedMessage(_id || uuid(), content, type, from, role, [], rest);
+        }
+
+        if (!this.queue[topic]) {
+            this.queue[topic] = [];
+        }
+        this.queue[topic].push(message);
+
+        setTimeout(() => {
+            this.processQueue(topic);
+        }, 0);
+
+    }
 
     async publish(topic: string, content = '', type: ChatMessageType, sender: Sender, role: Role): Promise<void> {
         if (!content) {
@@ -72,11 +103,10 @@ class MentionedMessageBus {
         let message: MentionedMessage;
         let mentions: string[] = [];
         if (type === 'text') {
-
             mentions = extractMentions(content).filter(x => this.senders.has(x)).map(x => x.toLowerCase());
             if (mentions.length > 1) {
                 // if mentions > 1, send to leader to make task plan
-                mentions = ['leader']
+                mentions = ['flow']
             }
             message = new MentionedMessage(uuid(), content, type, sender, role, mentions);
         } else {
@@ -176,6 +206,12 @@ class MentionedMessageBus {
                     continue;
                 }
             } else if (type === 'card') {
+                // only user can receive card message
+                if (option?.role && option.role === role) {
+                    await callback(message);
+                    continue;
+                }
+            } else if (type === 'file') {
                 // only user can receive card message
                 if (option?.role && option.role === role) {
                     await callback(message);

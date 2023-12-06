@@ -6,7 +6,7 @@ export type Sender = {
   icon?: string;
 }
 
-export type ChatMessageType = 'text' | 'card' | 'image' | 'file' | 'video' | 'audio';;
+export type ChatMessageType = 'text' | 'card' | 'image' | 'file' | 'video' | 'audio' | 'progress';
 
 /**
  * Used in API , server datebase entity 
@@ -37,6 +37,7 @@ export interface IChatMessage {
   position?: 'left' | 'right' | 'center' | 'pop';
   createdAt?: number;
   hasTime?: boolean;
+  files?: File[];
   text?: string;
   card?: React.ReactNode;
 }

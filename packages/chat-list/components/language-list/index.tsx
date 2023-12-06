@@ -5,13 +5,14 @@ import { LANGUAGE_MAP } from 'chat-list/data/translate/languages';
 import { ILangItem } from 'chat-list/types/translate';
 
 interface LanguageListProps {
+  languages?: ILangItem[];
   value: string;
   placeholder?: string;
   onChange: (value: string, text: string) => void;
 }
 
 export default function LanguageList(props: LanguageListProps) {
-  const { value = '', placeholder = 'Select language', onChange } = props;
+  const { value = '', languages = LANGUAGE_MAP, placeholder = 'Select language', onChange } = props;
   const [open, setOpen] = useState(false);
 
   const [current, setCurrent] = useState<ILangItem>(null);
@@ -30,7 +31,7 @@ export default function LanguageList(props: LanguageListProps) {
   };
   useEffect(() => {
     if (value) {
-      const item = LANGUAGE_MAP.find((p) => p.value === value);
+      const item = languages.find((p) => p.value === value);
       setCurrent(item);
     }
   }, [value]);
@@ -53,7 +54,7 @@ export default function LanguageList(props: LanguageListProps) {
         ]}
       >
         <List className=" max-h-96 overflow-scroll">
-          {LANGUAGE_MAP.map((lng) => {
+          {languages.map((lng) => {
             return (
               <ListItem
                 className={`cursor-pointer hover:bg-gray-100 ${current?.value === lng.value ? 'bg-gray-100' : ''

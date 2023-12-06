@@ -17,18 +17,23 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
 }
 
 export const Action = (props: IconButtonProps) => {
-  const { icon, className, ...rest } = props;
+  const { icon, className, children, ...rest } = props;
   const ItemIcon = icon as unknown as LucideIcon;
   return (
     <div className=" flex flex-row items-center justify-center " data-action-icon={props.icon} {...rest}>
-      <span className='px-1 cursor-pointer text-lg' >
-        {icon && typeof icon == 'string' && (
-          <Icon type={icon} />
-        )}
-        {icon && typeof icon == 'object' && (
-          <ItemIcon className={className || ' text-gray-600'} height={18} width={18} />
-        )}
-      </span>
+      {
+        icon && (
+          <span className='px-1 cursor-pointer text-lg' >
+            {icon && typeof icon == 'string' && (
+              <Icon type={icon} />
+            )}
+            {icon && typeof icon == 'object' && (
+              <ItemIcon className={className || ' text-gray-600'} height={18} width={18} />
+            )}
+          </span>
+        )
+      }
+      {children}
     </div>
   );
 }

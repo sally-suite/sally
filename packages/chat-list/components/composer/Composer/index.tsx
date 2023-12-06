@@ -18,7 +18,9 @@ import { Action } from "./Action";
 import toggleClass from "@chatui/core/lib/utils/toggleClass";
 export const CLASS_NAME_FOCUSING = "S--focusing";
 import Mentions, { completeTextWithMetion, completeTextWithSelectedMetion } from './Mentions';
-import { XCircle } from "lucide-react";
+import { Paperclip, Trash2, XCircle } from "lucide-react";
+import FileSelector from './FileSelector'
+
 export type InputType = "voice" | "text";
 
 export type ComposerProps = {
@@ -30,17 +32,18 @@ export type ComposerProps = {
   inputType?: InputType;
   onInputTypeChange?: (inputType: InputType) => void;
   recorder?: RecorderProps;
-  onSend: (type: string, content: string) => void;
+  onSend: (type: string, content: string | (File[])) => void;
   onImageSend?: (file: File) => Promise<any>;
   onFocus?: (event: React.FocusEvent<HTMLTextAreaElement>) => void;
   onChange?: (value: string, event: React.ChangeEvent<Element>) => void;
   onBlur?: (event: React.FocusEvent<HTMLTextAreaElement>) => void;
   toolbar?: ToolbarItemProps[];
-  onToolbarClick?: (item: ToolbarItemProps, event: React.MouseEvent) => void;
+  onToolbarClick?: (item: ToolbarItemProps, event?: React.MouseEvent) => void;
   onAccessoryToggle?: (isAccessoryOpen: boolean) => void;
   leftActions?: IconButtonProps[];
   rightActions?: IconButtonProps[];
   mentions: { name: string, avatar: string, description?: string, icon: string }[]
+  accept?: { [x: string]: string[] }
 };
 
 export interface ComposerHandle {
@@ -68,7 +71,8 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       rightActions,
       leftActions,
       inputOptions,
-      mentions
+      mentions,
+      accept
     } = props;
 
     // const [text, setText] = useState(initialText);
@@ -83,66 +87,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const isMountRef = useRef(false);
     const [isWide, setWide] = useState(false);
     const [cursorPosition, setCursorPosition] = useState(0);
-
-    useEffect(() => {
-      const mq =
-        wideBreakpoint && window.matchMedia
-          ? window.matchMedia(`(min-width: ${wideBreakpoint})`)
-          : false;
-
-      function handleMq(e: MediaQueryListEvent) {
-        setWide(e.matches);
-      }
-
-      setWide(mq && mq.matches);
-
-      if (mq) {
-        mq.addListener(handleMq);
-      }
-      return () => {
-        if (mq) {
-          mq.removeListener(handleMq);
-        }
-      };
-    }, [wideBreakpoint]);
-
-    useEffect(() => {
-      toggleClass("S--wide", isWide);
-      if (!isWide) {
-        setAccessoryContent("");
-      }
-    }, [isWide]);
-
-    useEffect(() => {
-      if (isMountRef.current && onAccessoryToggle) {
-        onAccessoryToggle(isAccessoryOpen);
-      }
-    }, [isAccessoryOpen, onAccessoryToggle]);
-
-    useEffect(() => {
-      if (oTextOnce) {
-        setTextOnce(oTextOnce);
-        setPlaceholder(oTextOnce);
-      } else {
-        setTextOnce("");
-        setPlaceholder(oPlaceholder);
-      }
-    }, [oPlaceholder, oTextOnce]);
-
-    useEffect(() => {
-      isMountRef.current = true;
-    }, []);
-
-    useImperativeHandle(ref, () => ({
-      setPlaceholder,
-      // setText,
-      getText() {
-        return inputRef.current.value;
-      },
-      focus: () => {
-        inputRef.current.focus();
-      },
-    }));
+    const [fileList, setFileList] = useState<File[]>([])
 
     const handleInputFocus = useCallback(
       (e: React.FocusEvent<HTMLTextAreaElement>) => {
@@ -171,12 +116,16 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       [onBlur]
     );
 
-    const send = useCallback(() => {
+    const send = useCallback(async () => {
+      if (fileList.length > 0) {
+        await onSend('file', fileList);
+        setFileList([])
+      }
       if (text) {
-        onSend("text", text);
+        await onSend("text", text);
         // setText('');
       } else if (textOnce) {
-        onSend("text", textOnce);
+        await onSend("text", textOnce);
       }
       if (textOnce) {
         setTextOnce("");
@@ -185,7 +134,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       if (focused.current) {
         inputRef.current.focus();
       }
-    }, [oPlaceholder, onSend, text, textOnce]);
+    }, [oPlaceholder, onSend, text, textOnce, fileList]);
 
     const handleInputKeyDown = useCallback(
       (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -268,6 +217,76 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       }
     }
 
+    const onFileSelect = useCallback(async (files: File[]) => {
+      const oldFiles = fileList.filter((file: File) => !files.some((item: File) => item.name === file.name && item.size === file.size));
+      setFileList(oldFiles.concat(files))
+    }, [fileList]);
+
+    const onFileRemove = (index: number) => {
+      setFileList(fileList.filter((item, i) => i !== index))
+    }
+
+    useEffect(() => {
+      const mq =
+        wideBreakpoint && window.matchMedia
+          ? window.matchMedia(`(min-width: ${wideBreakpoint})`)
+          : false;
+
+      function handleMq(e: MediaQueryListEvent) {
+        setWide(e.matches);
+      }
+
+      setWide(mq && mq.matches);
+
+      if (mq) {
+        mq.addListener(handleMq);
+      }
+      return () => {
+        if (mq) {
+          mq.removeListener(handleMq);
+        }
+      };
+    }, [wideBreakpoint]);
+
+    useEffect(() => {
+      toggleClass("S--wide", isWide);
+      if (!isWide) {
+        setAccessoryContent("");
+      }
+    }, [isWide]);
+
+    useEffect(() => {
+      if (isMountRef.current && onAccessoryToggle) {
+        onAccessoryToggle(isAccessoryOpen);
+      }
+    }, [isAccessoryOpen, onAccessoryToggle]);
+
+    useEffect(() => {
+      if (oTextOnce) {
+        setTextOnce(oTextOnce);
+        setPlaceholder(oTextOnce);
+      } else {
+        setTextOnce("");
+        setPlaceholder(oPlaceholder);
+      }
+    }, [oPlaceholder, oTextOnce]);
+
+    useEffect(() => {
+      isMountRef.current = true;
+    }, []);
+
+    useImperativeHandle(ref, () => ({
+      setPlaceholder,
+      // setText,
+      getText() {
+        return inputRef.current.value;
+      },
+      focus: () => {
+        inputRef.current.focus();
+      },
+    }));
+
+
     const hasToolbar = toolbar.length > 0;
 
     const inputProps = {
@@ -281,6 +300,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       onChange: handleTextChange,
       onImageSend,
     };
+
     return (
       <>
         <div className="Composer flex flex-col">
@@ -301,6 +321,30 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               <XCircle onClick={handleClear} className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer" />
             )}
           </div>
+          {
+            fileList && fileList.length > 0 && (
+              <div className="flex flex-col justify-start w-full my-1 max-h-40 overflow-auto">
+                {
+                  fileList.map((file, i) => {
+                    return (
+                      <div className="flex flex-row flex-shrink-0 text-sm p-1 h-6 text-gray-600 items-center justify-between overflow-hidden" key={file.name}>
+                        <span className="flex flex-row overflow-hidden">
+                          <span className="flex justify-center items-center w-4 mr-1">
+                            <Paperclip height={14} width={14} />
+                          </span>
+                          <span className="whitespace-nowrap overflow-ellipsis overflow-hidden w-4/5">{file.name}</span>
+                        </span>
+                        <span className="flex justify-center items-center w-4 mr-1 cursor-pointer" onClick={onFileRemove.bind(null, i)}>
+                          <Trash2 height={14} width={14} />
+                        </span>
+                      </div>
+                    )
+                  })
+                }
+
+              </div>
+            )
+          }
           <div className="flex flex-row w-full justify-between">
             <div className="flex flex-row">
               {recorder.canRecord && <Recorder {...recorder} />}
@@ -315,6 +359,17 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                   }
                 />
               )}
+              {
+                accept && (
+                  <Action
+                    className=" ml-1"
+                  // icon="file"
+                  // onClick={onFileSelect}
+                  >
+                    <FileSelector accept={accept} onSelect={onFileSelect} />
+                  </Action>
+                )
+              }
               {leftActions.map((action, index: number) => (
                 <Action key={index} className=" ml-1" {...action} />
               ))}
@@ -325,7 +380,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               ))}
               <SendButton
                 onClick={handleSendBtnClick}
-                disabled={!(text || textOnce)}
+                disabled={!(text || textOnce || fileList.length > 0)}
               />
             </div>
           </div>

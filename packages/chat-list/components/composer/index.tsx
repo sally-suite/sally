@@ -7,12 +7,14 @@ import React, {
 } from 'react';
 import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
-import Commands from 'chat-list/components/commands';
-import { IconButtonProps, ToolbarItemProps } from '@chatui/core';
+import { IconButtonProps } from '@chatui/core';
 import { speechToText } from 'chat-list/service/message';
-import { blobToBase64, buildChatMessage } from 'chat-list/utils';
+import { blobToBase64 } from 'chat-list/utils';
 import { Eraser } from 'lucide-react';
-type ChatComposerExtProps = {};
+import { ToolbarItemProps } from "./Composer/Toolbar";
+
+type ChatComposerExtProps = {
+};
 
 type IChatComposerProps = ComposerProps &
   React.RefAttributes<ComposerHandle> &
@@ -60,9 +62,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     onSend('text', cmd);
   };
 
-  const onSendMessage = (type: string, content: string) => {
+  const onSendMessage = async (type: string, content: string) => {
     setText('');
-    onSend(type, content);
+    await onSend(type, content);
     setTimeout(() => {
       const input: HTMLInputElement = document.querySelector('.Composer-input');
       input.focus();
@@ -106,6 +108,10 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   const onRecorderOutput = useCallback((text: string) => {
     setText(text);
   }, []);
+
+  const onImageSend = (file: any) => {
+    console.log(file);
+  }
 
   const clearMemory = useCallback(() => {
     plugins.forEach((plg) => {
@@ -172,7 +178,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     ];
     return actions;
   }, []);
-
+  console.log(plugin.accept)
   return (
     <>
       {/* {!isAccessoryOpen && (
@@ -187,6 +193,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
         <Composer
           ref={inputRef}
           {...rest}
+          accept={plugin.accept}
           text={text}
           placeholder={placeholder}
           rightActions={rightActions}
@@ -196,12 +203,14 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
             onEnd: onRecorderEnd,
             onOutput: onRecorderOutput,
           }}
+
           onSend={onSendMessage}
           onChange={onInputChange}
           toolbar={toolbars}
           onToolbarClick={onToolbarClick}
           onAccessoryToggle={onAccessoryToggle}
           mentions={mentions}
+        // onImageSend={onImageSend}
         />
       </div >
     </>

@@ -24,3 +24,7 @@ declare module '*.text' {
     export default value;
 }
 
+declare module 'pdfjsLib' {
+    const value: any;
+    export default value;
+}

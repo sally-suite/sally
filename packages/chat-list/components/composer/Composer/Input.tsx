@@ -1,0 +1,109 @@
+import React, { ChangeEvent, useRef, useState } from 'react';
+import clsx from 'clsx';
+import useForwardRef from 'chat-list/hook/useForwardRef';
+
+// 定义输入框的变体
+export enum InputVariant {
+    Default = 'default',
+    // 其他变体...
+}
+
+// 定义输入框的引用类型
+export type InputRef = HTMLInputElement | HTMLTextAreaElement;
+
+// 定义输入框的属性类型
+export interface InputProps extends Omit<React.InputHTMLAttributes<InputRef>, 'onChange'> {
+    variant?: InputVariant;
+    rows?: number;
+    minRows?: number;
+    maxRows?: number;
+    maxLength?: number;
+    showCount?: boolean;
+    multiline?: boolean;
+    autoSize?: boolean;
+    onChange?: (value: string, event: React.ChangeEvent<InputRef>) => void;
+}
+
+const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, ref) {
+    const {
+        variant = InputVariant.Default,
+        rows = 2,
+        minRows,
+        maxRows,
+        maxLength,
+        showCount,
+        multiline = true,
+        autoSize,
+        onChange,
+        className,
+        ...rest
+    } = props;
+
+    const inputRef = useForwardRef<any>(ref);
+
+    const [inputValue, setInputValue] = useState<string>('');
+
+    const handleChange = (event: React.ChangeEvent<InputRef>) => {
+        const { value } = event.target;
+
+        // 更新本地状态
+        setInputValue(value);
+
+        // 调用外部的onChange回调
+        if (onChange) {
+            onChange(value, event);
+        }
+    };
+
+    // 根据属性动态计算类名
+    const classes = clsx(
+        'focus:outline-none',
+        'focus:border-none',
+        'resize-none',
+        'border',
+        'rounded',
+        'py-2',
+        'px-3',
+        {
+            'border-gray-300': variant === InputVariant.Default,
+            // 添加其他变体的类名...
+        },
+        className
+    );
+
+    // 根据属性动态计算行数
+    const dynamicRows = autoSize ? `${minRows || 1} / ${maxRows || 3}` : rows;
+    return (
+        <div className="flex flex-col">
+            {multiline ? (
+                <textarea
+                    ref={inputRef}
+                    rows={dynamicRows as any}
+                    maxLength={maxLength}
+                    value={inputValue}
+                    onChange={handleChange}
+                    className={classes}
+                    {...rest}
+                />
+            ) : (
+                <input
+                    ref={inputRef}
+                    type="text"
+                    maxLength={maxLength}
+                    value={inputValue}
+                    onChange={handleChange}
+                    className={classes}
+                    {...rest}
+                />
+            )}
+
+            {showCount && maxLength && (
+                <div className="text-sm text-gray-500 mt-1">
+                    {inputValue.length}/{maxLength}
+                </div>
+            )}
+        </div>
+    );
+});
+
+export default TextInput;

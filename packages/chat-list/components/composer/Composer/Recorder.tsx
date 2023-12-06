@@ -143,7 +143,7 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
         return;
       }
       finalTranscript = '';
-      recognizer.current.lang = navigator.language;
+      recognizer.current.lang = 'zh-CN'//navigator.language;
       recognizer.current.start();
 
       if (onStart) {

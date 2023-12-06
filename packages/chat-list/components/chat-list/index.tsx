@@ -1,19 +1,22 @@
 import React, { useCallback, useContext, useEffect } from 'react';
 import '@chatui/core/es/styles/index.less';
 // 引入组件
-import Chat, { Icon } from '@chatui/core';
+import Chat, { FileCard, Icon } from '@chatui/core';
 // 引入样式
 import '@chatui/core/dist/index.css';
 
-import { IChatMessage } from 'chat-list/types/message';
+import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
 import Composer from 'chat-list/components/composer';
 import ReactMarkdown from 'chat-list/components/markdown';
+import CardProgress from 'chat-list/components/card-progress'
 import { ChatContext } from '../../store/chatContext';
 import Bubble from 'chat-list/components/bubble';
 import sheetApi from '@api/sheet';
 import { buildChatMessage, existMentions } from 'chat-list/utils'
 import TaskList from 'chat-list/components/card-tasks/progress'
 import { LucideIcon, Smile } from 'lucide-react';
+import FilesCard from 'chat-list/components/card-files'
+
 const App = () => {
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
@@ -28,23 +31,36 @@ const App = () => {
     text,
     setText,
     user,
-    plugin
+    plugin,
+    updateMsg
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
 
-    const { type, content } = msg;
+    const { type, content, files } = msg;
     // if (role === 'user' && type === 'text') {
     //   return <Bubble className="Bubble" type="text" content={content} />;
     // }
 
+
     let contentNode;
+
+    if (type === 'progress') {
+      contentNode = <CardProgress percentage={msg.content}></CardProgress>;
+    }
+
     if (type === 'card') {
       contentNode = <Bubble className="Bubble" type="card" content={content} />;
     }
 
     if (type === 'text') {
       contentNode = <ReactMarkdown className="Bubble text">{content + ''}</ReactMarkdown>;
+    }
+
+    if (type === 'file') {
+      contentNode = (
+        <FilesCard files={files} />
+      )
     }
 
     if (msg?.from?.icon) {
@@ -66,8 +82,8 @@ const App = () => {
     }
     return contentNode;
   }
-  const onSendMsg = useCallback((type: string, content: string) => {
-    sendMsg(buildChatMessage(content, type as any, 'user', { name: user.username }))
+  const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
+    await sendMsg(buildChatMessage(content, type as any, 'user', { name: user.username }))
   }, [sendMsg])
 
   useEffect(() => {

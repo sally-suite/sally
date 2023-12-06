@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import clsx from 'clsx';
-import { Input, InputProps } from '@chatui/core/lib/components/Input';
+// import { Input, InputProps } from '@chatui/core/lib/components/Input';
 import { SendConfirm } from '@chatui/core/lib/components/SendConfirm';
 import riseInput from './riseInput';
 import parseDataTransfer from '@chatui/core/lib/utils/parseDataTransfer';
 import canUse from '@chatui/core/lib/utils/canUse';
+import Input, { InputProps } from './Input';
 
 const canTouch = canUse('touch');
 

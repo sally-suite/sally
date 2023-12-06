@@ -161,6 +161,8 @@ module.exports = {
     // 'react-marked-editor':'MarkedEditor',
     // lodash: '_',
     echarts: 'echarts',
+    pdfjsLib: 'pdfjsLib',
+    Tesseract: 'Tesseract',
   },
   resolve: {
     mainFields: ['main', 'module'],
@@ -192,6 +194,8 @@ module.exports = {
       '@api': path.resolve(__dirname, 'static/_share/api'),
       // '@share': path.resolve(__dirname, 'static/_share'),
       // 'chat-list': path.resolve(__dirname, '../packages/chat-list'),
+      pdfjsLib: 'pdfjsLib',
+      Tesseract: 'Tesseract',
     },
   },
   plugins: [

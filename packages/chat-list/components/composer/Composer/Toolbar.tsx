@@ -12,7 +12,7 @@ export interface ToolbarItemProps {
 // Define the props for the Toolbar component
 interface ToolbarProps {
     items: ToolbarItemProps[];
-    onClick: (item: ToolbarItemProps) => void;
+    onClick: (item: ToolbarItemProps, event: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({ items, onClick }) => {
@@ -25,7 +25,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ items, onClick }) => {
                     <div key={index} className="w-1/4 px-0 py-1  text-gray-500">
                         <button
                             className="flex flex-col items-center w-full "
-                            onClick={() => onClick(item)} // Handle button click
+                            onClick={(e) => onClick(item, e)} // Handle button click
                         >
                             <div className='bg-white shadow-md p-4 rounded-xl transition-transform transform hover:scale-105'>
                                 {item.icon && typeof item.icon == 'string' && (
