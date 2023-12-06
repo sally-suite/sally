@@ -8,7 +8,7 @@ import React, {
 import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
 import { IconButtonProps } from '@chatui/core';
-import { speechToText } from 'chat-list/service/message';
+// import { speechToText } from 'chat-list/service/message';
 import { blobToBase64 } from 'chat-list/utils';
 import { Eraser } from 'lucide-react';
 import { ToolbarItemProps } from "./Composer/Toolbar";
@@ -77,41 +77,41 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     // setIsAccessoryOpen(isAccessoryOpen);
   };
 
-  const transToText = async (audioBlob: Blob) => {
-    const base64 = await blobToBase64(audioBlob);
+  // const transToText = async (audioBlob: Blob) => {
+  //   const base64 = await blobToBase64(audioBlob);
 
-    try {
-      const pre = text;
-      if (pre == '') {
-        inputRef.current.setPlaceholder('Wait a moment, please.');
-      }
-      const result = await speechToText(base64);
-      setText(pre + ' ' + result);
-    } finally {
-      inputRef.current.setPlaceholder(placeholder);
-    }
-  };
+  //   try {
+  //     const pre = text;
+  //     if (pre == '') {
+  //       inputRef.current.setPlaceholder('Wait a moment, please.');
+  //     }
+  //     const result = await speechToText(base64);
+  //     setText(pre + ' ' + result);
+  //   } finally {
+  //     inputRef.current.setPlaceholder(placeholder);
+  //   }
+  // };
 
-  const onRecorderEnd = ({
-    data,
-    // duration,
-  }: {
-    data: Blob;
-    duration: number;
-  }) => {
-    const val = inputRef.current.getText();
-    if (!val) {
-      transToText(data);
-    }
-  };
+  // const onRecorderEnd = ({
+  //   data,
+  //   // duration,
+  // }: {
+  //   data: Blob;
+  //   duration: number;
+  // }) => {
+  // const val = inputRef.current.getText();
+  // if (!val) {
+  //   transToText(data);
+  // }
+  // };
 
   const onRecorderOutput = useCallback((text: string) => {
     setText(text);
   }, []);
 
-  const onImageSend = (file: any) => {
-    console.log(file);
-  }
+  // const onImageSend = (file: any) => {
+  //   console.log(file);
+  // }
 
   const clearMemory = useCallback(() => {
     plugins.forEach((plg) => {
@@ -200,7 +200,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           leftActions={leftActions}
           recorder={{
             canRecord: true,
-            onEnd: onRecorderEnd,
+            // onEnd: onRecorderEnd,
             onOutput: onRecorderOutput,
           }}
 
