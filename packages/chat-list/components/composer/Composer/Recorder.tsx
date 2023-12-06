@@ -49,6 +49,7 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
     const { value: langVisible, setValue: setLangVisible } = useLocalStore('SPEECH_RECOGNITION_VISIBLE', '1');
     const [openLangSelect, setOpenLangSelect] = useState(false);
     const recognizer = useRef(null);
+    const timer = useRef(null);
     const doEnd = useCallback(
       (data: Blob) => {
         const duration = Date.now() - ts;
@@ -56,7 +57,7 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
         if (onEnd && duration > 1000) {
           onEnd({ duration, data });
         } else {
-          toast.show('Your recording is too short.', 'error');
+          // toast.show('Your recording is too short.', 'error');
         }
       },
       [onEnd]
@@ -181,16 +182,36 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
     const changeLanguage = (val: string) => {
       setLanguage(val)
     }
+    const onSelectLang = () => {
+      if (timer.current) {
+        clearTimeout(timer.current)
+      }
+    }
     useEffect(() => {
       initRecognizer();
     }, []);
 
     useEffect(() => {
-      if (status === 'recording' && langVisible == 1) {
-        setOpenLangSelect(true);
-      } else if (langVisible == 0) {
-        setOpenLangSelect(false);
+      if (langVisible == 0) {
+        if (openLangSelect) {
+          setOpenLangSelect(false);
+        }
+        return;
       }
+      if (langVisible == 1) {
+        console.log(status)
+        if (status === 'recording') {
+          setOpenLangSelect(true);
+        } else {
+          if (timer.current) {
+            clearTimeout(timer.current)
+          }
+          timer.current = setTimeout(() => {
+            setOpenLangSelect(false);
+          }, 3000)
+        }
+      }
+
     }, [status, langVisible])
     // const wavesStyle = { transform: `scale(${(volume || 1) / 100 + 1})` };
     return (
@@ -229,6 +250,7 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
         {openLangSelect && (
           <div
             className="flex flex-row fixed items-center left-1/2 bottom-1/4 -translate-x-1/2 bg-slate-700 p-1 trn shadow text-white rounded"
+            onClick={onSelectLang}
           >
             <LanguageList languages={LANGUAGES} value={language} onChange={changeLanguage} />
             <XCircle className="ml-1 cursor-pointer" onClick={() => setLangVisible('0')} />
