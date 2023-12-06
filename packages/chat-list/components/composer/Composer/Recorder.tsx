@@ -12,7 +12,11 @@ import { toast } from '@chatui/core/lib/components/Toast';
 import { LiveAudioVisualizer } from 'react-audio-visualize';
 
 import { Action } from './Action';
-import { Mic } from 'lucide-react';
+import useLocalStore from 'chat-list/hook/useLocalStore';
+import LANGUAGES from 'chat-list/data/speech-to-text/language'
+import LanguageList from 'chat-list/components/language-list';
+import { XCircle } from 'lucide-react'
+const SPEECH_RECOGNITION_LNG = 'SPEECH_RECOGNITION_LNG';
 
 let ts = 0;
 
@@ -41,6 +45,9 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
     const [mediaRecorder, setMediaRecorder] = useState(null);
     const btnRef = useRef<HTMLDivElement>(null);
     const [recognizing, setRecognizing] = useState(false);
+    const { value: language, setValue: setLanguage } = useLocalStore('SPEECH_RECOGNITION_LNG', 'en-US');
+    const { value: langVisible, setValue: setLangVisible } = useLocalStore('SPEECH_RECOGNITION_VISIBLE', '1');
+    const [openLangSelect, setOpenLangSelect] = useState(false);
     const recognizer = useRef(null);
     const doEnd = useCallback(
       (data: Blob) => {
@@ -143,7 +150,7 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
         return;
       }
       finalTranscript = '';
-      recognizer.current.lang = 'zh-CN'//navigator.language;
+      recognizer.current.lang = language;
       recognizer.current.start();
 
       if (onStart) {
@@ -171,9 +178,20 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
       setStatus('inited');
     };
 
+    const changeLanguage = (val: string) => {
+      setLanguage(val)
+    }
     useEffect(() => {
       initRecognizer();
     }, []);
+
+    useEffect(() => {
+      if (status === 'recording' && langVisible == 1) {
+        setOpenLangSelect(true);
+      } else if (langVisible == 0) {
+        setOpenLangSelect(false);
+      }
+    }, [status, langVisible])
     // const wavesStyle = { transform: `scale(${(volume || 1) / 100 + 1})` };
     return (
       <>
@@ -193,10 +211,8 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
         />
         {status === 'recording' && (
           <div className={clsx('Recorder')} ref={btnRef}>
-            <Flex
-              className="RecorderToast h-10 w-32 shadow rounded-full"
-              direction="column"
-              center
+            <div
+              className="flex flex-col fixed left-1/2 top-1/2  -translate-x-1/2 -translate-y-1/2 bg-slate-700 p-2 trn h-12 w-32 shadow rounded-full"
             >
               {mediaRecorder && (
                 <LiveAudioVisualizer
@@ -207,7 +223,15 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
                   barWidth={5}
                 />
               )}
-            </Flex>
+            </div>
+          </div>
+        )}
+        {openLangSelect && (
+          <div
+            className="flex flex-row fixed items-center left-1/2 bottom-1/4 -translate-x-1/2 bg-slate-700 p-1 trn shadow text-white rounded"
+          >
+            <LanguageList languages={LANGUAGES} value={language} onChange={changeLanguage} />
+            <XCircle className="ml-1 cursor-pointer" onClick={() => setLangVisible('0')} />
           </div>
         )}
       </>

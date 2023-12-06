@@ -37,7 +37,7 @@ export default function LanguageList(props: LanguageListProps) {
   }, [value]);
   return (
     <div>
-      <div className="h-8 cursor-pointer Input" onClick={showList}>
+      <div className="h-8 cursor-pointer Input whitespace-nowrap" onClick={showList}>
         {!current && <span className=" text-gray-300">{placeholder}</span>}
         {current && current.text}
       </div>
