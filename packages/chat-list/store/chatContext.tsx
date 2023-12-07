@@ -31,7 +31,7 @@ import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { publish, subscribe, unsubscribe } from 'chat-list/msb/public'
 import Progress from 'chat-list/components/progress'
-import { parseDocuments } from 'chat-list/utils/file';
+import { parseAndIndex, parseDocuments } from 'chat-list/utils/file';
 const PLATFORM = platform();
 
 
@@ -360,6 +360,7 @@ const ChatProvider = ({
         setTyping(true);
         await plugin.chatWithAgent(message)
       } catch (e) {
+        console.error(e)
         sendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
       } finally {
         setTyping(false);

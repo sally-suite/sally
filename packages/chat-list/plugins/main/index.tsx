@@ -8,6 +8,7 @@ import { buildMainMessages, buildSystemMessage, parseNextTask } from "./util";
 import { IMessageBody } from "chat-list/types/chat";
 import { buildChatMessages, buildPluginFunctions } from "chat-list/service/chat";
 import { buildChatMessage } from "chat-list/utils/chat";
+import { search } from "chat-list/service/search";
 
 /**
  * Main service, task split ,plan
@@ -24,7 +25,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // 'image/png': ['.png'],
     // 'image/jpeg': ['.jpg', '.jpeg'],
     'text/pdf': ['.pdf'],
-    'text/plain': ['.txt'],
+    'text/plain': ['.txt', '.md'],
     'application/msword': ['.doc', '.docx'],
   };
   quickReplies = (input: string) => {
@@ -54,6 +55,23 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       this.conversationMemory = [];
       this.sendMsg(this.buildChatMessage('Done', 'text'));
     }
+  }
+  buildContextMessage = (keyword: string) => {
+    const { messages } = this.context;
+    const msgs = messages.filter(p => p.content).map((p) => {
+      if (p.content.length < 1000) {
+        return {
+          role: p.role,
+          content: p.content
+        }
+      }
+      const result = search(keyword, p.content);
+      return {
+        role: p.role,
+        content: result || p.content
+      };
+    });
+    return msgs;
   }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, messages, plugin, mode, plugins, chat, appendMsg, sendMsg } = this.context;
@@ -89,8 +107,10 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       if (message.type !== 'text') {
         return;
       }
+      const res: any = this.buildContextMessage(message.content);
+
       const result = await chat({
-        messages: msgs,
+        messages: res,
         temperature: 0.7,
       });
       const msg = this.buildChatMessage(result?.content);

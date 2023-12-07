@@ -163,6 +163,7 @@ module.exports = {
     echarts: 'echarts',
     pdfjsLib: 'pdfjsLib',
     Tesseract: 'Tesseract',
+    lunr: 'lunr',
   },
   resolve: {
     mainFields: ['main', 'module'],

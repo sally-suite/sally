@@ -44,6 +44,9 @@ module.exports = async (env, options) => {
       react: "React",
       "react-dom": "ReactDOM",
       echarts: "echarts",
+      pdfjsLib: "pdfjsLib",
+      Tesseract: "Tesseract",
+      lunr: "lunr",
     },
     resolve: {
       mainFields: ["main", "module"],

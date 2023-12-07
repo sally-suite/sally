@@ -51,7 +51,8 @@ function createClaspConfig() {
 
 async function main() {
   await createClaspConfig();
-  const projects = getProjects();
+  const projects = getProjects().filter((p) => p != 'calc-chat');
+  console.log(projects);
   // const spinner = ora({
   //   text: `Building`,
   //   color: "green",

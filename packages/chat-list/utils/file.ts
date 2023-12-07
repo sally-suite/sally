@@ -1,5 +1,6 @@
 import mammoth from 'mammoth'
 import pdfjsLib from 'pdfjsLib';
+import { addIndex } from 'chat-list/service/search';
 // import parseImage from './image';
 
 export function parsePDF(file: File): Promise<string> {
@@ -77,7 +78,7 @@ export function parseDocument(file: File): Promise<string> {
         return parsePDF(file);
     } else if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
         return parseWord(file)
-    } else if (file.type === 'text/plain') {
+    } else if (file.type === 'text/plain' || file.type == "") {
         return parseText(file);
         // console.error('Unsupported file type');
     }
@@ -97,21 +98,54 @@ export const parseDocuments = async (files: File[], onSuccess?: (file: File, ind
         const text = await parseDocument(file);
         if (text) {
             (file as any)['content'] = text
+            // const chunks = chunkText(text, 1000)
         }
         await onSuccess?.(file, i)
 
     }
     const content = files.filter((p: any) => p['content']).map((file: any) => {
         return `
-[FILE NAME]
-${file.name}
+# ${file.name}
 
-[FILE CONTENT]
 ${file['content']}
                 `
     }).join('\n');
     return content;
 }
+
+export const parseDocContents = async (files: File[]) => {
+    for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const text = await parseDocument(file);
+        if (text) {
+            (file as any)['content'] = text
+            // const chunks = chunkText(text, 1000)
+        }
+    }
+    return files.filter((p: any) => p['content']).map((f: any) => {
+        return {
+            name: f.name,
+            content: f['content']
+        }
+    })
+}
+
+
+// export async function parseAndIndex(files: File[], onSuccess?: (file: File, index: number) => void) {
+//     const fileContents = await parseDocContents(files);
+//     for (let i = 0; i < fileContents.length; i++) {
+//         const { name, content } = fileContents[i];
+//         const chunks = chunkText(content, 1000);
+//         // for (let j = 0; j < chunks.length; j++) {
+//         //     const chunk = chunks[j];
+//         //     addIndex(name + j, chunk);
+//         // }
+//         addIndex(name, chunks);
+//         await onSuccess?.(null, i)
+//     }
+// }
+
+
 
 export function formatFileSize(fileSizeInBytes: number) {
     if (fileSizeInBytes < 1024) {
