@@ -158,7 +158,7 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
       if (message.type === 'file') {
         if (message.files.some(p => p.type.startsWith('image'))) {
           // message.content =
-          this.context.appendMsg(this.buildChatMessage(<CardLanguage title='Select Target Language' onChange={async ({ target }) => {
+          const msg = this.buildChatMessage(<CardLanguage title='Select Target Language' onChange={async ({ target }) => {
 
             const result = await parseImages(message.files.filter(p => p.type.startsWith('image')), target.value);
             const fileContents = result.map((file: any) => {
@@ -177,7 +177,10 @@ ${fileContent}
               await this.createTableByContent(fileContent, message.from);
 
             }
-          }} />, 'card'))
+          }} />, 'card');
+
+          this.context.appendMsg(msg);
+
         } else {
           message.files.forEach((file: File & { content: string }) => {
             this.shortTermMemory.push({
@@ -185,6 +188,7 @@ ${fileContent}
               content: file.content,
             })
           })
+          await this.createTableByMessage(this.buildChatMessage('Help me create table based on above file content', 'text', message.from.name));
         }
       } else {
         await this.createTableByMessage(message);
