@@ -22,7 +22,7 @@ const WelcomePage = ({ onStart }: IWelcomePageProps) => {
                 <p className="text-gray-600">Sheet™ Chat™ is a Spreadsheet Copilot based on Agents. Let the Agent automate your tasks, dramatically enhancing the efficiency of editing Google Sheets. You can find more <a target='_blank' rel="noreferrer" className=' text-blue-500' href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">Video Tutorials</a>  here.</p>
                 <p className="text-gray-600 mt-2">Now, you can enjoy these services for just <a target='_blank' rel="noreferrer" className=' text-blue-500 underline' href="https://www.sheet-chat.site/#pricing">$12/Year(No GPT Service)</a>.  </p>
                 <p className="text-gray-600 mt-2">
-                    Or you can participate in the <a target='_blank' rel="noreferrer" className=' text-blue-500 underline' href="https://forms.gle/PaP6jmJJvewdnVdb7">Share for <b>$1/Year(No GPT Service)</b></a> campaign!
+                    Or you can participate in the <a target='_blank' rel="noreferrer" className=' text-blue-500 underline' href="https://forms.gle/PaP6jmJJvewdnVdb7">Share for $1/Year(No GPT Service)</a> campaign!
                 </p>
             </div>
 
