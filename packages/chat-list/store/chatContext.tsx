@@ -371,7 +371,7 @@ const ChatProvider = ({
           } else {
             setLimit(limit - 1);
           }
-        } else if (user.state == 'paid' && model == 'gpt-4') {
+        } else if (user.state == 'paid' && user.gpt == 1 && model == 'gpt-4') {
           if (Number(gpt4limit) <= 0) {
             appendMsg(
               buildChatMessage(
