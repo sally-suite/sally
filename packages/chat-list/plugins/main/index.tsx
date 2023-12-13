@@ -86,6 +86,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     );
     // add use intent analyze here
     if (mode === 'plugin') {
+      if (message.type !== 'text') {
+        return;
+      }
       const functions = buildPluginFunctions(plugins);
       const result = await chat({
         messages: msgs,
