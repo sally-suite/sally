@@ -34,7 +34,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, plugins, mode, model, setModel, mute, setMute, resetList, appendMsg, setTyping, replies, quickReply } =
     useContext(ChatContext);
-  const { limit, user } = useContext(UserContext);
+  const { limit, user, gpt4limit } = useContext(UserContext);
   const [alert, setAlert] = useState({
     open: false,
     title: '',
@@ -279,6 +279,15 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
                   <a target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/" > 🎁 </a>
                 </Tooltip>
               </>
+            )
+          }
+          {
+            user.state === 'paid' && user.gpt === 1 && model == 'gpt-4' && (
+              <Tooltip tip={`Remaining: ${gpt4limit} GPT4 calls`}>
+                <span className=' block text-xs mr-2 rounded-full border px-2'>
+                  {gpt4limit}
+                </span>
+              </Tooltip>
             )
           }
 

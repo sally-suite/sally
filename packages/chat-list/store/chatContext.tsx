@@ -25,7 +25,7 @@ import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
 import { absolute, platform, sleep, uuid } from 'chat-list/utils';
-import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
+import { GPT4_LIMIT_NUM, GPT_LIMIT_NUM } from 'chat-list/config/constant';
 import { IUserState } from 'chat-list/types/user';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
@@ -94,7 +94,7 @@ const ChatProvider = ({
 }) => {
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
-  const { user, limit, setLimit } = useContext(UserContext);
+  const { user, limit, setLimit, gpt4limit, setGpt4limit } = useContext(UserContext);
   const [plugin, setPlugin] = useState<IChatPlugin>(
     plugins.find((p) => p.action === '/')
   );
@@ -348,27 +348,45 @@ const ChatProvider = ({
           }
         }
 
-        if (limit <= 0) {
-          appendMsg(
-            buildChatMessage(
-              <p className="p-2">
-                You have reached the limit of {GPT_LIMIT_NUM} GPT requests. Please upgrade
-                your plan to continue.{' '}
-                <a
-                  className="link"
-                  target="_blank"
-                  href={absolute('/#pricing')}
-                  rel="noreferrer"
-                >
-                  Price and Plan
-                </a>
-              </p>,
-              'card'
-            )
-          );
-          return;
+        if (user.state == 'free' && model === 'gpt-3.5-turbo') {
+          if (limit <= 0) {
+            appendMsg(
+              buildChatMessage(
+                <p className="p-2">
+                  You have reached the limit of {GPT_LIMIT_NUM} GPT requests. Please upgrade
+                  your plan to continue.{' '}
+                  <a
+                    className="link"
+                    target="_blank"
+                    href={absolute('/#pricing')}
+                    rel="noreferrer"
+                  >
+                    Price and Plan
+                  </a>
+                </p>,
+                'card'
+              )
+            );
+            return;
+          } else {
+            setLimit(limit - 1);
+          }
+        } else if (user.state == 'paid' && model == 'gpt-4') {
+          if (Number(gpt4limit) <= 0) {
+            appendMsg(
+              buildChatMessage(
+                <p className="p-2">
+                  You have reached the limit of {GPT4_LIMIT_NUM} GPT4 requests. Please use GPT3.5.
+                </p>,
+                'card'
+              )
+            );
+            return;
+          } else {
+            setGpt4limit(gpt4limit - 1);
+          }
         }
-        setLimit(limit - 1);
+
 
         appendMsg(message);
 
@@ -392,7 +410,7 @@ const ChatProvider = ({
       }
     }
     publish(message)
-  }, [limit])
+  }, [limit, gpt4limit])
 
 
   const subscribeMessage = useCallback(() => {

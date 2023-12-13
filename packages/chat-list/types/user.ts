@@ -11,6 +11,8 @@ export interface User {
 export interface IUserContextState {
   user: IUserState;
   limit: number;
+  gpt4limit: number;
+  setGpt4limit: (limit: number) => void;
   setUser: (user: IUserState) => void;
   setLimit: (limit: number) => void;
 }
