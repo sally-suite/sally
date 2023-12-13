@@ -57,10 +57,11 @@ export default function CardEchart(props: ICardEchartProps) {
     }
   };
   const onInsertToSheet = async (
-    base64: string,
-    width: number,
-    height: number
   ) => {
+    // base64: string,
+    // width: number,
+    // height: number
+    const base64 = img.current.src;
     // const rect = img.current.getBoundingClientRect();
     await sheetApi.insertImage(base64, width, height);
   };
