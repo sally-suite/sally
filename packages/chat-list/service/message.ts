@@ -1,8 +1,7 @@
 import { GptModel, IChatBody, IChatResult, ICompletionsBody } from "chat-list/types/chat";
 import sheetApi from '@api/sheet'
 import { OPENAI_API_MODEL } from "chat-list/config/openai";
-import { getLocalStore, setLocalStore, updateGptLimitNumber } from 'chat-list/local/local'
-import { memoize } from "chat-list/utils";
+import { getLocalStore, setLocalStore } from 'chat-list/local/local'
 // import { isProd } from "chat-list/utils";
 
 // export const getMessages = async (
@@ -42,7 +41,6 @@ export const chat = async (chatBody: IChatBody): Promise<IChatResult> => {
         temperature,
         ...rest
     })
-    updateGptLimitNumber();
     // if (!isProd()) {
     // console.log('chat output', result);
     // }

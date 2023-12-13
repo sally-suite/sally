@@ -8,6 +8,7 @@ const UserContext = createContext<IUserContextState>(null);
 const UserProvider = ({ children }: any) => {
   const [user, setUser] = useState<IUserState>(null);
   const [limit, setLimit] = useState(0);
+
   // const registUser = async () => {
   //   const user = await regist();
   //   setUser(user);
