@@ -303,27 +303,27 @@ const ChatProvider = ({
       // logEvent(message.type, {
       //   message: message.type === 'text' ? message.content : '',
       // });
-      if (limit <= 0) {
-        appendMsg(
-          buildChatMessage(
-            <p className="p-2">
-              You have reached the limit of {GPT_LIMIT_NUM} GPT requests. Please upgrade
-              your plan to continue.{' '}
-              <a
-                className="link"
-                target="_blank"
-                href={absolute('/#pricing')}
-                rel="noreferrer"
-              >
-                Price and Plan
-              </a>
-            </p>,
-            'card'
-          )
-        );
-        return;
-      }
-      setLimit(limit - 1);
+      // if (limit <= 0) {
+      //   appendMsg(
+      //     buildChatMessage(
+      //       <p className="p-2">
+      //         You have reached the limit of {GPT_LIMIT_NUM} GPT requests. Please upgrade
+      //         your plan to continue.{' '}
+      //         <a
+      //           className="link"
+      //           target="_blank"
+      //           href={absolute('/#pricing')}
+      //           rel="noreferrer"
+      //         >
+      //           Price and Plan
+      //         </a>
+      //       </p>,
+      //       'card'
+      //     )
+      //   );
+      //   return;
+      // }
+      // setLimit(limit - 1);
     }
 
     if (!message.role || message.role === 'user') {
@@ -347,7 +347,31 @@ const ChatProvider = ({
             return;
           }
         }
+
+        if (limit <= 0) {
+          appendMsg(
+            buildChatMessage(
+              <p className="p-2">
+                You have reached the limit of {GPT_LIMIT_NUM} GPT requests. Please upgrade
+                your plan to continue.{' '}
+                <a
+                  className="link"
+                  target="_blank"
+                  href={absolute('/#pricing')}
+                  rel="noreferrer"
+                >
+                  Price and Plan
+                </a>
+              </p>,
+              'card'
+            )
+          );
+          return;
+        }
+        setLimit(limit - 1);
+
         appendMsg(message);
+
         // setTyping(true);
       } else if (type === 'file') {
         const files = message.files;
