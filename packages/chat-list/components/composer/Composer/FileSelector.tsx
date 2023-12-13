@@ -37,7 +37,7 @@ const FileSelector = (props: IFileSelectorProps) => {
             setRejectedFiles(rejectedFiles);
             setOpen(true)
         },
-        maxSize: 1 * 1014 * 1024,
+        maxSize: 5 * 1014 * 1024,
         maxFiles: 10,
         multiple: true,
         noDrag: true,
