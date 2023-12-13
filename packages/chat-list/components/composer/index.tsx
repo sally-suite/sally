@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
+import { UserContext } from 'chat-list/store/userContext'
 import { IconButtonProps } from '@chatui/core';
 // import { speechToText } from 'chat-list/service/message';
 import { Eraser, Volume2, VolumeX, Twitter, Youtube } from 'lucide-react';
@@ -33,6 +34,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, plugins, mode, model, setModel, mute, setMute, resetList, appendMsg, setTyping, replies, quickReply } =
     useContext(ChatContext);
+  const { limit, user } = useContext(UserContext)
   const [mentions] = useState(plugins.filter(p => p.action !== '/').map(p => ({ name: p.action, icon: p.icon, avatar: '', description: p.description })))
 
   const [toolbars] = useState(
@@ -247,10 +249,21 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
       <div className='flex flex-row px-1 pb-1 justify-between items-center text-gray-500'>
         <ModelSelect value={model} onChange={onModelChange} />
         <span className='flex flex-row items-center'>
+          {
+            user.state === 'free' && (
+              <>
+                <Tooltip tip={`Remaining: ${limit} calls`}>
+                  <span className=' block text-xs mr-2 rounded-full border px-2'>
+                    {limit}
+                  </span>
+                </Tooltip>
+                <Tooltip tip='Share For Free'>
+                  <a target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/" > 🎁 </a>
+                </Tooltip>
+              </>
+            )
+          }
 
-          <Tooltip tip='Share For Free'>
-            <a target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/" > 🎁 </a>
-          </Tooltip>
           <Tooltip tip='Video Tutorials'>
             <a target='_blank' rel="noreferrer" href="https://www.youtube.com/@sheet-chat">
               <Youtube width={16} height={16} className="ml-2" />

@@ -149,13 +149,13 @@ class SheetServiceMock implements ISheetService {
     // })
     // debugger;
     return Promise.resolve({
-      state: 'paid',
+      state: 'free',
       email: 'hongyin163@gmail.com',
       order: null,
       version: 'standard',
-      gpt: 1,
+      gpt: 0,
       exp: Date.now(),
-      gptLimit: 9999,
+      gptLimit: 1,
       noApiKey: true,
     } as unknown as IUserOrderState)
   };

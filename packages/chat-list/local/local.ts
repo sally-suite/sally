@@ -4,6 +4,7 @@ import { ILangItem } from "chat-list/types/translate";
 const PREFIX = 'sheet-chat-state';
 const PRIVACY_STATE_KEY = 'privacy-state';
 const SHEET_CHAT_CHART_ENGINE = 'sheet-chat-chart-engine'
+const GPT_LIMIT_NUMBER = 'git-limit-number';
 export const getStateFromLocalStore = (key: string) => {
   const result = window.localStorage.getItem(`${PREFIX}-${key}`);
   if (!result) {
@@ -77,4 +78,13 @@ export const getTranslateEngine = () => {
 
 export const setTranslateEngine = (engine: string) => {
   return setLocalStore(SHEET_CHAT_TRANSLATE_ENGINE, engine)
+}
+
+export const getGptLimitNumber = () => {
+  return getLocalStore(GPT_LIMIT_NUMBER) || '0'
+}
+
+export const updateGptLimitNumber = () => {
+  const num = Number(getGptLimitNumber());
+  return setLocalStore((num + 1) + '');
 }

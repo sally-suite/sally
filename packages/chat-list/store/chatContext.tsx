@@ -94,7 +94,7 @@ const ChatProvider = ({
 }) => {
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
-  const { user } = useContext(UserContext);
+  const { user, limit, setLimit } = useContext(UserContext);
   const [plugin, setPlugin] = useState<IChatPlugin>(
     plugins.find((p) => p.action === '/')
   );
@@ -241,13 +241,13 @@ const ChatProvider = ({
   }, [plugin, typing, setTyping, mute]);
 
   const checkUserState = useCallback(async () => {
-    const { state, email, version, gpt, exp, gptLimit, noApiKey } = user;
+    const { state, gpt, gptLimit, noApiKey } = user;
 
     if (state == 'free' && gptLimit > GPT_LIMIT_NUM) {
       appendMsg(
         buildChatMessage(
           <p className="p-2">
-            You have reached the limit of 10 GPT requests. Please upgrade
+            You have reached the limit of {GPT_LIMIT_NUM} GPT requests. Please upgrade
             your plan to continue.{' '}
             <a
               className="link"
@@ -299,10 +299,31 @@ const ChatProvider = ({
   }
 
   const sendMsg = useCallback(async (message: IChatMessage) => {
-    if (message.role === 'user') {
-      logEvent(message.type, {
-        message: message.type === 'text' ? message.content : '',
-      });
+    if (message.role === 'user' && user.state == 'free') {
+      // logEvent(message.type, {
+      //   message: message.type === 'text' ? message.content : '',
+      // });
+      if (limit <= 0) {
+        appendMsg(
+          buildChatMessage(
+            <p className="p-2">
+              You have reached the limit of {GPT_LIMIT_NUM} GPT requests. Please upgrade
+              your plan to continue.{' '}
+              <a
+                className="link"
+                target="_blank"
+                href={absolute('/#pricing')}
+                rel="noreferrer"
+              >
+                Price and Plan
+              </a>
+            </p>,
+            'card'
+          )
+        );
+        return;
+      }
+      setLimit(limit - 1);
     }
 
     if (!message.role || message.role === 'user') {
@@ -347,7 +368,7 @@ const ChatProvider = ({
       }
     }
     publish(message)
-  }, [],)
+  }, [limit])
 
 
   const subscribeMessage = useCallback(() => {

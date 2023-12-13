@@ -10,7 +10,9 @@ export interface User {
 
 export interface IUserContextState {
   user: IUserState;
+  limit: number;
   setUser: (user: IUserState) => void;
+  setLimit: (limit: number) => void;
 }
 
 export interface IUserState {

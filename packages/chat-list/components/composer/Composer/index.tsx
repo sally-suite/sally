@@ -365,7 +365,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                 accept && (accept['image/png'] || accept['image/jpeg']) && (
                   <Action
                     className=" ml-1"
-                    title="Uplad Image"
+                    title="Uplad an image"
                   // icon="file"
                   // onClick={onFileSelect}
                   >
@@ -377,7 +377,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                 accept && (accept['text/pdf'] || accept['text/plain'] || accept['application/msword']) && (
                   <Action
                     className=" ml-1"
-                    title="Uplaod PDF/TXT/DOC"
+                    title="Upload pdf/doc/txt"
                   // icon="file"
                   // onClick={onFileSelect}
                   >
