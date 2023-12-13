@@ -3,7 +3,7 @@ import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 
 import colors, { themes } from 'chat-list/data/templates/colors';
-import { Modal } from '@chatui/core';
+import Modal from 'chat-list/components/modal'
 import useChatState from 'chat-list/hook/useChatState';
 import { ListEnd, Palette, Sheet } from 'lucide-react';
 import IconButton from '../icon-button';
@@ -165,10 +165,11 @@ export default React.memo(function Table({
       </div>
 
       <Modal
-        active={open}
+        open={open}
         title="Table Style"
         showClose={true}
         onClose={handleClose}
+        showConfirm={false}
       // actions={[
       //   {
       //     label: 'Ok',
@@ -177,7 +178,7 @@ export default React.memo(function Table({
       //   },
       // ]}
       >
-        <div className="flex flex-row flex-wrap">
+        <div className=" grid grid-cols-4">
           {colors.map(
             (
               { headerRowColor, firstRowColor, secondRowColor, footerRowColor },
@@ -191,19 +192,19 @@ export default React.memo(function Table({
                   onClick={onSelectTheme.bind(null, index)}
                 >
                   <div
-                    className=" w-12 h-1/4 "
+                    className=" h-1/4 "
                     style={{ backgroundColor: headerRowColor }}
                   ></div>
                   <div
-                    className=" w-12 h-1/4 "
+                    className=" h-1/4 "
                     style={{ backgroundColor: firstRowColor }}
                   ></div>
                   <div
-                    className=" w-12 h-1/4 "
+                    className="h-1/4 "
                     style={{ backgroundColor: secondRowColor }}
                   ></div>
                   <div
-                    className=" w-12 h-1/4 "
+                    className=" h-1/4 "
                     style={{ backgroundColor: footerRowColor }}
                   ></div>
                 </div>

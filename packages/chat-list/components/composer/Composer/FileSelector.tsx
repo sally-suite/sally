@@ -1,7 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import { FileRejection, useDropzone } from 'react-dropzone';
 import { LucideIcon, Paperclip } from 'lucide-react';
-import { Modal, toast } from '@chatui/core';
+import { toast } from '@chatui/core';
+import Modal from 'chat-list/components/modal'
 interface IFileSelectorProps {
     icon?: LucideIcon;
     accept?: { [x: string]: string[] };
@@ -36,7 +37,7 @@ const FileSelector = (props: IFileSelectorProps) => {
             setRejectedFiles(rejectedFiles);
             setOpen(true)
         },
-        maxSize: 5 * 1014 * 1024,
+        maxSize: 1 * 1014 * 1024,
         maxFiles: 10,
         multiple: true,
         noDrag: true,
@@ -47,28 +48,22 @@ const FileSelector = (props: IFileSelectorProps) => {
 
     function handleClose() {
         setOpen(false);
-    }
-    function handleConfirm() {
-        setOpen(false);
         setRejectedFiles([]);
     }
+
     const Icon = icon;
     return (
-        <div className='flex justify-center items-center cursor-pointer' {...getRootProps()} >
-            <input {...getInputProps()} />
-            <Icon height={18} width={18} />
+        <>
+
+            <div className='flex justify-center items-center cursor-pointer' {...getRootProps()} >
+                <input {...getInputProps()} />
+                <Icon height={18} width={18} />
+            </div>
             <Modal
-                active={open}
+                open={open}
                 title="File Upload Error"
-                showClose={false}
                 onClose={handleClose}
-                actions={[
-                    {
-                        label: 'Ok',
-                        color: 'primary',
-                        onClick: handleConfirm,
-                    }
-                ]}
+                showConfirm={false}
             >
                 <div className='markdown' onClick={(e) => {
                     e.stopPropagation();
@@ -91,7 +86,7 @@ const FileSelector = (props: IFileSelectorProps) => {
                     }
                 </div>
             </Modal>
-        </div>
+        </>
     );
 };
 

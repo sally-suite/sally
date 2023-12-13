@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Input, List, ListItem, Modal } from '@chatui/core';
-
+import { Input, List, ListItem } from '@chatui/core';
+import Modal from 'chat-list/components/modal'
 import { LANGUAGE_MAP } from 'chat-list/data/translate/languages';
 import { ILangItem } from 'chat-list/types/translate';
 
@@ -42,16 +42,11 @@ export default function LanguageList(props: LanguageListProps) {
         {current && current.text}
       </div>
       <Modal
-        active={open}
+        open={open}
         title="Select Languate"
-        showClose={false}
+        showClose={true}
         onClose={handleClose}
-        actions={[
-          {
-            label: 'Close',
-            onClick: handleClose,
-          },
-        ]}
+        showConfirm={false}
       >
         <List className=" max-h-96 overflow-scroll">
           {languages.map((lng) => {

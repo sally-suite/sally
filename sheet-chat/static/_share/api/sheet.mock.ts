@@ -155,7 +155,7 @@ class SheetServiceMock implements ISheetService {
       version: 'standard',
       gpt: 0,
       exp: Date.now(),
-      gptLimit: 1,
+      gptLimit: 100,
       noApiKey: true,
     } as unknown as IUserOrderState)
   };

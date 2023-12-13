@@ -16,7 +16,7 @@ import ModelSelect from 'chat-list/components/model-select';
 import { GptModel } from 'chat-list/types/chat';
 import QuickReply from 'chat-list/components/quick-reply'
 import Tooltip from 'chat-list/components/tooltip'
-
+import Modal from 'chat-list/components/modal'
 type ChatComposerExtProps = {};
 
 type IChatComposerProps = ComposerProps &
@@ -34,7 +34,12 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, plugins, mode, model, setModel, mute, setMute, resetList, appendMsg, setTyping, replies, quickReply } =
     useContext(ChatContext);
-  const { limit, user } = useContext(UserContext)
+  const { limit, user } = useContext(UserContext);
+  const [alert, setAlert] = useState({
+    open: false,
+    title: '',
+    content: ''
+  })
   const [mentions] = useState(plugins.filter(p => p.action !== '/').map(p => ({ name: p.action, icon: p.icon, avatar: '', description: p.description })))
 
   const [toolbars] = useState(
@@ -126,7 +131,20 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   }, [plugins]);
 
   const onModelChange = (value: GptModel) => {
+    if (user.state == 'free' && value === 'gpt-4') {
+      setModel('gpt-3.5-turbo');
+      setAlert({
+        open: true,
+        title: '',
+        content: 'Sorry~ The free trial only works with GPT3.5.'
+      })
+      return;
+    }
     setModel(value)
+  }
+
+  const onAlertClose = () => {
+    setAlert({ open: false, title: '', content: '' })
   }
 
   const leftActions: IconButtonProps[] = useMemo(() => {
@@ -276,6 +294,14 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           </Tooltip>
         </span>
       </div>
+      <Modal
+        open={alert.open}
+        title={alert.title}
+        onClose={onAlertClose}
+        showConfirm={false}
+      >
+        {alert.content}
+      </Modal>
     </div>
   );
 });
