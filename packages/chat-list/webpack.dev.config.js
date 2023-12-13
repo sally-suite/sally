@@ -159,10 +159,9 @@ module.exports = {
     // 'react-marked-editor':'MarkedEditor',
     // lodash: '_',
     echarts: 'echarts',
-    // 'firebase/app': 'firebaseApp',
-    // 'firebase/analytics': 'firebaseAnalytics',
-    // 'firebase/firestore': 'firebaseFirestore',
-    // 'firebase/auth': 'firebaseAuth',
+    pdfjsLib: 'pdfjsLib',
+    Tesseract: 'Tesseract',
+    lunr: 'lunr',
   },
   resolve: {
     mainFields: ['main', 'module'],

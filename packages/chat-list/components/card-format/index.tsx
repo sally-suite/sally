@@ -4,7 +4,7 @@ import Button from '../button';
 import sheetService from '@api/sheet';
 import colors from 'chat-list/data/templates/colors';
 
-interface ICardFormatProps {}
+interface ICardFormatProps { }
 
 export default function CardCreate(props: ICardFormatProps) {
   const [colorIndex, setColor] = useState(0);
@@ -17,7 +17,7 @@ export default function CardCreate(props: ICardFormatProps) {
     setColor(index);
   };
   return (
-    <Card size="xl" className=" w-card">
+    <Card className=" w-card">
       <CardTitle>Format Sheet</CardTitle>
       <CardContent className=" flex flex-row flex-wrap justify-center">
         {colors.map(
@@ -27,9 +27,8 @@ export default function CardCreate(props: ICardFormatProps) {
           ) => {
             return (
               <div
-                className={`m-1 h-12 border-2 border-black-50 hover:border-primary cursor-pointer ${
-                  colorIndex === index ? 'border-primary' : ''
-                }`}
+                className={`m-1 h-12 border-2 border-black-50 hover:border-primary cursor-pointer ${colorIndex === index ? 'border-primary' : ''
+                  }`}
                 key={index}
                 onClick={onSelectTheme.bind(null, index)}
               >

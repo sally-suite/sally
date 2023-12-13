@@ -1,4 +1,4 @@
 
 export type RangeListValues = (string | number)[][][];
 
-export const GPT_LIMIT_NUM = 10;
+export const GPT_LIMIT_NUM = 30;

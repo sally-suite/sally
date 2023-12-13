@@ -21,7 +21,7 @@ export default function CardFilter(props: ICardFilterProps) {
     setColor(index);
   };
   return (
-    <Card size="xl" className=" w-card">
+    <Card className=" w-card">
       <CardTitle>Update Highlight Color</CardTitle>
       <CardContent className=" flex flex-row flex-wrap justify-center">
         {colors.map(

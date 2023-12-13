@@ -48,7 +48,7 @@ export default React.memo(function CardTranslateSetting(props: ICardLanguageProp
   };
 
   return (
-    <Card size="xl" className=" w-card">
+    <Card className=" w-card">
       <CardTitle>{title || ""}</CardTitle>
       <CardContent className=" w-card flex flex-col  justify-center">
         <div>

@@ -71,7 +71,7 @@ export function CardCodeEdit(props: ICardCodeEditProps) {
     onExcute();
   }, []);
   return (
-    <Card size="xl" className="w-card">
+    <Card className="w-card">
       <CardTitle>Confirm and update to Sheet</CardTitle>
       <CardContent className="markdown flex flex-col justify-center overflow-hidden">
         {

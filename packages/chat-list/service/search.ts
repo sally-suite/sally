@@ -37,7 +37,7 @@ export const addIndex = (name: string, chunks: any[]) => {
       content
     });
   });
-  // debugger;
+  // 
 }
 
 export function chunkText(text: string, chunkSize: number) {

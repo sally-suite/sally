@@ -46,7 +46,7 @@ export default React.memo(function CardSelectChartEngine(
   const currentEngine =
     getChartEngine() === 'echarts' ? 'ECharts' : ChartNames[nativeChart];
   return (
-    <Card size="xl" className="w-card">
+    <Card className="w-card">
       <CardContent className=" flex flex-col justify-center overflow-hidden">
         <ReactMarkdown
           className={`markdown`}

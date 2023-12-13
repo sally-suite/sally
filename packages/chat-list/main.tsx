@@ -7,7 +7,7 @@ import { ChatProvider } from 'chat-list/store/chatContext';
 // import { createHashRouter, RouterProvider } from 'react-router-dom';
 import 'chat-list/components/icon/svg-icons-register';
 import Wellcome from 'chat-list/components/wellcome'
-import './assets/css/styles.less';
+import './assets/css/global.css';
 import './assets/css/common.less';
 import './assets/css/chatui-theme.less';
 import './assets/css/editor.less';
@@ -15,7 +15,6 @@ import './assets/css/markdown.less';
 
 import { DocType, IChatPlugin } from './types/plugin';
 import { getLocalStore, setLocalStore } from './local/local';
-
 // const router = createHashRouter(
 //   [
 //     {
@@ -38,14 +37,14 @@ export default function Main({ docType, plugins }: IMainProps) {
   return (
     <React.StrictMode>
       <UserProvider>
-        <ChatProvider docType={docType} plugins={plugins}>        
+        <ChatProvider docType={docType} plugins={plugins}>
           {
-            wellcome&&(
+            wellcome && (
               <ChatList />
             )
           }
           {
-            !wellcome&&(
+            !wellcome && (
               <Wellcome onStart={() => {
                 setLocalStore('sheet-chat-wellcome', '1')
                 setWellcome('1')

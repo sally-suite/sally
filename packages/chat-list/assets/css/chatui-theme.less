@@ -15,14 +15,22 @@
   background-repeat: no-repeat;
   background-size: cover;
 }
+.MessageContainer,
+.ChatFooter {
+  background: #fff;
+}
+.Card,
+.Bubble {
+  background: #f0f1f5;
+}
 .Bubble.typing {
   @apply shadow;
 }
 .Bubble.text {
-  @apply shadow whitespace-normal;
+  @apply whitespace-normal;
 }
 .Bubble.card {
-  @apply shadow w-full whitespace-normal;
+  @apply w-full whitespace-normal;
 }
 .Toolbar-btn {
   @apply w-full p-0;
@@ -49,6 +57,7 @@
 .Btn {
   border-radius: 5px;
 }
+
 .QuickReply {
   border-radius: 10px;
 }

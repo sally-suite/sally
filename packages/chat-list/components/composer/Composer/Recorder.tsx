@@ -13,7 +13,7 @@ import { Action } from './Action';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import LANGUAGES from 'chat-list/data/speech-to-text/language'
 import LanguageList from 'chat-list/components/language-list';
-import { XCircle } from 'lucide-react'
+import { Mic, XCircle } from 'lucide-react'
 
 let ts = 0;
 
@@ -212,18 +212,15 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
     return (
       <>
         <Action
-          className="Composer-inputTypeBtn"
           data-icon="mic"
-          icon="mic"
-          title="press and talk"
+          icon={Mic}
+          title="Press and Talk"
           onMouseLeave={handleMouseLeave}
           onMouseDown={handleTouchStart}
           //   onMouseEnter={handleMouseEnter}
           onMouseUp={handleTouchEnd}
           aria-label="speech to text"
-          style={{
-            color: status === 'recording' ? 'var(--brand-1)' : '',
-          }}
+          iconClassName={`${status === 'recording' ? 'text-primary' : ''}`}
         />
         {status === 'recording' && (
           <div className={clsx('Recorder')} ref={btnRef}>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import sheetApi from '@api/sheet'
 import { OPENAI_API_MODEL } from 'chat-list/config/openai';
 import { GptModel } from 'chat-list/types/chat';
+import useLocalStore from './useLocalStore';
 
 interface IUseModel {
     model: GptModel,
@@ -9,10 +10,14 @@ interface IUseModel {
 }
 
 export default function useModel(): IUseModel {
-    const [model, setModel] = useState<GptModel>('gpt-3.5-turbo');
+    const { value: model, setValue: setModelToLocal } = useLocalStore(OPENAI_API_MODEL, 'gpt-3.5-turbo');
     const loadModel = async () => {
         const model = await sheetApi.getUserProperty(OPENAI_API_MODEL) as GptModel;
-        setModel(model);
+        setModelToLocal(model);
+    }
+    const setModel = async (value: GptModel) => {
+        setModelToLocal(value)
+        await sheetApi.setUserProperty(OPENAI_API_MODEL, value);
     }
     useEffect(() => {
         loadModel()

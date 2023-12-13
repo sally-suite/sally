@@ -27,7 +27,7 @@ export default React.memo(function CardSelectRange(
     onModeChange?.(val);
   };
   return (
-    <Card size="xl" className="w-card">
+    <Card className="w-card">
       <CardTitle>Edit Sheet</CardTitle>
       <CardContent className="markdown flex flex-col justify-center overflow-hidden">
         <label className="label">Edit Mode:</label>

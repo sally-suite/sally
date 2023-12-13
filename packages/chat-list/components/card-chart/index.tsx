@@ -89,7 +89,7 @@ function CardChart(props: ICardFormatProps) {
     }
   }, []);
   return (
-    <Card size="xl" className=" w-card">
+    <Card className=" w-card">
       <CardTitle>Add Chart (Powered by Google)</CardTitle>
       <CardContent className=" flex flex-col  justify-center">
         <h3 className="label">Chart Type:</h3>

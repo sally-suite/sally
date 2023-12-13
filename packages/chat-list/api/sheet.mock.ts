@@ -18,7 +18,7 @@ class SheetServiceMock implements ISheetService {
   };
   initSheet: (name: string, titles?: string[], options?: ITableOption) => Promise<void> = () => void 0;
   formatTable: (options?: ITableOption) => Promise<void> = () => void 0;
-  AddChart: (type: string, title: string, xAxisTitle: string, yAxisTitle: string, yAxisTitles: string[]) => Promise<void> = () => void 0;
+  AddChart: (type: string, title: string, xAxisTitle: string, yAxisTitle: string, yAxisTitles: string[]) => Promise<string> = () => void 0;
   setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void> = () => void 0;
 
   chat: (chatBody: IChatBody) => Promise<IChatResult> = async (chatBody: IChatBody) => {
@@ -52,7 +52,7 @@ class SheetServiceMock implements ISheetService {
   translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string> = () => void 0;
   setFormula: (formula: string) => void = () => void 0;
   transposeTable: () => Promise<void> = () => void 0;
-  getValues: () => Promise<string[][]> = () => {
+  getValues: () => Promise<string> = () => {
     return Promise.resolve(JSON.stringify([
       [
         "City",
@@ -98,7 +98,12 @@ class SheetServiceMock implements ISheetService {
     await this.sleep()
     return Promise.resolve();
   };
-  getUserProperty: (key: string) => Promise<string> = () => void 0;
+  getUserProperty: (key: string) => Promise<string> = async (key: string) => {
+    const store: any = {
+      'OPENAI_API_MODEL': "gpt-3.5-turbo"
+    }
+    return store[key] || ""
+  };
   getRowColNum: () => Promise<{ rowNum: number; colNum: number; }> = () => {
     return Promise.resolve({
       rowNum: 5,

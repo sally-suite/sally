@@ -41,7 +41,7 @@ export default function CardPrompt(props: ICardPromptProps) {
     });
   };
   return (
-    <Card size="xl" className=" w-card">
+    <Card className=" w-card">
       <CardTitle>{title || ""}</CardTitle>
       <CardContent className=" w-card flex flex-col  justify-center">
         <div className="markdown">

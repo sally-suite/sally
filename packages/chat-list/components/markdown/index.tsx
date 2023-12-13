@@ -38,7 +38,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   } = props;
   const Pre = ({ children }: any) => {
     if (!copyCodeBtn) {
-      return <pre>{children}</pre>;
+      return <pre className='bg-slate-700 p-1'>{children}</pre>;
     }
     const content = children[0].props.children[0];
     return (
@@ -49,10 +49,10 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
           backgroundColor: '#ededed',
         }}
       >
-        <div className=" flex justify-center items-center w-7 h-7 absolute right-1 top-1 cursor-pointer z-10 border-2 border-gray-200 rounded-md bg-gray-200 ">
+        <div className=" flex justify-center items-center w-5 h-5 absolute right-1 top-3 cursor-pointer z-10 border-2 border-gray-200 rounded bg-gray-200 ">
           <CodeCopyBtn content={content}></CodeCopyBtn>
         </div>
-        <pre>{children}</pre>
+        <pre className='bg-slate-700 p-1 rounded'>{children}</pre>
       </div>
     );
   };
@@ -65,13 +65,13 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
         children={content}
         components={{
           pre: Pre,
-          code({ node, inline, className, children, ...props }) {
-            return (
-              <code {...props} className={className}>
-                {children}
-              </code>
-            );
-          },
+          // code({ node, inline, className, children, ...props }) {
+          //   return (
+          //     <code {...props} className={className}>
+          //       {children}
+          //     </code>
+          //   );
+          // },
           table: ({ node, ...props }: any) => {
             // console.log(node);
             // console.log(node.position.start.offset, node.position.end.offset);

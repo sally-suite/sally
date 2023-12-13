@@ -1,14 +1,15 @@
 import React, { useCallback, useState } from 'react';
 import { FileRejection, useDropzone } from 'react-dropzone';
-import { Paperclip } from 'lucide-react';
+import { LucideIcon, Paperclip } from 'lucide-react';
 import { Modal, toast } from '@chatui/core';
 interface IFileSelectorProps {
-    accept?: { [x: string]: string[] },
+    icon?: LucideIcon;
+    accept?: { [x: string]: string[] };
     onSelect?: (files: File[]) => void;
 }
 
 const FileSelector = (props: IFileSelectorProps) => {
-    const { accept, onSelect } = props;
+    const { accept, icon = Paperclip, onSelect } = props;
     const [open, setOpen] = useState(false)
     const [rejectedFiles, setRejectedFiles] = useState([] as FileRejection[])
     // const onDrop = (acceptedFiles: File[]) => {
@@ -16,6 +17,7 @@ const FileSelector = (props: IFileSelectorProps) => {
     //     // console.log('上传的文件:', acceptedFiles);
     //     onSelect?.(acceptedFiles)
     // };
+
     const { getRootProps, getInputProps } = useDropzone({
         accept: accept || {
             // 'image/png': ['.png'],
@@ -50,10 +52,11 @@ const FileSelector = (props: IFileSelectorProps) => {
         setOpen(false);
         setRejectedFiles([]);
     }
+    const Icon = icon;
     return (
-        <div className='flex justify-center items-center w-7 h-7 cursor-pointer' {...getRootProps()} >
+        <div className='flex justify-center items-center cursor-pointer' {...getRootProps()} >
             <input {...getInputProps()} />
-            <Paperclip height={16} width={16} />
+            <Icon height={18} width={18} />
             <Modal
                 active={open}
                 title="File Upload Error"

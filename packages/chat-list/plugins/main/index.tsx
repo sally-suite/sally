@@ -9,7 +9,7 @@ import { IMessageBody } from "chat-list/types/chat";
 import { buildChatMessages, buildPluginFunctions } from "chat-list/service/chat";
 import { buildChatMessage } from "chat-list/utils/chat";
 import { search } from "chat-list/service/search";
-
+import introduce from './promps/introduce.md'
 /**
  * Main service, task split ,plan
  */
@@ -18,9 +18,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   icon = "smile";
   // model = null;
   action = "/";
-  placeholder = "Chat with me Or type @ to let agent help you.";
+  placeholder = "Chat with me Or @ agent to help you.";
   description = "Chat with GPT";
-  introduce = "Hi! I'm Sally, your AI assistant, you can type in `@start` to learn about and select desired features, or chat with me.";
+  introduce = introduce;
   accept = {
     // 'image/png': ['.png'],
     // 'image/jpeg': ['.jpg', '.jpeg'],
@@ -58,7 +58,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   }
   buildContextMessage = (keyword: string) => {
     const { messages } = this.context;
-    const msgs = messages.filter(p => p.content).map((p) => {
+    const msgs = messages.filter(p => p.content && typeof p.content == 'string').map((p) => {
       if (p.content.length < 1000) {
         return {
           role: p.role,
@@ -96,7 +96,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         const name = result.function_call.name;
         const plg = plugins.find((p) => p.action === name);
         if (plg) {
-          sendMsg(this.buildChatMessage(`@${plg.action} ${text}`, 'text'))
+          sendMsg(this.buildChatMessage(`@${plg.action} \n ${text}`, 'text'))
         } else {
           appendMsg(this.buildChatMessage(result.content));
         }

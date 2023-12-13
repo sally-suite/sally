@@ -41,7 +41,7 @@ export default function CardHtml(props: ICardHtmlProps) {
     drawImag();
   };
   return (
-    <Card size="xl" className="w-card">
+    <Card className="w-card">
       <CardTitle>Add Chart (Powered by GPT)</CardTitle>
       <CardContent className="flex flex-col justify-center items-center overflow-hidden">
         <div

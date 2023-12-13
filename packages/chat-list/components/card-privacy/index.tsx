@@ -16,7 +16,7 @@ export default function CardPrivacy(props: ICardPrivacyProps) {
   };
 
   return (
-    <Card size="xl" className="w-card">
+    <Card className="w-card">
       <CardTitle>Privacy Policy</CardTitle>
       <CardContent className="  flex flex-col justify-center items-center overflow-hidden">
         <div className="markdown">

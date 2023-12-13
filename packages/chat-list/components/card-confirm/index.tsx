@@ -14,7 +14,7 @@ export function CardConfirm(props: ICardConfirmProps) {
   const { title, content, onOk = () => void 0, onCancel = () => void 0 } = props;
 
   return (
-    <Card size="xl" className=" w-card">
+    <Card className=" w-card">
       <CardTitle>{title}</CardTitle>
       <CardContent>
         {content}

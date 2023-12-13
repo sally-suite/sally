@@ -20,8 +20,6 @@ import { getValues } from 'chat-list/service/sheet'
  * Main service, task split ,plan
  */
 export class Analyst extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
-  onQuickReply: (quickReply: QuickReplyItemProps) => void;
   name = "Data Analyst";
   icon = Glasses;
   // model = null;

@@ -19,7 +19,7 @@ export default React.memo(function CardCreate(props: ICardTasksProps) {
     const { tasks, title } = props;
     if (tasks.length === 0) {
         return (
-            <Card size="xl" className=" w-card">
+            <Card className=" w-card">
                 <CardTitle>{title || 'Task Progress'}</CardTitle>
                 <CardContent>
                     <div>
@@ -30,7 +30,7 @@ export default React.memo(function CardCreate(props: ICardTasksProps) {
         )
     }
     return (
-        <Card size="xl" className=" w-card">
+        <Card className=" w-card">
             <CardTitle>{title || 'Task Progress'}</CardTitle>
             <CardContent>
                 <div className="markdown">

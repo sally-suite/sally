@@ -66,7 +66,7 @@ export default React.memo(function CardSelectRange(
     }
   }
   return (
-    <Card size="xl" className="w-card">
+    <Card className="w-card">
       <CardTitle>Confirm and update to Sheet</CardTitle>
       <CardContent className="flex flex-col justify-center items-center overflow-hidden">
         <div className="markdown">

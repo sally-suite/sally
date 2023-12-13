@@ -27,9 +27,9 @@ export default React.memo(function CardSelectChartEngine(
     setChartEngine(value);
     onChartEngineChange?.(value, ChartNames[value]);
   };
-  const onOk = () => {};
+  const onOk = () => { };
   return (
-    <Card size="xl" className="w-card">
+    <Card className="w-card">
       <CardTitle>Chart Setting</CardTitle>
       <CardContent className="markdown flex flex-col justify-center overflow-hidden">
         <p>

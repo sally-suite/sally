@@ -15,6 +15,7 @@ import React, {
 } from 'react';
 import { findPlugin } from 'chat-list/plugins';
 import {
+  GptModel,
   IChatBody,
   IChatResult,
   ICompletionsBody,
@@ -23,15 +24,17 @@ import { useQuickReplies } from 'chat-list/hook/useQuickReply';
 import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
-import { absolute, platform, removeMentions, sleep, uuid } from 'chat-list/utils';
+import { absolute, platform, sleep, uuid } from 'chat-list/utils';
 import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
 import { IUserState } from 'chat-list/types/user';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { publish, subscribe, unsubscribe } from 'chat-list/msb/public'
-import Progress from 'chat-list/components/progress'
-import { parseAndIndex, parseDocuments } from 'chat-list/utils/file';
+import { parseDocuments } from 'chat-list/utils/file';
+import { logEvent, pageView } from 'chat-list/service/log';
+import useModel from 'chat-list/hook/useModel';
+
 const PLATFORM = platform();
 
 
@@ -61,6 +64,8 @@ export type ChatState = {
   setMode?: (mode: 'plugin' | 'chat') => void;
   mute?: boolean;
   setMute?: (mute?: boolean) => void;
+  model?: GptModel,
+  setModel?: (model: GptModel) => void;
 };
 
 const ChatContext = createContext<Partial<ChatState>>({
@@ -72,8 +77,9 @@ const ChatContext = createContext<Partial<ChatState>>({
   messages: [],
   plugin: null,
   replies: [],
-  mode: 'chat',
+  mode: 'plugin',
   mute: false,
+  model: 'gpt-3.5-turbo'
 });
 
 
@@ -107,11 +113,11 @@ const ChatProvider = ({
   const context = useRef<ChatState>(null);
   const { value: mode, setValue: setMode } = useLocalStore(
     'sheet-chat-mode',
-    'chat'
+    'plugin'
   );
   const [mute, setMute] = useState(false);
-  const { replies } = useQuickReplies(plugin, text, typing, [], mute);
-  // const { model } = useModel();
+  const { replies } = useQuickReplies(plugin, text, []);
+  const { model, setModel } = useModel();
   // const setTyping = useCallback((typeing: boolean) => {
   //   setBotTyping(typeing);
   //   setInputTyping(typeing);
@@ -138,7 +144,7 @@ const ChatProvider = ({
       // const command = extractCommand(text);
 
       const result = findPlugin(plugins, input);
-      ;
+
       if (result.exact) {
         if (plugin && plugin.action === result.plugin.action) {
           return true;
@@ -154,6 +160,7 @@ const ChatProvider = ({
           showIntro(result.plugin);
         }
         // if exact match set default prompt
+        pageView(result.plugin.action)
         setPlugin(result.plugin as IChatPlugin);
 
         if (result.plugin.onLoad) {
@@ -292,7 +299,12 @@ const ChatProvider = ({
   }
 
   const sendMsg = useCallback(async (message: IChatMessage) => {
-    console.log('send', message.type, message)
+    if (message.role === 'user') {
+      logEvent(message.type, {
+        message: message.type === 'text' ? message.content : '',
+      });
+    }
+
     if (!message.role || message.role === 'user') {
       // role is null or role is user
       const privacyState = await checkPrivacyState();
@@ -334,7 +346,6 @@ const ChatProvider = ({
         appendMsg(message);
       }
     }
-    console.log('publish', message)
     publish(message)
   }, [],)
 
@@ -360,7 +371,10 @@ const ChatProvider = ({
         setTyping(true);
         await plugin.chatWithAgent(message)
       } catch (e) {
-        console.error(e)
+        logEvent('exception', {
+          'agent': plugin.action,
+          'message': e.message,
+        })
         sendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
       } finally {
         setTyping(false);
@@ -381,6 +395,10 @@ const ChatProvider = ({
             await plg.chatWithAgent(message)
           } catch (e) {
             sendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
+            logEvent('exception', {
+              'agent': plg.action,
+              'message': e.message,
+            })
           } finally {
             setTyping(false);
           }
@@ -421,7 +439,9 @@ const ChatProvider = ({
     mode,
     setMode,
     mute,
-    setMute
+    setMute,
+    model,
+    setModel
   };
   useEffect(() => {
     loadMessages();

@@ -18,9 +18,9 @@ import { Action } from "./Action";
 import toggleClass from "@chatui/core/lib/utils/toggleClass";
 export const CLASS_NAME_FOCUSING = "S--focusing";
 import Mentions, { completeTextWithMetion, completeTextWithSelectedMetion } from './Mentions';
-import { Paperclip, Trash2, XCircle } from "lucide-react";
+import { Paperclip, Trash2, XCircle, LayoutGrid, File, ImagePlus } from "lucide-react";
 import FileSelector from './FileSelector'
-
+import ActionSheet from 'chat-list/components/action-sheet'
 export type InputType = "voice" | "text";
 
 export type ComposerProps = {
@@ -199,6 +199,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
         if (onToolbarClick) {
           onToolbarClick(item, e);
         }
+        setAccessoryOpen(false);
         if (item.render) {
           popoverTarget.current = e.currentTarget;
           setAccessoryContent(item.render);
@@ -218,6 +219,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     }
 
     const onFileSelect = useCallback(async (files: File[]) => {
+
       const oldFiles = fileList.filter((file: File) => !files.some((item: File) => item.name === file.name && item.size === file.size));
       setFileList(oldFiles.concat(files))
     }, [fileList]);
@@ -303,7 +305,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
 
     return (
       <>
-        <div className="Composer flex flex-col">
+        <div className="Composer flex flex-col bg-white border border-primary rounded-md ">
           <div className="Composer-inputWrap w-full">
             <Mentions mentions={mentions}
               input={text}
@@ -345,14 +347,14 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               </div>
             )
           }
-          <div className="flex flex-row w-full justify-between">
+          <div className="flex flex-row w-full h-7 justify-between bg-white rounded-md overflow-hidden">
             <div className="flex flex-row">
               {recorder.canRecord && <Recorder {...recorder} />}
               {hasToolbar && (
                 <Action
                   className=" ml-1"
-                  icon="apps"
-                  title="show plugins"
+                  icon={LayoutGrid}
+                  title="Show Agents"
                   onClick={handleAccessoryToggle}
                   aria-label={
                     isAccessoryOpen ? "close toolbar" : "expand toolbar"
@@ -360,13 +362,26 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                 />
               )}
               {
-                accept && (
+                accept && (accept['image/png'] || accept['image/jpeg']) && (
                   <Action
                     className=" ml-1"
+                    title="Uplad Image"
                   // icon="file"
                   // onClick={onFileSelect}
                   >
-                    <FileSelector accept={accept} onSelect={onFileSelect} />
+                    <FileSelector icon={ImagePlus} accept={accept} onSelect={onFileSelect} />
+                  </Action>
+                )
+              }
+              {
+                accept && (accept['text/pdf'] || accept['text/plain'] || accept['application/msword']) && (
+                  <Action
+                    className=" ml-1"
+                    title="Uplaod PDF/TXT/DOC"
+                  // icon="file"
+                  // onClick={onFileSelect}
+                  >
+                    <FileSelector icon={File} accept={accept} onSelect={onFileSelect} />
                   </Action>
                 )
               }
@@ -385,13 +400,16 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
             </div>
           </div>
         </div>
-        {isAccessoryOpen && (
+        {/* {isAccessoryOpen && (
           <AccessoryWrap onClickOutside={handleAccessoryBlur}>
             {accessoryContent || (
               <Toolbar items={toolbar} onClick={handleToolbarClick} />
             )}
           </AccessoryWrap>
-        )}
+        )} */}
+        <ActionSheet open={isAccessoryOpen} title="" onClose={handleAccessoryBlur}>
+          <Toolbar items={toolbar} onClick={handleToolbarClick} />
+        </ActionSheet>
       </>
     );
   }

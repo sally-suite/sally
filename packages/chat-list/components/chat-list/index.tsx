@@ -16,6 +16,7 @@ import { buildChatMessage, existMentions } from 'chat-list/utils'
 import TaskList from 'chat-list/components/card-tasks/progress'
 import { LucideIcon, Smile } from 'lucide-react';
 import FilesCard from 'chat-list/components/card-files'
+import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 
 const App = () => {
   // const [loading, setLoading] = useState(true);
@@ -104,23 +105,26 @@ const App = () => {
   }
 
   return (
-    <Chat
-      text={text}
-      locale="en-US"
-      placeholder={'Chat with me Or type @ to let agent help you.'}
-      navbar={null}
-      messages={messages}
-      renderMessageContent={renderMessageContent}
-      onSend={onSendMsg}
-      onInputChange={setText}
-      quickReplies={replies}
-      onQuickReplyClick={quickReply}
-      inputOptions={{
-        disabled: typing,
-        autoSize: true,
-      }}
-      Composer={Composer}
-    />
+    <TooltipProvider>
+      <Chat
+        text={text}
+        locale="en-US"
+        placeholder={'Chat with me Or type @ to let agent help you.'}
+        navbar={null}
+        messages={messages}
+        renderMessageContent={renderMessageContent}
+        onSend={onSendMsg}
+        onInputChange={setText}
+        quickReplies={[]}
+        onQuickReplyClick={quickReply}
+        inputOptions={{
+          disabled: typing,
+          autoSize: true,
+        }}
+        Composer={Composer}
+      />
+    </TooltipProvider>
+
   );
 };
 

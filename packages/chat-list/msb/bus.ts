@@ -14,7 +14,7 @@ export class MentionedMessage implements IChatMessage {
         this.content = content;
         this.type = type;
         this.from = from;
-        this.mentions = mentions;
+        this.mentions = [...mentions];
         this.role = role;
         this.createdAt = new Date().getTime();
         this.hasTime = true;
@@ -67,10 +67,10 @@ class MentionedMessageBus {
         if (!this.subscriptions[topic] || this.subscriptions[topic].length <= 0) {
             return;
         }
-        const { _id, type, content, from, role, ...rest } = messageBody;
+        const { _id, type, content, from, role, mentions: m, ...rest } = messageBody;
         let message: MentionedMessage = messageBody as MentionedMessage;
         let mentions: string[] = [];
-        debugger;
+
         if (type === 'text') {
             mentions = extractMentions(content).filter(x => this.senders.has(x)).map(x => x.toLowerCase());
             if (mentions.length > 1) {

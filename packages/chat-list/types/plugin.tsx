@@ -157,6 +157,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     modelConfig: IModelConfig = null;
     async chatWithAgent(message: IChatMessage) {
+
         if (this.context.mute) {
             this.context.appendMsg(this.buildChatMessage(<CardMute message={message} onContinue={() => {
                 this.context.setMute(false);

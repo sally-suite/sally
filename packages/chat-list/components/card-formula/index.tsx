@@ -17,7 +17,7 @@ export default function CardCreate(props: ICardFormulaProps) {
   };
 
   return (
-    <Card size="xl" className=" w-card">
+    <Card className=" w-card">
       <CardTitle>Add Formula</CardTitle>
       <CardContent className=" flex flex-row flex-wrap justify-center">
         {/* <Markdown copyContentBtn={false}>{content}</Markdown> */}

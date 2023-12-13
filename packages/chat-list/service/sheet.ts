@@ -1,4 +1,5 @@
 import sheetApi from '@api/sheet'
+import { memoize } from 'chat-list/utils';
 
 export const getHeaderList = async () => {
     const values = await getValues(1);
@@ -39,3 +40,7 @@ export const getValues = async (limit?: number): Promise<string[][]> => {
     const result = await sheetApi.getValues(limit);
     return JSON.parse(result);
 }
+
+export const getEmailWithCache = memoize(async () => {
+    return await sheetApi.getEmail();
+});

@@ -51,7 +51,7 @@ export default React.memo(function CardCreate(props: ICardTasksProps) {
         )
     }
     return (
-        <Card size="xl" className=" w-card">
+        <Card className=" w-card">
             <CardTitle>{title || 'To-do List'}</CardTitle>
             <CardContent>
                 <h3 className="label">Tasks:</h3>

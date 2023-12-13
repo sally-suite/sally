@@ -11,7 +11,7 @@ export interface ICardMuteProps {
 export default function CardMute(props: ICardMuteProps) {
     const { message, onContinue } = props;
     return (
-        <Card size="xl" className="w-card">
+        <Card className="w-card">
             <CardTitle>Mute Message</CardTitle>
             <CardContent className=" markdown">
                 <p>

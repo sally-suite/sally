@@ -31,7 +31,7 @@ export const getModel = async (): Promise<GptModel> => {
 
 export const chat = async (chatBody: IChatBody): Promise<IChatResult> => {
     // if (!isProd()) {
-    console.log('chat input', JSON.stringify(chatBody.messages, null, 2), chatBody.functions);
+    // console.log('chat input', JSON.stringify(chatBody.messages, null, 2), chatBody.functions);
     // }
     const model = await getModel();
     const { messages = [], temperature = 0, ...rest } = chatBody;

@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "baseUrl": "../",
+    "baseUrl": "./",
     "rootDir": "../",
     "noImplicitAny": true,
     "module": "es6",
@@ -13,7 +13,8 @@
     "lib": ["ES2021", "DOM"],
     "typeRoots": ["./"],
     "paths": {
-      "@api/*": ["api/*"]
+      "@api/*": ["api/*"],
+      "chat-list/*": ["*"]
     }
   },
   "exclude": [],

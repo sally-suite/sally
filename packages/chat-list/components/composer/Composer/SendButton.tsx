@@ -8,7 +8,7 @@ interface SendButtonProps {
 
 export const SendButton = ({ disabled, onClick }: SendButtonProps) => {
   return (
-    <div className="Composer-actions">
+    <div className="h-7">
       <IconButton
         icon="plane"
         style={{

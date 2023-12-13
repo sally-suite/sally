@@ -13,7 +13,7 @@ export default function CardCreate(props: ICardMenuProps) {
     sendMsg(buildChatMessage(item.action, 'text', 'user'));
   };
   return (
-    <Card size="xl" className=" w-card">
+    <Card className=" w-card">
       <CardTitle>Start</CardTitle>
       <CardContent>
         <div className="markdown">

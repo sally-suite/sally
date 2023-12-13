@@ -52,7 +52,7 @@ export function CardCreate(props: ICardCreateProps) {
     setColor(index);
   };
   return (
-    <Card size="xl" className=" w-card">
+    <Card className=" w-card">
       <CardTitle>Create {name}</CardTitle>
       <CardContent>
         <p>This template include columns:</p>

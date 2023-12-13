@@ -62,8 +62,9 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
         'resize-none',
         'border',
         'rounded',
-        'py-2',
-        'px-3',
+        'py-1',
+        'px-1',
+        'text-sm',
         {
             'border-gray-300': variant === InputVariant.Default,
             // 添加其他变体的类名...

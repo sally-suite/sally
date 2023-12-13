@@ -9,12 +9,14 @@ import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
 import { IconButtonProps } from '@chatui/core';
 // import { speechToText } from 'chat-list/service/message';
-import { blobToBase64 } from 'chat-list/utils';
-import { Eraser } from 'lucide-react';
+import { Eraser, Volume2, VolumeX, Twitter, Youtube } from 'lucide-react';
 import { ToolbarItemProps } from "./Composer/Toolbar";
+import ModelSelect from 'chat-list/components/model-select';
+import { GptModel } from 'chat-list/types/chat';
+import QuickReply from 'chat-list/components/quick-reply'
+import Tooltip from 'chat-list/components/tooltip'
 
-type ChatComposerExtProps = {
-};
+type ChatComposerExtProps = {};
 
 type IChatComposerProps = ComposerProps &
   React.RefAttributes<ComposerHandle> &
@@ -29,7 +31,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     ...rest
   } = props;
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
-  const { plugin, setText, plugins, mode, setMode, appendMsg, resetList } =
+  const { plugin, setText, plugins, mode, model, setModel, mute, setMute, resetList, appendMsg, setTyping, replies, quickReply } =
     useContext(ChatContext);
   const [mentions] = useState(plugins.filter(p => p.action !== '/').map(p => ({ name: p.action, icon: p.icon, avatar: '', description: p.description })))
 
@@ -121,13 +123,17 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     })
   }, [plugins]);
 
+  const onModelChange = (value: GptModel) => {
+    setModel(value)
+  }
+
   const leftActions: IconButtonProps[] = useMemo(() => {
     let leftActions: IconButtonProps[] = [];
     if (plugin && plugin.action !== '/') {
       leftActions = leftActions.concat([
         {
           icon: 'home',
-          title: 'back to home',
+          title: 'Back to Home',
           onClick: () => {
             onSend('text', '/');
             resetList([])
@@ -168,8 +174,23 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   const rightActions: IconButtonProps[] = useMemo(() => {
     const actions: IconButtonProps[] = [
       {
+        icon: mute ? VolumeX : Volume2,
+        title: mute ? 'Umute' : 'Mute',
+        onClick: () => {
+          setTyping(false);
+          appendMsg({
+            role: 'user',
+            content: mute ? 'Okay, you guys keep talking.' : 'Okay, you guys, stop talking!',
+            type: 'text',
+            position: 'right',
+            _id: Date.now() + ''
+          })
+          setMute(!mute)
+        },
+      },
+      {
         icon: Eraser as any,
-        title: 'Clean',
+        title: 'Clean Messages',
         onClick: () => {
           resetList([])
           clearMemory();
@@ -177,10 +198,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
       },
     ];
     return actions;
-  }, []);
-  console.log(plugin.accept)
+  }, [mute]);
   return (
-    <>
+    <div className=' border-t pt-1'>
       {/* {!isAccessoryOpen && (
         <Commands
           input={text}
@@ -189,7 +209,10 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
         />
       )} */}
 
-      < div ref={inputPanelRef}>
+      <div className='px-1 relative'>
+        <QuickReply items={replies} quickReply={quickReply} />
+      </div>
+      < div ref={inputPanelRef} className='p-1 pt-0'>
         <Composer
           ref={inputRef}
           {...rest}
@@ -212,7 +235,34 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           mentions={mentions}
         // onImageSend={onImageSend}
         />
+        {/* <div className='flex flex-row p-1 text-sm justify-between'>
+          <span className='text-sm'>
+            Upgrade
+          </span>
+          <span>
+            <Twitter height={14} width={14} />
+          </span>
+        </div> */}
       </div >
-    </>
+      <div className='flex flex-row px-1 pb-1 justify-between items-center text-gray-500'>
+        <ModelSelect value={model} onChange={onModelChange} />
+        <span className='flex flex-row items-center'>
+
+          <Tooltip tip='Share For Free'>
+            <a target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/" > 🎁 </a>
+          </Tooltip>
+          <Tooltip tip='Video Tutorials'>
+            <a target='_blank' rel="noreferrer" href="https://www.youtube.com/@sheet-chat">
+              <Youtube width={16} height={16} className="ml-2" />
+            </a>
+          </Tooltip>
+          <Tooltip tip='Follow Sheet Chat'>
+            <a target='_blank' rel="noreferrer" href="https://twitter.com/sheetchat_x">
+              <Twitter width={16} height={16} className="ml-2" />
+            </a>
+          </Tooltip>
+        </span>
+      </div>
+    </div>
   );
 });
