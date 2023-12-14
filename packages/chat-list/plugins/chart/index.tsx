@@ -3,8 +3,6 @@ import { QuickReplyItemProps } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { search } from 'chat-list/service/chart';
 import { IChatMessage } from 'chat-list/types/message';
-// import prompt from './prompt.md';
-import { ChatState } from 'chat-list/store/chatContext';
 import CardChart from 'chat-list/components/card-chart';
 import { buildEChartMessage, buildGoogleChartMessage } from './util';
 import { extractCodeFromMd } from 'chat-list/utils';
@@ -20,7 +18,6 @@ import { getValues } from 'chat-list/service/sheet'
 import { renderEChart } from 'chat-list/utils/chart';
 
 export class CreateChart extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
   name = 'Create Chart';
   icon = PieChart;
   model = async () => {

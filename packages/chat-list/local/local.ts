@@ -30,7 +30,7 @@ export const clearStateInLocalStore = () => {
 };
 
 export const setLocalStore = (key: string, value: any = {}) => {
-  if (!value) {
+  if (value == null || typeof value === 'undefined') {
     window.localStorage.removeItem(key);
   } else {
     window.localStorage.setItem(key, JSON.stringify(value));

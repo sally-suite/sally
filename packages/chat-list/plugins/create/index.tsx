@@ -8,26 +8,16 @@ import {
 import { IChatMessage } from 'chat-list/types/message';
 import prompt from './prompts/prompt-v3.md';
 import introduce from './prompts/introduce.md';
-import CardCreate, { getColConfig, getTitles } from 'chat-list/components/card-create';
-import { ChatState } from 'chat-list/store/chatContext';
-import {
-  buildSheetCreateMessages,
-  buildTableCreateMessages,
-  extractTableInfoFromMd,
-  transformToFieldFormat,
-} from './util';
-import { IMessageBody } from 'chat-list/types/chat';
-import colors from 'chat-list/data/templates/colors';
+import CardCreate, { } from 'chat-list/components/card-create';
 import sheet from '@api/sheet';
 import { FileSpreadsheet } from 'lucide-react';
 import systemPrompt from './prompts/prompt-v5.md'
 import { arrayToMarkdownTable, extractJsonDataFromMd } from 'chat-list/utils';
-import parseImage, { parseImages } from 'chat-list/utils/image';
+import { parseImages } from 'chat-list/utils/image';
 import CardLanguage from 'chat-list/components/card-language'
 // import second from 'tes'
 
 export class CreateSheet extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
   name = 'Create Sheet';
   icon = FileSpreadsheet;
   model = async () => {
@@ -40,13 +30,15 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   description = 'Create sheet by table name or data requirements';
   placeholder = 'Input the table name to create it';
   introduce = introduce;
-  accept = {
-    'image/png': ['.png'],
-    'image/jpeg': ['.jpg', '.jpeg'],
-    'text/pdf': ['.pdf'],
-    'text/plain': ['.txt'],
-    'application/msword': ['.doc', '.docx'],
-  }
+  fileConfig = {
+    accept: {
+      image: true,
+      text: true,
+    },
+    maxSize: 2 * 1014 * 1024,
+    maxFiles: 1,
+    multiple: false,
+  };
   quickReplies = (input: string) => {
     return searchTemplate(input) as QuickReplyItemProps[];
   };

@@ -11,8 +11,7 @@ import {
   arrayToMarkdownTable,
   extractCodeFromMd,
 } from 'chat-list/utils';
-import { getLocalStore } from 'chat-list/local/local';
-import { Calculator, Filter } from 'lucide-react';
+import { Filter } from 'lucide-react';
 import CardFilter from '../../components/card-filter';
 import { colors } from 'chat-list/data/templates/colors'
 import React from 'react';
@@ -20,7 +19,6 @@ import { getValues } from 'chat-list/service/sheet'
 
 
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
   name = 'Filter';
   icon = Filter;
   model = async () => {

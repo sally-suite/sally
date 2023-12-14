@@ -1,13 +1,9 @@
 import { QuickReplyItemProps } from "@chatui/core";
-import { ChatPluginBase, IChatPlugin, IModelConfig } from "chat-list/types/plugin";
+import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { ChatState } from "chat-list/store/chatContext";
-import CardMenu from "chat-list/components/card-menu";
-import React from "react";
-import { buildMainMessages, buildSystemMessage, parseNextTask } from "./util";
+import { parseNextTask } from "./util";
 import { IMessageBody } from "chat-list/types/chat";
-import { buildChatMessages, buildPluginFunctions } from "chat-list/service/chat";
-import { buildChatMessage } from "chat-list/utils/chat";
+import { buildPluginFunctions } from "chat-list/service/chat";
 import { search } from "chat-list/service/search";
 import introduce from './promps/introduce.md'
 /**
@@ -21,12 +17,13 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   placeholder = "Chat with me Or @ agent to help you.";
   description = "Chat with GPT";
   introduce = introduce;
-  accept = {
-    // 'image/png': ['.png'],
-    // 'image/jpeg': ['.jpg', '.jpeg'],
-    'text/pdf': ['.pdf'],
-    'text/plain': ['.txt', '.md'],
-    'application/msword': ['.doc', '.docx'],
+  fileConfig = {
+    accept: {
+      text: true,
+    },
+    maxSize: 2 * 1014 * 1024,
+    maxFiles: 1,
+    multiple: false,
   };
   quickReplies = (input: string) => {
     return [] as QuickReplyItemProps[];
@@ -59,7 +56,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   buildContextMessage = (keyword: string) => {
     const { messages } = this.context;
     const msgs = messages.filter(p => p.content && typeof p.content == 'string').map((p) => {
-      if (p.content.length < 1000) {
+      if (p.content.length < 500) {
         return {
           role: p.role,
           content: p.content
@@ -78,17 +75,18 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     const text = message.content as string;
     // no plugin ,chat with GPT
     setTyping(true);
-    const msgs = await buildChatMessages(
-      messages,
-      'user',
-      '',
-      `You are Sally, user's assistant. Help the user to call the appropriate functions, if there are no appropriate functions, you don't have to call them, output your answer with markdown format.`
-    );
+    // const msgs = await buildChatMessages(
+    //   messages,
+    //   'user',
+    //   '',
+    //   `You are Sally, user's assistant. Help the user to call the appropriate functions, if there are no appropriate functions, you don't have to call them, output your answer with markdown format.`
+    // );
     // add use intent analyze here
     if (mode === 'plugin') {
       if (message.type !== 'text') {
         return;
       }
+      const msgs: any = this.buildContextMessage(message.content);
       const functions = buildPluginFunctions(plugins);
       const result = await chat({
         messages: msgs,

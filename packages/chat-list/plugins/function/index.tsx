@@ -2,7 +2,6 @@ import React from 'react';
 import { QuickReplyItemProps, toast } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { ChatState } from 'chat-list/store/chatContext';
 import { buildFunctionCreateMessages } from './util';
 import { IMessageBody } from 'chat-list/types/chat';
 import introduce from './prompts/introduce.md';
@@ -12,7 +11,6 @@ import { extractCodeFromMd } from 'chat-list/utils';
 import { Sigma } from 'lucide-react';
 
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
   name = 'Write Function';
   icon = Sigma;
   model = async () => {
@@ -22,7 +20,7 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'function';
-  description = 'Write functions or formulas.';
+  description = 'Write Google Sheets functions or formulas.';
   placeholder = 'Sum of the second column ...';
   introduce = introduce;
   quickReplies = (input: string) => {

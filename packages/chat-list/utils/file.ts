@@ -1,7 +1,7 @@
 import mammoth from 'mammoth'
 import pdfjsLib from 'pdfjsLib';
-import { addIndex } from 'chat-list/service/search';
-// import parseImage from './image';
+// import { addIndex } from 'chat-list/service/search';
+import parseImage from './image';
 
 export function parsePDF(file: File): Promise<string> {
     // pdfjsLib.GlobalWorkerOptions.workerSrc = 'path/to/pdf.worker.js';

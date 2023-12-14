@@ -12,6 +12,8 @@ export interface IUserContextState {
   user: IUserState;
   limit: number;
   gpt4limit: number;
+  gpt3limit: number;
+  setGpt3limit: (limit: number) => void;
   setGpt4limit: (limit: number) => void;
   setUser: (user: IUserState) => void;
   setLimit: (limit: number) => void;
@@ -29,4 +31,5 @@ export interface IUserState {
   exp: number;
   gptLimit: number;
   noApiKey: boolean;
+  interval?: 'year' | 'month';
 }

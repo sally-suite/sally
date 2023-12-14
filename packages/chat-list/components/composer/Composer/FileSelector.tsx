@@ -1,16 +1,41 @@
 import React, { useCallback, useState } from 'react';
 import { FileRejection, useDropzone } from 'react-dropzone';
 import { LucideIcon, Paperclip } from 'lucide-react';
-import { toast } from '@chatui/core';
 import Modal from 'chat-list/components/modal'
 interface IFileSelectorProps {
     icon?: LucideIcon;
-    accept?: { [x: string]: string[] };
+    config?: {
+        maxSize?: number;
+        maxFiles?: number;
+        multiple?: boolean;
+        accept?: {
+            image: boolean;
+            text: boolean;
+        };
+    };
     onSelect?: (files: File[]) => void;
 }
 
+function buildFileAccept(accept: any) {
+    let config = {};
+    if (accept?.image) {
+        config = Object.assign(config, {
+            'image/png': ['.png'],
+            'image/jpeg': ['.jpg', '.jpeg'],
+        })
+    }
+    if (accept?.text) {
+        config = Object.assign(config, {
+            'text/pdf': ['.pdf'],
+            'text/plain': ['.txt', '.csv', '.md'],
+            'application/msword': ['.doc', '.docx'],
+        })
+    }
+    return config;
+}
+
 const FileSelector = (props: IFileSelectorProps) => {
-    const { accept, icon = Paperclip, onSelect } = props;
+    const { config, icon = Paperclip, onSelect } = props;
     const [open, setOpen] = useState(false)
     const [rejectedFiles, setRejectedFiles] = useState([] as FileRejection[])
     // const onDrop = (acceptedFiles: File[]) => {
@@ -20,13 +45,7 @@ const FileSelector = (props: IFileSelectorProps) => {
     // };
 
     const { getRootProps, getInputProps } = useDropzone({
-        accept: accept || {
-            // 'image/png': ['.png'],
-            // 'image/jpeg': ['.jpg', '.jpeg'],
-            'text/pdf': ['.pdf'],
-            'text/plain': ['.txt'],
-            'application/msword': ['.doc', '.docx'],
-        },
+        accept: buildFileAccept(config.accept),
         onDrop: (acceptedFiles: File[]) => {
             onSelect?.(acceptedFiles)
         },
@@ -37,9 +56,9 @@ const FileSelector = (props: IFileSelectorProps) => {
             setRejectedFiles(rejectedFiles);
             setOpen(true)
         },
-        maxSize: 2 * 1014 * 1024,
-        maxFiles: 10,
-        multiple: true,
+        maxSize: config.maxSize || 2 * 1014 * 1024,
+        maxFiles: config.maxFiles || 9,
+        multiple: (typeof config.multiple === 'undefined' || config.multiple == null) ? false : config.multiple,
         noDrag: true,
         onDragEnter: null,
         onDragOver: null,

@@ -17,6 +17,12 @@ export type DocType = 'sheet' | 'doc' | 'slide';
 
 export type Platform = 'google' | 'office' | 'other';
 
+export interface FileAccept {
+    image?: boolean;
+    text?: boolean;
+    video?: boolean;
+    audio?: boolean;
+}
 export interface IChatPlugin {
     context: ChatState;
     docType?: DocType;
@@ -85,15 +91,14 @@ export interface IChatPlugin {
     sendTaskFailedMsg: (reason: string, from: IChatMessage['from']) => void;
     chatWithAgent: (message: IChatMessage) => Promise<void>;
     /**
-     * Set file type that agent can accept
-     *  
-     *      'image/png': ['.png'],
-             'image/jpeg': ['.jpg', '.jpeg'],
-            'text/pdf': ['.pdf'],
-            'text/plain': ['.txt'],
-            'application/msword': ['.doc', '.docx'],
+     * Set file  agent can accept
      */
-    accept?: { [x: string]: string[] }
+    fileConfig?: {
+        accept?: FileAccept,
+        maxSize?: number,
+        maxFiles?: number,
+        multiple?: boolean,
+    }
 }
 
 export abstract class ChatPluginBase implements IChatPlugin {

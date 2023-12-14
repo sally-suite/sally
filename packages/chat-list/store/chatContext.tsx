@@ -25,7 +25,7 @@ import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
 import { absolute, platform, sleep, uuid } from 'chat-list/utils';
-import { GPT4_LIMIT_NUM, GPT_LIMIT_NUM } from 'chat-list/config/constant';
+import { GPT3_LIMIT_NUM, GPT4_LIMIT_NUM, GPT_LIMIT_NUM } from 'chat-list/config/constant';
 import { IUserState } from 'chat-list/types/user';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
@@ -94,7 +94,7 @@ const ChatProvider = ({
 }) => {
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
-  const { user, limit, setLimit, gpt4limit, setGpt4limit } = useContext(UserContext);
+  const { user, limit, setLimit, gpt4limit, gpt3limit, setGpt4limit, setGpt3limit } = useContext(UserContext);
   const [plugin, setPlugin] = useState<IChatPlugin>(
     plugins.find((p) => p.action === '/')
   );
@@ -383,7 +383,21 @@ const ChatProvider = ({
             );
             return;
           } else {
-            setGpt4limit(gpt4limit - 1);
+            setGpt4limit(Number(gpt4limit) - 1);
+          }
+        } else if (user.state == 'paid' && user.gpt == 1 && model == 'gpt-3.5-turbo') {
+          if (Number(gpt3limit) <= 0) {
+            appendMsg(
+              buildChatMessage(
+                <p className="p-2">
+                  You have reached the limit of {GPT3_LIMIT_NUM} GPT4 requests. Please use GPT3.5.
+                </p>,
+                'card'
+              )
+            );
+            return;
+          } else {
+            setGpt3limit(Number(gpt3limit) - 1);
           }
         }
 
@@ -410,7 +424,7 @@ const ChatProvider = ({
       }
     }
     publish(message)
-  }, [limit, gpt4limit])
+  }, [limit, gpt4limit, model])
 
 
   const subscribeMessage = useCallback(() => {

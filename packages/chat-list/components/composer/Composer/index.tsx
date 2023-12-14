@@ -10,7 +10,6 @@ import React, {
 import { IconButtonProps } from "@chatui/core/lib/components/IconButton";
 import { Recorder, RecorderProps } from "./Recorder";
 import { Toolbar, ToolbarItemProps } from "./Toolbar";
-import { AccessoryWrap } from "./AccessoryWrap";
 import { InputProps } from "@chatui/core/lib/components/Input";
 import { ComposerInput } from "./ComposerInput";
 import { SendButton } from "./SendButton";
@@ -43,7 +42,7 @@ export type ComposerProps = {
   leftActions?: IconButtonProps[];
   rightActions?: IconButtonProps[];
   mentions: { name: string, avatar: string, description?: string, icon: string }[]
-  accept?: { [x: string]: string[] }
+  fileConfig?: any;
 };
 
 export interface ComposerHandle {
@@ -72,7 +71,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       leftActions,
       inputOptions,
       mentions,
-      accept
+      fileConfig
     } = props;
 
     // const [text, setText] = useState(initialText);
@@ -288,6 +287,52 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       },
     }));
 
+    const renderImageSelector = (fileConfig: any) => {
+      if (!fileConfig) {
+        return null;
+      }
+      const { accept, ...rest } = fileConfig;
+      if (accept?.image) {
+        const config = {
+          accept: {
+            image: true,
+          },
+          ...rest
+        };
+        return (
+          <Action
+            className=" ml-1"
+            title="Uplad an image"
+          >
+            <FileSelector icon={ImagePlus} config={config} onSelect={onFileSelect} />
+          </Action>
+        )
+      }
+      return null;
+    }
+    const renderFileSelector = (fileConfig: any) => {
+      if (!fileConfig) {
+        return null;
+      }
+      const { accept, ...rest } = fileConfig;
+      if (accept?.text) {
+        const config = {
+          accept: {
+            text: true,
+          },
+          ...rest
+        };
+        return (
+          <Action
+            className=" ml-1"
+            title="Upload pdf/doc/txt"
+          >
+            <FileSelector icon={File} config={config} onSelect={onFileSelect} />
+          </Action>
+        )
+      }
+      return null;
+    }
 
     const hasToolbar = toolbar.length > 0;
 
@@ -362,28 +407,10 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                 />
               )}
               {
-                accept && (accept['image/png'] || accept['image/jpeg']) && (
-                  <Action
-                    className=" ml-1"
-                    title="Uplad an image"
-                  // icon="file"
-                  // onClick={onFileSelect}
-                  >
-                    <FileSelector icon={ImagePlus} accept={accept} onSelect={onFileSelect} />
-                  </Action>
-                )
+                renderImageSelector(fileConfig)
               }
               {
-                accept && (accept['text/pdf'] || accept['text/plain'] || accept['application/msword']) && (
-                  <Action
-                    className=" ml-1"
-                    title="Upload pdf/doc/txt"
-                  // icon="file"
-                  // onClick={onFileSelect}
-                  >
-                    <FileSelector icon={File} accept={accept} onSelect={onFileSelect} />
-                  </Action>
-                )
+                renderFileSelector(fileConfig)
               }
               {leftActions.map((action, index: number) => (
                 <Action key={index} className=" ml-1" {...action} />

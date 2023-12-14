@@ -153,7 +153,7 @@ class SheetServiceMock implements ISheetService {
       email: 'hongyin163@gmail.com',
       order: null,
       version: 'standard',
-      gpt: 1,
+      gpt: 0,
       exp: Date.now(),
       gptLimit: 20,
       noApiKey: true,

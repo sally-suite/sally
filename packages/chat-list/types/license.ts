@@ -7,4 +7,5 @@ export interface IUserOrderState {
     exp: number,
     gptLimit: number,
     noApiKey: boolean;
+    interval?: 'year' | 'month';
 }

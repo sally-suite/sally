@@ -10,13 +10,14 @@ import { ChatContext } from 'chat-list/store/chatContext';
 import { UserContext } from 'chat-list/store/userContext'
 import { IconButtonProps } from '@chatui/core';
 // import { speechToText } from 'chat-list/service/message';
-import { Eraser, Volume2, VolumeX, Twitter, Youtube } from 'lucide-react';
+import { Eraser, Volume2, VolumeX, Twitter, Youtube, KeyRound, Settings } from 'lucide-react';
 import { ToolbarItemProps } from "./Composer/Toolbar";
 import ModelSelect from 'chat-list/components/model-select';
 import { GptModel } from 'chat-list/types/chat';
 import QuickReply from 'chat-list/components/quick-reply'
 import Tooltip from 'chat-list/components/tooltip'
 import Modal from 'chat-list/components/modal'
+import OpenaiSetting from 'chat-list/components/openai-setting'
 type ChatComposerExtProps = {};
 
 type IChatComposerProps = ComposerProps &
@@ -34,7 +35,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, plugins, mode, model, setModel, mute, setMute, resetList, appendMsg, setTyping, replies, quickReply } =
     useContext(ChatContext);
-  const { limit, user, gpt4limit } = useContext(UserContext);
+  const { limit, user, gpt4limit, gpt3limit } = useContext(UserContext);
   const [alert, setAlert] = useState({
     open: false,
     title: '',
@@ -236,7 +237,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
         <Composer
           ref={inputRef}
           {...rest}
-          accept={plugin.accept}
+          fileConfig={plugin.fileConfig}
           text={text}
           placeholder={placeholder}
           rightActions={rightActions}
@@ -265,8 +266,16 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
         </div> */}
       </div >
       <div className='flex flex-row px-1 pb-1 justify-between items-center text-gray-500'>
-        <ModelSelect value={model} onChange={onModelChange} />
-        <span className='flex flex-row items-center'>
+        <div className='flex flex-row items-center'>
+          <ModelSelect value={model} onChange={onModelChange} />
+          {
+            user.state === 'paid' && user.gpt === 0 && (
+              <OpenaiSetting />
+            )
+          }
+
+        </div>
+        <div className='flex flex-row items-center'>
           {
             user.state === 'free' && (
               <>
@@ -290,7 +299,15 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
               </Tooltip>
             )
           }
-
+          {/* {
+            user.state === 'paid' && user.gpt === 1 && model == 'gpt-3.5-turbo' && (
+              <Tooltip tip={`Remaining: ${gpt3limit} GPT3.5 calls`}>
+                <span className=' block text-xs mr-2 rounded-full border px-2'>
+                  {gpt3limit}
+                </span>
+              </Tooltip>
+            )
+          } */}
           <Tooltip tip='Video Tutorials'>
             <a target='_blank' rel="noreferrer" href="https://www.youtube.com/@sheet-chat">
               <Youtube width={16} height={16} className="ml-2" />
@@ -301,7 +318,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
               <Twitter width={16} height={16} className="ml-2" />
             </a>
           </Tooltip>
-        </span>
+        </div>
       </div>
       <Modal
         open={alert.open}

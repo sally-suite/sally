@@ -1,16 +1,11 @@
-import React from 'react';
 import { QuickReplyItemProps } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
-import { search } from 'chat-list/service/format';
 import { IChatMessage } from 'chat-list/types/message';
 import introduce from './prompts/introduce.md'
-import FormatCreate from 'chat-list/components/card-format';
-import { ChatState } from 'chat-list/store/chatContext';
 import { buildExtractMessage, buildFormatPrompt } from './util';
 import { IMessageBody } from 'chat-list/types/chat';
 import { Table } from 'lucide-react'
 export class Format extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
   name = 'Format';
   icon = Table;
   model = async () => {
@@ -23,13 +18,14 @@ export class Format extends ChatPluginBase implements IChatPlugin {
   action = 'format';
   description = 'Convert messy data into organized tables and add it to Sheets.';
   introduce = introduce;
-  accept = {
-    // 'image/png': ['.png'],
-    // 'image/jpeg': ['.jpg', '.jpeg'],
-    'text/pdf': ['.pdf'],
-    'text/plain': ['.txt'],
-    'application/msword': ['.doc', '.docx'],
-  }
+  fileConfig = {
+    accept: {
+      text: true,
+    },
+    maxSize: 2 * 1014 * 1024,
+    maxFiles: 1,
+    multiple: false,
+  };
   quickReplies = (input: string) => {
     return []
   };

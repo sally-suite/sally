@@ -8,12 +8,18 @@ interface IUseModel {
     model: GptModel,
     setModel: (model: GptModel) => void;
 }
-
+const defaultValue = 'gpt-3.5-turbo';
 export default function useModel(): IUseModel {
-    const { value: model, setValue: setModelToLocal } = useLocalStore(OPENAI_API_MODEL, 'gpt-3.5-turbo');
+    const { value: model, setValue: setModelToLocal } = useLocalStore(OPENAI_API_MODEL, defaultValue);
     const loadModel = async () => {
         const model = await sheetApi.getUserProperty(OPENAI_API_MODEL) as GptModel;
         setModelToLocal(model);
+        if (typeof model === 'undefined' || model == null) {
+            setModelToLocal(defaultValue)
+            sheetApi.setUserProperty(OPENAI_API_MODEL, defaultValue);
+        } else {
+            setModelToLocal(model)
+        }
     }
     const setModel = async (value: GptModel) => {
         setModelToLocal(value)

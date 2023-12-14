@@ -5,8 +5,6 @@ import { IChatMessage } from 'chat-list/types/message';
 import prompt from './prompts/prompt.md';
 import CardTranslate from 'chat-list/components/card-translate';
 import CardTranslateSet from 'chat-list/components/card-translate/setting';
-
-import { ChatState } from 'chat-list/store/chatContext';
 import { getSourceLanguage, getTargetLanguage, getTranslateEngine, setTargetLanguage } from 'chat-list/local/local';
 import sheetApi from '@api/sheet';
 
@@ -18,7 +16,6 @@ import { ILangItem } from 'chat-list/types/translate';
 import { Languages } from 'lucide-react';
 
 export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
   name = 'translate-sheet';
   icon = Languages;
   model = async () => {

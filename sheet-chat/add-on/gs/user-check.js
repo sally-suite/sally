@@ -50,7 +50,7 @@ function checkUser() {
   const gptAccessKey = GPT_ACCESS_STATE;
   const limitNum = GPT_LIMIT_NUM;
   const userState = getUserState();
-  const { state, email, order, version, gpt, exp } = userState;
+  const { state, gpt, exp } = userState;
 
   // free user need check api limit
   if (state === 'free' || (state == 'paid' && exp <= Date.now())) {
