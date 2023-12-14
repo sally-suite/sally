@@ -204,7 +204,8 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
       if (engine === 'google' || engine === 'office') {
         await this.buildByGoogleChart(message);
       } else {
-        await this.buildByECharts(message);
+        const chartResult = await this.buildByECharts(message);
+        await sheetApi.insertImage(chartResult.chartImageUrl, 600, 400);
       }
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)
