@@ -18,8 +18,9 @@ export function renderEChart(config: any) {
 
     // 设置图表配置信息
     const option = {
-        ...config,
         animation: false,  // 禁用动画
+        backgroundColor: '#FFF',
+        ...config,
     };
 
     chart.setOption(option);
