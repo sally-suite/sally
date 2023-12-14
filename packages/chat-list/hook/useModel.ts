@@ -13,7 +13,6 @@ export default function useModel(): IUseModel {
     const { value: model, setValue: setModelToLocal } = useLocalStore(OPENAI_API_MODEL, defaultValue);
     const loadModel = async () => {
         const model = await sheetApi.getUserProperty(OPENAI_API_MODEL) as GptModel;
-        setModelToLocal(model);
         if (typeof model === 'undefined' || model == null) {
             setModelToLocal(defaultValue)
             sheetApi.setUserProperty(OPENAI_API_MODEL, defaultValue);
