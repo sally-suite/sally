@@ -280,9 +280,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           {
             user.state === 'free' && (
               <>
-                <Tooltip tip={`Remaining: ${(GPT_LIMIT_NUM - gptFreelimit).toFixed(0)} calls`}>
+                <Tooltip tip={`Remaining: ${Number((GPT_LIMIT_NUM - gptFreelimit).toFixed(0))} calls`}>
                   <span className=' block text-xs mr-2 rounded-full border px-2'>
-                    {(GPT_LIMIT_NUM - gptFreelimit).toFixed(0)}
+                    {Number((GPT_LIMIT_NUM - gptFreelimit).toFixed(0))}
                   </span>
                 </Tooltip>
                 <Tooltip tip='Share For Free'>
@@ -293,9 +293,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           }
           {
             user.state === 'paid' && user.gpt === 1 && model == 'gpt-4' && (
-              <Tooltip tip={`Remaining: ${(GPT4_LIMIT_NUM - gpt4limit).toFixed(0)} GPT4 calls`}>
+              <Tooltip tip={`Remaining: ${Number((GPT4_LIMIT_NUM - gpt4limit).toFixed(0))} GPT4 calls`}>
                 <span className=' block text-xs mr-2 rounded-full border px-2'>
-                  {(GPT4_LIMIT_NUM - gpt4limit).toFixed(0)}
+                  {Number((GPT4_LIMIT_NUM - gpt4limit).toFixed(0))}
                 </span>
               </Tooltip>
             )

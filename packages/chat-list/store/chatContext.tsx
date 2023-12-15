@@ -369,7 +369,7 @@ const ChatProvider = ({
             );
             return;
           } else {
-            setGptFreelimit(Number(gptFreelimit) + 1);
+            setGptFreelimit(Number((gptFreelimit + 1).toFixed(0)));
           }
         } else if (user.state == 'paid' && user.gpt == 1 && model == 'gpt-4') {
           if (GPT4_LIMIT_NUM - Number(gpt4limit) <= 0) {
@@ -383,7 +383,7 @@ const ChatProvider = ({
             );
             return;
           } else {
-            setGpt4limit(Number(gpt4limit) + 1);
+            setGpt4limit(Number((gpt4limit + 1).toFixed(0)));
           }
         } else if (user.state == 'paid' && user.gpt == 1 && model == 'gpt-3.5-turbo') {
           if (GPT3_LIMIT_NUM - Number(gpt3limit) <= 0) {
@@ -397,7 +397,7 @@ const ChatProvider = ({
             );
             return;
           } else {
-            setGpt3limit(Number(gpt3limit) + 1);
+            setGpt3limit(Number((gpt3limit + 1).toFixed(0)));
           }
         }
 

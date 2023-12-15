@@ -14,7 +14,7 @@ const UserProvider = ({ children }: any) => {
   //  time stamp , log user use start time
   const { loading: timestampLoading, value: timestamp, setValue: setTimestamp } = useUserProperty(timestampKey, Date.now());
 
-  const { loading: freeLimitLoading, value: gptFreelimit, setValue: setGptFreelimit } = useUserProperty(GPT_API_LIMIT_KEY, 0);
+  const { value: gptFreelimit, setValue: setGptFreelimit } = useUserProperty(GPT_API_LIMIT_KEY, 0);
   const { value: gpt4limit, setValue: setGpt4limit } = useUserProperty(gpt4key, 0);
   const { value: gpt3limit, setValue: setGpt3limit } = useUserProperty(gpt3key, 0);
 
@@ -58,13 +58,6 @@ const UserProvider = ({ children }: any) => {
     }
   }
 
-  const checkFreeLimit = async () => {
-    if (freeLimitLoading) {
-      return;
-    }
-
-  }
-
   useLayoutEffect(() => {
     checkUserState();
   }, []);
@@ -72,10 +65,6 @@ const UserProvider = ({ children }: any) => {
   useEffect(() => {
     checkTimestamp();
   }, [timestamp, timestampLoading])
-
-  useEffect(() => {
-    checkFreeLimit();
-  }, [freeLimitLoading, gptFreelimit])
 
   if (!user) {
     return null;
