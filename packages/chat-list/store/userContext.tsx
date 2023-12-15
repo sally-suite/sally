@@ -50,8 +50,8 @@ const UserProvider = ({ children }: any) => {
     if (timestamp > 0) {
       if (Date.now() - timestamp > 1000 * 60 * 60 * 24 * 30) {
         setTimestamp(Date.now());
-        setGpt4limit(GPT4_LIMIT_NUM);
-        setGpt3limit(GPT3_LIMIT_NUM);
+        setGpt4limit(0);
+        setGpt3limit(0);
       }
     } else {
       setTimestamp(Date.now());
