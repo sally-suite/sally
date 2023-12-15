@@ -58,7 +58,7 @@ function checkUser() {
     setUserProperty(
       gptAccessKey,
       JSON.stringify({
-        gpt,
+        gpt: gptLimit <= limitNum ? 1 : 0,
         allowed: gptLimit <= limitNum,
         state,
       })
