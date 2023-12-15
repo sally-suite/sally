@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import Modal from 'chat-list/components/modal'
 import Tooltip from '../tooltip';
-import { Settings } from 'lucide-react';
+import { Loader2, Settings } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
 import sheetApi from '@api/sheet'
 import { OPENAI_API_KEY } from 'chat-list/config/openai';
@@ -33,7 +33,16 @@ export default function index() {
     return (
         <>
             <Tooltip tip='Set OpenAI Key'>
-                <Settings className="ml-1" width={16} height={16} onClick={onOpen} />
+                {
+                    loading && (
+                        <Loader2 className="ml-1 rotate" width={16} height={16} />
+                    )
+                }
+                {
+                    !loading && (
+                        <Settings className="ml-1" width={16} height={16} onClick={onOpen} />
+                    )
+                }
             </Tooltip>
             <Modal title='Set OpenAI Key' open={open} showConfirm={true}
                 showClose={false}
@@ -41,19 +50,9 @@ export default function index() {
                 onClose={() => setOpen(false)}
             >
 
-                {
-                    loading && (
-                        < Loading className=' h-9' />
-                    )
-                }
-                {
-                    !loading && (
-                        <div className="p-1">
-                            <Input placeholder='Input your OpenAI Key' value={openKey} onChange={onValueChange} />
-                        </div>
-                    )
-                }
-
+                <div className="p-1">
+                    <Input placeholder='Input your OpenAI Key' value={openKey} onChange={onValueChange} />
+                </div>
                 <p className="px-1">
                     You can get the OpenAI Key at this link
                     <a
@@ -63,6 +62,9 @@ export default function index() {
                     >
                         Open AI
                     </a>.
+                </p>
+                <p>
+                    <b>Notes:</b> After setting up, please reopen the Add-on for the configuration to take effect.
                 </p>
             </Modal>
         </>

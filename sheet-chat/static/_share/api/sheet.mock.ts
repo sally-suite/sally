@@ -131,7 +131,8 @@ class SheetServiceMock implements ISheetService {
     setLocalStore(key, value);
     return Promise.resolve();
   };
-  getUserProperty: (key: string) => Promise<string> = (key) => {
+  getUserProperty: (key: string) => Promise<string> = async (key) => {
+    await this.sleep()
     return getLocalStore(key);
   };
   getRowColNum: () => Promise<{ rowNum: number; colNum: number; }> = () => {
@@ -148,22 +149,22 @@ class SheetServiceMock implements ISheetService {
     //   }
     // })
     // debugger;
-    // return Promise.resolve({
-    //   state: 'paid',
-    //   email: 'hongyin163@gmail.com',
-    //   order: null,
-    //   version: 'standard',
-    //   gpt: 1,
-    //   exp: Date.now(),
-    //   gptLimit: 20,
-    //   noApiKey: true,
-    // } as unknown as IUserOrderState)
     return Promise.resolve({
-      "state": "free",
-      "gptLimit": 13,
-      "version": "basic",
-      "email": "sally.wait.you@gmail.com"
-    })
+      state: 'paid',
+      email: 'hongyin163@gmail.com',
+      order: null,
+      version: 'standard',
+      gpt: 0,
+      exp: Date.now(),
+      gptLimit: 20,
+      noApiKey: true,
+    } as unknown as IUserOrderState)
+    // return Promise.resolve({
+    //   "state": "free",
+    //   "gptLimit": 13,
+    //   "version": "basic",
+    //   "email": "sally.wait.you@gmail.com"
+    // })
   };
   getRangeA1Notation = async () => {
     return "A1:F5"
