@@ -12,11 +12,11 @@ const UserProvider = ({ children }: any) => {
   const [user, setUser] = useState<IUserState>(null);
   // const [limit, setLimit] = useState(0);
   //  time stamp , log user use start time
+  const [loading, setLoading] = useState(true);
   const { loading: timestampLoading, value: timestamp, setValue: setTimestamp } = useUserProperty(timestampKey, Date.now());
-
-  const { value: gptFreelimit, setValue: setGptFreelimit } = useUserProperty(GPT_API_LIMIT_KEY, 0);
-  const { value: gpt4limit, setValue: setGpt4limit } = useUserProperty(gpt4key, 0);
-  const { value: gpt3limit, setValue: setGpt3limit } = useUserProperty(gpt3key, 0);
+  const { loading: gptFreelimitLoading, value: gptFreelimit, setValue: setGptFreelimit } = useUserProperty(GPT_API_LIMIT_KEY, 0);
+  const { loading: gpt4limitLoading, value: gpt4limit, setValue: setGpt4limit } = useUserProperty(gpt4key, 0);
+  const { loading: gpt3limitLoading, value: gpt3limit, setValue: setGpt3limit } = useUserProperty(gpt3key, 0);
 
   // const registUser = async () => {
   //   const user = await regist();
@@ -50,11 +50,18 @@ const UserProvider = ({ children }: any) => {
     if (timestamp > 0) {
       if (Date.now() - timestamp > 1000 * 60 * 60 * 24 * 30) {
         setTimestamp(Date.now());
-        setGpt4limit(0);
-        setGpt3limit(0);
+        await setGpt4limit(0);
+        await setGpt3limit(0);
       }
     } else {
       setTimestamp(Date.now());
+    }
+  }
+
+  const checkLimit = async () => {
+    if (!gptFreelimitLoading && !gpt4limitLoading && !gpt3limitLoading && !timestampLoading) {
+      await checkTimestamp();
+      setLoading(false);
     }
   }
 
@@ -63,8 +70,8 @@ const UserProvider = ({ children }: any) => {
   }, []);
 
   useEffect(() => {
-    checkTimestamp();
-  }, [timestamp, timestampLoading])
+    checkLimit();
+  }, [gptFreelimitLoading, gpt4limitLoading, gpt3limitLoading, timestampLoading]);
 
   if (!user) {
     return null;
@@ -72,6 +79,7 @@ const UserProvider = ({ children }: any) => {
   // console.log(gpt4limit, gpt3limit)
   return (
     <UserContext.Provider value={{
+      loading,
       user,
       gptFreelimit: Number(gptFreelimit),
       gpt4limit: Number(gpt4limit),

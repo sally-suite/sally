@@ -36,7 +36,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, plugins, mode, model, setModel, mute, setMute, resetList, appendMsg, setTyping, replies, quickReply } =
     useContext(ChatContext);
-  const { gptFreelimit, user, gpt4limit, gpt3limit } = useContext(UserContext);
+  const { gptFreelimit, user, gpt4limit, gpt3limit, loading: gitLimitLoading } = useContext(UserContext);
   const [alert, setAlert] = useState({
     open: false,
     title: '',
@@ -278,7 +278,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
         </div>
         <div className='flex flex-row items-center'>
           {
-            user.state === 'free' && (
+            !gitLimitLoading && user.state === 'free' && (
               <>
                 <Tooltip tip={`Remaining: ${Number((GPT_LIMIT_NUM - gptFreelimit).toFixed(0))} calls`}>
                   <span className=' block text-xs mr-2 rounded-full border px-2'>
@@ -292,7 +292,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
             )
           }
           {
-            user.state === 'paid' && user.gpt === 1 && model == 'gpt-4' && (
+            !gitLimitLoading && user.state === 'paid' && user.gpt === 1 && model == 'gpt-4' && (
               <Tooltip tip={`Remaining: ${Number((GPT4_LIMIT_NUM - gpt4limit).toFixed(0))} GPT4 calls`}>
                 <span className=' block text-xs mr-2 rounded-full border px-2'>
                   {Number((GPT4_LIMIT_NUM - gpt4limit).toFixed(0))}
