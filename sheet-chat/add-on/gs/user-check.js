@@ -135,7 +135,7 @@ function checkGptAccess() {
   if (allowed && state === 'free') {
     const limit = getApiLimit();
     if (limit <= GPT_LIMIT_NUM) {
-      updateApiLimit();
+      // updateApiLimit();
       return { allowed: true, gpt };
     } else {
       return { allowed: false, gpt };

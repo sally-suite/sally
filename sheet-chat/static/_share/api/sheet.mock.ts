@@ -153,11 +153,17 @@ class SheetServiceMock implements ISheetService {
       email: 'hongyin163@gmail.com',
       order: null,
       version: 'standard',
-      gpt: 0,
+      gpt: 1,
       exp: Date.now(),
       gptLimit: 20,
       noApiKey: true,
     } as unknown as IUserOrderState)
+    // return Promise.resolve({
+    //   "state": "free",
+    //   "gptLimit": 13,
+    //   "version": "basic",
+    //   "email": "sally.wait.you@gmail.com"
+    // })
   };
   getRangeA1Notation = async () => {
     return "A1:F5"

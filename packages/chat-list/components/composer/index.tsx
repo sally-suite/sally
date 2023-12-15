@@ -18,6 +18,7 @@ import QuickReply from 'chat-list/components/quick-reply'
 import Tooltip from 'chat-list/components/tooltip'
 import Modal from 'chat-list/components/modal'
 import OpenaiSetting from 'chat-list/components/openai-setting'
+import { GPT_LIMIT_NUM, GPT4_LIMIT_NUM } from 'chat-list/config/constant';
 type ChatComposerExtProps = {};
 
 type IChatComposerProps = ComposerProps &
@@ -35,7 +36,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, plugins, mode, model, setModel, mute, setMute, resetList, appendMsg, setTyping, replies, quickReply } =
     useContext(ChatContext);
-  const { limit, user, gpt4limit, gpt3limit } = useContext(UserContext);
+  const { gptFreelimit, user, gpt4limit, gpt3limit } = useContext(UserContext);
   const [alert, setAlert] = useState({
     open: false,
     title: '',
@@ -279,9 +280,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           {
             user.state === 'free' && (
               <>
-                <Tooltip tip={`Remaining: ${limit} calls`}>
+                <Tooltip tip={`Remaining: ${(GPT_LIMIT_NUM - gptFreelimit).toFixed(0)} calls`}>
                   <span className=' block text-xs mr-2 rounded-full border px-2'>
-                    {limit}
+                    {(GPT_LIMIT_NUM - gptFreelimit).toFixed(0)}
                   </span>
                 </Tooltip>
                 <Tooltip tip='Share For Free'>
@@ -292,9 +293,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           }
           {
             user.state === 'paid' && user.gpt === 1 && model == 'gpt-4' && (
-              <Tooltip tip={`Remaining: ${gpt4limit} GPT4 calls`}>
+              <Tooltip tip={`Remaining: ${(GPT4_LIMIT_NUM - gpt4limit).toFixed(0)} GPT4 calls`}>
                 <span className=' block text-xs mr-2 rounded-full border px-2'>
-                  {gpt4limit}
+                  {(GPT4_LIMIT_NUM - gpt4limit).toFixed(0)}
                 </span>
               </Tooltip>
             )

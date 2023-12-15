@@ -94,7 +94,7 @@ const ChatProvider = ({
 }) => {
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
-  const { user, limit, setLimit, gpt4limit, gpt3limit, setGpt4limit, setGpt3limit } = useContext(UserContext);
+  const { user, gptFreelimit, setGptFreelimit, gpt4limit, gpt3limit, setGpt4limit, setGpt3limit } = useContext(UserContext);
   const [plugin, setPlugin] = useState<IChatPlugin>(
     plugins.find((p) => p.action === '/')
   );
@@ -349,7 +349,7 @@ const ChatProvider = ({
         }
 
         if (user.state == 'free' && model === 'gpt-3.5-turbo') {
-          if (limit <= 0) {
+          if ((GPT_LIMIT_NUM - gptFreelimit) <= 0) {
             appendMsg(
               buildChatMessage(
                 <p className="p-2">
@@ -369,10 +369,10 @@ const ChatProvider = ({
             );
             return;
           } else {
-            setLimit(limit - 1);
+            setGptFreelimit(gptFreelimit + 1);
           }
         } else if (user.state == 'paid' && user.gpt == 1 && model == 'gpt-4') {
-          if (Number(gpt4limit) <= 0) {
+          if (GPT4_LIMIT_NUM - Number(gpt4limit) <= 0) {
             appendMsg(
               buildChatMessage(
                 <p className="p-2">
@@ -383,10 +383,10 @@ const ChatProvider = ({
             );
             return;
           } else {
-            setGpt4limit(Number(gpt4limit) - 1);
+            setGpt4limit(Number(gpt4limit) + 1);
           }
         } else if (user.state == 'paid' && user.gpt == 1 && model == 'gpt-3.5-turbo') {
-          if (Number(gpt3limit) <= 0) {
+          if (GPT3_LIMIT_NUM - Number(gpt3limit) <= 0) {
             appendMsg(
               buildChatMessage(
                 <p className="p-2">
@@ -397,7 +397,7 @@ const ChatProvider = ({
             );
             return;
           } else {
-            setGpt3limit(Number(gpt3limit) - 1);
+            setGpt3limit(Number(gpt3limit) + 1);
           }
         }
 
@@ -424,7 +424,7 @@ const ChatProvider = ({
       }
     }
     publish(message)
-  }, [limit, gpt4limit, model])
+  }, [gptFreelimit, gpt3limit, gpt4limit, model])
 
 
   const subscribeMessage = useCallback(() => {
