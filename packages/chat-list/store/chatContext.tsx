@@ -349,7 +349,7 @@ const ChatProvider = ({
         }
 
         if (user.state == 'free' && model === 'gpt-3.5-turbo') {
-          if ((GPT_LIMIT_NUM - gptFreelimit) <= 0) {
+          if ((GPT_LIMIT_NUM - Number(gptFreelimit)) <= 0) {
             appendMsg(
               buildChatMessage(
                 <p className="p-2">
@@ -369,7 +369,7 @@ const ChatProvider = ({
             );
             return;
           } else {
-            setGptFreelimit(gptFreelimit + 1);
+            setGptFreelimit(Number(gptFreelimit) + 1);
           }
         } else if (user.state == 'paid' && user.gpt == 1 && model == 'gpt-4') {
           if (GPT4_LIMIT_NUM - Number(gpt4limit) <= 0) {

@@ -82,7 +82,16 @@ const UserProvider = ({ children }: any) => {
   }
   // console.log(gpt4limit, gpt3limit)
   return (
-    <UserContext.Provider value={{ user, gptFreelimit, gpt4limit, gpt3limit, setGpt4limit, setGpt3limit, setUser, setGptFreelimit }}>
+    <UserContext.Provider value={{
+      user,
+      gptFreelimit: Number(gptFreelimit),
+      gpt4limit: Number(gpt4limit),
+      gpt3limit: Number(gpt3limit),
+      setGpt4limit,
+      setGpt3limit,
+      setUser,
+      setGptFreelimit
+    }}>
       {children}
     </UserContext.Provider>
   );
