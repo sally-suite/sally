@@ -9,7 +9,7 @@ import CardFormula from 'chat-list/components/card-formula';
 import sheetApi from '@api/sheet';
 import { extractCodeFromMd } from 'chat-list/utils';
 import { Sigma } from 'lucide-react';
-
+// import returnCotent from './prompts/return.md'
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
   name = 'Write Function';
   icon = Sigma;
@@ -58,7 +58,7 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
         message.content as string
       )) as IMessageBody[];
       const { content } = await this.context.chat({ messages, temperature: 0 });
-      this.context.appendMsg(this.buildChatMessage(content));
+      // this.context.appendMsg(this.buildChatMessage(content));
       const newMsg = await this.transfer(this.buildChatMessage(content));
       this.sendMsg(newMsg);
       if (message.role === 'assistant') {
