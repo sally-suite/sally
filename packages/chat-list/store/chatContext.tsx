@@ -385,21 +385,22 @@ const ChatProvider = ({
           } else {
             setGpt4limit(Number((gpt4limit + 1).toFixed(0)));
           }
-        } else if (user.state == 'paid' && user.gpt == 1 && model == 'gpt-3.5-turbo') {
-          if (GPT3_LIMIT_NUM - Number(gpt3limit) <= 0) {
-            appendMsg(
-              buildChatMessage(
-                <p className="p-2">
-                  You have reached the limit of {GPT3_LIMIT_NUM} GPT4 requests. Please use GPT3.5.
-                </p>,
-                'card'
-              )
-            );
-            return;
-          } else {
-            setGpt3limit(Number((gpt3limit + 1).toFixed(0)));
-          }
         }
+        // else if (user.state == 'paid' && user.gpt == 1 && model == 'gpt-3.5-turbo') {
+        //   if (GPT3_LIMIT_NUM - Number(gpt3limit) <= 0) {
+        //     appendMsg(
+        //       buildChatMessage(
+        //         <p className="p-2">
+        //           You have reached the limit of {GPT3_LIMIT_NUM} GPT4 requests. Please use GPT3.5.
+        //         </p>,
+        //         'card'
+        //       )
+        //     );
+        //     return;
+        //   } else {
+        //     setGpt3limit(Number((gpt3limit + 1).toFixed(0)));
+        //   }
+        // }
 
 
         appendMsg(message);
