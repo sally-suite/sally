@@ -87,7 +87,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
         remarkPlugins={[remarkGfm]}
       />
       {copyContentBtn && (
-        <BubbleMenu className=" hidden group-hover:flex" content={content} />
+        <BubbleMenu className="absolute bottom-1 right-1 hidden group-hover:flex" content={content} />
       )}
     </div>
   );

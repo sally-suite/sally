@@ -9,7 +9,6 @@ import CardFormula from 'chat-list/components/card-formula';
 import sheetApi from '@api/sheet';
 import { extractCodeFromMd } from 'chat-list/utils';
 import { Sigma } from 'lucide-react';
-// import returnCotent from './prompts/return.md'
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
   name = 'Write Function';
   icon = Sigma;

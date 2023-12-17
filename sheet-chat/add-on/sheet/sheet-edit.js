@@ -17,25 +17,22 @@ function getValues(limit) {
 }
 
 function setValues(values) {
-  const sheet = _getActiveSheet();
+  const sheet = SpreadsheetApp.getActiveSheet();
   const selection = sheet.getActiveRange();
+  let startRow = 1; // 起始行号
+  let startColumn = 1; // 起始列号
+
   if (selection.getNumRows() > 1 || selection.getNumColumns() > 1) {
-    selection.setValues(values);
-  } else {
-    const startRow = 1; // 起始行号
-    const startColumn = 1; // 起始列号
-    const numRows = values.length; // 数据行数
-    const numColumns = values[0].length; // 数据列数
-    const dataRange = sheet.getRange(
-      startRow,
-      startColumn,
-      numRows,
-      numColumns
-    );
-    if (numRows > 0 && numColumns > 0) {
-      dataRange.clearContent();
-      dataRange.setValues(values);
-      dataRange.activate();
-    }
+    startRow = selection.getRow();
+    startColumn = selection.getColumn();
+  }
+
+  const numRows = values.length; // 数据行数
+  const numColumns = values[0].length; // 数据列数
+  const dataRange = sheet.getRange(startRow, startColumn, numRows, numColumns);
+  if (numRows > 0 && numColumns > 0) {
+    dataRange.clearContent();
+    dataRange.setValues(values);
+    dataRange.activate();
   }
 }

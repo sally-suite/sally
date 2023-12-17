@@ -1,15 +1,15 @@
 This Google Sheet incldue columns
 
-[COLUMNS]
-
+[COLUMN NAMES]
 {{columns}}
 
-[ROW NUMBERS]
+[START ROW NUMBER]
+2
 
+[ROW NUMBER]
 {{rowNum}}
 
 [COLUMN NUMBERS]
-
 {{colNum}}
 
 I need you to write Google Sheet Function according to user's input that is delimited by triple backticks.
@@ -22,7 +22,11 @@ I need you to write Google Sheet Function according to user's input that is deli
 
 Return google sheet function expression by markdown format, and explain this function expression.
 
-sample:
+RULES:
+
+- Using column letters instead of column names
+
+OUTPUT SAMPLE:
 
 ```
 SUM(B2,B12)

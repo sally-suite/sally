@@ -3,6 +3,7 @@ import { Card, CardContent, CardTitle, CardActions, Input } from '@chatui/core';
 import Button from '../button';
 import sheetService from '@api/sheet';
 import Markdown from 'chat-list/components/markdown';
+import BubbleMenu from 'chat-list/components/bubble-menu'
 import { FileOutput } from 'lucide-react';
 interface ICardFormulaProps {
   content: string;
@@ -26,13 +27,9 @@ export default function CardCreate(props: ICardFormulaProps) {
         {/* <Markdown copyContentBtn={false}>{content}</Markdown> */}
         <div className="markdown w-full mt-2">
           <Input rows={2} value={value} onChange={(val) => setValue(val)} />
-          <Button className='mt-1' action="create" color="primary" onClick={handleApply}>
-            Apply
-          </Button>
-          {/* <div className='flex flex-row justify-end items-center w-full cu'>
-            <FileOutput height={14} width={14} onClick={handleApply} />
-            <span>Insert</span>
-          </div> */}
+          <div className='flex flex-row justify-end items-center w-full cu'>
+            <BubbleMenu content={value} className='' showCopyMark={false} />
+          </div>
         </div>
 
         {

@@ -12,13 +12,17 @@ import { copyByClipboard, removeMentions } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { Check, Code, Copy, FileOutput, Loader2 } from 'lucide-react';
 import IconButton from '../icon-button';
+import { cn } from 'chat-list/lib/utils'
 interface IBubbleMenuProps {
   content: string;
   className: string;
+  showCopy?: boolean;
+  showCopyMark?: boolean;
+  showInsert?: boolean;
 }
 
 export default React.memo(function index(props: IBubbleMenuProps) {
-  const { content, className } = props;
+  const { content, showCopy = true, showCopyMark = true, showInsert = true, className } = props;
   const [waiting, setWaiting] = useState(false);
   const chatState = useChatState();
   const onInsertCell = async () => {
@@ -72,61 +76,39 @@ export default React.memo(function index(props: IBubbleMenuProps) {
   }
   return (
     <div
-      className={`absolute flex flex-row bottom-1 right-1 ${className}`}
+      className={cn(` flex flex-row `, className)}
     >
-      {/* <div
-        className=" flex justify-center items-center cursor-pointer w-5 h-5 ml-1 border bg-white rounded"
-        title="Copy"
-        onClick={handleClick}
-      >
-        {
-          copyOk && <Check height={14} width={14} color={copyOk ? 'green' : ''} />
-        }
-        {
-          !copyOk && <Copy height={14} width={14} />
-        }
-      </div> */}
-      <IconButton
-        title="Copy"
-        onClick={handleClick}
-        icon={(
-          copyOk ? <Check height={14} width={14} color={copyOk ? 'green' : ''} /> : <Copy height={14} width={14} />
-        )}
-      />
-      {/* <div
-        className=" flex justify-center items-center w-5 h-5 ml-1 border cursor-pointer bg-white rounded"
-        title="Copy Markdown"
-        onClick={onCopyMark}
-      >
-        {
-          copyMarkOk && <Check height={14} width={14} color={copyOk ? 'green' : ''} />
-        }
-        {!copyMarkOk && (
-          <Code height={14} width={14} />
-        )}
-      </div> */}
-      <IconButton
-        title="Copy Markdown"
-        onClick={onCopyMark}
-        icon={(
-          copyMarkOk ? <Check height={14} width={14} color={copyMarkOk ? 'green' : ''} /> : <Code height={14} width={14} />
-        )}
-      />
-      {/* <div
-        className=" flex justify-center items-center w-5 h-5 ml-1 border cursor-pointer bg-white rounded"
-        title="Insert to Sheet/Doc"
-        onClick={onInsertCell}
-      >
-        {waiting && <Loader2 height={14} width={14} className='rotate' />}
-        {!waiting && (
-          <FileOutput height={14} width={14} />
-        )}
-      </div> */}
-      <IconButton
-        title="Insert to Sheet/Doc"
-        onClick={onInsertCell}
-        icon={<FileOutput height={14} width={14} />}
-      />
+      {
+        showCopy && (
+          <IconButton
+            title="Copy"
+            onClick={handleClick}
+            icon={(
+              copyOk ? <Check height={14} width={14} color={copyOk ? 'green' : ''} /> : <Copy height={14} width={14} />
+            )}
+          />
+        )
+      }
+      {
+        showCopyMark && (
+          <IconButton
+            title="Copy Markdown"
+            onClick={onCopyMark}
+            icon={(
+              copyMarkOk ? <Check height={14} width={14} color={copyMarkOk ? 'green' : ''} /> : <Code height={14} width={14} />
+            )}
+          />
+        )
+      }
+      {
+        showInsert && (
+          <IconButton
+            title={`Insert to ${chatState.docType === 'sheet' ? " Sheet" : "Doc"}`}
+            onClick={onInsertCell}
+            icon={<FileOutput height={14} width={14} />}
+          />
+        )
+      }
     </div>
   );
 });
