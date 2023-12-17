@@ -25,11 +25,12 @@ Return google sheet function expression by markdown format, and explain this fun
 RULES:
 
 - Using column letters instead of column names
+- Add an equal sign at the beginning of the formula
 
 OUTPUT SAMPLE:
 
 ```
-SUM(B2,B12)
+=SUM(B2,B12)
 ```
 
 Do not return other language code.
