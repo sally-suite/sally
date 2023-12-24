@@ -3,7 +3,6 @@ import systemFunction from './prompts/system-function.md';
 import systemData from './prompts/system-data.md'
 import modeCheck from './prompts/mode-check.md'
 import functionUpdate from './prompts/function-update.md'
-import sheetApi from '@api/sheet'
 import { ChatFunction, IMessageBody } from 'chat-list/types/chat';
 import { ModeType } from 'chat-list/types/edit';
 import { getValues } from 'chat-list/service/sheet'

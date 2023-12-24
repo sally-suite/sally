@@ -77,7 +77,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   messages: [],
   plugin: null,
   replies: [],
-  mode: 'plugin',
+  mode: 'chat',
   mute: false,
   model: 'gpt-3.5-turbo'
 });
