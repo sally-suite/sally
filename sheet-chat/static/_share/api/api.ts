@@ -11,8 +11,6 @@
  *     参数赋值： login({userId: 1})
  */
 const api = {
-  login: 'POST /auth/login', //token
-  regist: 'POST /regist',
   getMessages: 'GET /message/get_messages',
   sentMessage: 'POST /sent_message',
   getConversation: 'GET /get_conversation',
@@ -20,7 +18,9 @@ const api = {
   chatFree: 'STREAM /chat_free',
   completions: 'POST /completions',
   speechToText: 'POST /speech_to_text',
-  checkUser: 'POST /user/check',
+  setUserProperty: 'POST /user/set_property',
+  getUserProperty: 'POST /user/get_property',
+  checkUser: 'POST /user/check_state',
 };
 
 export default api;

@@ -10,7 +10,7 @@ import { ChatContext } from 'chat-list/store/chatContext';
 import { UserContext } from 'chat-list/store/userContext'
 import { IconButtonProps } from '@chatui/core';
 // import { speechToText } from 'chat-list/service/message';
-import { Eraser, Volume2, VolumeX, Twitter, Youtube, KeyRound, Settings } from 'lucide-react';
+import { Eraser, Volume2, VolumeX, Twitter, Youtube, HelpCircle, } from 'lucide-react';
 import { ToolbarItemProps } from "./Composer/Toolbar";
 import ModelSelect from 'chat-list/components/model-select';
 import { GptModel } from 'chat-list/types/chat';
@@ -18,7 +18,10 @@ import QuickReply from 'chat-list/components/quick-reply'
 import Tooltip from 'chat-list/components/tooltip'
 import Modal from 'chat-list/components/modal'
 import OpenaiSetting from 'chat-list/components/openai-setting'
+import LicenseSetting from 'chat-list/components/license-setting'
 import { GPT_LIMIT_NUM, GPT4_LIMIT_NUM } from 'chat-list/config/constant';
+
+// eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {};
 
 type IChatComposerProps = ComposerProps &
@@ -34,7 +37,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     ...rest
   } = props;
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
-  const { plugin, setText, plugins, mode, model, setModel, mute, setMute, resetList, appendMsg, setTyping, replies, quickReply } =
+  const { plugin, setText, plugins, platform, mode, model, setModel, mute, setMute, resetList, appendMsg, setTyping, replies, quickReply } =
     useContext(ChatContext);
   const { gptFreelimit, user, gpt4limit, gpt3limit, loading: gitLimitLoading } = useContext(UserContext);
   const [alert, setAlert] = useState({
@@ -274,7 +277,11 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
               <OpenaiSetting />
             )
           }
-
+          {
+            platform == 'office' && (
+              <LicenseSetting />
+            )
+          }
         </div>
         <div className='flex flex-row items-center'>
           {
@@ -310,13 +317,18 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
             )
           } */}
           <Tooltip tip='Video Tutorials'>
-            <a target='_blank' rel="noreferrer" href="https://www.youtube.com/@sheet-chat">
+            <a target='_blank' rel="noreferrer" href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">
               <Youtube width={16} height={16} className="ml-2" />
             </a>
           </Tooltip>
           <Tooltip tip='Follow Sheet Chat'>
             <a target='_blank' rel="noreferrer" href="https://twitter.com/sheetchat_x">
               <Twitter width={16} height={16} className="ml-2" />
+            </a>
+          </Tooltip>
+          <Tooltip tip='Feedback'>
+            <a target='_blank' rel="noreferrer" href="https://forms.gle/tnFr9WPY3gzTC98M7">
+              <HelpCircle width={16} height={16} className="ml-2" />
             </a>
           </Tooltip>
         </div>

@@ -5,6 +5,9 @@ const PREFIX = 'sheet-chat-state';
 const PRIVACY_STATE_KEY = 'privacy-state';
 const SHEET_CHAT_CHART_ENGINE = 'sheet-chat-chart-engine'
 const GPT_LIMIT_NUMBER = 'git-limit-number';
+const USER_LICENSE_KEY = 'user-license-key';
+const USER_TOKEN = 'user-token';
+
 export const getStateFromLocalStore = (key: string) => {
   const result = window.localStorage.getItem(`${PREFIX}-${key}`);
   if (!result) {
@@ -80,11 +83,23 @@ export const setTranslateEngine = (engine: string) => {
   return setLocalStore(SHEET_CHAT_TRANSLATE_ENGINE, engine)
 }
 
-export const getGptLimitNumber = () => {
-  return getLocalStore(GPT_LIMIT_NUMBER) || '0'
+
+export const setLicenseConfig = async (value: any) => {
+  return await setLocalStore(USER_LICENSE_KEY, JSON.stringify(value));
+};
+
+export const getLicenseConfig = async () => {
+  const result = await getLocalStore(USER_LICENSE_KEY);
+  if (result) {
+    return JSON.parse(result);
+  }
+  return null;
+};
+
+export const getToken = () => {
+  return getLocalStore(USER_TOKEN) || '';
 }
 
-export const updateGptLimitNumber = () => {
-  const num = Number(getGptLimitNumber());
-  return setLocalStore((num + 1) + '');
+export const setToken = (token: string) => {
+  return setLocalStore(USER_TOKEN, token);
 }

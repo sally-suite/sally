@@ -5,7 +5,6 @@ import api from './index';
 import { isProd } from 'chat-list/utils';
 
 class SheetServiceMock implements ISheetService {
-  updateApiLimit: () => Promise<string>;
   showModalDialog: (file: string, title: string, width?: number, height?: number) => Promise<void>;
   insertTable: (value: string[][], options: ITableOption) => Promise<void>;
   sleep() {
@@ -13,45 +12,15 @@ class SheetServiceMock implements ISheetService {
       setTimeout(resolve, 2000);
     });
   }
-  getEmail = (): Promise<string> => {
-    return Promise.resolve('hongyin163@gmail.com');
-  };
+
   initSheet: (name: string, titles: string[], options?: ITableOption) => Promise<void> = () => void 0;
   formatTable: (options?: ITableOption) => Promise<void> = () => void 0;
   AddChart: (type: string, title: string, xAxisTitle: string, yAxisTitle: string, yAxisTitles: string[]) => Promise<void> = () => void 0;
   setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void> = () => void 0;
-  chat = async (chatBody: IChatBody): Promise<IChatResult> => {
-    const { messages = [], temperature = 0, ...rest } = chatBody;
-    // if (!isProd()) {
-    //   console.log('chat input', chatBody);
-    // }
-    const result = await api.chat({
-      data: {
-        messages,
-        temperature,
-        ...rest
-      }
-    });
-    return result;
-  };
-  completions: (body: ICompletionsBody) => Promise<string> = async (body: ICompletionsBody) => {
-    const { prompt = '', temperature = 0, ...rest } = body;
-    if (!isProd()) {
-      console.log('completions input', prompt);
-    }
-    const result = await api.completions({
-      data: {
-        prompt,
-        temperature,
-        ...rest
-      }
-    });
-    return result;
-  };
   translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string> = () => void 0;
   setFormula: (formula: string) => void = () => void 0;
   transposeTable: () => Promise<void> = () => void 0;
-  getValues: () => Promise<string[][]> = () => {
+  getValues: () => Promise<string> = () => {
     // return Promise.resolve([
     //   [
     //     '指标',

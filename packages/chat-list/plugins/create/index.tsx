@@ -14,7 +14,8 @@ import { FileSpreadsheet } from 'lucide-react';
 import systemPrompt from './prompts/prompt-v5.md'
 import { arrayToMarkdownTable, extractJsonDataFromMd } from 'chat-list/utils';
 import { parseImages } from 'chat-list/utils/image';
-import CardLanguage from 'chat-list/components/card-language'
+import CardLanguage from 'chat-list/components/card-language';
+
 // import second from 'tes'
 
 export class CreateSheet extends ChatPluginBase implements IChatPlugin {
@@ -40,7 +41,8 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   quickReplies = (input: string) => {
-    return searchTemplate(input) as QuickReplyItemProps[];
+    // return searchTemplate(input) as QuickReplyItemProps[];
+    return [];
   };
   onQuickReply = (item: QuickReplyItemProps) => {
     const fields: string[] = getTemplate(item.name);
@@ -117,20 +119,19 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
       temperature: 0.7,
     });
 
+    // const content = returnedJson;
+
     this.shortTermMemory.push({
       role: 'user',
       content: content
     })
 
     const info = extractJsonDataFromMd(content as string);
-
     if (info && Array.isArray(info.data) && info.data.length > 0 && Array.isArray(info.data[0]) && info.data[0].length > 0) {
       const mark = arrayToMarkdownTable(info.data)
-      this.sendTaskSuccessMsg(mark, message.from);
-      // this.showTableCard(info);
+      await this.sendTaskSuccessMsg(mark, message.from);
       await sheet.initSheet(info.tableName, info.data[0]);
       await sheet.setValues(info.data);
-
     } else {
       this.sendTaskSuccessMsg(content, message.from);
     }

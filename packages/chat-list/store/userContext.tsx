@@ -1,9 +1,9 @@
-import sheetApi from '@api/sheet';
+import userApi from '@api/user';
 
 import React, { createContext, useEffect, useLayoutEffect, useState } from 'react';
 import { IUserContextState, IUserState } from 'chat-list/types/user';
 import useUserProperty from 'chat-list/hook/useUserProperty'
-import { GPT3_LIMIT_NUM, GPT4_LIMIT_NUM, GPT_API_LIMIT_KEY, GPT_LIMIT_NUM } from 'chat-list/config/constant';
+import { GPT_API_LIMIT_KEY } from 'chat-list/config/constant';
 const UserContext = createContext<IUserContextState>(null);
 const timestampKey = 'SHEET_CHAT_TIMESTAMP';
 const gpt4key = `gpt4-limit-num`;
@@ -24,21 +24,26 @@ const UserProvider = ({ children }: any) => {
   // };
 
   const checkUserState = async () => {
-    const userState = await sheetApi.checkUser();
-    const { state, email, version, gpt, exp, gptLimit, noApiKey, interval } = userState;
-    // debugger;
-    setUser({
-      ...user,
-      email,
-      state,
-      version,
-      gpt,
-      exp,
-      gptLimit,
-      noApiKey,
-      interval,
-      username: email.split('@')[0],
-    });
+    try {
+      const userState = await userApi.checkUser();
+      const { state, email, version, gpt, exp, gptLimit, noApiKey, interval } = userState;
+      // debugger;
+      setUser({
+        ...user,
+        email,
+        state,
+        version,
+        gpt,
+        exp,
+        gptLimit,
+        noApiKey,
+        interval,
+        username: email.split('@')[0],
+      });
+    } catch (e) {
+      // TODO
+    }
+
     // setLimit(gptLimit);
 
   };

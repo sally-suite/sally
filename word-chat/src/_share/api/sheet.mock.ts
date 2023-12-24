@@ -10,7 +10,6 @@ import {
 } from '../add-on/sheet'
 
 class SheetServiceMock implements ISheetService {
-  updateApiLimit: () => Promise<string>;
   showModalDialog = showModalDialog;
   insertTable: (value: string[][], options: ITableOption) => Promise<void>;
   sleep() {
@@ -18,7 +17,6 @@ class SheetServiceMock implements ISheetService {
       setTimeout(resolve, 2000);
     });
   }
-  getEmail = getEmail;
   initSheet = initSheet;
   formatTable = formatTable;
   AddChart = AddChart;

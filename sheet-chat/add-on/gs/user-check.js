@@ -100,6 +100,7 @@ function checkUser() {
     }
   }
 }
+
 function updateApiLimit() {
   // free user
   const cacheKey = GPT_API_LIMIT_KEY;

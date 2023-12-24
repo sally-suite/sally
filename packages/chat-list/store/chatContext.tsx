@@ -25,7 +25,7 @@ import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
 import { absolute, platform, sleep, uuid } from 'chat-list/utils';
-import { GPT3_LIMIT_NUM, GPT4_LIMIT_NUM, GPT_LIMIT_NUM } from 'chat-list/config/constant';
+import { GPT4_LIMIT_NUM, GPT_LIMIT_NUM } from 'chat-list/config/constant';
 import { IUserState } from 'chat-list/types/user';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';

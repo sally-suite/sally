@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import licensePng from "chat-list/assets/img/license-key.png";
-import sheetApi from "@api/sheet";
+import userApi from "@api/user";
 import { IUserOrderState } from "chat-list/types/license";
 import BasicVersion from "../components/BasicVersion";
 import StandardVersion from "../components/StandardVersion";
@@ -10,7 +10,7 @@ export default function Setting() {
   const [loading, setLoading] = useState(true);
   const loadUserState = async () => {
     setLoading(true);
-    const user = await sheetApi.checkUser();
+    const user = await userApi.checkUser();
     setUserState(user);
     setLoading(false);
   };

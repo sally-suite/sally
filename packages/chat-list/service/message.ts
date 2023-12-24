@@ -1,5 +1,7 @@
 import { GptModel, IChatBody, IChatResult, ICompletionsBody } from "chat-list/types/chat";
-import sheetApi from '@api/sheet'
+import userApi from '@api/user'
+import gptApi from '@api/gpt';
+
 import { OPENAI_API_MODEL } from "chat-list/config/openai";
 import { getLocalStore, setLocalStore } from 'chat-list/local/local'
 // import { isProd } from "chat-list/utils";
@@ -22,7 +24,7 @@ export const getModel = async (): Promise<GptModel> => {
     if (model) {
         return model;
     }
-    model = await sheetApi.getUserProperty(OPENAI_API_MODEL) as GptModel;
+    model = await userApi.getUserProperty(OPENAI_API_MODEL) as GptModel;
     setLocalStore(OPENAI_API_MODEL, model || 'gpt-3.5-turbo');
     return model;
 }
@@ -35,7 +37,7 @@ export const chat = async (chatBody: IChatBody): Promise<IChatResult> => {
 
     const model = await getModel();
     const { messages = [], temperature = 0, ...rest } = chatBody;
-    const result: any = await sheetApi.chat({
+    const result: any = await gptApi.chat({
         model,
         messages,
         temperature,
@@ -59,7 +61,7 @@ export const completions = async (completionBody: ICompletionsBody) => {
     const { prompt = '', temperature = 0, ...rest } = completionBody;
     console.log('completions input', prompt);
 
-    const result = await sheetApi.completions({
+    const result = await gptApi.completions({
         prompt,
         temperature,
         model: '',
@@ -71,7 +73,7 @@ export const completions = async (completionBody: ICompletionsBody) => {
 }
 
 export const speechToText = async (audio: string) => {
-    const result: any = await sheetApi.speechToText(audio)
+    const result: any = await gptApi.speechToText(audio)
     // if (!isProd()) {
     console.log('chat output', result);
     return result;

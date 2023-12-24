@@ -50,7 +50,18 @@ module.exports = async (env, options) => {
     },
     resolve: {
       mainFields: ["main", "module"],
-      extensions: [...mockExts, ".excel.tsx", ".excel.ts", ".word.tsx", ".word.ts", ".tsx", ".ts", ".js"],
+      extensions: [
+        ...mockExts,
+        ".excel.tsx",
+        ".excel.ts",
+        ".word.tsx",
+        ".word.ts",
+        ".excel.md",
+        ".tsx",
+        ".ts",
+        ".js",
+        ".md",
+      ],
       fallback: {
         os: require.resolve("os-browserify/browser"),
         buffer: false,

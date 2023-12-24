@@ -1,14 +1,10 @@
-import api from '@api';
-import sheetApi from '@api/sheet';
+import userApi from '@api/user';
+
 import { getPrivacyState, setPrivacyState } from 'chat-list/local/local';
 
 export const regist = async () => {
-  const email = await sheetApi.getEmail();
-  return await api.regist({
-    data: {
-      email,
-    },
-  });
+  const email = await userApi.getEmail();
+  return await userApi.regist(email);
 };
 
 export const getUserPrivacyState = async () => {
@@ -16,12 +12,12 @@ export const getUserPrivacyState = async () => {
   if (state == 'yes') {
     return true;
   }
-  state = await sheetApi.getUserProperty('sheet-chat-privacy-state');
+  state = await userApi.getUserProperty('sheet-chat-privacy-state');
   setPrivacyState(state);
   return state === 'yes';
 }
 
 export const setUserPrivacyState = async (state: string) => {
   setPrivacyState(state);
-  await sheetApi.setUserProperty('sheet-chat-privacy-state', state);
+  await userApi.setUserProperty('sheet-chat-privacy-state', state);
 }

@@ -1,11 +1,9 @@
-import { IChatBody, IChatResult, ICompletionsBody } from 'chat-list/types/chat';
-import { IUserOrderState } from 'chat-list/types/license';
 import { DataValidationColConfig, ITableOption, ISheetService } from '../types/api/sheet'
-import { isProd } from 'chat-list/utils';
-import api from '.';
 
 class SheetServiceMock implements ISheetService {
-  updateApiLimit: () => Promise<string>;
+  appendRows: (value: string[][]) => Promise<void>;
+  highlightRowsWithColor: (rows: number[], color: string) => Promise<void>;
+  clearHighlightRows: () => Promise<void>;
   showModalDialog: (file: string, title: string, width?: number, height?: number) => Promise<void>;
   insertTable: (value: string[][], options: ITableOption) => Promise<void>;
   sleep() {
@@ -13,42 +11,13 @@ class SheetServiceMock implements ISheetService {
       setTimeout(resolve, 2000);
     });
   }
-  getEmail = (): Promise<string> => {
-    return Promise.resolve('hongyin163@gmail.com');
-  };
+
   initSheet: (name: string, titles?: string[], options?: ITableOption) => Promise<void> = () => void 0;
   formatTable: (options?: ITableOption) => Promise<void> = () => void 0;
   AddChart: (type: string, title: string, xAxisTitle: string, yAxisTitle: string, yAxisTitles: string[]) => Promise<string> = () => void 0;
   setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void> = () => void 0;
 
-  chat: (chatBody: IChatBody) => Promise<IChatResult> = async (chatBody: IChatBody) => {
-    const { messages = [], temperature = 0, ...rest } = chatBody;
-    if (!isProd()) {
-      console.log('chat input', JSON.stringify(chatBody));
-    }
-    const result = await api.chat({
-      data: {
-        messages,
-        temperature,
-        ...rest
-      }
-    });
-    return result;
-  };
-  completions: (body: ICompletionsBody) => Promise<string> = async (body: ICompletionsBody) => {
-    const { prompt = '', temperature = 0, ...rest } = body;
-    if (!isProd()) {
-      console.log('completions input', prompt);
-    }
-    const result = await api.completions({
-      data: {
-        prompt,
-        temperature,
-        ...rest
-      }
-    });
-    return result;
-  };
+
   translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string> = () => void 0;
   setFormula: (formula: string) => void = () => void 0;
   transposeTable: () => Promise<void> = () => void 0;
@@ -94,51 +63,19 @@ class SheetServiceMock implements ISheetService {
   };
   setValues: (values: string[][]) => Promise<void> = () => void 0;
   insertImage: (dataUrl: string) => Promise<void> = () => void 0;
-  setUserProperty: (key: string, value: string) => Promise<void> = async () => {
-    await this.sleep()
-    return Promise.resolve();
-  };
-  getUserProperty: (key: string) => Promise<string> = async (key: string) => {
-    const store: any = {
-      'OPENAI_API_MODEL': "gpt-3.5-turbo"
-    }
-    return store[key] || ""
-  };
+
   getRowColNum: () => Promise<{ rowNum: number; colNum: number; }> = () => {
     return Promise.resolve({
       rowNum: 5,
       colNum: 6
     })
   };
-  checkUser = async (): Promise<IUserOrderState> => {
-    await this.sleep();
-    return Promise.resolve({
-      state: 'free',
-      email: 'hongyin163@gmail.com',
-      order: null,
-      version: 'standard',
-      gpt: 0,
-      exp: Date.now(),
-      gptLimit: 12,
-      noApiKey: true,
-    } as unknown as IUserOrderState)
-  };
+
   getRangeA1Notation = async () => {
     return "A1:F5"
   };
   insertText = async () => {
     await this.sleep();
-  };
-  speechToText = async (audio: string): Promise<string> => {
-    const result: any = await api.speechToText({
-      data: {
-        audio
-      }
-    })
-    if (!isProd()) {
-      console.log('speechToText output', result);
-    }
-    return result;
   };
 }
 export default new SheetServiceMock();

@@ -2,7 +2,6 @@ import { ISheetService } from "types/api/sheet";
 
 
 const funs = [
-  'getEmail',
   'initSheet',
   'AddChart',
   'formatTable',
@@ -15,10 +14,7 @@ const funs = [
   'getValues',
   'setValues',
   'insertImage',
-  'setUserProperty',
-  'getUserProperty',
   'getRowColNum',
-  'checkUser',
   'getRangeA1Notation',
   'updateApiLimit',
   'showModalDialog',
@@ -32,10 +28,10 @@ const obj = funs.reduce((pre, cur) => {
     [cur]: (...args: any[]) =>
       new Promise((resolve, reject) => {
         google.script.run
-          .withSuccessHandler((result) => {
+          .withSuccessHandler((result: any) => {
             resolve(result);
           })
-          .withFailureHandler((error) => {
+          .withFailureHandler((error: any) => {
             reject(error);
           })
         [cur](...args);

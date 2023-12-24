@@ -7,15 +7,15 @@ export const search = (input: string) => {
   if (!q || q.length <= 1) {
     return [];
   }
-  const result = index
-    .map((name) => {
-      const result = matchTextWithWeight(name, q);
-      return {
-        name,
-        ...result,
-      };
-    })
-    .filter((item) => item.match);
+  const result = index;
+  // .map((name) => {
+  //   const result = matchTextWithWeight(name, q);
+  //   return {
+  //     name,
+  //     ...result,
+  //   };
+  // })
+  // .filter((item) => item.match);
   return result.map((item) => {
     return {
       action: '/create',

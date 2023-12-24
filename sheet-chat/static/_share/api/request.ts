@@ -1,4 +1,5 @@
-import { SHEET_CHAT_API_KEY, SHEET_CHAT_SITE } from "chat-list/config/site";
+import { SHEET_CHAT_SITE } from "chat-list/config/site";
+import { getToken } from "chat-list/local/local";
 
 
 export type RequestConfig = RequestInit & { params?: any; data?: any };
@@ -30,12 +31,11 @@ export class Request {
     if (!url.startsWith('http')) {
       fullUrl = this.baseUrl ? this.baseUrl + url : url;
     }
-    if (this.token) {
-      mergedConfig.headers = {
-        ...mergedConfig.headers,
-        Authorization: `Bearer ${this.token}`,
-      };
-    }
+    this.token = getToken();
+    mergedConfig.headers = {
+      ...mergedConfig.headers,
+      Authorization: `Bearer ${this.token}`,
+    };
     try {
       const response = await fetch(fullUrl, mergedConfig);
 
@@ -151,7 +151,7 @@ const defaultConfig = {
 
 const request = new Request(defaultConfig);
 request.baseUrl = SHEET_CHAT_SITE;
-request.token = SHEET_CHAT_API_KEY;
+// request.token = SHEET_CHAT_API_KEY;
 export default request;
 
 // // 发起 GET 请求示例

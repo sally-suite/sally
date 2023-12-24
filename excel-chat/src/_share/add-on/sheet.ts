@@ -57,7 +57,7 @@ export const formatTableByRange = async (row: number, col: number, rowNum: numbe
         borderColor = '#EDEDED',
         rowFontColor = '#000000',
         theme = 'LIGHT_GREY',
-    } = options;
+    } = (options || {});
     await Excel.run(async (context) => {
         let sheets = context.workbook.worksheets;
         let sheet: Excel.Worksheet = sheets.getActiveWorksheet();//worksheet.getItem(name);
@@ -97,7 +97,7 @@ export const formatTableByRange = async (row: number, col: number, rowNum: numbe
     });
 }
 
-export const initSheet = async (name: string, titles?: string[], options?: ITableOption): Promise<void> => {
+export const initSheet = async (name: string, titles?: string[], options: ITableOption | {} = {}): Promise<void> => {
     await Excel.run(async (context) => {
         let sheets = context.workbook.worksheets;
         if (!name) {
@@ -123,7 +123,8 @@ export const initSheet = async (name: string, titles?: string[], options?: ITabl
             targetRange.values = [titles]
         }
         await context.sync();
-        await formatTableByRange(1, 1, 5, titles.length, options);
+        debugger;
+        await formatTableByRange(1, 1, 5, titles.length, options as any);
     });
 }
 
@@ -163,7 +164,7 @@ export const setDataValidationAfterRow = async (row: number, colConfigs: DataVal
     })
 }
 
-export const getValues = async (limit?: number): Promise<string[][]> => {
+export const getValues = async (limit?: number): Promise<string> => {
     return await Excel.run(async (context) => {
         const sheet = context.workbook.worksheets.getActiveWorksheet();
         const addr = await getRangeA1Notation();
@@ -171,9 +172,9 @@ export const getValues = async (limit?: number): Promise<string[][]> => {
         range.load('values');
         await context.sync();
         if (!limit) {
-            return range.values;
+            return JSON.stringify(range.values);
         }
-        return range.values.slice(0, limit);
+        return JSON.stringify(range.values.slice(0, limit));
     });
 }
 
@@ -423,6 +424,8 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
             }
         }
         await context.sync();
+        const base64 = await chart.getImage(400, 600, 'FitAndCenter')
+        return base64;
     });
 }
 
@@ -437,4 +440,49 @@ export const insertText = async (text: string) => {
 export const insertTable = async (values: string[][], options: ITableOption) => {
     await setValues(values);
     await formatTable(options)
+}
+
+
+export const insertRows = async (row: number, col: number, dataArray: string[][]) => {
+    const newRowNum = dataArray.length;
+    if (!newRowNum) {
+        return;
+    }
+    const context = await Excel.run(async (context) => context);
+    const sheet = context.workbook.worksheets.getActiveWorksheet();
+    // const range = sheet.getUsedRange(true);
+    // range.load(['rowIndex', 'rowCount', 'columnIndex', 'columnCount', 'address'])
+    // await context.sync();
+    const startRow = row;
+    const startColumn = col;
+    const numRows = dataArray.length;
+    const numColumns = dataArray[0].length;
+    const dataRange = getRange(sheet,
+        startRow,
+        startColumn,
+        numRows,
+        numColumns
+    );
+    dataRange.values = dataArray;
+    await context.sync();
+}
+
+/**
+ * Append rows to sheet
+ * @param {Array} dataArray data[][]
+ * @returns
+ */
+export const appendRows = async (dataArray: string[][] = []) => {
+    const newRowNum = dataArray.length;
+    if (!newRowNum) {
+        return;
+    }
+    const context = await Excel.run(async (context) => context);
+    const sheet = context.workbook.worksheets.getActiveWorksheet();
+    const range = sheet.getUsedRange(true);
+    range.load(['rowIndex', 'rowCount', 'columnIndex', 'columnCount', 'address'])
+    await context.sync();
+    const lastRow = range.rowCount + 1;
+    const startCol = range.columnIndex + 1;
+    await insertRows(lastRow, startCol, dataArray);
 }

@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import Button from "chat-list/components/button";
 import { Input, RadioGroup } from "@chatui/core";
 import openaiLogo from "chat-list/assets/img/openai.png";
-import sheetApi from "@api/sheet";
+import userApi from "@api/user";
+
 import { toast } from "@chatui/core";
 // import Loading from "chat-list/components/loading-logo";
 import { OPENAI_API_KEY, OPENAI_API_MODEL } from "chat-list/config/openai";
@@ -14,9 +15,9 @@ export default function Setting() {
   const [loading, setLoading] = useState(true);
   const onSetOpenAI = async () => {
     try {
-      await sheetApi.setUserProperty(OPENAI_API_KEY, openAIKey || '');
+      await userApi.setUserProperty(OPENAI_API_KEY, openAIKey || '');
       // await sheetApi.setUserProperty(OPENAI_API_HOST, openAIHost);
-      await sheetApi.setUserProperty(OPENAI_API_MODEL, model || 'gpt-3.5-turbo');
+      await userApi.setUserProperty(OPENAI_API_MODEL, model || 'gpt-3.5-turbo');
       setLocalStore(OPENAI_API_MODEL, model);
       toast.success("Save successfully!");
     } catch (err) {
@@ -25,9 +26,9 @@ export default function Setting() {
   };
   const onClear = async () => {
     try {
-      await sheetApi.setUserProperty(OPENAI_API_KEY, '');
+      await userApi.setUserProperty(OPENAI_API_KEY, '');
       // await sheetApi.setUserProperty(OPENAI_API_HOST, '');
-      await sheetApi.setUserProperty(OPENAI_API_MODEL, '');
+      await userApi.setUserProperty(OPENAI_API_MODEL, '');
       setLocalStore(OPENAI_API_MODEL, '');
       setOpenAIKey('')
       toast.success("Clear successfully!");
@@ -40,8 +41,8 @@ export default function Setting() {
   }
   const loadSetting = async () => {
     setLoading(true);
-    const openAIKey = await sheetApi.getUserProperty(OPENAI_API_KEY);
-    const model = await sheetApi.getUserProperty(OPENAI_API_MODEL);
+    const openAIKey = await userApi.getUserProperty(OPENAI_API_KEY);
+    const model = await userApi.getUserProperty(OPENAI_API_MODEL);
     setOpenAIKey(openAIKey || '');
     setModel(model || 'gpt-3.5-turbo');
     setLoading(false);

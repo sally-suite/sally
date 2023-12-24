@@ -1,7 +1,7 @@
 import React, { useCallback, useContext, useEffect } from 'react';
 import '@chatui/core/es/styles/index.less';
 // 引入组件
-import Chat, { FileCard, Icon } from '@chatui/core';
+import Chat, { } from '@chatui/core';
 // 引入样式
 import '@chatui/core/dist/index.css';
 
@@ -11,10 +11,9 @@ import ReactMarkdown from 'chat-list/components/markdown';
 import CardProgress from 'chat-list/components/card-progress'
 import { ChatContext } from '../../store/chatContext';
 import Bubble from 'chat-list/components/bubble';
-import sheetApi from '@api/sheet';
-import { buildChatMessage, existMentions } from 'chat-list/utils'
-import TaskList from 'chat-list/components/card-tasks/progress'
-import { LucideIcon, Smile } from 'lucide-react';
+
+import { buildChatMessage } from 'chat-list/utils'
+import { LucideIcon } from 'lucide-react';
 import FilesCard from 'chat-list/components/card-files'
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 
@@ -95,10 +94,6 @@ const App = () => {
       }
     }
   }, [loading]);
-
-  useEffect(() => {
-    sheetApi.getEmail();
-  }, []);
 
   if (loading) {
     return null;

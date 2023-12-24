@@ -20,6 +20,7 @@ const api = {
   chatFree: 'STREAM /chat_free',
   completions: 'POST /completions',
   speechToText: 'POST /speech_to_text',
+  checkLicense: 'POST /license/check',
 };
 
 export default api;

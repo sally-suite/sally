@@ -1,5 +1,5 @@
-import { template } from 'chat-list/utils';
-import genExp from './prompts/gen-exp-v1.md'
+import { arrayToMarkdownTable, template } from 'chat-list/utils';
+import genExp from './prompts/gen-formula.md'
 import sheetApi from '@api/sheet'
 import { getHeaderList } from 'chat-list/service/sheet'
 
@@ -37,7 +37,7 @@ export const buildFunctionCreateMessages = async (input: string) => {
     input,
     rowNum: rowColNum.rowNum,
     colNum: rowColNum.colNum,
-    columns: JSON.stringify(sheetHeads)
+    columns: JSON.stringify((sheetHeads))
   })
   const context = {
     role: 'user',

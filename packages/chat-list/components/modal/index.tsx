@@ -41,7 +41,7 @@ export default function index(props: IModalProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             {/* <DialogTrigger>{title}</DialogTrigger> */}
-            <DialogContent className="p-2 w-[280px]">
+            <DialogContent className="p-2 w-[280px] md:w-1/2">
                 {
                     title && (
                         <DialogHeader>
@@ -58,7 +58,7 @@ export default function index(props: IModalProps) {
                     )
                 }
                 {children}
-                <DialogFooter className="sm:justify-start">
+                <DialogFooter>
                     {
                         showClose && (
                             <DialogClose asChild>

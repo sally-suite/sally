@@ -21,7 +21,6 @@ export interface ITableOption {
 
 export interface ISheetService {
     initSheet: (name?: string, titles?: string[], options?: ITableOption) => Promise<void>;
-    getEmail: () => Promise<string>;
     formatTable: (options?: ITableOption) => Promise<void>;
     AddChart: (
         type: string,
@@ -32,42 +31,22 @@ export interface ISheetService {
         isStacked: 'false' | 'true'
     ) => Promise<string>;
     setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void>
-    chat: (body: IChatBody) => Promise<IChatResult>;
-    completions: (body: ICompletionsBody) => Promise<string>;
     translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string>;
     setFormula: (formula: string) => void;
     transposeTable: () => Promise<void>;
     getValues: (limit?: number) => Promise<string>;
     setValues: (values: string[][]) => Promise<void>;
     insertImage: (dataUrl: string, width?: number, height?: number) => Promise<void>;
-    setUserProperty: (key: string, value: string) => Promise<void>;
-    getUserProperty: (key: string) => Promise<string>;
     getRowColNum: () => Promise<{ rowNum: number, colNum: number }>;
-    checkUser: () => Promise<IUserOrderState>;
     getRangeA1Notation: () => Promise<string>;
-    updateApiLimit: () => Promise<string>;
     showModalDialog: (file: string, title: string, width?: number, height?: number, callback?: (args: any) => void) => Promise<void>;
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
     appendRows: (value: string[][]) => Promise<void>;
     insertText: (value: string) => Promise<void>;
-    speechToText: (value: string) => Promise<string>;
     highlightRowsWithColor: (rows: number[], color: string) => Promise<void>;
     clearHighlightRows: () => Promise<void>;
 }
 
-export interface IGptService {
-    speechToText: (value: string) => Promise<string>;
-    chat: (body: IChatBody) => Promise<IChatResult>;
-    completions: (body: ICompletionsBody) => Promise<string>;
-}
-
-export interface IUserState {
-    getUserProfile: () => Promise<any>;
-    setUserProperty: (key: string, value: string) => Promise<void>;
-    getUserProperty: (key: string) => Promise<string>;
-    checkUser: () => Promise<IUserOrderState>;
-
-}
 
 export interface IRange {
     row: number;
@@ -93,4 +72,11 @@ export interface IExcelService {
     insertImage: (dataUrl: string, width?: number, height?: number) => Promise<void>;
     setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void>
     showModalDialog: (file: string, title: string, width?: number, height?: number, callback?: (args: any) => void) => Promise<void>;
+
+    transposeTable: () => Promise<void>;
+    insertTable: (value: string[][], options: ITableOption) => Promise<void>;
+    appendRows: (value: string[][]) => Promise<void>;
+    insertText: (value: string) => Promise<void>;
+    highlightRowsWithColor: (rows: number[], color: string) => Promise<void>;
+    clearHighlightRows: () => Promise<void>;
 }

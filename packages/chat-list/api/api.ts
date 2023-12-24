@@ -20,6 +20,10 @@ const api = {
   chatFree: 'STREAM /chat_free',
   completions: 'POST /completions',
   speechToText: 'POST /speech_to_text',
+  setUserProperty: 'POST /user/set_property',
+  getUserProperty: 'POST /user/get_property',
+  checkUser: 'POST /user/check_state',
+
 };
 
 export default api;
