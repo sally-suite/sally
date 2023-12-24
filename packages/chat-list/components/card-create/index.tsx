@@ -52,7 +52,7 @@ export function CardCreate(props: ICardCreateProps) {
     setColor(index);
   };
   return (
-    <Card className=" w-card">
+    <Card className=" w-72 md:w-full">
       <CardTitle>Create {name}</CardTitle>
       <CardContent>
         <p>This template include columns:</p>
@@ -66,7 +66,7 @@ export function CardCreate(props: ICardCreateProps) {
         </ol>
         <p>Do you want to create new sheet ?</p>
       </CardContent>
-      <CardContent className=" flex flex-row flex-wrap justify-center">
+      <CardContent className="grid grid-cols-4  md:grid-cols-6 w-72 md:w-full">
         {colors.map(
           (
             { headerRowColor, firstRowColor, secondRowColor, footerRowColor },
@@ -80,19 +80,19 @@ export function CardCreate(props: ICardCreateProps) {
                 onClick={onSelectTheme.bind(null, index)}
               >
                 <div
-                  className=" w-12 h-1/4 "
+                  className="h-1/4 "
                   style={{ backgroundColor: headerRowColor }}
                 ></div>
                 <div
-                  className=" w-12 h-1/4 "
+                  className="h-1/4 "
                   style={{ backgroundColor: firstRowColor }}
                 ></div>
                 <div
-                  className=" w-12 h-1/4 "
+                  className="h-1/4 "
                   style={{ backgroundColor: secondRowColor }}
                 ></div>
                 <div
-                  className=" w-12 h-1/4 "
+                  className="h-1/4 "
                   style={{ backgroundColor: footerRowColor }}
                 ></div>
               </div>

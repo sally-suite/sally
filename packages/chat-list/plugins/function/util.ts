@@ -29,15 +29,38 @@ function convertToSpreadsheetCode(headers: string[]) {
   return spreadsheetCodes;
 }
 
+function buildColunsWithCode(headers: string[]) {
+
+  // 将数字转换为对应的字母组合
+  function getColumnCode(index: number) {
+    let columnCode = "";
+
+    while (index > 0) {
+      const remainder = (index - 1) % 26;
+      columnCode = String.fromCharCode(65 + remainder) + columnCode;
+      index = Math.floor((index - 1) / 26);
+    }
+
+    return columnCode;
+  }
+
+  // 添加第一行，即列字母代码
+  const columnCodes = headers.map((header, index) => {
+    const code = getColumnCode(index + 1);
+    return `${header}[${code}]`;
+  });
+  return columnCodes.join(',')
+}
+
 export const buildFunctionCreateMessages = async (input: string) => {
   const columns = await getHeaderList();
-  const sheetHeads = convertToSpreadsheetCode(columns);
+  const sheetHeads = buildColunsWithCode(columns);
   const rowColNum = await sheetApi.getRowColNum();
   const prompt = template(genExp, {
     input,
     rowNum: rowColNum.rowNum,
     colNum: rowColNum.colNum,
-    columns: JSON.stringify((sheetHeads))
+    columns: sheetHeads
   })
   const context = {
     role: 'user',

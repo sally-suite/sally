@@ -17,9 +17,9 @@ export default function CardCreate(props: ICardFormatProps) {
     setColor(index);
   };
   return (
-    <Card className=" w-card">
+    <Card className="w-72 md:w-full">
       <CardTitle>Format Sheet</CardTitle>
-      <CardContent className=" flex flex-row flex-wrap justify-center">
+      <CardContent className=" grid grid-cols-4 md:grid-cols-6 w-72 md:w-full">
         {colors.map(
           (
             { headerRowColor, firstRowColor, secondRowColor, footerRowColor },
@@ -27,25 +27,25 @@ export default function CardCreate(props: ICardFormatProps) {
           ) => {
             return (
               <div
-                className={`m-1 h-12 border-2 border-black-50 hover:border-primary cursor-pointer ${colorIndex === index ? 'border-primary' : ''
+                className={` m-1 h-12 border-2 border-black-50 hover:border-primary cursor-pointer ${colorIndex === index ? 'border-primary' : ''
                   }`}
                 key={index}
                 onClick={onSelectTheme.bind(null, index)}
               >
                 <div
-                  className=" w-12 h-1/4 "
+                  className="h-1/4 "
                   style={{ backgroundColor: headerRowColor }}
                 ></div>
                 <div
-                  className=" w-12 h-1/4 "
+                  className="h-1/4 "
                   style={{ backgroundColor: firstRowColor }}
                 ></div>
                 <div
-                  className=" w-12 h-1/4 "
+                  className="h-1/4 "
                   style={{ backgroundColor: secondRowColor }}
                 ></div>
                 <div
-                  className=" w-12 h-1/4 "
+                  className="h-1/4 "
                   style={{ backgroundColor: footerRowColor }}
                 ></div>
               </div>
