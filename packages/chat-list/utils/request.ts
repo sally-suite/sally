@@ -1,4 +1,5 @@
 import { SHEET_CHAT_API_KEY, SHEET_CHAT_SITE } from "chat-list/config/site";
+import { getToken } from "chat-list/local/local";
 
 
 export type RequestConfig = RequestInit & { params?: any; data?: any };
@@ -6,6 +7,15 @@ export type RequestConfig = RequestInit & { params?: any; data?: any };
 export type StreamRequestConfig = RequestInit & { params?: any; data?: any, parseChunk?: (chunkValue: string) => string };
 
 export type StreamCallback = (done: boolean, text: string, abort: () => void) => void;
+
+export class ErrorWithCode extends Error {
+  code: number;
+  constructor(message: string, code: number) {
+    super(message);
+    this.code = code;
+  }
+}
+
 
 // 封装请求库
 export class Request {
@@ -30,24 +40,23 @@ export class Request {
     if (!url.startsWith('http')) {
       fullUrl = this.baseUrl ? this.baseUrl + url : url;
     }
-    if (this.token) {
-      mergedConfig.headers = {
-        ...mergedConfig.headers,
-        Authorization: `Bearer ${this.token}`,
-      };
-    }
+    this.token = getToken();
+    mergedConfig.headers = {
+      ...mergedConfig.headers,
+      Authorization: `Bearer ${this.token}`,
+    };
     try {
       const response = await fetch(fullUrl, mergedConfig);
 
       if (!response.ok) {
-        throw new Error(`Request failed with status ${response.status}`);
+        throw new ErrorWithCode(`Request failed with status ${response.status}`, response.status);
       }
 
       const res = await response.json();
       if (res.code == 0) {
         return res.data;
       } else {
-        throw res;
+        throw new ErrorWithCode(res.message, res.code);
       }
     } catch (error) {
       // 可以在这里处理异常，例如上报错误，显示错误提示等
@@ -74,7 +83,7 @@ export class Request {
       });
 
       if (!response.ok) {
-        throw new Error(`Request failed with status ${response.status}`);
+        throw new ErrorWithCode(`Request failed with status ${response.status}`, response.status);
       }
 
       const data = response.body;

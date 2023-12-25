@@ -343,7 +343,6 @@ export const showModalDialog = async (file: string, title: string, width?: numbe
 }
 
 
-
 export const AddChart = async (type: string, title: string, xAxisTitle: string, yAxisTitle: string, yAxisTitles: string[]) => {
     const chartMap: { [x: string]: Excel.ChartType } = {
         // Timeline: Excel.ChartType.,

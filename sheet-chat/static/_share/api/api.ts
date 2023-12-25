@@ -13,7 +13,6 @@
 const api = {
   getMessages: 'GET /message/get_messages',
   sentMessage: 'POST /sent_message',
-  getConversation: 'GET /get_conversation',
   chat: 'POST /chat',
   chatFree: 'STREAM /chat_free',
   completions: 'POST /completions',

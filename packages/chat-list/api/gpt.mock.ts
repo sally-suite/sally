@@ -6,9 +6,7 @@ import api from '.';
 class GptServiceMock implements IGptService {
     speechToText = async (audio: string): Promise<string> => {
         const result: any = await api.speechToText({
-            data: {
-                audio
-            }
+            audio
         })
         if (!isProd()) {
             console.log('speechToText output', result);
@@ -21,11 +19,9 @@ class GptServiceMock implements IGptService {
             console.log('chat input', JSON.stringify(chatBody));
         }
         const result = await api.chat({
-            data: {
-                messages,
-                temperature,
-                ...rest
-            }
+            messages,
+            temperature,
+            ...rest
         });
         return result;
     };
@@ -35,11 +31,9 @@ class GptServiceMock implements IGptService {
             console.log('completions input', prompt);
         }
         const result = await api.completions({
-            data: {
-                prompt,
-                temperature,
-                ...rest
-            }
+            prompt,
+            temperature,
+            ...rest
         });
         return result;
     };

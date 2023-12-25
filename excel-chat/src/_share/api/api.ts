@@ -12,7 +12,6 @@
  */
 const api = {
   login: 'POST /auth/login', //token
-  regist: 'POST /regist',
   getMessages: 'GET /get_messages',
   sentMessage: 'POST /sent_message',
   getConversation: 'GET /get_conversation',
@@ -20,7 +19,8 @@ const api = {
   chatFree: 'STREAM /chat_free',
   completions: 'POST /completions',
   speechToText: 'POST /speech_to_text',
-  checkLicense: 'POST /license/check',
+  checkUser: 'POST /user/check_state',
+  apiLimit: 'POST /user/api_limit',
 };
 
 export default api;

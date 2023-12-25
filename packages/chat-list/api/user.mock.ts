@@ -1,20 +1,17 @@
 import { IUserOrderState } from 'chat-list/types/license';
 import { IUserService } from '../types/api/user'
 import { sleep } from 'chat-list/utils';
-import { login } from '@api/auth'
+import { login } from 'chat-list/service/auth'
+import { IApiLimit } from 'chat-list/types/user';
 
 class UserServiceMock implements IUserService {
     login: (license: string) => Promise<string> = async (licenseKey: string) => {
         const token = await login(licenseKey)
         return token;
     };
-    regist: (email: string) => Promise<string> = () => {
-        return Promise.resolve('');
-    };
     getEmail = (): Promise<string> => {
         return Promise.resolve('hongyin163@gmail.com');
     };
-    getUserProfile: () => Promise<any>;
     setUserProperty: (key: string, value: string) => Promise<void> = async () => {
         await sleep()
         return Promise.resolve();
@@ -38,6 +35,7 @@ class UserServiceMock implements IUserService {
             noApiKey: true,
         } as unknown as IUserOrderState)
     };
+    apiLimit?: () => Promise<IApiLimit>;
 }
 
 export default new UserServiceMock();

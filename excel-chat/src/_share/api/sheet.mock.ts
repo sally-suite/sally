@@ -1,10 +1,6 @@
-import { IChatBody, IChatResult, ICompletionsBody } from 'chat-list/types/chat';
-import { IUserOrderState } from 'chat-list/types/license';
-import { ISheetService, DataValidationColConfig, ITableOption, } from 'chat-list/types/api/sheet';
-import api from './index';
-import { isProd } from 'chat-list/utils';
+import { ISheetService, } from 'chat-list/types/api/sheet';
 import {
-  initSheet, getEmail, getRowColNum, setFormula, formatTable,
+  initSheet, getRowColNum, setFormula, formatTable,
   setDataValidationAfterRow, getValues, getRangeA1Notation,
   setValues, transposeTable, insertImage, showModalDialog, AddChart,
   insertText, insertTable, appendRows
@@ -25,7 +21,6 @@ class SheetServiceMock implements ISheetService {
   formatTable = formatTable;
   AddChart = AddChart;
   setDataValidationAfterRow = setDataValidationAfterRow;
-
   translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string> = () => void 0;
   setFormula = setFormula;
   transposeTable = transposeTable;

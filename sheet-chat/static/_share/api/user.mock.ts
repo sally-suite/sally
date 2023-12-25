@@ -2,7 +2,7 @@ import { IUserOrderState } from 'chat-list/types/license';
 import { IUserService } from 'chat-list/types/api/user'
 import { sleep } from 'chat-list/utils';
 import api from '@api/index';
-import { login } from '@api/auth'
+import { login } from 'chat-list/service/auth'
 
 class UserServiceMock implements IUserService {
     login: (license: string) => Promise<string> = async (licenseKey: string) => {
@@ -12,7 +12,6 @@ class UserServiceMock implements IUserService {
     getEmail = (): Promise<string> => {
         return Promise.resolve('hongyin163@gmail.com');
     };
-    getUserProfile: () => Promise<any>;
     setUserProperty: (key: string, value: string) => Promise<void> = async () => {
         await sleep()
         return Promise.resolve();

@@ -1,6 +1,6 @@
 import userApi from '@api/user';
 
-import React, { createContext, useEffect, useLayoutEffect, useState } from 'react';
+import React, { createContext, useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { IUserContextState, IUserState } from 'chat-list/types/user';
 import useUserProperty from 'chat-list/hook/useUserProperty'
 import { GPT_API_LIMIT_KEY } from 'chat-list/config/constant';
@@ -47,6 +47,13 @@ const UserProvider = ({ children }: any) => {
     // setLimit(gptLimit);
 
   };
+  const setUserState = useCallback(async (state = {}) => {
+    setUser({
+      ...user,
+      ...state
+    })
+  }, [user]);
+
   const checkTimestamp = async () => {
     // a month
     if (timestampLoading) {
@@ -91,7 +98,7 @@ const UserProvider = ({ children }: any) => {
       gpt3limit: Number(gpt3limit),
       setGpt4limit,
       setGpt3limit,
-      setUser,
+      setUserState,
       setGptFreelimit
     }}>
       {children}

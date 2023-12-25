@@ -94,7 +94,7 @@ const ChatProvider = ({
 }) => {
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
-  const { user, gptFreelimit, setGptFreelimit, gpt4limit, gpt3limit, setGpt4limit, setGpt3limit } = useContext(UserContext);
+  const { user, setUserState, gptFreelimit, setGptFreelimit, gpt4limit, gpt3limit, setGpt4limit, setGpt3limit } = useContext(UserContext);
   const [plugin, setPlugin] = useState<IChatPlugin>(
     plugins.find((p) => p.action === '/')
   );
@@ -449,11 +449,19 @@ const ChatProvider = ({
         setTyping(true);
         await plugin.chatWithAgent(message)
       } catch (e) {
+
         logEvent('exception', {
           'agent': plugin.action,
           'message': e.message,
         })
-        sendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
+        if (e.code === 401) {
+          setUserState({
+            isAuthenticated: false
+          })
+        } else {
+          appendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
+        }
+
       } finally {
         setTyping(false);
       }
@@ -472,11 +480,17 @@ const ChatProvider = ({
             setTyping(true);
             await plg.chatWithAgent(message)
           } catch (e) {
-            sendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
             logEvent('exception', {
               'agent': plg.action,
               'message': e.message,
             })
+            if (e.code === 401) {
+              setUserState({
+                isAuthenticated: false
+              })
+            } else {
+              appendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
+            }
           } finally {
             setTyping(false);
           }
