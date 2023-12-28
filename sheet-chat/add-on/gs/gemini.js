@@ -9,16 +9,39 @@ class Gemini {
   }
   convertChatParams(params) {
     const { messages = [] } = params;
-    const contents = messages.map((msg) => {
-      return {
-        role: this.roleMap[msg.role],
-        parts: [
+    const contents = messages.reduce((pre, msg) => {
+      if (msg.role === 'system') {
+        return pre.concat([
           {
-            text: msg.content,
+            role: this.roleMap[msg.role],
+            parts: [
+              {
+                text: msg.content,
+              },
+            ],
           },
-        ],
-      };
-    });
+          {
+            role: 'model',
+            parts: [
+              {
+                text: 'Ok',
+              },
+            ],
+          },
+        ]);
+      } else {
+        return pre.concat([
+          {
+            role: this.roleMap[msg.role],
+            parts: [
+              {
+                text: msg.content,
+              },
+            ],
+          },
+        ]);
+      }
+    }, []);
     return {
       contents,
       safetySettings: [

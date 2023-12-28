@@ -1,12 +1,33 @@
 import { OpenAIModel } from './openai';
 
+// "content": [
+//   {
+//     "type": "text",
+//     "text": "What’s in this image?"
+//   },
+//   {
+//     "type": "image_url",
+//     "image_url": {
+//       "url": f"data:image/jpeg;base64,{base64_image}"
+//     }
+//   }
+// ]
+
+export interface IMessagePart {
+  type: 'text' | 'image_url';
+  text?: string;
+  image_url?: {
+    url: string;
+  };
+}
+
 /**
  * Used in GPT chat request
  */
 export interface IMessageBody {
   key?: string | number;
   role: Role;
-  content: string;
+  content: string | (IMessagePart[])
 }
 
 export type Role = 'assistant' | 'user' | 'system';
