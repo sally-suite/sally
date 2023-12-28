@@ -33,7 +33,7 @@ export const getModel = async (): Promise<GptModel> => {
 
 export const chat = async (chatBody: IChatBody): Promise<IChatResult> => {
     // if (!isProd()) {
-    // console.log('chat input', JSON.stringify(chatBody.messages, null, 2), chatBody.functions);
+    console.log('chat input', JSON.stringify(chatBody.messages, null, 2), chatBody.functions);
     // }
 
 
@@ -49,7 +49,7 @@ export const chat = async (chatBody: IChatBody): Promise<IChatResult> => {
         ...rest
     })
     // if (!isProd()) {
-    // console.log('chat output', result);
+    console.log('chat output', JSON.stringify(result));
     // }
     if (chatBody.functions && chatBody.functions.length > 0) {
         if (result.function_call) {

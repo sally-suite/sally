@@ -10,12 +10,20 @@ import { blobToBase64Image } from 'chat-list/utils';
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = 'Vision';
   icon = ScanEye;
-  // models = [LlmModel.GEMINI_PRO]
+  models = [LlmModel.GEMINI_PRO]
   model = async () => {
     return {
       temperature: 0,
       prompt: '',
     };
+  };
+  fileConfig = {
+    accept: {
+      image: true
+    },
+    maxSize: 2 * 1014 * 1024,
+    maxFiles: 1,
+    multiple: false,
   };
   action = 'vision';
   description = 'Extract information from images like infographics, charts, figures, tables.';
