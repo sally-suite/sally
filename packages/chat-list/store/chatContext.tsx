@@ -500,7 +500,7 @@ const ChatProvider = ({
   }, [plugin]);
 
   const chatByModel = useCallback((args: IChatBody) => {
-    args.model = model;
+    args.model = args.model || model;
     return chat(args)
   }, [model]);
 
