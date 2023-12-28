@@ -24,7 +24,7 @@ class UserService implements IUserService {
         //     'OPENAI_API_MODEL': "gpt-3.5-turbo"
         // }
         // return store[key] || ""
-        const value = setLocalStore(key, '') as unknown as string;
+        const value = getLocalStore(key) as unknown as string;
         return Promise.resolve(value);
     };
     checkUser = async (): Promise<IUserOrderState> => {

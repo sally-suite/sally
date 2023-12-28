@@ -29,13 +29,26 @@ export const buildChatMessages = (messages: IChatMessage[], role: Role, content:
             },
         ]);
 };
-export const buildChatMessage = (content: string | React.ReactNode | File[], type: ChatMessageType = 'text', role: Role = 'assistant', from?: Sender, mentions: string[] = []): IChatMessage => {
+export const buildChatMessage = (content: string | React.ReactNode | File[] | { text: string, fileList: File[] }, type: ChatMessageType = 'text', role: Role = 'assistant', from?: Sender, mentions: string[] = []): IChatMessage => {
+    let text = '', files: File[] = [], card;
+    if (type === 'parts') {
+        text = (content as any).text;
+        files = (content as any).fileList;
+    } else if (type === 'text') {
+        text = content as string;
+    } else if (type === 'file') {
+        files = content as File[]
+    } else if (type === 'card') {
+        card = content as React.ReactNode
+    }
+
     return {
         _id: uuid(),
         type,
         content,
-        card: type === 'card' ? (content as React.ReactNode) : null,
-        files: type === 'file' ? (content as File[]) : [],
+        text,
+        files,
+        card,
         position: (role == 'assistant' || role == 'system') ? 'left' : 'right',
         role,
         from,

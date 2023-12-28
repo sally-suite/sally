@@ -3,6 +3,7 @@ import { IUserService } from 'chat-list/types/api/user'
 import { sleep } from 'chat-list/utils';
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
+import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 
 class UserServiceMock implements IUserService {
     login: (license: string) => Promise<string> = async (licenseKey: string) => {
@@ -12,15 +13,18 @@ class UserServiceMock implements IUserService {
     getEmail = (): Promise<string> => {
         return Promise.resolve('hongyin163@gmail.com');
     };
-    setUserProperty: (key: string, value: string) => Promise<void> = async () => {
-        await sleep()
+    setUserProperty: (key: string, value: string) => Promise<void> = async (key: string, value: string) => {
+        // await sleep()
+        setLocalStore(key, value)
         return Promise.resolve();
     };
     getUserProperty: (key: string) => Promise<string> = async (key: string) => {
-        const store: any = {
-            'OPENAI_API_MODEL': "gpt-3.5-turbo"
-        }
-        return store[key] || ""
+        // const store: any = {
+        //     'OPENAI_API_MODEL': "gpt-3.5-turbo"
+        // }
+        // return store[key] || ""
+        const value = getLocalStore(key) as unknown as string;
+        return Promise.resolve(value);
     };
     checkUser = async (): Promise<IUserOrderState> => {
         // await sleep();

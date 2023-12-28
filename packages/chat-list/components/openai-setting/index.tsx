@@ -5,7 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
 import userApi from '@api/user'
 
-import { OPENAI_API_KEY } from 'chat-list/config/openai';
+import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 import Icon from '../icon';
 export default function index() {
     const [open, setOpen] = useState(false);
@@ -16,13 +16,13 @@ export default function index() {
         await loadKey();
     }
     const onConfirm = async () => {
-        await userApi.setUserProperty(OPENAI_API_KEY, openKey || '');
+        await userApi.setUserProperty(USER_SET_OPENAI_API_KEY, openKey || '');
         setOpen(false);
     }
 
     const loadKey = async () => {
         setLoading(true);
-        const openAIKey = await userApi.getUserProperty(OPENAI_API_KEY);
+        const openAIKey = await userApi.getUserProperty(USER_SET_OPENAI_API_KEY);
         setOpenKey(openAIKey);
         setLoading(false);
     }

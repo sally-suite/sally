@@ -113,6 +113,11 @@ export const blobToBase64 = async (blob: Blob): Promise<string> => {
     });
 }
 
+export const blobToBase64Image = async (file: Blob) => {
+    const base64 = await blobToBase64(file);
+    return `data:${file.type};base64,${base64}`;
+}
+
 export const platform = (): Platform => {
     if (typeof window.google !== 'undefined') {
         return 'google'
@@ -175,7 +180,7 @@ export function extractMentions(text: string) {
     let match;
 
     while ((match = mentionRegex.exec(text)) !== null) {
-        mentions.push(match[1]);
+        mentions.push(match[1].toLowerCase());
     }
 
     return mentions;
@@ -241,3 +246,12 @@ export function isTwoDimensionalArray(value: string[][]) {
     return Array.isArray(value) && value.length > 0 && Array.isArray(value[0]);
 }
 
+export function capitalizeFirstLetter(str: string) {
+    // 确保输入不为空
+    if (!str) {
+        return str;
+    }
+
+    // 将首字母转换为大写，然后与剩余部分拼接
+    return str.charAt(0).toUpperCase() + str.slice(1);
+}

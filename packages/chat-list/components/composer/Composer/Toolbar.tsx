@@ -1,5 +1,6 @@
 import React from 'react';
 import Icon from 'chat-list/components/icon'
+import { capitalizeFirstLetter } from 'chat-list/utils';
 // Define the props for the ToolbarItem
 export interface ToolbarItemProps {
     type: string;
@@ -42,7 +43,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ items, onClick }) => {
                                 )}
                                 {item.render && item.render()}
                             </div>
-                            <div className="text-center mt-1 text-sm">{item.title}</div>
+                            <div className="text-center mt-1 text-sm">{capitalizeFirstLetter(item.title)}</div>
                         </button>
                     </div>
                 )

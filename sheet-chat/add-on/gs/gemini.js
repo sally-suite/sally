@@ -1,0 +1,178 @@
+class Gemini {
+  constructor(api_key) {
+    this.api_key = api_key;
+    this.roleMap = {
+      user: 'user',
+      system: 'user',
+      assistant: 'model',
+    };
+  }
+  convertChatParams(params) {
+    const { messages = [] } = params;
+    const contents = messages.map((msg) => {
+      return {
+        role: this.roleMap[msg.role],
+        parts: [
+          {
+            text: msg.content,
+          },
+        ],
+      };
+    });
+    return {
+      contents,
+      safetySettings: [
+        {
+          category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+          threshold: 'BLOCK_ONLY_HIGH',
+        },
+      ],
+      generationConfig: {
+        stopSequences: [],
+        temperature: 1.0,
+        maxOutputTokens: 800,
+        topP: 0.8,
+        topK: 10,
+      },
+    };
+  }
+  convertVisionParams(params) {
+    //    "messages": [
+    //   {
+    //     "role": "user",
+    //     "content": [
+    //       {
+    //         "type": "text",
+    //         "text": "What’s in this image?"
+    //       },
+    //       {
+    //         "type": "image_url",
+    //         "image_url": {
+    //           "url": f"data:image/jpeg;base64,{base64_image}"
+    //         }
+    //       }
+    //     ]
+    //   }
+    // ],
+
+    //   "contents":[
+    //   {
+    //     "parts":[
+    //       {"text": "What is this picture?"},
+    //       {
+    //         "inline_data": {
+    //           "mime_type":"image/jpeg",
+    //           "data": "'$(base64 -w0 image.jpg)'"
+    //         }
+    //       }
+    //     ]
+    //   }
+    // ]
+    const { messages } = params;
+    const contents = messages.map((msg) => {
+      const parts = msg.content.map((item) => {
+        if (item.type == 'text') {
+          return {
+            text: item.text,
+          };
+        } else if (item.type === 'image_url') {
+          const urls = item.image_url.url.split(';');
+          return {
+            inline_data: {
+              mime_type: urls[0].split(':')[1],
+              data: urls[1].split(',')[1],
+            },
+          };
+        }
+      });
+      return {
+        parts,
+      };
+    });
+
+    return {
+      contents,
+      safetySettings: [
+        {
+          category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+          threshold: 'BLOCK_ONLY_HIGH',
+        },
+      ],
+      generationConfig: {
+        stopSequences: [],
+        temperature: 1.0,
+        maxOutputTokens: 800,
+        topP: 0.8,
+        topK: 10,
+      },
+    };
+  }
+  chat(params) {
+    const body = this.convertChatParams(params);
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${this.api_key}`;
+    var opt = {
+      method: 'post',
+      muteHttpExceptions: true,
+      contentType: 'application/json',
+      payload: JSON.stringify(body),
+    };
+
+    var response = UrlFetchApp.fetch(endpoint, opt);
+
+    var json = JSON.parse(response);
+    if (json.error?.message != undefined) {
+      throw new Error(json['error']['message']);
+    }
+    // return json;
+    const content = json.candidates[0].content.parts[0].text;
+    return {
+      content,
+    };
+  }
+  vision(params) {
+    const body = this.convertVisionParams(params);
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro-vision:generateContent?key=${this.api_key}`;
+
+    var opt = {
+      method: 'post',
+      muteHttpExceptions: true,
+      contentType: 'application/json',
+      payload: JSON.stringify(body),
+    };
+
+    var response = UrlFetchApp.fetch(endpoint, opt);
+    var json = JSON.parse(response);
+    if (json.error?.message != undefined) {
+      throw new Error(json['error']['message']);
+    }
+    // return json;
+    const content = json.candidates[0].content.parts[0].text;
+    return {
+      content,
+    };
+  }
+}
+
+function testGemini() {
+  const gai = new Gemini('AIzaSyApjM-Cex91bXIZiiIr3WuSETt2P4_fw6s');
+  const res = gai.vision({
+    messages: [
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'text',
+            text: '',
+          },
+          {
+            type: 'image_url',
+            image_url: {
+              url: `data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAADynffXeK7+u9//9k=`,
+            },
+          },
+        ],
+      },
+    ],
+  });
+  Logger.log(res);
+}

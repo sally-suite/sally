@@ -1,6 +1,7 @@
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { List, ListItem } from "@chatui/core";
 import { LucideIcon } from "lucide-react";
+import { capitalizeFirstLetter } from "chat-list/utils";
 // import Icon from 'chat-list/components/icon'
 // import { LucideIcon } from "lucide-react";
 
@@ -37,13 +38,13 @@ export const completeTextWithMetion = (mentions: IMention[], input: string, curs
     }
     const mention = list[0];
     const preMentionText = input.slice(0, input.lastIndexOf('@') + 1);
-    const newText = preMentionText + mention.name + ' ' + input.slice(cursorPosition);
+    const newText = preMentionText + capitalizeFirstLetter(mention.name) + ' ' + input.slice(cursorPosition);
     return newText;
 }
 
 export const completeTextWithSelectedMetion = (mention: IMention, input: string, cursorPosition: number) => {
     const preMentionText = input.slice(0, input.lastIndexOf('@') + 1);
-    const newText = preMentionText + mention.name + ' ' + input.slice(cursorPosition);
+    const newText = preMentionText + capitalizeFirstLetter(mention.name) + ' ' + input.slice(cursorPosition);
     return newText;
 }
 
@@ -145,7 +146,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
                                                 {item.icon && typeof item.icon == 'object' && (
                                                     <ItemIcon height={16} width={16} className="flex-shrink-0" />
                                                 )}
-                                                <span className="ml-1">{item.name}</span>
+                                                <span className="ml-1">{capitalizeFirstLetter(item.name)}</span>
                                             </div>
                                             <div className="pl-5 mt-1">
                                                 {item.description}

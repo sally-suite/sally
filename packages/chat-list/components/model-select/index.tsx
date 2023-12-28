@@ -5,15 +5,25 @@ import {
     SelectTrigger,
     SelectValue,
 } from "chat-list/components/ui/select"
-import React from "react"
+import React, { useEffect, useState } from "react"
+import { MODEL_LIST } from 'chat-list/config/llm'
+import { GptModel } from "chat-list/types/chat";
 
 interface IModelSelectProps {
-    value: string;
-    onChange: (value: string) => void
+    list?: GptModel[];
+    value: GptModel;
+    onChange: (value: GptModel) => void
 }
 
 export const ModelSelect = (props: IModelSelectProps) => {
-    const { value, onChange } = props;
+    const { list = [], value, onChange } = props;
+    const [models, setModels] = useState<{ value: string, name: string }[]>(MODEL_LIST)
+    useEffect(() => {
+        if (list.length > 0) {
+            const ls = MODEL_LIST.filter(item => list.includes(item.value as GptModel));
+            setModels(ls)
+        }
+    }, [list])
     return (
         <Select
             className=" h-9"
@@ -21,12 +31,19 @@ export const ModelSelect = (props: IModelSelectProps) => {
             defaultValue={'gpt-3.5-turbo'}
             onValueChange={onChange}
         >
-            <SelectTrigger className="h-6 w-[100px] rounded-full">
+            <SelectTrigger className="h-6 min-w-[90px] rounded-full">
                 <SelectValue placeholder="Theme" />
             </SelectTrigger>
             <SelectContent side="top" className="-left-2 ">
-                <SelectItem className="h-6 cursor-pointer" value="gpt-3.5-turbo">GPT-3.5</SelectItem>
-                <SelectItem className="h-6 cursor-pointer" value="gpt-4">GPT-4</SelectItem>
+                {
+                    models && (
+                        models.map(item =>
+                            <SelectItem hideIndicator={false} key={item.value} className="h-6 cursor-pointer" value={item.value}>
+                                {item.name}
+                            </SelectItem>
+                        )
+                    )
+                }
             </SelectContent>
         </Select>
     )

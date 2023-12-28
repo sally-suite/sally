@@ -14,6 +14,8 @@ import Main from './main'
 import Filter from './filter'
 import Format from './format'
 import Flow from './flow'
+import Vision from './vision'
+
 export const plugins = [
   Main,
   Start,
@@ -28,7 +30,8 @@ export const plugins = [
   SheetChat,
   // Leader,
   Flow,
-  Analyst
+  Analyst,
+  Vision
 ];
 
 export const homeQuickReplies = (): any[] => {

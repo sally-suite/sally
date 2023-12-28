@@ -1,4 +1,5 @@
 import { SHEET_CHAT_FROM_LANG, SHEET_CHAT_TO_LANG, SHEET_CHAT_TRANSLATE_ENGINE } from "chat-list/config/translate";
+import { GptModel } from "chat-list/types/chat";
 import { ILangItem } from "chat-list/types/translate";
 
 const PREFIX = 'sheet-chat-state';
@@ -8,6 +9,7 @@ const GPT_LIMIT_NUMBER = 'git-limit-number';
 const USER_LICENSE_KEY = 'user-license-key';
 const USER_TOKEN = 'user-token';
 const USER_TOKEN_EXPIRE = 'user-token-expire';
+const AGENT_MODEL = 'agent-model';
 
 export const getStateFromLocalStore = (key: string) => {
   const result = window.localStorage.getItem(`${PREFIX}-${key}`);
@@ -112,4 +114,12 @@ export const getTokenExpireTime = (): number => {
 
 export const setTokenExpireTime = (time: number) => {
   return setLocalStore(USER_TOKEN_EXPIRE, time);
+}
+
+export const getAgentModel = (name: string) => {
+  return getLocalStore(`${AGENT_MODEL}_${name}`) || '';
+}
+
+export const setAgentModel = (name: string, model: string) => {
+  return setLocalStore(`${AGENT_MODEL}_${name}`, model);
 }

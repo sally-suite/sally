@@ -2,7 +2,7 @@ import { QuickReplyItemProps } from "@chatui/core";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import { parseNextTask } from "./util";
-import { IMessageBody } from "chat-list/types/chat";
+import { IMessageBody, LlmModel } from "chat-list/types/chat";
 import { buildPluginFunctions } from "chat-list/service/chat";
 import { search } from "chat-list/service/search";
 import introduce from './promps/introduce.md'
@@ -12,6 +12,7 @@ import introduce from './promps/introduce.md'
 export class Main extends ChatPluginBase implements IChatPlugin {
   name = "Chat with GPT";
   icon = "smile";
+  models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   // model = null;
   action = "/";
   placeholder = "Chat with me Or @ agent to help you.";

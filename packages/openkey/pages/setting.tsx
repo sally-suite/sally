@@ -6,7 +6,7 @@ import userApi from "@api/user";
 
 import { toast } from "@chatui/core";
 // import Loading from "chat-list/components/loading-logo";
-import { OPENAI_API_KEY, OPENAI_API_MODEL } from "chat-list/config/openai";
+import { USER_SET_OPENAI_API_KEY, USER_SET_AI_MODEL } from "chat-list/config/openai";
 import { setLocalStore } from 'chat-list/local/local'
 export default function Setting() {
   const [openAIKey, setOpenAIKey] = useState("");
@@ -15,10 +15,10 @@ export default function Setting() {
   const [loading, setLoading] = useState(true);
   const onSetOpenAI = async () => {
     try {
-      await userApi.setUserProperty(OPENAI_API_KEY, openAIKey || '');
+      await userApi.setUserProperty(USER_SET_OPENAI_API_KEY, openAIKey || '');
       // await sheetApi.setUserProperty(OPENAI_API_HOST, openAIHost);
-      await userApi.setUserProperty(OPENAI_API_MODEL, model || 'gpt-3.5-turbo');
-      setLocalStore(OPENAI_API_MODEL, model);
+      await userApi.setUserProperty(USER_SET_AI_MODEL, model || 'gpt-3.5-turbo');
+      setLocalStore(USER_SET_AI_MODEL, model);
       toast.success("Save successfully!");
     } catch (err) {
       toast.fail("Save failed");
@@ -26,10 +26,10 @@ export default function Setting() {
   };
   const onClear = async () => {
     try {
-      await userApi.setUserProperty(OPENAI_API_KEY, '');
+      await userApi.setUserProperty(USER_SET_OPENAI_API_KEY, '');
       // await sheetApi.setUserProperty(OPENAI_API_HOST, '');
-      await userApi.setUserProperty(OPENAI_API_MODEL, '');
-      setLocalStore(OPENAI_API_MODEL, '');
+      await userApi.setUserProperty(USER_SET_AI_MODEL, '');
+      setLocalStore(USER_SET_AI_MODEL, '');
       setOpenAIKey('')
       toast.success("Clear successfully!");
     } catch (err) {
@@ -41,8 +41,8 @@ export default function Setting() {
   }
   const loadSetting = async () => {
     setLoading(true);
-    const openAIKey = await userApi.getUserProperty(OPENAI_API_KEY);
-    const model = await userApi.getUserProperty(OPENAI_API_MODEL);
+    const openAIKey = await userApi.getUserProperty(USER_SET_OPENAI_API_KEY);
+    const model = await userApi.getUserProperty(USER_SET_AI_MODEL);
     setOpenAIKey(openAIKey || '');
     setModel(model || 'gpt-3.5-turbo');
     setLoading(false);

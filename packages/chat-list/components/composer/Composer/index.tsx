@@ -17,7 +17,7 @@ import { Action } from "./Action";
 import toggleClass from "@chatui/core/lib/utils/toggleClass";
 export const CLASS_NAME_FOCUSING = "S--focusing";
 import Mentions, { completeTextWithMetion, completeTextWithSelectedMetion } from './Mentions';
-import { Paperclip, Trash2, XCircle, LayoutGrid, File, ImagePlus } from "lucide-react";
+import { Paperclip, Trash2, XCircle, LayoutGrid, File, ImagePlus, AtSign } from "lucide-react";
 import FileSelector from './FileSelector'
 import ActionSheet from 'chat-list/components/action-sheet'
 export type InputType = "voice" | "text";
@@ -31,7 +31,7 @@ export type ComposerProps = {
   inputType?: InputType;
   onInputTypeChange?: (inputType: InputType) => void;
   recorder?: RecorderProps;
-  onSend: (type: string, content: string | (File[])) => void;
+  onSend: (type: string, content: string | (File[]) | { text: string, fileList: File[] }) => void;
   onImageSend?: (file: File) => Promise<any>;
   onFocus?: (event: React.FocusEvent<HTMLTextAreaElement>) => void;
   onChange?: (value: string, event: React.ChangeEvent<Element>) => void;
@@ -116,6 +116,11 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     );
 
     const send = useCallback(async () => {
+      if (fileList.length > 0 && text.length > 0) {
+        await onSend('parts', { text, fileList });
+        setFileList([]);
+        return;
+      }
       if (fileList.length > 0) {
         await onSend('file', fileList);
         setFileList([])
@@ -181,7 +186,13 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       },
       [send]
     );
-
+    const inputAt = () => {
+      // onSend("text", '@');
+      onChange('@', null);
+      setCursorPosition(1);
+      if (inputRef.current)
+        inputRef.current.focus();
+    }
     const handleAccessoryToggle = useCallback(() => {
       setAccessoryOpen(!isAccessoryOpen);
     }, [isAccessoryOpen]);
@@ -213,6 +224,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       const output = completeTextWithSelectedMetion(item, text, cursorPosition);
       if (output) {
         onChange(output, null);
+        inputRef.current.focus();
         return;
       }
     }
@@ -395,9 +407,15 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
           <div className="flex flex-row w-full h-7 justify-between bg-white rounded-md overflow-hidden">
             <div className="flex flex-row">
               {recorder.canRecord && <Recorder {...recorder} />}
+              <Action
+                // className=" ml-1"
+                icon={AtSign}
+                title="@ Agent"
+                onClick={inputAt}
+              />
               {hasToolbar && (
                 <Action
-                  className=" ml-1"
+                  // className=" ml-1"
                   icon={LayoutGrid}
                   title="Show Agents"
                   onClick={handleAccessoryToggle}

@@ -117,7 +117,7 @@ const ChatProvider = ({
   );
   const [mute, setMute] = useState(false);
   const { replies } = useQuickReplies(plugin, text, []);
-  const { model, setModel } = useModel();
+  const { model, setModel } = useModel(plugin);
   // const setTyping = useCallback((typeing: boolean) => {
   //   setBotTyping(typeing);
   //   setInputTyping(typeing);
@@ -142,8 +142,7 @@ const ChatProvider = ({
     (text: string, messages: any) => {
       const input = text.trimEnd().replace(/^[@/]/g, '');
       // const command = extractCommand(text);
-
-      const result = findPlugin(plugins, input);
+      const result = findPlugin(plugins, input.toLowerCase());
 
       if (result.exact) {
         if (plugin && plugin.action === result.plugin.action) {
@@ -162,7 +161,6 @@ const ChatProvider = ({
         // if exact match set default prompt
         pageView(result.plugin.action)
         setPlugin(result.plugin as IChatPlugin);
-
         if (result.plugin.onLoad) {
           result.plugin.onLoad();
         }
@@ -501,10 +499,10 @@ const ChatProvider = ({
       })
   }, [plugin]);
 
-  // const chatByModel = useCallback((args: IChatBody) => {
-  //   args.model = model;
-  //   return chat(args)
-  // }, [model]);
+  const chatByModel = useCallback((args: IChatBody) => {
+    args.model = model;
+    return chat(args)
+  }, [model]);
 
   context.current = {
     platform: PLATFORM,
@@ -524,7 +522,7 @@ const ChatProvider = ({
     quickReply,
     text,
     setText,
-    chat,
+    chat: chatByModel,
     completions,
     user,
     docType,
@@ -545,9 +543,9 @@ const ChatProvider = ({
     }
   }, [context.current]);
 
-  useEffect(() => {
-    checkUserState();
-  }, []);
+  // useEffect(() => {
+  //   checkUserState();
+  // }, []);
 
   useEffect(() => {
     subscribeMessage()

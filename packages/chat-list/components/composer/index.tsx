@@ -18,8 +18,11 @@ import QuickReply from 'chat-list/components/quick-reply'
 import Tooltip from 'chat-list/components/tooltip'
 import Modal from 'chat-list/components/modal'
 import OpenaiSetting from 'chat-list/components/openai-setting'
+import GeminiSetting from 'chat-list/components/gemini-setting'
+
 import LicenseSetting from 'chat-list/components/license-setting'
 import { GPT_LIMIT_NUM, GPT4_LIMIT_NUM } from 'chat-list/config/constant';
+import Icon from '../icon';
 
 // eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {};
@@ -145,6 +148,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
       })
       return;
     }
+    console.log(value)
     setModel(value)
   }
 
@@ -271,10 +275,15 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
       </div >
       <div className='flex flex-row px-1 pb-1 justify-between items-center text-gray-500'>
         <div className='flex flex-row items-center'>
-          <ModelSelect value={model} onChange={onModelChange} />
+          <ModelSelect list={plugin?.models || []} value={model} onChange={onModelChange} />
           {
-            user.state === 'paid' && user.gpt === 0 && (
+            user.state === 'paid' && user.gpt === 0 && model.startsWith('gpt') && (
               <OpenaiSetting />
+            )
+          }
+          {
+            model.startsWith('gemini') && (
+              <GeminiSetting />
             )
           }
           {
@@ -316,6 +325,11 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
               </Tooltip>
             )
           } */}
+          <Tooltip tip='Technical Support'>
+            <a target='_blank' rel="noreferrer" href="https://discord.gg/PJq3Mdwp">
+              <Icon name='discord' width={16} height={16} className="ml-2" />
+            </a>
+          </Tooltip>
           <Tooltip tip='Video Tutorials'>
             <a target='_blank' rel="noreferrer" href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">
               <Youtube width={16} height={16} className="ml-2" />
@@ -326,11 +340,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
               <Twitter width={16} height={16} className="ml-2" />
             </a>
           </Tooltip>
-          <Tooltip tip='Feedback'>
-            <a target='_blank' rel="noreferrer" href="https://forms.gle/tnFr9WPY3gzTC98M7">
-              <HelpCircle width={16} height={16} className="ml-2" />
-            </a>
-          </Tooltip>
+
         </div>
       </div>
       <Modal

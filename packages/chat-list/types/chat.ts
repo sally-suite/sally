@@ -11,7 +11,14 @@ export interface IMessageBody {
 
 export type Role = 'assistant' | 'user' | 'system';
 
-export type GptModel = 'gpt-3.5-turbo' | 'gpt-4';
+export type GptModel = 'gpt-3.5-turbo' | 'gpt-4' | 'gemini-pro' | 'gemini-pro-vision';//LlmModel[keyof LlmModel];//
+
+export enum LlmModel {
+  GPT3_5_TURBO = 'gpt-3.5-turbo',
+  GPT4 = 'gpt-4',
+  GEMINI_PRO = 'gemini-pro',
+  GEMINI_PRO_VISION = 'gemini-pro-vision'
+}
 
 /**
  * Used in GPT chat request

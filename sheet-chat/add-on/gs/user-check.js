@@ -71,7 +71,7 @@ function checkUser() {
   } else if (state === 'paid') {
     // check api key and api host
     if (gpt == 0) {
-      const apiKey = getUserProperty('OPENAI_API_KEY');
+      const apiKey = getUserProperty(USER_SET_OPENAI_API_KEY);
       setUserProperty(
         gptAccessKey,
         JSON.stringify({

@@ -4,12 +4,14 @@ import { ChatMessageType, IChatMessage } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
 import { removeMentions, uuid } from "chat-list/utils";
-import { IMessageBody } from "./chat";
+import { GptModel, IMessageBody, LlmModel } from "./chat";
 import CardMute from 'chat-list/components/card-mute'
 import React from "react";
+import { getAgentModel } from "chat-list/local/local";
 
 export interface IModelConfig {
-    temperature: number;
+    model?: GptModel;
+    temperature?: number;
     prompt?: string;
 }
 
@@ -25,6 +27,10 @@ export interface FileAccept {
 }
 export interface IChatPlugin {
     context: ChatState;
+    /**
+     * suport models value include :'gpt-3.5-turbo' | 'gpt-4' | 'gemini-pro' | 'gemini-pro-vision';
+     */
+    models?: GptModel[];
     docType?: DocType;
     /**
      * Add-on name, shown in placeholder
@@ -103,6 +109,7 @@ export interface IChatPlugin {
 
 export abstract class ChatPluginBase implements IChatPlugin {
     context: ChatState;
+    models?: GptModel[] = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4]
     docType?: DocType;
     icon: string | React.ReactElement | any;
     action: string;
@@ -220,5 +227,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
 
     }
+
 }
 
