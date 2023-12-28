@@ -501,6 +501,7 @@ const ChatProvider = ({
 
   const chatByModel = useCallback((args: IChatBody) => {
     args.model = args.model || model;
+    args.temperature = args.temperature || 0.7;
     return chat(args)
   }, [model]);
 

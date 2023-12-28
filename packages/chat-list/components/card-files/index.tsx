@@ -1,5 +1,5 @@
 // FileList.js
-import { Paperclip } from 'lucide-react';
+import { File, Image } from 'lucide-react';
 import React, { useState } from 'react';
 import ImageFile from '../ImageFile'
 import { formatFileSize } from 'chat-list/utils/file';
@@ -16,13 +16,15 @@ import { formatFileSize } from 'chat-list/utils/file';
 // };
 
 interface IFileListProps {
+    title?: string;
+    text?: string;
     files: File[];
     // onUpload?: (content: string) => void;
 }
 
 // const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-const FileList = ({ files }: IFileListProps) => {
+const FileList = ({ title = 'File List', files, text }: IFileListProps) => {
 
     //     const [progress, setProgress] = useState(0)
 
@@ -71,7 +73,7 @@ const FileList = ({ files }: IFileListProps) => {
     }
     return (
         <div className="flex flex-col p-2 shadow rounded-xl rounded-tr-none items-center bg-white w-card">
-            <h2 className="w-full text-left pl-2 text-base mb-1">File List</h2>
+            <h2 className="w-full text-left pl-2 text-base mb-1">{title}</h2>
             {/* {files.map((file, index) => (
                 <FileCard key={index} file={file} />
             ))} */}
@@ -83,7 +85,11 @@ const FileList = ({ files }: IFileListProps) => {
                                 <div className='flex flex-row items-center justify-between overflow-hidden'>
                                     <span className="flex flex-row flex-1 overflow-hidden">
                                         <span className="flex justify-center items-center w-4">
-                                            <Paperclip height={14} width={14} />
+
+
+                                            {
+                                                file.type.startsWith('image') ? <Image height={14} width={14} /> : <File height={14} width={14} />
+                                            }
                                         </span>
                                         <span className="whitespace-nowrap overflow-ellipsis overflow-hidden w-4/5">{file.name}</span>
                                     </span>
@@ -101,6 +107,9 @@ const FileList = ({ files }: IFileListProps) => {
                     })
                 }
             </div>
+            <p className='markdown mt-1  pl-4 pr-1'>
+                {text}
+            </p>
         </div>
     );
 };

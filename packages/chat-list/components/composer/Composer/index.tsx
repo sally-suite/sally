@@ -17,7 +17,7 @@ import { Action } from "./Action";
 import toggleClass from "@chatui/core/lib/utils/toggleClass";
 export const CLASS_NAME_FOCUSING = "S--focusing";
 import Mentions, { completeTextWithMetion, completeTextWithSelectedMetion } from './Mentions';
-import { Paperclip, Trash2, XCircle, LayoutGrid, File, ImagePlus, AtSign } from "lucide-react";
+import { Paperclip, Trash2, XCircle, LayoutGrid, File, Image, AtSign } from "lucide-react";
 import FileSelector from './FileSelector'
 import ActionSheet from 'chat-list/components/action-sheet'
 export type InputType = "voice" | "text";
@@ -316,7 +316,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
             className=" ml-1"
             title="Uplad an image"
           >
-            <FileSelector icon={ImagePlus} config={config} onSelect={onFileSelect} />
+            <FileSelector icon={Image} config={config} onSelect={onFileSelect} />
           </Action>
         )
       }
@@ -389,7 +389,9 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                       <div className="flex flex-row flex-shrink-0 text-sm p-1 h-6 text-gray-600 items-center justify-between overflow-hidden" key={file.name}>
                         <span className="flex flex-row overflow-hidden">
                           <span className="flex justify-center items-center w-4 mr-1">
-                            <Paperclip height={14} width={14} />
+                            {
+                              file.type.startsWith('image') ? <Image height={14} width={14} /> : <File height={14} width={14} />
+                            }
                           </span>
                           <span className="whitespace-nowrap overflow-ellipsis overflow-hidden w-4/5">{file.name}</span>
                         </span>

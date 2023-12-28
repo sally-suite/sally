@@ -37,7 +37,7 @@ const App = () => {
 
   function renderMessageContent(msg: IChatMessage) {
 
-    const { type, content, files } = msg;
+    const { type, content, files, text } = msg;
     // if (role === 'user' && type === 'text') {
     //   return <Bubble className="Bubble" type="text" content={content} />;
     // }
@@ -60,6 +60,12 @@ const App = () => {
     if (type === 'file') {
       contentNode = (
         <FilesCard files={files} />
+      )
+    }
+
+    if (type === 'parts') {
+      contentNode = (
+        <FilesCard text={text} files={files} title='' />
       )
     }
 
