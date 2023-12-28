@@ -45,6 +45,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     try {
       setTyping(true)
       if (type == 'parts') {
+
         const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
           const url = await blobToBase64Image(file);
           return {
@@ -54,8 +55,10 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
             }
           }
         });
+
         const images = await Promise.all(ps);
         const msgs: any = [{ type: 'text', text: text }, ...images];
+
         const reuslt = await chat({
           model: 'gemini-pro-vision',
           messages: msgs
