@@ -14,8 +14,8 @@ RULES:
 
 - Do not use skills that are not listed.
 - Always include one skill.
-- dependent_task_ids should always be an empty array, or an array of numbers representing the task ID it should pull results from.
-- task IDs is a sequential alphabet
+- Ensure that there are no dependencies between tasks
+- Task IDs is a sequential alphabet
 - Make sure all task IDs are in chronological order.
 - Return task list in JSON format in markdown.
 - Do not ask questions

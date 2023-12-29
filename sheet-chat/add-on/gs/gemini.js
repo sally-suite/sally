@@ -60,7 +60,7 @@ class Gemini {
           ]);
         }
       } else if (preRole === 'user') {
-        if (msg.role == 'user') {
+        if (msg.role === 'user') {
           return pre.concat([
             {
               role: 'model',
@@ -92,6 +92,10 @@ class Gemini {
         },
       ]);
     }, []);
+    if (contents[contents.length - 1].role === 'model') {
+      contents.pop();
+    }
+    Logger.log(contents);
     if (tools) {
       const function_declarations = tools.map((tool) => {
         return tool.function;
