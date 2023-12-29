@@ -102,15 +102,16 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
     return;
   };
   async checkInput(input: string) {
-    const { messages, functions } = await buildTranslateFunctionMessage(
+    const { messages, tools } = await buildTranslateFunctionMessage(
       input
     );
     const result = await this.context.chat({
       messages,
       temperature: 0,
-      functions,
+      tools,
     });
-    const { function_call, content } = result;
+    const { tool_calls, content } = result;
+    const function_call = tool_calls?.[0].function;
     return {
       content,
       function_call

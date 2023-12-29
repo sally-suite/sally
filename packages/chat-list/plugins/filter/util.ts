@@ -1,8 +1,6 @@
 import { template } from 'chat-list/utils';
 import systemFunction from './prompts/system-function.md';
-import sheetApi from '@api/sheet'
-import { LANGUAGE_MAP } from 'chat-list/data/translate/languages';
-import { IMessageBody, ChatCompletionFunctions } from 'chat-list/types/chat';
+import { IMessageBody, ToolFunction } from 'chat-list/types/chat';
 import getFunctions from './prompts/functions'
 
 
@@ -27,9 +25,9 @@ export const buildFunctionModeMessages = async (requirements: string, data: stri
 
 export const buildHightlightFunctionMessage = async (input: string): Promise<{
   messages: IMessageBody[],
-  functions: ChatCompletionFunctions[],
+  tools: ToolFunction[],
 }> => {
-  const functions: ChatCompletionFunctions[] = getFunctions();
+  const tools: ToolFunction[] = getFunctions();
 
   const context: IMessageBody[] = [
     // {
@@ -45,7 +43,7 @@ export const buildHightlightFunctionMessage = async (input: string): Promise<{
   const messages: IMessageBody[] = context;
   return {
     messages,
-    functions
+    tools
   }
 
 }

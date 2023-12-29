@@ -63,3 +63,26 @@ export const buildPluginFunctions = memoize((plugins: IChatPlugin[]) => {
     }
   })
 });
+
+export const buildPluginTools = memoize((plugins: IChatPlugin[]) => {
+  return plugins.filter(p => p.action !== '/start' && p.action !== '/').map((plug) => {
+    return {
+      type: 'function',
+      function: {
+        name: plug.action,
+        description: plug.description,
+        parameters: plug.parameters || {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": `User input message`
+            },
+          },
+          "required": [
+          ]
+        }
+      }
+    }
+  })
+});

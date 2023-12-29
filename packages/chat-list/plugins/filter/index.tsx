@@ -1,7 +1,6 @@
 import { QuickReplyItemProps } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { ChatState } from 'chat-list/store/chatContext';
 import {
   buildFunctionModeMessages, buildHightlightFunctionMessage
 } from './util';
@@ -67,20 +66,22 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   };
   getConditionAndColor = async (content: string) => {
     const msgs = await buildHightlightFunctionMessage(content)
-    const { function_call } = await this.context.chat({ ...msgs, temperature: 0 });
-    if (function_call.name === 'highlightRowsWithColor') {
-      const args = JSON.parse(function_call.arguments);
-      const {
-        condition,
-        color,
-      } = args;
-      return {
-        condition, color
+    const { tool_calls } = await this.context.chat({ ...msgs, temperature: 0 });
+    const function_call = tool_calls?.[0].function;
+    if (function_call) {
+      if (function_call.name === 'highlightRowsWithColor') {
+        const args = JSON.parse(function_call.arguments);
+        const {
+          condition,
+          color,
+        } = args;
+        return {
+          condition, color
+        }
+      } else if (function_call.name === 'clearHighlightRows') {
+        await sheetApi.clearHighlightRows();
       }
-    } else if (function_call.name === 'clearHighlightRows') {
-      await sheetApi.clearHighlightRows();
     }
-
   };
   hightlightRowsByColor = async (rows: { row: number, data: any[] }[], color: string) => {
     const rowNums = rows.map(p => p.row);
@@ -113,8 +114,9 @@ ${mark}
     try {
       setTyping(true)
       this.sampleData = await getValues(3);
-      const { messages, functions } = await buildHightlightFunctionMessage(message.content)
-      const { content, function_call } = await chat({ messages, functions, temperature: 0 });
+      const { messages, tools } = await buildHightlightFunctionMessage(message.content)
+      const { content, tool_calls } = await chat({ messages, tools, temperature: 0 });
+      const function_call = tool_calls?.[0].function;
       if (function_call) {
         if (function_call.name === 'highlightRowsWithColor') {
           const args = JSON.parse(function_call.arguments);

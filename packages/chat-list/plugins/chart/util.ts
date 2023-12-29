@@ -1,18 +1,17 @@
 import { template } from 'chat-list/utils';
 import genGChartPrompt from './promps/gen-gchart/v1.md';
 import genEChartPrompt from './promps/gen-echart/v2.md'
-import sheetApi from '@api/sheet';
 import { getHeaderList } from 'chat-list/service/sheet'
 import getFunctions from './promps/functions'
-import { ChatCompletionFunctions, IMessageBody } from 'chat-list/types/chat';
+import { IMessageBody, ToolFunction } from 'chat-list/types/chat';
 import { getValues } from 'chat-list/service/sheet'
 
 export const buildGoogleChartMessage = async (input: string): Promise<{
     messages: IMessageBody[],
-    functions: ChatCompletionFunctions[],
+    tools: ToolFunction[],
 }> => {
     const titles = await getHeaderList();
-    const functions: ChatCompletionFunctions[] = getFunctions(titles);
+    const tools: ToolFunction[] = getFunctions(titles);
     const prompt = template(genGChartPrompt, {
         titles: titles.join(','),
         input,
@@ -28,7 +27,7 @@ export const buildGoogleChartMessage = async (input: string): Promise<{
     ]
     return {
         messages,
-        functions
+        tools
     }
 }
 

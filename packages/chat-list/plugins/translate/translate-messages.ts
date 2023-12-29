@@ -1,7 +1,7 @@
 import { isProd, template } from 'chat-list/utils'
 import prompt from './prompts/trunslate-text-v2.md'
 import promptWithFunction from './prompts/translate-with-functions.md'
-import { ChatCompletionFunctions, IMessageBody } from 'chat-list/types/chat'
+import { ChatCompletionFunctions, IMessageBody, ToolFunction } from 'chat-list/types/chat'
 import getFunctions from './prompts/functions'
 import { LANGUAGE_MAP } from 'chat-list/data/translate/languages';
 
@@ -32,9 +32,9 @@ export const buildTranslateMessages = (to: string, content: string): IMessageBod
 
 export const buildTranslateFunctionMessage = (input: string): {
     messages: IMessageBody[],
-    functions: ChatCompletionFunctions[],
+    tools: ToolFunction[],
 } => {
-    const functions: ChatCompletionFunctions[] = getFunctions();
+    const tools: ToolFunction[] = getFunctions();
     // const prompt = template(promptWithFunction, {
     //     input,
     //     target,
@@ -55,7 +55,7 @@ export const buildTranslateFunctionMessage = (input: string): {
     const messages: IMessageBody[] = context;
     return {
         messages,
-        functions
+        tools
     }
 
 }

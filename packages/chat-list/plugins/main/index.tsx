@@ -3,7 +3,7 @@ import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import { parseNextTask } from "./util";
 import { IMessageBody, LlmModel } from "chat-list/types/chat";
-import { buildPluginFunctions } from "chat-list/service/chat";
+import { buildPluginFunctions, buildPluginTools } from "chat-list/service/chat";
 import { search } from "chat-list/service/search";
 import introduce from './promps/introduce.md'
 /**
@@ -88,14 +88,24 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         return;
       }
       const msgs: any = this.buildContextMessage(message.content);
-      const functions = buildPluginFunctions(plugins);
+      // const functions = buildPluginFunctions(plugins);
+      const tools = buildPluginTools(plugins);
       const result = await chat({
         messages: msgs,
         temperature: 0.7,
-        functions,
+        // functions,
+        tools
       });
       if (result.function_call) {
         const name = result.function_call.name;
+        const plg = plugins.find((p) => p.action === name);
+        if (plg) {
+          sendMsg(this.buildChatMessage(`@${plg.action} \n ${text}`, 'text'))
+        } else {
+          appendMsg(this.buildChatMessage(result.content));
+        }
+      } else if (result.tool_calls) {
+        const name = result.tool_calls[0].function.name;
         const plg = plugins.find((p) => p.action === name);
         if (plg) {
           sendMsg(this.buildChatMessage(`@${plg.action} \n ${text}`, 'text'))

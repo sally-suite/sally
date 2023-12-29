@@ -1,7 +1,6 @@
 import { QuickReplyItemProps } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import sheetApi from '@api/sheet';
 import { IMessageBody, LlmModel } from 'chat-list/types/chat';
 import { ScanEye } from 'lucide-react';
 import introduce from './prompts/introduce.md'

@@ -124,12 +124,15 @@ const UserProvider = ({ children }: any) => {
   // }
 
   const loadApiLimit = async () => {
-    const result = await userApi.apiLimit();
-    debugger;
-    setGpt3limit(result.gpt3Count);
-    setGpt4limit(result.gpt4Count);
-    setGptFreelimit(result.freeCount);
-    setTimestamp(result.lastResetTimestamp);
+    try {
+      const result = await userApi.apiLimit();
+      setGpt3limit(result.gpt3Count);
+      setGpt4limit(result.gpt4Count);
+      setGptFreelimit(result.freeCount);
+      setTimestamp(result.lastResetTimestamp);
+    } catch (e) {
+      console.log(e)
+    }
   }
 
   useLayoutEffect(() => {

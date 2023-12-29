@@ -130,15 +130,17 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     }
   };
   buildByGoogleChart = async (message: IChatMessage, showCard = true) => {
-    const { messages, functions } = await buildGoogleChartMessage(
+    const { messages, tools } = await buildGoogleChartMessage(
       message.content as string
     );
     const result = await this.context.chat({
       messages,
       temperature: 0,
-      functions,
+      // functions,
+      tools
     });
-    const { function_call } = result;
+    const { tool_calls } = result;
+    const function_call = tool_calls?.[0].function;
 
     if (showCard) {
       const newMsg = await this.transferGoogleChart(function_call);

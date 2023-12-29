@@ -53,12 +53,14 @@ export interface IChatBody {
   frequency_penalty?: number,
   presence_penalty?: number,
   functions?: ChatCompletionFunctions[]
+  tools?: ToolFunction[]
 }
 
 
 export interface IChatResult {
   content?: string;
   function_call?: FunctionCall;
+  tool_calls?: ToolFunctinCall[];
 }
 
 
@@ -113,7 +115,17 @@ export interface ChatCompletionFunctions {
   };
 }
 
+export interface ToolFunction {
+  type: 'function',
+  function: ChatCompletionFunctions
+}
+
 export interface FunctionCall {
   name: string;
   arguments: string;
 }
+
+export interface ToolFunctinCall {
+  type: 'function',
+  function: FunctionCall
+} 

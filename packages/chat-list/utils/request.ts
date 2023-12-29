@@ -40,7 +40,8 @@ export class Request {
     if (!url.startsWith('http')) {
       fullUrl = this.baseUrl ? this.baseUrl + url : url;
     }
-    this.token = getToken();
+
+    // this.token = getToken();
     mergedConfig.headers = {
       ...mergedConfig.headers,
       Authorization: `Bearer ${this.token}`,

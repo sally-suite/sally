@@ -8,7 +8,7 @@ class Gemini {
     };
   }
   convertChatParams(params) {
-    const { messages = [] } = params;
+    const { messages = [], tools } = params;
     const contents = messages.reduce((pre, msg) => {
       if (msg.role === 'system') {
         return pre.concat([
@@ -42,8 +42,19 @@ class Gemini {
         ]);
       }
     }, []);
+    let function_declarations = [];
+    if (tools) {
+      function_declarations = tools.map((tool) => {
+        return tool.function;
+      });
+    }
     return {
       contents,
+      tools: [
+        {
+          function_declarations,
+        },
+      ],
       safetySettings: [
         {
           category: 'HARM_CATEGORY_DANGEROUS_CONTENT',

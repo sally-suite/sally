@@ -59,6 +59,14 @@ export const chat = async (chatBody: IChatBody): Promise<IChatResult> => {
             };
         }
     }
+    if (chatBody.tools && chatBody.tools.length > 0) {
+        if (result.tools) {
+            return {
+                content: result.content,
+                tool_calls: result.tool_calls
+            };
+        }
+    }
     return result
 };
 
