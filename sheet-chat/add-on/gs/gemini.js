@@ -25,26 +25,7 @@ class Gemini {
   convertChatParams(params) {
     const { messages = [], tools } = params;
     const contents = messages.reduce((pre, msg) => {
-      if (msg.role === 'system') {
-        return pre.concat([
-          {
-            role: this.roleMap[msg.role],
-            parts: [
-              {
-                text: msg.content,
-              },
-            ],
-          },
-          {
-            role: 'model',
-            parts: [
-              {
-                text: 'Ok',
-              },
-            ],
-          },
-        ]);
-      } else {
+      if (pre.length == 0) {
         return pre.concat([
           {
             role: this.roleMap[msg.role],
@@ -56,6 +37,60 @@ class Gemini {
           },
         ]);
       }
+      const preRole = pre[pre.length - 1].role;
+      if (preRole === 'model') {
+        if (msg.role == 'assistant') {
+          return pre.concat([
+            {
+              role: 'user',
+              parts: [
+                {
+                  text: 'Ok',
+                },
+              ],
+            },
+            {
+              role: this.roleMap[msg.role],
+              parts: [
+                {
+                  text: msg.content,
+                },
+              ],
+            },
+          ]);
+        }
+      } else if (preRole === 'user') {
+        if (msg.role == 'user') {
+          return pre.concat([
+            {
+              role: 'model',
+              parts: [
+                {
+                  text: 'Ok',
+                },
+              ],
+            },
+            {
+              role: this.roleMap[msg.role],
+              parts: [
+                {
+                  text: msg.content,
+                },
+              ],
+            },
+          ]);
+        }
+      }
+      return pre.concat([
+        {
+          role: this.roleMap[msg.role],
+          parts: [
+            {
+              text: msg.content,
+            },
+          ],
+        },
+      ]);
     }, []);
     if (tools) {
       const function_declarations = tools.map((tool) => {
@@ -184,7 +219,7 @@ class Gemini {
           type: 'function',
           function: {
             name: func.functionCall.name,
-            arguments: func.functionCall.args.content,
+            arguments: JSON.stringify(func.functionCall.args),
           },
         };
       });
