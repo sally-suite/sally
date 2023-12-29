@@ -57,35 +57,46 @@ function CSVToArray(csv: string) {
     return result;
 }
 
-const transDataPrompt = `
-This is data in JSON format, I need you to translate it to {{targetLanguage}} format using {{style}} style and output the new data in the same format as the original data.  
-  JSON Data:
-  \`\`\`json
-  {{tableData}}
-  \`\`\`
+const transDataPrompt = `You're a translation expert, I need you to translate user input to {{targetLanguage}} format using {{style}} style.  
+  
+RULES:
 
-  Output data in JSON format like this:
-  \`\`\`json
-  [
+- input data is in json formt
+- output data is in json format
+- output data should be in the same format as the original data
+
+Output data in JSON format like this:
+\`\`\`json
+[
     ["comumn1","comumn2"],
     ["value1","value2"]
-  ]
-  \`\`\`
+]
+\`\`\`
   `;
 
 function buildTransLateMessages(data: string[][], sourceLanguage: string, targetLanguage: string, style: string) {
+    const tableData = JSON.stringify(data, null, 2);
     const prompt = template(transDataPrompt, {
         sourceLanguage,
         targetLanguage,
-        style,
-        tableData: JSON.stringify(data),
+        style
     });
     const context = {
         role: 'system',
         content: prompt,
     };
 
-    return [context];
+    return [
+        context,
+        {
+            role: 'user',
+            content: `
+            User input data :
+            \`\`\`json
+            ${tableData}
+            \`\`\`
+            `
+        }];
 }
 
 export async function translateSheetByGpt(sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) {
