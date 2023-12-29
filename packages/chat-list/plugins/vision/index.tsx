@@ -68,15 +68,16 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
         this.image = files[0];
         if (!this.text) {
           this.context.appendMsg(this.buildChatMessage('Could you provide more details about your requirements or questions related to this image?'))
+          return;
         }
         // this.text = '';
-        return;
-      } else if (type === 'text') {
+      }
+      if (type === 'text') {
         this.text = text;
         if (!this.image) {
           this.context.appendMsg(this.buildChatMessage('Could you please upload the image?'))
+          return;
         }
-        return;
       }
       if (this.text && this.image) {
         const msg = await this.convertMessage({ text: this.text, files: [this.image], type: 'parts' } as any);
