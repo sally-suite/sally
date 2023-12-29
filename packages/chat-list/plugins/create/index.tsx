@@ -122,7 +122,7 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
     // const content = returnedJson;
 
     this.shortTermMemory.push({
-      role: 'user',
+      role: 'assistant',
       content: content
     })
 
@@ -175,13 +175,16 @@ ${fileContent}
           this.context.appendMsg(msg);
 
         } else {
-          message.files.forEach((file: File & { content: string }) => {
-            this.shortTermMemory.push({
-              role: 'user',
-              content: file.content,
-            })
-          })
-          await this.createTableByMessage(this.buildChatMessage('Help me create table based on above file content', 'text', message.from.name));
+          const fileContent = message.files.map((file: File & { content: string }) => {
+            return `
+FILE NAME:
+${file.name}
+
+FILE CONTENT:
+${file.content}
+            `
+          }).join('\n');
+          await this.createTableByMessage(this.buildChatMessage(`${fileContent} \n Help me create table based on above file content`, 'text', message.from.name));
         }
       } else {
         await this.createTableByMessage(message);
