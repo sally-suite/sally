@@ -81,12 +81,13 @@ export const buildFunctionUpdateMessage = (code: string, input: string): IMessag
 }
 
 export const checkUserMode = async (chat: ChatFunction, input: string): Promise<ModeType | ''> => {
-  const prompt = template(modeCheck, {
-    input
-  })
+  const prompt = modeCheck;
   const messages: IMessageBody[] = [{
     role: 'system',
     content: prompt
+  }, {
+    role: 'user',
+    content: `user requirement: ${input}`
   }]
   const { content } = await chat({ messages, temperature: 0 });
   const result = extractJsonDataFromMd(content);

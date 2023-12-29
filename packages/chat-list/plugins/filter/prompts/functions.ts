@@ -18,31 +18,30 @@ export default function funcs(): ToolFunction[] {
                     },
                     "required": [
                         "condition"
-                    ],
-                    "additionalProperties": true
+                    ]
                 }
             }
         },
-        {
-            type: "function",
-            function: {
-                "name": "clearHighlightRows",
-                "description": `Clear all hightlight rows`,
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "rows": {
-                            "type": "array",
-                            "description": `row number to clear`,
-                            "items": {
-                                "type": "number"
-                            }
-                        }
-                    },
-                    "additionalProperties": true
-                }
-            }
-        }
+        // {
+        //     type: "function",
+        //     function: {
+        //         "name": "clearHighlightRows",
+        //         "description": `Clear all hightlight rows`,
+        //         "parameters": {
+        //             "type": "object",
+        //             "properties": {
+        //                 "rows": {
+        //                     "type": "array",
+        //                     "description": `row number to clear`,
+        //                     "items": {
+        //                         "type": "number"
+        //                     }
+        //                 }
+        //             },
+        //             "additionalProperties": true
+        //         }
+        //     }
+        // }
 
     ]
 }

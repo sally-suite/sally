@@ -30,10 +30,10 @@ export const buildHightlightFunctionMessage = async (input: string): Promise<{
   const tools: ToolFunction[] = getFunctions();
 
   const context: IMessageBody[] = [
-    // {
-    //   role: 'system',
-    //   content: `You will need to assist the user in generating functions to filter the data and analyse the colours that need to be highlighted.`
-    // },
+    {
+      role: 'system',
+      content: `You need to help the user to call filter function to filter data .`
+    },
     {
       role: 'user',
       content: `Filter conditon: ${input}

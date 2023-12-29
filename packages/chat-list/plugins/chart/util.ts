@@ -13,17 +13,19 @@ export const buildGoogleChartMessage = async (input: string): Promise<{
     const titles = await getHeaderList();
     const tools: ToolFunction[] = getFunctions(titles);
     const prompt = template(genGChartPrompt, {
-        titles: titles.join(','),
-        input,
+        titles: titles.join(',')
     })
 
     const context: IMessageBody = {
-        role: 'user',
+        role: 'system',
         content: prompt
     }
 
     const messages: IMessageBody[] = [
-        context
+        context, {
+            role: 'user',
+            content: `User Requirements:${input}`
+        }
     ]
     return {
         messages,
@@ -40,11 +42,14 @@ export const buildEChartMessage = async (input: string) => {
     })
 
     const context = {
-        role: 'user',
+        role: 'system',
         content: prompt
     }
 
     return [
-        context
+        context, {
+            role: 'user',
+            content: `User requirement:${input}`
+        }
     ]
 }

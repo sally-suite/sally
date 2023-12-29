@@ -109,7 +109,7 @@ export interface IChatPlugin {
 
 export abstract class ChatPluginBase implements IChatPlugin {
     context: ChatState;
-    models?: GptModel[] = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4]
+    // models?: GptModel[] = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4]
     docType?: DocType;
     icon: string | React.ReactElement | any;
     action: string;

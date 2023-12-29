@@ -20,16 +20,9 @@ export default function funcs() {
                     },
                     "options": {
                         "type": "object",
-                        "description": "the options of column of the sheet,use column name as key,option list as value.",
-                        "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                                "type": "string"
-                            }
-                        }
+                        "description": "the options of column of the sheet,use column name as key,option list as value."
                     }
                 },
-                "additionalProperties": false,
                 "required": [
                     "tableName",
                     "columns",

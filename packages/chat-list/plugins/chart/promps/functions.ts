@@ -36,8 +36,7 @@ export default function funcs(titles: string[]): ToolFunction[] {
                         "title",
                         "xAxisTitle",
                         "yAxisTitles"
-                    ],
-                    "additionalProperties": true
+                    ]
                 }
             }
         }

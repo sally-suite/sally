@@ -9,8 +9,9 @@ Data format conversion
 Data copying
 
 You don't need to introduce any other libraries; you can implement this using JavaScript. If it's possible, return:
+
 ```json
-{"mode": "function"}
+{ "mode": "function" }
 ```
 
 Secondly, if using functions is not possible, determine if data manipulation can be achieved. You will edit the data according to the user's requirements, such as:
@@ -20,11 +21,10 @@ Answering questions
 Literary composition
 
 If you can implement this, return:
+
 ```json
-{"mode": "data"}
+{ "mode": "data" }
 ```
 
 [Your Task]
 According to the rules above, analyze step by step. If the first step can be implemented, there's no need to check the second step; just return the result. In the end, return the result in JSON format to the user.
-
-[User Input]:{{input}}

@@ -110,34 +110,20 @@ ${mark}
     return color;
   };
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, chat } = this.context;
+    const { setTyping } = this.context;
     try {
       setTyping(true)
       this.sampleData = await getValues(3);
-      const { messages, tools } = await buildHightlightFunctionMessage(message.content)
-      const { content, tool_calls } = await chat({ messages, tools, temperature: 0 });
-      const function_call = tool_calls?.[0].function;
-      if (function_call) {
-        if (function_call.name === 'highlightRowsWithColor') {
-          const args = JSON.parse(function_call.arguments);
-          const {
-            condition,
-          } = args;
-          const rows = await this.getSheetDataByFunctionMode(condition, this.sampleData);
-          if (rows.length <= 0) {
-            return this.sendTaskSuccessMsg(`Filter result is empty.`, message.from);
-          }
-          const color = this.getColor();
-          await this.hightlightRowsByColor(rows, color);
-          const result = await this.buildMarkdownTable(rows, this.sampleData);
-          this.sendTaskSuccessMsg(result, message.from);
-          this.showFilterCard(rows, color);
-        } else if (function_call.name === 'clearHighlightRows') {
-          await sheetApi.clearHighlightRows();
-        }
-      } else {
-        this.sendMsg(this.buildChatMessage(content, 'text', message?.from?.name))
+      const rows = await this.getSheetDataByFunctionMode(message.content, this.sampleData);
+      if (rows.length <= 0) {
+        return this.sendTaskSuccessMsg(`Filter result is empty.`, message.from);
       }
+      const color = this.getColor();
+      await this.hightlightRowsByColor(rows, color);
+      const result = await this.buildMarkdownTable(rows, this.sampleData);
+      this.sendTaskSuccessMsg(result, message.from);
+      this.showFilterCard(rows, color);
+
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)
     } finally {

@@ -18,6 +18,4 @@ TASK STATUS:pending,done,failed
 
 {{examples}}
 
-OBJECTIVE={{objective}}
-
 Return task list in JSON format in markdown.

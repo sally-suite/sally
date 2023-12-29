@@ -6,6 +6,21 @@ class Gemini {
       system: 'user',
       assistant: 'model',
     };
+    this.chatConfig = {
+      safetySettings: [
+        {
+          category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+          threshold: 'BLOCK_ONLY_HIGH',
+        },
+      ],
+      generationConfig: {
+        stopSequences: [],
+        temperature: 1.0,
+        maxOutputTokens: 800,
+        topP: 0.8,
+        topK: 10,
+      },
+    };
   }
   convertChatParams(params) {
     const { messages = [], tools } = params;
@@ -42,32 +57,23 @@ class Gemini {
         ]);
       }
     }, []);
-    let function_declarations = [];
     if (tools) {
-      function_declarations = tools.map((tool) => {
+      const function_declarations = tools.map((tool) => {
         return tool.function;
       });
+      return {
+        contents,
+        tools: [
+          {
+            function_declarations,
+          },
+        ],
+        ...this.chatConfig,
+      };
     }
     return {
       contents,
-      tools: [
-        {
-          function_declarations,
-        },
-      ],
-      safetySettings: [
-        {
-          category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
-          threshold: 'BLOCK_ONLY_HIGH',
-        },
-      ],
-      generationConfig: {
-        stopSequences: [],
-        temperature: 1.0,
-        maxOutputTokens: 800,
-        topP: 0.8,
-        topK: 10,
-      },
+      ...this.chatConfig,
     };
   }
   convertVisionParams(params) {
@@ -142,6 +148,7 @@ class Gemini {
     };
   }
   chat(params) {
+    const { tools } = params;
     const body = this.convertChatParams(params);
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${this.api_key}`;
     var opt = {
@@ -154,13 +161,39 @@ class Gemini {
     var response = UrlFetchApp.fetch(endpoint, opt);
 
     var json = JSON.parse(response);
+
+    Logger.log(JSON.stringify(json));
+
     if (json.error?.message != undefined) {
       throw new Error(json['error']['message']);
     }
     // return json;
-    const content = json.candidates[0].content.parts[0].text;
+    if (!tools || tools.length == 0) {
+      const content = json.candidates[0].content.parts[0].text;
+      return {
+        content,
+      };
+    }
+    if (
+      json.candidates &&
+      json.candidates.length > 0 &&
+      json.candidates[0].content.parts.length > 0
+    ) {
+      const tool_calls = json.candidates[0].content.parts.map((func) => {
+        return {
+          type: 'function',
+          function: {
+            name: func.functionCall.name,
+            arguments: func.functionCall.args.content,
+          },
+        };
+      });
+      return {
+        tool_calls,
+      };
+    }
     return {
-      content,
+      content: '',
     };
   }
   vision(params) {
@@ -208,5 +241,4 @@ function testGemini() {
       },
     ],
   });
-  Logger.log(res);
 }

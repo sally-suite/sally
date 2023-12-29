@@ -58,8 +58,12 @@ export const buildChatMessage = (content: string | React.ReactNode | File[] | { 
 }
 let memory: IMessageBody[] = [];
 export const shortTermMemory = {
-    push(msg: IMessageBody) {
-        memory.push(msg)
+    push(msg: IMessageBody | (IMessageBody[])) {
+        if (Array.isArray(msg)) {
+            memory = memory.concat(msg);
+        } else {
+            memory.push(msg)
+        }
     },
     list(): IMessageBody[] {
         return memory;

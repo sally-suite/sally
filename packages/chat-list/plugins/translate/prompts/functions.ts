@@ -18,8 +18,7 @@ export default function funcs(): ToolFunction[] {
                     "required": [
                         "content",
                         "target"
-                    ],
-                    "additionalProperties": true
+                    ]
                 }
             }
         },
@@ -38,8 +37,7 @@ export default function funcs(): ToolFunction[] {
                     },
                     "required": [
                         "target"
-                    ],
-                    "additionalProperties": true
+                    ]
                 }
             }
         }
