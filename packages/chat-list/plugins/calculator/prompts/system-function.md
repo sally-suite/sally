@@ -10,8 +10,8 @@ RULES:
 
 - Function name is "handleSheetData"
 - Parameter is above data
-- Return data user want
 - Consider data type in advance when call functions
 - Consider performance optimization
 - Don't reference other libraries
 - Check data types for math operations
+- Return data user want by markdown format

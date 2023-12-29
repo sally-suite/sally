@@ -72,8 +72,10 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
       } if (typeof value === 'object') {
         const result = arrayToMarkdownTable(objectToHorizontalArray(value));
         this.sendTaskSuccessMsg(result, message.from);
-      } else {
-        this.sendTaskSuccessMsg(JSON.stringify(value), message.from);
+      } else if (typeof value === 'number') {
+        this.sendTaskSuccessMsg(value, message.from);
+      } else if (typeof value === 'string') {
+        this.sendTaskSuccessMsg(value, message.from);
       }
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)
