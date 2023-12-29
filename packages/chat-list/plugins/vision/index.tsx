@@ -56,12 +56,38 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
       content: msgs
     }
   }
+  text: string;
+  image: File;
   onReceive = async (message: IChatMessage) => {
     const { setTyping, chat } = this.context;
     const { type, text, files } = message;
 
     try {
-      setTyping(true)
+      setTyping(true);
+      if (type == 'file') {
+        this.image = files[0];
+        if (!this.text) {
+          this.context.appendMsg(this.buildChatMessage('Could you provide more details about your requirements or questions related to this image?'))
+        }
+        // this.text = '';
+        return;
+      } else if (type === 'text') {
+        this.text = text;
+        if (!this.image) {
+          this.context.appendMsg(this.buildChatMessage('Could you please upload the image?'))
+        }
+        return;
+      }
+      if (this.text && this.image) {
+        const msg = await this.convertMessage({ text: this.text, files: [this.image], type: 'parts' } as any);
+        const reuslt = await chat({
+          model: 'gemini-pro-vision',
+          messages: [msg]
+        });
+        await this.sendTaskSuccessMsg(reuslt.content, message.from);
+        this.text = '';
+        this.image = null;
+      }
       if (type == 'parts') {
         const msg = await this.convertMessage(message);
         const reuslt = await chat({
