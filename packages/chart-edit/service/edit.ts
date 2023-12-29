@@ -12,7 +12,13 @@ export const editFunction = async (input: string, code: string, data: string) =>
         content: prompt
     }
     const result = await chat({
-        messages: [context],
+        messages: [
+            context,
+            {
+                role: 'user',
+                content: `User requirement:${input}`
+            }
+        ],
         temperature: 0
     })
     return extractCodeFromMd(result.content || '')
