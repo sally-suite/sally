@@ -3,12 +3,12 @@ I need you to determine which mode to use to help users edit data based on their
 [Rules]
 Firstly, determine if the requirement can be implemented using pure functions, such as the following operations:
 
-String manipulation
-Mathematical operations
-Data format conversion
-Data copying
+- String manipulation
+- Mathematical operations
+- Data format conversion
+- Data copying
 
-You don't need to introduce any other libraries; you can implement this using JavaScript. If it's possible, return:
+You don't need to introduce any other libraries; you can do above tasks using JavaScript. If it's possible, return:
 
 ```json
 { "mode": "function" }
@@ -16,11 +16,14 @@ You don't need to introduce any other libraries; you can implement this using Ja
 
 Secondly, if using functions is not possible, determine if data manipulation can be achieved. You will edit the data according to the user's requirements, such as:
 
-Translation
-Answering questions
-Literary composition
+- Translation
+- Answering questions
+- Literary composition
+- Sentiment Analysis
+- Classification Problem
+- Content Generation
 
-If you can implement this, return:
+If you can do above tasks , return:
 
 ```json
 { "mode": "data" }
