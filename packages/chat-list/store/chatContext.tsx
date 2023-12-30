@@ -25,7 +25,7 @@ import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
 import { absolute, platform, sleep, uuid } from 'chat-list/utils';
-import { GPT3_LIMIT_NUM, GPT4_LIMIT_NUM, GPT_LIMIT_NUM } from 'chat-list/config/constant';
+import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
 import { IUserState } from 'chat-list/types/user';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
@@ -34,7 +34,7 @@ import { publish, subscribe, unsubscribe } from 'chat-list/msb/public'
 import { parseDocuments } from 'chat-list/utils/file';
 import { logEvent, pageView } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
-
+import userApi from '@api/user'
 const PLATFORM = platform();
 
 
@@ -370,7 +370,11 @@ const ChatProvider = ({
         //     setGpt3limit(Number((gpt3limit + 1).toFixed(0)));
         //   }
         // }
-
+        userApi.sentMessage({
+          content: message.content,
+          agent: plugin.action,
+          model: model
+        })
 
         appendMsg(message);
 
