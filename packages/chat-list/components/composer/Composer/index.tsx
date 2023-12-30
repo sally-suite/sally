@@ -313,7 +313,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
         };
         return (
           <Action
-            className=" ml-1"
+            // className=" ml-1"
             title="Uplad an image"
           >
             <FileSelector icon={Image} config={config} onSelect={onFileSelect} />
@@ -336,7 +336,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
         };
         return (
           <Action
-            className=" ml-1"
+            // className=" ml-1"
             title="Upload pdf/doc/txt"
           >
             <FileSelector icon={File} config={config} onSelect={onFileSelect} />
