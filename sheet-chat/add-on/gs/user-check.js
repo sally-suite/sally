@@ -53,13 +53,15 @@ function checkUser() {
   const { state, gpt, exp } = userState;
 
   // free user need check api limit
-  if (state === 'free' || (state == 'paid' && exp <= Date.now())) {
+  if (state === 'free') {
     const gptLimit = getApiLimit();
+    const apiKey = getUserProperty(USER_SET_OPENAI_API_KEY);
     setUserProperty(
       gptAccessKey,
       JSON.stringify({
         gpt: gptLimit <= limitNum ? 1 : 0,
-        allowed: gptLimit <= limitNum,
+        allowed: gptLimit <= limitNum || !!apiKey,
+        noApiKey: !apiKey,
         state,
       })
     );
@@ -70,21 +72,7 @@ function checkUser() {
     };
   } else if (state === 'paid') {
     // check api key and api host
-    if (gpt == 0) {
-      const apiKey = getUserProperty(USER_SET_OPENAI_API_KEY);
-      setUserProperty(
-        gptAccessKey,
-        JSON.stringify({
-          gpt,
-          allowed: !!apiKey,
-          state,
-        })
-      );
-      return {
-        ...userState,
-        noApiKey: !apiKey,
-      };
-    } else if (gpt == 1) {
+    if (gpt == 1) {
       setUserProperty(
         gptAccessKey,
         JSON.stringify({
@@ -133,14 +121,5 @@ function checkGptAccess() {
     cache = getUserProperty(gptAccessKey);
   }
   const { allowed, state, gpt } = JSON.parse(cache);
-  if (allowed && state === 'free') {
-    const limit = getApiLimit();
-    if (limit <= GPT_LIMIT_NUM) {
-      // updateApiLimit();
-      return { allowed: true, gpt };
-    } else {
-      return { allowed: false, gpt };
-    }
-  }
-  return { allowed, gpt };
+  return { allowed, state, gpt };
 }

@@ -60,7 +60,7 @@ const UserProvider = ({ children }: any) => {
       return;
     }
     if (timestamp > 0) {
-      if (Date.now() - timestamp > 1000 * 60 * 60 * 24 * 30) {
+      if (Date.now() - timestamp > 1000 * 60 * 60 * 24 * 365) {
         setTimestamp(Date.now());
         await setGpt4limit(0);
         await setGpt3limit(0);

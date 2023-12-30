@@ -301,7 +301,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
                     {Number((GPT_LIMIT_NUM - gptFreelimit).toFixed(0))}
                   </span>
                 </Tooltip>
-                <Tooltip tip='Share For Free'>
+                <Tooltip tip='Price and Plan'>
                   <a target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/" > 🎁 </a>
                 </Tooltip>
               </>
@@ -316,7 +316,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
               </Tooltip>
             )
           }
-          {/* {
+          {
             user.state === 'paid' && user.gpt === 1 && model == 'gpt-3.5-turbo' && (
               <Tooltip tip={`Remaining: ${gpt3limit} GPT3.5 calls`}>
                 <span className=' block text-xs mr-2 rounded-full border px-2'>
@@ -324,7 +324,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
                 </span>
               </Tooltip>
             )
-          } */}
+          }
           <Tooltip tip='Technical Support'>
             <a target='_blank' rel="noreferrer" href="https://discord.gg/PJq3Mdwp">
               <Icon name='discord' width={16} height={16} className="ml-2" />
