@@ -4,6 +4,7 @@ import { sleep } from 'chat-list/utils';
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
+import { IUserMessage } from 'chat-list/types/user';
 
 class UserServiceMock implements IUserService {
     login: (license: string) => Promise<string> = async (licenseKey: string) => {
@@ -41,9 +42,17 @@ class UserServiceMock implements IUserService {
             exp: Date.now(),
             gptLimit: 12,
             noApiKey: true,
+            points: 10
         } as unknown as IUserOrderState)
     };
-
+    sentMessage: (message: IUserMessage) => Promise<void> = async (message) => {
+        console.log(message)
+        return;
+    };
+    deductPoints: (message: IUserMessage) => Promise<void> = async (message) => {
+        console.log(message)
+        return;
+    };
 }
 
 export default new UserServiceMock();

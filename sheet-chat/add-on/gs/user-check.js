@@ -123,3 +123,92 @@ function checkGptAccess() {
   const { allowed, state, gpt } = JSON.parse(cache);
   return { allowed, state, gpt };
 }
+
+function getPoints() {
+  const useEmail = Session.getActiveUser().getEmail();
+  try {
+    const response = UrlFetchApp.fetch(
+      `${SHEET_CHAT_BASE_URL}/api/user/get_points_by_email`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${SHEET_CHAT_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        payload: JSON.stringify({
+          email: useEmail,
+        }),
+        muteHttpExceptions: true,
+      }
+    );
+    const content = response.getContentText();
+    const result = JSON.parse(content);
+    if (result.code === 0) {
+      return result.data;
+    }
+  } catch (ex) {
+    console.error(ex);
+    return 0;
+  }
+  return 0;
+}
+
+function sentMessage(message = {}) {
+  const email = Session.getActiveUser().getEmail();
+  try {
+    const response = UrlFetchApp.fetch(
+      `${SHEET_CHAT_BASE_URL}/api/message/sent_message`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${SHEET_CHAT_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        payload: JSON.stringify({
+          email,
+          ...message,
+        }),
+        muteHttpExceptions: true,
+      }
+    );
+    const content = response.getContentText();
+    const result = JSON.parse(content);
+    if (result.code === 0) {
+      return result.data;
+    }
+  } catch (ex) {
+    console.error(ex);
+    return 0;
+  }
+  return 0;
+}
+
+function deductPoints(message = {}) {
+  const email = Session.getActiveUser().getEmail();
+  try {
+    const response = UrlFetchApp.fetch(
+      `${SHEET_CHAT_BASE_URL}/api/user/deduct_points`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${SHEET_CHAT_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        payload: JSON.stringify({
+          email,
+          ...message,
+        }),
+        muteHttpExceptions: true,
+      }
+    );
+    const content = response.getContentText();
+    const result = JSON.parse(content);
+    if (result.code === 0) {
+      return result.data;
+    }
+  } catch (ex) {
+    console.error(ex);
+    return 0;
+  }
+  return 0;
+}

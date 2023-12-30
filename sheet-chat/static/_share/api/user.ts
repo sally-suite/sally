@@ -6,7 +6,9 @@ const funs = [
     'setUserProperty',
     'getUserProperty',
     'checkUser',
-    'updateApiLimit'
+    'updateApiLimit',
+    'sentMessage',
+    'deductPoints'
 ];
 
 const obj = funs.reduce((pre, cur) => {

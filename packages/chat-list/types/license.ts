@@ -8,4 +8,5 @@ export interface IUserOrderState {
     gptLimit: number,
     noApiKey: boolean;
     interval?: 'year' | 'month';
+    points?: number;
 }

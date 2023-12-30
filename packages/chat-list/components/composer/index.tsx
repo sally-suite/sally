@@ -21,7 +21,7 @@ import OpenaiSetting from 'chat-list/components/openai-setting'
 import GeminiSetting from 'chat-list/components/gemini-setting'
 
 import LicenseSetting from 'chat-list/components/license-setting'
-import { GPT_LIMIT_NUM, GPT4_LIMIT_NUM, GPT3_LIMIT_NUM } from 'chat-list/config/constant';
+import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
 import Icon from '../icon';
 
 // eslint-disable-next-line @typescript-eslint/ban-types
@@ -42,7 +42,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, plugins, platform, mode, model, setModel, mute, setMute, resetList, appendMsg, setTyping, replies, quickReply } =
     useContext(ChatContext);
-  const { gptFreelimit, user, gpt4limit, gpt3limit, loading: gitLimitLoading } = useContext(UserContext);
+  const { gptFreelimit, user, loading: gitLimitLoading } = useContext(UserContext);
   const [alert, setAlert] = useState({
     open: false,
     title: '',
@@ -277,7 +277,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
         <div className='flex flex-row items-center'>
           <ModelSelect list={plugin?.models || []} value={model} onChange={onModelChange} />
           {
-            user.state === 'paid' && user.gpt === 0 && model.startsWith('gpt') && (
+            user.state === 'free' && model.startsWith('gpt') && (
               <OpenaiSetting />
             )
           }
@@ -307,7 +307,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
               </>
             )
           }
-          {
+          {/* {
             !gitLimitLoading && user.state === 'paid' && user.gpt === 1 && model == 'gpt-4' && (
               <Tooltip tip={`Remaining: ${Number((GPT4_LIMIT_NUM - gpt4limit).toFixed(0))} GPT4 calls`}>
                 <span className=' block text-xs mr-2 rounded-full border px-2'>
@@ -324,7 +324,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
                 </span>
               </Tooltip>
             )
-          }
+          } */}
           <Tooltip tip='Technical Support'>
             <a target='_blank' rel="noreferrer" href="https://discord.gg/PJq3Mdwp">
               <Icon name='discord' width={16} height={16} className="ml-2" />

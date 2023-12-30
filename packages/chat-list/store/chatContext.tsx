@@ -94,7 +94,7 @@ const ChatProvider = ({
 }) => {
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
-  const { user, setUserState, gptFreelimit, setGptFreelimit, gpt4limit, gpt3limit, setGpt4limit, setGpt3limit } = useContext(UserContext);
+  const { user, setUserState, gptFreelimit, setGptFreelimit } = useContext(UserContext);
   const [plugin, setPlugin] = useState<IChatPlugin>(
     plugins.find((p) => p.action === '/')
   );
@@ -238,35 +238,6 @@ const ChatProvider = ({
     }
   }, [plugin, typing, setTyping, mute]);
 
-  const checkUserState = useCallback(async () => {
-    const { state, gpt, gptLimit, noApiKey } = user;
-
-    if (state == 'free' && gptLimit > GPT_LIMIT_NUM) {
-      appendMsg(
-        buildChatMessage(
-          <p className="p-2">
-            You have reached the limit of {GPT_LIMIT_NUM} GPT requests. Please upgrade
-            your plan to continue.{' '}
-            <a
-              className="link"
-              target="_blank"
-              href={absolute('/#pricing')}
-              rel="noreferrer"
-            >
-              Price and Plan
-            </a>
-          </p>,
-          'card'
-        )
-      );
-    } else if (state == 'paid' && gpt == 0 && noApiKey) {
-      appendMsg(
-        buildChatMessage(
-          `Sorry! You have not set your API key. Please set your OpenAI key.`, 'text'
-        )
-      );
-    }
-  }, [user]);
 
   const showProgress = () => {
     // const msg = buildChatMessage(0, 'progress', 'user')
@@ -369,35 +340,36 @@ const ChatProvider = ({
           } else {
             setGptFreelimit(Number((gptFreelimit + 1).toFixed(0)));
           }
-        } else if (user.state == 'paid' && user.gpt == 1 && model == 'gpt-4') {
-          if (GPT4_LIMIT_NUM - Number(gpt4limit) <= 0) {
-            appendMsg(
-              buildChatMessage(
-                <p className="p-2">
-                  You have reached the limit of {GPT4_LIMIT_NUM} GPT4 requests. Please use GPT3.5.
-                </p>,
-                'card'
-              )
-            );
-            return;
-          } else {
-            setGpt4limit(Number((gpt4limit + 1).toFixed(0)));
-          }
-        } else if (user.state == 'paid' && user.gpt == 1 && model == 'gpt-3.5-turbo') {
-          if (GPT3_LIMIT_NUM - Number(gpt3limit) <= 0) {
-            appendMsg(
-              buildChatMessage(
-                <p className="p-2">
-                  You have reached the limit of {GPT3_LIMIT_NUM} GPT3.5 requests.
-                </p>,
-                'card'
-              )
-            );
-            return;
-          } else {
-            setGpt3limit(Number((gpt3limit + 1).toFixed(0)));
-          }
         }
+        // else if (user.state == 'paid' && user.gpt == 1 && model == 'gpt-4') {
+        //   if (GPT4_LIMIT_NUM - Number(gpt4limit) <= 0) {
+        //     appendMsg(
+        //       buildChatMessage(
+        //         <p className="p-2">
+        //           You have reached the limit of {GPT4_LIMIT_NUM} GPT4 requests. Please use GPT3.5.
+        //         </p>,
+        //         'card'
+        //       )
+        //     );
+        //     return;
+        //   } else {
+        //     setGpt4limit(Number((gpt4limit + 1).toFixed(0)));
+        //   }
+        // } else if (user.state == 'paid' && user.gpt == 1 && model == 'gpt-3.5-turbo') {
+        //   if (GPT3_LIMIT_NUM - Number(gpt3limit) <= 0) {
+        //     appendMsg(
+        //       buildChatMessage(
+        //         <p className="p-2">
+        //           You have reached the limit of {GPT3_LIMIT_NUM} GPT3.5 requests.
+        //         </p>,
+        //         'card'
+        //       )
+        //     );
+        //     return;
+        //   } else {
+        //     setGpt3limit(Number((gpt3limit + 1).toFixed(0)));
+        //   }
+        // }
 
 
         appendMsg(message);
@@ -422,7 +394,7 @@ const ChatProvider = ({
       }
     }
     publish(message)
-  }, [gptFreelimit, gpt3limit, gpt4limit, model])
+  }, [gptFreelimit, model])
 
 
   const subscribeMessage = useCallback(() => {

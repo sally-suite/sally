@@ -2,7 +2,7 @@ import { IUserOrderState } from 'chat-list/types/license';
 import { IUserService } from '../types/api/user'
 import { sleep } from 'chat-list/utils';
 import { login } from 'chat-list/service/auth'
-import { IApiLimit } from 'chat-list/types/user';
+import { IApiLimit, IUserMessage } from 'chat-list/types/user';
 
 class UserServiceMock implements IUserService {
     login: (license: string) => Promise<string> = async (licenseKey: string) => {
@@ -36,6 +36,15 @@ class UserServiceMock implements IUserService {
         } as unknown as IUserOrderState)
     };
     apiLimit?: () => Promise<IApiLimit>;
+    sentMessage = async (message: IUserMessage) => {
+        console.log(message)
+        return
+    }
+    deductPoints: (message: IUserMessage) => Promise<void> = async (message) => {
+        console.log(message)
+        return;
+    };
+
 }
 
 export default new UserServiceMock();
