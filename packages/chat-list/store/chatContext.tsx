@@ -388,7 +388,7 @@ const ChatProvider = ({
             appendMsg(
               buildChatMessage(
                 <p className="p-2">
-                  You have reached the limit of {GPT3_LIMIT_NUM} GPT4 requests. Please use GPT3.5.
+                  You have reached the limit of {GPT3_LIMIT_NUM} GPT3.5 requests.
                 </p>,
                 'card'
               )

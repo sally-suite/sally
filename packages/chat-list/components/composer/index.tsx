@@ -21,7 +21,7 @@ import OpenaiSetting from 'chat-list/components/openai-setting'
 import GeminiSetting from 'chat-list/components/gemini-setting'
 
 import LicenseSetting from 'chat-list/components/license-setting'
-import { GPT_LIMIT_NUM, GPT4_LIMIT_NUM } from 'chat-list/config/constant';
+import { GPT_LIMIT_NUM, GPT4_LIMIT_NUM, GPT3_LIMIT_NUM } from 'chat-list/config/constant';
 import Icon from '../icon';
 
 // eslint-disable-next-line @typescript-eslint/ban-types
@@ -320,7 +320,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
             user.state === 'paid' && user.gpt === 1 && model == 'gpt-3.5-turbo' && (
               <Tooltip tip={`Remaining: ${gpt3limit} GPT3.5 calls`}>
                 <span className=' block text-xs mr-2 rounded-full border px-2'>
-                  {gpt3limit}
+                  {Number((GPT3_LIMIT_NUM - gpt3limit).toFixed(0))}
                 </span>
               </Tooltip>
             )
