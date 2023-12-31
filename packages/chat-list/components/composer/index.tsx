@@ -296,13 +296,19 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           {
             !gitLimitLoading && user.state === 'free' && (
               <>
-                <Tooltip tip={`Remaining: ${Number((GPT_LIMIT_NUM - gptFreelimit).toFixed(0))} calls`}>
+                <Tooltip tip={
+                  <div className='flex flex-col justify-center items-center'>
+                    <p>
+                      Remaining:{Number((GPT_LIMIT_NUM - gptFreelimit).toFixed(0))} calls
+                    </p>
+                    <a className='link' target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/#pricing" > Plans & Pricing </a>
+                  </div>}>
                   <span className=' block text-xs mr-2 rounded-full border px-2'>
                     {Number((GPT_LIMIT_NUM - gptFreelimit).toFixed(0))}
                   </span>
                 </Tooltip>
-                <Tooltip tip='Price and Plan'>
-                  <a target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/" > 🎁 </a>
+                <Tooltip tip='Sponsor me $1 to make it better!'>
+                  <a target='_blank' rel="noreferrer" href="https://buy.stripe.com/3cs7ujd7g0OJ68o3cf" >🤝</a>
                 </Tooltip>
               </>
             )

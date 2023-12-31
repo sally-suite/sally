@@ -6,7 +6,7 @@ import {
 } from "chat-list/components/ui/tooltip"
 
 export interface ITooltipProps {
-    tip: string;
+    tip: string | React.ReactNode;
     children: React.ReactNode;
 }
 

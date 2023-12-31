@@ -3,7 +3,7 @@ import { ChatState } from "chat-list/store/chatContext";
 import { ChatMessageType, IChatMessage } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
-import { removeMentions, uuid } from "chat-list/utils";
+import { removeMentions, sleep, uuid } from "chat-list/utils";
 import { GptModel, IMessageBody, LlmModel } from "./chat";
 import CardMute from 'chat-list/components/card-mute'
 import React from "react";
@@ -170,6 +170,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     modelConfig: IModelConfig = null;
     async chatWithAgent(message: IChatMessage) {
 
+
         if (this.context.mute) {
             this.context.appendMsg(this.buildChatMessage(<CardMute message={message} onContinue={() => {
                 this.context.setMute(false);
@@ -180,6 +181,19 @@ export abstract class ChatPluginBase implements IChatPlugin {
         if (typeof message.content === 'string' && message.content.startsWith('@')) {
             message.content = removeMentions(message.content);
         }
+
+        if (message.content == 'hello' || message.content == 'hi') {
+            await sleep();
+            this.context.appendMsg(this.buildChatMessage('Hello! How can I assist you today?', 'text'));
+            return;
+        }
+
+        if (message.content == '你好') {
+            await sleep();
+            this.context.appendMsg(this.buildChatMessage('你好！有什么我可以帮助你的吗？', 'text',));
+            return;
+        }
+
         if (this.onReceive) {
             await this.onReceive(message);
             return;
