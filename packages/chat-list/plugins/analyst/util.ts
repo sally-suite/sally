@@ -88,7 +88,7 @@ export const parseTaskResult = (input: string): { status: 'successfully' | 'fail
 }
 
 export const buildCreateTaskPrompt = (objective: string, dataset: string, plugins: IChatPlugin[]): IMessageBody => {
-    const skill_descriptions = plugins.filter(p => p.action !== '/' && p.action !== '/start' && p.action !== 'leader').map((p, i) => {
+    const skill_descriptions = plugins.filter(p => p.action !== 'sally' && p.action !== 'start' && p.action !== 'leader').map((p, i) => {
         return `${i + 1}. ${p.action}: ${p.description}`;
     }).join('\n');
     const examples = taskExamples.map(({ objective, examples }) => {

@@ -74,13 +74,16 @@ const App = () => {
       return (
         <div className=' w-full overflow-hidden'>
           {
-            msg?.from?.name !== '/' && (
+            msg?.from?.name !== 'sally' && (
               <span className='text-slate-400'>
                 {msg?.from?.icon && typeof msg?.from?.icon == 'object' && (
                   <ItemIcon height={24} width={24} className='py-1' color='#000' />
                 )}
               </span>
             )
+          }
+          {
+            msg?.from?.name === 'sally' && <div className='text-[24px]'>👱‍♀️</div>
           }
           {contentNode}
         </div>

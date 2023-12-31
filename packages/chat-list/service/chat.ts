@@ -45,7 +45,7 @@ export const buildChatMessages = async (
 };
 
 export const buildPluginFunctions = memoize((plugins: IChatPlugin[]) => {
-  return plugins.filter(p => p.action !== '/start' && p.action !== '/').map((plug) => {
+  return plugins.filter(p => p.action !== 'start' && p.action !== 'sally').map((plug) => {
     return {
       name: plug.action,
       description: plug.description,
@@ -65,7 +65,7 @@ export const buildPluginFunctions = memoize((plugins: IChatPlugin[]) => {
 });
 
 export const buildPluginTools = memoize((plugins: IChatPlugin[]) => {
-  return plugins.filter(p => p.action !== 'start' && p.action !== '/' && p.action !== 'vision').map((plug) => {
+  return plugins.filter(p => p.action !== 'start' && p.action !== 'sally' && p.action !== 'vision').map((plug) => {
     return {
       type: 'function',
       function: {

@@ -146,6 +146,9 @@ export default React.memo(function Commands(props: ICommandsProps) {
                                                 {item.icon && typeof item.icon == 'object' && (
                                                     <ItemIcon height={16} width={16} className="flex-shrink-0" />
                                                 )}
+                                                {
+                                                    item.name === 'sally' && "👱‍♀️"
+                                                }
                                                 <span className="ml-1">{capitalizeFirstLetter(item.name)}</span>
                                             </div>
                                             <div className="pl-5 mt-1">

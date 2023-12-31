@@ -11,12 +11,12 @@ import introduce from './promps/introduce.md'
  */
 export class Main extends ChatPluginBase implements IChatPlugin {
   name = "Chat with GPT";
-  icon = "smile";
+  icon = "👱‍♀️";
   models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   // model = null;
-  action = "/";
+  action = "sally";
   placeholder = "Chat with me Or @ agent to help you.";
-  description = "Chat with GPT";
+  description = "Your AI Assistant, powered by GPT or Gemini.";
   introduce = introduce;
   fileConfig = {
     accept: {
@@ -72,6 +72,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     return msgs;
   }
   onReceive = async (message: IChatMessage) => {
+    debugger;
     const { setTyping, messages, plugin, mode, plugins, chat, appendMsg, sendMsg } = this.context;
     const text = message.content as string;
     // no plugin ,chat with GPT

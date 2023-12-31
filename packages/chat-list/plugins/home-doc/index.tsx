@@ -33,7 +33,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'Chat with GPT';
   icon = Book;
-  action = '/';
+  action = 'sally';
   placeholder = 'Input your message...';
   description = 'Chat with GPT';
   introduce = `Hi! I'm Sally,How can I assist you today?`;

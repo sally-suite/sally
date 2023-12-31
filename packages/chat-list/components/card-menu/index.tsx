@@ -19,7 +19,7 @@ export default React.memo(function CardCreate(props: ICardMenuProps) {
         <div className="markdown">
           <p>Hello, My name is Sally, I can help to do follow tasks:</p>
           <ol>
-            {plugins.filter(p => p.action !== '/').map((item: IChatPlugin) => {
+            {plugins.filter(p => p.action !== 'sally').map((item: IChatPlugin) => {
               return (
                 <li key={item.name}>
                   {item.name} (

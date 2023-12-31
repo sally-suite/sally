@@ -48,11 +48,11 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     title: '',
     content: ''
   })
-  const [mentions] = useState(plugins.filter(p => p.action !== '/').map(p => ({ name: p.action, icon: p.icon, avatar: '', description: p.description })))
+  const [mentions] = useState(plugins.map(p => ({ name: p.action, icon: p.icon, avatar: '', description: p.description })))
 
   const [toolbars] = useState(
     plugins
-      .filter((p) => p.action != '/')
+      .filter((p) => p.action != 'sally')
       .map((item) => {
         return {
           type: `/${item.action}`,
@@ -158,20 +158,20 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
   const leftActions: IconButtonProps[] = useMemo(() => {
     let leftActions: IconButtonProps[] = [];
-    if (plugin && plugin.action !== '/') {
+    if (plugin && plugin.action !== 'sally') {
       leftActions = leftActions.concat([
         {
           icon: 'home',
           title: 'Back to Home',
           onClick: () => {
-            onSend('text', '/');
+            onSend('text', 'sally');
             resetList([])
           },
         },
       ]);
       return leftActions;
     }
-    // if (!plugin || plugin.action == '/') {
+    // if (!plugin || plugin.action == 'sally') {
     //   leftActions = leftActions.concat([
     //     {
     //       icon: 'lamp',

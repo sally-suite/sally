@@ -96,7 +96,7 @@ const ChatProvider = ({
   const [text, setText] = useState('');
   const { user, setUserState, gptFreelimit, setGptFreelimit } = useContext(UserContext);
   const [plugin, setPlugin] = useState<IChatPlugin>(
-    plugins.find((p) => p.action === '/')
+    plugins.find((p) => p.action === 'sally')
   );
   const {
     typing,
@@ -305,7 +305,7 @@ const ChatProvider = ({
       const text = content as string;
       if (type === 'text' && text) {
         if (text === '/') {
-          setPlugin(plugins.find((p) => p.action === '/'));
+          setPlugin(plugins.find((p) => p.action === 'sally'));
           resetList([]);
           return;
         }
@@ -445,33 +445,32 @@ const ChatProvider = ({
       role: 'user'
     })
     // plugin only subscribe message that include mention
-    plugins
-      .filter(p => p.action !== '/').forEach((plg) => {
-        subscribe(async (message) => {
-          plg.context = context.current;
-          try {
-            setTyping(true);
-            await plg.chatWithAgent(message)
-          } catch (e) {
-            logEvent('exception', {
-              'agent': plg.action,
-              'message': e.message,
+    plugins.forEach((plg) => {
+      subscribe(async (message) => {
+        plg.context = context.current;
+        try {
+          setTyping(true);
+          await plg.chatWithAgent(message)
+        } catch (e) {
+          logEvent('exception', {
+            'agent': plg.action,
+            'message': e.message,
+          })
+          if (e.code === 401) {
+            setUserState({
+              isAuthenticated: false
             })
-            if (e.code === 401) {
-              setUserState({
-                isAuthenticated: false
-              })
-            } else {
-              appendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
-            }
-          } finally {
-            setTyping(false);
+          } else {
+            appendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
           }
-        }, {
-          sender: plg.action,
-          mentions: [plg.action]
-        })
+        } finally {
+          setTyping(false);
+        }
+      }, {
+        sender: plg.action,
+        mentions: [plg.action]
       })
+    })
   }, [plugin]);
 
   const chatByModel = useCallback((args: IChatBody) => {
