@@ -8,6 +8,10 @@ import {
 import React, { useEffect, useState } from "react"
 import { MODEL_LIST } from 'chat-list/config/llm'
 import { GptModel } from "chat-list/types/chat";
+import { USER_SET_GEMINI_API_KEY } from 'chat-list/config/openai';
+import userApi from '@api/user'
+import Modal from 'chat-list/components/modal'
+import useLocalStore from "chat-list/hook/useLocalStore";
 
 interface IModelSelectProps {
     list?: GptModel[];
@@ -17,7 +21,28 @@ interface IModelSelectProps {
 
 export const ModelSelect = (props: IModelSelectProps) => {
     const { list = [], value, onChange } = props;
-    const [models, setModels] = useState<{ value: string, name: string }[]>(MODEL_LIST)
+    const [open, setOpen] = useState(false)
+    const [models, setModels] = useState<{ value: string, name: string }[]>(MODEL_LIST);
+    const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
+    const checkApiKey = async () => {
+        if (isAlert) {
+            return;
+        }
+        const key = await userApi.getUserProperty(USER_SET_GEMINI_API_KEY);
+        if (!key) {
+            setOpen(true);
+        }
+    }
+    const onConfirm = () => {
+        setOpen(false);
+        setIsAlert(true);
+    }
+    const onValueChange = (value: GptModel) => {
+        if (value === 'gemini-pro') {
+            checkApiKey();
+        }
+        onChange(value);
+    }
     useEffect(() => {
         if (list.length > 0) {
             const ls = MODEL_LIST.filter(item => list.includes(item.value as GptModel));
@@ -25,27 +50,46 @@ export const ModelSelect = (props: IModelSelectProps) => {
         }
     }, [list])
     return (
-        <Select
-            className=" h-9"
-            value={value}
-            defaultValue={'gpt-3.5-turbo'}
-            onValueChange={onChange}
-        >
-            <SelectTrigger className="h-6 min-w-[90px] rounded-full">
-                <SelectValue placeholder="Theme" />
-            </SelectTrigger>
-            <SelectContent side="top" className="-left-2 ">
-                {
-                    models && (
-                        models.map(item =>
-                            <SelectItem hideIndicator={false} key={item.value} className="h-6 cursor-pointer" value={item.value}>
-                                {item.name}
-                            </SelectItem>
+        <>
+            <Select
+                className=" h-9"
+                value={value}
+                defaultValue={'gpt-3.5-turbo'}
+                onValueChange={onValueChange}
+            >
+                <SelectTrigger className="h-6 min-w-[90px] rounded-full">
+                    <SelectValue placeholder="Theme" />
+                </SelectTrigger>
+                <SelectContent side="top" className="-left-2 ">
+                    {
+                        models && (
+                            models.map(item =>
+                                <SelectItem hideIndicator={false} key={item.value} className="h-6 cursor-pointer" value={item.value}>
+                                    {item.name}
+                                </SelectItem>
+                            )
                         )
-                    )
-                }
-            </SelectContent>
-        </Select>
+                    }
+                </SelectContent>
+            </Select>
+            <Modal title='No Gemini API Key' open={open} showConfirm={true}
+                showClose={false}
+                onConfirm={onConfirm}
+                onClose={() => setOpen(false)}
+            >
+                <p className="px-1">
+                    Sorry~ you haven&apos;t set up your Gemini API Key yet.You can get one at this link {" "}
+                    <a
+                        className=" text-blue-700"
+                        target="_blank"
+                        href="https://makersuite.google.com/" rel="noreferrer"
+                    >
+                        Gemini AI
+                    </a>.
+                </p>
+            </Modal>
+        </>
+
     )
 }
 

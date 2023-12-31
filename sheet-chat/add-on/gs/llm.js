@@ -58,7 +58,9 @@ function chatWithOpenAI(params) {
 function chatWithGemini(params) {
   var { messages, temperature, model, ...rest } = params;
   const apiKey = getUserProperty(USER_SET_GEMINI_API_KEY);
-
+  if (!apiKey) {
+    throw new Error(`Sorry, you haven't set up your Gemini API Key yet.`);
+  }
   const gai = new Gemini(apiKey || GEMINI_API_KEY);
   if (model === 'gemini-pro') {
     return gai.chat(params);
