@@ -72,10 +72,17 @@ export const ModelSelect = (props: IModelSelectProps) => {
                     }
                 </SelectContent>
             </Select>
-            <Modal title='No Gemini API Key' open={open} showConfirm={true}
+            <Modal
+                title='No Gemini API Key'
+                open={open}
+                showConfirm={true}
                 showClose={false}
                 onConfirm={onConfirm}
-                onClose={() => setOpen(false)}
+                onClose={() => {
+                    setOpen(false);
+                    setIsAlert(true)
+                }}
+                confirmText="Ok"
             >
                 <p className="px-1">
                     Sorry~ you haven&apos;t set up your Gemini API Key yet.You can get one at this link {" "}
