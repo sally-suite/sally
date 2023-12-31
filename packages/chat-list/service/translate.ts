@@ -57,7 +57,7 @@ function CSVToArray(csv: string) {
     return result;
 }
 
-const transDataPrompt = `You're a translation expert, I need you to translate user input to {{targetLanguage}} format using {{style}} style.  
+const transDataPrompt = `You're a translation expert, I need you to translate user input to {{targetLanguage}} language using {{style}} style.  
   
 RULES:
 
