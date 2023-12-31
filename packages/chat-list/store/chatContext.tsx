@@ -415,7 +415,7 @@ const ChatProvider = ({
     })
     // current plugin subscribe message from user,no mention
     subscribe(async (message) => {
-      if (message?.mentions?.length > 0) {
+      if (message?.mentions?.length > 0 && message?.mentions[0] != plugin.action) {
         return;
       }
       try {
@@ -445,32 +445,34 @@ const ChatProvider = ({
       role: 'user'
     })
     // plugin only subscribe message that include mention
-    plugins.forEach((plg) => {
-      subscribe(async (message) => {
-        plg.context = context.current;
-        try {
-          setTyping(true);
-          await plg.chatWithAgent(message)
-        } catch (e) {
-          logEvent('exception', {
-            'agent': plg.action,
-            'message': e.message,
-          })
-          if (e.code === 401) {
-            setUserState({
-              isAuthenticated: false
+    plugins
+      .filter(p => p.action !== 'sally')
+      .forEach((plg) => {
+        subscribe(async (message) => {
+          plg.context = context.current;
+          try {
+            setTyping(true);
+            await plg.chatWithAgent(message)
+          } catch (e) {
+            logEvent('exception', {
+              'agent': plg.action,
+              'message': e.message,
             })
-          } else {
-            appendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
+            if (e.code === 401) {
+              setUserState({
+                isAuthenticated: false
+              })
+            } else {
+              appendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
+            }
+          } finally {
+            setTyping(false);
           }
-        } finally {
-          setTyping(false);
-        }
-      }, {
-        sender: plg.action,
-        mentions: [plg.action]
+        }, {
+          sender: plg.action,
+          mentions: [plg.action]
+        })
       })
-    })
   }, [plugin]);
 
   const chatByModel = useCallback((args: IChatBody) => {
