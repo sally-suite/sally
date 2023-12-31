@@ -27,7 +27,7 @@ export default function CardCreate(props: ICardFormulaProps) {
         {/* <Markdown copyContentBtn={false}>{content}</Markdown> */}
         <div className="markdown w-full mt-2">
           <Input rows={2} value={value} onChange={(val) => setValue(val)} />
-          <div className='flex flex-row justify-end items-center w-full cu'>
+          <div className='flex flex-row justify-start items-center w-full cu'>
             <BubbleMenu content={value} className='' showCopyMark={false} />
           </div>
         </div>
