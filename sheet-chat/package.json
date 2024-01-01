@@ -10,11 +10,11 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "webpack serve --config webpack.dev.config.js --name ",
-    "build": "NODE_ENV=production node ./script/build-prod.mjs",
+    "build": "NODE_ENV=production node ./script/build-cdn.mjs",
     "build:test": "NODE_ENV=test node ./script/build-prod.mjs",
     "buildAll": "webpack --config webpack.prod.config.js --name test-case && webpack --config webpack.prod.config.js --name test-run",
     "editor": "webpack --config webpack.editor.config.js",
-    "build:chat": "webpack --config webpack.prod.config.js --name chat",
+    "cdn": "NODE_ENV=production node ./script/build-cdn.mjs",
     "gs:login": "clasp login",
     "gs:pull": "clasp pull",
     "gs:push": "clasp push",
