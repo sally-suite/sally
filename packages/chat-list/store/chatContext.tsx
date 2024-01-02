@@ -305,8 +305,10 @@ const ChatProvider = ({
       const text = content as string;
       if (type === 'text' && text) {
         if (text === '/') {
-          setPlugin(plugins.find((p) => p.action === 'sally'));
+          const home = plugins.find((p) => p.action === 'sally');
+          setPlugin(home);
           resetList([]);
+          showIntro(home);
           return;
         }
 
@@ -415,6 +417,7 @@ const ChatProvider = ({
     })
     // current plugin subscribe message from user,no mention
     subscribe(async (message) => {
+      debugger;
       if (message?.mentions?.length > 0 && message?.mentions[0] != plugin.action) {
         return;
       }

@@ -2,12 +2,15 @@
 
 const devCerts = require("office-addin-dev-certs");
 const CopyWebpackPlugin = require("copy-webpack-plugin");
+const FileManagerPlugin = require("filemanager-webpack-plugin");
+const package = require("./package.json");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 const webpack = require("webpack");
 const path = require("path");
 const fs = require("fs");
+
 const urlDev = "https://localhost:3001";
-const urlProd = "https://www.sheet-chat.site"; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const urlProd = `https://www.sheet-chat.site/${package.name}`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();
@@ -30,7 +33,6 @@ module.exports = async (env, options) => {
       docchat: ["./src/doc-chat/index.tsx"],
       codeedit: ["./src/code-edit/index.tsx"],
       chartedit: ["./src/chart-edit/index.tsx"],
-      openkey: ["./src/openkey/index.tsx"],
       profile: ["./src/profile/index.tsx"],
       commands: "./src/commands/index.tsx",
     },
@@ -38,7 +40,15 @@ module.exports = async (env, options) => {
       path: path.resolve(__dirname, `dist`),
       filename: "js/[name]-[hash:5].js",
       publicPath: isProd ? urlProd : urlDev,
+      chunkFilename: "[id]-[contenthash].js",
+      assetModuleFilename: "images/[hash][ext][query]", // 输出的图片文件名
       clean: true,
+    },
+    optimization: {
+      minimize: true,
+      splitChunks: {
+        chunks: "all",
+      },
     },
     externals: {
       react: "React",
@@ -211,12 +221,6 @@ module.exports = async (env, options) => {
         inject: "body",
       }),
       new HtmlWebpackPlugin({
-        filename: "openkey.html",
-        template: "./src/openkey/index.html",
-        chunks: ["openkey"],
-        inject: "body",
-      }),
-      new HtmlWebpackPlugin({
         filename: "profile.html",
         template: "./src/profile/index.html",
         chunks: ["profile"],
@@ -227,8 +231,24 @@ module.exports = async (env, options) => {
         template: "./src/commands/index.html",
         chunks: ["commands"],
       }),
+      new FileManagerPlugin({
+        events: {
+          onEnd: {
+            copy: [
+              {
+                source: path.resolve(__dirname, `dist/`),
+                destination: path.resolve(__dirname, `../web-chat/public/${package.name}/`),
+              },
+            ],
+          },
+        },
+      }),
     ],
+
     devServer: {
+      static: {
+        directory: path.join(__dirname, "dist"),
+      },
       hot: true,
       headers: {
         "Access-Control-Allow-Origin": "*",

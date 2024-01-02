@@ -30,9 +30,10 @@ module.exports = {
     path: path.resolve(__dirname, `static/${name}/dist`),
     // filename: 'index.js',
     filename: '[name].js?v=[contenthash]',
-    publicPath: `https://www.sheet-chat.site/${package.name}/${name}/dist`,
+    publicPath: `https://www.sheet-chat.site/${package.name}/${name}`,
     chunkFilename: '[id].js?v=[contenthash]',
     assetModuleFilename: 'images/[hash][ext][query]', // 输出的图片文件名
+    clean: true,
   },
   optimization: {
     minimize: true,
@@ -201,7 +202,7 @@ module.exports = {
               source: path.resolve(__dirname, `static/${name}/dist/`),
               destination: path.resolve(
                 __dirname,
-                `../web-chat/public/${package.name}/${name}/dist`
+                `../web-chat/public/${package.name}/${name}/`
               ),
             },
             {

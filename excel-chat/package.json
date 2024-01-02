@@ -90,7 +90,7 @@
     "eslint-plugin-office-addins": "^2.1.5",
     "eslint-plugin-react": "^7.32.2",
     "file-loader": "^6.2.0",
-    "filemanager-webpack-plugin": "^7.0.0-alpha.0",
+    "filemanager-webpack-plugin": "^7.0.0",
     "google-auth-library": "^8.8.0",
     "html-inline-script-webpack-plugin": "^2.0.3",
     "html-loader": "^4.1.0",
