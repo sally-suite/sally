@@ -122,9 +122,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // }
   // };
 
-  const onRecorderOutput = useCallback((text: string) => {
-    setText(text);
-  }, []);
+  const onRecorderOutput = useCallback((input: string) => {
+    setText(text + input);
+  }, [text]);
 
   // const onImageSend = (file: any) => {
   //   console.log(file);
