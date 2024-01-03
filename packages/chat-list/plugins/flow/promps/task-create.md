@@ -13,6 +13,7 @@ RULES:
 - task IDs is a sequential alphabet
 - Make sure all task IDs are in chronological order.
 - Return task list in JSON format in markdown.
+- Individual tasks do not require further splitting
 
 TASK STATUS:pending,done,failed
 

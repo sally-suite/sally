@@ -485,3 +485,40 @@ export const appendRows = async (dataArray: string[][] = []) => {
     const startCol = range.columnIndex + 1;
     await insertRows(lastRow, startCol, dataArray);
 }
+
+export async function highlightRowsWithColor(rowsToHighlight: number[] = [], highlightColor = '#f6b26b') {
+    try {
+        await Excel.run(async (context) => {
+            const sheet = context.workbook.worksheets.getActiveWorksheet();
+
+            // 清除之前的高亮
+            // sheet.getRange().format.fill.clear();
+            const usedRange = sheet.getUsedRange(true);
+            // usedRange.format.fill.clear();
+            usedRange.load(['columnCount'])
+            await context.sync();
+            // 遍历每一行，如果行号在 rowsToHighlight 中，则高亮该行
+            rowsToHighlight.forEach(async (row) => {
+                debugger;
+                const range = sheet.getRangeByIndexes(row - 1, 0, 1, usedRange.columnCount);
+                range.format.fill.color = highlightColor;
+            });
+            await context.sync();
+        });
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+export async function clearHighlightRows() {
+    try {
+        await Excel.run(async (context) => {
+            const sheet = context.workbook.worksheets.getActiveWorksheet();
+            // 清除之前的高亮
+            sheet.getRange().format.fill.clear();
+            await context.sync();
+        });
+    } catch (error) {
+        console.error(error);
+    }
+}

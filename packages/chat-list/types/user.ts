@@ -43,6 +43,9 @@ export interface IApiLimit {
 }
 
 export interface IUserMessage {
+  conversationId?: string;
+  senderId?: string;
+  receiverId?: string;
   content: string,
   agent: string,
   email?: string,

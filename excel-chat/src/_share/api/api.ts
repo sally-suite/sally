@@ -12,8 +12,8 @@
  */
 const api = {
   login: 'POST /auth/login', //token
-  getMessages: 'GET /get_messages',
-  sentMessage: 'POST /sent_message',
+  getMessages: 'GET /message/get_messages',
+  sentMessage: 'POST /message/sent_message',
   getConversation: 'GET /get_conversation',
   chat: 'POST /chat',
   chatFree: 'STREAM /chat_free',

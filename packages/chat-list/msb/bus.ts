@@ -7,6 +7,7 @@ export class MentionedMessage implements IChatMessage {
     content: string;
     type: ChatMessageType;
     from: Sender;
+    to?: string;
     role: Role;
     mentions: string[];
     constructor(id: string, content: string, type: ChatMessageType, from: Sender, role: Role, mentions: string[] = [], rest: any = {}) {

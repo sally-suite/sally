@@ -189,26 +189,26 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
     }, []);
 
     useEffect(() => {
-      if (langVisible == 0) {
-        if (openLangSelect) {
+      // if (langVisible == 0) {
+      //   if (openLangSelect) {
+      //     setOpenLangSelect(false);
+      //   }
+      //   return;
+      // }
+      // if (langVisible == 1) {
+      if (status === 'recording') {
+        setOpenLangSelect(true);
+      } else {
+        if (timer.current) {
+          clearTimeout(timer.current)
+        }
+        timer.current = setTimeout(() => {
           setOpenLangSelect(false);
-        }
-        return;
+        }, 3000)
       }
-      if (langVisible == 1) {
-        if (status === 'recording') {
-          setOpenLangSelect(true);
-        } else {
-          if (timer.current) {
-            clearTimeout(timer.current)
-          }
-          timer.current = setTimeout(() => {
-            setOpenLangSelect(false);
-          }, 3000)
-        }
-      }
+      // }
 
-    }, [status, langVisible])
+    }, [status])
     // const wavesStyle = { transform: `scale(${(volume || 1) / 100 + 1})` };
     return (
       <>
@@ -246,7 +246,7 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
             onClick={onSelectLang}
           >
             <LanguageList languages={LANGUAGES} value={language} onChange={changeLanguage} />
-            <XCircle className="ml-1 cursor-pointer" onClick={() => setLangVisible('0')} />
+            <XCircle className="ml-1 cursor-pointer" onClick={() => setLangVisible(0)} />
           </div>
         )}
       </>

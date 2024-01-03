@@ -72,7 +72,6 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     return msgs;
   }
   onReceive = async (message: IChatMessage) => {
-    debugger;
     const { setTyping, messages, plugin, mode, plugins, chat, appendMsg, sendMsg } = this.context;
     const text = message.content as string;
     // no plugin ,chat with GPT
