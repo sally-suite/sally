@@ -404,7 +404,7 @@ const ChatProvider = ({
       }
     }
     publish(message)
-  }, [gptFreelimit, model])
+  }, [gptFreelimit, conversationId, model])
 
 
   const subscribeMessage = useCallback(() => {
