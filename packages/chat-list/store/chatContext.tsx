@@ -373,6 +373,14 @@ const ChatProvider = ({
         //     setGpt3limit(Number((gpt3limit + 1).toFixed(0)));
         //   }
         // }
+        userApi.sentMessage({
+          conversationId: conversationId,
+          senderId: message.from?.name,
+          receiverId: message.to,
+          content: message.content,
+          agent: plugin.action,
+          model: model
+        })
 
         appendMsg(message);
 

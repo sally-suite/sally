@@ -114,7 +114,7 @@ ${mark}
     try {
       setTyping(true)
       this.sampleData = await getValues(3);
-      debugger;
+
       const rows = await this.getSheetDataByFunctionMode(message.content, this.sampleData);
       if (rows.length <= 0) {
         return this.sendTaskSuccessMsg(`Filter result is empty.`, message.from);
