@@ -246,7 +246,7 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
             onClick={onSelectLang}
           >
             <LanguageList languages={LANGUAGES} value={language} onChange={changeLanguage} />
-            <XCircle className="ml-1 cursor-pointer" onClick={() => setLangVisible(0)} />
+            <XCircle className="ml-1 cursor-pointer" onClick={() => setOpenLangSelect(false)} />
           </div>
         )}
       </>
