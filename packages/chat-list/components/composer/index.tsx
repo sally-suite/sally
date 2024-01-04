@@ -22,6 +22,8 @@ import GeminiSetting from 'chat-list/components/gemini-setting'
 
 import LicenseSetting from 'chat-list/components/license-setting'
 import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
+import SelectedText from 'chat-list/components/selected-text';
+import SelectedRange from 'chat-list/components/selected-range';
 import Icon from '../icon';
 
 // eslint-disable-next-line @typescript-eslint/ban-types
@@ -40,7 +42,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     ...rest
   } = props;
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
-  const { plugin, setText, plugins, platform, mode, model, setModel, mute, setMute, resetList, appendMsg, setTyping, replies, quickReply } =
+  const { plugin, setText, plugins, platform, docType, mode, model, setModel, mute, setMute, resetList, appendMsg, setTyping, replies, quickReply } =
     useContext(ChatContext);
   const { gptFreelimit, user, loading: gitLimitLoading } = useContext(UserContext);
   const [alert, setAlert] = useState({
@@ -237,7 +239,16 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           onSelect={onCommandSelect}
         />
       )} */}
-
+      {
+        platform === 'office' && docType === 'doc' && (
+          <SelectedText onSelect={null} />
+        )
+      }
+      {
+        platform === 'office' && docType === 'sheet' && (
+          <SelectedRange onSelect={null} />
+        )
+      }
       <div className='px-1 relative'>
         <QuickReply items={replies} quickReply={quickReply} />
       </div>

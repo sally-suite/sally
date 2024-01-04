@@ -2,7 +2,7 @@ import { QuickReplyItemProps } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { ChatState } from 'chat-list/store/chatContext';
-import { IMessageBody } from 'chat-list/types/chat';
+import { IMessageBody, LlmModel } from 'chat-list/types/chat';
 import { buildChatMessages } from 'chat-list/service/chat';
 import CardTranslate from 'chat-list/components/card-translate-doc';
 import CardSummarize from 'chat-list/components/card-doc-summarize';
@@ -27,21 +27,28 @@ const quickReplies: QuickReplyItemProps[] = [
     name: 'Optimize',
     icon: '',
   },
+  {
+    code: 'contine-write',
+    name: 'Contine writing',
+    icon: '',
+  }, {
+    code: 'make-longer',
+    name: 'Make longer',
+    icon: '',
+  },
 ];
 
 export class Start extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
-  name = 'Chat with GPT';
-  icon = Book;
-  action = 'sally';
+  name = 'Chat with GPT Gemini';
+  icon = "👱‍♀️";
+  models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
+  // model = null;
+  action = "sally";
   placeholder = 'Input your message...';
-  description = 'Chat with GPT';
+  description = "Your AI Assistant, powered by GPT or Gemini.";
   introduce = `Hi! I'm Sally,How can I assist you today?`;
   quickReplies = (input: string) => {
-    return (quickReplies as QuickReplyItemProps[]).filter((p) => {
-      const reuslt = matchTextWithWeight(p.name, input);
-      return reuslt.match;
-    });
+    return quickReplies;
   };
   onQuickReply = (item: QuickReplyItemProps) => {
     if (item.code == 'translate') {

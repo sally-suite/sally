@@ -9,7 +9,6 @@ export const buildChatMessages = async (
   content: string,
   prompt?: string
 ): Promise<IMessageBody[]> => {
-  console.log(messages)
   let list: IMessageBody[] = (messages as IChatMessage[])
     .filter(
       (p) =>

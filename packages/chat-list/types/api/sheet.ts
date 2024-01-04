@@ -45,6 +45,7 @@ export interface ISheetService {
     insertText: (value: string) => Promise<void>;
     highlightRowsWithColor: (rows: number[], color: string) => Promise<void>;
     clearHighlightRows: () => Promise<void>;
+    registSelectEvent?: (callback: (values: string[][]) => void) => Promise<void>;
 }
 
 

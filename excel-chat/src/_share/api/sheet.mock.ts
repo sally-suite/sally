@@ -3,7 +3,8 @@ import {
   initSheet, getRowColNum, setFormula, formatTable,
   setDataValidationAfterRow, getValues, getRangeA1Notation,
   setValues, transposeTable, insertImage, showModalDialog, AddChart,
-  insertText, insertTable, appendRows, highlightRowsWithColor, clearHighlightRows
+  insertText, insertTable, appendRows, highlightRowsWithColor, clearHighlightRows,
+  registSelectEvent
 } from '../add-on/sheet'
 
 import {
@@ -36,6 +37,7 @@ class SheetServiceMock implements ISheetService {
   appendRows = appendRows;
   highlightRowsWithColor = highlightRowsWithColor;
   clearHighlightRows = clearHighlightRows;
+  registSelectEvent = registSelectEvent;
 }
 
 export default new SheetServiceMock();

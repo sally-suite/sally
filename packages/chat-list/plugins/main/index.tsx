@@ -104,7 +104,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         } else {
           appendMsg(this.buildChatMessage(result.content));
         }
-      } else if (result.tool_calls) {
+      } else if (result.tool_calls && result.tool_calls.length > 0) {
         const name = result.tool_calls[0].function.name;
         const plg = plugins.find((p) => p.action === name);
         if (plg) {

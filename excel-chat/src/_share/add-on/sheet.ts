@@ -522,3 +522,39 @@ export async function clearHighlightRows() {
         console.error(error);
     }
 }
+
+
+// 处理选择更改事件
+async function handleSelectionChanged(): Promise<string[][]> {
+    const context = await Excel.run(async (context) => context);
+
+    // 获取选择范围
+    var selectedRange = context.workbook.getSelectedRange();
+
+    // 加载范围中的值
+    selectedRange.load("values");
+
+    // 执行操作
+    await context.sync();
+    // 获取选择的文本
+    var selectedText = selectedRange.values;
+
+    // 处理选择事件，可以输出到控制台或执行其他操作
+    console.log("Selected text: " + selectedText);
+    return selectedText;
+}
+export const registSelectEvent = async (callback: (text: string[][]) => void): Promise<void> => {
+    const context = await Excel.run(async (context) => context);
+
+    // 获取工作表
+    var sheet = context.workbook.worksheets.getActiveWorksheet();
+
+    // 注册选择更改事件
+    sheet.onSelectionChanged.add(async () => {
+        const text = await handleSelectionChanged()
+        callback(text)
+    });
+
+    // 执行操作
+    return context.sync();
+}

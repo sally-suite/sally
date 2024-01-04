@@ -130,16 +130,19 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     }
   };
   buildByGoogleChart = async (message: IChatMessage, showCard = true) => {
-    const { messages, tools } = await buildGoogleChartMessage(
-      message.content as string
-    );
+    const { messages, tools } = await buildGoogleChartMessage(this.context.messages);
     const result = await this.context.chat({
       messages,
       temperature: 0,
       // functions,
       tools
     });
-    const { tool_calls } = result;
+    const { tool_calls, content } = result;
+    if (tool_calls?.length <= 0) {
+      this.sendMsg(this.buildChatMessage(content, 'text', message.to));
+      return null;
+    }
+
     const function_call = tool_calls?.[0].function;
 
     if (showCard) {
@@ -150,21 +153,19 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     const {
       type = '',
       title = '',
-      xAxisTitle = '',
-      yAxisTitle = '',
-      yAxisTitles = []
+      x_axis_title = '',
+      y_axis_title = '',
+      y_axis_titles = []
     } = JSON.parse(function_call.arguments);
-    const chartImageUrl = await sheetApi.AddChart(type, title, xAxisTitle, yAxisTitle, yAxisTitles, 'false');
+    const chartImageUrl = await sheetApi.AddChart(type, title, x_axis_title, y_axis_title, y_axis_titles, 'false');
     return {
       title,
       chartImageUrl
     };
   };
   buildByECharts = async (message: IChatMessage, showCard = true) => {
-    const messages = (await buildEChartMessage(
-      message.content as string
-    )) as IMessageBody[];
-    const result = await this.context.chat({ messages, temperature: 0 });
+    const messages = (await buildEChartMessage(this.context.messages)) as IMessageBody[];
+    const result = await this.context.chat({ messages, temperature: 0.7 });
     // const text = returned;
     if (showCard) {
       const newMsg = await this.transferEChart(this.buildChatMessage(result.content));
@@ -194,11 +195,13 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
         } else {
           chartResult = await this.buildByECharts(message, false)
         }
-
-        const url = image.set(chartResult.chartImageUrl)
-        this.sendTaskSuccessMsg(`
+        if (chartResult) {
+          const url = image.set(chartResult.chartImageUrl)
+          this.sendTaskSuccessMsg(`
 ![${chartResult.title}](${url})
       `, message.from);
+        }
+
         return;
 
       }

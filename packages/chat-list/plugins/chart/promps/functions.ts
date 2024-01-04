@@ -19,11 +19,11 @@ export default function funcs(titles: string[]): ToolFunction[] {
                             "type": "string",
                             "description": `Generate title according user's input`
                         },
-                        "xAxisTitle": {
+                        "x_axis_title": {
                             "type": "string",
                             "description": `Column name corresponding to the X-axis`
                         },
-                        "yAxisTitles": {
+                        "y_axis_titles": {
                             "type": "array",
                             "description": `Column names user selected to show in chart at Y-axis`,
                             "items": {
@@ -34,8 +34,8 @@ export default function funcs(titles: string[]): ToolFunction[] {
                     "required": [
                         "type",
                         "title",
-                        "xAxisTitle",
-                        "yAxisTitles"
+                        "x_axis_title",
+                        "y_axis_titles"
                     ]
                 }
             }

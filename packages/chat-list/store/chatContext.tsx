@@ -210,11 +210,18 @@ const ChatProvider = ({
     const message: IChatMessage = buildChatMessage(
       content,
       typeof content == 'string' ? 'text' : 'card',
-      'system'
+      'assistant'
     );
 
+    const context: IChatMessage = {
+      _id: ' -1',
+      type: 'text',
+      role: 'system',
+      content: `You are Sally, assisting the user in editing the current data table, you need to determine what tool to use to process based on the user's input, and if there is no corresponding tool, return the answer to the user's question.The data source is the current data table, don't ask what the data looks like.`
+    }
+
     await checkPrivacyState();
-    prependMsgs([message]);
+    prependMsgs([context, message]);
     setLoading(false);
   }, [plugin, checkPrivacyState, prependMsgs]);
 

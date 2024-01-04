@@ -9,7 +9,6 @@ export interface IDocService {
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
     insertText: (value: string) => Promise<void>;
     getSelectedText: () => Promise<string>;
-    chat: (body: IChatBody) => Promise<IChatResult>;
-    completions: (body: ICompletionsBody) => Promise<string>;
     getDocumentContent: () => Promise<string>;
+    registSelectEvent?: (callback: (text: string) => void) => Promise<void>;
 }

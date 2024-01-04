@@ -92,3 +92,19 @@ export const getSelectedText = async (): Promise<string> => {
         return selection.text;
     }
 }
+
+export const registSelectEvent = async (callback: (text: string) => void) => {
+    debugger;
+    Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, function (eventArgs) {
+        // 处理文档选择文本事件
+        Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
+            debugger;
+            if (result.status === Office.AsyncResultStatus.Succeeded) {
+                console.log("Selected text: " + result.value);
+                callback(result.value);
+            } else {
+                console.error("Error getting selected text: " + result.error.message);
+            }
+        });
+    });
+}

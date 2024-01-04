@@ -19,9 +19,9 @@ interface ICardFormatProps {
   options: {
     type: string;
     title?: string;
-    xAxisTitle?: string;
-    yAxisTitle?: string;
-    yAxisTitles?: string[];
+    x_axis_title?: string;
+    y_axis_title?: string;
+    y_axis_titles?: string[];
   };
 }
 
@@ -37,8 +37,8 @@ function CardChart(props: ICardFormatProps) {
   const { type = 'Line' } = options;
   const [chartType, setChartType] = useState(type);
   const [titles, setTitles] = useState([]);
-  const [xValue, setXValue] = useState(options.xAxisTitle || '');
-  const [yValues, setYValues] = useState(options.yAxisTitles || []);
+  const [xValue, setXValue] = useState(options.x_axis_title || '');
+  const [yValues, setYValues] = useState(options.y_axis_titles || []);
   const [title, setTitle] = useState(options.title || '');
   const [isStacked, setIsStacked] = useState<'false' | 'true'>('false');
   const [loading, setLoading] = useState(true);

@@ -5,8 +5,10 @@ import { getHeaderList } from 'chat-list/service/sheet'
 import getFunctions from './promps/functions'
 import { IMessageBody, ToolFunction } from 'chat-list/types/chat';
 import { getValues } from 'chat-list/service/sheet'
+import { IChatMessage } from 'chat-list/types/message';
+import { buildChatMessages } from 'chat-list/service/chat';
 
-export const buildGoogleChartMessage = async (input: string): Promise<{
+export const buildGoogleChartMessage = async (messages: IChatMessage[] = []): Promise<{
     messages: IMessageBody[],
     tools: ToolFunction[],
 }> => {
@@ -16,40 +18,23 @@ export const buildGoogleChartMessage = async (input: string): Promise<{
         titles: titles.join(',')
     })
 
-    const context: IMessageBody = {
-        role: 'system',
-        content: prompt
-    }
-
-    const messages: IMessageBody[] = [
-        context, {
-            role: 'user',
-            content: `User Requirements:${input}`
-        }
-    ]
+    const msgs: IMessageBody[] = await buildChatMessages(messages, 'user', '', prompt)
+    console.log(msgs)
     return {
-        messages,
+        messages: msgs,
         tools
     }
 }
 
-export const buildEChartMessage = async (input: string) => {
+export const buildEChartMessage = async (messages: IChatMessage[] = []) => {
 
     const data = await getValues();
     const prompt = template(genEChartPrompt, {
-        input,
         tableData: JSON.stringify(data)
     })
 
-    const context = {
-        role: 'system',
-        content: prompt
-    }
 
-    return [
-        context, {
-            role: 'user',
-            content: `User requirement:${input}`
-        }
-    ]
+    const msgs: IMessageBody[] = await buildChatMessages(messages, 'user', '', prompt)
+
+    return msgs;
 }
