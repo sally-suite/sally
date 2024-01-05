@@ -64,16 +64,16 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       content: this.model.prompt
     }];
     const msgs = messages.filter(p => p.content && typeof p.content == 'string').map((p) => {
-      if (p.content.length < 500) {
-        return {
-          role: p.role,
-          content: p.content
-        }
-      }
-      const result = search(keyword, p.content);
+      // if (p.content.length < 500) {
+      //   return {
+      //     role: p.role,
+      //     content: p.content
+      //   }
+      // }
+      // const result = search(keyword, p.content);
       return {
         role: p.role,
-        content: result || p.content
+        content: p.content
       };
     });
     return context.concat(msgs);
@@ -91,7 +91,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // );
     // add use intent analyze here
     if (mode === 'plugin') {
-      if (message.type !== 'text') {
+      if (!message.text) {
         return;
       }
       const msgs: any = this.buildContextMessage(message.content);
@@ -123,7 +123,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         appendMsg(this.buildChatMessage(result.content));
       }
     } else {
-      if (message.type !== 'text') {
+      if (!message.text) {
         return;
       }
       const res: any = this.buildContextMessage(message.content);

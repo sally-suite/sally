@@ -163,8 +163,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     if (plugin && plugin.action !== 'sally') {
       leftActions = leftActions.concat([
         {
-          icon: 'home',
-          title: 'Back to Home',
+          icon: '👱‍♀️',
+          title: 'Back to Sally',
           onClick: () => {
             onSend('text', '/');
             resetList([])

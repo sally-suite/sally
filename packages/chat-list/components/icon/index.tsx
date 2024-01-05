@@ -9,6 +9,11 @@ interface IProps {
   prefix?: string;
 }
 
+function containsEmoji(str: string) {
+  const emojiRegex = /[\uD800-\uDBFF][\uDC00-\uDFFF]/;
+  return emojiRegex.test(str);
+}
+
 const SvgIcon: React.FC<SVGProps<SVGSVGElement> & IProps> = ({
   name,
   width,
@@ -16,6 +21,16 @@ const SvgIcon: React.FC<SVGProps<SVGSVGElement> & IProps> = ({
   prefix = 'icon',
   ...props
 }) => {
+  if (containsEmoji(name)) {
+    return <span
+      style={{
+        fill: 'currentColor',
+        overflow: 'hidden',
+        ...props.style,
+      }}
+    >{name}</span>;
+  }
+
   const symbolId = `#${prefix}-${name}`;
 
   return (

@@ -433,7 +433,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                 renderFileSelector(fileConfig)
               }
               {leftActions.map((action, index: number) => (
-                <Action key={index} className=" ml-1" {...action} />
+                <Action key={index} className="" {...action} />
               ))}
             </div>
             <div className="flex flex-row">

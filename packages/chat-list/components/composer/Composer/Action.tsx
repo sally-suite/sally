@@ -1,8 +1,8 @@
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
-import { Icon } from '@chatui/core/lib/components/Icon';
+// import { Icon } from '@chatui/core/lib/components/Icon';
 import { cn } from 'chat-list/lib/utils'
-// import Icon from 'chat-list/components/icon'
+import Icon from 'chat-list/components/icon'
 import Tooltip from 'chat-list/components/tooltip'
 
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -29,7 +29,7 @@ export const Action = (props: IconButtonProps) => {
           icon && (
             <span className='cursor-pointer ' >
               {icon && typeof icon == 'string' && (
-                <Icon type={icon} className={cn(['h-7 text-lg', iconClassName])} />
+                <Icon name={icon} className={iconClassName} />
               )}
               {icon && typeof icon == 'object' && (
                 <ItemIcon className={`${iconClassName}`} height={18} width={18} />
