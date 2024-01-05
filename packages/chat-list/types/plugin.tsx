@@ -4,10 +4,11 @@ import { ChatMessageType, IChatMessage } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
 import { removeMentions, sleep, uuid } from "chat-list/utils";
-import { GptModel, IMessageBody, LlmModel } from "./chat";
+import { GptModel, IMessageBody, LlmModel, ToolFunction } from "./chat";
 import CardMute from 'chat-list/components/card-mute'
 import React from "react";
 import { getAgentModel } from "chat-list/local/local";
+import { buildContextChatMessages } from "chat-list/service/chat";
 
 export interface IModelConfig {
     model?: GptModel;
@@ -169,8 +170,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     modelConfig: IModelConfig = null;
     async chatWithAgent(message: IChatMessage) {
-
-
         if (this.context.mute) {
             this.context.appendMsg(this.buildChatMessage(<CardMute message={message} onContinue={() => {
                 this.context.setMute(false);
@@ -188,7 +187,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             return;
         }
 
-        if (message.content == '你好') {
+        if (message.content == '你好' || message.content == '你好呀') {
             await sleep();
             this.context.appendMsg(this.buildChatMessage('你好！有什么我可以帮助你的吗？', 'text',));
             return;
@@ -240,6 +239,33 @@ export abstract class ChatPluginBase implements IChatPlugin {
             this.context.setTyping(false);
         }
 
+    }
+    /**
+     * use this function to send context message and system message to LLM
+     * @param instrunction system message, if not set use plugin model config
+     * @param tools function call setting
+     */
+    async chat(instrunction = '', tools: ToolFunction[] = void 0) {
+        let prompt = instrunction;
+        let temperature = 0.7;
+        if (!instrunction) {
+            let config;
+            if (typeof this.model === 'function') {
+                config = await this.model();
+            } else {
+                config = this.model;
+            }
+            prompt = config.prompt;
+            temperature = config.temperature;
+        }
+
+        const messages = await buildContextChatMessages(this.context.messages, prompt);
+        const result = await this.context.chat({
+            messages,
+            temperature: temperature || 0.7,
+            tools
+        });
+        return result;
     }
 
 }

@@ -109,22 +109,7 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   createTableByMessage = async (message: IChatMessage) => {
     this.context.setTyping(true);
 
-    this.shortTermMemory.push({
-      role: 'user',
-      content: message.content
-    })
-
-    const { content } = await this.context.chat({
-      messages: this.shortTermMemory,
-      temperature: 0.7,
-    });
-
-    // const content = returnedJson;
-
-    this.shortTermMemory.push({
-      role: 'assistant',
-      content: content
-    })
+    const { content } = await this.chat(systemPrompt);
 
     const info = extractJsonDataFromMd(content as string);
     if (info && Array.isArray(info.data) && info.data.length > 0 && Array.isArray(info.data[0]) && info.data[0].length > 0) {
@@ -139,16 +124,8 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   onReceive = async (message: IChatMessage) => {
     // analyze input content is include sheet name
     try {
-      if (this.shortTermMemory.length == 0) {
-        this.shortTermMemory.push({
-          role: 'system',
-          content: systemPrompt
-        })
-      }
-      // const messages = buildTableCreateMessages(
-      //   message.content as string
-      // ) as IMessageBody[];
-      if (message.type === 'file') {
+
+      if (message.type === 'file' || message.type === 'parts') {
         if (message.files.some(p => p.type.startsWith('image'))) {
           // message.content =
           const msg = this.buildChatMessage(<CardLanguage title='Select Target Language' onChange={async ({ target }) => {

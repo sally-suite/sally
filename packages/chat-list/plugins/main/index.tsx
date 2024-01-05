@@ -1,5 +1,5 @@
 import { QuickReplyItemProps } from "@chatui/core";
-import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
+import { ChatPluginBase, IChatPlugin, IModelConfig } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import { parseNextTask } from "./util";
 import { IMessageBody, LlmModel } from "chat-list/types/chat";
@@ -13,7 +13,10 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   name = "Chat with GPT";
   icon = "👱‍♀️";
   models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
-  // model = null;
+  model = {
+    prompt: `You are Sally, assisting the user in editing the current data table, you need to determine what tool to use to process based on the user's input, and if there is no corresponding tool, return the answer to the user's question.The data source is the current data table, don't ask what the data looks like.`,
+    temperature: 0.7
+  }
   action = "sally";
   placeholder = "Chat with me Or @ agent to help you.";
   description = "Your AI Assistant, powered by GPT or Gemini.";
@@ -56,6 +59,10 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   }
   buildContextMessage = (keyword: string) => {
     const { messages } = this.context;
+    const context = [{
+      role: 'system',
+      content: this.model.prompt
+    }];
     const msgs = messages.filter(p => p.content && typeof p.content == 'string').map((p) => {
       if (p.content.length < 500) {
         return {
@@ -69,7 +76,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         content: result || p.content
       };
     });
-    return msgs;
+    return context.concat(msgs);
   }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, messages, plugin, mode, plugins, chat, appendMsg, sendMsg } = this.context;

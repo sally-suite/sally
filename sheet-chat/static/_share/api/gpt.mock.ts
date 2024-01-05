@@ -15,9 +15,6 @@ class GptServiceMock implements IGptService {
     };
     chat: (chatBody: IChatBody) => Promise<IChatResult> = async (chatBody: IChatBody) => {
         const { messages = [], temperature = 0, ...rest } = chatBody;
-        if (!isProd()) {
-            console.log('chat input', JSON.stringify(chatBody));
-        }
         const result = await api.chat({
             messages,
             temperature,

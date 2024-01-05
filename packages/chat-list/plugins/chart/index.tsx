@@ -4,9 +4,9 @@ import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { search } from 'chat-list/service/chart';
 import { IChatMessage } from 'chat-list/types/message';
 import CardChart from 'chat-list/components/card-chart';
-import { buildEChartMessage, buildGoogleChartMessage } from './util';
+import { buildEChartMessage, buildGoogleChartPrompt } from './util';
 import { extractCodeFromMd } from 'chat-list/utils';
-import { FunctionCall, IMessageBody } from 'chat-list/types/chat';
+import { FunctionCall } from 'chat-list/types/chat';
 import CardChartEchart from 'chat-list/components/card-echart';
 import CardChartIntroduce from 'chat-list/components/card-chart-introduce';
 import { SHEET_CHAT_CHART_ENGINE } from 'chat-list/config/chart';
@@ -130,13 +130,8 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     }
   };
   buildByGoogleChart = async (message: IChatMessage, showCard = true) => {
-    const { messages, tools } = await buildGoogleChartMessage(this.context.messages);
-    const result = await this.context.chat({
-      messages,
-      temperature: 0,
-      // functions,
-      tools
-    });
+    const { prompt, tools } = await buildGoogleChartPrompt();
+    const result = await this.chat(prompt, tools);
     const { tool_calls, content } = result;
     if (tool_calls?.length <= 0) {
       this.sendMsg(this.buildChatMessage(content, 'text', message.to));
@@ -164,8 +159,8 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     };
   };
   buildByECharts = async (message: IChatMessage, showCard = true) => {
-    const messages = (await buildEChartMessage(this.context.messages)) as IMessageBody[];
-    const result = await this.context.chat({ messages, temperature: 0.7 });
+    const { prompt } = await buildEChartMessage();
+    const result = await this.chat(prompt);
     // const text = returned;
     if (showCard) {
       const newMsg = await this.transferEChart(this.buildChatMessage(result.content));

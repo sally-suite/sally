@@ -125,20 +125,6 @@ const ChatProvider = ({
   // }, [setBotTyping, setInputTyping])
 
 
-  const showIntro = useCallback((plugin: IChatPlugin) => {
-    if (plugin.introduce) {
-      setTyping(true);
-      setTimeout(() => {
-        setTyping(false);
-        if (typeof plugin.introduce === 'string') {
-          appendMsg(buildChatMessage(plugin.introduce));
-        } else {
-          appendMsg(buildChatMessage(plugin.introduce(), 'card'));
-        }
-      }, 500);
-    }
-  }, [setTyping]);
-
   const handleAt = useCallback(
     (text: string, messages: any) => {
       const input = text.trimEnd().replace(/^[@/]/g, '');
@@ -157,7 +143,6 @@ const ChatProvider = ({
           resetList(msgs);
         } else {
           resetList([]);
-          showIntro(result.plugin);
         }
         // if exact match set default prompt
         pageView(result.plugin.action)
@@ -213,15 +198,8 @@ const ChatProvider = ({
       'assistant'
     );
 
-    const context: IChatMessage = {
-      _id: ' -1',
-      type: 'text',
-      role: 'system',
-      content: `You are Sally, assisting the user in editing the current data table, you need to determine what tool to use to process based on the user's input, and if there is no corresponding tool, return the answer to the user's question.The data source is the current data table, don't ask what the data looks like.`
-    }
-
     await checkPrivacyState();
-    prependMsgs([context, message]);
+    prependMsgs([message]);
     setLoading(false);
   }, [plugin, checkPrivacyState, prependMsgs]);
 
@@ -316,7 +294,7 @@ const ChatProvider = ({
           const home = plugins.find((p) => p.action === 'sally');
           setPlugin(home);
           resetList([]);
-          showIntro(home);
+          // showIntro(home);
           return;
         }
 
@@ -405,8 +383,21 @@ const ChatProvider = ({
           message.content = '';
         }
         appendMsg(message);
-      }
-      else {
+      } else if (type === 'parts') {
+        const files = message.files;
+        const text = message.text;
+        const progress = showProgress();
+        const fileContent = await parseDocuments(message.files, async (file, i) => {
+          await sleep(100);
+          progress(((i + 1) / files.length) * 100)
+        });
+        if (fileContent) {
+          message.content = fileContent + '\n' + text;
+        } else {
+          message.content = text;
+        }
+        appendMsg(message);
+      } else {
         appendMsg(message);
       }
     }
@@ -546,7 +537,7 @@ const ChatProvider = ({
   };
   useEffect(() => {
     loadMessages();
-  }, []);
+  }, [plugin]);
 
   useEffect(() => {
     if (plugin) {

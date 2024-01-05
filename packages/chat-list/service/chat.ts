@@ -2,7 +2,14 @@ import { IMessageBody, Role } from "chat-list/types/chat";
 import { IChatMessage } from "chat-list/types/message";
 import { IChatPlugin } from "chat-list/types/plugin";
 import { memoize, removeMentions } from "chat-list/utils";
-
+/**
+ * 带废弃
+ * @param messages 
+ * @param role 
+ * @param content 
+ * @param prompt 
+ * @returns 
+ */
 export const buildChatMessages = async (
   messages: IChatMessage[],
   role: Role,
@@ -38,7 +45,33 @@ export const buildChatMessages = async (
     {
       role: 'system',
       content: prompt,
-    },
+    } as IMessageBody,
+  ].concat(list) as IMessageBody[];
+  return msgList;
+};
+
+export const buildContextChatMessages = async (
+  messages: IChatMessage[],
+  prompt?: string
+): Promise<IMessageBody[]> => {
+  const list: IMessageBody[] = (messages as IChatMessage[])
+    .filter((p) => typeof p.content === 'string' && p.content)
+    .slice(-10)
+    .map((item) => {
+      return {
+        role: item.role,
+        content: removeMentions(item.content),
+      } as IMessageBody;
+    });
+
+  if (!prompt) {
+    return list as IMessageBody[];
+  }
+  const msgList = [
+    {
+      role: 'system',
+      content: prompt,
+    } as IMessageBody,
   ].concat(list) as IMessageBody[];
   return msgList;
 };

@@ -19,22 +19,36 @@ export const buildGoogleChartMessage = async (messages: IChatMessage[] = []): Pr
     })
 
     const msgs: IMessageBody[] = await buildChatMessages(messages, 'user', '', prompt)
-    console.log(msgs)
+    // console.log(msgs)
     return {
         messages: msgs,
         tools
     }
 }
 
-export const buildEChartMessage = async (messages: IChatMessage[] = []) => {
+export const buildGoogleChartPrompt = async (): Promise<{
+    prompt: string,
+    tools: ToolFunction[],
+}> => {
+    const titles = await getHeaderList();
+    const tools: ToolFunction[] = getFunctions(titles);
+    const prompt = template(genGChartPrompt, {
+        titles: titles.join(',')
+    })
+
+    // console.log(msgs)
+    return {
+        prompt,
+        tools
+    }
+}
+
+export const buildEChartMessage = async () => {
 
     const data = await getValues();
     const prompt = template(genEChartPrompt, {
         tableData: JSON.stringify(data)
     })
 
-
-    const msgs: IMessageBody[] = await buildChatMessages(messages, 'user', '', prompt)
-
-    return msgs;
+    return { prompt };
 }
