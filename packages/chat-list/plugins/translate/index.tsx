@@ -111,6 +111,11 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
       tools,
     });
     const { tool_calls, content } = result;
+    if (!tool_calls || tool_calls?.length <= 0) {
+      return {
+        content
+      }
+    }
     const function_call = tool_calls?.[0].function;
     return {
       content,

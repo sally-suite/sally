@@ -133,7 +133,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     const { prompt, tools } = await buildGoogleChartPrompt();
     const result = await this.chat(prompt, tools);
     const { tool_calls, content } = result;
-    if (tool_calls?.length <= 0) {
+    if (!tool_calls || tool_calls?.length <= 0) {
       this.sendMsg(this.buildChatMessage(content, 'text', message.to));
       return null;
     }

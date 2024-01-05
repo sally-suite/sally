@@ -67,6 +67,9 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   getConditionAndColor = async (content: string) => {
     const msgs = await buildHightlightFunctionMessage(content)
     const { tool_calls } = await this.context.chat({ ...msgs, temperature: 0 });
+    if (!tool_calls || tool_calls?.length <= 0) {
+      return;
+    }
     const function_call = tool_calls?.[0].function;
     if (function_call) {
       if (function_call.name === 'highlightRowsWithColor') {
