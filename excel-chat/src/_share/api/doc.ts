@@ -1,28 +1,17 @@
-import { IDocService } from "chat-list/types/api/doc";
+import { IChatBody, IChatResult, ICompletionsBody, IMessageBody } from 'chat-list/types/chat';
+import { IUserOrderState } from 'chat-list/types/license';
+import { IChatWithPromptOptions, IDocService } from 'chat-list/types/api/doc'
+import { insertText, insertTable, getSelectedText, registSelectEvent } from '../add-on/doc'
+import { isProd } from 'chat-list/utils';
+import api from './index';
 
-const funs = [
-  'insertTable',
-  'insertText',
-  'translateDocByGpt',
-  'translateDocByGoogle',
-  'chatWithPrompt'
-];
-
-const obj = funs.reduce((pre, cur) => {
-  return {
-    [cur]: (...args: any[]) =>
-      new Promise((resolve, reject) => {
-        google.script.run
-          .withSuccessHandler((result) => {
-            resolve(result);
-          })
-          .withFailureHandler((error) => {
-            reject(error);
-          })
-        [cur](...args);
-      }),
-    ...pre,
-  };
-}, {});
-
-export default obj as IDocService;
+class SheetServiceMock implements IDocService {
+  insertTable = insertTable;
+  insertText = insertText;
+  getSelectedText = getSelectedText;
+  translateDocByGoogle: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet') => Promise<string>;
+  translateDocByGpt: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) => Promise<string>;
+  chatWithPrompt: (messages: IMessageBody[], options: IChatWithPromptOptions) => Promise<string>;
+  registSelectEvent?: (callback: (text: string) => void) => Promise<void> = registSelectEvent;
+}
+export default new SheetServiceMock();

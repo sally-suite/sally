@@ -45,10 +45,10 @@ export default function LicenseSetting() {
     }, [user.isAuthenticated])
     return (
         <>
-            <Tooltip tip='Set License Key'>
+            <Tooltip tip='Set Access Key'>
                 <KeyRound name='openai' className="ml-1" width={16} height={16} onClick={onOpen} />
             </Tooltip>
-            <Modal title='Set License Key' open={open} showConfirm={true}
+            <Modal title='Set Access Key' open={open} showConfirm={true}
                 showClose={false}
                 onConfirm={onConfirm}
                 onClose={() => {
@@ -74,16 +74,16 @@ export default function LicenseSetting() {
                 }
 
                 <p className="px-1">
-                    You can sign up on our website for a <b>Free Trial License Key</b> , or you can purchase our premium license. Check it out!{" "}
+                    You can sign up on our website for a <b>Access Key</b> . Check it out!{" "}
                     <a
                         className=" text-blue-700"
                         target="_blank"
-                        href="https://www.sheet-chat.site/#pricing" rel="noreferrer"
+                        href="https://www.sheet-chat.site" rel="noreferrer"
                     >
-                        Plans & Pricing
+                        Sally Chat
                     </a> 🚀.
                 </p>
-                <p>
+                <p className="px-1">
                     Thanks a bunch! 😊
                 </p>
             </Modal>

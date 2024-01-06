@@ -218,18 +218,28 @@ class Gemini {
       json.candidates.length > 0 &&
       json.candidates[0].content.parts.length > 0
     ) {
-      const tool_calls = json.candidates[0].content.parts.map((func) => {
+      const tool_calls = json.candidates[0].content.parts
+        .filter((p) => p.functionCall)
+        .map((func) => {
+          return {
+            type: 'function',
+            function: {
+              name: func.functionCall.name,
+              arguments: JSON.stringify(func.functionCall.args),
+            },
+          };
+        });
+      if (tool_calls && tool_calls.length > 0) {
         return {
-          type: 'function',
-          function: {
-            name: func.functionCall.name,
-            arguments: JSON.stringify(func.functionCall.args),
-          },
+          tool_calls,
         };
-      });
-      return {
-        tool_calls,
-      };
+      }
+      const text_parts = json.candidates[0].content.parts.filter((p) => p.text);
+      if (text_parts && text_parts.length > 0) {
+        return {
+          content: text_parts[0].text,
+        };
+      }
     }
     return {
       content: '',

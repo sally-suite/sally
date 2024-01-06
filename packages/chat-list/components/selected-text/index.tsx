@@ -6,7 +6,7 @@ interface ISelectedTextProps {
 
 export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
-    const [text, setText] = useState('')
+    const [text, setText] = useState('');
     function init() {
         docApi.registSelectEvent((text: string) => {
             setText(text);
@@ -19,9 +19,9 @@ export default function index(props: ISelectedTextProps) {
     if (!text) {
         return null;
     }
+
     return (
-        <div className='markdown p-2 max-h-36 overflow-auto'>
-            doc:
+        <div className='text-xs p-2 max-h-16 overflow-auto text-gray-400'>
             {text}
         </div>
     )

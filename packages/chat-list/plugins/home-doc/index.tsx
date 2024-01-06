@@ -10,6 +10,9 @@ import CardArticleQuality from 'chat-list/components/card-doc-optimize';
 import React from 'react';
 import { matchTextWithWeight } from 'chat-list/utils';
 import { Book } from 'lucide-react';
+import promptSetting from './prompt'
+import { chatWithPrompt } from 'chat-list/service/doc';
+import docApi from '@api/doc'
 
 const quickReplies: QuickReplyItemProps[] = [
   {
@@ -28,12 +31,23 @@ const quickReplies: QuickReplyItemProps[] = [
     icon: '',
   },
   {
-    code: 'contine-write',
+    code: 'contine_write',
     name: 'Contine writing',
     icon: '',
-  }, {
-    code: 'make-longer',
+  },
+  {
+    code: 'make_longer',
     name: 'Make longer',
+    icon: '',
+  },
+  {
+    code: 'make_shorter',
+    name: 'Make shorter',
+    icon: '',
+  },
+  {
+    code: 'make_titles',
+    name: 'Make titles',
     icon: '',
   },
 ];
@@ -47,10 +61,18 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   placeholder = 'Input your message...';
   description = "Your AI Assistant, powered by GPT or Gemini.";
   introduce = `Hi! I'm Sally,How can I assist you today?`;
+  fileConfig = {
+    accept: {
+      text: true
+    },
+    maxSize: 2 * 1014 * 1024,
+    maxFiles: 1,
+    multiple: false,
+  };
   quickReplies = (input: string) => {
     return quickReplies;
   };
-  onQuickReply = (item: QuickReplyItemProps) => {
+  onQuickReply = async (item: QuickReplyItemProps) => {
     if (item.code == 'translate') {
       this.sendMsg(this.buildChatMessage(<CardTranslate
         onTranslate={(text) => {
@@ -59,22 +81,22 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           );
         }}
       />, 'card'));
-    } else if (item.code == 'summarize') {
-      this.sendMsg(this.buildChatMessage(<CardSummarize
-        onMessage={(text) => {
-          this.sendMsg(
-            this.buildChatMessage(text, 'text')
-          );
-        }}
-      />, 'card'));
-    } else if (item.code == 'optimize') {
-      this.sendMsg(this.buildChatMessage(<CardArticleQuality
-        onMessage={(text) => {
-          this.sendMsg(
-            this.buildChatMessage(text, 'text')
-          );
-        }}
-      />, 'card'));
+    } else {
+      this.context.setTyping(true)
+      const prompt = promptSetting[item.code];
+      const text = await docApi.getSelectedText();
+      const result = await this.context.chat({
+        messages: [
+          {
+            role: 'system',
+            content: prompt
+          },
+          {
+            role: 'user',
+            content: text,
+          }]
+      });
+      this.sendMsg(this.buildChatMessage(result.content, 'text'));
     }
   };
   onSend = (input: IChatMessage) => {
@@ -82,15 +104,20 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   onReceive = async (message: IChatMessage) => {
+    if (!message.text) {
+      return;
+    }
     const messages = (await buildChatMessages(
       this.context.messages,
       'user',
       message.content,
       "You are Sally, user's assistant. you can answer questions and assist user, if your answer have code or table ,you need to return markdown format."
     )) as IMessageBody[];
-    const { content } = await this.context.chat({ messages, temperature: 0.7 });
-    const newMsg = this.buildChatMessage(content);
-    this.sendMsg(newMsg);
+    const { content } = await this.context.chat({ messages, stream: true, temperature: 0.7 }, (done: boolean, text: string, stop) => {
+      console.log(done, text)
+    });
+    // const newMsg = this.buildChatMessage(content);
+    // this.sendMsg(newMsg);
     return;
   };
 }

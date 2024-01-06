@@ -1,23 +1,25 @@
 import { IGptService } from '../types/api/gpt'
 import { IChatBody, IChatResult, ICompletionsBody } from 'chat-list/types/chat';
-import { isProd } from 'chat-list/utils';
 import api from '.';
 
 class GptServiceMock implements IGptService {
     speechToText: (value: string) => Promise<string>;
-    chat: (chatBody: IChatBody) => Promise<IChatResult> = async (chatBody: IChatBody) => {
-        const { messages = [], temperature = 0, ...rest } = chatBody;
-        if (!isProd()) {
-            console.log('chat input', JSON.stringify(chatBody));
-        }
-        const result = await api.chat({
-            data: {
+    chat: (chatBody: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
+        const { messages = [], temperature = 0, stream, ...rest } = chatBody;
+        if (!stream) {
+            const result = await api.chat({
                 messages,
                 temperature,
                 ...rest
-            }
-        });
-        return result;
+            });
+            return result;
+        } else {
+            return api.chatStream({
+                messages,
+                temperature,
+                ...rest
+            }, {}, callback);
+        }
     };
     completions: (body: ICompletionsBody) => Promise<string>;
 

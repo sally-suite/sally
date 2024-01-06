@@ -99,35 +99,26 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     return option;
   }
 
-  transferEChart = async (input: IChatMessage, onRender?: (base64: string) => void) => {
+  transferEChart = async (content: string, onRender?: (base64: string) => void) => {
     // GPT发送的消息，拦截，自定义一些操作
-    const content = input.content;
-    try {
-      const jsCode = extractCodeFromMd(content as string);
-
-      if (jsCode) {
-        const sourceData = await getValues();
-        return this.buildChatMessage(
-          <CardChartEchart
-            data={sourceData}
-            code={jsCode}
-            onError={(err) => {
-              this.sendMsg(
-                this.buildChatMessage(
-                  `Sorry, there are some errors when excute function. \`${err.message}\``
-                )
-              );
-              this.sendMsg(this.buildChatMessage(content));
-            }}
-            onRender={onRender}
-          />,
-          'card'
-        );
-      }
-      return this.buildChatMessage(content);
-    } catch (err) {
-      return this.buildChatMessage(content);
-    }
+    const jsCode = extractCodeFromMd(content as string);
+    const sourceData = await getValues();
+    return this.buildChatMessage(
+      <CardChartEchart
+        data={sourceData}
+        code={jsCode}
+        onError={(err) => {
+          this.sendMsg(
+            this.buildChatMessage(
+              `Sorry, there are some errors when excute function. \`${err.message}\``
+            )
+          );
+          this.sendMsg(this.buildChatMessage(content));
+        }}
+        onRender={onRender}
+      />,
+      'card'
+    );
   };
   buildByGoogleChart = async (message: IChatMessage, showCard = true) => {
     const { prompt, tools } = await buildGoogleChartPrompt();
@@ -162,19 +153,24 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     const { prompt } = await buildEChartMessage();
     const result = await this.chat(prompt);
     // const text = returned;
-    if (showCard) {
-      const newMsg = await this.transferEChart(this.buildChatMessage(result.content));
-      this.sendMsg(newMsg);
+    const jsCode = extractCodeFromMd(result.content as string);
+    if (jsCode) {
+      if (showCard) {
+        const newMsg = await this.transferEChart(result.content);
+        this.sendMsg(newMsg);
+      }
+
+      const option = await this.buildEchartOption(result.content);
+      const base64 = renderEChart(option);
+
+      return {
+        title: option?.title?.text || 'chart',
+        chartImageUrl: base64
+      };
+    } else {
+      this.sendMsg(this.buildChatMessage(result.content));
+      return null;
     }
-
-    const option = await this.buildEchartOption(result.content);
-    const base64 = renderEChart(option);
-
-    return {
-      title: option?.title?.text || 'chart',
-      chartImageUrl: base64
-    };
-
   };
   onReceive = async (message: IChatMessage) => {
     // 接收到GPT消息，解析消息，给回复
@@ -205,7 +201,9 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
         await this.buildByGoogleChart(message);
       } else {
         const chartResult = await this.buildByECharts(message);
-        await sheetApi.insertImage(chartResult.chartImageUrl, 600, 400);
+        if (chartResult) {
+          await sheetApi.insertImage(chartResult.chartImageUrl, 600, 400);
+        }
       }
     } catch (e) {
       this.sendTaskFailedMsg(e.message, message.from)

@@ -16,7 +16,7 @@ export const extractCodeFromMd = (inputText: string) => {
         return exp;
     }
 
-    return inputText;
+    return '';
 }
 
 export const extractJsonDataFromMd = (inputText: string) => {

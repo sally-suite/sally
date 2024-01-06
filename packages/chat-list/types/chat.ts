@@ -48,12 +48,13 @@ export interface IChatBody {
   model?: GptModel;
   messages: IMessageBody[];
   temperature?: number;
-  max_tokens?: number,
-  top_p?: number,
-  frequency_penalty?: number,
-  presence_penalty?: number,
-  functions?: ChatCompletionFunctions[]
-  tools?: ToolFunction[]
+  max_tokens?: number;
+  top_p?: number;
+  frequency_penalty?: number;
+  presence_penalty?: number;
+  functions?: ChatCompletionFunctions[];
+  tools?: ToolFunction[];
+  stream?: boolean;
 }
 
 

@@ -1,5 +1,5 @@
 import { gen } from 'chat-list/utils/api'
-import api from './api';
+import api from '@api/api';
 
 export type IAPIKeys = keyof typeof api;
 export type IAPIFunction = {

@@ -25,6 +25,7 @@ import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
 import SelectedText from 'chat-list/components/selected-text';
 import SelectedRange from 'chat-list/components/selected-range';
 import Icon from '../icon';
+import { QuickReplyItem } from 'chat-list/types/message';
 
 // eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {};
@@ -63,6 +64,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
         };
       })
   );
+  const [showSelectedContent, setShowSelectedContent] = useState(true);
+  const [selectContent, setSelectContent] = useState('');
   const inputPanelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef(null);
   const placeholder = plugin
@@ -83,7 +86,16 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
   const onSendMessage = async (type: string, content: string) => {
     setText('');
+    if (type === 'text') {
+      if (selectContent) {
+        await onSend(type, selectContent + '\n' + content);
+        setShowSelectedContent(false);
+        return;
+      }
+    }
     await onSend(type, content);
+    setShowSelectedContent(false);
+
     setTimeout(() => {
       const input: HTMLInputElement = document.querySelector('.Composer-input');
       input.focus();
@@ -158,6 +170,17 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     setAlert({ open: false, title: '', content: '' })
   }
 
+  const onSelectContent = (value: string) => {
+    setSelectContent(value);
+    setShowSelectedContent(true);
+  }
+  const onSelectRange = () => {
+    setShowSelectedContent(true);
+  }
+  const onQuickReply = (item: QuickReplyItem, index: number) => {
+    quickReply(item, index);
+    setShowSelectedContent(false);
+  }
   const leftActions: IconButtonProps[] = useMemo(() => {
     let leftActions: IconButtonProps[] = [];
     if (plugin && plugin.action !== 'sally') {
@@ -239,18 +262,19 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           onSelect={onCommandSelect}
         />
       )} */}
+
       {
-        platform === 'office' && docType === 'doc' && (
-          <SelectedText onSelect={null} />
+        platform === 'office' && docType === 'doc' && showSelectedContent && (
+          <SelectedText onSelect={onSelectContent} />
         )
       }
       {
-        platform === 'office' && docType === 'sheet' && (
-          <SelectedRange onSelect={null} />
+        platform === 'office' && docType === 'sheet' && showSelectedContent && (
+          <SelectedRange onSelect={onSelectRange} />
         )
       }
       <div className='px-1 relative'>
-        <QuickReply items={replies} quickReply={quickReply} />
+        <QuickReply items={replies} quickReply={onQuickReply} />
       </div>
       < div ref={inputPanelRef} className='p-1 pt-0'>
         <Composer

@@ -56,7 +56,7 @@ export type ChatState = {
   updateMsg: (messageId: string, messages: ChatMessageWithoutId) => void;
   sendMsg: (message: IChatMessage) => void;
   setText: (content: string) => void;
-  chat: (body: IChatBody) => Promise<IChatResult>;
+  chat: (body: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void) => Promise<IChatResult>;
   completions?: (body: ICompletionsBody) => Promise<string>;
   user: IUserState;
   docType?: DocType;
@@ -500,10 +500,10 @@ const ChatProvider = ({
       })
   }, [plugin, conversationId, model]);
 
-  const chatByModel = useCallback((args: IChatBody) => {
+  const chatByModel = useCallback((args: IChatBody, callback: any) => {
     args.model = args.model || model;
-    args.temperature = args.temperature || 0.7;
-    return chat(args)
+    args.temperature = typeof args.temperature === 'undefined' ? 0.7 : args.temperature;
+    return chat(args, callback)
   }, [model]);
 
   context.current = {

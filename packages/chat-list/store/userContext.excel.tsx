@@ -8,8 +8,8 @@ import { getLicenseConfig, getToken, getTokenExpireTime, setToken } from 'chat-l
 import { login } from 'chat-list/service/auth';
 const UserContext = createContext<IUserContextState>(null);
 const timestampKey = 'SHEET_CHAT_TIMESTAMP';
-const gpt4key = `gpt4-limit-num`;
-const gpt3key = `gpt3-limit-num`
+// const gpt4key = `gpt4-limit-num`;
+// const gpt3key = `gpt3-limit-num`
 const UserProvider = ({ children }: any) => {
   const [user, setUser] = useState<IUserState>(null);
   // const [limit, setLimit] = useState(0);
@@ -17,8 +17,8 @@ const UserProvider = ({ children }: any) => {
   const [loading, setLoading] = useState(true);
   const { loading: timestampLoading, value: timestamp, setValue: setTimestamp } = useUserProperty(timestampKey, Date.now());
   const { loading: gptFreelimitLoading, value: gptFreelimit, setValue: setGptFreelimit } = useUserProperty(GPT_API_LIMIT_KEY, 0);
-  const { loading: gpt4limitLoading, value: gpt4limit, setValue: setGpt4limit } = useUserProperty(gpt4key, 0);
-  const { loading: gpt3limitLoading, value: gpt3limit, setValue: setGpt3limit } = useUserProperty(gpt3key, 0);
+  // const { loading: gpt4limitLoading, value: gpt4limit, setValue: setGpt4limit } = useUserProperty(gpt4key, 0);
+  // const { loading: gpt3limitLoading, value: gpt3limit, setValue: setGpt3limit } = useUserProperty(gpt3key, 0);
 
   // const registUser = async () => {
   //   const user = await regist();
@@ -126,8 +126,8 @@ const UserProvider = ({ children }: any) => {
   const loadApiLimit = async () => {
     try {
       const result = await userApi.apiLimit();
-      setGpt3limit(result.gpt3Count);
-      setGpt4limit(result.gpt4Count);
+      // setGpt3limit(result.gpt3Count);
+      // setGpt4limit(result.gpt4Count);
       setGptFreelimit(result.freeCount);
       setTimestamp(result.lastResetTimestamp);
     } catch (e) {
@@ -153,10 +153,6 @@ const UserProvider = ({ children }: any) => {
       loading,
       user,
       gptFreelimit: Number(gptFreelimit),
-      gpt4limit: Number(gpt4limit),
-      gpt3limit: Number(gpt3limit),
-      setGpt4limit,
-      setGpt3limit,
       setUserState,
       setGptFreelimit
     }}>

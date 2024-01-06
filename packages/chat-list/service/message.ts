@@ -31,9 +31,23 @@ export const getModel = async (): Promise<GptModel> => {
 }
 
 
-export const chat = async (chatBody: IChatBody): Promise<IChatResult> => {
+export const chat = async (chatBody: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void): Promise<IChatResult> => {
     // if (!isProd()) {
-    console.log('chat input', chatBody.messages, chatBody.tools);
+    // console.log('chat input', chatBody.messages, chatBody.tools);
+    // }
+
+
+    const { stream } = chatBody;
+    if (!stream) {
+        return chatJson(chatBody);
+    } else {
+        return chatStream(chatBody, callback);
+    }
+};
+
+export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
+    // if (!isProd()) {
+    // console.log('chat input', chatBody.messages, chatBody.tools);
     // }
 
 
@@ -49,7 +63,7 @@ export const chat = async (chatBody: IChatBody): Promise<IChatResult> => {
         ...rest
     })
     // if (!isProd()) {
-    console.log('chat output', result);
+    // console.log('chat output', result);
     // }
     if (chatBody.functions && chatBody.functions.length > 0) {
         if (result.function_call) {
@@ -67,6 +81,41 @@ export const chat = async (chatBody: IChatBody): Promise<IChatResult> => {
             };
         }
     }
+    return result
+};
+
+export const chatStream = async (chatBody: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void): Promise<IChatResult> => {
+
+    const { model: initModel, messages = [], temperature = 0, ...rest } = chatBody;
+    let model = initModel; //await getModel();
+    if (!model) {
+        model = await getModel();
+    }
+    const result: any = await gptApi.chat({
+        model,
+        messages,
+        temperature,
+        ...rest
+    }, callback)
+    // if (!isProd()) {
+    //     console.log('chat output', result);
+    // }
+    // if (chatBody.functions && chatBody.functions.length > 0) {
+    //     if (result.function_call) {
+    //         return {
+    //             content: result.content,
+    //             function_call: result.function_call
+    //         };
+    //     }
+    // }
+    // if (chatBody.tools && chatBody.tools.length > 0) {
+    //     if (result.tools) {
+    //         return {
+    //             content: result.content,
+    //             tool_calls: result.tool_calls
+    //         };
+    //     }
+    // }
     return result
 };
 

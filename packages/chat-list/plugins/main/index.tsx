@@ -79,7 +79,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     return context.concat(msgs);
   }
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, messages, plugin, mode, plugins, chat, appendMsg, sendMsg } = this.context;
+    const { setTyping, messages, plugin, mode, plugins, chat, appendMsg, updateMsg, sendMsg } = this.context;
     const text = message.content as string;
     // no plugin ,chat with GPT
     setTyping(true);
@@ -97,30 +97,47 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       const msgs: any = this.buildContextMessage(message.content);
       // const functions = buildPluginFunctions(plugins);
       const tools = buildPluginTools(plugins);
+      const resMsg = this.buildChatMessage('', 'text');
+      let isAppend = false;
       const result = await chat({
         messages: msgs,
         temperature: 0.7,
         // functions,
-        tools
+        tools,
+        stream: true
+      }, (done: boolean, text: string) => {
+        if (text.startsWith('{')) {
+          return;
+        }
+        if (!isAppend) {
+          resMsg.content = text;
+          appendMsg(resMsg);
+          isAppend = true;
+        } else {
+          resMsg.content = text;
+          updateMsg(resMsg._id, resMsg)
+        }
       });
-      if (result.function_call) {
-        const name = result.function_call.name;
-        const plg = plugins.find((p) => p.action === name);
-        if (plg) {
-          sendMsg(this.buildChatMessage(`@${plg.action} \n ${text}`, 'text'))
+      if (typeof result === 'object') {
+        if (result.function_call) {
+          const name = result.function_call.name;
+          const plg = plugins.find((p) => p.action === name);
+          if (plg) {
+            sendMsg(this.buildChatMessage(`@${plg.action} \n ${text}`, 'text'))
+          } else {
+            appendMsg(this.buildChatMessage(result.content));
+          }
+        } else if (result.tool_calls && result.tool_calls.length > 0) {
+          const name = result.tool_calls[0].function.name;
+          const plg = plugins.find((p) => p.action === name);
+          if (plg) {
+            sendMsg(this.buildChatMessage(`@${plg.action} \n ${text}`, 'text'))
+          } else {
+            appendMsg(this.buildChatMessage(result.content));
+          }
         } else {
           appendMsg(this.buildChatMessage(result.content));
         }
-      } else if (result.tool_calls && result.tool_calls.length > 0) {
-        const name = result.tool_calls[0].function.name;
-        const plg = plugins.find((p) => p.action === name);
-        if (plg) {
-          sendMsg(this.buildChatMessage(`@${plg.action} \n ${text}`, 'text'))
-        } else {
-          appendMsg(this.buildChatMessage(result.content));
-        }
-      } else {
-        appendMsg(this.buildChatMessage(result.content));
       }
     } else {
       if (!message.text) {

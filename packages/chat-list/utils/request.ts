@@ -68,12 +68,11 @@ export class Request {
   async interceptFetchByStream(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
     const mergedConfig = { ...this.defaultConfig, ...config };
     const fullUrl = this.baseUrl ? this.baseUrl + url : url;
-    if (this.token) {
-      mergedConfig.headers = {
-        ...mergedConfig.headers,
-        Authorization: `Bearer ${this.token}`,
-      };
-    }
+    // this.token = getToken();
+    mergedConfig.headers = {
+      ...mergedConfig.headers,
+      Authorization: `Bearer ${this.token}`,
+    };
     try {
       const { parseChunk, ...rest } = mergedConfig;
       const controller = new AbortController();
@@ -97,7 +96,6 @@ export class Request {
         controller.abort();
       }
       while (!done) {
-
         const { value, done: doneReading } = await reader.read();
         done = doneReading;
         let chunkValue = decoder.decode(value);
@@ -111,12 +109,21 @@ export class Request {
           });
         }
       }
-
-      return text;
+      if (callback) {
+        callback(done, text, () => {
+          stop();
+        });
+      }
+      try {
+        const result = JSON.parse(text);
+        return result;
+      } catch (e) {
+        return text;
+      }
 
     } catch (error) {
       // 可以在这里处理异常，例如上报错误，显示错误提示等
-      console.error('Request failed:', error.message);
+      console.error('Request failed:', error);
       // throw error;
     }
   }
