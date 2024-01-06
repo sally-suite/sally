@@ -103,7 +103,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
       {
         showInsert && (
           <IconButton
-            title={`Insert to ${chatState.docType === 'sheet' ? " Sheet" : "Doc"}`}
+            title={`Insert text to ${chatState.docType === 'sheet' ? " Sheet" : "Doc"}`}
             onClick={onInsertCell}
             icon={<FileOutput height={14} width={14} />}
           />
