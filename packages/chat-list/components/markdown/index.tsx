@@ -5,6 +5,7 @@ import CodeCopyBtn from '../copy-button';
 import BubbleMenu from '../bubble-menu';
 import Table from './table';
 import image from 'chat-list/service/image';
+import Image from './image'
 interface IMarkdownProps {
   copyCodeBtn?: boolean;
   copyContentBtn?: boolean;
@@ -60,6 +61,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
 
   return (
     <div className={`relative group w-full ${className}`}>
+
       <ReactMarkdown
         className={`markdown`}
         children={content}
@@ -72,6 +74,9 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
           //     </code>
           //   );
           // },
+          img: ({ node, ...props }: any) => {
+            return <Image {...props}></Image>;
+          },
           table: ({ node, ...props }: any) => {
             // console.log(node);
             // console.log(node.position.start.offset, node.position.end.offset);

@@ -99,12 +99,13 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       const tools = buildPluginTools(plugins);
       const resMsg = this.buildChatMessage('', 'text');
       let isAppend = false;
+      debugger;
       const result = await chat({
         messages: msgs,
         temperature: 0.7,
         // functions,
         tools,
-        stream: true
+        stream: false
       }, (done: boolean, text: string) => {
         if (text.startsWith('{')) {
           return;

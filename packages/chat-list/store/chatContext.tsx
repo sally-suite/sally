@@ -447,7 +447,7 @@ const ChatProvider = ({
         setTyping(true);
         await plugin.chatWithAgent(message)
       } catch (e) {
-
+        console.error(e)
         logEvent('exception', {
           'agent': plugin.action,
           'message': e.message,
@@ -479,6 +479,7 @@ const ChatProvider = ({
             setTyping(true);
             await plg.chatWithAgent(message)
           } catch (e) {
+            console.error(e)
             logEvent('exception', {
               'agent': plg.action,
               'message': e.message,

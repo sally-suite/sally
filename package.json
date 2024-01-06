@@ -9,7 +9,9 @@
     "push:sheet": "git add . && git commit -m release && git push",
     "release": "git pull && cd sheet-chat && npm run gs:push",
     "push:web": "cd web-chat && git add . && git commit -m release && git push && cd ..",
-    "push": "npm run build:sheet && npm run push:web && npm run push:sheet"
+    "push": "npm run build:sheet && npm run push:web && npm run push:sheet",
+    "build-dev:sheet": "cd sheet-chat && npm run build:dev && cd .. && git add . && git commit -m release && git push",
+    "push:dev": "npm run build-dev:sheet && npm run push:sheet"
   },
   "workspaces": {
     "packages": [
