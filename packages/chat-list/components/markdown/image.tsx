@@ -16,11 +16,11 @@ export default function Image(props: any) {
         }
     };
     if (chatState.docType === 'doc') {
-        return <img {...props} />
+        return <img className='rounded' {...props} />
     }
     return (
         <div>
-            <img {...props} />
+            <img className='rounded' {...props} />
             <IconButton
                 title={`Insert image to ${chatState.docType === 'sheet' ? " Sheet" : "Doc"}`}
                 onClick={onInsertCell}
