@@ -71,7 +71,7 @@ module.exports = {
         'accordion-up': 'accordion-up 0.2s ease-out',
       },
       width: {
-        card: '280px', // 自定义宽度为 200 像素
+        card: '100%', // 自定义宽度为 200 像素
       },
     },
   },

@@ -61,7 +61,7 @@ export default function index() {
                 }
 
                 <p className="px-1">
-                    You can get the OpenAI Key at this link {" "}
+                    You can use Sally Chat by free using your OpenAI Key,you can get one at this link {" "}
                     <a
                         className=" text-blue-700"
                         target="_blank"

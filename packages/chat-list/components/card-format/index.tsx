@@ -17,7 +17,7 @@ export default function CardCreate(props: ICardFormatProps) {
     setColor(index);
   };
   return (
-    <Card className="w-72 md:w-full">
+    <Card className="w-full">
       <CardTitle>Format Sheet</CardTitle>
       <CardContent className=" grid grid-cols-4 md:grid-cols-6 w-72 md:w-full">
         {colors.map(

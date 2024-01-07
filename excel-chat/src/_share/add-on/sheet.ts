@@ -366,7 +366,8 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
         Treemap: Excel.ChartType.treemap,
         Waterfall: Excel.ChartType.waterfall,
     };
-    await Excel.run(async (context) => {
+
+    return await Excel.run(async (context) => {
         let sheet = context.workbook.worksheets.getActiveWorksheet()
         let activeRange = await getActiveRange(context);
         activeRange.load("values");
@@ -393,7 +394,7 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
             }
         });
 
-        let rg = sheet.getRange("A1:D20");
+        let rg = sheet.getUsedRange();
         let chart = sheet.charts.add(
             chartMap[type] || 'Line',
             rg,
@@ -424,7 +425,8 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
         }
         await context.sync();
         const base64 = await chart.getImage(400, 600, 'FitAndCenter')
-        return base64;
+        await context.sync();
+        return `data:image/jpeg;base64,${base64.value}`;
     });
 }
 

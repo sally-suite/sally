@@ -21,12 +21,18 @@ export default function CardCreate(props: ICardFormulaProps) {
     setExplain(!explain);
   }
   return (
-    <Card className=" w-card">
+    <Card className="w-full">
       <CardTitle>Add Formula</CardTitle>
       <CardContent className=" flex flex-row flex-wrap justify-center">
         {/* <Markdown copyContentBtn={false}>{content}</Markdown> */}
         <div className="markdown w-full mt-2">
-          <Input rows={2} value={value} onChange={(val) => setValue(val)} />
+          {/* <Input rows={2} value={value} onChange={(val) => setValue(val)} /> */}
+          <pre className='bg-slate-700 p-1 rounded'>
+            <code>
+              {value}
+            </code>
+          </pre>
+
           <div className='flex flex-row justify-start items-center w-full cu'>
             <BubbleMenu content={value} className='' showCopyMark={false} />
           </div>
