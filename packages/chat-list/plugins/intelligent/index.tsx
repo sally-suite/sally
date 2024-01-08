@@ -26,6 +26,7 @@ import FormatCreate from 'chat-list/components/card-format';
 import { BrainCircuit } from 'lucide-react';
 import { getValues } from 'chat-list/service/sheet'
 import description from './prompts/description.md'
+// import second from './prompts/introduce.md'
 // import returnFuncion from './prompts/return.md';
 
 const mode = getLocalStore('sheet-chat-edit-mode') || 'auto';
@@ -45,24 +46,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   description = description;
   placeholder = 'Add $ to the second column.';
   fromLeader = false;
-  introduce = () => {
-    return (
-      <CardSelectRange
-        mode={this.mode}
-        onModeChange={(mode) => {
-          this.mode = mode;
-          this.modeCache = '';
-          this.shortTermMemory = [];
-          this.currentCode = '';
-          setLocalStore('sheet-chat-edit-mode', mode);
-        }}
-        onRangeChange={(range) => {
-          this.selectedRange = range;
-          this.askRequirements();
-        }}
-      />
-    );
-  };
+  introduce = description;
   reset = () => {
     this.selectedRange = '';
     this.shortTermMemory = [];
