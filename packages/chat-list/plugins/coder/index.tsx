@@ -8,7 +8,7 @@ import systemPrompt from './promps/system.md'
 import { extractCodeFromMd } from "chat-list/utils";
 import CardScript from 'chat-list/components/card-script';
 import React from "react";
-
+import description from './promps/description.md'
 /**
  * Code generation and run it in Google Apps Script
  */
@@ -18,7 +18,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "coder";
   placeholder = "Tell me your tasks";
-  description = "Generate scripts to fulfill users' sheet data editing needs,such as edit cell by column letter";
+  description = description;
   introduce = introduce;
   quickReplies = (input: string) => {
     return [] as QuickReplyItemProps[];

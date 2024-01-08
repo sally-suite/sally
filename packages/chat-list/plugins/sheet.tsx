@@ -8,6 +8,7 @@ import Function from './function';
 // import Edit from './edit';
 // import Edit from './edit-by-chat';
 // import Leader from './leader'
+import Intelligent from './intelligent'
 import Analyst from './analyst'
 import Calculator from './calculator'
 import Main from './main'
@@ -21,6 +22,7 @@ export const plugins = [
   Start,
   Create,
   // Edit,
+  Intelligent,
   Function,
   Calculator,
   Chart,

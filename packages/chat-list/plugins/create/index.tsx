@@ -15,7 +15,7 @@ import systemPrompt from './prompts/prompt-v5.md'
 import { arrayToMarkdownTable, extractJsonDataFromMd } from 'chat-list/utils';
 import { parseImages } from 'chat-list/utils/image';
 import CardLanguage from 'chat-list/components/card-language';
-
+import description from './prompts/description.md'
 // import second from 'tes'
 
 export class CreateSheet extends ChatPluginBase implements IChatPlugin {
@@ -28,7 +28,7 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'create';
-  description = 'Create sheet by table name or data requirements.';
+  description = description;
   placeholder = 'Input the table name to create it';
   introduce = introduce;
   fileConfig = {
