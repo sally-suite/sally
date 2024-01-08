@@ -147,9 +147,7 @@ const ChatProvider = ({
         // if exact match set default prompt
         pageView(result.plugin.action)
         setPlugin(result.plugin as IChatPlugin);
-        if (result.plugin.onLoad) {
-          result.plugin.onLoad();
-        }
+
         return true;
       }
       return false;
@@ -538,6 +536,10 @@ const ChatProvider = ({
   };
   useEffect(() => {
     loadMessages();
+    if (plugin.onLoad) {
+      plugin.context = context.current;
+      plugin.onLoad();
+    }
   }, [plugin]);
 
   useEffect(() => {

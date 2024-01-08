@@ -6,11 +6,14 @@ import BubbleMenu from '../bubble-menu';
 import Table from './table';
 import image from 'chat-list/service/image';
 import Image from './image'
+import { NormalComponents } from 'react-markdown/lib/complex-types';
+import { SpecialComponents } from 'react-markdown/lib/ast-to-react';
 interface IMarkdownProps {
   copyCodeBtn?: boolean;
   copyContentBtn?: boolean;
   children: string;
   className?: string;
+  components: Partial<Omit<NormalComponents, keyof SpecialComponents> & SpecialComponents>;
 }
 
 
@@ -36,6 +39,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     copyContentBtn = true,
     children,
     className,
+    components = {}
   } = props;
   const Pre = ({ children }: any) => {
     if (!copyCodeBtn) {
@@ -50,10 +54,13 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
           backgroundColor: '#ededed',
         }}
       >
-        <div className=" flex justify-center items-center w-5 h-5 absolute right-1 top-3 cursor-pointer z-10 border-2 border-gray-200 rounded bg-gray-200 ">
-          <CodeCopyBtn content={content}></CodeCopyBtn>
+        <div className="flex justify-center items-center  h-5 absolute right-1 top-3 cursor-pointer z-10">
+          {/* <CodeCopyBtn content={content}></CodeCopyBtn> */}
+          <BubbleMenu content={content} showCopyMark={false} />
         </div>
-        <pre className='bg-slate-700 p-1 rounded'>{children}</pre>
+        <pre className='bg-slate-700 p-1 rounded'>
+          {children}
+        </pre>
       </div>
     );
   };
@@ -68,11 +75,19 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
         components={{
           pre: Pre,
           // code({ node, inline, className, children, ...props }) {
+          //   if (Array.isArray(children) && typeof children[0] == 'string' && (children[0] as string).startsWith('=')) {
+          //     return (
+          //       <code {...props} className=' inline-flex flex-row items-start relative'>
+          //         <span>
+          //           {children}
+          //         </span>
+          //         <BubbleMenu className=' text-gray-500 ml-1' content={children[0]} showCopy={false} showCopyMark={false} />
+          //       </code>
+          //     );
+          //   }
           //   return (
-          //     <code {...props} className={className}>
-          //       {children}
-          //     </code>
-          //   );
+          //     <code {...props} className={`${className}`}>{children}</code>
+          //   )
           // },
           img: ({ node, ...props }: any) => {
             return <Image {...props}></Image>;
@@ -88,12 +103,13 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
             // console.log(t);
             return <Table {...props}></Table>;
           },
+          ...components
         }}
         remarkPlugins={[remarkGfm]}
       />
       {copyContentBtn && (
         <BubbleMenu className="absolute bottom-1 right-1 hidden group-hover:flex" content={content} />
       )}
-    </div>
+    </div >
   );
 })

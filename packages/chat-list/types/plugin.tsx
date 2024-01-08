@@ -4,7 +4,7 @@ import { ChatMessageType, IChatMessage } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
 import { removeMentions, sleep, uuid } from "chat-list/utils";
-import { GptModel, IMessageBody, LlmModel, ToolFunction } from "./chat";
+import { GptModel, IMessageBody, LlmModel, Role, ToolFunction } from "./chat";
 import CardMute from 'chat-list/components/card-mute'
 import React from "react";
 import { getAgentModel } from "chat-list/local/local";
@@ -128,7 +128,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     onLoad?: () => void;
     transfer?: (message: IChatMessage) => Promise<IChatMessage>
     shortTermMemory: IMessageBody[] = [];
-    buildChatMessage(content: string | React.ReactNode, type?: ChatMessageType, to?: string): IChatMessage {
+    buildChatMessage(content: string | React.ReactNode, type?: ChatMessageType, to?: string, role?: Role, alt?: string): IChatMessage {
         let msgType = type;
         if (!msgType) {
             msgType = typeof content === 'string' ? 'text' : 'card';
@@ -140,9 +140,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
         return {
             _id: uuid(),
             type: msgType,
-            content: msgContent,
-            position: 'left',
-            role: 'assistant',
+            content: alt || msgContent,
+            position: role == 'user' ? 'right' : 'left',
+            role: role || 'assistant',
             to: to || '',
             mentions: [to] || [],
             card: type === 'card' ? content : undefined,

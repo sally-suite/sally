@@ -15,7 +15,7 @@ import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils'
 interface IBubbleMenuProps {
   content: string;
-  className: string;
+  className?: string;
   showCopy?: boolean;
   showCopyMark?: boolean;
   showInsert?: boolean;
@@ -83,6 +83,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
           <IconButton
             title="Copy"
             onClick={handleClick}
+            className='ml-1'
             icon={(
               copyOk ? <Check height={14} width={14} color={copyOk ? 'green' : ''} /> : <Copy height={14} width={14} />
             )}
@@ -94,6 +95,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
           <IconButton
             title="Copy Markdown"
             onClick={onCopyMark}
+            className='ml-1'
             icon={(
               copyMarkOk ? <Check height={14} width={14} color={copyMarkOk ? 'green' : ''} /> : <Code height={14} width={14} />
             )}
@@ -103,8 +105,9 @@ export default React.memo(function index(props: IBubbleMenuProps) {
       {
         showInsert && (
           <IconButton
-            title={`Insert text to ${chatState.docType === 'sheet' ? " Sheet" : "Doc"}`}
+            title={`Insert to ${chatState.docType === 'sheet' ? " Sheet" : "Doc"}`}
             onClick={onInsertCell}
+            className='ml-1'
             icon={<FileOutput height={14} width={14} />}
           />
         )

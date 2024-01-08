@@ -37,7 +37,7 @@ const App = () => {
 
   function renderMessageContent(msg: IChatMessage) {
 
-    const { type, content, files, text, role } = msg;
+    const { type, content, card, files, text, role } = msg;
 
     let contentNode;
 
@@ -46,11 +46,11 @@ const App = () => {
     }
 
     if (type === 'card') {
-      contentNode = <Bubble className="Bubble" type="card" content={content} />;
+      contentNode = <Bubble className="Bubble" type="card" content={card || content} />;
     }
 
     if (type === 'text') {
-      contentNode = <ReactMarkdown className="Bubble text">{content + ''}</ReactMarkdown>;
+      contentNode = <ReactMarkdown className="Bubble text">{(content || text) + ''}</ReactMarkdown>;
     }
 
     if (type === 'file') {
@@ -88,7 +88,7 @@ const App = () => {
     return contentNode;
   }
   const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
-    await sendMsg(buildChatMessage(content, type as any, 'user', { name: user.username }))
+    await sendMsg(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }))
   }, [sendMsg])
 
   useEffect(() => {
