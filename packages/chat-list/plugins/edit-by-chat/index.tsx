@@ -44,7 +44,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'edit';
-  description = 'Edit or sort sheet data.';
+  description = 'Let GPT or Gemini help you edit data.';
   placeholder = 'Add $ to the second column.';
   fromLeader = false;
   introduce = () => {

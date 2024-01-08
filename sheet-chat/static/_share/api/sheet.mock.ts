@@ -138,7 +138,10 @@ class SheetServiceMock implements ISheetService {
   insertText = async () => {
     await this.sleep();
   };
-
+  runScript = async (code: string, functionName: string) => {
+    console.log(code, functionName)
+    await this.sleep();
+  };
 }
 
 export default new SheetServiceMock();

@@ -20,7 +20,8 @@ const funs = [
   'showModalDialog',
   'insertTable',
   'insertText',
-  'speechToText'
+  'speechToText',
+  'runScript'
 ];
 
 const obj = funs.reduce((pre, cur) => {

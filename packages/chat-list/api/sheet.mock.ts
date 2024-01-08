@@ -80,5 +80,9 @@ class SheetServiceMock implements ISheetService {
   registSelectEvent = async () => {
     console.log('selecte')
   }
+  runScript = async (code: string, functionName: string) => {
+    console.log(code, functionName)
+    await this.sleep();
+  };
 }
 export default new SheetServiceMock();

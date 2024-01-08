@@ -19,7 +19,8 @@ const funs = [
   'appendRows',
   'insertText',
   'highlightRowsWithColor',
-  'clearHighlightRows'
+  'clearHighlightRows',
+  'runScript'
 ];
 
 const obj = funs.reduce((pre, cur) => {

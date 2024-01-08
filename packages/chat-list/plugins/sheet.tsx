@@ -6,7 +6,7 @@ import Chart from './chart';
 import Translate from './translate';
 import Function from './function';
 // import Edit from './edit';
-import Edit from './edit-by-chat';
+// import Edit from './edit-by-chat';
 // import Leader from './leader'
 import Analyst from './analyst'
 import Calculator from './calculator'
@@ -15,12 +15,12 @@ import Filter from './filter'
 import Format from './format'
 import Flow from './flow'
 import Vision from './vision'
-
+import Coder from './coder'
 export const plugins = [
   Main,
   Start,
   Create,
-  Edit,
+  // Edit,
   Function,
   Calculator,
   Chart,
@@ -31,7 +31,8 @@ export const plugins = [
   // Leader,
   Flow,
   Analyst,
-  Vision
+  Vision,
+  Coder
 ];
 
 export const homeQuickReplies = (): any[] => {
