@@ -6,10 +6,11 @@ import { IMessageBody } from 'chat-list/types/chat';
 import taskCreatePrompt from './promps/task-create.md';
 import taskExamples from './examples/1.json';
 import { ITask } from 'chat-list/types/task';
+const excludes = ['sally', 'start', 'vision', 'function'];
 
 export const buildPrompt = (user_requirement: string, plugins: IChatPlugin[]) => {
-    const agents_list = plugins.filter(p => p.action !== 'leader' && p.action !== 'start').map((plg, index) => {
-        return `${index + 1}.${plg.action}, ${plg.description}`
+    const agents_list = plugins.filter(p => !excludes.includes(p.action)).map((plg, index) => {
+        return `## ${index + 1}.${plg.action} ## \n ${plg.instruction} \n`
     }).join('\n');
     return template(taskPlanPrompt, {
         user_requirement,
@@ -87,8 +88,8 @@ export const parseTaskResult = (input: string): { status: 'successfully' | 'fail
 }
 
 export const buildCreateTaskPrompt = (objective: string, columns: string[], plugins: IChatPlugin[]): IMessageBody[] => {
-    const skill_descriptions = plugins.filter(p => p.action !== 'sally' && p.action !== 'start' && p.action !== 'leader').map((p, i) => {
-        return `${i + 1}. ${p.action}: ${p.description}`;
+    const skill_descriptions = plugins.filter(p => !excludes.includes(p.action)).map((p, i) => {
+        return `## ${i + 1}. ${p.action} ## \n ${p.instruction} \n`;
     }).join('\n');
     const examples = taskExamples.map(({ objective, examples }) => {
         return `

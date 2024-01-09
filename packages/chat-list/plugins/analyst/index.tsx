@@ -156,7 +156,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
     const include = ['coder', 'chart', 'chatsheet', 'calculator', 'filter'];
     const plugins = (this.context.plugins || []).filter(p => include.includes(p.action));
 
-    if (!role || role == 'user') {
+    if (!role || role == 'user' || message?.from.name == 'sally') {
       // receive use info
       if (this.shortTermMemory.length > 0) {
         this.shortTermMemory.push({
