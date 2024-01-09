@@ -97,7 +97,8 @@ export const buildPluginFunctions = memoize((plugins: IChatPlugin[]) => {
 });
 
 export const buildPluginTools = memoize((plugins: IChatPlugin[]) => {
-  return plugins.filter(p => p.action !== 'start' && p.action !== 'sally' && p.action !== 'vision').map((plug) => {
+  const excludes = ['start', 'sally', 'vision', 'flow', 'analyst'];
+  return plugins.filter(p => !excludes.includes(p.action)).map((plug) => {
     return {
       type: 'function',
       function: {
