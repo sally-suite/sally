@@ -6,6 +6,7 @@ import { IMessageBody, LlmModel } from "chat-list/types/chat";
 import { buildPluginFunctions, buildPluginTools } from "chat-list/service/chat";
 import { search } from "chat-list/service/search";
 import introduce from './promps/introduce.md'
+import instruction from './promps/instruction.md'
 /**
  * Main service, task split ,plan
  */
@@ -14,12 +15,13 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   icon = "👱‍♀️";
   models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   model = {
-    prompt: `You are Sally, assisting the user in editing the current data table, you need to determine what tool to use to process based on the user's input, and if there is no corresponding tool, return the answer to the user's question.The data source is the current data table, don't ask what the data looks like.`,
+    prompt: ``,
     temperature: 0.7
   }
   action = "sally";
   placeholder = "Chat with me Or @ agent to help you.";
   description = "Your AI Assistant, powered by GPT or Gemini.";
+  instruction = instruction;
   introduce = introduce;
   fileConfig = {
     accept: {
@@ -61,7 +63,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     const { messages } = this.context;
     const context = [{
       role: 'system',
-      content: this.model.prompt
+      content: this.instruction
     }];
     const msgs = messages.filter(p => p.content && typeof p.content == 'string').map((p) => {
       // if (p.content.length < 500) {
@@ -76,7 +78,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         content: p.content
       };
     });
-    return context.concat(msgs);
+    return context.concat(msgs).slice(-10);
   }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, messages, plugin, mode, plugins, chat, appendMsg, updateMsg, sendMsg } = this.context;
@@ -99,7 +101,6 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       const tools = buildPluginTools(plugins);
       const resMsg = this.buildChatMessage('', 'text');
       let isAppend = false;
-      debugger;
       const result = await chat({
         messages: msgs,
         temperature: 0.7,

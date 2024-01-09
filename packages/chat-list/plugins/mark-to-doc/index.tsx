@@ -19,6 +19,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   action = "markdoc";
   placeholder = "Input your Markdown content.";
   description = "Convert your Markdown to Document";
+  instruction = "Convert your Markdown to Document"
   introduce = introduce;
   quickReplies = (input: string) => {
     return [] as QuickReplyItemProps[];

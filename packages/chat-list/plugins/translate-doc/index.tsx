@@ -18,9 +18,8 @@ import {
 import { buildTranslateMessages } from './translate-messages';
 import introduce from './prompts/introduce.md';
 import { Languages } from 'lucide-react';
-
+import instruction from './prompts/instruction.md'
 export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
   name = 'Translate Doc';
   icon = Languages;
   model = async () => {
@@ -32,6 +31,7 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   action = 'translate';
   placeholder = 'Translate your input';
   description = 'Translate document or user input';
+  instruction = instruction;
   introduce = introduce;
   quickReplies = (input: string) => {
     return [

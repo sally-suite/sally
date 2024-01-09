@@ -11,7 +11,7 @@ import genFormulaPrompt from './prompts/gen-formula.v1.md'
 import sheetApi from '@api/sheet';
 import { buildChatMessage, columnNum2letter, extractCodeFromMd, parseCellAddress } from 'chat-list/utils';
 import { Sigma } from 'lucide-react';
-import description from './prompts/description.md'
+import instruction from './prompts/instruction.md'
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
   name = 'Write Function';
   icon = Sigma;
@@ -22,8 +22,9 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'function';
-  description = description;
+  description = "Hep you write Google Sheets function";
   placeholder = 'Sum of the second column ...';
+  instruction = instruction;
   introduce = introduce;
   quickReplies = (input: string) => {
     return [

@@ -14,7 +14,7 @@ import {
 import { getLocalStore } from 'chat-list/local/local';
 import { Calculator } from 'lucide-react';
 import { getValues } from 'chat-list/service/sheet'
-
+import instruction from './prompts/instruction.md'
 // import returnFuncion from './prompts/return.md';
 
 const mode = getLocalStore('sheet-chat-edit-mode') || 'auto';
@@ -31,6 +31,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   };
   action = 'calculator';
   description = 'Calculations based on current spreadsheets, or on exact conditions.';
+  instruction = instruction;
   placeholder = 'Tell me about your data calculation needs.';
   fromLeader = false;
   introduce = 'Hi, I am the calculator. I can help you with data calculation based on your dataset.';

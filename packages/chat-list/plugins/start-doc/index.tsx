@@ -19,6 +19,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   action = "start";
   placeholder = "Tell me your requirements";
   description = "Tell you how to use this tool.";
+  instruction = 'Tell you how to use this tool.'
   introduce = () => {
     return <CardMenu />;
   };

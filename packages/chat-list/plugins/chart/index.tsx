@@ -16,7 +16,7 @@ import { PieChart } from 'lucide-react';
 import image from 'chat-list/service/image';
 import { getValues } from 'chat-list/service/sheet'
 import { renderEChart } from 'chat-list/utils/chart';
-
+import indroduce from './promps/indroduce.md'
 export class CreateChart extends ChatPluginBase implements IChatPlugin {
   name = 'Create Chart';
   icon = PieChart;
@@ -28,6 +28,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
   };
   action = 'chart';
   description = 'Create charts by your requirements.';
+  instruction = indroduce;
   placeholder = 'Help me create bar chart about...';
   introduce = () => {
     return (

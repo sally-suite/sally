@@ -15,7 +15,7 @@ import CardFilter from '../../components/card-filter';
 import { colors } from 'chat-list/data/templates/colors'
 import React from 'react';
 import { getValues } from 'chat-list/service/sheet'
-import description from './prompts/description.md'
+import instruction from './prompts/instruction.md'
 
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
   name = 'Filter';
@@ -27,7 +27,8 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'filter';
-  description = description;
+  description = "Filter the current dataset by condition and highlight them.";
+  instruction = instruction;
   placeholder = 'Tell me about your filter conditions.';
   fromLeader = false;
   introduce = `Hi, I can help you filter the current dataset by condition and highlight them, or Clean up filtered results and highlighting.`;

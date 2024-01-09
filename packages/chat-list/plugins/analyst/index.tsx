@@ -15,7 +15,9 @@ import introduce from './promps/introduce.md'
 import CardConfirm from 'chat-list/components/card-confirm'
 import analyzSummary from './promps/analyz-summary.md'
 import { arrayToMarkdownTable } from "chat-list/utils";
-import { getValues } from 'chat-list/service/sheet'
+import { getValues } from 'chat-list/service/sheet';
+import instruction from './promps/instruction.md';
+
 /**
  * Main service, task split ,plan
  */
@@ -26,6 +28,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
   action = "analyst";
   placeholder = "This sheet data is about...and I want to analyze...";
   description = "Plan and execute data analysis tasks.";
+  instruction = instruction;
   introduce = introduce;
   quickReplies = (input: string) => {
     return [] as QuickReplyItemProps[];

@@ -13,7 +13,7 @@ import Analyst from './analyst'
 import Calculator from './calculator'
 import Main from './main'
 import Filter from './filter'
-import Format from './format'
+// import Format from './format'
 import Flow from './flow'
 import Vision from './vision'
 import Coder from './coder'
@@ -28,7 +28,7 @@ export const plugins = [
   Chart,
   Translate,
   Filter,
-  Format,
+  // Format,
   SheetChat,
   // Leader,
   Flow,

@@ -4,7 +4,8 @@ import { IChatMessage } from 'chat-list/types/message';
 import introduce from './prompts/introduce.md'
 import { buildExtractMessage, buildFormatPrompt } from './util';
 import { IMessageBody } from 'chat-list/types/chat';
-import { Table } from 'lucide-react'
+import { Table } from 'lucide-react';
+import description from './prompts/description.md'
 export class Format extends ChatPluginBase implements IChatPlugin {
   name = 'Format';
   icon = Table;
@@ -16,7 +17,7 @@ export class Format extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'format';
-  description = 'Convert messy data into organized tables and add it to Sheets.';
+  description = description;
   introduce = introduce;
   fileConfig = {
     accept: {

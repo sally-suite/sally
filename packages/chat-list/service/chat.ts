@@ -102,7 +102,7 @@ export const buildPluginTools = memoize((plugins: IChatPlugin[]) => {
       type: 'function',
       function: {
         name: plug.action,
-        description: plug.description,
+        description: plug.instruction,
         parameters: plug.parameters || {
           "type": "object",
           "properties": {

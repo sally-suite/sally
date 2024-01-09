@@ -14,7 +14,7 @@ import { Waypoints } from "lucide-react";
 import introduce from './promps/introduce.md'
 import CardConfirm from 'chat-list/components/card-confirm'
 import { getHeaderList } from 'chat-list/service/sheet'
-import description from './promps/description.md'
+import instruction from './promps/instruction.md'
 /**
  * Main service, task split ,plan
  */
@@ -26,7 +26,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "flow";
   placeholder = "Tell me your tasks";
-  description = description;
+  description = "Split task and execute a series of tasks.";
+  instruction = instruction;
   introduce = introduce;
   quickReplies = (input: string) => {
     return [] as QuickReplyItemProps[];

@@ -9,9 +9,8 @@ import { MessagesSquare } from 'lucide-react';
 import { getValues } from 'chat-list/service/sheet';
 import chatAssistPrompt from './prompt/chat-assist.md';
 import chatUserPrompt from './prompt/chat-user.md'
-import description from './prompt/description.md'
+import instruction from './prompt/instruction.md'
 export class SheetChat extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
   name = 'Chat with Sheet';
   icon = MessagesSquare;
   modelCache: any = null;
@@ -31,8 +30,9 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
   //   return this.modelCache;
   // };
   action = 'chatsheet';
-  description = description;
+  description = "Chat with Sheet";
   placeholder = 'Input your question';
+  instruction = instruction;
   introduce =
     'Hi! You can chat with this Sheet, first of all can you briefly introduce this Sheet?';
   quickReplies = (input: string) => {

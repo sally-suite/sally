@@ -46,6 +46,10 @@ export interface IChatPlugin {
      */
     action: string;
     /**
+     * instruction of agent
+     */
+    instruction: string;
+    /**
      * Will show in command list
      */
     description: string;

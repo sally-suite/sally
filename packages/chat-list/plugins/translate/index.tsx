@@ -14,7 +14,7 @@ import { LANGUAGE_MAP } from 'chat-list/data/translate/languages';
 import { translateSheetByGoogle, translateSheetByGpt } from 'chat-list/service/translate';
 import { ILangItem } from 'chat-list/types/translate';
 import { Languages } from 'lucide-react';
-
+import instruction from './prompts/instruction.md'
 export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   name = 'translate-sheet';
   icon = Languages;
@@ -28,6 +28,7 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   placeholder = 'Translate your input';
   description = "Translate sheets or your input.";
   introduce = introduce;
+  instruction = instruction;
   quickReplies = (input: string) => {
     return [
       {

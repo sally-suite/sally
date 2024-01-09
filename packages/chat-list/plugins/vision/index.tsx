@@ -26,6 +26,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   };
   action = 'vision';
   description = 'Extract information from images like infographics, charts, figures, tables.';
+  instruction = 'Extract information from images like infographics, charts, figures, tables.';
   placeholder = 'Upload an image and tell me your requirements.';
   introduce = introduce;
   quickReplies = (input: string) => {

@@ -25,7 +25,7 @@ import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import FormatCreate from 'chat-list/components/card-format';
 import { BrainCircuit } from 'lucide-react';
 import { getValues } from 'chat-list/service/sheet'
-import description from './prompts/description.md'
+import instruction from './prompts/instruction.md'
 // import second from './prompts/introduce.md'
 // import returnFuncion from './prompts/return.md';
 
@@ -43,10 +43,11 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'intelligent';
-  description = description;
+  description = "Do intelligent tasks for editing Google Sheets.";
+  instruction = instruction;
   placeholder = 'Add $ to the second column.';
   fromLeader = false;
-  introduce = description;
+  introduce = instruction;
   reset = () => {
     this.selectedRange = '';
     this.shortTermMemory = [];
