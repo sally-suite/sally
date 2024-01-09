@@ -20,6 +20,7 @@ RULES:
 - Return task list in JSON format in markdown.
 - Do not ask questions
 - If task execution fails, retry once
+- Create up to 5 tasks.
 
 TASK STATUS:pending,done,failed
 

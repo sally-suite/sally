@@ -153,7 +153,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
   }
   onReceive = async (message: IChatMessage) => {
     const { content: input, role } = message;
-    const include = ['edit', 'chart', 'chatsheet', 'calculator', 'filter'];
+    const include = ['coder', 'chart', 'chatsheet', 'calculator', 'filter'];
     const plugins = (this.context.plugins || []).filter(p => include.includes(p.action));
 
     if (!role || role == 'user') {
