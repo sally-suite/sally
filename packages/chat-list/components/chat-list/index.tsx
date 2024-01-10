@@ -17,6 +17,8 @@ import { LucideIcon } from 'lucide-react';
 import FilesCard from 'chat-list/components/card-files'
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import Header from 'chat-list/components/header';
+import CardScript from 'chat-list/components/card-script';
+import { plugins } from 'chat-list/plugins/caculator';
 
 const App = () => {
   // const [loading, setLoading] = useState(true);
@@ -33,7 +35,8 @@ const App = () => {
     setText,
     user,
     plugin,
-    updateMsg
+    updateMsg,
+    setPlugin
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -109,7 +112,9 @@ const App = () => {
     return (
       <TooltipProvider>
         <div className='flex flex-col h-screen'>
-          <Header title={plugin.name} onBack={() => void 0} />
+          <Header title={plugin.name} onBack={() => {
+            setPlugin(plugins.find(p => p.action === 'sally'))
+          }} />
           <div className='flex-1 overflow-auto'>
             {
               plugin.render()
@@ -120,6 +125,8 @@ const App = () => {
 
     );
   }
+
+  return <CardScript script='' />
 
   return (
     <TooltipProvider>

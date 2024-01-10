@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import CodeEditor from '@uiw/react-codemirror';
 
 // import { javascript } from '@codemirror/lang-javascript';
-import { githubLight } from '@uiw/codemirror-theme-github';
+import { githubLight, githubDark } from '@uiw/codemirror-theme-github';
 
 import Console from './Console';
 import IconButton from './IconButton';
@@ -263,7 +263,7 @@ function App({
 
   return (
     <div className={cn(["flex flex-row items-stretch h-screen border border-gray-300", className])}>
-      <div className="flex flex-col  flex-1 border-r border-gray-300 ">
+      <div className="flex flex-col  flex-1 overflow-auto border-r border-gray-300 ">
         <div className="section">
           <div className="toolbar">
             <div className="title">Code</div>
