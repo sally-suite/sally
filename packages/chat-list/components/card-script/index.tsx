@@ -12,7 +12,7 @@ export default function CardScript(props: ICardFormulaProps) {
   const { script } = props;
   const { setPlugin, plugins } = useContext(ChatContext)
   const [value, setValue] = useState(script || '');
-  const [running, setRunning] = useState(true)
+  const [running, setRunning] = useState(false)
   const onRun = async () => {
     setRunning(true);
     await sheetService.runScript(value);
