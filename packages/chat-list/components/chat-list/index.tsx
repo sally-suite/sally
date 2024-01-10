@@ -17,8 +17,6 @@ import { LucideIcon } from 'lucide-react';
 import FilesCard from 'chat-list/components/card-files'
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import Header from 'chat-list/components/header';
-import CardScript from 'chat-list/components/card-script';
-import { plugins } from 'chat-list/plugins/caculator';
 
 const App = () => {
   // const [loading, setLoading] = useState(true);
@@ -36,7 +34,8 @@ const App = () => {
     user,
     plugin,
     updateMsg,
-    setPlugin
+    setPlugin,
+    plugins
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -125,8 +124,6 @@ const App = () => {
 
     );
   }
-
-  return <CardScript script='' />
 
   return (
     <TooltipProvider>

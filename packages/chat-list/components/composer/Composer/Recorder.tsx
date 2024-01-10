@@ -70,7 +70,12 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
     }));
 
     const initRecognizer = () => {
-      const recognition = new window.webkitSpeechRecognition();
+
+      if (!recognizer.current) {
+        recognizer.current = new window.webkitSpeechRecognition();
+
+      }
+      const recognition = recognizer.current;
       recognition.continuous = true;
       recognition.interimResults = true;
 
@@ -141,8 +146,9 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
       ts = Date.now();
       setStatus('recording');
       onRecorderStart();
-
+      initRecognizer();
       if (recognizing) {
+
         recognizer.current.stop();
         setRecognizing(false);
         return;
@@ -184,9 +190,12 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
         clearTimeout(timer.current)
       }
     }
-    useEffect(() => {
-      initRecognizer();
-    }, []);
+    // useEffect(() => {
+    //  initRecognizer();
+    //   return () => {
+
+    //   }
+    // }, [onOutput]);
 
     useEffect(() => {
       // if (langVisible == 0) {

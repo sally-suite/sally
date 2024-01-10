@@ -26,7 +26,6 @@ export default function CoderRender() {
             return;
         }
         const data = history[history.length - 1];
-        console.log(data)
         await sheetApi.setValues(data);
         const newHistory = history.slice(0, history.length - 1);
         setHistory(newHistory);
@@ -34,9 +33,7 @@ export default function CoderRender() {
     }
     const pushHistory = async () => {
         const values = await getValues();
-        console.log(values)
-        setHistory(history.concat(values));
-
+        setHistory(history.concat([values]));
     }
 
     return (

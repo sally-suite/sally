@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import CodeEditor from '@uiw/react-codemirror';
 
 // import { javascript } from '@codemirror/lang-javascript';
@@ -9,10 +9,11 @@ import IconButton from './IconButton';
 import CopyButton from './CopyButton';
 import LogTabs from './LogTabs';
 
-import { Terminal } from 'lucide-react';
+import { Terminal, XCircle } from 'lucide-react';
 import { IActionState, ILog, LogType } from 'chat-list/types/log';
 import { isCtrlPlus, uuid } from 'chat-list/utils';
 import { cn } from 'chat-list/lib/utils';
+import { Recorder } from 'chat-list/components/composer/Composer/Recorder'
 // import { editFunction } from '../service/edit';
 // import return1 from '../data/return1.md';
 
@@ -226,6 +227,16 @@ function App({
     }
   };
 
+  const onRecorderOutput = (text: string) => {
+    console.log('input', input);
+    console.log('text', text)
+    setInput(input + text);
+  }
+
+  const onClearInput = () => [
+    setInput('')
+  ]
+
   useEffect(() => {
     // console.log(editorCode);
     executeCode(editorCode);
@@ -271,8 +282,8 @@ function App({
               <IconButton
                 name="Play"
                 className="mx-2"
-                onClick={() => {
-                  executeCode(editorCode);
+                onClick={async () => {
+                  await executeCode(editorCode);
                 }}
               >
                 Run
@@ -320,12 +331,13 @@ function App({
               logs={logs}
               actions={actions}
               actionState={actionState}
-              onUndo={onUndo}
+              onUndo={undoAction}
               onSelectAction={onSelectAction}
             />
           </div>
-          <div className="flex flex-row border-t border-b-0">
+          <div className="flex flex-row border-t border-b-0 relative">
             <div className="action">
+              <Recorder onOutput={onRecorderOutput} />
               <Terminal size={16} />
             </div>
             <input
@@ -335,6 +347,15 @@ function App({
               className=" flex-1 px-1  focus:outline-none"
               onChange={onInputChange}
             />
+            {input && (
+              // <Icon
+              //   className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer"
+              //   type="x-circle-fill"
+              //   onClick={handleClear}
+              //   aria-label="clear"
+              // />
+              <XCircle onClick={onClearInput} className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer" />
+            )}
           </div>
         </div>
       </div>
