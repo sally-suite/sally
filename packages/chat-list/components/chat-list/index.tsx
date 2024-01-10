@@ -16,6 +16,7 @@ import { buildChatMessage } from 'chat-list/utils'
 import { LucideIcon } from 'lucide-react';
 import FilesCard from 'chat-list/components/card-files'
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
+import Header from 'chat-list/components/header';
 
 const App = () => {
   // const [loading, setLoading] = useState(true);
@@ -102,6 +103,22 @@ const App = () => {
 
   if (loading) {
     return null;
+  }
+
+  if (plugin.render) {
+    return (
+      <TooltipProvider>
+        <div className='flex flex-col h-screen'>
+          <Header title={plugin.name} onBack={() => void 0} />
+          <div className='flex-1 overflow-auto'>
+            {
+              plugin.render()
+            }
+          </div>
+        </div>
+      </TooltipProvider>
+
+    );
   }
 
   return (

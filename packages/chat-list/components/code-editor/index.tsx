@@ -12,6 +12,7 @@ import LogTabs from './LogTabs';
 import { Terminal } from 'lucide-react';
 import { IActionState, ILog, LogType } from 'chat-list/types/log';
 import { isCtrlPlus, uuid } from 'chat-list/utils';
+import { cn } from 'chat-list/lib/utils';
 // import { editFunction } from '../service/edit';
 // import return1 from '../data/return1.md';
 
@@ -19,10 +20,13 @@ interface ICodeEditorProps {
   code: string;
   onChange: (code: string) => void;
   onRun: (code: string) => void;
-  renderPerview: () => React.ReactNode;
-  onSaveToSheet: () => void;
+  renderPerview?: () => React.ReactNode;
+  onSaveToSheet?: () => void;
   codeCompletion: (code: string, input: string) => Promise<string>;
   children?: React.ReactNode;
+  className?: string;
+  onRedo?: (log: ILog) => void;
+  onUndo?: (log: ILog) => void;
 }
 
 function App({
@@ -33,6 +37,9 @@ function App({
   onSaveToSheet,
   codeCompletion,
   children,
+  className = '',
+  onRedo,
+  onUndo,
 }: ICodeEditorProps) {
   const [editorHeight, setEditorHeight] = useState('50%'); // 初始化编辑器高度
   const [consoleHeight, setConsoleHeight] = useState('50%'); // 初始化控制台高度
@@ -61,48 +68,37 @@ function App({
     const newLog: ILog = { id: uuid(), content, type, time: new Date() };
     addLog(newLog);
   };
-  const buildFunc = (jsCode: string) => {
-    const fun = eval(`(function() {${jsCode}; \n return handleSheetData;})`);
-    return fun();
-  };
+
   const onInputChange: React.ChangeEventHandler<HTMLInputElement> = (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     setInput(e.target.value);
   };
-  const onUndo = (log: ILog) => {
-    const id = log.id;
-    const newActions = actions.filter((action) => action.id !== id);
-    setActions(newActions);
-    setLogs((prevActions) => {
-      return prevActions.filter((action) => action.id !== id);
-    });
-    addUndoActions(log);
-    // TODO
-    let resultCode = '';
-    if (newActions.length > 0) {
-      resultCode = actionState[newActions[newActions.length - 1].id].code;
-    } else {
-      // TODO
-      resultCode = code;
-    }
-    setEditorCode(resultCode);
-    executeCode(resultCode);
-  };
-  const onRedo = (log: ILog) => {
-    addAction(log);
-    addLog(log);
-    setUndoActions(undoActions.filter((action) => action.id !== log.id));
 
-    // TODO
-    const resultCode = actionState[log.id].code;
-    setEditorCode(resultCode);
-    executeCode(resultCode);
-  };
   const undoAction = async () => {
     const action = actions[actions.length - 1];
     if (action) {
-      await onUndo(action);
+      const id = action.id;
+      const newActions = actions.filter((action) => action.id !== id);
+      setActions(newActions);
+      setLogs((prevActions) => {
+        return prevActions.filter((action) => action.id !== id);
+      });
+      addUndoActions(action);
+      // TODO
+      let resultCode = '';
+      if (newActions.length > 0) {
+        resultCode = actionState[newActions[newActions.length - 1].id].code;
+      } else {
+        // TODO
+        resultCode = code;
+      }
+      setEditorCode(resultCode);
+      if (onUndo) {
+        await onUndo(action)
+      } else {
+        await executeCode(resultCode);
+      }
     }
   };
   const redoAction = async () => {
@@ -111,7 +107,19 @@ function App({
     }
     const action = undoActions[undoActions.length - 1];
     if (action) {
-      await onRedo(action);
+      addAction(action);
+      addLog(action);
+      setUndoActions(undoActions.filter((action) => action.id !== action.id));
+
+      // TODO
+      const resultCode = actionState[action.id].code;
+      setEditorCode(resultCode);
+
+      if (onRedo) {
+        await onRedo(action);
+      } else {
+        await executeCode(resultCode);
+      }
     }
   };
   const onLogTypeChange = (type: LogType) => {
@@ -254,8 +262,8 @@ function App({
   // console.log('====', cfx);
 
   return (
-    <div className="flex flex-row items-stretch h-screen border border-gray-300">
-      <div className="flex flex-col w-1/2 border-r border-gray-300 ">
+    <div className={cn(["flex flex-row items-stretch h-screen border border-gray-300", className])}>
+      <div className="flex flex-col  flex-1 border-r border-gray-300 ">
         <div className="section">
           <div className="toolbar">
             <div className="title">Code</div>
@@ -296,7 +304,7 @@ function App({
           </div>
         </div>
         <div className="section ">
-          <div className="toolbar">
+          <div className="toolbar overflow-hidden w-full">
             <div className="title">Console</div>
             <LogTabs onChange={onLogTypeChange} />
             <div className=" flex-1"></div>
@@ -332,25 +340,29 @@ function App({
       </div>
 
       {/* 右侧列 */}
-      <div className="w-1/2 flex flex-col">
-        <div className="toolbar">
-          <div className="title">Preview</div>
-          <div className="action">
-            <div
-              title="Update To Sheet"
-              className=" flex flex-row items-center text-sm cursor-pointer "
-            >
-              <IconButton name="Save" className="mx-2" onClick={saveToSheet}>
-                Save To Sheet
-              </IconButton>
+      {
+        renderPerview && (
+          <div className="flex flex-col flex-1">
+            <div className="toolbar">
+              <div className="title">Preview</div>
+              <div className="action">
+                <div
+                  title="Update To Sheet"
+                  className=" flex flex-row items-center text-sm cursor-pointer "
+                >
+                  <IconButton name="Save" className="mx-2" onClick={saveToSheet}>
+                    Save To Sheet
+                  </IconButton>
+                </div>
+              </div>
+            </div>
+            <div className="markdown px-2 flex-1 overflow-auto">
+              {renderPerview && renderPerview()}
             </div>
           </div>
-        </div>
-        <div className="markdown px-2 flex-1 overflow-auto">
-          {renderPerview && renderPerview()}
-          {children}
-        </div>
-      </div>
+        )
+      }
+
     </div>
   );
 }

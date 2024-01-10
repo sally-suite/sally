@@ -42,5 +42,8 @@ class SheetServiceMock implements IDocService {
   insertText = async (value: string) => {
     return;
   };
+  runScript = async (value: string) => {
+    return;
+  };
 }
 export default new SheetServiceMock();

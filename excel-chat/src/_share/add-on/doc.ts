@@ -108,3 +108,8 @@ export const registSelectEvent = async (callback: (text: string) => void) => {
         });
     });
 }
+
+
+export function runScript(code: string) {
+    eval(`(${code})()`);
+}

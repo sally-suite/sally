@@ -34,16 +34,15 @@ export default function index(props: ILogButton) {
     <Button
       disabled={waiting}
       onClick={onBtnClick}
-      className={cn(['w-full h-8 md:w-28', className])}
+      className={cn(['w-full h-8 md:w-28 flex flex-row', className])}
       {...rest}
     >
       {
-        waiting && <Loader2 height={20} width={20} className='rotate' />
+        waiting && <Loader2 height={16} width={16} className='rotate mr-1' />
       }
       {
-        !waiting && Icon && <Icon />
+        !waiting && Icon && <Icon height={16} width={16} className='mr-1' />
       }
-
       {children}
     </Button>
   );

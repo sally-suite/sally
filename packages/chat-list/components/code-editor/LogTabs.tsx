@@ -11,27 +11,33 @@ export default function LogTabs(props: ILogTabsProps) {
     onChange?.(type);
   };
   return (
-    <div className="ml-2 flex flex-row ">
+    <div className="ml-1 flex flex-row ">
       <button
         key={"all"}
-        className={`text-sm cursor-pointer border-b-2 px-1 ${
-          active == "all" ? " border-b-gray-700" : "border-b-white"
-        }`}
+        className={`text-sm cursor-pointer border-b-2 px-1 ${active == "all" ? " border-b-gray-700" : "border-b-white"
+          }`}
         onClick={onTabChange.bind(this, "all")}
       >
         All
       </button>
-      {Object.keys(LogType).map((type) => (
+      {/* {Object.keys(LogType).map((type) => (
         <button
           key={type}
-          className={`text-sm cursor-pointer border-b-2 px-1 mx-2 ${
-            active == type ? " border-b-gray-700" : " border-b-white"
-          }`}
+          className={`text-sm cursor-pointer border-b-2 px-1 mx-0 ${active == type ? " border-b-gray-700" : " border-b-white"
+            }`}
           onClick={onTabChange.bind(this, type)}
         >
           {type.replace(/^\w/, (match) => match.toUpperCase())}
         </button>
-      ))}
+      ))} */}
+      <button
+        key={'action'}
+        className={`text-sm cursor-pointer border-b-2 px-1 mx-0 ${active == 'action' ? " border-b-gray-700" : " border-b-white"
+          }`}
+        onClick={onTabChange.bind(this, 'action')}
+      >
+        Actions
+      </button>
     </div>
   );
 }

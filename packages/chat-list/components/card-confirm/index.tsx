@@ -20,10 +20,10 @@ export function CardConfirm(props: ICardConfirmProps) {
         {content}
       </CardContent>
       <CardActions>
-        <Button action="create" color="primary" onClick={onOk}>
+        <Button action="create" className='mx-1' color="primary" onClick={onOk}>
           Ok
         </Button>
-        <Button action="create" color="primary" onClick={onCancel}>
+        <Button action="create" className='mx-1' color="primary" onClick={onCancel}>
           Cancel
         </Button>
       </CardActions>

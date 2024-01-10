@@ -4,7 +4,8 @@ import {
   setDataValidationAfterRow, getValues, getRangeA1Notation,
   setValues, transposeTable, insertImage, showModalDialog, AddChart,
   insertText, insertTable, appendRows, highlightRowsWithColor, clearHighlightRows,
-  registSelectEvent
+  registSelectEvent,
+  runScript
 } from '../add-on/sheet'
 
 import {
@@ -38,6 +39,8 @@ class SheetServiceMock implements ISheetService {
   highlightRowsWithColor = highlightRowsWithColor;
   clearHighlightRows = clearHighlightRows;
   registSelectEvent = registSelectEvent;
+  runScript = runScript;
+
 }
 
 export default new SheetServiceMock();

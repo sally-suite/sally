@@ -8,7 +8,8 @@ import systemPrompt from './promps/system.md'
 import { extractCodeFromMd } from "chat-list/utils";
 import CardScript from 'chat-list/components/card-script';
 import React from "react";
-import instruction from './promps/instruction.md'
+import instruction from './promps/instruction.md';
+import CoderRender from 'chat-list/components/render-coder';
 /**
  * Code generation and run it in Google Apps Script
  */
@@ -34,7 +35,6 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   step = 0;
   round = 10;
   retries: any = {};
-
   onReceive = async (message: IChatMessage) => {
     const { content = '' } = await this.chat(systemPrompt);
     const code = extractCodeFromMd(content);
@@ -45,6 +45,11 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     }
     return;
   };
+  render = () => {
+    return (
+      <CoderRender />
+    )
+  }
 }
 
 export default new Code();

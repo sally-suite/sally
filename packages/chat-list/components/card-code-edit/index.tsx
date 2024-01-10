@@ -133,6 +133,7 @@ export function CardCodeEdit(props: ICardCodeEditProps) {
       </CardContent>
       <CardActions>
         <Button
+          className='mx-1'
           action="edit-ok"
           color="primary"
           title="Insert table to Sheet."
@@ -141,6 +142,7 @@ export function CardCodeEdit(props: ICardCodeEditProps) {
           Ok
         </Button>
         <Button
+          className='mx-1'
           action="edit-function"
           color="primary"
           onClick={onOpenInWindow}
@@ -149,6 +151,7 @@ export function CardCodeEdit(props: ICardCodeEditProps) {
           Edit
         </Button>
         <Button
+          className='mx-1'
           action="edit-cancel"
           title="Reslect range"
           onClick={handleCancel}

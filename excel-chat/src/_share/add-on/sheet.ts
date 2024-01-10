@@ -560,3 +560,7 @@ export const registSelectEvent = async (callback: (text: string[][]) => void): P
     // 执行操作
     return context.sync();
 }
+
+export function runScript(code: string) {
+    eval(`(${code})()`);
+}

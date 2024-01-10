@@ -26,6 +26,9 @@ export interface FileAccept {
     video?: boolean;
     audio?: boolean;
 }
+export interface IChatPluginRenderProps {
+    context: ChatState;
+}
 export interface IChatPlugin {
     context: ChatState;
     /**
@@ -109,7 +112,9 @@ export interface IChatPlugin {
         maxSize?: number,
         maxFiles?: number,
         multiple?: boolean,
-    }
+    };
+    render?: () => React.ReactNode;
+    [x: string]: any;
 }
 
 export abstract class ChatPluginBase implements IChatPlugin {
@@ -119,6 +124,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     icon: string | React.ReactElement | any;
     action: string;
     description: string;
+    instruction: string;
     parameters?: { type: string; properties: any; };
     placeholder?: string;
     introduce: string | (() => ReactNode);
@@ -249,7 +255,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
      * @param instrunction system message, if not set use plugin model config
      * @param tools function call setting
      */
-    async chat(instrunction = '', tools: ToolFunction[] = void 0) {
+    async chat(instrunction = '', tools: ToolFunction[] = void 0,) {
         let prompt = instrunction;
         let temperature = 0.7;
         if (!instrunction) {
