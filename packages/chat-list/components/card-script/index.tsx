@@ -15,7 +15,7 @@ export default function CardScript(props: ICardFormulaProps) {
   const [running, setRunning] = useState(true)
   const onRun = async () => {
     setRunning(true);
-    await sheetService.runScript(value.replace('\n', ''));
+    await sheetService.runScript(value);
     setRunning(false);
   }
   const onEdit = () => {
@@ -24,9 +24,7 @@ export default function CardScript(props: ICardFormulaProps) {
     plg.code = value;
     setPlugin(plg)
   }
-  useEffect(() => {
-    onRun();
-  }, [])
+
   return (
     <Card className="w-full">
       <CardTitle>Run Script</CardTitle>

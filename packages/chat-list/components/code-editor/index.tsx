@@ -28,6 +28,7 @@ interface ICodeEditorProps {
   className?: string;
   onRedo?: (log: ILog) => void;
   onUndo?: (log: ILog) => void;
+  autoRun?: boolean;
 }
 
 function App({
@@ -41,6 +42,7 @@ function App({
   className = '',
   onRedo,
   onUndo,
+  autoRun = true,
 }: ICodeEditorProps) {
   const [editorHeight, setEditorHeight] = useState('50%'); // 初始化编辑器高度
   const [consoleHeight, setConsoleHeight] = useState('50%'); // 初始化控制台高度
@@ -159,9 +161,13 @@ function App({
     addAction(log);
     setInput('');
     const result = await codeCompletion(editorCode, input);
-    setEditorCode(result);
+    if (!result) {
+      appendLog('Return code is empty, please try again.', LogType.error);
+      return;
+    }
     try {
-      executeCode(result);
+      setEditorCode(result);
+      await executeCode(result);
       // const result = code;
       // await sleep(1000);
       setActionState({
@@ -228,8 +234,6 @@ function App({
   };
 
   const onRecorderOutput = (text: string) => {
-    console.log('input', input);
-    console.log('text', text)
     setInput(input + text);
   }
 
@@ -239,9 +243,10 @@ function App({
 
   useEffect(() => {
     // console.log(editorCode);
-    if (editorCode) {
+    if (autoRun && editorCode) {
       executeCode(editorCode);
     }
+
   }, []);
 
   // useEffect(() => {
