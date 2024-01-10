@@ -239,7 +239,9 @@ function App({
 
   useEffect(() => {
     // console.log(editorCode);
-    executeCode(editorCode);
+    if (editorCode) {
+      executeCode(editorCode);
+    }
   }, []);
 
   // useEffect(() => {
@@ -268,9 +270,6 @@ function App({
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [onKeyDown]);
-
-  // const cfx = javascript({ jsx: true });
-  // console.log('====', cfx);
 
   return (
     <div className={cn(["flex flex-row items-stretch h-screen border border-gray-300", className])}>
