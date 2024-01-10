@@ -19,6 +19,7 @@ export default function CoderRender() {
         // setExecutionResult(result);
     };
     const codeCompletion = async (code: string, input: string) => {
+        console.log(code, input)
         return await editFunction(input, code);
     };
     const onUndo = async () => {

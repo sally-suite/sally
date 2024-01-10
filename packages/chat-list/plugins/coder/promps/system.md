@@ -6,6 +6,6 @@ RULE:
 - Consider column index out-of-bounds
 - Don't reference other libraries
 - Selects the current spreadsheet by default
-- Function name is editSheet
-- If have other functions, put them in editSheet
-- do not set parameters for editSheet function
+- Function name is main
+- If have other functions, put them in main
+- do not set parameters for main function
