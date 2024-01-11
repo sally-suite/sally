@@ -535,7 +535,9 @@ const ChatProvider = ({
     setModel
   };
   useEffect(() => {
-    loadMessages();
+    if (!plugin.render) {
+      loadMessages();
+    }
     if (plugin.onLoad) {
       plugin.context = context.current;
       plugin.onLoad();
