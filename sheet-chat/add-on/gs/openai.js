@@ -6,7 +6,7 @@ const OPENAI_CONFIG = {
     },
     azure: {
       'gpt-3.5-turbo':
-        'https://sheet-chat-whisper.openai.azure.com/openai/deployments/chat/chat/completions?api-version=2023-07-01-preview',
+        'https://sheet-chat-gpt4.openai.azure.com/openai/deployments/gpt-35-turbo/chat/completions?api-version=2023-07-01-preview',
       'gpt-4':
         'https://sheet-chat-gpt4.openai.azure.com/openai/deployments/sheet-chat-gpt4-23k/chat/completions?api-version=2023-07-01-preview',
     },
