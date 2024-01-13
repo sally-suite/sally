@@ -110,7 +110,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       temperature: 0.7,
       // functions,
       tools,
-      stream: true
+      stream: false
     }, (done: boolean, text: string) => {
       if (text.startsWith('{')) {
         return;
@@ -151,7 +151,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
           temperature: 0.7,
           // functions,
           tools,
-          stream: true
+          stream: false
         }, (done: boolean, text: string) => {
           if (text.startsWith('{')) {
             return;
@@ -165,6 +165,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
             updateMsg(resMsg._id, resMsg)
           }
         });
+        appendMsg(this.buildChatMessage(res.content));
       } else {
         appendMsg(this.buildChatMessage(result.content));
       }
