@@ -10,7 +10,7 @@ import { ChatContext } from 'chat-list/store/chatContext';
 import { UserContext } from 'chat-list/store/userContext'
 import { IconButtonProps } from '@chatui/core';
 // import { speechToText } from 'chat-list/service/message';
-import { Eraser, Volume2, VolumeX, Twitter, Youtube, HelpCircle, } from 'lucide-react';
+import { Eraser, Volume2, VolumeX, Twitter, Youtube, HelpCircle } from 'lucide-react';
 import { ToolbarItemProps } from "./Composer/Toolbar";
 import ModelSelect from 'chat-list/components/model-select';
 import { GptModel } from 'chat-list/types/chat';
@@ -368,7 +368,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           } */}
           <Tooltip tip='Technical Support'>
             <a target='_blank' rel="noreferrer" href="https://discord.gg/PJq3Mdwp">
-              <Icon name='discord' width={16} height={16} className="ml-2" />
+              <HelpCircle width={16} height={16} className="ml-2" />
             </a>
           </Tooltip>
           <Tooltip tip='Video Tutorials'>

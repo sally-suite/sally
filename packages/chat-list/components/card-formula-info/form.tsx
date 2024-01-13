@@ -40,7 +40,7 @@ const InputField: React.FC<InputProps> = ({ label, value, placeholder, onSetValu
                     onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
                 />
 
-                <Icondbutton title='Click and get data ragne' className=' bg-transparent border-0 ml-2 ' icon={<MousePointerSquare />} onClick={onSetValue}></Icondbutton>
+                <Icondbutton title='Click and get data ragne' className=' bg-transparent border-0 ml-2 ' icon={MousePointerSquare} onClick={onSetValue}></Icondbutton>
             </div>
 
         </>

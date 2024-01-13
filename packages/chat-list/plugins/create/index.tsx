@@ -109,7 +109,6 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   }
   createTableByMessage = async (message: IChatMessage) => {
     this.context.setTyping(true);
-
     const { content } = await this.chat(systemPrompt);
 
     const info = extractJsonDataFromMd(content as string);

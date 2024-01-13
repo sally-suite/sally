@@ -24,7 +24,7 @@ export default function Image(props: any) {
             <IconButton
                 title={`Insert image to ${chatState.docType === 'sheet' ? " Sheet" : "Doc"}`}
                 onClick={onInsertCell}
-                icon={<FileOutput height={14} width={14} />}
+                icon={FileOutput}
             />
         </div>
     )

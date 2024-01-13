@@ -111,10 +111,11 @@ const ChatProvider = ({
   // const [typing, setInputTyping] = useState(false);
   // const { response, typing, streaming, submit, abort } = useChat();
   const context = useRef<ChatState>(null);
-  const { value: mode, setValue: setMode } = useLocalStore(
-    'sheet-chat-mode',
-    'plugin'
-  );
+  // const { value: mode, setValue: setMode } = useLocalStore(
+  //   'sheet-chat-mode-',
+  //   'plugin'
+  // );
+  const [mode, setMode] = useState<"plugin" | "chat">('plugin')
   const [mute, setMute] = useState(false);
   const { replies } = useQuickReplies(plugin, text, []);
   const { model, setModel } = useModel(plugin);
@@ -398,8 +399,13 @@ const ChatProvider = ({
       } else {
         appendMsg(message);
       }
+    } else {
+      appendMsg(message);
     }
-    publish(message)
+    setTimeout(() => {
+      publish(message)
+    }, 0)
+
   }, [gptFreelimit, conversationId, model])
 
 
@@ -408,33 +414,33 @@ const ChatProvider = ({
       return;
     }
     // subscribe all message from assistant
-    subscribe((message) => {
-      if (typeof message.content === 'string') {
-        userApi.sentMessage({
-          conversationId: conversationId,
-          senderId: message.from?.name,
-          receiverId: message.to,
-          content: message.content,
-          agent: plugin.action,
-          model: model
-        })
-      } else if (typeof message.content === 'object' || (message.content as any).props) {
-        userApi.sentMessage({
-          conversationId: conversationId,
-          senderId: message.from?.name,
-          receiverId: message.to,
-          content: JSON.stringify((message.content as any).props),
-          agent: plugin.action,
-          model: model
-        })
-      }
+    // subscribe((message) => {
+    //   if (typeof message.content === 'string') {
+    //     userApi.sentMessage({
+    //       conversationId: conversationId,
+    //       senderId: message.from?.name,
+    //       receiverId: message.to,
+    //       content: message.content,
+    //       agent: plugin.action,
+    //       model: model
+    //     })
+    //   } else if (typeof message.content === 'object' || (message.content as any).props) {
+    //     userApi.sentMessage({
+    //       conversationId: conversationId,
+    //       senderId: message.from?.name,
+    //       receiverId: message.to,
+    //       content: JSON.stringify((message.content as any).props),
+    //       agent: plugin.action,
+    //       model: model
+    //     })
+    //   }
 
-      appendMsg(message)
-    }, {
-      sender: user.email,
-      mentions: [],
-      role: 'assistant'
-    })
+    //   appendMsg(message)
+    // }, {
+    //   sender: user.email,
+    //   mentions: [],
+    //   role: 'assistant'
+    // })
     // current plugin subscribe message from user,no mention
     subscribe(async (message) => {
 
@@ -564,7 +570,6 @@ const ChatProvider = ({
   useEffect(() => {
     setConversationId(uuid())
   }, [plugin, model])
-
   return (
     <ChatContext.Provider value={context.current}>
       {children}

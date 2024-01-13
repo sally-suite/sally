@@ -79,7 +79,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       };
     });
     return context.concat(msgs).slice(-10);
-  }
+  };
   onReceive = async (message: IChatMessage) => {
     const { setTyping, messages, plugin, mode, plugins, chat, appendMsg, updateMsg, sendMsg } = this.context;
     const text = message.content as string;
@@ -92,78 +92,50 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     //   `You are Sally, user's assistant. Help the user to call the appropriate functions, if there are no appropriate functions, you don't have to call them, output your answer with markdown format.`
     // );
     // add use intent analyze here
-    if (mode === 'plugin') {
-      if (!message.text) {
+
+    if (!message.text) {
+      return;
+    }
+    const msgs: any = this.buildContextMessage(message.content);
+    // const functions = buildPluginFunctions(plugins);
+    const tools = buildPluginTools(plugins);
+    debugger;
+    const resMsg = this.buildChatMessage('', 'text');
+    let isAppend = false;
+    const result = await chat({
+      messages: msgs,
+      temperature: 0.7,
+      // functions,
+      tools,
+      stream: false
+    }, (done: boolean, text: string) => {
+      if (text.startsWith('{')) {
         return;
       }
-      const msgs: any = this.buildContextMessage(message.content);
-      // const functions = buildPluginFunctions(plugins);
-      const tools = buildPluginTools(plugins);
-      const resMsg = this.buildChatMessage('', 'text');
-      let isAppend = false;
-      const result = await chat({
-        messages: msgs,
-        temperature: 0.7,
-        // functions,
-        tools,
-        stream: false
-      }, (done: boolean, text: string) => {
-        if (text.startsWith('{')) {
-          return;
-        }
-        if (!isAppend) {
-          resMsg.content = text;
-          appendMsg(resMsg);
-          isAppend = true;
-        } else {
-          resMsg.content = text;
-          updateMsg(resMsg._id, resMsg)
-        }
-      });
-      if (typeof result === 'object') {
-        if (result.function_call) {
-          const name = result.function_call.name;
-          const plg = plugins.find((p) => p.action === name);
-          if (plg) {
-            sendMsg(this.buildChatMessage(`@${plg.action} \n ${text}`, 'text'))
-          } else {
-            appendMsg(this.buildChatMessage(result.content));
-          }
-        } else if (result.tool_calls && result.tool_calls.length > 0) {
-          const name = result.tool_calls[0].function.name;
-          const plg = plugins.find((p) => p.action === name);
-          if (plg) {
-            sendMsg(this.buildChatMessage(`@${plg.action} \n ${text}`, 'text'))
-          } else {
-            appendMsg(this.buildChatMessage(result.content));
-          }
+      if (!isAppend) {
+        resMsg.content = text;
+        appendMsg(resMsg);
+        isAppend = true;
+      } else {
+        resMsg.content = text;
+        updateMsg(resMsg._id, resMsg)
+      }
+    });
+    if (typeof result === 'object') {
+      if (result.tool_calls && result.tool_calls.length > 0) {
+        const name = result.tool_calls[0].function.name;
+        const plg = plugins.find((p) => p.action === name);
+        const content = JSON.parse(result.tool_calls[0].function.arguments)?.content || text;
+        if (plg) {
+          sendMsg(this.buildChatMessage(`@${plg.action} \n ${content}`, 'text'))
         } else {
           appendMsg(this.buildChatMessage(result.content));
         }
-      }
-    } else {
-      if (!message.text) {
-        return;
-      }
-      const res: any = this.buildContextMessage(message.content);
-
-      const result = await chat({
-        messages: res,
-        temperature: 0.7,
-      });
-      const msg = this.buildChatMessage(result?.content);
-      let newMsg = msg;
-      if (plugin && plugin.transfer) {
-        newMsg = await plugin.transfer(msg);
-        if (newMsg) {
-          appendMsg(newMsg);
-        }
       } else {
-        appendMsg(newMsg);
+        appendMsg(this.buildChatMessage(result.content));
       }
     }
-    setTyping(false);
-  };
-}
 
+  }
+}
 export default new Main();

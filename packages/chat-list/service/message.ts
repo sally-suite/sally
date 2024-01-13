@@ -1,4 +1,4 @@
-import { GptModel, IChatBody, IChatResult, ICompletionsBody } from "chat-list/types/chat";
+import { GptModel, IChatBody, IChatResult, ICompletionsBody, ToolFunction } from "chat-list/types/chat";
 import userApi from '@api/user'
 import gptApi from '@api/gpt';
 
@@ -44,6 +44,18 @@ export const chat = async (chatBody: IChatBody, callback?: (done: boolean, text:
         return chatStream(chatBody, callback);
     }
 };
+
+export const chatByPrompt = async (prompt = '', input = '', tools?: ToolFunction[], temperature = 0.5) => {
+    const result = await chat({
+        messages: [
+            { role: 'system', content: prompt },
+            { role: 'user', content: input }
+        ],
+        temperature,
+        tools
+    });
+    return result;
+}
 
 export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
     // if (!isProd()) {

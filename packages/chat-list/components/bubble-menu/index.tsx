@@ -85,7 +85,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
             onClick={handleClick}
             className='ml-1'
             icon={(
-              copyOk ? <Check height={14} width={14} color={copyOk ? 'green' : ''} /> : <Copy height={14} width={14} />
+              copyOk ? Check : Copy
             )}
           />
         )
@@ -97,7 +97,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
             onClick={onCopyMark}
             className='ml-1'
             icon={(
-              copyMarkOk ? <Check height={14} width={14} color={copyMarkOk ? 'green' : ''} /> : <Code height={14} width={14} />
+              copyMarkOk ? Check : Code
             )}
           />
         )
@@ -108,7 +108,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
             title={`Insert to ${chatState.docType === 'sheet' ? " Sheet" : "Doc"}`}
             onClick={onInsertCell}
             className='ml-1'
-            icon={<FileOutput height={14} width={14} />}
+            icon={FileOutput}
           />
         )
       }

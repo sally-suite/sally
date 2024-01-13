@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react';
+import { Loader2, LucideIcon } from 'lucide-react';
 import React, { useEffect, useState } from 'react'
 import Tooltip from 'chat-list/components/tooltip';
 import { cn } from 'chat-list/lib/utils';
@@ -6,10 +6,11 @@ import { cn } from 'chat-list/lib/utils';
 interface IIconButtonProps {
     loading?: boolean;
     title: string;
-    icon: React.ReactNode;
+    icon: LucideIcon;
     onClick?: (e?: any) => void;
     className?: string;
     children?: React.ReactNode;
+    style?: React.StyleHTMLAttributes<HTMLSpanElement>
 }
 
 export default function IconButton(props: IIconButtonProps) {
@@ -28,13 +29,23 @@ export default function IconButton(props: IIconButtonProps) {
     useEffect(() => {
         setWaiting(loading)
     }, [loading])
+    const Icon = icon;
+    console.log(icon)
+    console.log(typeof Icon)
     return (
         <Tooltip tip={title}>
-            <span className={cn([`flex justify-center items-center w-5 h-5 flex-shrink-0 border cursor-pointer bg-white rounded`, className])}
-                onClick={onBtnClick} {...rest}>
+            <span
+                className={cn([`flex justify-center items-center w-5 h-5 flex-shrink-0 border cursor-pointer bg-white rounded`, className])}
+                onClick={onBtnClick}
+                {...rest}
+            >
                 {waiting && <Loader2 height={14} width={14} className='rotate' />}
-                {!waiting && icon}
-                {children}
+                {!waiting && typeof icon.displayName === 'string' && <Icon height={14} width={14} />}
+                {!waiting && typeof icon.displayName === 'undefined' && icon}
+                {
+                    children &&
+                    <span className='ml-1'>{children}</span>
+                }
             </span>
         </Tooltip>
 

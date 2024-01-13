@@ -27,10 +27,13 @@ export interface IMessagePart {
 export interface IMessageBody {
   key?: string | number;
   role: Role;
-  content: string | (IMessagePart[])
+  tool_call_id?: string;
+  content: string | (IMessagePart[]);
+  name?: string;
+  tool_calls?: ToolFunctinCall[];
 }
 
-export type Role = 'assistant' | 'user' | 'system';
+export type Role = 'assistant' | 'user' | 'system' | 'tool';
 
 export type GptModel = 'gpt-3.5-turbo' | 'gpt-4' | 'gemini-pro' | 'gemini-pro-vision';//LlmModel[keyof LlmModel];//
 
@@ -59,6 +62,7 @@ export interface IChatBody {
 
 
 export interface IChatResult {
+  role?: Role;
   content?: string;
   function_call?: FunctionCall;
   tool_calls?: ToolFunctinCall[];
@@ -127,6 +131,7 @@ export interface FunctionCall {
 }
 
 export interface ToolFunctinCall {
+  id?: string,
   type: 'function',
   function: FunctionCall
 } 

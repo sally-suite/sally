@@ -12,22 +12,24 @@ import Intelligent from './intelligent'
 import Analyst from './analyst'
 import Calculator from './calculator'
 import Main from './main'
+import Sally from './sally'
 import Filter from './filter'
 // import Format from './format'
 import Flow from './flow'
 import Vision from './vision'
 import Coder from './coder'
 export const plugins = [
-  Main,
+  // Main,
+  Sally,
   Start,
-  Create,
+  // Create,
   // Edit,
-  Intelligent,
-  Function,
-  Calculator,
-  Chart,
-  Translate,
-  Filter,
+  // Intelligent,
+  // Function,
+  // Calculator,
+  // Chart,
+  // Translate,
+  // Filter,
   // Format,
   SheetChat,
   // Leader,

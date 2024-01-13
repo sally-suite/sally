@@ -35,6 +35,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   step = 0;
   round = 10;
   retries: any = {};
+
   onReceive = async (message: IChatMessage) => {
     const { content = '' } = await this.chat(systemPrompt);
     const code = extractCodeFromMd(content);
@@ -43,7 +44,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     } else {
       this.sendMsg(this.buildChatMessage(content, 'text', message?.from?.name, 'assistant'))
     }
-    return;
+    return
   };
   render = () => {
     return (
