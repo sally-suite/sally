@@ -33,8 +33,8 @@ export const plugins = [
   // Format,
   SheetChat,
   // Leader,
-  Flow,
-  Analyst,
+  // Flow,
+  // Analyst,
   Vision,
   Coder
 ];
