@@ -71,12 +71,12 @@ export default React.memo(function CardCreate(props: ICardTasksProps) {
                         })}
                     </ol>
                 </div>
-                <h3 className="label">Automatic Execution:</h3>
+                {/* <h3 className="label">Automatic Execution:</h3>
                 <RadioGroup
                     value={automatic}
                     options={AutomaticExecutionOptions}
                     onChange={onAutoChanage}
-                />
+                /> */}
             </CardContent>
             <CardActions>
                 <Button

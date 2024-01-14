@@ -55,7 +55,6 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
   const [toolbars] = useState(
     plugins
-      .filter((p) => p.action != 'sally')
       .map((item) => {
         return {
           type: `/${item.action}`,

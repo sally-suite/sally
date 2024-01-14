@@ -131,7 +131,6 @@ const ChatProvider = ({
       const input = text.trimEnd().replace(/^[@/]/g, '');
       // const command = extractCommand(text);
       const result = findPlugin(plugins, input.toLowerCase());
-
       if (result.exact) {
         if (plugin && plugin.action === result.plugin.action) {
           return true;
@@ -152,7 +151,7 @@ const ChatProvider = ({
         return true;
       }
       return false;
-    }, [plugins])
+    }, [plugin])
 
 
   const checkPrivacyState = useCallback(async () => {
@@ -183,22 +182,27 @@ const ChatProvider = ({
   }, []);
   const loadMessages = useCallback(async () => {
     setLoading(true);
-    let content: string | React.ReactNode =
-      "Hi! I'm Sally, your AI assistant, you can type in `/start` to learn about and select desired features, or chat with me.";
-    if (plugin) {
-      content =
-        typeof plugin.introduce == 'string'
-          ? plugin.introduce
-          : plugin.introduce();
+    if (messages.length == 0) {
+      let content: string | React.ReactNode =
+        "Hi! I'm Sally, your AI assistant, you can type in `/start` to learn about and select desired features, or chat with me.";
+      if (plugin) {
+        content =
+          typeof plugin.introduce == 'string'
+            ? plugin.introduce
+            : plugin.introduce();
+      }
+      const message: IChatMessage = buildChatMessage(
+        content,
+        typeof content == 'string' ? 'text' : 'card',
+        'assistant',
+        {
+          icon: plugin.icon,
+          name: plugin.action
+        }
+      );
+      prependMsgs([message]);
     }
-    const message: IChatMessage = buildChatMessage(
-      content,
-      typeof content == 'string' ? 'text' : 'card',
-      'assistant'
-    );
-
     await checkPrivacyState();
-    prependMsgs([message]);
     setLoading(false);
   }, [plugin, checkPrivacyState, prependMsgs]);
 
@@ -399,8 +403,6 @@ const ChatProvider = ({
       } else {
         appendMsg(message);
       }
-    } else {
-      appendMsg(message);
     }
     setTimeout(() => {
       publish(message)
@@ -414,33 +416,33 @@ const ChatProvider = ({
       return;
     }
     // subscribe all message from assistant
-    // subscribe((message) => {
-    //   if (typeof message.content === 'string') {
-    //     userApi.sentMessage({
-    //       conversationId: conversationId,
-    //       senderId: message.from?.name,
-    //       receiverId: message.to,
-    //       content: message.content,
-    //       agent: plugin.action,
-    //       model: model
-    //     })
-    //   } else if (typeof message.content === 'object' || (message.content as any).props) {
-    //     userApi.sentMessage({
-    //       conversationId: conversationId,
-    //       senderId: message.from?.name,
-    //       receiverId: message.to,
-    //       content: JSON.stringify((message.content as any).props),
-    //       agent: plugin.action,
-    //       model: model
-    //     })
-    //   }
+    subscribe((message) => {
+      if (typeof message.content === 'string') {
+        userApi.sentMessage({
+          conversationId: conversationId,
+          senderId: message.from?.name,
+          receiverId: message.to,
+          content: message.content,
+          agent: plugin.action,
+          model: model
+        })
+      } else if (typeof message.content === 'object' || (message.content as any).props) {
+        userApi.sentMessage({
+          conversationId: conversationId,
+          senderId: message.from?.name,
+          receiverId: message.to,
+          content: JSON.stringify((message.content as any).props),
+          agent: plugin.action,
+          model: model
+        })
+      }
 
-    //   appendMsg(message)
-    // }, {
-    //   sender: user.email,
-    //   mentions: [],
-    //   role: 'assistant'
-    // })
+      appendMsg(message)
+    }, {
+      sender: user.email,
+      mentions: [],
+      role: 'assistant'
+    })
     // current plugin subscribe message from user,no mention
     subscribe(async (message) => {
 

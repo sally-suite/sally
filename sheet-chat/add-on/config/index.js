@@ -4,8 +4,8 @@ const APP_NAME = 'Sheet™ Chat™';
 const EXTENSION_PERIOD = 14;
 const CRYPTOLENS_API_KEY = '';
 
-const OPENAI_API_KEY = '5a45c3339b114ef98d4c516d2de33489';
-const OPENAI_API_HOST = 'https://sheet-chat-whisper.openai.azure.com';
+const OPENAI_API_KEY = '3d00d6a8721b4cb28947890aa30c37cb';
+const OPENAI_API_HOST = 'https://sheet-chat-gpt4.openai.azure.com';
 const OPENAI_API_KEY_GPT4 = '3d00d6a8721b4cb28947890aa30c37cb';
 const OPENAI_API_HOST_GPT4 = 'https://sheet-chat-gpt4.openai.azure.com';
 

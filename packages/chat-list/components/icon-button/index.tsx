@@ -30,8 +30,6 @@ export default function IconButton(props: IIconButtonProps) {
         setWaiting(loading)
     }, [loading])
     const Icon = icon;
-    console.log(icon)
-    console.log(typeof Icon)
     return (
         <Tooltip tip={title}>
             <span

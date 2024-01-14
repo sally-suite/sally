@@ -29,7 +29,13 @@ export const buildChatMessages = (messages: IChatMessage[], role: Role, content:
             },
         ]);
 };
-export const buildChatMessage = (content: string | React.ReactNode | File[] | { text: string, fileList: File[] }, type: ChatMessageType = 'text', role: Role = 'assistant', from?: Sender, mentions: string[] = []): IChatMessage => {
+export const buildChatMessage = (
+    content: string | React.ReactNode | File[] | { text: string, fileList: File[] },
+    type: ChatMessageType = 'text',
+    role: Role = 'assistant',
+    from?: Sender,
+    mentions: string[] = []
+): IChatMessage => {
     let text = '', files: File[] = [], card;
     if (type === 'parts') {
         text = (content as any).text;
@@ -73,5 +79,15 @@ export const shortTermMemory = {
     },
     length() {
         return memory.length;
+    }
+}
+export class summaryMemory<T> extends Array<T> {
+    push(element: T): number {
+
+        // 调用父类 Array 的 push 方法添加元素
+        return super.push(element);
+    }
+    clear(): void {
+        this.splice(0, this.length);
     }
 }

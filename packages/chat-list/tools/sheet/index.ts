@@ -5,15 +5,16 @@ import create from './create';
 import filter from './filter';
 import func from './function';
 import translate from './translate';
-
+import coder from './coder'
 
 export const toolList: any[] = [
-    calculator,
     chart,
     create,
     filter,
-    func,
+    calculator,
     translate,
+    func,
+    coder
 ];
 
 export const toolMap = toolList.reduce((acc, tool) => {

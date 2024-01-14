@@ -12,6 +12,7 @@ import sheetApi from '@api/sheet';
 import { buildChatMessage, columnNum2letter, extractCodeFromMd, parseCellAddress } from 'chat-list/utils';
 import { Sigma } from 'lucide-react';
 import instruction from './prompts/instruction.md'
+
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
   name = 'Write Function';
   icon = Sigma;

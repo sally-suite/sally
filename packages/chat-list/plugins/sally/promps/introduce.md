@@ -1,7 +1,7 @@
-Hi! I'm Sally, your AI assistant, you can type in `@start` to learn about and select desired features, or chat with me.
+Hello! I'm Sally, your AI assistant. Feel free to chat with me or let me assist you with tasks like:
 
-You can say such as:
-
-1. Write the function to calculate the sum of the third column
-1. Add 100 to the seoncd column
-1. Create a line chart about <column>
+1. Crafting a function to compute the sum of the third column
+1. Adding 100 to each element in the second column
+1. Generating a line chart for the <column> data
+1. Filtering rows where the <column> is greater than 50
+1. Add 100 to B2:B10 cell value

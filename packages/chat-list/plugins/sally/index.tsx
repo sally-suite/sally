@@ -21,7 +21,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   }
   action = "sally";
   placeholder = "Chat with me Or @ agent to help you.";
-  description = "Your AI Assistant, powered by GPT or Gemini.";
+  description = "Your AI Assistant, help you edit sheet, powered by GPT or Gemini.";
   instruction = instruction;
   introduce = introduce;
   fileConfig = {
@@ -138,13 +138,13 @@ export class Main extends ChatPluginBase implements IChatPlugin {
 
           const func = toolMap[name]
           const res = await func(content);
+          appendMsg(this.buildChatMessage(res, 'text', '', 'assistant'));
           this.shortTermMemory.push({
             "tool_call_id": tool_cal.id,
             "role": "tool",
             "name": name,
             "content": res,
           })
-          appendMsg(this.buildChatMessage(res));
         }
         const res = await chat({
           messages: this.shortTermMemory,
@@ -165,7 +165,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
             updateMsg(resMsg._id, resMsg)
           }
         });
-        appendMsg(this.buildChatMessage(res.content));
+        appendMsg(this.buildChatMessage(res.content, 'text', '', 'assistant'));
       } else {
         appendMsg(this.buildChatMessage(result.content));
       }

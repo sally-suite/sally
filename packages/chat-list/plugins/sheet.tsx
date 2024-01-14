@@ -9,7 +9,9 @@ import Function from './function';
 // import Edit from './edit-by-chat';
 // import Leader from './leader'
 import Intelligent from './intelligent'
-import Analyst from './analyst'
+// import Analyst from './analyst'
+import Analyst from './analyst-v2'
+
 import Calculator from './calculator'
 import Main from './main'
 import Sally from './sally'
@@ -21,7 +23,7 @@ import Coder from './coder'
 export const plugins = [
   // Main,
   Sally,
-  Start,
+  // Start,
   // Create,
   // Edit,
   // Intelligent,
@@ -31,12 +33,13 @@ export const plugins = [
   // Translate,
   // Filter,
   // Format,
-  SheetChat,
+  // SheetChat,
   // Leader,
   // Flow,
   // Analyst,
   Vision,
-  Coder
+  Coder,
+  Analyst
 ];
 
 export const homeQuickReplies = (): any[] => {

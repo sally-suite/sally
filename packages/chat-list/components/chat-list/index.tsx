@@ -82,7 +82,7 @@ const App = () => {
             )
           }
           {
-            msg?.from?.name === 'sally' && <div className='text-[24px]'>👱‍♀️</div>
+            msg?.from?.name === 'sally' && <div className='text-[20px]'>👱‍♀️</div>
           }
           {contentNode}
         </div>

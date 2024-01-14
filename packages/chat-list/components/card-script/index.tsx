@@ -6,17 +6,24 @@ import IconButton from '../button';
 import { ChatContext } from 'chat-list/store/chatContext';
 interface ICardFormulaProps {
   script: string;
+  onComplete?: () => void;
+  onError?: (erro: Error) => void;
 }
 
 export default function CardScript(props: ICardFormulaProps) {
-  const { script } = props;
+  const { script, onComplete, onError } = props;
   const { setPlugin, plugins } = useContext(ChatContext)
   const [value, setValue] = useState(script || '');
   const [running, setRunning] = useState(false)
   const onRun = async () => {
-    setRunning(true);
-    await sheetService.runScript(value);
-    setRunning(false);
+    try {
+      setRunning(true);
+      await sheetService.runScript(value);
+      onComplete?.();
+      setRunning(false);
+    } catch (e) {
+      onError?.(e);
+    }
   }
   const onEdit = () => {
     // setValue(script);
@@ -53,7 +60,7 @@ export default function CardScript(props: ICardFormulaProps) {
             running && 'Running'
           }
           {
-            !running && 'Run Code'
+            !running && 'Run'
           }
         </IconButton>
         <IconButton
