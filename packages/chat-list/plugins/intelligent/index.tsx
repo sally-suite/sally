@@ -162,137 +162,23 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
       return this.buildChatMessage(content);
     }
   };
-  transferForFunction = async (input: IChatMessage) => {
-    // GPT发送的消息，拦截，自定义一些操作
-    const content = input.content;
-    try {
-      const jsCode = extractCodeFromMd(content as string);
-      if (jsCode) {
-        const sourceData = await getValues();
-        return this.buildChatMessage(
-          <CardCodeEdit
-            data={sourceData}
-            code={jsCode}
-            onUpdate={() => {
-              this.sendMsg(this.buildChatMessage(`Update successfully!`));
-              this.reset();
-            }}
-            onCancel={() => {
-              this.reset();
-            }}
-            onError={(err) => {
-              this.sendMsg(
-                this.buildChatMessage(
-                  `Sorry, there are some errors when excute function. \`${err?.message}\``
-                )
-              );
-              // this.sendMsg(this.buildChatMessage(content));
-            }}
-          />,
-          'card'
-        );
-      }
 
-      return this.buildChatMessage(content);
-    } catch (err) {
-      return this.buildChatMessage(content);
-    }
-  };
   onSend = (input: IChatMessage) => {
     return input;
   };
   shortTermMemory: IMessageBody[] = [];
   modeCache: ModeType | '';
-  handleData = async (message: IChatMessage) => {
-    this.context.setTyping(true);
-    if (this.shortTermMemory.length == 0) {
-      const context = await buildDataModeSystemMessage();
-      this.shortTermMemory.push(context);
-    }
-    this.shortTermMemory.push({
-      role: message.role,
-      content: `Refer to the most recent update result to complete this requirement:${message.content}`,
-    })
 
-    const { content } = await this.context.chat({ messages: this.shortTermMemory, temperature: 0 });
-
-    this.shortTermMemory.push({
-      role: 'assistant',
-      content
-    })
-    const newMsg = await this.transferForData(this.buildChatMessage(content));
-    this.sendMsg(newMsg);
-    this.context.setTyping(false);
-  };
   currentCode = '';
-  handleFunction = async (message: any) => {
-    this.context.setTyping(true);
-    if (this.shortTermMemory.length == 0) {
-      const context = await buildFunctionModeSystemMessage();
-      this.shortTermMemory.push(context);
-    }
-    if (!this.currentCode) {
-      this.shortTermMemory.push({
-        role: message.role,
-        content: `Requirements:${message.content}`,
-      })
-    } else {
-      this.shortTermMemory.push(buildFunctionUpdateMessage(this.currentCode, message.content))
-    }
-
-    const { content } = await this.context.chat({ messages: this.shortTermMemory, temperature: 0 });
-    this.currentCode = extractCodeFromMd(content as string);
-    this.shortTermMemory.pop();
-    const newMsg = await this.transferForFunction(this.buildChatMessage(content));
-    this.sendMsg(newMsg);
-    this.context.setTyping(false);
-  };
-  handleFromLeader = async (message: IChatMessage) => {
-    // if (mode === 'data') {
-    const value = await this.getSheetDataByDataMode(message);
-    await sheetApi.setValues(value);
-    // } else if (mode == 'function') {
-    //   const value = await this.getSheetDataByFunctionMode(message);
-    //   await sheetApi.setValues(value);
-    // }
-    this.modeCache = '';
-    this.sendTaskSuccessMsg('', message.from)
-  };
-  handleByMode = async (message: IChatMessage) => {
-    // if (mode === 'data') {
-    await this.handleData(message);
-    // } else {
-    //   await this.handleFunction(message);
-    // }
-  };
 
   onReceive = async (message: IChatMessage) => {
-
     this.context.setTyping(true);
-    try {
-      // if (!this.modeCache) {
-      //   if (this.mode === 'auto') {
-      //     mode = await checkUserMode(this.context.chat, message.content as string);
-      //     if (!mode) {
-      //       mode = 'data';
-      //     }
-      //   }
-      //   this.modeCache = mode;
-      // }
 
-      // if message from leader, need to auto update sheet data,and return successfully message
-      if (message?.role === 'assistant') {
-        await this.handleFromLeader(message)
-      } else {
-        await this.handleByMode(message);
-      }
+    const prompt = await buildDataModeSystemMessage();
+    const { content } = await this.chat(message.content, prompt);
+    const newMsg = await this.transferForData(this.buildChatMessage(content));
+    return newMsg;
 
-    } catch (e) {
-      this.sendTaskFailedMsg(e.message, message.from)
-    } finally {
-      this.context.setTyping(false);
-    }
-    return;
   };
 }
 

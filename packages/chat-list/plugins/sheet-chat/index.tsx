@@ -54,45 +54,20 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
     });
     return msg;
   };
-  buildUserPrompt = async () => {
+  injectContext = async () => {
     const values = await getValues();
-    console.log(values)
     const tableData = getSheetDataInMarkdown(values);
     const msg = template(chatUserPrompt, {
       table: tableData,
     });
     return msg;
   };
-  onReceive = async (message: IChatMessage) => {
-    // 接收到GPT消息，解析消息，给回复
-    try {
-      if (message.role === 'assistant') {
-        const messages = await buildChatMessages(
-          this.context.messages,
-          'user',
-          '',
-          (await this.buildAssistPrompt())
-        );
-        const { content } = await this.context.chat({ messages, temperature: 0.5 });
-        this.sendTaskSuccessMsg(`${content}`, message.from);
-        return;
-      }
-      const messages = await buildChatMessages(
-        this.context.messages,
-        'user',
-        '',
-        (await this.buildUserPrompt())
-      );
-      const { content } = await this.context.chat({ messages, temperature: 0.5 });
-      const newMsg = this.buildChatMessage(content);
-      this.sendMsg(newMsg);
-      return message;
-    } catch (e) {
-      this.sendTaskFailedMsg(e.message, message.from)
-    } finally {
-      this.context.setTyping(false)
-    }
-  };
+  // onReceive = async (message: IChatMessage) => {
+  //   // 接收到GPT消息，解析消息，给回复
+  //   const prompt = await this.buildAssistPrompt();
+  //   const { content } = await this.chat(message.content, prompt)
+  //   return this.buildChatMessage(content, 'text', message.from.name)
+  // };
 }
 
 export default new SheetChat();

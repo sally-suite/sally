@@ -42,10 +42,10 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     return [];
   };
   getSheetDataByFunctionMode = async (message: any): Promise<string[][]> => {
-    const messages = (await buildFunctionModeMessages(
+    const prompt = (await buildFunctionModeMessages(
       message.content
-    )) as IMessageBody[];
-    const { content } = await this.context.chat({ messages, temperature: 0 });
+    ));
+    const { content } = await this.chat(message.content, prompt)
     const jsCode = extractCodeFromMd(content as string);
     const initFunc = (code: string) => {
       const fun = eval(`(function() {${code}; \n return handleSheetData;})`);
@@ -64,26 +64,20 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   };
   shortTermMemory: IMessageBody[] = [];
   onReceive = async (message: IChatMessage) => {
-    this.context.setTyping(true);
-    try {
-      const value = await this.getSheetDataByFunctionMode(message);
-      if (isTwoDimensionalArray(value)) {
-        const result = arrayToMarkdownTable(value);
-        this.sendTaskSuccessMsg(result, message.from);
-      } if (typeof value === 'object') {
-        const result = arrayToMarkdownTable(objectToHorizontalArray(value));
-        this.sendTaskSuccessMsg(result, message.from);
-      } else if (typeof value === 'number') {
-        this.sendTaskSuccessMsg(value, message.from);
-      } else if (typeof value === 'string') {
-        this.sendTaskSuccessMsg(value, message.from);
-      }
-    } catch (e) {
-      this.sendTaskFailedMsg(e.message, message.from)
-    } finally {
-      this.context.setTyping(false);
+    const value = await this.getSheetDataByFunctionMode(message);
+    let result = '';
+    if (isTwoDimensionalArray(value)) {
+      result = arrayToMarkdownTable(value);
+      return result;
+    } if (typeof value === 'object') {
+      result = arrayToMarkdownTable(objectToHorizontalArray(value));
+      result;
+    } else if (typeof value === 'number') {
+      result = value;
+    } else if (typeof value === 'string') {
+      result = value;
     }
-    return;
+    return this.buildChatMessage(result, 'text', message.from.name)
   };
 }
 

@@ -63,52 +63,44 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     const { setTyping, chat } = this.context;
     const { type, text, files } = message;
 
-    try {
-      setTyping(true);
-      if (type == 'file') {
-        this.images = files;
-        if (!this.text) {
-          this.context.appendMsg(this.buildChatMessage('Could you provide more details about your requirements or questions related to this image?'))
-          return;
-        }
-        // this.text = '';
+    setTyping(true);
+    if (type == 'file') {
+      this.images = files;
+      if (!this.text) {
+        this.context.appendMsg(this.buildChatMessage('Could you provide more details about your requirements or questions related to this image?'))
+        return;
       }
-      if (type === 'text') {
-        this.text = text;
-        if (!this.images) {
-          this.context.appendMsg(this.buildChatMessage('Could you please upload the image?'))
-          return;
-        }
-      }
-
-      if (type == 'parts') {
-        // const msg = await this.convertMessage(message);
-        // const reuslt = await chat({
-        //   model: 'gemini-pro-vision',
-        //   messages: [msg]
-        // });
-        // await this.sendTaskSuccessMsg(reuslt.content, message.from);
-        this.text = text;
-        this.images = files;
-      }
-
-      if (this.text && this.images) {
-        const msg = await this.convertMessage({ text: this.text, files: this.images, type: 'parts' } as any);
-        const reuslt = await chat({
-          model: 'gemini-pro-vision',
-          messages: [msg]
-        });
-        await this.sendTaskSuccessMsg(reuslt.content, message.from);
-        this.text = '';
-        this.images = null;
-      }
-
-    } catch (e) {
-      this.sendTaskFailedMsg(e.message, message.from)
-    } finally {
-      setTyping(false);
+      // this.text = '';
     }
-    return;
+    if (type === 'text') {
+      this.text = text;
+      if (!this.images) {
+        this.context.appendMsg(this.buildChatMessage('Could you please upload the image?'))
+        return;
+      }
+    }
+
+    if (type == 'parts') {
+      // const msg = await this.convertMessage(message);
+      // const reuslt = await chat({
+      //   model: 'gemini-pro-vision',
+      //   messages: [msg]
+      // });
+      // await this.sendTaskSuccessMsg(reuslt.content, message.from);
+      this.text = text;
+      this.images = files;
+    }
+
+    if (this.text && this.images) {
+      const msg = await this.convertMessage({ text: this.text, files: this.images, type: 'parts' } as any);
+      const reuslt = await chat({
+        model: 'gemini-pro-vision',
+        messages: [msg]
+      });
+      await this.sendTaskSuccessMsg(reuslt.content, message.from);
+      this.text = '';
+      this.images = null;
+    }
   };
 }
 

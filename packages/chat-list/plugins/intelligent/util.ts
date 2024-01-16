@@ -8,17 +8,13 @@ import { ModeType } from 'chat-list/types/edit';
 import { getValues } from 'chat-list/service/sheet'
 
 
-export const buildDataModeSystemMessage = async (): Promise<IMessageBody> => {
+export const buildDataModeSystemMessage = async (): Promise<string> => {
   const data = await getValues();
   const prompt = template(systemData, {
     tableData: JSON.stringify(data)
   })
-  const context: IMessageBody = {
-    role: 'system',
-    content: prompt
-  }
 
-  return context;
+  return prompt;
 }
 
 export const buildDataModeMessages = async (input: string) => {

@@ -66,6 +66,10 @@ export type ChatState = {
   setMute?: (mute?: boolean) => void;
   model?: GptModel,
   setModel?: (model: GptModel) => void;
+  dataContext?: string;
+  setDataContext?: (dataContext: string) => void;
+  dataAsContext: boolean;
+  setDataAsContext?: (dataAsContext: boolean) => void;
 };
 
 const ChatContext = createContext<Partial<ChatState>>({
@@ -79,7 +83,9 @@ const ChatContext = createContext<Partial<ChatState>>({
   replies: [],
   mode: 'plugin',
   mute: false,
-  model: 'gpt-3.5-turbo'
+  model: 'gpt-3.5-turbo',
+  dataAsContext: false,
+  dataContext: ''
 });
 
 
@@ -120,6 +126,8 @@ const ChatProvider = ({
   const { replies } = useQuickReplies(plugin, text, []);
   const { model, setModel } = useModel(plugin);
   const [conversationId, setConversationId] = useState(uuid());
+  const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore('sheet-chat-data-context', true)
+  const [dataContext, setDataContext] = useState('')
   // const setTyping = useCallback((typeing: boolean) => {
   //   setBotTyping(typeing);
   //   setInputTyping(typeing);
@@ -446,9 +454,9 @@ const ChatProvider = ({
     // current plugin subscribe message from user,no mention
     subscribe(async (message) => {
 
-      if (message?.mentions?.length > 0 && message?.mentions[0] != plugin.action) {
-        return;
-      }
+      // if (message?.mentions?.length > 0 && message?.mentions[0] != plugin.action) {
+      //   return;
+      // }
       try {
         setTyping(true);
         await plugin.chatWithAgent(message)
@@ -476,35 +484,35 @@ const ChatProvider = ({
       role: 'user'
     })
     // plugin only subscribe message that include mention
-    plugins
-      .filter(p => p.action !== 'sally')
-      .forEach((plg) => {
-        subscribe(async (message) => {
-          plg.context = context.current;
-          try {
-            setTyping(true);
-            await plg.chatWithAgent(message)
-          } catch (e) {
-            console.error(e)
-            logEvent('exception', {
-              'agent': plg.action,
-              'message': e.message,
-            })
-            if (e.code === 401) {
-              setUserState({
-                isAuthenticated: false
-              })
-            } else {
-              appendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
-            }
-          } finally {
-            setTyping(false);
-          }
-        }, {
-          sender: plg.action,
-          mentions: [plg.action]
-        })
-      })
+    // plugins
+    //   .filter(p => p.action !== 'sally')
+    //   .forEach((plg) => {
+    //     subscribe(async (message) => {
+    //       plg.context = context.current;
+    //       try {
+    //         setTyping(true);
+    //         await plg.chatWithAgent(message)
+    //       } catch (e) {
+    //         console.error(e)
+    //         logEvent('exception', {
+    //           'agent': plg.action,
+    //           'message': e.message,
+    //         })
+    //         if (e.code === 401) {
+    //           setUserState({
+    //             isAuthenticated: false
+    //           })
+    //         } else {
+    //           appendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
+    //         }
+    //       } finally {
+    //         setTyping(false);
+    //       }
+    //     }, {
+    //       sender: plg.action,
+    //       mentions: [plg.action]
+    //     })
+    //   })
   }, [plugin, conversationId, model]);
 
   const chatByModel = useCallback((args: IChatBody, callback: any) => {
@@ -540,7 +548,11 @@ const ChatProvider = ({
     mute,
     setMute,
     model,
-    setModel
+    setModel,
+    dataAsContext,
+    setDataAsContext,
+    dataContext,
+    setDataContext
   };
   useEffect(() => {
     if (!plugin.render) {
@@ -553,8 +565,10 @@ const ChatProvider = ({
   }, [plugin]);
 
   useEffect(() => {
-    if (plugin) {
-      plugin.context = context.current;
+    if (plugins) {
+      plugins.forEach((plg) => {
+        plg.context = context.current;
+      })
     }
   }, [context.current]);
 

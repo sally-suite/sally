@@ -17,6 +17,7 @@ import image from 'chat-list/service/image';
 import { getValues } from 'chat-list/service/sheet'
 import { renderEChart } from 'chat-list/utils/chart';
 import instruction from './promps/instruction.md'
+import introduce from './promps/introduce.md'
 export class CreateChart extends ChatPluginBase implements IChatPlugin {
   name = 'Create Chart';
   icon = PieChart;
@@ -30,20 +31,21 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
   description = 'Create charts by user requirements.';
   instruction = instruction;
   placeholder = 'Help me create bar chart about...';
-  introduce = () => {
-    return (
-      <CardChartIntroduce
-        onSetChartEngine={(name) => {
-          this.sendMsg(
-            this.buildChatMessage(
-              `Successfully set the chart engine to \`${name}\`. Now start entering your requirements!`,
-              'text'
-            )
-          );
-        }}
-      />
-    );
-  };
+  introduce = introduce;
+  // introduce = () => {
+  //   return (
+  //     <CardChartIntroduce
+  //       onSetChartEngine={(name) => {
+  //         this.sendMsg(
+  //           this.buildChatMessage(
+  //             `Successfully set the chart engine to \`${name}\`. Now start entering your requirements!`,
+  //             'text'
+  //           )
+  //         );
+  //       }}
+  //     />
+  //   );
+  // };
   quickReplies = (input: string) => {
     return search(input) as QuickReplyItemProps[];
   };
@@ -123,10 +125,10 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
   };
   buildByGoogleChart = async (message: IChatMessage, showCard = true) => {
     const { prompt, tools } = await buildGoogleChartPrompt();
-    const result = await this.chat(prompt, tools);
+    const result = await this.chat(message.content, prompt, tools);
     const { tool_calls, content } = result;
     if (!tool_calls || tool_calls?.length <= 0) {
-      this.sendMsg(this.buildChatMessage(content, 'text', message.to));
+      this.context.appendMsg(this.buildChatMessage(content, 'text', message.from.name));
       return null;
     }
 
@@ -134,7 +136,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
 
     if (showCard) {
       const newMsg = await this.transferGoogleChart(function_call);
-      this.sendMsg(newMsg);
+      this.context.appendMsg(newMsg);
     }
 
     const {
@@ -176,39 +178,42 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
   onReceive = async (message: IChatMessage) => {
     // 接收到GPT消息，解析消息，给回复
     this.context.setTyping(true);
-    const engine = getLocalStore(SHEET_CHAT_CHART_ENGINE) || 'google';
-    try {
-      // message from other assistant, only use google chart 
-      if (message.role === 'assistant') {
-        let chartResult;
-        if (engine === 'google' || engine === 'office') {
-          chartResult = await this.buildByGoogleChart(message, false);
+    // const engine = getLocalStore(SHEET_CHAT_CHART_ENGINE) || 'google';
+    // message from other assistant, only use google chart 
+    // if (message.role === 'assistant') {
+    // let chartResult;
+    // if (engine === 'google' || engine === 'office') {
+    //   chartResult = await this.buildByGoogleChart(message, false);
 
-        } else {
-          chartResult = await this.buildByECharts(message, false)
-        }
-        if (chartResult) {
-          const url = image.set(chartResult.chartImageUrl)
-          this.sendTaskSuccessMsg(`
+    // } else {
+    //   chartResult = await this.buildByECharts(message, false)
+    // }
+    const chartResult = await this.buildByGoogleChart(message, false);
+    if (chartResult) {
+      const url = image.set(chartResult.chartImageUrl)
+      const msg = `
+Ok, Here is ${chartResult.title} chart :
+
 ![${chartResult.title}](${url})
-      `, message.from);
-        }
 
-        return;
-
-      }
-
-      if (engine === 'google' || engine === 'office') {
-        await this.buildByGoogleChart(message);
-      } else {
-        const chartResult = await this.buildByECharts(message);
-        if (chartResult) {
-          await sheetApi.insertImage(chartResult.chartImageUrl, 600, 400);
-        }
-      }
-    } catch (e) {
-      this.sendTaskFailedMsg(e.message, message.from)
+`;
+      this.context.appendMsg(this.buildChatMessage(msg, 'text', message.from.name, 'assistant'));
+      return this.buildChatMessage('Create chart successfully.', 'text', message.from.name, 'assistant')
+    } else {
+      return this.buildChatMessage('Create chart failed.', 'text', message.from.name, 'assistant')
     }
+
+    // }
+
+    // if (engine === 'google' || engine === 'office') {
+    //   await this.buildByGoogleChart(message);
+    // } else {
+    //   const chartResult = await this.buildByECharts(message);
+    //   if (chartResult) {
+    //     await sheetApi.insertImage(chartResult.chartImageUrl, 600, 400);
+    //   }
+    // }
+
   };
 }
 

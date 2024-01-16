@@ -1,7 +1,7 @@
 import sheetApi from '@api/sheet'
 import userApi from '@api/user'
 
-import { memoize } from 'chat-list/utils';
+import { columnNum2letter, memoize, parseCellAddress } from 'chat-list/utils';
 
 export const getHeaderList = async () => {
     const values = await getValues(1);
@@ -9,6 +9,9 @@ export const getHeaderList = async () => {
 }
 
 export const getSheetDataInMarkdown = (data: string[][]) => {
+    if (data.length == 0) {
+        return '';
+    }
     let markdown = '|';
 
     // 获取表头
@@ -46,3 +49,27 @@ export const getValues = async (limit?: number): Promise<string[][]> => {
 export const getEmailWithCache = memoize(async () => {
     return await userApi.getEmail();
 });
+
+export const getSheetInfo = async () => {
+    const heads = await getHeaderList();
+    if (heads.length <= 0) {
+        return null;
+    }
+    const dataRangeCells = await sheetApi.getRangeA1Notation();
+    const headerInDataRange = 'Yes';
+    const start = dataRangeCells.split(':')[0];
+    const { column, row } = parseCellAddress(start);
+    const headers = heads.map((h, i) => {
+        const letter = columnNum2letter(column + i + 1)
+        return `${h}<${letter}${row}>`
+    }).join(' , ')
+    const content = `
+Here is the information about data range:
+
+1. DATA RANGE CELLS: ${dataRangeCells}
+2. HEADER NAMES: ${headers}
+3. HEADER IN DATA RANGE: ${headerInDataRange}`;
+
+    return content;
+}
+

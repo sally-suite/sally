@@ -47,8 +47,8 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     return [];
   };
   getSheetDataByFunctionMode = async (input: any, sampleData: string[][]): Promise<{ row: number, data: any[] }[]> => {
-    const messages = (await buildFunctionModeMessages(input, sampleData)) as IMessageBody[];
-    const { content } = await this.context.chat({ messages, temperature: 0 });
+    const prompt = (await buildFunctionModeMessages(sampleData));
+    const { content } = await this.chat(input, prompt);
     const jsCode = extractCodeFromMd(content as string);
     const initFunc = (code: string) => {
       const fun = eval(`(function() {${code}; \n return filterSheetData;})`);
@@ -115,26 +115,20 @@ ${mark}
   };
   onReceive = async (message: IChatMessage) => {
     const { setTyping } = this.context;
-    try {
-      setTyping(true)
-      this.sampleData = await getValues(3);
+    setTyping(true)
+    this.sampleData = await getValues(3);
 
-      const rows = await this.getSheetDataByFunctionMode(message.content, this.sampleData);
-      if (rows.length <= 0) {
-        return this.sendTaskSuccessMsg(`Filter result is empty.`, message.from);
-      }
-      const color = this.getColor();
-      await this.hightlightRowsByColor(rows, color);
-      const result = await this.buildMarkdownTable(rows, this.sampleData);
-      this.sendTaskSuccessMsg(result, message.from);
-      this.showFilterCard(rows, color);
-
-    } catch (e) {
-      this.sendTaskFailedMsg(e.message, message.from)
-    } finally {
-      setTyping(false);
+    const rows = await this.getSheetDataByFunctionMode(message.content, this.sampleData);
+    if (rows.length <= 0) {
+      return this.buildChatMessage(`Filter result is empty.`, 'text', message.from.name);
     }
-    return;
+    const color = this.getColor();
+    await this.hightlightRowsByColor(rows, color);
+    const result = await this.buildMarkdownTable(rows, this.sampleData);
+    // this.sendTaskSuccessMsg(result, message.from);
+    this.showFilterCard(rows, color);
+    setTyping(false);
+    return this.buildChatMessage(result, 'text', message.from.name);
   };
 }
 

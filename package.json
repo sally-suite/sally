@@ -35,5 +35,8 @@
   },
   "repository": "git@github.com:hongyin163/mate-chat.git",
   "author": "hongyin163 <hongyin163@163.com>",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@radix-ui/react-checkbox": "^1.0.4"
+  }
 }

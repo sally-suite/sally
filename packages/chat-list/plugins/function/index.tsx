@@ -12,6 +12,7 @@ import sheetApi from '@api/sheet';
 import { buildChatMessage, columnNum2letter, extractCodeFromMd, parseCellAddress } from 'chat-list/utils';
 import { Sigma } from 'lucide-react';
 import instruction from './prompts/instruction.md'
+import { getSheetInfo } from 'chat-list/service/sheet';
 
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
   name = 'Write Function';
@@ -36,27 +37,33 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
       },
     ];
   };
-  onLoad = () => {
-    this.context.appendMsg(this.buildChatMessage(
-      <CardFormulaInfo onSubmit={(formInfo) => {
-        const start = formInfo.dataRangeCells.split(':')[0];
-        const { column, row } = parseCellAddress(start);
-        const headers = formInfo.headers.split(',').map((h, i) => {
-          const letter = columnNum2letter(column + i + 1)
-          return `${h}<${letter}${row}>`
-        }).join(' , ')
-        const content = `
-Here is the information about data range:
+  // onLoad = () => {
+  //   this.context.appendMsg(this.buildChatMessage(
+  //     <CardFormulaInfo onSubmit={(content) => {
+  //       this.memory.push({
+  //         role: 'user',
+  //         content
+  //       })
 
-1. DATA RANGE CELLS: ${formInfo.dataRangeCells}
-2. HEADER NAMES: ${headers}
-3. HEADER IN DATA RANGE: ${formInfo.headerInDataRange}`;
-        this.context.appendMsg(buildChatMessage(content, 'text', 'user'));
-        this.context.setTyping(true);
-        setTimeout(() => {
-          this.context.appendMsg(buildChatMessage('OK, please enter your function requirements', 'text', 'assistant'));
-        }, 500)
-      }} />))
+  //       this.context.appendMsg(buildChatMessage(content, 'text', 'user'));
+  //       this.context.setTyping(true);
+  //       setTimeout(() => {
+  //         const con = 'OK, please enter your function requirements';
+  //         this.memory.push({
+  //           role: 'assistant',
+  //           content: con
+  //         })
+  //         this.context.appendMsg(buildChatMessage(con, 'text', 'assistant'));
+  //       }, 500)
+  //     }} />, 'card'))
+  // }
+  injectContext = async (): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      this.context.appendMsg(this.buildChatMessage(
+        <CardFormulaInfo onSubmit={(content) => {
+          resolve(content);
+        }} />, 'card'))
+    })
   }
   onQuickReply = async (item: QuickReplyItemProps) => {
     if (item.code === 'rotate-table') {
@@ -77,26 +84,17 @@ Here is the information about data range:
     // GPT发送的消息，拦截，自定义一些操作
     return input;
   };
-  onReceive = async (message: IChatMessage) => {
-    // 接收到GPT消息，解析消息，给回复
-    try {
-      // const messages = (await buildFunctionCreateMessages(
-      //   message.content as string
-      // )) as IMessageBody[];
-      const { content } = await this.chat(genFormulaPrompt);
-      // this.context.appendMsg(this.buildChatMessage(content));
-      const newMsg = this.buildChatMessage(content)
-      this.sendMsg(newMsg);
-      if (message.role === 'assistant') {
-        this.sendTaskSuccessMsg('', message.from);
-      }
-      return;
-    } catch (e) {
-      this.sendTaskFailedMsg(e.message, message.from);
-    } finally {
-      this.context.setTyping(false);
-    }
-  };
+  // onReceive = async (message: IChatMessage) => {
+  //   // 接收到GPT消息，解析消息，给回复
+  //   // const messages = (await buildFunctionCreateMessages(
+  //   //   message.content as string
+  //   // )) as IMessageBody[];
+  //   const { content } = await this.chat(message.content, genFormulaPrompt);
+  //   // this.context.appendMsg(this.buildChatMessage(content));
+  //   const newMsg = this.buildChatMessage(content, 'text', message.from?.name)
+  //   return newMsg;
+
+  // };
 }
 
 export default new EditFunction();

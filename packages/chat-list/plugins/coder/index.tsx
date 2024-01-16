@@ -36,15 +36,25 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   round = 10;
   retries: any = {};
 
-  onReceive = async (message: IChatMessage) => {
-    const { content = '' } = await this.chat(systemPrompt);
+  onReceive = async (message: IChatMessage): Promise<IChatMessage> => {
+    const { content = '' } = await this.chat(message.content, systemPrompt);
     const code = extractCodeFromMd(content);
-    if (code) {
-      this.sendMsg(this.buildChatMessage(<CardScript script={code} />, 'card', message?.from?.name, 'assistant', content))
-    } else {
-      this.sendMsg(this.buildChatMessage(content, 'text', message?.from?.name, 'assistant'))
-    }
-    return
+    return new Promise((resole, reject) => {
+      if (code) {
+        const msg = this.buildChatMessage(
+          <CardScript script={code}
+            onComplete={() => {
+              resole(this.buildChatMessage('Task complete.', 'text'))
+            }}
+            onError={(e) => {
+              reject(e)
+            }}
+          />, 'card', message?.from?.name, 'assistant', content)
+        this.context.appendMsg(msg);
+      } else {
+        resole(this.buildChatMessage(content, 'text', message?.from?.name, 'assistant'))
+      }
+    })
   };
   render = () => {
     return (

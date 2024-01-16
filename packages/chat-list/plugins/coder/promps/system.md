@@ -7,5 +7,14 @@ RULE:
 - Don't reference other libraries
 - Selects the current spreadsheet by default
 - Function name is main
-- If have other functions, put them in main
-- do not set parameters for main function
+
+SAMPLE INPUT: input 100 to B1 Cell
+
+SAMPLE OUTPUT:
+
+```
+function main(){
+    // code
+}
+
+```

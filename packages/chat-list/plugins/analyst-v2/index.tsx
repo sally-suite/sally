@@ -3,13 +3,12 @@ import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import { ChatState } from "chat-list/store/chatContext";
 import React from "react";
-import { buildCreateTaskPrompt, parseNextTask, parseTaskList, parseTaskResult } from "./util";
+import { buildCreateTaskPrompt, buildCreateTaskPromptByAgents, parseNextTask, parseTaskList, parseTaskResult } from "./util";
 import { ITask } from "chat-list/types/task";
 import CardTaskList from 'chat-list/components/card-tasks/list'
 // import CardProgress from 'chat-list/components/card-tasks/progress'
 import { SHEET_CHAT_TASK_AUTO_EXEC } from "chat-list/config/task";
 import { getLocalStore } from "chat-list/local/local";
-// import { shortTermMemory } from 'chat-list/utils/chat'
 import { Glasses } from "lucide-react";
 import introduce from './promps/introduce.md'
 import CardConfirm from 'chat-list/components/card-confirm'
@@ -17,7 +16,6 @@ import analyzSummary from './promps/analyz-summary.md'
 import { arrayToMarkdownTable } from "chat-list/utils";
 import { getValues } from 'chat-list/service/sheet';
 import instruction from './promps/instruction.md';
-import { toolMap, tools } from 'chat-list/tools/sheet';
 /**
  * Main service, task split ,plan
  */
@@ -46,7 +44,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
   retries: any = {};
   reset() {
     this.currentTask = null;
-    // this.shortTermMemory = [];
+    // this.memory = [];
     this.taskList = [];
     this.step = 0;
     this.dateset = '';
@@ -83,22 +81,22 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
       const newMsg = this.buildChatMessage(this.currentTask.task, 'text', this.currentTask.skill);
       this.sendMsg(newMsg);
     } else {
-      this.shortTermMemory.push({
+      this.memory.push({
         role: 'user',
         content: analyzSummary
       })
       this.context.appendMsg(this.buildChatMessage(`All tasks have been completed, I'll summarize a data analysis for you`, 'text'));
       setTimeout(async () => {
         this.context.setTyping(true);
-        const { content } = await this.context.chat({ messages: this.shortTermMemory, temperature: 0.8 });
-        this.shortTermMemory.push({
+        const { content } = await this.context.chat({ messages: this.memory, temperature: 0.8 });
+        this.memory.push({
           role: 'assistant',
           content: content
         });
         this.sendMsg(this.buildChatMessage(content, 'text'));
         const askQuestMsg = `You can ask me questions about this data analysis report, Or clean messages and start another analyze task.`;
         this.sendMsg(this.buildChatMessage(askQuestMsg, 'text'))
-        this.shortTermMemory.push({
+        this.memory.push({
           role: 'assistant',
           content: askQuestMsg
         })
@@ -121,51 +119,47 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
         onConfirm={async (tasks) => {
           resolve(tasks)
         }}
-      />))
+      />, 'card'))
     });
   }
   onReceive = async (message: IChatMessage) => {
+    const { plugins } = this.context
     const { content: input, role } = message;
     this.context.setTyping(true);
-    if (this.shortTermMemory.length > 0) {
-      this.shortTermMemory.push({
-        role: 'user',
-        content: message.content
-      })
-      const { content } = await this.context.chat({ messages: this.shortTermMemory, temperature: 0.8 });
-      this.shortTermMemory.push({
-        role: 'assistant',
-        content: content
-      })
-      this.sendMsg(this.buildChatMessage(content, 'text'));
-    } else {
-      this.dateset = await this.getDataByMarkdown();
-      const systemContext = buildCreateTaskPrompt(input as string, this.dateset, tools)
-      this.shortTermMemory = []
-      this.shortTermMemory.push(systemContext);
-      const { content } = await this.context.chat({ messages: this.shortTermMemory, temperature: 0.8 });
-      const parsedTasks = parseTaskList(content);
-      const finalTasks = await this.confirmTasks(parsedTasks);
-      let taskhistory = '';
-      for (let i = 0; i < finalTasks.length; i++) {
-        this.context.setTyping(true);
-        const task = finalTasks[i];
-        console.log(task.task)
-        const res = await toolMap[task.skill](task.task);
-        const returnMsg = `Task ${task.id} is done.` + ((res ? `the task result is ${res}` : '') + '\n');
-        taskhistory += returnMsg
-        this.context.appendMsg(this.buildChatMessage(returnMsg, 'text'));
-      }
-      this.shortTermMemory.push({
-        role: 'user',
-        content: `${analyzSummary} \n Task History:\n ${taskhistory} \n Base on all tasks completed, please help me summarize a data analysis for me.`
-      })
+    this.dateset = await this.getDataByMarkdown();
+    const systemContext = buildCreateTaskPromptByAgents(input as string, this.dateset, plugins)
+    // const systemContext = buildCreateTaskPrompt(input as string, this.dateset, tools)
+    const { content } = await this.chat(message.content, systemContext.content as string);
+    const parsedTasks = parseTaskList(content);
+    const finalTasks = await this.confirmTasks(parsedTasks);
+    let taskhistory = '';
+    for (let i = 0; i < finalTasks.length; i++) {
       this.context.setTyping(true);
-      const result = await this.context.chat({ messages: this.shortTermMemory, temperature: 0.8 });
-      this.context.appendMsg(this.buildChatMessage(result.content, 'text'));
+      const task = finalTasks[i];
+      console.log(task.task)
+      // const res = await toolMap[task.skill](task.task);
+      const agent = plugins.find(p => p.action == task.skill);
+      if (!agent) {
+        continue;
+      }
+      const agentReply = await agent.onReceive(this.buildChatMessage(task.task, 'text', agent.action, 'assistant',))
+      this.context.appendMsg(this.buildChatMessage(agentReply.content, 'text'));
+      const returnMsg = `Task ${task.id} is done.` + ((agentReply ? `the task result is \n${agentReply.content}` : '') + '\n');
+      taskhistory += returnMsg
     }
+    this.memory.push({
+      role: 'user',
+      content: taskhistory
+    })
+    this.memory.push({
+      role: 'assistant',
+      content: 'ok'
+    })
+    const summory = `Please help me summarize a data analysis for me based on all tasks above.`;
+    this.context.setTyping(true);
+    const result = await this.chat(summory, analyzSummary);
 
-    return;
+    return this.buildChatMessage(result.content, 'text');
   };
 }
 

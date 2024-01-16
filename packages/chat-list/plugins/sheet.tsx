@@ -2,7 +2,7 @@ import Start from './start-sheet';
 import Create from './create';
 import SheetChat from './sheet-chat';
 // import Format from './format';
-import Chart from './chart';
+import Chart from './chart-v2';
 import Translate from './translate';
 import Function from './function';
 // import Edit from './edit';
@@ -16,7 +16,7 @@ import Calculator from './calculator'
 import Main from './main'
 import Sally from './sally'
 import Filter from './filter'
-// import Format from './format'
+import Format from './format'
 import Flow from './flow'
 import Vision from './vision'
 import Coder from './coder'
@@ -24,22 +24,22 @@ export const plugins = [
   // Main,
   Sally,
   // Start,
-  // Create,
+  Create,
   // Edit,
   // Intelligent,
-  // Function,
-  // Calculator,
-  // Chart,
-  // Translate,
-  // Filter,
-  // Format,
+  Function,
+  Calculator,
+  Chart,
+  Translate,
+  Filter,
+  Format,
   // SheetChat,
   // Leader,
   // Flow,
-  // Analyst,
+  Analyst,
   Vision,
   Coder,
-  Analyst
+  // Analyst
 ];
 
 export const homeQuickReplies = (): any[] => {

@@ -9,3 +9,4 @@ such as:
 1. Help me replace all occurrences of the word "apple" with "orange".
 1. Help me delete row 5.
 1. Help me create a new column to the left of column A.
+1. hlep me create a new sheet named "Sheet2".

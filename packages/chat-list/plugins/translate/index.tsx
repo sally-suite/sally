@@ -59,58 +59,40 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
     return;
   };
   onReceive = async ({ content, from, role }: IChatMessage) => {
-    try {
-      const res = await this.checkInput(content);
-      if (res.function_call) {
-        const name = res.function_call.name;
-        const args = JSON.parse(res.function_call.arguments);
-        const engine = getTranslateEngine();
-        let lng: ILangItem;
-        if (args.target) {
-          lng = LANGUAGE_MAP.find((p) => p.value === args.target);
-        }
-        if (!lng) {
-          lng = LANGUAGE_MAP.find((p) => p.text === args.target);
-        }
-        if (lng) {
-          setTargetLanguage(lng)
-          if (name === 'translateSheet') {
-            if (this.context.platform == 'google' && (!engine || engine === 'google')) {
-              await translateSheetByGoogle('', lng.value);
-            } else {
-              await translateSheetByGpt('', lng.text);
-            }
-            this.sendMsg(this.buildChatMessage(<CardTranslate />, 'card', from?.name));
-          } else if (name == 'translateText') {
-            const result = await this.translateText(content, null, lng);
-            this.sendMsg(this.buildChatMessage(result, 'text', from?.name));
+    const res = await this.checkInput(content);
+    if (res.function_call) {
+      const name = res.function_call.name;
+      const args = JSON.parse(res.function_call.arguments);
+      const engine = getTranslateEngine();
+      let lng: ILangItem;
+      if (args.target) {
+        lng = LANGUAGE_MAP.find((p) => p.value === args.target);
+      }
+      if (!lng) {
+        lng = LANGUAGE_MAP.find((p) => p.text === args.target);
+      }
+      if (lng) {
+        setTargetLanguage(lng)
+        if (name === 'translateSheet') {
+          if (this.context.platform == 'google' && (!engine || engine === 'google')) {
+            await translateSheetByGoogle('', lng.value);
+          } else {
+            await translateSheetByGpt('', lng.text);
           }
-        } else {
           this.sendMsg(this.buildChatMessage(<CardTranslate />, 'card', from?.name));
         }
 
       } else {
-        const source = getSourceLanguage();
-        const target = getTargetLanguage();
-        const result = await this.translateText(content, source, target);
-        this.sendMsg(this.buildChatMessage(result, 'text', from?.name));
+        this.sendMsg(this.buildChatMessage(<CardTranslate />, 'card', from?.name));
       }
-    } catch (e) {
-      this.sendTaskFailedMsg(e.message, from)
+      return this.buildChatMessage('Task completed.', 'text', from?.name)
     }
-    this.context.setTyping(false)
+    return this.buildChatMessage(res.content, 'text', from?.name)
 
-    return;
   };
   async checkInput(input: string) {
-    const { messages, tools } = await buildTranslateFunctionMessage(
-      input
-    );
-    const result = await this.context.chat({
-      messages,
-      temperature: 0,
-      tools,
-    });
+    const { prompt, tools } = await buildTranslateFunctionMessage();
+    const result = await this.chat(input, prompt, tools);
     const { tool_calls, content } = result;
     if (!tool_calls || tool_calls?.length <= 0) {
       return {

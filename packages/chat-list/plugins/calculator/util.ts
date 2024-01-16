@@ -9,16 +9,8 @@ export const buildFunctionModeMessages = async (requirements: string) => {
     requirements,
     tableData: JSON.stringify(data)
   })
-  const context = {
-    role: 'system',
-    content: prompt
-  }
 
-  return [
-    context, {
-      role: 'user',
-      content: requirements
-    }
-  ]
+  return prompt;
+
 }
 

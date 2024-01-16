@@ -46,22 +46,20 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
   };
   onReceive = async (message: IChatMessage) => {
     // 接收到GPT消息，解析消息，给回复
-    try {
-      const messages = await buildChatMessages(
-        this.context.messages,
-        'user',
-        message.content as string,
-        (await this.model()).prompt
-      );
-      const { content } = await this.context.chat({ messages, temperature: 0 });
-      const newMsg = this.buildChatMessage(content);
-      this.sendMsg(newMsg);
-      this.sendTaskSuccessMsg('', message.from);
-      this.context.setTyping(false)
-      return message;
-    } catch (e) {
-      this.sendTaskFailedMsg(e.message, message.from)
-    }
+
+    const messages = await buildChatMessages(
+      this.context.messages,
+      'user',
+      message.content as string,
+      (await this.model()).prompt
+    );
+    const { content } = await this.context.chat({ messages, temperature: 0 });
+    const newMsg = this.buildChatMessage(content);
+    this.sendMsg(newMsg);
+    this.sendTaskSuccessMsg('', message.from);
+    this.context.setTyping(false)
+    return message;
+
   };
 }
 

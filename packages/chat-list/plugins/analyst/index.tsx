@@ -120,7 +120,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
       this.round = tasks.length + 1;
       this.context.appendMsg(this.buildChatMessage(<CardTaskList
         tasks={tasks}
-      />))
+      />, 'card'))
       this.shortTermMemory.push({
         role: 'user',
         content: `Excute tasks :\n ${JSON.stringify(tasks, null, 2)}`
@@ -148,7 +148,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
 
           this.nextTask(task);
         }}
-      />))
+      />, 'card'))
     }
   }
   onReceive = async (message: IChatMessage) => {

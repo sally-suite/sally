@@ -4,7 +4,7 @@ const IMAGES = new Map();
 
 export default {
     set(value: string) {
-        const key = uuid();
+        const key = `https://${uuid()}.png`;
         IMAGES.set(key, value);
         return key;
     },

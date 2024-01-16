@@ -26,21 +26,14 @@ export const buildGoogleChartMessage = async (messages: IChatMessage[] = []): Pr
     }
 }
 
-export const buildGoogleChartPrompt = async (): Promise<{
-    prompt: string,
-    tools: ToolFunction[],
-}> => {
+export const buildGoogleChartPrompt = async (): Promise<string> => {
     const titles = await getHeaderList();
-    const tools: ToolFunction[] = getFunctions(titles);
     const prompt = template(genGChartPrompt, {
         titles: titles.join(',')
     })
 
     // console.log(msgs)
-    return {
-        prompt,
-        tools
-    }
+    return prompt;
 }
 
 export const buildEChartMessage = async () => {

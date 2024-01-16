@@ -2,23 +2,20 @@ import { QuickReplyItemProps } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import introduce from './prompts/introduce.md'
-import { buildExtractMessage, buildFormatPrompt } from './util';
-import { IMessageBody } from 'chat-list/types/chat';
 import { Table } from 'lucide-react';
-import description from './prompts/description.md'
+import description from './prompts/description.md';
+import instruction from './prompts/instruction.md'
+import { getSheetInfo } from 'chat-list/service/sheet';
 export class Format extends ChatPluginBase implements IChatPlugin {
   name = 'Format';
   icon = Table;
-  model = async () => {
-    const prompt = await buildFormatPrompt();
-    return {
-      temperature: 0.5,
-      prompt: prompt,
-    };
+  model = {
+    temperature: 0.5,
   };
   action = 'format';
   description = description;
   introduce = introduce;
+  instruction = instruction;
   fileConfig = {
     accept: {
       text: true,
@@ -37,21 +34,9 @@ export class Format extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return;
   };
-  onReceive = async (message: IChatMessage) => {
-    try {
-      const messages = (await buildExtractMessage(
-        message.content as string
-      )) as IMessageBody[];
-      const { content } = await this.context.chat({ messages, temperature: 0 });
-      // this.context.appendMsg(this.buildChatMessage(content));
-      this.sendTaskSuccessMsg(content, message.from);
-      return;
-    } catch (e) {
-      this.sendTaskFailedMsg(e.message, message.from);
-    } finally {
-      this.context.setTyping(false);
-    }
-  };
+  injectContext = async () => {
+    return await getSheetInfo();
+  }
 }
 
 export default new Format();

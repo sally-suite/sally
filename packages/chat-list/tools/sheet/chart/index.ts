@@ -1,45 +1,33 @@
-import { chatByPrompt } from 'chat-list/service/message';
-import { buildGoogleChartPrompt } from './util';
-import sheetApi from '@api/sheet';
-import instruction from './promps/instruction.md';
-import image from 'chat-list/service/image';
+// import { ToolFunction } from 'chat-list/types/chat';
+// import calculator from './calculator';
+// import chart from './chart';
+// import create from './create';
+// import filter from './filter';
+// import func from './function';
+// import translate from './translate';
+// import coder from './coder'
+import { ITool } from 'chat-list/types/plugin';
+import addChart from './add-chart'
+export const tools: ITool[] = [
+    addChart
+];
 
-export const chart = async (input: string): Promise<string> => {
-    const { prompt, tools } = await buildGoogleChartPrompt();
-    const result = await chatByPrompt(prompt, input, tools);
-    const { tool_calls, content } = result;
-    if (!tool_calls || tool_calls?.length <= 0) {
-        return content;
-    }
-    const function_call = tool_calls?.[0].function;
+// export const toolMap = toolList.reduce((acc, tool) => {
+//     if (tool.name) {
+//         acc[tool.name] = tool.func;
+//     }
+//     return acc;
+// }, {} as Record<string, any>);
 
-    const {
-        type = '',
-        title = '',
-        x_axis_title = '',
-        y_axis_title = '',
-        y_axis_titles = []
-    } = JSON.parse(function_call.arguments);
 
-    const chartImageUrl = await sheetApi.AddChart(type, title, x_axis_title, y_axis_title, y_axis_titles, 'false');
-    const url = image.set(chartImageUrl)
-    return `
-![${title}](${url})
-`
-}
-
-chart.meta = {
-    name: 'chart',
-    description: instruction,
-    parameters: {
-        "type": "object",
-        "properties": {
-            "content": {
-                "type": "string",
-                "description": `User input message`
-            },
-        },
-        "required": ['content']
-    }
-}
-export default chart;
+// export const tools: ToolFunction[] = toolList.map(({ name, description, parameters, func }) => {
+//     return {
+//         type: 'function',
+//         function: {
+//             name,
+//             description,
+//             parameters
+//         },
+//         func
+//     }
+// })

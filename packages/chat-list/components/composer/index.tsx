@@ -26,7 +26,7 @@ import SelectedText from 'chat-list/components/selected-text';
 import SelectedRange from 'chat-list/components/selected-range';
 import Icon from '../icon';
 import { QuickReplyItem } from 'chat-list/types/message';
-
+import PluginSetting from 'chat-list/components/plugin-setting'
 // eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {};
 
@@ -55,6 +55,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
   const [toolbars] = useState(
     plugins
+      // .filter(p => p.render)
       .map((item) => {
         return {
           type: `/${item.action}`,
@@ -145,9 +146,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
   const clearMemory = useCallback(() => {
     plugins.forEach((plg) => {
-      if (plg.shortTermMemory) {
-        plg.shortTermMemory = [];
-      }
+      plg.shortTermMemory = [];
+      plg.memory = [];
     })
   }, [plugins]);
 
@@ -272,6 +272,12 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           <SelectedRange onSelect={onSelectRange} />
         )
       }
+      {/* {
+        platform === 'google' && docType === 'sheet' && (
+        
+        )
+      } */}
+      <PluginSetting onChange={() => void 0} />
       <div className='px-1 relative'>
         <QuickReply items={replies} quickReply={onQuickReply} />
       </div>

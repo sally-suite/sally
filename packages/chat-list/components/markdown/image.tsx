@@ -25,7 +25,10 @@ export default function Image(props: any) {
                 title={`Insert image to ${chatState.docType === 'sheet' ? " Sheet" : "Doc"}`}
                 onClick={onInsertCell}
                 icon={FileOutput}
-            />
+                className=' w-auto ml-0 px-1 py-3 '
+            >
+                Insert
+            </IconButton>
         </div>
     )
 }

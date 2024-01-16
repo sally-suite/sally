@@ -30,8 +30,8 @@ export const buildTranslateMessages = (to: string, content: string): IMessageBod
 }
 
 
-export const buildTranslateFunctionMessage = (input: string): {
-    messages: IMessageBody[],
+export const buildTranslateFunctionMessage = (): {
+    prompt: string,
     tools: ToolFunction[],
 } => {
     const tools: ToolFunction[] = getFunctions();
@@ -42,19 +42,10 @@ export const buildTranslateFunctionMessage = (input: string): {
     const lngs = LANGUAGE_MAP.filter(p => p.value != '').map((item) => {
         return `${item.value}:${item.text}`
     }).join('\n');
-    const context: IMessageBody[] = [
-        {
-            role: 'system',
-            content: `You are a translator and you need to call the function with the following language code and language name as parameters:\n ${lngs}`
-        },
-        {
-            role: 'user',
-            content: input
-        }]
+    const prompt = `You are a translator and you need to call the function with the following language code and language name as parameters:\n ${lngs}`;
 
-    const messages: IMessageBody[] = context;
     return {
-        messages,
+        prompt,
         tools
     }
 

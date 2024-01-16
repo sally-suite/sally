@@ -287,30 +287,24 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     let mode: ModeType | '' = this.mode;
 
     this.context.setTyping(true);
-    try {
-      if (!this.modeCache) {
-        if (this.mode === 'auto') {
-          mode = await checkUserMode(this.context.chat, message.content as string);
-          if (!mode) {
-            mode = 'data';
-          }
+    if (!this.modeCache) {
+      if (this.mode === 'auto') {
+        mode = await checkUserMode(this.context.chat, message.content as string);
+        if (!mode) {
+          mode = 'data';
         }
-        this.modeCache = mode;
       }
-
-      // if message from leader, need to auto update sheet data,and return successfully message
-      if (message?.role === 'assistant') {
-        await this.handleFromLeader(this.modeCache, message)
-      } else {
-        await this.handleByMode(this.modeCache, message);
-      }
-
-    } catch (e) {
-      this.sendTaskFailedMsg(e.message, message.from)
-    } finally {
-      this.context.setTyping(false);
+      this.modeCache = mode;
     }
-    return;
+
+    // if message from leader, need to auto update sheet data,and return successfully message
+    if (message?.role === 'assistant') {
+      await this.handleFromLeader(this.modeCache, message)
+    } else {
+      await this.handleByMode(this.modeCache, message);
+    }
+
+
   };
 }
 

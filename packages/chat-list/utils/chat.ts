@@ -62,6 +62,7 @@ export const buildChatMessage = (
     }
 
 }
+
 let memory: IMessageBody[] = [];
 export const shortTermMemory = {
     push(msg: IMessageBody | (IMessageBody[])) {

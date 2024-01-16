@@ -114,3 +114,29 @@ export const buildCreateTaskPrompt = (objective: string, dataset: string, tools:
     }
 }
 
+
+export const buildCreateTaskPromptByAgents = (objective: string, dataset: string, plugins: IChatPlugin[]): IMessageBody => {
+    const skill_descriptions = plugins.filter(p => includes.includes(p.action)).map((p, i) => {
+        return `## ${i + 1}. ${p.action} ## \n ${p.description} \n`;
+    }).join('\n');
+    const examples = taskExamples.map(({ objective, examples }) => {
+        return `
+        [EXAMPLE OBJECTIVE]
+        ${objective}
+        [EXAMPLE TASKLIST]
+        ${JSON.stringify(examples, null, 2)}
+        `
+    }).join('/n')
+    // const example_tasklist = JSON.stringify(taskExamples.examples, null, 2);
+    const content = template(taskCreatePrompt, {
+        objective,
+        skill_descriptions,
+        examples,
+        dataset
+    });
+
+    return {
+        role: 'system',
+        content
+    }
+}

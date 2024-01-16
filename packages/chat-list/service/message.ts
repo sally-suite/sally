@@ -1,5 +1,4 @@
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, ToolFunction } from "chat-list/types/chat";
-import userApi from '@api/user'
 import gptApi from '@api/gpt';
 
 import { USER_SET_AI_MODEL } from "chat-list/config/openai";
@@ -152,3 +151,5 @@ export const speechToText = async (audio: string) => {
     console.log('chat output', result);
     return result;
 };
+
+
