@@ -18,7 +18,7 @@ interface IMarkdownProps {
 
 
 function replaceImageLinks(markdownText: string,) {
-  const regex = /!\[(.*?)\]\((.*?)\)/g;
+  const regex = /!{0,1}\[(.*?)\]\((.*?)\)/g;
 
   // 使用replace方法替换匹配到的图片链接
   const replacedText = markdownText.replace(regex, function (match, altText, imageUrl) {
