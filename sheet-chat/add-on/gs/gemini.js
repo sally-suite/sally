@@ -22,41 +22,78 @@ class Gemini {
       },
     };
   }
+  convertMessages(msg) {
+    if (
+      msg.role == 'assistant' &&
+      msg.tool_calls &&
+      msg.tool_calls.length > 0
+    ) {
+      return {
+        role: 'model',
+        parts: msg.tool_calls.map((tool) => {
+          const func = tool.function;
+          const name = func.name;
+          const args = JSON.parse(func.arguments);
+          return {
+            functionCall: { name, args },
+          };
+        }),
+      };
+    }
+    if (msg.role == 'assistant' && msg.content) {
+      return {
+        role: 'model',
+        parts: [{ text: msg.content }],
+      };
+    }
+    if (msg.role == 'user' && msg.content) {
+      return {
+        role: 'user',
+        parts: [{ text: msg.content }],
+      };
+    }
+    if (msg.role == 'tool') {
+      return {
+        role: 'function',
+        parts: [
+          {
+            functionResponse: {
+              name: msg.name,
+              response: {
+                name: msg.name,
+                content: msg.content,
+              },
+            },
+          },
+        ],
+      };
+    }
+  }
+  convertTools(tools) {
+    const function_declarations = tools.map((tool) => {
+      return tool.function;
+    });
+    return [
+      {
+        function_declarations,
+      },
+    ];
+  }
   convertChatParams(params) {
     const { messages = [], tools } = params;
-    const contents = messages.reduce((pre, msg) => {
+    const contents = messages.map(this.convertMessages).reduce((pre, msg) => {
       if (pre.length == 0) {
-        return pre.concat([
-          {
-            role: this.roleMap[msg.role],
-            parts: [
-              {
-                text: msg.content,
-              },
-            ],
-          },
-        ]);
+        return [msg];
       }
       const preRole = pre[pre.length - 1].role;
       if (preRole === 'model') {
-        if (msg.role == 'assistant') {
+        if (msg.role == 'model' && !msg.parts[0].functionCall) {
           return pre.concat([
             {
               role: 'user',
-              parts: [
-                {
-                  text: 'Ok',
-                },
-              ],
+              parts: [{ text: 'Ok' }],
             },
-            {
-              role: this.roleMap[msg.role],
-              parts: [
-                {
-                  text: msg.content,
-                },
-              ],
-            },
+            msg,
           ]);
         }
       } else if (preRole === 'user') {
@@ -64,49 +101,23 @@ class Gemini {
           return pre.concat([
             {
               role: 'model',
-              parts: [
-                {
-                  text: 'Ok',
-                },
-              ],
+              parts: [{ text: 'Ok' }],
             },
-            {
-              role: this.roleMap[msg.role],
-              parts: [
-                {
-                  text: msg.content,
-                },
-              ],
-            },
+            msg,
           ]);
         }
       }
-      return pre.concat([
-        {
-          role: this.roleMap[msg.role],
-          parts: [
-            {
-              text: msg.content,
-            },
-          ],
-        },
-      ]);
+      return pre.concat([msg]);
     }, []);
     if (contents[contents.length - 1].role === 'model') {
       contents.pop();
     }
     Logger.log(contents);
     if (tools) {
-      const function_declarations = tools.map((tool) => {
-        return tool.function;
-      });
+      const tols = this.convertTools(tools);
       return {
         contents,
-        tools: [
-          {
-            function_declarations,
-          },
-        ],
+        tools: tols,
         ...this.chatConfig,
       };
     }
