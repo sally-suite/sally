@@ -1,15 +1,13 @@
 import { QuickReplyItemProps } from "@chatui/core";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { ITask } from "chat-list/types/task";
 import { Code2 } from "lucide-react";
 import introduce from './promps/introduce.md'
-import systemPrompt from './promps/system.md'
-import { extractCodeFromMd } from "chat-list/utils";
-import CardScript from 'chat-list/components/card-script';
 import React from "react";
 import instruction from './promps/instruction.md';
 import CoderRender from 'chat-list/components/render-coder';
+import { tools } from 'chat-list/tools/sheet/coder';
+import { getSheetInfo } from "chat-list/service/sheet";
 /**
  * Code generation and run it in Google Apps Script
  */
@@ -29,26 +27,30 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  onReceive = async (message: IChatMessage): Promise<IChatMessage> => {
-    const { content = '' } = await this.chat(message.content, systemPrompt);
-    const code = extractCodeFromMd(content);
-    return new Promise((resole, reject) => {
-      if (code) {
-        const msg = this.buildChatMessage(
-          <CardScript script={code}
-            onComplete={() => {
-              resole(this.buildChatMessage('Task complete.', 'text'))
-            }}
-            onError={(e) => {
-              reject(e)
-            }}
-          />, 'card', message?.from?.name, 'assistant', content)
-        this.context.appendMsg(msg);
-      } else {
-        resole(this.buildChatMessage(content, 'text', message?.from?.name, 'assistant'))
-      }
-    })
-  };
+  tools = tools;
+  injectContext = async () => {
+    return await getSheetInfo();
+  }
+  // onReceive = async (message: IChatMessage): Promise<IChatMessage> => {
+  //   const { content = '' } = await this.chat(message.content, systemPrompt);
+  //   const code = extractCodeFromMd(content);
+  //   return new Promise((resole, reject) => {
+  //     if (code) {
+  //       const msg = this.buildChatMessage(
+  //         <CardScript script={code}
+  //           onComplete={() => {
+  //             resole(this.buildChatMessage('Task complete.', 'text'))
+  //           }}
+  //           onError={(e) => {
+  //             reject(e)
+  //           }}
+  //         />, 'card', message?.from?.name, 'assistant', content)
+  //       this.context.appendMsg(msg);
+  //     } else {
+  //       resole(this.buildChatMessage(content, 'text', message?.from?.name, 'assistant'))
+  //     }
+  //   })
+  // };
   render = () => {
     return (
       <CoderRender />

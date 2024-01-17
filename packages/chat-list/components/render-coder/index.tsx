@@ -3,7 +3,7 @@ import React, { useContext, useEffect, useRef, useState } from 'react'
 import CodeEditor from 'chat-list/components/code-editor';
 import { editFunction } from './edit';
 import sheetApi from '@api/sheet'
-import { getValues } from 'chat-list/service/sheet';
+import { getSheetInfo, getValues } from 'chat-list/service/sheet';
 
 export default function CoderRender() {
     const { plugin } = useContext(ChatContext);
@@ -20,7 +20,8 @@ export default function CoderRender() {
     };
     const codeCompletion = async (code: string, input: string) => {
         console.log(code, input)
-        return await editFunction(input, code);
+        const sheetInfo = await getSheetInfo();
+        return await editFunction(sheetInfo, input);
     };
     const onUndo = async () => {
         if (history.length === 0) {

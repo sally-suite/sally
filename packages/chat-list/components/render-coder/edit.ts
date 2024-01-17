@@ -3,11 +3,10 @@ import functionEditPrompt from './prompts/v1.md'
 import { chat } from 'chat-list/service/message'
 import { IMessageBody } from 'chat-list/types/chat'
 
-export const editFunction = async (input: string, code: string) => {
-
+export const editFunction = async (sheetInfo: string, input: string) => {
     const context: IMessageBody = {
         role: 'system',
-        content: functionEditPrompt
+        content: functionEditPrompt + '\n' + sheetInfo
     }
     const result = await chat({
         messages: [
