@@ -238,8 +238,8 @@ function _formatTable(row, col, rowNum, colNum, options = {}) {
     .setFontColor(headerFontColor);
 }
 
-function _getActiveRange() {
-  const sheet = _getActiveSheet();
+function _getActiveRange(activeSheet) {
+  const sheet = activeSheet || _getActiveSheet();
   const selection = SpreadsheetApp.getActiveRange();
 
   if (selection.getNumRows() > 1 || selection.getNumColumns() > 1) {

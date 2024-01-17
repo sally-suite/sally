@@ -31,7 +31,7 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   action = 'create';
   description = "Create a data table based on table name or data requirements.";
   instruction = instruction;
-  placeholder = 'Input the table name to create it';
+  placeholder = 'Input the table name, table data, or data requirements to create it';
   introduce = introduce;
   fileConfig = {
     accept: {

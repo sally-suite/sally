@@ -41,8 +41,8 @@ export const getSheetDataInMarkdown = (data: string[][]) => {
     return markdown;
 }
 
-export const getValues = async (limit?: number): Promise<string[][]> => {
-    const result = await sheetApi.getValues(limit);
+export const getValues = async (limit?: number, sheetName?: string, sheetIndex?: number): Promise<string[][]> => {
+    const result = await sheetApi.getValues(limit, sheetName, sheetIndex);
     return JSON.parse(result);
 }
 
@@ -51,6 +51,7 @@ export const getEmailWithCache = memoize(async () => {
 });
 
 export const getSheetInfo = async () => {
+    const sheet = await sheetApi.getSheetInfo();
     const heads = await getHeaderList();
     if (heads.length <= 0) {
         return null;
@@ -64,7 +65,11 @@ export const getSheetInfo = async () => {
         return `${h}<${letter}${row}>`
     }).join(' , ')
     const content = `
-Here is the information about data range:
+Spreadsheet include sheets :${sheet.sheets.join(' , ')}
+
+Active sheet is ${sheet.current}
+
+Here is the information about data range in active sheet:
 
 1. DATA RANGE CELLS: ${dataRangeCells}
 2. HEADER NAMES: ${headers}

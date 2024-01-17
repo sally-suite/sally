@@ -20,7 +20,8 @@ const funs = [
   'insertText',
   'highlightRowsWithColor',
   'clearHighlightRows',
-  'runScript'
+  'runScript',
+  'getSheetInfo'
 ];
 
 const obj = funs.reduce((pre, cur) => {

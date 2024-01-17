@@ -34,7 +34,7 @@ export interface ISheetService {
     translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string>;
     setFormula: (formula: string) => void;
     transposeTable: () => Promise<void>;
-    getValues: (limit?: number) => Promise<string>;
+    getValues: (limit?: number, sheetName?: string, sheetIndex?: number) => Promise<string>;
     setValues: (values: string[][]) => Promise<void>;
     insertImage: (dataUrl: string, width?: number, height?: number) => Promise<void>;
     getRowColNum: () => Promise<{ rowNum: number, colNum: number }>;
@@ -47,6 +47,7 @@ export interface ISheetService {
     clearHighlightRows: () => Promise<void>;
     registSelectEvent?: (callback: (values: string[][]) => void) => Promise<void>;
     runScript: (code: string) => void;
+    getSheetInfo: () => Promise<{ current: string, sheets: string[] }>;
 }
 
 

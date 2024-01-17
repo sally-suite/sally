@@ -47,49 +47,11 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   conversationMemory: IMessageBody[] = [];
   currentTask: { name: string, requirement: string };
   step = 0;
-  nextTask = async () => {
-    const { content } = awaitchat({ messages: this.conversationMemory, temperature: 0.8 });
-    const tasks = parseNextTask(content);
-    if (tasks && tasks.length > 0) {
-      this.currentTask = tasks[0];
-      console.log('task', this.currentTask.name, this.currentTask.requirement);
-      this.conversationMemory.push({
-        role: 'assistant',
-        content: content
-      })
-      const newMsg = this.buildChatMessage(this.currentTask.requirement, 'text', this.currentTask.name);
-      this.sendMsg(newMsg);
-    } else {
-      this.currentTask = null;
-      this.conversationMemory = [];
-      this.sendMsg(this.buildChatMessage('Done', 'text'));
-    }
-  }
-  buildContextMessage = () => {
-    const { messages } = this.context;
-    const context = [{
-      role: 'system',
-      content: this.instruction
-    }];
-    const msgs = messages.filter(p => p.content && typeof p.content == 'string').map((p) => {
-      // if (p.content.length < 500) {
-      //   return {
-      //     role: p.role,
-      //     content: p.content
-      //   }
-      // }
-      // const result = search(keyword, p.content);
-      return {
-        role: p.role,
-        content: p.content
-      };
-    });
-    return context.concat(msgs).slice(-10);
-  };
   buildAgentTools() {
     const { plugins } = this.context;
     const exclude = ['sally', 'vision'];
-    const tools: ToolFunction[] = plugins.filter(p => !exclude.includes(p.action)).map((plg) => {
+    const toolList = plugins.filter(p => !exclude.includes(p.action));
+    const tools: ToolFunction[] = toolList.map((plg) => {
       return {
         type: 'function',
         function: {
@@ -100,7 +62,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
             "properties": {
               "content": {
                 "type": "string",
-                "description": `User input message`
+                "description": plg.placeholder
               },
             },
             "required": ['content']
@@ -108,7 +70,13 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         }
       }
     })
-    return tools;
+    const toolMap = toolList.reduce((acc, tool) => {
+      if (tool.action) {
+        acc[tool.action] = tool;
+      }
+      return acc;
+    }, {} as Record<string, any>);
+    return { tools, toolMap };
   }
   confirmSheetInfo = async (): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -157,7 +125,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     }
 
     // const msgs: any = this.buildContextMessage(message.content);
-    const tools = this.buildAgentTools();
+    const { tools, toolMap } = this.buildAgentTools();
     const resMsg = this.buildChatMessage('', 'text');
 
     let isAppend = false;
@@ -213,23 +181,27 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       }
 
       if (result.tool_calls && result.tool_calls.length > 0) {
+        let lastReply: IChatMessage;
         for (let i = 0; i < result.tool_calls.length; i++) {
           const tool_cal = result.tool_calls[i];
           const name = tool_cal.function.name;
           const content = JSON.parse(tool_cal.function.arguments)?.content || text;
 
-          const agent = plugins.find(p => p.action == name);
+          // const agent = plugins.find(p => p.action == name);
+          const agent = toolMap[name];
 
           appendMsg(this.buildChatMessage(content, 'text', agent.action, 'assistant',));
           try {
-            const agentReply: any = await agent.onReceive(this.buildChatMessage(content, 'text', agent.action, 'assistant',))
-            console.log(agent.action, agentReply)
+            const nextMessage = lastReply ? lastReply.content + '\n' + content : content;
+            const agentReply: any = await agent.onReceive(this.buildChatMessage(nextMessage, 'text', agent.action, 'assistant',))
+            // console.log(agent.action, agentReply)
+            lastReply = agentReply;
             appendMsg(agentReply);
             this.memory.push({
               "tool_call_id": tool_cal.id,
               "role": "tool",
               "name": name,
-              "content": 'Task execution succeeded',
+              "content": agentReply.content,
             })
           } catch (e) {
             this.memory.push({

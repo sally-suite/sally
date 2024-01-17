@@ -29,13 +29,6 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  // conversationMemory: IMessageBody[] = [];
-  currentTask: ITask;
-  taskList: ITask[] = [];
-  step = 0;
-  round = 10;
-  retries: any = {};
-
   onReceive = async (message: IChatMessage): Promise<IChatMessage> => {
     const { content = '' } = await this.chat(message.content, systemPrompt);
     const code = extractCodeFromMd(content);

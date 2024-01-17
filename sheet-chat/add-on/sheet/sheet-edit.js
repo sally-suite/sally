@@ -1,6 +1,16 @@
-function getValues(limit) {
-  const sheet = _getActiveSheet();
-  let range = _getActiveRange();
+function getValues(limit, sheetName, sheetIndex) {
+  const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = activeSpreadsheet.getActiveSheet();
+  if (sheetName) {
+    sheet = activeSpreadsheet.getSheetByName(sheetName);
+  }
+  if (!sheet && typeof sheetIndex !== 'undefined') {
+    sheet = activeSpreadsheet.getSheets[sheetIndex];
+  }
+  if (!sheet) {
+    sheet = activeSpreadsheet.getActiveSheet();
+  }
+  let range = _getActiveRange(sheet);
   if (!limit) {
     return JSON.stringify(range.getValues());
   }
@@ -35,4 +45,15 @@ function setValues(values) {
     dataRange.setValues(values);
     dataRange.activate();
   }
+}
+
+function getSheetInfo() {
+  const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  const current = activeSpreadsheet.getActiveSheet().getName();
+  const sheets = activeSpreadsheet.getSheets().map((p) => p.getName());
+
+  return {
+    current,
+    sheets,
+  };
 }

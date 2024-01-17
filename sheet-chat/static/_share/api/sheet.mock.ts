@@ -142,6 +142,13 @@ class SheetServiceMock implements ISheetService {
     console.log(code)
     await this.sleep();
   };
+  getSheetInfo = async (): Promise<{ current: string, sheets: string[] }> => {
+    await this.sleep();
+    return {
+      current: 'Sheet1',
+      sheets: ['Sheet1', 'test']
+    }
+  };
 }
 
 export default new SheetServiceMock();

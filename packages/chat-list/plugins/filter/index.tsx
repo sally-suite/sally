@@ -1,22 +1,10 @@
 import { QuickReplyItemProps } from '@chatui/core';
-import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
+import { ChatPluginBase, IChatPlugin, ITool } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import {
-  buildFunctionModeMessages, buildHightlightFunctionMessage
-} from './util';
 import sheetApi from '@api/sheet';
-import { IMessageBody } from 'chat-list/types/chat';
-import {
-  arrayToMarkdownTable,
-  extractCodeFromMd,
-} from 'chat-list/utils';
 import { Filter } from 'lucide-react';
-import CardFilter from '../../components/card-filter';
-import { colors } from 'chat-list/data/templates/colors'
-import React from 'react';
-import { getValues } from 'chat-list/service/sheet'
 import instruction from './prompts/instruction.md'
-
+import { tools } from 'chat-list/tools/sheet/filter'
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
   name = 'Filter';
   icon = Filter;
@@ -29,7 +17,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   action = 'filter';
   description = "Filter the current dataset by condition and highlight them.";
   instruction = instruction;
-  placeholder = 'Tell me about your filter conditions.';
+  placeholder = 'Filter data by conditions in sheet name or current sheet';
   fromLeader = false;
   introduce = `Hi, I can help you filter the current dataset by condition and highlight them, or Clean up filtered results and highlighting.`;
   quickReplies = (input: string) => {
@@ -46,90 +34,28 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     }
     return [];
   };
-  getSheetDataByFunctionMode = async (input: any, sampleData: string[][]): Promise<{ row: number, data: any[] }[]> => {
-    const prompt = (await buildFunctionModeMessages(sampleData));
-    const { content } = await this.chat(input, prompt);
-    const jsCode = extractCodeFromMd(content as string);
-    const initFunc = (code: string) => {
-      const fun = eval(`(function() {${code}; \n return filterSheetData;})`);
-      return fun();
-    };
-
-    const data = await getValues();
-    const fun = initFunc(jsCode);
-    const copy = JSON.parse(JSON.stringify(data));
-    const result = fun(copy);
-    return result;
-
-  };
   onSend = (input: IChatMessage) => {
     return input;
   };
-  getConditionAndColor = async (content: string) => {
-    const msgs = await buildHightlightFunctionMessage(content)
-    const { tool_calls } = await this.context.chat({ ...msgs, temperature: 0 });
-    if (!tool_calls || tool_calls?.length <= 0) {
-      return;
-    }
-    const function_call = tool_calls?.[0].function;
-    if (function_call) {
-      if (function_call.name === 'highlightRowsWithColor') {
-        const args = JSON.parse(function_call.arguments);
-        const {
-          condition,
-          color,
-        } = args;
-        return {
-          condition, color
-        }
-      } else if (function_call.name === 'clearHighlightRows') {
-        await sheetApi.clearHighlightRows();
-      }
-    }
-  };
-  hightlightRowsByColor = async (rows: { row: number, data: any[] }[], color: string) => {
-    const rowNums = rows.map(p => p.row);
-    await sheetApi.highlightRowsWithColor(rowNums, color);
-  }
-  buildMarkdownTable = async (rows: { row: number, data: any[] }[], sampleData: string[][]) => {
-    const records = rows.map(p => p.data);
-    const headers = [sampleData[0]];
-    const mark = arrayToMarkdownTable(headers.concat(records));
-    return `
-Filter result is
 
-${mark}
-`;
-  }
-  showFilterCard = async (rows: { row: number, data: any[] }[], color: string) => {
-    this.context.appendMsg(this.buildChatMessage(<CardFilter rows={rows} color={color} />, 'card'));
-  };
-  shortTermMemory: IMessageBody[] = [];
-  sampleData: string[][] = [];
-  colors = colors;
-  colorIndex = 0;
-  getColor = () => {
-    const color = this.colors[this.colorIndex];
-    this.colorIndex = (this.colorIndex + 1) % this.colors.length;
-    return color;
-  };
-  onReceive = async (message: IChatMessage) => {
-    const { setTyping } = this.context;
-    setTyping(true)
-    this.sampleData = await getValues(3);
+  tools: ITool[] = tools;
+  // onReceive = async (message: IChatMessage) => {
+  //   const { setTyping } = this.context;
+  //   setTyping(true)
+  //   this.sampleData = await getValues(3);
 
-    const rows = await this.getSheetDataByFunctionMode(message.content, this.sampleData);
-    if (rows.length <= 0) {
-      return this.buildChatMessage(`Filter result is empty.`, 'text', message.from.name);
-    }
-    const color = this.getColor();
-    await this.hightlightRowsByColor(rows, color);
-    const result = await this.buildMarkdownTable(rows, this.sampleData);
-    // this.sendTaskSuccessMsg(result, message.from);
-    this.showFilterCard(rows, color);
-    setTyping(false);
-    return this.buildChatMessage(result, 'text', message.from.name);
-  };
+  //   const rows = await this.getSheetDataByFunctionMode(message.content, this.sampleData);
+  //   if (rows.length <= 0) {
+  //     return this.buildChatMessage(`Filter result is empty.`, 'text', message.from.name);
+  //   }
+  //   const color = this.getColor();
+  //   await this.hightlightRowsByColor(rows, color);
+  //   const result = await this.buildMarkdownTable(rows, this.sampleData);
+  //   // this.sendTaskSuccessMsg(result, message.from);
+  //   this.showFilterCard(rows, color);
+  //   setTyping(false);
+  //   return this.buildChatMessage(result, 'text', message.from.name);
+  // };
 }
 
 export default new EditSheet();
