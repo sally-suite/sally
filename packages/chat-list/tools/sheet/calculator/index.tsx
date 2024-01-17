@@ -1,60 +1,33 @@
-import {
-  buildFunctionModeMessages
-} from './util';
-import { IMessageBody } from 'chat-list/types/chat';
-import {
-  arrayToMarkdownTable,
-  extractCodeFromMd, isTwoDimensionalArray, objectToHorizontalArray,
-} from 'chat-list/utils';
-import { getValues } from 'chat-list/service/sheet'
-import { chat } from 'chat-list/service/message';
-import instruction from './prompts/instruction.md'
+// import { ToolFunction } from 'chat-list/types/chat';
+// import calculator from './calculator';
+// import chart from './chart';
+// import create from './create';
+// import filter from './filter';
+// import func from './function';
+// import translate from './translate';
+// import coder from './coder'
+import { ITool } from 'chat-list/types/plugin';
+import caclulateByCondition from './calculate-by-condition'
+export const tools: ITool[] = [
+  caclulateByCondition
+];
 
-const getSheetDataByFunctionMode = async (input: any): Promise<string[][]> => {
-  const messages = await buildFunctionModeMessages(input) as IMessageBody[];
-  const { content } = await chat({ messages, temperature: 0 });
-  const jsCode = extractCodeFromMd(content as string);
-  const initFunc = (code: string) => {
-    const fun = eval(`(function() {${code}; \n return handleSheetData;})`);
-    return fun();
-  };
-
-  const data = await getValues();
-  const fun = initFunc(jsCode);
-  const copy = JSON.parse(JSON.stringify(data));
-  const result = fun(copy);
-  return result;
-
-};
-export const calculator = async (input: string) => {
-  const value = await getSheetDataByFunctionMode(input);
-  if (isTwoDimensionalArray(value)) {
-    const result = arrayToMarkdownTable(value);
-    return result;
-  } if (typeof value === 'object') {
-    const result = arrayToMarkdownTable(objectToHorizontalArray(value));
-    return result;
-  } else if (typeof value === 'number') {
-    return value;
-  } else if (typeof value === 'string') {
-    return value;
-  }
-}
-
-calculator.meta = {
-  name: 'calculator',
-  description: instruction,
-  parameters: {
-    "type": "object",
-    "properties": {
-      "content": {
-        "type": "string",
-        "description": `User input message`
-      },
-    },
-    "required": ['content']
-  }
-}
+// export const toolMap = toolList.reduce((acc, tool) => {
+//     if (tool.name) {
+//         acc[tool.name] = tool.func;
+//     }
+//     return acc;
+// }, {} as Record<string, any>);
 
 
-export default calculator;
+// export const tools: ToolFunction[] = toolList.map(({ name, description, parameters, func }) => {
+//     return {
+//         type: 'function',
+//         function: {
+//             name,
+//             description,
+//             parameters
+//         },
+//         func
+//     }
+// })

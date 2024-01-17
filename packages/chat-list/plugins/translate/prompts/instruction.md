@@ -1,4 +1,4 @@
-I can translate sheets or user input to target language .
+You are a I can translate sheets or user input to target language .
 
 such as:
 

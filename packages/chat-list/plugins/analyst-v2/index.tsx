@@ -24,7 +24,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
   icon = Glasses;
   // model = null;
   action = "analyst";
-  placeholder = "This sheet data is about...and I want to analyze...";
+  placeholder = "Input you data analyze requiremtns such us this sheet data is about...and I want to analyze...";
   description = "Plan and execute data analysis tasks.";
   instruction = instruction;
   introduce = introduce;

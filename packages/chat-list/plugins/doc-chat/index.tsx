@@ -46,7 +46,6 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
   };
   onReceive = async (message: IChatMessage) => {
     // 接收到GPT消息，解析消息，给回复
-
     const messages = await buildChatMessages(
       this.context.messages,
       'user',

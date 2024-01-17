@@ -41,8 +41,8 @@ export const getSheetDataInMarkdown = (data: string[][]) => {
     return markdown;
 }
 
-export const getValues = async (limit?: number, sheetName?: string, sheetIndex?: number): Promise<string[][]> => {
-    const result = await sheetApi.getValues(limit, sheetName, sheetIndex);
+export const getValues = async (limit?: number, sheetName?: string, sheetNumber?: number): Promise<string[][]> => {
+    const result = await sheetApi.getValues(limit, sheetName, sheetNumber);
     return JSON.parse(result);
 }
 

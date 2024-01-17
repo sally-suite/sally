@@ -34,7 +34,7 @@ export interface ISheetService {
     translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string>;
     setFormula: (formula: string) => void;
     transposeTable: () => Promise<void>;
-    getValues: (limit?: number, sheetName?: string, sheetIndex?: number) => Promise<string>;
+    getValues: (limit?: number, sheetName?: string, sheetNumber?: number) => Promise<string>;
     setValues: (values: string[][]) => Promise<void>;
     insertImage: (dataUrl: string, width?: number, height?: number) => Promise<void>;
     getRowColNum: () => Promise<{ rowNum: number, colNum: number }>;

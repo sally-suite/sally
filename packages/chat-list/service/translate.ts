@@ -99,9 +99,16 @@ function buildTransLateMessages(data: string[][], sourceLanguage: string, target
         }];
 }
 
-export async function translateSheetByGpt(sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) {
+export async function translateSheetByGpt(
+    sourceLanguage: string,
+    targetLanguage: string,
+    mode?: 'overwrite' | 'new-sheet',
+    style?: string,
+    sheetName?: string,
+    sheetNumber?: number
+) {
     // const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-    const values = await getValues();
+    const values = await getValues(0, sheetName, sheetNumber);
     const messages: any = buildTransLateMessages(
         values,
         sourceLanguage,

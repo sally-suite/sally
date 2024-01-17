@@ -3,7 +3,7 @@ import Create from './create';
 import SheetChat from './sheet-chat';
 // import Format from './format';
 import Chart from './chart-v2';
-import Translate from './translate';
+import Translate from './translate-v2';
 import Function from './function';
 // import Edit from './edit';
 // import Edit from './edit-by-chat';
