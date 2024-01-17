@@ -113,7 +113,6 @@ export interface IChatPlugin {
     shortTermMemory: IMessageBody[];
     memory: IMessageBody[];
     sendTaskSuccessMsg: (result: string, from: IChatMessage['from']) => void;
-    sendTaskFailedMsg: (reason: string, from: IChatMessage['from']) => void;
     chatWithAgent: (message: IChatMessage) => Promise<void>;
     /**
      * Set file  agent can accept
@@ -200,8 +199,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
         this.context.setTyping(false)
     }
-    async sendTaskFailedMsg(reason: string, to: IChatMessage['from']) {
-        await this.sendMsg(this.buildChatMessage(`Task executed failed, reason: ${reason}`, 'text', to?.name));
+    failedMessage(reason: string, to: IChatMessage['from']) {
+        return this.buildChatMessage(`Task executed failed, reason: ${reason}`, 'text', to?.name);
     }
     modelConfig: IModelConfig = null;
     async chatWithAgent(message: IChatMessage) {
@@ -229,57 +228,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
             this.context.appendMsg(this.buildChatMessage('你好！有什么我可以帮助你的吗？', 'text',));
             return;
         }
-
-        if (this.onReceive) {
-            const msg: any = await this.onReceive(message);
-            if (msg) {
-                this.context.appendMsg(msg);
-            }
-
-            return;
+        const msg = await this.onReceive(message);
+        if (msg) {
+            this.context.appendMsg(msg);
         }
-
-        if (!this.model) {
-            this.sendMsg(this.buildChatMessage(`Not set agent model.`, 'text', message.from.name));
-            return;
-        }
-
-        if (!this.modelConfig) {
-            if (typeof this.model === 'function') {
-                this.modelConfig = await this.model();
-            } else {
-                this.modelConfig = this.model;
-            }
-        }
-
-        if (this.shortTermMemory.length == 0) {
-            this.shortTermMemory.push({
-                role: 'system',
-                content: this.modelConfig.prompt
-            })
-        }
-        this.shortTermMemory.push({
-            role: 'user',
-            content: message.content
-        })
-        try {
-            const { content } = await this.context.chat({
-                messages: this.shortTermMemory,
-                temperature: this.modelConfig.temperature
-            })
-            this.shortTermMemory.push({
-                role: 'assistant',
-                content: content
-            })
-            // this.context.appendMsg(this.buildChatMessage(content));
-            this.sendTaskSuccessMsg(content, message.from);
-            return;
-        } catch (e) {
-            this.sendTaskFailedMsg(e.message, message.from);
-        } finally {
-            this.context.setTyping(false);
-        }
-
     }
     /**
      * use this function to send context message and system message to LLM
@@ -317,6 +269,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
         return result;
     }
     buildTools = () => {
+        if (this.tools.length <= 0) {
+            return {
+                toolMap: {},
+                tools: void 0,
+            }
+        }
         const toolMap = this.tools.reduce((acc, tool) => {
             if (tool.name) {
                 acc[tool.name] = tool.func;
@@ -364,10 +322,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         if (this.memory.length > 10) {
             this.memory = await this.summaryHistory(this.memory);
         }
-        this.memory.push({
-            role: 'user',
-            content: message.content
-        });
+
         let loopCount = 5;
         // eslint-disable-next-line no-constant-condition
         const stream = false;
@@ -381,6 +336,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
             role: 'system',
             content: instruction,
         }]
+        this.memory.push({
+            role: 'user',
+            content: message.content
+        });
         try {
             while (--loopCount > 0) {
                 const result = await chat({
@@ -433,7 +392,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 return this.buildChatMessage(`Task execution failure.`);
             }
         } catch (e) {
-            return this.buildChatMessage(`Task execution failure.`);
+            return this.failedMessage(e.message, message.from);
         }
     }
 
