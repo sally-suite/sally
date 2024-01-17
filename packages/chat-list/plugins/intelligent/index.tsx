@@ -45,7 +45,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   action = 'intelligent';
   description = "Do intelligent tasks for editing Google Sheets.";
   instruction = instruction;
-  placeholder = 'Add $ to the second column.';
+  placeholder = 'Input you intelligent task here...';
   fromLeader = false;
   introduce = instruction;
   reset = () => {

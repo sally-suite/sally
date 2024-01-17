@@ -54,8 +54,8 @@ const buildMarkdownTable = async (rows: { row: number, data: any[] }[], sampleDa
   `;
 }
 
-export const main = async ({ condtion, sheetName, sheetNumber }: { condtion: string, sheetName: string, sheetNumber: number }) => {
-    const sampleData = await getValues(3, sheetName, sheetNumber);
+export const main = async ({ condtion, sheet_name, sheet_number }: { condtion: string, sheet_name: string, sheet_number: number }) => {
+    const sampleData = await getValues(3, sheet_name, sheet_number);
 
     const rows = await getSheetDataByFunctionMode(condtion, sampleData);
     if (rows.length <= 0) {
@@ -79,16 +79,16 @@ export default {
                 "type": "string",
                 "description": `Filter data condtion`
             },
-            "sheetName": {
+            "sheet_name": {
                 "type": "string",
                 "description": `Sheet name`
             },
-            "sheetNumber": {
+            "sheet_number": {
                 "type": "string",
                 "description": `Sheet number`
             },
         },
-        "required": ['content']
+        "required": ['condtion']
     },
     func: main
 } as ITool;

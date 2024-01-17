@@ -24,7 +24,9 @@ export default function CardFormulaInfo(props: ICardFormulaInfoProps) {
     })
     setLoading(false);
   }
-  const onSubmitForm = () => {
+  const onSubmitForm = async () => {
+    const sheet = await sheetApi.getSheetInfo();
+
     const start = formValue.dataRangeCells.split(':')[0];
     const { column, row } = parseCellAddress(start);
     const headers = formValue.headers.split(',').map((h, i) => {
@@ -32,11 +34,14 @@ export default function CardFormulaInfo(props: ICardFormulaInfoProps) {
       return `${h}<${letter}${row}>`
     }).join(' , ')
     const content = `
-Here is the information about data range:
+Here is the information about sheet:
 
-1. DATA RANGE CELLS: ${formValue.dataRangeCells}
-2. HEADER NAMES: ${headers}
-3. HEADER IN DATA RANGE: ${formValue.headerInDataRange}`;
+Spreadsheet include sheets: ${sheet.sheets.join(' , ')}.
+Active sheet is ${sheet.current}.
+Information about data range:
+1. Data range cells: ${formValue.dataRangeCells}
+2. Header names: ${headers}
+3. Header in data range: ${formValue.headerInDataRange}`;
     onSubmit?.(content);
   }
   useEffect(() => {
@@ -44,17 +49,18 @@ Here is the information about data range:
   }, [])
   return (
     <Card className="w-full">
-      <CardTitle>Sheet Data Information</CardTitle>
+      <CardTitle>Confirm Sheet data information</CardTitle>
       <CardContent className=" flex flex-row flex-wrap justify-center">
+        <p>
+          In order to provide better service, the sheet information needs to be collected.
+        </p>
         {
           loading && <Loading className=' h-28' />
         }
         {
           !loading && <Form value={formValue} onSubmit={onSubmitForm} />
         }
-        <p>
-          In order to provide better service, the above information needs to be collected.
-        </p>
+
       </CardContent>
     </Card>
   );

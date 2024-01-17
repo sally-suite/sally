@@ -327,10 +327,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
         // eslint-disable-next-line no-constant-condition
         const stream = false;
         let instruction = this.instruction;
-        let dataContext = '';
+        const dataContext = this.context.dataContext;
+        if (dataContext) {
+            instruction = `${this.instruction}\n\n${dataContext}`;
+        }
         if (this.injectContext) {
-            dataContext = await this.injectContext();
-            instruction = `${this.instruction}\n ${dataContext}`;
+            const additionalContext = await this.injectContext();
+            instruction = `${this.instruction}\n\n${dataContext}\n\n${additionalContext}`;
         }
         const context: IMessageBody[] = [{
             role: 'system',

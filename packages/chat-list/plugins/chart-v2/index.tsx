@@ -52,9 +52,6 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
       return this.buildChatMessage(`Task execution failure.`);
     }
   };
-  injectContext = async () => {
-    return await getSheetInfo();
-  }
 }
 
 export default new CreateChart();

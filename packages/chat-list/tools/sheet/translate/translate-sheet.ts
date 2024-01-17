@@ -8,25 +8,25 @@ import { ILangItem } from 'chat-list/types/translate';
 import { ITool } from 'chat-list/types/plugin';
 
 
-export const main: ITool['func'] = async ({ targetLanguage, tone, sheetName, sheetNumber }: { targetLanguage: string, tone: string, sheetName: string, sheetNumber: number }): Promise<string> => {
+export const main: ITool['func'] = async ({ target_language, tone, sheet_name, sheet_number }: { target_language: string, tone: string, sheet_name: string, sheet_number: number }): Promise<string> => {
     let lng: ILangItem;
-    if (targetLanguage) {
-        lng = LANGUAGE_MAP.find((p) => p.value === targetLanguage);
+    if (target_language) {
+        lng = LANGUAGE_MAP.find((p) => p.value === target_language);
     }
     if (!lng) {
-        lng = LANGUAGE_MAP.find((p) => p.text === targetLanguage);
+        lng = LANGUAGE_MAP.find((p) => p.text === target_language);
     }
-    await translateSheetByGpt('', lng.text, 'new-sheet', tone, sheetName, sheetNumber)
+    await translateSheetByGpt('', lng.text, 'new-sheet', tone, sheet_name, sheet_number)
     return 'Task completed.'
 }
 
 export default {
-    "name": "translateSheet",
+    "name": "translate_sheet",
     "description": `Translate sheet data or selection range to target language`,
     "parameters": {
         "type": "object",
         "properties": {
-            "targetLanguage": {
+            "target_language": {
                 "type": "string",
                 "description": `Target language code`
             },
@@ -34,17 +34,17 @@ export default {
                 "type": "string",
                 "description": `Tone of translation`
             },
-            "sheetName": {
+            "sheet_name": {
                 "type": "string",
                 "description": `Sheet name`
             },
-            "sheetNumber": {
+            "sheet_number": {
                 "type": "string",
                 "description": `Sheet number`
             },
         },
         "required": [
-            "targetLanguage"
+            "target_language"
         ]
     },
     func: main

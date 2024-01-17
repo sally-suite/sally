@@ -92,12 +92,12 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
         })
     }
 
-    const handleSubmit = (e: FormEvent) => {
+    const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         // 在这里可以处理表单提交的逻辑
         // formData 对象包含了所有的表单数据
         console.log('Form Data:', formData);
-        onSubmit?.(formData);
+        await onSubmit?.(formData);
     };
 
     useEffect(() => {
@@ -138,7 +138,7 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
                 </Select>
 
             </div>
-            <h3 className="label">Pass the data to the GPT.</h3>
+            {/* <h3 className="label">Pass the data to the GPT.</h3>
             <div className='flex flex-row items-center'>
                 <Select className=" h-8"
                     value={formData.headerInDataRange}
@@ -153,24 +153,24 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
                     </SelectContent>
                 </Select>
 
-            </div>
+            </div> */}
             <div className='flex flex-row items-center justify-between'>
                 <Button
                     action="translate-text"
                     color="primary"
-                    className='mt-2 max-w-md'
+                    className='mt-2 w-20'
                     onClick={handleSubmit}
                 >
                     Ok
                 </Button>
-                <Button
+                {/* <Button
                     action="translate-text"
                     color="primary"
-                    className='mt-2 max-w-md'
+                    className='mt-2 mx-1 max-w-md'
                     onClick={handleSubmit}
                 >
                     Cancel
-                </Button>
+                </Button> */}
             </div>
         </form >
     );

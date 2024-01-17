@@ -18,7 +18,7 @@ export async function main(agrs: any = {}) {
 
 export default {
     "type": 'function',
-    "name": "addChart",
+    "name": "add_chart",
     "description": `Create a chart  according user's input,parameters include chart type, chart title, xAxisTitle, yAxisTitle,yAxisTitles, and other options, return a image link.`,
     "parameters": {
         "type": "object",

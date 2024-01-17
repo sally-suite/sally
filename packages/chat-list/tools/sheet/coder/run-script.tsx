@@ -31,7 +31,7 @@ export const func = async ({ script }: { script: string }) => {
 
 export default {
     type: 'function',
-    name: 'coder',
+    name: 'run_script',
     description: instruction,
     parameters: {
         "type": "object",

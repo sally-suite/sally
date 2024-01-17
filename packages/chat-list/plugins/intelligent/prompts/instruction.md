@@ -1,4 +1,4 @@
-I'm Intelligent, I can do intelligent tasks like:
+You are Intelligent, You can help you edit sheet data tasks like:
 
 1. Summarize the text in the first column to 100 words
 1. Extract the key information from the text in the first column

@@ -17,6 +17,7 @@ import { parseImages } from 'chat-list/utils/image';
 import CardLanguage from 'chat-list/components/card-language';
 import instruction from './prompts/instruction.md'
 import { getSheetInfo } from 'chat-list/service/sheet';
+import { tools } from 'chat-list/tools/sheet/create'
 // import second from 'tes'
 
 export class CreateSheet extends ChatPluginBase implements IChatPlugin {
@@ -77,105 +78,103 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   onSend = (input: IChatMessage) => {
     return input;
   };
-  injectContext = async () => {
-    return await getSheetInfo();
-  }
-  createTableByContent = async (content: string, from: any) => {
-    this.context.setTyping(true);
-    const msgs: any = [
-      {
-        role: 'system',
-        content: systemPrompt
-      },
-      {
-        role: 'user',
-        content: content
-      }
-    ]
+  // createTableByContent = async (content: string, from: any) => {
+  //   this.context.setTyping(true);
+  //   const msgs: any = [
+  //     {
+  //       role: 'system',
+  //       content: systemPrompt
+  //     },
+  //     {
+  //       role: 'user',
+  //       content: content
+  //     }
+  //   ]
 
-    const result = await this.context.chat({
-      messages: msgs,
-      temperature: 0.7,
-    });
+  //   const result = await this.context.chat({
+  //     messages: msgs,
+  //     temperature: 0.7,
+  //   });
 
-    const info = extractJsonDataFromMd(result.content as string);
+  //   const info = extractJsonDataFromMd(result.content as string);
 
-    if (info && Array.isArray(info.data) && info.data.length > 0 && Array.isArray(info.data[0]) && info.data[0].length > 0) {
-      const mark = arrayToMarkdownTable(info.data)
-      await this.sendTaskSuccessMsg(mark, from);
-      // this.showTableCard(info);
-      await sheet.initSheet(info.tableName, info.data[0]);
-      await sheet.setValues(info.data);
+  //   if (info && Array.isArray(info.data) && info.data.length > 0 && Array.isArray(info.data[0]) && info.data[0].length > 0) {
+  //     const mark = arrayToMarkdownTable(info.data)
+  //     await this.sendTaskSuccessMsg(mark, from);
+  //     // this.showTableCard(info);
+  //     await sheet.initSheet(info.tableName, info.data[0]);
+  //     await sheet.setValues(info.data);
 
-    } else {
-      await this.sendTaskSuccessMsg(result.content, from);
-    }
-  }
-  createTableByMessage = async (message: IChatMessage) => {
-    this.context.setTyping(true);
-    const { content } = await this.chat(message.content, systemPrompt);
+  //   } else {
+  //     await this.sendTaskSuccessMsg(result.content, from);
+  //   }
+  // }
+  tools = tools;
+  //   createTableByMessage = async (message: IChatMessage) => {
+  //     this.context.setTyping(true);
+  //     const { content } = await this.chat(message.content, systemPrompt);
 
-    const info = extractJsonDataFromMd(content as string);
-    if (info && Array.isArray(info.data) && info.data.length > 0 && Array.isArray(info.data[0]) && info.data[0].length > 0) {
-      const mark = arrayToMarkdownTable(info.data)
-      // await this.sendTaskSuccessMsg(mark, message.from);
-      await sheet.initSheet(info.tableName, info.data[0]);
-      await sheet.setValues(info.data);
-      const msg = `
-Ok, Here is ${info.tableName} table:
+  //     const info = extractJsonDataFromMd(content as string);
+  //     if (info && Array.isArray(info.data) && info.data.length > 0 && Array.isArray(info.data[0]) && info.data[0].length > 0) {
+  //       const mark = arrayToMarkdownTable(info.data)
+  //       // await this.sendTaskSuccessMsg(mark, message.from);
+  //       await sheet.initSheet(info.tableName, info.data[0]);
+  //       await sheet.setValues(info.data);
+  //       const msg = `
+  // Ok, Here is ${info.tableName} table:
 
-${mark}
-      `
-      return this.buildChatMessage(msg, 'text', message.from.name);
-    } else {
-      return this.buildChatMessage(content, 'text', message.from.name);
-    }
-  };
-  onReceive = async (message: IChatMessage) => {
-    // analyze input content is include sheet name
-    if (message.type === 'file' || message.type === 'parts') {
-      if (message.files.some(p => p.type.startsWith('image'))) {
-        // message.content =
-        const msg = this.buildChatMessage(<CardLanguage title='Select Target Language' onChange={async ({ target }) => {
+  // ${mark}
+  //       `
+  //       return this.buildChatMessage(msg, 'text', message.from.name);
+  //     } else {
+  //       return this.buildChatMessage(content, 'text', message.from.name);
+  //     }
+  //   };
+  //   onReceive = async (message: IChatMessage) => {
+  //     // analyze input content is include sheet name
+  //     if (message.type === 'file' || message.type === 'parts') {
+  //       if (message.files.some(p => p.type.startsWith('image'))) {
+  //         // message.content =
+  //         const msg = this.buildChatMessage(<CardLanguage title='Select Target Language' onChange={async ({ target }) => {
 
-          const result = await parseImages(message.files.filter(p => p.type.startsWith('image')), target.value);
-          const fileContents = result.map((file: any) => {
-            return file['content']
-          });
-          for (let i = 0; i < fileContents.length; i++) {
-            const fileContent = fileContents[i];
-            this.context.appendMsg(this.buildChatMessage(`
-This is text extracted from an image, and the recognition might not be entirely accurate. Ensure the image is clear.
-\`\`\`
-${fileContent}
-\`\`\`
-`
-              , 'text'));
+  //           const result = await parseImages(message.files.filter(p => p.type.startsWith('image')), target.value);
+  //           const fileContents = result.map((file: any) => {
+  //             return file['content']
+  //           });
+  //           for (let i = 0; i < fileContents.length; i++) {
+  //             const fileContent = fileContents[i];
+  //             this.context.appendMsg(this.buildChatMessage(`
+  // This is text extracted from an image, and the recognition might not be entirely accurate. Ensure the image is clear.
+  // \`\`\`
+  // ${fileContent}
+  // \`\`\`
+  // `
+  //               , 'text'));
 
-            await this.createTableByContent(fileContent, message.from);
+  //             await this.createTableByContent(fileContent, message.from);
 
-          }
-        }} />, 'card');
+  //           }
+  //         }} />, 'card');
 
-        this.context.appendMsg(msg);
+  //         this.context.appendMsg(msg);
 
-      } else {
-        const fileContent = message.files.map((file: File & { content: string }) => {
-          return `
-FILE NAME:
-${file.name}
+  //       } else {
+  //         const fileContent = message.files.map((file: File & { content: string }) => {
+  //           return `
+  // FILE NAME:
+  // ${file.name}
 
-FILE CONTENT:
-${file.content}
-            `
-        }).join('\n');
-        await this.createTableByMessage(this.buildChatMessage(`${fileContent} \n Help me create table based on above file content`, 'text', message.from.name));
-      }
-    } else {
-      return await this.createTableByMessage(message);
-    }
+  // FILE CONTENT:
+  // ${file.content}
+  //             `
+  //         }).join('\n');
+  //         await this.createTableByMessage(this.buildChatMessage(`${fileContent} \n Help me create table based on above file content`, 'text', message.from.name));
+  //       }
+  //     } else {
+  //       return await this.createTableByMessage(message);
+  //     }
 
-  };
+  //   };
 }
 
 export default new CreateSheet();

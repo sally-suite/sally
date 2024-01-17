@@ -2,10 +2,19 @@ import React, { useContext } from 'react'
 import { Checkbox } from 'chat-list/components/ui/checkbox';
 import Tooltip from 'chat-list/components/tooltip'
 import { ChatContext } from 'chat-list/store/chatContext'
+import { buildChatMessage } from 'chat-list/utils';
+import CardSheetInfo from '../card-sheet-info';
 
 export default function PluginSetting() {
-    const { dataAsContext, setDataAsContext } = useContext(ChatContext)
+    const { dataAsContext, setDataAsContext, appendMsg, setDataContext } = useContext(ChatContext)
     const onCheckedChange = (check: boolean) => {
+        if (check) {
+            const msg = buildChatMessage(<CardSheetInfo onSubmit={(content: string) => {
+                setDataContext(content);
+                appendMsg(buildChatMessage(content, 'text', 'user'));
+            }} />, 'card', 'assistant');
+            appendMsg(msg);
+        }
         setDataAsContext(check)
     }
 

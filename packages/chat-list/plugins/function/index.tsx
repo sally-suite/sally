@@ -57,14 +57,14 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
   //       }, 500)
   //     }} />, 'card'))
   // }
-  injectContext = async (): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      this.context.appendMsg(this.buildChatMessage(
-        <CardFormulaInfo onSubmit={(content) => {
-          resolve(content);
-        }} />, 'card'))
-    })
-  }
+  // injectContext = async (): Promise<string> => {
+  //   return new Promise((resolve, reject) => {
+  //     this.context.appendMsg(this.buildChatMessage(
+  //       <CardFormulaInfo onSubmit={(content) => {
+  //         resolve(content);
+  //       }} />, 'card'))
+  //   })
+  // }
   onQuickReply = async (item: QuickReplyItemProps) => {
     if (item.code === 'rotate-table') {
       toast.loading('Wait a moment...');
