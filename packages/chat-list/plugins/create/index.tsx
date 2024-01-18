@@ -110,6 +110,9 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   //   }
   // }
   tools = tools;
+  injectContext = async () => {
+    return await getSheetInfo()
+  }
   //   createTableByMessage = async (message: IChatMessage) => {
   //     this.context.setTyping(true);
   //     const { content } = await this.chat(message.content, systemPrompt);

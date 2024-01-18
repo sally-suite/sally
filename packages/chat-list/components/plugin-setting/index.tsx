@@ -6,28 +6,23 @@ import { buildChatMessage } from 'chat-list/utils';
 import CardSheetInfo from '../card-sheet-info';
 
 export default function PluginSetting() {
-    const { dataAsContext, setDataAsContext, appendMsg, setDataContext } = useContext(ChatContext)
-    const onCheckedChange = (check: boolean) => {
-        if (check) {
-            const msg = buildChatMessage(<CardSheetInfo onSubmit={(content: string) => {
-                setDataContext(content);
-                appendMsg(buildChatMessage(content, 'text', 'user'));
-            }} />, 'card', 'user');
-            appendMsg(msg);
-        }
-        setDataAsContext(check)
+    const { appendMsg, setDataContext } = useContext(ChatContext)
+    const onCheckedChange = () => {
+        const msg = buildChatMessage(<CardSheetInfo onSubmit={(content: string) => {
+            setDataContext(content);
+            appendMsg(buildChatMessage(content, 'text', 'user'));
+        }} />, 'card', 'user');
+        appendMsg(msg);
     }
 
     return (
         <div className="flex items-center space-x-2 p-1 pt-0 mb-1 max-h-36 overflow-auto ">
-            <Tooltip tip="Using Selection or Table Data as Context" className=' flex items-center cursor-pointer' >
-                <Checkbox checked={dataAsContext} id="data-context" onCheckedChange={onCheckedChange} />
-                <label
-                    htmlFor="data-context"
-                    className="text-sm ml-1 leading-none cursor-pointer peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+            <Tooltip tip="Update sheet data context" className=' flex items-center cursor-pointer' >
+                <div className=' text-xs mb-1 mr-1 px-2 h-5 rounded-full border bg-popover cursor-pointer hover:bg-accent'
+                    onClick={onCheckedChange}
                 >
-                    Data as context
-                </label>
+                    Data context
+                </div>
             </Tooltip>
         </div>
     )

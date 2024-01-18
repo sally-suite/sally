@@ -5,6 +5,7 @@ import sheetApi from '@api/sheet';
 import { Filter } from 'lucide-react';
 import instruction from './prompts/instruction.md'
 import { tools } from 'chat-list/tools/sheet/filter'
+import { getSheetInfo } from 'chat-list/service/sheet';
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
   name = 'Filter';
   icon = Filter;
@@ -37,7 +38,9 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   onSend = (input: IChatMessage) => {
     return input;
   };
-
+  injectContext = async () => {
+    return await getSheetInfo()
+  }
   tools: ITool[] = tools;
   // onReceive = async (message: IChatMessage) => {
   //   const { setTyping } = this.context;

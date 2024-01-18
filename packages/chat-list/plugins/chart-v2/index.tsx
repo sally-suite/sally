@@ -40,6 +40,9 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools = tools;
+  injectContext = async () => {
+    return await getSheetInfo()
+  }
   transferGoogleChart = async (functionCall: FunctionCall) => {
     try {
       const options = JSON.parse(functionCall.arguments);

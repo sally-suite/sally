@@ -139,10 +139,6 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
                 </Select>
 
             </div>
-            <h3 className="label">Sample data</h3>
-            <div className='flex flex-row items-center'>
-
-            </div>
             <div className='flex flex-row items-center justify-between'>
                 <Button
                     action="translate-text"

@@ -68,7 +68,7 @@ ${arrayToMarkdownTable(sampleData)}
       <CardTitle>Confirm Sheet data information</CardTitle>
       <CardContent className=" flex flex-row flex-wrap justify-center">
         <p>
-          In order to provide better service, the sheet information needs to be collected.
+          This is the default sheet information I&apos;ve collected, if it&apos;s not accurate you can modify it, and the modification will work for the current conversation.
         </p>
         {
           loading && <Loading className=' h-28' />

@@ -34,6 +34,9 @@ export class Format extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return;
   };
+  injectContext = async () => {
+    return await getSheetInfo()
+  }
 }
 
 export default new Format();

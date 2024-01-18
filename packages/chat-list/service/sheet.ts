@@ -61,7 +61,7 @@ export const getSheetInfo = async () => {
     if (heads.length <= 0) {
         return null;
     }
-    const sampleData = await getValues(2, sheet.current);
+    // const sampleData = await getValues(2, sheet.current);
     const dataRangeCells = await sheetApi.getRangeA1Notation();
     const headerInDataRange = 'Yes';
     const start = dataRangeCells.split(':')[0];
@@ -70,6 +70,16 @@ export const getSheetInfo = async () => {
         const letter = columnNum2letter(column + i + 1)
         return `${h}<${letter}${row}>`
     }).join(' , ');
+
+    let sampleData;
+
+    if (headerInDataRange === 'Yes') {
+        const values = await getValuesByRange(dataRangeCells);
+        sampleData = values.slice(0, 3);
+    } else {
+        const values = await getValuesByRange(dataRangeCells);
+        sampleData = [heads].concat(values.slice(0, 3));
+    }
 
     const content = `
 Spreadsheet include sheets :${sheet.sheets.join(' , ')}

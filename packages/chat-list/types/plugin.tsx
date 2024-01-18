@@ -330,10 +330,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const dataContext = this.context.dataContext;
         if (dataContext) {
             instruction = `${this.instruction}\n\n${dataContext}`;
-        }
-        if (this.injectContext) {
+        } else if (this.injectContext) {
             const additionalContext = await this.injectContext();
-            instruction = `${this.instruction}\n\n${dataContext}\n\n${additionalContext}`;
+            instruction = `${this.instruction}\n\n${additionalContext}`;
         }
         const context: IMessageBody[] = [{
             role: 'system',

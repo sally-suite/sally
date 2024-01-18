@@ -84,6 +84,9 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
     // GPT发送的消息，拦截，自定义一些操作
     return input;
   };
+  injectContext = async () => {
+    return await getSheetInfo()
+  }
   // onReceive = async (message: IChatMessage) => {
   //   // 接收到GPT消息，解析消息，给回复
   //   // const messages = (await buildFunctionCreateMessages(

@@ -28,6 +28,9 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools = tools;
+  injectContext = async () => {
+    return await getSheetInfo()
+  }
   // onReceive = async (message: IChatMessage): Promise<IChatMessage> => {
   //   const { content = '' } = await this.chat(message.content, systemPrompt);
   //   const code = extractCodeFromMd(content);

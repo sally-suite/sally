@@ -35,7 +35,6 @@ import { parseDocuments } from 'chat-list/utils/file';
 import { logEvent, pageView } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
 import userApi from '@api/user';
-import CardSheetInfo from 'chat-list/components/card-sheet-info';
 
 const PLATFORM = platform();
 
@@ -211,13 +210,6 @@ const ChatProvider = ({
         }
       );
       prependMsgs([message]);
-      if (dataAsContext) {
-        const msg = buildChatMessage(<CardSheetInfo onSubmit={(content: string) => {
-          setDataContext(content);
-          appendMsg(buildChatMessage(content, 'text', 'user'));
-        }} />, 'card', 'user');
-        appendMsg(msg);
-      }
     }
     await checkPrivacyState();
     setLoading(false);
