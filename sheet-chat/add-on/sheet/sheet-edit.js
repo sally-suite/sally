@@ -61,14 +61,16 @@ function getSheetInfo() {
 function getValuesByRange(row, column, numRows, numColumns) {
   if (typeof row === 'string') {
     const a1notion = row;
-    return SpreadsheetApp.getActiveSpreadsheet()
+    const values = SpreadsheetApp.getActiveSpreadsheet()
       .getActiveSheet()
       .getRange(a1notion)
       .getValues();
+    return JSON.stringify(values);
   } else {
-    return SpreadsheetApp.getActiveSpreadsheet()
+    const values = SpreadsheetApp.getActiveSpreadsheet()
       .getActiveSheet()
       .getRange(row, column, numRows, numColumns)
       .getValues();
+    return JSON.stringify(values);
   }
 }
