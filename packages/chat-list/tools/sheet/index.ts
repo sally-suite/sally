@@ -1,25 +1,23 @@
-import { ToolFunction } from 'chat-list/types/chat';
-// import calculator from './calculator';
-// import chart from './chart';
-// import create from './create';
-// import filter from './filter';
+import * as  calculator from './calculator';
+import * as chart from './chart';
+import * as create from './create';
+import * as filter from './filter';
 // import func from './function';
-// import translate from './translate';
-// import coder from './coder'
+import * as translate from './translate';
+import * as coder from './coder'
+import { ITool } from 'chat-list/types/plugin';
+
 export const toolList: any[] = [
+    calculator, chart, create, filter, translate, coder
+].reduce((pre, cur) => {
+    return pre.concat(cur.tools)
+}, [])
 
-];
+// export const toolMap = toolList.reduce((acc, tool) => {
+//     if (tool.name) {
+//         acc[tool.name] = tool;
+//     }
+//     return acc;
+// }, {} as Record<string, any>);
 
-export const toolMap = toolList.reduce((acc, tool) => {
-    if (tool.meta.name) {
-        acc[tool.meta.name] = tool;
-    }
-    return acc;
-}, {} as Record<string, any>);
-
-export const tools: ToolFunction[] = toolList.map((func) => {
-    return {
-        type: 'function',
-        function: func.meta
-    }
-})
+export const tools: ITool[] = toolList;

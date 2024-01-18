@@ -13,7 +13,7 @@ import { chat } from 'chat-list/service/message';
 import instruction from './prompts/instruction.md'
 import { ITool } from 'chat-list/types/plugin';
 
-const getSheetDataByFunctionMode = async (input: any, sampleData: string[][]): Promise<{ row: number, data: any[] }[]> => {
+const getSheetDataByFunctionMode = async (input: any, sampleData: string[][]): Promise<string[][]> => {
     const messages = (await buildFunctionModeMessages(input, sampleData)) as IMessageBody[];
     const { content } = await chat({ messages, temperature: 0 });
     const jsCode = extractCodeFromMd(content as string);
@@ -56,13 +56,12 @@ const buildMarkdownTable = async (rows: { row: number, data: any[] }[], sampleDa
 
 export const main = async ({ condtion, sheet_name, sheet_number }: { condtion: string, sheet_name: string, sheet_number: number }) => {
     const sampleData = await getValues(3, sheet_name, sheet_number);
-    const rows = await getSheetDataByFunctionMode(condtion, sampleData);
-    if (rows.length <= 0) {
+    const data = await getSheetDataByFunctionMode(condtion, sampleData);
+    if (data.length <= 0) {
         return 'Filter result is empty.';
     }
-    // const color = getColor();
-    // await hightlightRowsByColor(rows, color);
-    const result = await buildMarkdownTable(rows, sampleData);
+
+    const result = arrayToMarkdownTable(data);
     return result;
 }
 
