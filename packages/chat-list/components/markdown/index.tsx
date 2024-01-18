@@ -14,6 +14,7 @@ interface IMarkdownProps {
   children: string;
   className?: string;
   components: Partial<Omit<NormalComponents, keyof SpecialComponents> & SpecialComponents>;
+  showTableMenu?: boolean;
 }
 
 
@@ -39,7 +40,8 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     copyContentBtn = true,
     children,
     className,
-    components = {}
+    components = {},
+    showTableMenu = true
   } = props;
   const Pre = ({ children }: any) => {
     if (!copyCodeBtn) {
@@ -65,7 +67,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     );
   };
   const content = replaceImageLinks(children)
-
+  console.log(showTableMenu)
   return (
     <div className={`relative group w-full ${className}`}>
 
@@ -101,7 +103,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
             //   node.position.end.offset
             // );
             // console.log(t);
-            return <Table {...props}></Table>;
+            return <Table showMenu={showTableMenu} {...props}></Table>;
           },
           ...components
         }}

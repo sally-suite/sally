@@ -12,7 +12,7 @@ export default function PluginSetting() {
             const msg = buildChatMessage(<CardSheetInfo onSubmit={(content: string) => {
                 setDataContext(content);
                 appendMsg(buildChatMessage(content, 'text', 'user'));
-            }} />, 'card', 'assistant');
+            }} />, 'card', 'user');
             appendMsg(msg);
         }
         setDataAsContext(check)

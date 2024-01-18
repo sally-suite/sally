@@ -8,7 +8,7 @@ import { search } from "chat-list/service/search";
 import introduce from './promps/introduce.md'
 import instruction from './promps/instruction.md'
 // import { tools, toolMap } from 'chat-list/tools/sheet'
-import { buildChatMessage } from "chat-list/utils";
+import { buildChatMessage, extractMentions, removeMentions } from "chat-list/utils";
 import { getSheetDataInMarkdown, getSheetInfo, getValues } from "chat-list/service/sheet";
 import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
@@ -124,9 +124,14 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         if (lastReply) {
           nextMessage = lastReply ? lastReply.content + '\n' + message.content : message.content;
         }
+        if (typeof nextMessage.content === 'string' && nextMessage.content.includes('@')) {
+          nextMessage.mentions = extractMentions(nextMessage.content);
+          nextMessage.content = removeMentions(nextMessage.content);
+        }
         const msg = await agent.onReceive(nextMessage);
+
         lastReply = msg;
-        allMsg += '\n' + msg.content
+        allMsg += removeMentions(msg.content) + '\n';
       }
       this.memory.push({
         role: 'assistant',

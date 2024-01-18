@@ -53,7 +53,7 @@ const App = () => {
     }
 
     if (type === 'text') {
-      contentNode = <ReactMarkdown className="Bubble text">{(content || text) + ''}</ReactMarkdown>;
+      contentNode = <ReactMarkdown showTableMenu={role === 'assistant'} className="Bubble text">{(content || text) + ''}</ReactMarkdown>;
     }
 
     if (type === 'file') {

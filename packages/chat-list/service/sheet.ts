@@ -1,7 +1,7 @@
 import sheetApi from '@api/sheet'
 import userApi from '@api/user'
 
-import { columnNum2letter, memoize, parseCellAddress } from 'chat-list/utils';
+import { arrayToMarkdownTable, columnNum2letter, memoize, parseCellAddress } from 'chat-list/utils';
 
 export const getHeaderList = async () => {
     const values = await getValues(1);
@@ -46,6 +46,11 @@ export const getValues = async (limit?: number, sheetName?: string, sheetNumber?
     return JSON.parse(result);
 }
 
+export const getValuesByRange = async (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number): Promise<string[][]> => {
+    const result = await sheetApi.getValuesByRange(rowOrA1Notation, column, numRows, numColumns);
+    return JSON.parse(result);
+}
+
 export const getEmailWithCache = memoize(async () => {
     return await userApi.getEmail();
 });
@@ -56,6 +61,7 @@ export const getSheetInfo = async () => {
     if (heads.length <= 0) {
         return null;
     }
+    const sampleData = await getValues(2, sheet.current);
     const dataRangeCells = await sheetApi.getRangeA1Notation();
     const headerInDataRange = 'Yes';
     const start = dataRangeCells.split(':')[0];
@@ -63,7 +69,8 @@ export const getSheetInfo = async () => {
     const headers = heads.map((h, i) => {
         const letter = columnNum2letter(column + i + 1)
         return `${h}<${letter}${row}>`
-    }).join(' , ')
+    }).join(' , ');
+
     const content = `
 Spreadsheet include sheets :${sheet.sheets.join(' , ')}
 
@@ -71,9 +78,16 @@ Active sheet is ${sheet.current}
 
 Here is the information about data range in active sheet:
 
-1. DATA RANGE CELLS: ${dataRangeCells}
-2. HEADER NAMES: ${headers}
-3. HEADER IN DATA RANGE: ${headerInDataRange}`;
+1. Data range cells: ${dataRangeCells}
+2. Header names: ${headers}
+3. Header in data range: ${headerInDataRange}
+
+Sample data:
+
+${arrayToMarkdownTable(sampleData)}
+
+`;
+
 
     return content;
 }

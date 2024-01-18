@@ -66,6 +66,7 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
         // formulaType: '',
         ...value
     });
+    const [sample, setSample] = useState([])
 
     const handleChange = (field: keyof FormulaInfo, value: string) => {
         setFormData((prevData) => ({
@@ -138,22 +139,10 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
                 </Select>
 
             </div>
-            {/* <h3 className="label">Pass the data to the GPT.</h3>
+            <h3 className="label">Sample data</h3>
             <div className='flex flex-row items-center'>
-                <Select className=" h-8"
-                    value={formData.headerInDataRange}
-                    onValueChange={(value: any) => handleChange('headerInDataRange', value)}
-                >
-                    <SelectTrigger className="h-8 w-[110px]">
-                        <SelectValue placeholder="Yes or No" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="Yes">Yes</SelectItem>
-                        <SelectItem value="No">No</SelectItem>
-                    </SelectContent>
-                </Select>
 
-            </div> */}
+            </div>
             <div className='flex flex-row items-center justify-between'>
                 <Button
                     action="translate-text"

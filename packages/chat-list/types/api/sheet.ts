@@ -48,6 +48,7 @@ export interface ISheetService {
     registSelectEvent?: (callback: (values: string[][]) => void) => Promise<void>;
     runScript: (code: string) => void;
     getSheetInfo: () => Promise<{ current: string, sheets: string[] }>;
+    getValuesByRange: (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number) => Promise<string>;
 }
 
 

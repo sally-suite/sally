@@ -12,11 +12,13 @@ import { cn } from 'chat-list/lib/utils';
 interface ITableProps {
   className?: string;
   children?: React.ReactNode;
+  showMenu?: boolean;
 }
 
 export default React.memo(function Table({
   className,
   children,
+  showMenu = true,
   ...props
 }: ITableProps) {
   const [colorIndex, setColor] = useState(0);
@@ -123,6 +125,16 @@ export default React.memo(function Table({
   useEffect(() => {
     setTableStyle(colors[0]);
   }, []);
+
+  if (!showMenu) {
+    return (
+      <div className="w-full overflow-auto max-h-52">
+        <table ref={table} className={className} {...props}>
+          {children}
+        </table>
+      </div>
+    )
+  }
   return (
     <>
       <div className="w-full overflow-auto max-h-52">

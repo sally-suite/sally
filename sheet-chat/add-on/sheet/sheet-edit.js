@@ -57,3 +57,18 @@ function getSheetInfo() {
     sheets,
   };
 }
+
+function getValuesByRange(row, column, numRows, numColumns) {
+  if (typeof row === 'string') {
+    const a1notion = row;
+    return SpreadsheetApp.getActiveSpreadsheet()
+      .getActiveSheet()
+      .getRange(a1notion)
+      .getValues();
+  } else {
+    return SpreadsheetApp.getActiveSpreadsheet()
+      .getActiveSheet()
+      .getRange(row, column, numRows, numColumns)
+      .getValues();
+  }
+}

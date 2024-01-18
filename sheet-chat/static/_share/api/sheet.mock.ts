@@ -149,6 +149,46 @@ class SheetServiceMock implements ISheetService {
       sheets: ['Sheet1', 'test']
     }
   };
+  getValuesByRange = async (): Promise<string> => {
+    return Promise.resolve(JSON.stringify([
+      [
+        "City",
+        "Sales",
+        "Orders",
+        "Revenue"
+      ],
+      [
+        "Denver",
+        "$6,600",
+        33,
+        1800
+      ],
+      [
+        "Dallas",
+        "$5,500",
+        34,
+        1900
+      ],
+      [
+        "Houston",
+        "$4,200",
+        35,
+        1800
+      ],
+      [
+        "Phoenix",
+        "$3,000",
+        32,
+        1700
+      ],
+      [
+        "Huntsville",
+        "$2,800",
+        31,
+        1600
+      ]
+    ]) as unknown as string);
+  };
 }
 
 export default new SheetServiceMock();
