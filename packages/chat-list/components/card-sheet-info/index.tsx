@@ -18,7 +18,10 @@ export default function CardFormulaInfo(props: ICardFormulaInfoProps) {
     const heads = await getHeaderList();
     const dataRangeCells = await sheetApi.getRangeA1Notation();
     setFormValue({
-      headers: heads.join(','),
+      header: {
+        names: heads,
+        range: dataRangeCells
+      },
       dataRangeCells,
       headerInDataRange: 'Yes'
     })
@@ -30,10 +33,12 @@ export default function CardFormulaInfo(props: ICardFormulaInfoProps) {
     const sheet = await sheetApi.getSheetInfo();
     const start = formValue.dataRangeCells.split(':')[0];
     console.log('start', start);
-    const { column, row } = parseCellAddress(start);
-    const headers = formValue.headers.split(',').map((h, i) => {
-      const letter = columnNum2letter(column + i + 1)
-      return `${h}<${letter}${row}>`
+    // const { column, row } = parseCellAddress(start);
+    const headStart = (formValue.header.range || formValue.dataRangeCells).split(':')[0];
+    const headRange = parseCellAddress(headStart);
+    const headers = formValue.header.names.map((h, i) => {
+      const letter = columnNum2letter(headRange.column + i + 1)
+      return `${h}<${letter}${headRange.row}>`
     }).join(' , ')
     console.log('headers', headers)
     let sampleData;
@@ -43,7 +48,7 @@ export default function CardFormulaInfo(props: ICardFormulaInfoProps) {
       sampleData = values.slice(0, 3);
     } else {
       const values = await getValuesByRange(formValue.dataRangeCells);
-      sampleData = [formValue.headers.split(',')].concat(values.slice(0, 3));
+      sampleData = [formValue.header.names].concat(values.slice(0, 3));
     }
     const content = `
 Here is the information about sheet:
@@ -54,8 +59,8 @@ Active sheet is ${sheet.current}.
 
 Information about data range:
 1. Header names: ${headers}
-2. Data range cells: ${formValue.dataRangeCells}
-3. Header in data range: ${formValue.headerInDataRange}
+2. Data range : ${formValue.dataRangeCells}
+3. Is header in data range: ${formValue.headerInDataRange}
 
 Sample data:
 
