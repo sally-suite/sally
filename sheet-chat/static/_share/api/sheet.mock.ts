@@ -65,25 +65,25 @@ class SheetServiceMock implements ISheetService {
       ],
       [
         "Dallas",
-        "$6,500",
+        "$5,500",
         34,
         1900
       ],
       [
         "Houston",
-        "$6,200",
+        "$4,200",
         35,
         1800
       ],
       [
         "Phoenix",
-        "$6,000",
+        "$3,000",
         32,
         1700
       ],
       [
         "Huntsville",
-        "$5,800",
+        "$2,800",
         31,
         1600
       ]

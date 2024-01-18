@@ -56,7 +56,7 @@ const buildMarkdownTable = async (rows: { row: number, data: any[] }[], sampleDa
 
 export const main = async ({ condtion, sheet_name, sheet_number }: { condtion: string, sheet_name: string, sheet_number: number }) => {
     const sampleData = await getValues(3, sheet_name, sheet_number);
-
+    debugger;
     const rows = await getSheetDataByFunctionMode(condtion, sampleData);
     if (rows.length <= 0) {
         return 'Filter result is empty.';
