@@ -1,8 +1,10 @@
-import sheetApi from '@api/sheet';
+import { getValues } from 'chat-list/service/sheet';
 import { ITool } from 'chat-list/types/plugin';
+import { arrayToMarkdownTable } from 'chat-list/utils';
 
 export async function main({ sheet_name }: { sheet_name: string }) {
-    return sheetApi.getValues(0, sheet_name);
+    const result = await getValues(0, sheet_name);
+    return arrayToMarkdownTable(result);
 }
 
 export default {

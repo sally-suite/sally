@@ -176,7 +176,7 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
                     className='mt-2 w-20'
                     onClick={handleSubmit}
                 >
-                    Ok
+                    Update
                 </Button>
                 {/* <Button
                     action="translate-text"

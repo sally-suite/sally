@@ -32,6 +32,10 @@ export default function CardScript(props: ICardFormulaProps) {
     setPlugin(plg)
   }
 
+  useEffect(() => {
+    onRun();
+  }, [])
+
   return (
     <Card className="w-full">
       <CardTitle>Run Script</CardTitle>
