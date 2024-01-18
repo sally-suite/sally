@@ -245,8 +245,15 @@ function _getActiveRange(activeSheet) {
   if (selection.getNumRows() > 1 || selection.getNumColumns() > 1) {
     return selection;
   } else {
-    const lastRow = sheet.getLastRow();
-    return sheet.getRange(1, 1, lastRow, sheet.getLastColumn());
+    let lastRow = sheet.getLastRow();
+    let lastCol = sheet.getLastColumn();
+    if (lastRow <= 0) {
+      lastRow = 1;
+    }
+    if (lastCol <= 0) {
+      lastCol = 1;
+    }
+    return sheet.getRange(1, 1, lastRow, lastCol);
   }
 }
 
