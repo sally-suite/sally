@@ -114,14 +114,26 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     })
     if (message.mentions && message.mentions.length > 0) {
       // let other agent do this work
-      const agentName = message.mentions[0];
-      const agent = plugins.find(p => p.action === agentName);
-      const msg: any = await agent.onReceive(message);
+      const mentions = message.mentions;
+      let allMsg = '';
+      let lastReply = null;
+      for (let i = 0; i < mentions.length; i++) {
+        const agentName = mentions[i];
+        const agent = plugins.find(p => p.action === agentName);
+        let nextMessage = message;
+        if (lastReply) {
+          nextMessage = lastReply ? lastReply.content + '\n' + message.content : message.content;
+        }
+        const msg = await agent.onReceive(nextMessage);
+        lastReply = msg;
+        allMsg += '\n' + msg.content
+      }
       this.memory.push({
         role: 'assistant',
-        content: msg.content
+        content: allMsg
       })
-      return msg;
+
+      return this.buildChatMessage(allMsg, 'text', message.from.name)
     }
 
     // const msgs: any = this.buildContextMessage(message.content);
