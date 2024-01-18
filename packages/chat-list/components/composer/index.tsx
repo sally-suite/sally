@@ -24,9 +24,9 @@ import LicenseSetting from 'chat-list/components/license-setting'
 import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
 import SelectedText from 'chat-list/components/selected-text';
 import SelectedRange from 'chat-list/components/selected-range';
-import Icon from '../icon';
+// import Icon from '../icon';
 import { QuickReplyItem } from 'chat-list/types/message';
-import PluginSetting from 'chat-list/components/plugin-setting'
+// import PluginSetting from 'chat-list/components/plugin-setting'
 // eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {};
 
@@ -53,17 +53,17 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   })
   const [mentions] = useState(plugins.map(p => ({ name: p.action, icon: p.icon, avatar: '', description: p.description })))
 
-  const [toolbars] = useState(
-    plugins
-      // .filter(p => p.render)
-      .map((item) => {
-        return {
-          type: `/${item.action}`,
-          title: item.action,
-          icon: item.icon,
-        };
-      })
-  );
+  // const [toolbars] = useState(
+  //   plugins
+  //     .filter(p => p.render)
+  //     .map((item) => {
+  //       return {
+  //         type: `/${item.action}`,
+  //         title: item.action,
+  //         icon: item.icon,
+  //       };
+  //     })
+  // );
   const [showSelectedContent, setShowSelectedContent] = useState(true);
   const [selectContent, setSelectContent] = useState('');
   const inputPanelRef = useRef<HTMLDivElement>(null);
@@ -277,7 +277,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
         
         )
       } */}
-      <PluginSetting onChange={() => void 0} />
+      {/* <PluginSetting onChange={() => void 0} /> */}
       <div className='px-1 relative'>
         <QuickReply items={replies} quickReply={onQuickReply} />
       </div>
@@ -298,7 +298,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
           onSend={onSendMessage}
           onChange={onInputChange}
-          toolbar={toolbars}
+          toolbar={[]}
           onToolbarClick={onToolbarClick}
           onAccessoryToggle={onAccessoryToggle}
           mentions={mentions}

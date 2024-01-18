@@ -38,7 +38,42 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   quickReplies = () => {
-    return [] as QuickReplyItemProps[];
+    // return [] as QuickReplyItemProps[];
+    return [
+      {
+        code: 'setting',
+        name: 'Data Context'
+      },
+      {
+        code: 'coder',
+        name: 'Coder'
+      },
+      {
+        code: 'function',
+        name: 'Function'
+      }
+    ]
+  };
+  onQuickReply = (item: QuickReplyItemProps) => {
+    const { appendMsg, setDataContext, plugins, setPlugin } = this.context;
+    if (item.code === 'setting') {
+
+      appendMsg?.(this.buildChatMessage(
+        <CardFormulaInfo
+          onSubmit={(content: string) => {
+            console.log(content);
+            setDataContext(content);
+            appendMsg(buildChatMessage(content, 'text', 'user'));
+          }}
+        />, 'card'));
+    } else if (item.code === 'coder') {
+      const plg = plugins.find(p => p.action == 'coder');
+      setPlugin(plg)
+    } else if (item.code === 'function') {
+      const plg = plugins.find(p => p.action == 'function');
+      setPlugin(plg)
+    }
+
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

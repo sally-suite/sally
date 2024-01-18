@@ -48,13 +48,12 @@ const InputField: React.FC<InputProps> = ({ label, value, onSetValue }) => {
 
 export interface IFormProps {
     value: FormulaInfo;
-    onSubmit: (data: FormulaInfo) => void;
+    onChange: (data: FormulaInfo) => void;
 }
 
 const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
-    const { value, onSubmit } = props;
+    const { value, onChange } = props;
     const [formData, setFormData] = useState<FormulaInfo>({
-        headers: '',
         header: {
             name: [],
             range: ''
@@ -82,58 +81,63 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
     const onSetDataRange = async () => {
         const range = await sheetApi.getRangeA1Notation();
         const heads = await getValuesByRange(range);
-        setFormData({
+        const value = {
             dataRangeCells: range,
             header: {
                 names: heads[0],
                 range
             },
             headerInDataRange: 'Yes'
-        })
+        };
+        setFormData(value);
+        onChange?.(value);
+
     }
 
     const onSetHeaders = async () => {
         const range = await sheetApi.getRangeA1Notation();
         const heads = await getValuesByRange(range);
-        setFormData({
+        const value = {
             ...formData,
             header: {
                 names: heads[0],
                 range
             },
-        })
+        }
+        setFormData(value);
+        onChange?.(value);
     }
 
     const onHeaderInDataRange = async (value: string) => {
         if (value == 'Yes') {
             const heads = await getValuesByRange(formData.dataRangeCells);
-            setFormData({
+            const val = {
                 ...formData,
                 headerInDataRange: value,
                 header: {
                     names: heads[0],
                     range: formData.dataRangeCells
                 },
-            })
+            };
+            setFormData(val);
+            onChange?.(val);
         } else {
-            setFormData({
+            const val = {
                 ...formData,
                 headerInDataRange: 'No'
-            })
+            }
+            setFormData(val);
+            onChange?.(val);
         }
     }
-
-    const handleSubmit = async (e: FormEvent) => {
-        e.preventDefault();
-        // 在这里可以处理表单提交的逻辑
-        // formData 对象包含了所有的表单数据
-        console.log('Form Data:', formData);
-        await onSubmit?.(formData);
-    };
 
     useEffect(() => {
         setFormData(value);
     }, [value])
+
+    // useEffect(() => {
+    //     onChange?.(formData);
+    // }, [formData])
 
     return (
         <form className="w-full max-w-md mx-auto">
@@ -159,7 +163,7 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
                 </Select>
             </div>
             <InputField label="Headers"
-                value={formData.header?.names.join(', ')}
+                value={formData.header?.names?.join(', ')}
                 placeholder="Select header range"
                 onSetValue={onSetHeaders}
             />
@@ -168,25 +172,6 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
             {/* <InputField label="Data range sheet name" value={formData.dataRangeSheetName} onChange={(value) => handleChange('dataRangeSheetName', value)} /> */}
             {/* <InputField label="Header in data range" value={formData.headerInDataRange} onChange={(value) => handleChange('headerInDataRange', value)} /> */}
             {/* < InputField label="Column and/or row references" value={formData.columnRowReferences} onChange={(value) => handleChange('columnRowReferences', value)} /> */}
-
-            <div className='flex flex-row items-center justify-between'>
-                <Button
-                    action="translate-text"
-                    color="primary"
-                    className='mt-2 w-20'
-                    onClick={handleSubmit}
-                >
-                    Update
-                </Button>
-                {/* <Button
-                    action="translate-text"
-                    color="primary"
-                    className='mt-2 mx-1 max-w-md'
-                    onClick={handleSubmit}
-                >
-                    Cancel
-                </Button> */}
-            </div>
         </form >
     );
 };

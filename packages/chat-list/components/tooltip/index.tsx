@@ -8,7 +8,7 @@ import {
 export interface ITooltipProps {
     tip: string | React.ReactNode;
     children: React.ReactNode;
-    className: string;
+    className?: string;
 }
 
 export const TooltipComponent = (props: ITooltipProps) => {

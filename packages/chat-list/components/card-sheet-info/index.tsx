@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Card, CardContent, CardTitle } from '@chatui/core';
+import { Card, CardContent, CardTitle, CardActions } from '@chatui/core';
 import Form, { FormulaInfo } from './form'
 import sheetApi from '@api/sheet'
 import { getHeaderList, getValues, getValuesByRange } from 'chat-list/service/sheet';
 import Loading from '../loading';
 import { arrayToMarkdownTable, columnNum2letter, parseCellAddress } from 'chat-list/utils';
+import Button from '../button';
 interface ICardFormulaInfoProps {
   onSubmit: (value: string) => void;
 }
@@ -27,7 +28,10 @@ export default function CardFormulaInfo(props: ICardFormulaInfoProps) {
     })
     setLoading(false);
   }
-  const onSubmitForm = async (formValue: FormulaInfo) => {
+  const onFormChange = (formValue: FormulaInfo) => {
+    setFormValue(formValue)
+  }
+  const onSubmitForm = async () => {
     console.log(formValue)
 
     const sheet = await sheetApi.getSheetInfo();
@@ -82,10 +86,20 @@ ${arrayToMarkdownTable(sampleData)}
           loading && <Loading className=' h-28' />
         }
         {
-          !loading && <Form value={formValue} onSubmit={onSubmitForm} />
+          !loading && <Form value={formValue} onChange={onFormChange} />
         }
 
       </CardContent>
+      <CardActions>
+        <Button
+          action="set-sheet-info"
+          color="primary"
+          className='mt-2'
+          onClick={onSubmitForm}
+        >
+          Update
+        </Button>
+      </CardActions>
     </Card>
   );
 }

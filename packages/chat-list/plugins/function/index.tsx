@@ -13,7 +13,7 @@ import { buildChatMessage, columnNum2letter, extractCodeFromMd, parseCellAddress
 import { Sigma } from 'lucide-react';
 import instruction from './prompts/instruction.md'
 import { getSheetInfo } from 'chat-list/service/sheet';
-
+import FunctionRender from 'chat-list/components/render-function'
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
   name = 'Write Function';
   icon = Sigma;
@@ -98,6 +98,9 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
   //   return newMsg;
 
   // };
+  render = () => {
+    return <FunctionRender />
+  }
 }
 
 export default new EditFunction();

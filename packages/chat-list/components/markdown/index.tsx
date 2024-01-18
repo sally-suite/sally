@@ -13,7 +13,7 @@ interface IMarkdownProps {
   copyContentBtn?: boolean;
   children: string;
   className?: string;
-  components: Partial<Omit<NormalComponents, keyof SpecialComponents> & SpecialComponents>;
+  components?: Partial<Omit<NormalComponents, keyof SpecialComponents> & SpecialComponents>;
   showTableMenu?: boolean;
 }
 

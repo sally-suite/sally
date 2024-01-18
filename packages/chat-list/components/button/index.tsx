@@ -5,7 +5,7 @@ import { Button } from 'chat-list/components/ui/button'
 import { Loader2, LucideIcon } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 interface ILogButton {
-  loading: boolean;
+  loading?: boolean;
   onClick: (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
   icon?: LucideIcon;
   action?: string;
