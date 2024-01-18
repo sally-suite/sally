@@ -24,15 +24,18 @@ export default function CardFormulaInfo(props: ICardFormulaInfoProps) {
     })
     setLoading(false);
   }
-  const onSubmitForm = async () => {
-    const sheet = await sheetApi.getSheetInfo();
+  const onSubmitForm = async (formValue: FormulaInfo) => {
+    console.log(formValue)
 
+    const sheet = await sheetApi.getSheetInfo();
     const start = formValue.dataRangeCells.split(':')[0];
+    console.log('start', start);
     const { column, row } = parseCellAddress(start);
     const headers = formValue.headers.split(',').map((h, i) => {
       const letter = columnNum2letter(column + i + 1)
       return `${h}<${letter}${row}>`
     }).join(' , ')
+    console.log('headers', headers)
     let sampleData;
 
     if (formValue.headerInDataRange === 'Yes') {
