@@ -26,7 +26,7 @@ export const plugins = [
   // Start,
   Create,
   // Edit,
-  Intelligent,
+  // Intelligent,
   Function,
   Calculator,
   Chart,

@@ -314,7 +314,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         ];
     }
     onReceive = async (message: IChatMessage) => {
-        const { setTyping, chat } = this.context;
+        const { setTyping, chat, plugins, appendMsg } = this.context;
         const { toolMap, tools } = this.buildTools();
         // no plugin ,chat with GPT
         setTyping(true);
@@ -327,12 +327,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
         // eslint-disable-next-line no-constant-condition
         const stream = false;
         let instruction = this.instruction;
-        const dataContext = this.context.dataContext;
+        let dataContext = this.context.dataContext;
         if (dataContext) {
             instruction = `${this.instruction}\n\n${dataContext}`;
         } else if (this.injectContext) {
             const additionalContext = await this.injectContext();
             instruction = `${this.instruction}\n\n${additionalContext}`;
+            dataContext = additionalContext;
         }
         const context: IMessageBody[] = [{
             role: 'system',
@@ -374,18 +375,42 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         if (!toolMap[name]) {
                             continue
                         }
-                        const args = JSON.parse(tool_cal.function.arguments);
-                        const res = await toolMap[name](args);
-                        // const msg = this.buildChatMessage(res, 'text', message.from.name, 'assistant')
-                        // appendMsg(msg);
-                        if (typeof res === 'string') {
+                        try {
+                            const args = JSON.parse(tool_cal.function.arguments);
+
+                            const res = await toolMap[name]({
+                                ...args,
+                                context: dataContext
+                            });
+
+
+                            if (typeof res === 'string') {
+                                const msg = this.buildChatMessage(res, 'text')
+                                appendMsg(msg);
+                                this.memory.push({
+                                    "tool_call_id": tool_cal.id,
+                                    "role": "tool",
+                                    "name": name,
+                                    "content": res,
+                                })
+                            } else {
+                                this.memory.push({
+                                    "tool_call_id": tool_cal.id,
+                                    "role": "tool",
+                                    "name": name,
+                                    "content": JSON.stringify(res),
+                                })
+                            }
+                        } catch (e) {
                             this.memory.push({
                                 "tool_call_id": tool_cal.id,
                                 "role": "tool",
                                 "name": name,
-                                "content": res,
+                                "content": `Task execution failure:${e.message}`,
                             })
                         }
+
+
                     }
                 }
             }

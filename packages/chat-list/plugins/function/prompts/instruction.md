@@ -4,6 +4,7 @@ RULES:
 
 - Using column letters instead of column names
 - Add an equal sign at the beginning of the formula
+- Return formula expression in markdown code block
 
 User input example:
 

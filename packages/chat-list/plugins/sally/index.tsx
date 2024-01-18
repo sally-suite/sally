@@ -90,6 +90,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     return await getSheetInfo();
   }
   tools = tools;
+
   // onReceive = async (message: IChatMessage) => {
   //   const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;
   //   const text = message.content as string;
@@ -143,7 +144,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   //   }
 
   //   // const msgs: any = this.buildContextMessage(message.content);
-  //   const { tools, toolMap } = this.buildAgentTools();
+  //   const { tools, toolMap } = this.buildTools();
   //   const resMsg = this.buildChatMessage('', 'text');
 
   //   let isAppend = false;

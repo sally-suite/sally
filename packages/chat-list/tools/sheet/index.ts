@@ -1,14 +1,16 @@
-import * as  calculator from './calculator';
+
 import * as chart from './chart';
 import * as create from './create';
 import * as filter from './filter';
-// import func from './function';
+import * as func from './function';
 import * as translate from './translate';
 import * as coder from './coder'
+import * as common from './common'
+// import * as func from './function'
 import { ITool } from 'chat-list/types/plugin';
 
 export const toolList: any[] = [
-    calculator, chart, create, filter, translate, coder
+    func, common, chart, create, filter, translate, coder,
 ].reduce((pre, cur) => {
     return pre.concat(cur.tools)
 }, [])
