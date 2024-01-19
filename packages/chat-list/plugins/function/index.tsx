@@ -12,6 +12,8 @@ import sheetApi from '@api/sheet';
 import { buildChatMessage, columnNum2letter, extractCodeFromMd, parseCellAddress } from 'chat-list/utils';
 import { Sigma } from 'lucide-react';
 import instruction from './prompts/instruction.md'
+import description from './prompts/description.md'
+
 import { getSheetInfo } from 'chat-list/service/sheet';
 import FunctionRender from 'chat-list/components/render-function'
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
@@ -24,7 +26,8 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'function';
-  description = "Hep you write Google Sheets function";
+  shortDescription = "Hep you write Google Sheets function";
+  description = description;
   placeholder = 'Sum of the second column ...';
   instruction = instruction;
   introduce = introduce;

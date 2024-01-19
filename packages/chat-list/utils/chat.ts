@@ -34,7 +34,8 @@ export const buildChatMessage = (
     type: ChatMessageType = 'text',
     role: Role = 'assistant',
     from?: Sender,
-    mentions: string[] = []
+    mentions?: string[],
+    alt?: string
 ): IChatMessage => {
     let text = '', files: File[] = [], card;
     if (type === 'parts') {
@@ -51,14 +52,14 @@ export const buildChatMessage = (
     return {
         _id: uuid(),
         type,
-        content,
+        content: alt || content,
         text,
         files,
         card,
         position: (role == 'assistant' || role == 'system') ? 'left' : 'right',
         role,
         from,
-        mentions
+        mentions: mentions || []
     }
 
 }

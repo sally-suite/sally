@@ -43,8 +43,9 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'intelligent';
-  description = "Do intelligent tasks for editing Google Sheets.";
+  shortDescription = "Do intelligent tasks for editing Google Sheets.";
   instruction = instruction;
+  description = instruction;
   placeholder = 'Input you intelligent task here...';
   fromLeader = false;
   introduce = instruction;

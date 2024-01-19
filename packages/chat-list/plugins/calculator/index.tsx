@@ -5,6 +5,8 @@ import { Calculator } from 'lucide-react';
 import instruction from './prompts/instruction.md'
 import { tools } from 'chat-list/tools/sheet/calculator'
 import { getSheetInfo } from 'chat-list/service/sheet';
+import description from './prompts/description.md'
+
 // import returnFuncion from './prompts/return.md';
 
 // const mode = getLocalStore('sheet-chat-edit-mode') || 'auto';
@@ -19,7 +21,8 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'calculator';
-  description = 'Calculations based on current spreadsheets, or on exact conditions.';
+  shortDescription = 'Calculations based on current spreadsheets, or on exact conditions.';
+  description = description;
   instruction = instruction;
   placeholder = 'Input your data calculation needs.';
   fromLeader = false;

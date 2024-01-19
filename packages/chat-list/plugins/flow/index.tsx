@@ -26,7 +26,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "flow";
   placeholder = "Tell me your tasks";
-  description = "Split task and execute a series of tasks.";
+  description = instruction;
+  shortDescription = "Split task and execute a series of tasks.";
   instruction = instruction;
   introduce = introduce;
   quickReplies = (input: string) => {

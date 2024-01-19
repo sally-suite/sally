@@ -1,4 +1,4 @@
-You can do some calculations based on current table data, or on exact conditions.
+You can do some math calculations based on current table data, or on exact conditions.
 
 RULES:
 

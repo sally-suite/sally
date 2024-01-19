@@ -62,7 +62,11 @@ export interface IChatPlugin {
      */
     instruction: string;
     /**
-     * Will show in command list
+     * descrition for command list
+     */
+    shortDescription: string;
+    /**
+     * descrition for agent as a tool
      */
     description: string;
     /**
@@ -133,6 +137,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     docType?: DocType;
     icon: string | React.ReactElement | any;
     action: string;
+    shortDescription: string;
     description: string;
     instruction = '';
     parameters?: { type: string; properties: any; };
@@ -383,7 +388,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                                 context: dataContext
                             });
 
-
                             if (typeof res === 'string') {
                                 const msg = this.buildChatMessage(res, 'text')
                                 appendMsg(msg);
@@ -392,6 +396,14 @@ export abstract class ChatPluginBase implements IChatPlugin {
                                     "role": "tool",
                                     "name": name,
                                     "content": res,
+                                })
+                            } else if (typeof res == 'object' && typeof res.type === 'string') {
+                                appendMsg(res);
+                                this.memory.push({
+                                    "tool_call_id": tool_cal.id,
+                                    "role": "tool",
+                                    "name": name,
+                                    "content": res.content
                                 })
                             } else {
                                 this.memory.push({

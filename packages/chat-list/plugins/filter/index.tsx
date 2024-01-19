@@ -4,6 +4,8 @@ import { IChatMessage } from 'chat-list/types/message';
 import sheetApi from '@api/sheet';
 import { Filter } from 'lucide-react';
 import instruction from './prompts/instruction.md'
+import description from './prompts/description.md'
+
 import { tools } from 'chat-list/tools/sheet/filter'
 import { getSheetInfo } from 'chat-list/service/sheet';
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
@@ -16,7 +18,8 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'filter';
-  description = "Filter the current dataset by condition and highlight them.";
+  shortDescription = "Filter the current dataset by condition and highlight them.";
+  description = description;
   instruction = instruction;
   placeholder = 'Filter data by conditions in sheet name or current sheet';
   fromLeader = false;

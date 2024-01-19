@@ -30,7 +30,8 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
   //   return this.modelCache;
   // };
   action = 'chatsheet';
-  description = "Chat with Sheet";
+  shortDescription = "Chat with Sheet";
+  description = instruction;
   placeholder = 'Input your question';
   instruction = instruction;
   introduce =

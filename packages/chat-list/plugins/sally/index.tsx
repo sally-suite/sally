@@ -91,7 +91,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         type: 'function',
         function: {
           name: plg.action,
-          description: plg.instruction,
+          description: plg.description,
           parameters: {
             "type": "object",
             "properties": {
@@ -394,6 +394,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
             const nextMessage = lastReply ? lastReply.content + '\n' + content : content;
             const agentReply: any = await agent.onReceive(this.buildChatMessage(nextMessage, 'text', agent.action, 'assistant',))
             // console.log(agent.action, agentReply)
+            debugger;
             lastReply = agentReply;
             appendMsg(agentReply);
             this.memory.push({

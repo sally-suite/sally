@@ -19,7 +19,7 @@ export default function CardScript(props: ICardFormulaProps) {
     try {
       setRunning(true);
       await sheetService.runScript(value);
-      onComplete?.();
+      await onComplete?.();
       setRunning(false);
     } catch (e) {
       onError?.(e);
@@ -31,10 +31,6 @@ export default function CardScript(props: ICardFormulaProps) {
     plg.code = value;
     setPlugin(plg)
   }
-
-  useEffect(() => {
-    onRun();
-  }, [])
 
   return (
     <Card className="w-full">

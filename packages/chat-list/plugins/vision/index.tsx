@@ -4,6 +4,8 @@ import { IChatMessage } from 'chat-list/types/message';
 import { IMessageBody, LlmModel } from 'chat-list/types/chat';
 import { ScanEye } from 'lucide-react';
 import introduce from './prompts/introduce.md'
+import instruction from './prompts/instruction.md'
+
 import { blobToBase64Image } from 'chat-list/utils';
 
 export class Vision extends ChatPluginBase implements IChatPlugin {
@@ -25,8 +27,9 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   action = 'vision';
-  description = 'Extract information from images like infographics, charts, figures, tables.';
-  instruction = 'Extract information from images like infographics, charts, figures, tables.';
+  shortDescription = instruction;
+  description = instruction;
+  instruction = instruction;
   placeholder = 'Upload an image and tell me your requirements.';
   introduce = introduce;
   quickReplies = (input: string) => {

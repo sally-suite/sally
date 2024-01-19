@@ -16,6 +16,8 @@ import { arrayToMarkdownTable, extractJsonDataFromMd } from 'chat-list/utils';
 import { parseImages } from 'chat-list/utils/image';
 import CardLanguage from 'chat-list/components/card-language';
 import instruction from './prompts/instruction.md'
+import description from './prompts/description.md'
+
 import { getSheetInfo } from 'chat-list/service/sheet';
 import { tools } from 'chat-list/tools/sheet/create'
 // import second from 'tes'
@@ -30,7 +32,8 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
     };
   };
   action = 'create';
-  description = "Create a data table based on table name or data requirements.";
+  shortDescription = "Create a data table based on table name or data requirements.";
+  description = description;
   instruction = instruction;
   placeholder = 'Input the table name, table data, or data requirements to create it';
   introduce = introduce;
