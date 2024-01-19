@@ -395,8 +395,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
                             });
 
                             if (typeof res === 'string') {
-                                const msg = this.buildChatMessage(res, 'text')
-                                appendMsg(msg);
+                                // const msg = this.buildChatMessage(res, 'text')
+                                // appendMsg(msg);
                                 this.memory.push({
                                     "tool_call_id": tool_cal.id,
                                     "role": "tool",
@@ -404,7 +404,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                                     "content": res,
                                 })
                             } else if (typeof res == 'object' && typeof res.type === 'string') {
-                                appendMsg(res);
+                                // appendMsg(res);
                                 this.memory.push({
                                     "tool_call_id": tool_cal.id,
                                     "role": "tool",
