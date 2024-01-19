@@ -387,7 +387,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                                 ...args,
                                 context: dataContext
                             });
-
                             if (typeof res === 'string') {
                                 const msg = this.buildChatMessage(res, 'text')
                                 appendMsg(msg);

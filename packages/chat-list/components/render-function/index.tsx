@@ -9,6 +9,8 @@ import Button from 'chat-list/components/button';
 import Markdown from 'chat-list/components/markdown';
 import CardSheetInfo, { FormulaInfo } from 'chat-list/components/card-sheet-info/form';
 import { func as writeFunction } from 'chat-list/tools/sheet/function/write-function'
+import { func as explainFunction } from 'chat-list/tools/sheet/function/explain-function'
+
 import { arrayToMarkdownTable, columnNum2letter, parseCellAddress } from 'chat-list/utils';
 
 export default function CoderRender() {
@@ -25,8 +27,7 @@ export default function CoderRender() {
         setFormValue(formValue)
     }
 
-    const handleButtonClick = async () => {
-
+    const buildContext = async () => {
         const sheet = await sheetApi.getSheetInfo();
         const start = formValue.dataRangeCells.split(':')[0];
         console.log('start', start);
@@ -59,13 +60,29 @@ Information about data range:
 2. Data range : ${formValue.dataRangeCells}
 3. Is header in data range: ${formValue.headerInDataRange}
 
+Sample data:
+${arrayToMarkdownTable(sampleData)}
 `;
+        return context;
+    }
+
+    const generate = async () => {
+        const context = await buildContext();
         const result = await writeFunction({
             requirements: inputValue,
             context
         })
         setResult(result);
     };
+    const explain = async () => {
+        const context = await buildContext();
+
+        const result = await explainFunction({
+            expression: inputValue,
+            context
+        })
+        setResult(result);
+    }
     const init = async () => {
         setLoading(true);
         const heads = await getHeaderList();
@@ -94,12 +111,21 @@ Information about data range:
                 className="border p-2 mt-2"
                 placeholder="Please enter your function or formula requirements"
             />
-            <Button
-                className='mt-2'
-                onClick={handleButtonClick}
-            >
-                Generate
-            </Button>
+            <div className='flex flex-row items-center'>
+                <Button
+                    className='mt-2 mx-2'
+                    onClick={generate}
+                >
+                    Generate
+                </Button>
+                <Button
+                    className='mt-2 mx-2'
+                    onClick={explain}
+                >
+                    Explain
+                </Button>
+            </div>
+
             <Markdown className='mt-2'>
                 {result}
             </Markdown>

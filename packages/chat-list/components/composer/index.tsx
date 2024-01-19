@@ -51,7 +51,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     title: '',
     content: ''
   })
-  const [mentions] = useState(plugins.map(p => ({ name: p.action, icon: p.icon, avatar: '', description: p.description })))
+  const [mentions] = useState(plugins.map(p => ({ name: p.action, icon: p.icon, avatar: '', description: p.shortDescription })))
 
   // const [toolbars] = useState(
   //   plugins
