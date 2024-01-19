@@ -46,7 +46,7 @@ class Gemini {
         parts: [{ text: msg.content }],
       };
     }
-    if (msg.role == 'user' && msg.content) {
+    if ((msg.role == 'user' || msg.role == 'system') && msg.content) {
       return {
         role: 'user',
         parts: [{ text: msg.content }],
