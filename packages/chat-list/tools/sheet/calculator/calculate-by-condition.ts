@@ -29,18 +29,18 @@ const getSheetDataByFunctionMode = async (condtion: string, sheet_name: string, 
 };
 export const func = async ({ condtion, sheet_name, sheet_number }: { condtion: string, sheet_name: string, sheet_number: number }) => {
     const value = await getSheetDataByFunctionMode(condtion, sheet_name, sheet_number);
+    let result: any = value;
     if (isTwoDimensionalArray(value)) {
-        const result = arrayToMarkdownTable(value);
-        return result;
+        result = arrayToMarkdownTable(value);
     } if (typeof value === 'object') {
-        const result = arrayToMarkdownTable(objectToHorizontalArray(value));
-        return result;
+        result = arrayToMarkdownTable(objectToHorizontalArray(value));
+
     } else if (typeof value === 'number') {
-        return value;
+        result = value;
     } else if (typeof value === 'string') {
-        return value;
+        result = value;
     }
-    return value;
+    return `Result is \n${result}`;
 }
 
 export default {
