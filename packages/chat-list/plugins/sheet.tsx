@@ -13,7 +13,7 @@ import Intelligent from './intelligent'
 import Analyst from './analyst-v2'
 
 import Calculator from './calculator'
-import Main from './main'
+// import Main from './main'
 import Sally from './sally'
 import Filter from './filter'
 import Format from './format'
@@ -26,7 +26,7 @@ export const plugins = [
   // Start,
   Create,
   // Edit,
-  // Intelligent,
+  Intelligent,
   Function,
   Calculator,
   Chart,
@@ -37,7 +37,7 @@ export const plugins = [
   // Leader,
   // Flow,
   Analyst,
-  Vision,
+  // Vision,
   Coder,
   // Analyst
 ];
