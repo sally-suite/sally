@@ -8,7 +8,7 @@ RULES:
 - Consider performance optimization
 - Don't reference other libraries
 - Check data types for math operations
-- Return data user want by markdown format
+- If the user does not specify which sheet to use, use the current sheet.
 
 User input example:
 
