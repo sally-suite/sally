@@ -13,7 +13,7 @@ export async function main(agrs: any = {}) {
     } = agrs;
     const chartImageUrl = await sheetApi.AddChart(type, title, x_axis_title, y_axis_title, y_axis_titles, 'false');
     const url = image.set(chartImageUrl)
-    return `Here is ${title} chart image: [${title}]\n"""![${title}](${url})"""`;
+    return `Here is ${title} chart image: [${title}]\n![${title}](${url})`;
 }
 
 export default {
