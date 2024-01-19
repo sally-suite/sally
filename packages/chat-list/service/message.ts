@@ -35,7 +35,6 @@ export const chat = async (chatBody: IChatBody, callback?: (done: boolean, text:
     // console.log('chat input', chatBody.messages, chatBody.tools);
     // }
 
-
     const { stream } = chatBody;
     if (!stream) {
         return chatJson(chatBody);
@@ -58,7 +57,7 @@ export const chatByPrompt = async (prompt = '', input = '', tools?: ToolFunction
 
 export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
     // if (!isProd()) {
-    console.log('chat input', chatBody.messages, chatBody.tools);
+    // console.log('chat input', chatBody.messages, chatBody.tools);
     // }
 
 
@@ -74,7 +73,7 @@ export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
         ...rest
     })
     // if (!isProd()) {
-    console.log('chat output', result);
+    // console.log('chat output', result);
     // }
     if (chatBody.functions && chatBody.functions.length > 0) {
         if (result.function_call) {

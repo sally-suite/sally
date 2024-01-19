@@ -2,7 +2,7 @@ Hello, I'm Coder, Tell me what you need, and I'll Generate scripts to fulfill yo
 
 RULES:
 
-- If the user does not specify which sheet to use, use the current sheet.
+- Defaults to the active sheet
 
 such as:
 

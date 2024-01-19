@@ -33,7 +33,7 @@ export const plugins = [
   Translate,
   Filter,
   // Format,
-  // SheetChat,
+  SheetChat,
   // Leader,
   // Flow,
   Analyst,

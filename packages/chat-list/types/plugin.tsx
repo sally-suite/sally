@@ -372,12 +372,18 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         tool_calls: result.tool_calls
                     })
                 }
-
                 if (result.tool_calls && result.tool_calls.length > 0) {
                     for (let i = 0; i < result.tool_calls.length; i++) {
+
                         const tool_cal = result.tool_calls[i];
                         const name = tool_cal.function.name;
                         if (!toolMap[name]) {
+                            this.memory.push({
+                                "tool_call_id": tool_cal.id,
+                                "role": "tool",
+                                "name": name,
+                                "content": 'Task failed',
+                            })
                             continue
                         }
                         try {
@@ -387,6 +393,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                                 ...args,
                                 context: dataContext
                             });
+
                             if (typeof res === 'string') {
                                 const msg = this.buildChatMessage(res, 'text')
                                 appendMsg(msg);
@@ -429,7 +436,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 console.log('loopCount', loopCount)
                 return this.buildChatMessage(`Task execution failure.`);
             }
+
         } catch (e) {
+
             return this.failedMessage(e.message, message.from);
         }
     }

@@ -40,6 +40,7 @@ export const func = async ({ condtion, sheet_name, sheet_number }: { condtion: s
     } else if (typeof value === 'string') {
         return value;
     }
+    return value;
 }
 
 export default {
