@@ -5,8 +5,11 @@ import { IMessageBody, LlmModel } from 'chat-list/types/chat';
 import { ScanEye } from 'lucide-react';
 import introduce from './prompts/introduce.md'
 import instruction from './prompts/instruction.md'
+import description from './prompts/description.md'
 
 import { blobToBase64Image } from 'chat-list/utils';
+import VisionRender from 'chat-list/components/render-vision'
+import React from 'react';
 
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = 'Vision';
@@ -27,8 +30,8 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   action = 'vision';
-  shortDescription = instruction;
-  description = instruction;
+  shortDescription = 'Extract information from images.';
+  description = description;
   instruction = instruction;
   placeholder = 'Upload an image and tell me your requirements.';
   introduce = introduce;
@@ -65,31 +68,21 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   onReceive = async (message: IChatMessage) => {
     const { setTyping, chat } = this.context;
     const { type, text, files } = message;
-
     setTyping(true);
     if (type == 'file') {
       this.images = files;
       if (!this.text) {
-        this.context.appendMsg(this.buildChatMessage('Could you provide more details about your requirements or questions related to this image?'))
-        return;
+        return this.buildChatMessage('Could you provide more details about your requirements or questions related to this image?');
       }
-      // this.text = '';
     }
     if (type === 'text') {
       this.text = text;
       if (!this.images) {
-        this.context.appendMsg(this.buildChatMessage('Could you please upload the image?'))
-        return;
+        return this.buildChatMessage('Could you please upload the image?');
       }
     }
 
     if (type == 'parts') {
-      // const msg = await this.convertMessage(message);
-      // const reuslt = await chat({
-      //   model: 'gemini-pro-vision',
-      //   messages: [msg]
-      // });
-      // await this.sendTaskSuccessMsg(reuslt.content, message.from);
       this.text = text;
       this.images = files;
     }
@@ -100,11 +93,15 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
         model: 'gemini-pro-vision',
         messages: [msg]
       });
-      await this.sendTaskSuccessMsg(reuslt.content, message.from);
+
       this.text = '';
       this.images = null;
+      return this.buildChatMessage(reuslt.content, 'text', message.from.name);
     }
   };
+  render() {
+    return <VisionRender />
+  }
 }
 
 export default new Vision();

@@ -9,13 +9,14 @@ export interface ITooltipProps {
     tip: string | React.ReactNode;
     children: React.ReactNode;
     className?: string;
+    onClick: () => void;
 }
 
 export const TooltipComponent = (props: ITooltipProps) => {
-    const { tip, children, className } = props;
+    const { tip, children, className, onClick } = props;
     return (
         <Tooltip>
-            <TooltipTrigger className={className}>
+            <TooltipTrigger className={className} onClick={onClick}>
                 {children}
             </TooltipTrigger>
             <TooltipContent>

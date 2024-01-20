@@ -386,7 +386,7 @@ const ChatProvider = ({
         const files = message.files;
         const progress = showProgress();
         const fileContent = await parseDocuments(message.files, async (file, i) => {
-          await sleep(100);
+          await sleep(300);
           progress(((i + 1) / files.length) * 100)
         });
         if (fileContent) {
@@ -400,7 +400,7 @@ const ChatProvider = ({
         const text = message.text;
         const progress = showProgress();
         const fileContent = await parseDocuments(message.files, async (file, i) => {
-          await sleep(100);
+          await sleep(300);
           progress(((i + 1) / files.length) * 100)
         });
         if (fileContent) {
@@ -556,6 +556,7 @@ const ChatProvider = ({
     setDataContext
   };
   useEffect(() => {
+
     if (!plugin.render) {
       loadMessages();
     }
@@ -587,6 +588,11 @@ const ChatProvider = ({
   useEffect(() => {
     setConversationId(uuid())
   }, [plugin, model])
+
+  // useEffect(() => {
+  //   setPlugin(plugins.find(p => p.action == 'vision'))
+  // }, [])
+
   return (
     <ChatContext.Provider value={context.current}>
       {children}

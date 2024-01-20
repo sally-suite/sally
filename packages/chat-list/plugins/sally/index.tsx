@@ -32,17 +32,18 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   fileConfig = {
     accept: {
       text: true,
+      image: true
     },
     maxSize: 2 * 1014 * 1024,
-    maxFiles: 1,
-    multiple: false,
+    maxFiles: 3,
+    multiple: true,
   };
   quickReplies = () => {
     // return [] as QuickReplyItemProps[];
     return [
       {
         code: 'setting',
-        name: 'Data Context'
+        name: 'Data Context',
       },
       {
         code: 'coder',
@@ -51,6 +52,10 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       {
         code: 'function',
         name: 'Function'
+      },
+      {
+        code: 'vision',
+        name: 'Vision'
       }
     ]
   };
@@ -72,6 +77,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     } else if (item.code === 'function') {
       const plg = plugins.find(p => p.action == 'function');
       setPlugin(plg)
+    } else if (item.code === 'vision') {
+      const plg = plugins.find(p => p.action == 'vision');
+      setPlugin(plg)
     }
 
   };
@@ -84,7 +92,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   step = 0;
   buildAgentTools() {
     const { plugins } = this.context;
-    const exclude = ['sally', 'vision'];
+    const exclude = ['sally'];
     const toolList = plugins.filter(p => !exclude.includes(p.action));
     const tools: ToolFunction[] = toolList.map((plg) => {
       return {
@@ -391,8 +399,14 @@ export class Main extends ChatPluginBase implements IChatPlugin {
 
           appendMsg(this.buildChatMessage(content, 'text', agent.action, 'assistant',));
           try {
-            const nextMessage = lastReply ? lastReply.content + '\n' + content : content;
-            const agentReply: any = await agent.onReceive(this.buildChatMessage(nextMessage, 'text', agent.action, 'assistant',))
+            const nextMessageContent = lastReply ? lastReply.content + '\n' + content : content;
+            let nextMessage = this.buildChatMessage(nextMessageContent, 'text', agent.action, 'assistant',)
+            if (message.type == 'parts') {
+              nextMessage = this.buildChatMessage({ text: nextMessageContent, fileList: message.files } as any, 'parts', agent.action, 'assistant',)
+            } else if (message.type == 'file') {
+              nextMessage = this.buildChatMessage(message.files as any, 'file', agent.action, 'assistant',)
+            }
+            const agentReply: any = await agent.onReceive(nextMessage)
             // console.log(agent.action, agentReply)
 
             lastReply = agentReply;

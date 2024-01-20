@@ -37,7 +37,7 @@ export const plugins = [
   // Leader,
   // Flow,
   Analyst,
-  // Vision,
+  Vision,
   Coder,
   // Analyst
 ];

@@ -442,7 +442,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               ))}
               <SendButton
                 onClick={handleSendBtnClick}
-                disabled={!(text || textOnce || fileList.length > 0)}
+                disabled={!(text || textOnce)}
               />
             </div>
           </div>

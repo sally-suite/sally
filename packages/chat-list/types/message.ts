@@ -50,6 +50,7 @@ export type ChatMessageWithoutId = Omit<IChatMessage, '_id'> & {
 
 export interface QuickReplyItem {
   name: string;
+  tip?: string;
   code?: string;
   icon?: string;
   img?: string;
