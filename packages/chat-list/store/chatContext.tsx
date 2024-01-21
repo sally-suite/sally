@@ -589,9 +589,9 @@ const ChatProvider = ({
     setConversationId(uuid())
   }, [plugin, model])
 
-  // useEffect(() => {
-  //   setPlugin(plugins.find(p => p.action == 'vision'))
-  // }, [])
+  useEffect(() => {
+    setPlugin(plugins.find(p => p.action == 'vision'))
+  }, [])
 
   return (
     <ChatContext.Provider value={context.current}>

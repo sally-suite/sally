@@ -7,9 +7,9 @@ import {
 
 export interface ITooltipProps {
     tip: string | React.ReactNode;
-    children: React.ReactNode;
+    children?: React.ReactNode;
     className?: string;
-    onClick: () => void;
+    onClick?: () => void;
 }
 
 export const TooltipComponent = (props: ITooltipProps) => {

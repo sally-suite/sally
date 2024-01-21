@@ -9,7 +9,7 @@ import { IMessageBody } from 'chat-list/types/chat';
 import { blobToBase64Image } from 'chat-list/utils';
 import { chat } from 'chat-list/service/message';
 import { XCircle } from 'lucide-react';
-
+import GeminiSetting from 'chat-list/components/gemini-setting'
 export default function CoderRender() {
     const { plugin } = useContext(ChatContext);
     const [inputValue, setInputValue] = useState('');
@@ -106,6 +106,24 @@ export default function CoderRender() {
                 >
                     Extract Table
                 </Button>
+            </div>
+            <p className='p-1'>
+                <b>Notes:</b>
+                This feature is based on the Google Gemini API,You can get the Gemini API Key at this link {" "}
+                <a
+                    className=" text-blue-700"
+                    target="_blank"
+                    href="https://makersuite.google.com/" rel="noreferrer"
+                >
+                    Gemini AI
+                </a>.
+            </p>
+            <div className='my-1'>
+                <GeminiSetting >
+                    <b className=''>
+                        Set Gemini API Key
+                    </b>
+                </GeminiSetting>
             </div>
 
             <Markdown className='mt-2'>

@@ -6,7 +6,13 @@ import { Input } from 'chat-list/components/ui/input';
 import userApi from '@api/user'
 
 import { USER_SET_GEMINI_API_KEY } from 'chat-list/config/openai';
-export default function index() {
+
+export interface GeminiProps {
+    children: React.ReactNode;
+}
+
+export default function index(props: GeminiProps) {
+    const { children } = props;
     const [open, setOpen] = useState(false);
     const [openKey, setOpenKey] = useState('');
     const [loading, setLoading] = useState(false);
@@ -32,8 +38,16 @@ export default function index() {
 
     return (
         <>
-            <Tooltip tip='Set Gemini API Key'>
-                <Sparkles width={16} height={16} className="ml-1" onClick={onOpen} />
+            <Tooltip tip='Set Gemini API Key' className='flex flex-row items-center' onClick={onOpen} >
+                <Sparkles width={16} height={16} className="ml-1" />
+                {
+                    children && (
+                        <span className='ml-1'>
+                            {children}
+                        </span>
+                    )
+                }
+
             </Tooltip>
             <Modal title='Set Gemini API Key' open={open} showConfirm={true}
                 showClose={false}
@@ -65,11 +79,6 @@ export default function index() {
                     >
                         Gemini AI
                     </a>.
-                </p>
-
-                <p>
-                    <b>Notes:</b><br />
-                    After setting up, please reopen the Add-on for the configuration to take effect.
                 </p>
             </Modal>
         </>
