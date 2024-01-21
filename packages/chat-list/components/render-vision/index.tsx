@@ -87,7 +87,7 @@ export default function CoderRender() {
             </div>
 
             <Textarea
-                rows={5}
+                rows={3}
                 value={inputValue}
                 onChange={handleInputChange}
                 className="border p-2 mt-2"
@@ -117,6 +117,7 @@ export default function CoderRender() {
                 >
                     Gemini AI
                 </a>.
+                It&apos;s best for recognition of English, other languages are not guaranteed to be recognized.
             </p>
             <div className='my-1'>
                 <GeminiSetting >
