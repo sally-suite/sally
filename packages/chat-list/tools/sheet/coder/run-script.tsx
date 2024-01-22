@@ -12,14 +12,12 @@ import instruction from './promps/instruction.md';
 export const func = async ({ script }: { script: string }) => {
     // const code = extractCodeFromMd(script);
     if (script) {
-        return buildChatMessage(
-            <CardScript script={script} />, 'card', 'assistant', null, [], 'Task complete, the script have generated and you can run it.')
+        return 'Script is\n```\n' + script + '\n```\nyou can try to run it.';
 
     } else {
         return 'Sorry! I can not generate the script code';
     }
 }
-
 
 export default {
     type: 'function',

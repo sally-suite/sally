@@ -8,6 +8,8 @@ import instruction from './promps/instruction.md';
 import CoderRender from 'chat-list/components/render-coder';
 import { tools } from 'chat-list/tools/sheet/coder';
 import { getSheetInfo } from "chat-list/service/sheet";
+import description from './promps/description.md';
+
 /**
  * Code generation and run it in Google Apps Script
  */
@@ -18,7 +20,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   action = "coder";
   placeholder = "Tell me your tasks";
   shortDescription = "Code generation and run it in Google Apps Script.";
-  description = instruction;
+  description = description;
   instruction = instruction;
   introduce = introduce;
   quickReplies = (input: string) => {
@@ -28,7 +30,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = tools;
+  // tools = tools;
   injectContext = async () => {
     return await getSheetInfo()
   }
