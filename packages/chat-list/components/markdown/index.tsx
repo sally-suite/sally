@@ -8,6 +8,8 @@ import image from 'chat-list/service/image';
 import Image from './image'
 import { NormalComponents } from 'react-markdown/lib/complex-types';
 import { SpecialComponents } from 'react-markdown/lib/ast-to-react';
+import Code from './code'
+
 interface IMarkdownProps {
   copyCodeBtn?: boolean;
   copyContentBtn?: boolean;
@@ -43,29 +45,30 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     components = {},
     showTableMenu = true
   } = props;
-  const Pre = ({ children }: any) => {
-    if (!copyCodeBtn) {
-      return <pre className='bg-slate-700 p-1'>{children}</pre>;
-    }
-    const content = children[0].props.children[0];
-    return (
-      <div
-        className="relative py-2 rounded"
-        style={{
-          width: 'auto',
-          backgroundColor: '#ededed',
-        }}
-      >
-        <div className="flex justify-center items-center  h-5 absolute right-1 top-3 cursor-pointer z-10">
-          {/* <CodeCopyBtn content={content}></CodeCopyBtn> */}
-          <BubbleMenu content={content} showCopyMark={false} />
-        </div>
-        <pre className='bg-slate-700 p-1 rounded'>
-          {children}
-        </pre>
-      </div>
-    );
-  };
+  // const Pre = ({ children }: any) => {
+  //   if (!copyCodeBtn) {
+  //     return <pre className='bg-slate-700 p-1'>{children}</pre>;
+  //   }
+  //   const content = children[0].props.children[0];
+  //   return (
+  //     <div
+  //       className="relative py-2 rounded"
+  //       style={{
+  //         width: 'auto',
+  //         backgroundColor: '#ededed',
+  //       }}
+  //     >
+  //       <div className="flex justify-center items-center  h-5 absolute right-1 top-3 cursor-pointer z-10">
+  //         {/* <CodeCopyBtn content={content}></CodeCopyBtn> */}
+  //         <BubbleMenu content={content} showCopyMark={false} />
+  //       </div>
+  //       <pre className='bg-slate-700 p-1 rounded'>
+  //         {children}
+  //       </pre>
+
+  //     </div>
+  //   );
+  // };
   const content = replaceImageLinks(children)
   console.log(showTableMenu)
   return (
@@ -75,7 +78,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
         className={`markdown`}
         children={content}
         components={{
-          pre: Pre,
+          pre: Code,
           // code({ node, inline, className, children, ...props }) {
           //   if (Array.isArray(children) && typeof children[0] == 'string' && (children[0] as string).startsWith('=')) {
           //     return (

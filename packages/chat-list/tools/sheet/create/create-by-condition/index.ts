@@ -16,7 +16,7 @@ export const main = async ({ script }: { script: string }) => {
     const fun = initFunc(script);
     const funResult = fun(data);
     await sheet.initSheet('sheet', data[0]);
-    await sheet.setValues([data[0]].concat(funResult));
+    await sheet.setValues(funResult);
     const result = arrayToMarkdownTable(funResult);
     return result;
 }
