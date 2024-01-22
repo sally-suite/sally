@@ -16,6 +16,7 @@ import CardUpdateConfirm from 'chat-list/components/card-update-confirm';
 import CardCodeEdit from 'chat-list/components/card-code-edit';
 import { IMessageBody } from 'chat-list/types/chat';
 import {
+  arrayToMarkdownTable,
   extractCodeFromMd,
   extractJsonDataFromMd,
   sleep,
@@ -131,9 +132,8 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
     return result;
 
   };
-  transferForData = async (input: IChatMessage) => {
+  transferForData = async (content: string, message: IChatMessage) => {
     // GPT发送的消息，拦截，自定义一些操作
-    const content = input.content;
     try {
       const data = extractJsonDataFromMd(content as string);
       let value = data;
@@ -154,13 +154,16 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
               this.reset();
             }}
           />,
-          'card'
+          'card',
+          message.from.name,
+          'assistant',
+          arrayToMarkdownTable(value)
         );
       }
 
-      return this.buildChatMessage(content);
+      return this.buildChatMessage(content, 'text', message.from.name, 'assistant',);
     } catch (err) {
-      return this.buildChatMessage(content);
+      return this.buildChatMessage(content, 'text', message.from.name, 'assistant',);
     }
   };
 
@@ -177,7 +180,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
 
     const prompt = await buildDataModeSystemMessage();
     const { content } = await this.chat(message.content, prompt);
-    const newMsg = await this.transferForData(this.buildChatMessage(content));
+    const newMsg = await this.transferForData(content, message);
     return newMsg;
 
   };
