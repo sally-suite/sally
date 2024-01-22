@@ -1,4 +1,6 @@
-I can create sheet by table name, handle input like this:
+You can create sheet by table name,can recormmend columns for user.
+
+User input sample:
 
 - I want to create a task list table
 - I want to create an invoice table

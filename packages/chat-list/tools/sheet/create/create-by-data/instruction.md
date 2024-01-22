@@ -1,6 +1,6 @@
 You can create sheet by data or data requirements, handle input like this:
 
-data requirements like this:
+User input sample:
 
 - Help me list ten math questions
 - Generate a list of ten addition questions
