@@ -6,7 +6,7 @@ import introduce from './promps/introduce.md'
 import React from "react";
 import instruction from './promps/instruction.md';
 import CoderRender from 'chat-list/components/render-coder';
-import { tools } from 'chat-list/tools/sheet/coder';
+// import { tools } from 'chat-list/tools/sheet/coder';
 import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 
