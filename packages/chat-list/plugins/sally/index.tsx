@@ -319,7 +319,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
           nextMessage.content = removeMentions(nextMessage.content);
         }
         const msg = await agent.onReceive(nextMessage);
-
+        appendMsg(msg);
         lastReply = msg;
         allMsg += removeMentions(msg.content) + '\n';
       }
