@@ -54,15 +54,15 @@ const buildMarkdownTable = async (rows: { row: number, data: any[] }[], sampleDa
   `;
 }
 
-export const main = async ({ condtion, sheet_name, sheet_number }: { condtion: string, sheet_name: string, sheet_number: number }) => {
+export const main = async ({ condtion, sheet_name = '', sheet_number }: { condtion: string, sheet_name: string, sheet_number: number }) => {
     const sampleData = await getValues(3, sheet_name, sheet_number);
     const data = await getSheetDataByFunctionMode(condtion, sampleData);
     if (data.length <= 0) {
         return 'Filter result is empty.';
     }
-    const name = sheet_name + (Math.random() * 100).toFixed(0)
-    await sheetApi.initSheet(name, []);
-    await sheetApi.setValues(data);
+    const name = (sheet_name || 'filter result') + (Math.random() * 100).toFixed(0)
+    const sheetName = await sheetApi.initSheet(name, [], { active: false });
+    await sheetApi.setValues(data, sheetName);
 
     const result = arrayToMarkdownTable(data);
     return result;

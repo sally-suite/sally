@@ -9,7 +9,7 @@ export const func = async ({ table_name, table_headers, table_data }: { table_na
 
     await sheet.initSheet(table_name, table_headers);
     const values = [table_headers].concat(table_data)
-    await sheet.setValues(values);
+    await sheet.setValues(values, table_name);
     return `Table name: ${table_name}\nTable data:\n${arrayToMarkdownTable(values)}`
 }
 

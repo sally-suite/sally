@@ -184,20 +184,34 @@ function getUserCache(key) {
  * @param {string} name
  * @param {Array} titles
  */
-function initSheet(name, titles = [], options = { theme: 'LIGHT_GREY' }) {
+function initSheet(
+  name,
+  titles = [],
+  options = { active: true, theme: 'LIGHT_GREY' }
+) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet();
   let tarSheet = sheet.getSheetByName(name);
   if (!tarSheet) {
     tarSheet = sheet.insertSheet(name);
-  } else {
+    // sheet.setActiveSheet(tarSheet);
+  }
+  if (options.active) {
     const activeSheet = sheet.getActiveSheet();
     if (activeSheet.getName() != name) {
       sheet.setActiveSheet(tarSheet);
     }
-
-    // const lastRow = tarSheet.getLastRow();
-    // tarSheet.getRange(1, 1, lastRow, 99).clearDataValidations().clear();
   }
+
+  // else {
+  //   const activeSheet = sheet.getActiveSheet();
+  //   if (activeSheet.getName() != name) {
+  //     sheet.setActiveSheet(tarSheet);
+  //   }
+
+  //   // const lastRow = tarSheet.getLastRow();
+  //   // tarSheet.getRange(1, 1, lastRow, 99).clearDataValidations().clear();
+  // }
+
   if (titles && titles.length > 0) {
     const lastCol = tarSheet.getLastColumn();
     if (lastCol > titles.length) {
@@ -208,6 +222,7 @@ function initSheet(name, titles = [], options = { theme: 'LIGHT_GREY' }) {
     targetRange.setValues([titles]);
     _formatTable(1, 1, 5, titles.length, options);
   }
+  return tarSheet.getName();
 }
 
 function clearSheet(name) {

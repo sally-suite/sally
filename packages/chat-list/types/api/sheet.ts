@@ -9,18 +9,19 @@ export interface DataValidationColConfig {
 }
 
 export interface ITableOption {
-    headerRowColor: string,
-    headerFontColor: string,
-    firstRowColor: string,
-    secondRowColor: string,
-    footerRowColor: string,
-    borderColor: string,
-    rowFontColor: string,
-    theme: string;
+    headerRowColor?: string,
+    headerFontColor?: string,
+    firstRowColor?: string,
+    secondRowColor?: string,
+    footerRowColor?: string,
+    borderColor?: string,
+    rowFontColor?: string,
+    theme?: string;
+    active?: boolean;
 }
 
 export interface ISheetService {
-    initSheet: (name?: string, titles?: string[], options?: ITableOption) => Promise<void>;
+    initSheet: (name?: string, titles?: string[], options?: ITableOption) => Promise<string>;
     formatTable: (options?: ITableOption) => Promise<void>;
     AddChart: (
         type: string,

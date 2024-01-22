@@ -16,8 +16,8 @@ export const main = async ({ script, table_name }: { script: string, table_name?
     const fun = initFunc(script);
     const funResult = fun(data);
     const name = table_name || ('sheet' + (Math.random() * 100).toFixed(0));
-    await sheet.initSheet(name, []);
-    await sheet.setValues(funResult);
+    await sheet.initSheet(name, [], { active: false });
+    await sheet.setValues(funResult, name);
     const result = arrayToMarkdownTable(funResult);
     return result;
 }

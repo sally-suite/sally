@@ -136,8 +136,9 @@ export async function translateSheetByGpt(
         if (!mode || mode == 'overwrite') {
             sheeApi.setValues(value);
         } else {
-            await sheeApi.initSheet();
-            await sheeApi.setValues(value);
+            const name = 'Sheet' + (Math.random() * 100).toFixed(0)
+            await sheeApi.initSheet(name,);
+            await sheeApi.setValues(value, name);
             // const destinationSheet = activeSpreadsheet.insertSheet();
             // destinationSheet
             //     .getRange(1, 1, value.length, value[0].length)

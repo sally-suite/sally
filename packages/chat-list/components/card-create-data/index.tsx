@@ -38,7 +38,10 @@ export function CardCreate(props: ICardCreateProps) {
     const titles = getTitles(data);
 
     const options = colors[colorIndex];
-    await sheet.initSheet(name, titles, options);
+    await sheet.initSheet(name, titles, {
+      ...options,
+      active: true
+    });
     // const colConfig = getColConfig(fields);
     await sheet.setDataValidationAfterRow(1, [], []);
   };
