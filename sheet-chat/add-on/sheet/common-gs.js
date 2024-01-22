@@ -190,16 +190,18 @@ function initSheet(
   options = { active: true, theme: 'LIGHT_GREY' }
 ) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet();
+  const activeSheet = sheet.getActiveSheet();
   let tarSheet = sheet.getSheetByName(name);
   if (!tarSheet) {
     tarSheet = sheet.insertSheet(name);
     // sheet.setActiveSheet(tarSheet);
   }
   if (options.active) {
-    const activeSheet = sheet.getActiveSheet();
     if (activeSheet.getName() != name) {
       sheet.setActiveSheet(tarSheet);
     }
+  } else {
+    sheet.setActiveSheet(activeSheet);
   }
 
   // else {
