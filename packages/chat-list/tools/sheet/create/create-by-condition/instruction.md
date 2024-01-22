@@ -4,7 +4,7 @@ RULES:
 
 - Generated function name is "filterSheetData"
 - Consider performance optimization
-- The function return the rows data user wants
+- The function return the data user wants with headers
 
 User input samples:
 

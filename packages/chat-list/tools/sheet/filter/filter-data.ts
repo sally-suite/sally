@@ -60,6 +60,9 @@ export const main = async ({ condtion, sheet_name, sheet_number }: { condtion: s
     if (data.length <= 0) {
         return 'Filter result is empty.';
     }
+    const name = sheet_name + (Math.random() * 100).toFixed(0)
+    await sheetApi.initSheet(name, []);
+    await sheetApi.setValues(data);
 
     const result = arrayToMarkdownTable(data);
     return result;
