@@ -191,11 +191,17 @@ function initSheet(
 ) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet();
   const activeSheet = sheet.getActiveSheet();
-  let tarSheet = sheet.getSheetByName(name);
-  if (!tarSheet) {
+  let tarSheet;
+  if (!name) {
     tarSheet = sheet.insertSheet(name);
-    // sheet.setActiveSheet(tarSheet);
+  } else {
+    tarSheet = sheet.getSheetByName(name);
+    if (!tarSheet) {
+      tarSheet = sheet.insertSheet(name);
+      // sheet.setActiveSheet(tarSheet);
+    }
   }
+
   if (options.active) {
     if (activeSheet.getName() != name) {
       sheet.setActiveSheet(tarSheet);

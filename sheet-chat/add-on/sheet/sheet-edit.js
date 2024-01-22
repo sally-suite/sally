@@ -1,6 +1,6 @@
 function getValues(limit, sheetName, sheetIndex) {
   const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = activeSpreadsheet.getActiveSheet();
+  let sheet;
   if (sheetName) {
     sheet = activeSpreadsheet.getSheetByName(sheetName);
   }
@@ -26,8 +26,12 @@ function getValues(limit, sheetName, sheetIndex) {
   return JSON.stringify(range.getValues());
 }
 
-function setValues(values) {
-  const sheet = SpreadsheetApp.getActiveSheet();
+function setValues(values, sheetName) {
+  const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = activeSpreadsheet.getActiveSheet();
+  if (sheetName) {
+    sheet = activeSpreadsheet.getSheetByName(sheetName);
+  }
   const selection = sheet.getActiveRange();
   let startRow = 1; // 起始行号
   let startColumn = 1; // 起始列号
@@ -43,7 +47,7 @@ function setValues(values) {
   if (numRows > 0 && numColumns > 0) {
     dataRange.clearContent();
     dataRange.setValues(values);
-    dataRange.activate();
+    // dataRange.activate();
   }
 }
 
