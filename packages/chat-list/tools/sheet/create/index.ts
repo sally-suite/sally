@@ -1,9 +1,9 @@
 import { ITool } from 'chat-list/types/plugin';
 import createByName from './create-by-name'
 // import createByData from './create-by-data'
-import createByCondition from './create-by-condition'
+// import createByCondition from './create-by-condition'
 export const tools: ITool[] = [
   createByName,
   // createByData,
-  createByCondition
+  // createByCondition
 ];

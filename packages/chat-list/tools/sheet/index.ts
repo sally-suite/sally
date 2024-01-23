@@ -7,10 +7,11 @@ import * as translate from './translate';
 import * as coder from './coder'
 import * as common from './common'
 // import * as func from './function'
+import * as calculator from './calculator'
 import { ITool } from 'chat-list/types/plugin';
 
 export const toolList: any[] = [
-    func, common, chart, create, filter, translate, coder,
+    create, filter, calculator,
 ].reduce((pre, cur) => {
     return pre.concat(cur.tools)
 }, [])

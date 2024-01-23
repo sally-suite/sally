@@ -12,6 +12,7 @@ import { func as writeFunction } from 'chat-list/tools/sheet/function/write-func
 import { func as explainFunction } from 'chat-list/tools/sheet/function/explain-function'
 
 import { arrayToMarkdownTable, columnNum2letter, parseCellAddress } from 'chat-list/utils';
+import Loading from '../loading';
 
 export default function CoderRender() {
     const { plugin } = useContext(ChatContext);
@@ -103,7 +104,16 @@ ${arrayToMarkdownTable(sampleData)}
 
     return (
         <div className="container flex flex-col mx-auto mt-2">
-            <CardSheetInfo value={formValue} onChange={onFormChange} />
+            {
+                loading && (
+                    <Loading className=' h-40' text='Loading Sheet Info' />
+                )
+            }
+            {
+                !loading && (
+                    <CardSheetInfo value={formValue} onChange={onFormChange} />
+                )
+            }
             <Textarea
                 rows={5}
                 value={inputValue}
@@ -111,15 +121,15 @@ ${arrayToMarkdownTable(sampleData)}
                 className="border p-2 mt-2"
                 placeholder="Please enter your function or formula requirements"
             />
-            <div className='flex flex-row items-center'>
+            <div className='flex flex-row items-center mt-2'>
                 <Button
-                    className='mt-2 mx-2'
+                    className=' mx-2'
                     onClick={generate}
                 >
                     Generate
                 </Button>
                 <Button
-                    className='mt-2 mx-2'
+                    className=' mx-2'
                     onClick={explain}
                 >
                     Explain

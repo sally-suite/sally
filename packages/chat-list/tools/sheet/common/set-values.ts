@@ -1,8 +1,13 @@
-import sheetApi from '@api/sheet';
+// import sheetApi from '@api/sheet';
 import { ITool } from 'chat-list/types/plugin';
+import { arrayToMarkdownTable } from 'chat-list/utils';
 
 export async function main({ table_data, sheet_name }: { table_data: string[][], sheet_name: string }) {
-    return sheetApi.setValues(table_data, sheet_name);
+    // await sheetApi.setValues(table_data, sheet_name);
+    if (table_data.length === 0) {
+        return `Sorry, No data need to update.`
+    }
+    return `Here is table data:\n${arrayToMarkdownTable(table_data)}\n,show data to user,and tell user click on Insert button under the table to update data to sheet.`; // 返回表格数据，以便在聊天窗口中显示
 }
 
 export default {
@@ -28,6 +33,7 @@ export default {
             },
         },
         "required": [
+            "table_data",
             "sheet_name"
         ]
     },

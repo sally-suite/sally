@@ -391,6 +391,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
                             const res = await toolMap[name]({
                                 ...args,
+                                from: {
+                                    name: this.action
+                                },
                                 context: dataContext
                             });
 

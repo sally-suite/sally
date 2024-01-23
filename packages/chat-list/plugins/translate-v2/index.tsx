@@ -8,10 +8,11 @@ import CardTranslateSet from 'chat-list/components/card-translate/setting';
 
 import introduce from './prompts/introduce.md';
 import { Languages } from 'lucide-react';
-import instruction from './prompts/instruction.md'
-import { tools } from 'chat-list/tools/sheet/translate'
+import instruction from './prompts/instruction.md';
+import { tools } from 'chat-list/tools/sheet/translate';
+import TanslateRender from 'chat-list/components/render-translate'
 export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
-  name = 'translate-sheet';
+  name = 'Translate Sheet';
   icon = Languages;
   model = async () => {
     return {
@@ -54,7 +55,10 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return;
   };
-  tools: ITool[] = tools
+  tools: ITool[] = tools;
+  render = () => {
+    return <TanslateRender />;
+  }
 }
 
 export default new TranslateSheet();

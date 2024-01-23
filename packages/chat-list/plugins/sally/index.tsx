@@ -2,7 +2,7 @@ import { QuickReplyItemProps } from "@chatui/core";
 import { ChatPluginBase, IChatPlugin, IModelConfig } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import { parseNextTask } from "./util";
-import { IMessageBody, LlmModel, ToolFunction } from "chat-list/types/chat";
+import { IMessageBody, LlmModel, ToolFunctinCall, ToolFunction } from "chat-list/types/chat";
 import { buildPluginFunctions, buildPluginTools } from "chat-list/service/chat";
 import { search } from "chat-list/service/search";
 import introduce from './promps/introduce.md'
@@ -12,7 +12,7 @@ import { buildChatMessage, extractMentions, removeMentions } from "chat-list/uti
 import { getSheetDataInMarkdown, getSheetInfo, getValues } from "chat-list/service/sheet";
 import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
-import { tools } from 'chat-list/tools/sheet/common'
+import { tools } from 'chat-list/tools/sheet'
 /**
  * Main service, task split ,plan
  */
@@ -56,6 +56,10 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       {
         code: 'vision',
         name: 'Vision'
+      },
+      {
+        code: 'translate',
+        name: 'Translate'
       }
     ]
   };
@@ -80,6 +84,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     } else if (item.code === 'vision') {
       const plg = plugins.find(p => p.action == 'vision');
       setPlugin(plg)
+    } else if (item.code === 'translate') {
+      const plg = plugins.find(p => p.action == 'translate');
+      setPlugin(plg)
     }
 
   };
@@ -94,7 +101,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     const { plugins } = this.context;
     const exclude = ['sally'];
     const toolList = plugins.filter(p => !exclude.includes(p.action));
-    const tools: ToolFunction[] = toolList.map((plg) => {
+    const agents: ToolFunction[] = toolList.map((plg) => {
       return {
         type: 'function',
         function: {
@@ -113,19 +120,18 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         }
       }
     });
-    const toolMap = toolList.reduce((acc, tool) => {
+    const agentMap = toolList.reduce((acc, tool) => {
       if (tool.action) {
         acc[tool.action] = tool;
       }
       return acc;
     }, {} as Record<string, any>);
-    const result = this.buildTools();
+    const { tools, toolMap } = this.buildTools();
     return {
-      tools: tools.concat(result.tools),
-      toolMap: {
-        ...toolMap,
-        ...result.toolMap
-      }
+      agents,
+      agentMap,
+      tools,
+      toolMap
     };
   }
   confirmSheetInfo = async (): Promise<string> => {
@@ -140,145 +146,47 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     return await getSheetInfo();
   }
   tools = tools;
-  // onReceive = async (message: IChatMessage) => {
-  //   const { setTyping, chat, plugins, appendMsg } = this.context;
-  //   const { toolMap, tools } = this.buildTools();
-  //   // no plugin ,chat with GPT
-  //   setTyping(true);
+  handleTools = async (tool_call: ToolFunctinCall, toolMap: any, dataContext: any) => {
+    const args = JSON.parse(tool_call.function.arguments);
+    const name = tool_call.function.name;
 
-  //   if (this.memory.length > 10) {
-  //     this.memory = await this.summaryHistory(this.memory);
-  //   }
+    const res = await toolMap[name]({
+      ...args,
+      from: {
+        name: this.action
+      },
+      context: dataContext
+    });
+    return res;
 
-  //   let loopCount = 5;
-  //   // eslint-disable-next-line no-constant-condition
-  //   const stream = false;
-  //   let instruction = this.instruction;
-  //   let dataContext = this.context.dataContext;
-  //   if (dataContext) {
-  //     instruction = `${this.instruction}\n\n${dataContext}`;
-  //   } else if (this.injectContext) {
-  //     const additionalContext = await this.injectContext();
-  //     instruction = `${this.instruction}\n\n${additionalContext}`;
-  //     dataContext = additionalContext;
-  //   }
-  //   const context: IMessageBody[] = [{
-  //     role: 'system',
-  //     content: instruction,
-  //   }]
-  //   this.memory.push({
-  //     role: 'user',
-  //     content: message.content
-  //   });
+  }
+  handleAgents = async (message: IChatMessage, tool_call: ToolFunctinCall, agentMap: any,) => {
+    const { text } = message;
+    const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;
 
-  //   if (message.mentions && message.mentions.length > 0) {
-  //     // let other agent do this work
-  //     const mentions = message.mentions;
-  //     let allMsg = '';
-  //     let lastReply = null;
-  //     for (let i = 0; i < mentions.length; i++) {
-  //       const agentName = mentions[i];
-  //       const agent = plugins.find(p => p.action === agentName);
-  //       let nextMessage = message;
-  //       if (lastReply) {
-  //         nextMessage = lastReply ? lastReply.content + '\n' + message.content : message.content;
-  //       }
-  //       if (typeof nextMessage.content === 'string' && nextMessage.content.includes('@')) {
-  //         nextMessage.mentions = extractMentions(nextMessage.content);
-  //         nextMessage.content = removeMentions(nextMessage.content);
-  //       }
-  //       const msg = await agent.onReceive(nextMessage);
+    const name = tool_call.function.name;
+    const content = JSON.parse(tool_call.function.arguments)?.content || text;
 
-  //       lastReply = msg;
-  //       allMsg += removeMentions(msg.content) + '\n';
-  //     }
-  //     this.memory.push({
-  //       role: 'assistant',
-  //       content: allMsg
-  //     })
+    // const agent = plugins.find(p => p.action == name);
+    const agent = agentMap[name];
 
-  //     return this.buildChatMessage(allMsg, 'text', message.from.name)
-  //   }
+    appendMsg(this.buildChatMessage(content, 'text', agent.action, 'assistant',));
 
-  //   try {
-  //     while (--loopCount > 0) {
-  //       const result = await chat({
-  //         messages: context.concat(this.memory),
-  //         temperature: 0.7,
-  //         tools,
-  //         stream
-  //       });
-  //       if (typeof result !== 'object') {
-  //         break;
-  //       }
-  //       if (result.content) {
-  //         this.memory.push({
-  //           role: 'assistant',
-  //           content: result.content
-  //         })
-  //         return this.buildChatMessage(result.content, 'text', message.from.name, 'assistant');
-  //       } else {
-  //         this.memory.push({
-  //           role: 'assistant',
-  //           content: result.content,
-  //           tool_calls: result.tool_calls
-  //         })
-  //       }
-
-  //       if (result.tool_calls && result.tool_calls.length > 0) {
-  //         for (let i = 0; i < result.tool_calls.length; i++) {
-  //           const tool_cal = result.tool_calls[i];
-  //           const name = tool_cal.function.name;
-  //           if (!toolMap[name]) {
-  //             continue
-  //           }
-  //           try {
-  //             const args = JSON.parse(tool_cal.function.arguments);
-
-  //             const res = await toolMap[name]({
-  //               ...args,
-  //               context: dataContext
-  //             });
-
-
-  //             if (typeof res === 'string') {
-  //               const msg = this.buildChatMessage(res, 'text')
-  //               appendMsg(msg);
-  //               this.memory.push({
-  //                 "tool_call_id": tool_cal.id,
-  //                 "role": "tool",
-  //                 "name": name,
-  //                 "content": res,
-  //               })
-  //             } else {
-  //               this.memory.push({
-  //                 "tool_call_id": tool_cal.id,
-  //                 "role": "tool",
-  //                 "name": name,
-  //                 "content": JSON.stringify(res),
-  //               })
-  //             }
-  //           } catch (e) {
-  //             this.memory.push({
-  //               "tool_call_id": tool_cal.id,
-  //               "role": "tool",
-  //               "name": name,
-  //               "content": `Task execution failure:${e.message}`,
-  //             })
-  //           }
-
-
-  //         }
-  //       }
-  //     }
-  //     if (loopCount <= 0) {
-  //       console.log('loopCount', loopCount)
-  //       return this.buildChatMessage(`Task execution failure.`);
-  //     }
-  //   } catch (e) {
-  //     return this.failedMessage(e.message, message.from);
-  //   }
-  // }
+    let nextMessage = this.buildChatMessage(content, 'text', agent.action, 'assistant',)
+    if (message.type == 'parts') {
+      nextMessage = this.buildChatMessage({ text: content, fileList: message.files } as any, 'parts', agent.action, 'assistant',)
+    }
+    const agentReply: any = await agent.onReceive(nextMessage)
+    // console.log(agent.action, agentReply)
+    appendMsg(agentReply);
+    // this.memory.push({
+    //   "tool_call_id": tool_call.id,
+    //   "role": "tool",
+    //   "name": name,
+    //   "content": agentReply.content,
+    // })
+    return agentReply.content;
+  }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;
     const text = message.content as string;
@@ -289,10 +197,21 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       return;
     }
 
+
+    let instruction = this.instruction;
+
+    let dataContext = this.context.dataContext;
+    if (dataContext) {
+      instruction = `${this.instruction}\n\n${dataContext}`;
+    } else if (this.injectContext) {
+      const additionalContext = await this.injectContext();
+      instruction = `${this.instruction}\n\n${additionalContext}`;
+      dataContext = additionalContext;
+    }
     const context: IMessageBody[] = [{
       role: 'system',
-      content: this.instruction
-    }]
+      content: instruction
+    }];
 
     if (this.memory.length > 5) {
       this.memory = await this.summaryHistory(this.memory)
@@ -332,7 +251,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     }
 
     // const msgs: any = this.buildContextMessage(message.content);
-    const { tools, toolMap } = this.buildAgentTools();
+    const { tools, toolMap, agents, agentMap } = this.buildAgentTools();
     const resMsg = this.buildChatMessage('', 'text');
 
     let isAppend = false;
@@ -344,7 +263,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         messages: context.concat(this.memory),
         temperature: 0.7,
         // functions,
-        tools,
+        tools: tools.concat(agents),
         stream
       }, (done: boolean, text: string) => {
         if (text.startsWith('{')) {
@@ -373,53 +292,53 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       if (!stream) {
 
         if (result.content) {
-          this.memory.push({
-            role: 'assistant',
-            content: result.content
-          })
+          this.memory.push({ role: 'assistant', content: result.content })
           return this.buildChatMessage(result.content);
         } else {
-          this.memory.push({
-            role: 'assistant',
-            content: result.content,
-            tool_calls: result.tool_calls
-          })
+          this.memory.push({ role: 'assistant', content: result.content, tool_calls: result.tool_calls })
         }
       }
 
       if (result.tool_calls && result.tool_calls.length > 0) {
-        let lastReply: IChatMessage;
         for (let i = 0; i < result.tool_calls.length; i++) {
-          const tool_cal = result.tool_calls[i];
-          const name = tool_cal.function.name;
-          const content = JSON.parse(tool_cal.function.arguments)?.content || text;
-
-          // const agent = plugins.find(p => p.action == name);
-          const agent = toolMap[name];
-
-          appendMsg(this.buildChatMessage(content, 'text', agent.action, 'assistant',));
+          const tool_call = result.tool_calls[i];
+          const name = tool_call.function.name;
           try {
-            const nextMessageContent = lastReply ? lastReply.content + '\n' + content : content;
-            let nextMessage = this.buildChatMessage(nextMessageContent, 'text', agent.action, 'assistant',)
-            if (message.type == 'parts') {
-              nextMessage = this.buildChatMessage({ text: nextMessageContent, fileList: message.files } as any, 'parts', agent.action, 'assistant',)
-            } else if (message.type == 'file') {
-              nextMessage = this.buildChatMessage(message.files as any, 'file', agent.action, 'assistant',)
+            let res;
+            if (toolMap[name]) {
+              res = await this.handleTools(tool_call, toolMap, dataContext)
             }
-            const agentReply: any = await agent.onReceive(nextMessage)
-            // console.log(agent.action, agentReply)
+            if (agentMap[name]) {
+              res = await this.handleAgents(message, tool_call, agentMap)
+            }
 
-            lastReply = agentReply;
-            appendMsg(agentReply);
-            this.memory.push({
-              "tool_call_id": tool_cal.id,
-              "role": "tool",
-              "name": name,
-              "content": agentReply.content,
-            })
+            if (typeof res === 'string') {
+
+              this.memory.push({
+                "tool_call_id": tool_call.id,
+                "role": "tool",
+                "name": name,
+                "content": res,
+              })
+            } else if (typeof res == 'object' && typeof res.type === 'string') {
+              this.memory.push({
+                "tool_call_id": tool_call.id,
+                "role": "tool",
+                "name": name,
+                "content": res.content
+              })
+            } else {
+              this.memory.push({
+                "tool_call_id": tool_call.id,
+                "role": "tool",
+                "name": name,
+                "content": JSON.stringify(res),
+              })
+            }
+
           } catch (e) {
             this.memory.push({
-              "tool_call_id": tool_cal.id,
+              "tool_call_id": tool_call.id,
               "role": "tool",
               "name": name,
               "content": 'Task execution failure',
