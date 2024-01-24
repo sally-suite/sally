@@ -2,7 +2,6 @@ import { QuickReplyItemProps } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin, IModelConfig } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { template } from 'chat-list/utils';
-import { ChatState } from 'chat-list/store/chatContext';
 import { getSheetDataInMarkdown } from 'chat-list/service/sheet';
 import { buildChatMessages } from 'chat-list/service/chat';
 import { MessagesSquare } from 'lucide-react';

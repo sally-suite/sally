@@ -3,12 +3,9 @@ import { QuickReplyItemProps } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { search } from 'chat-list/service/format';
 import { IChatMessage } from 'chat-list/types/message';
-import prompt from './prompt.md';
 import FormatCreate from 'chat-list/components/card-format';
-import { ChatState } from 'chat-list/store/chatContext';
 import { Palette } from 'lucide-react';
 export class FormatSheet extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
   name = 'Format Sheet';
   icon = Palette;
   action = 'format';

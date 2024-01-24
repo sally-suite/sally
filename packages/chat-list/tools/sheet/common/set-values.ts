@@ -19,7 +19,7 @@ export const main: ITool['func'] = async ({ table_data, sheet_name, context }: {
 export default {
     "type": 'function',
     "name": "set_values",
-    "description": `Set the data to sheet,If no sheet is specified, the default is the current sheet.`,
+    "description": `Set the data to sheet,If no sheet is specified, the default is the active sheet.`,
     "parameters": {
         "type": "object",
         "properties": {

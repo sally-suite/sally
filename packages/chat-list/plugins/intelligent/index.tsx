@@ -2,18 +2,13 @@ import React from 'react';
 import { QuickReplyItemProps, toast } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { ChatState } from 'chat-list/store/chatContext';
 import {
   buildDataModeMessages,
   buildFunctionModeMessages,
-  buildDataModeSystemMessage,
-  buildFunctionModeSystemMessage,
-  buildFunctionUpdateMessage
+  buildDataModeSystemMessage
 } from './util';
 import sheetApi from '@api/sheet';
-import CardSelectRange from 'chat-list/components/card-select-range';
 import CardUpdateConfirm from 'chat-list/components/card-update-confirm';
-import CardCodeEdit from 'chat-list/components/card-code-edit';
 import { IMessageBody } from 'chat-list/types/chat';
 import {
   arrayToMarkdownTable,
@@ -22,7 +17,7 @@ import {
   sleep,
 } from 'chat-list/utils';
 import { ModeType } from 'chat-list/types/edit';
-import { getLocalStore, setLocalStore } from 'chat-list/local/local';
+import { getLocalStore } from 'chat-list/local/local';
 import FormatCreate from 'chat-list/components/card-format';
 import { BrainCircuit } from 'lucide-react';
 import { getValues } from 'chat-list/service/sheet'

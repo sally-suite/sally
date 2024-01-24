@@ -1,6 +1,5 @@
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { ChatState } from 'chat-list/store/chatContext';
 import { shortTermMemory } from 'chat-list/utils/chat';
 import { buildFunctionMessage } from './util';
 import { Divide } from 'lucide-react';
