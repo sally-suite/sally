@@ -132,7 +132,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
         }
       }
       if (Array.isArray(value) && value.length > 0 && Array.isArray(value[0]) && value[0].length > 0) {
-        return this.buildChatMessage(
+        this.context.appendMsg(this.buildChatMessage(
           <CardUpdateConfirm
             data={value}
             onUpdate={() => {
@@ -146,8 +146,8 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
           'card',
           message.from.name,
           'assistant',
-          'Ok,I have show data to user,let user check it and update data to sheet.'
-        );
+        ))
+        return this.buildChatMessage('Ok,I have show data to you,you can check it and update data to sheet.', 'text', message.from.name, 'assistant',);
       }
 
       return this.buildChatMessage(content, 'text', message.from.name, 'assistant',);
