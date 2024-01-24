@@ -23,6 +23,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   }
   action = "sally";
   placeholder = "Chat with me Or @ agent to help you.";
+  shortDescription = "";
   description = "Your AI Assistant, help you edit sheet, powered by GPT or Gemini.";
   instruction = instruction;
   introduce = introduce;
@@ -106,10 +107,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   injectContext = async () => {
     return await getSheetInfo();
   }
-  tools = ['create_by_name', 'calculate_by_condtion', 'filter_by_condition'];
+  tools = ['create_by_name', 'calculate_by_condtion', 'filter_by_condition', 'set_values', 'get_values'];
   onLoad = () => {
     this.agents = this.context.plugins.filter(p => p.action != this.action).map(p => p.action);
-    debugger;
   }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;

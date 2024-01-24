@@ -4,6 +4,9 @@ import { arrayToMarkdownTable } from 'chat-list/utils';
 
 export async function main({ sheet_name }: { sheet_name: string }) {
     const result = await getValues(0, sheet_name);
+    if (result.length > 100) {
+        return `Sorry, your table has more than 100 rows, Please select a data range and ensure it does not exceed 100 rows.`
+    }
     return arrayToMarkdownTable(result);
 }
 

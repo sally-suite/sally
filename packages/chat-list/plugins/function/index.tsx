@@ -20,7 +20,7 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
   name = 'Write Function';
   icon = Sigma;
   action = 'function';
-  shortDescription = "Hep you write Google Sheets function";
+  shortDescription = "Help you write Google Sheets function";
   description = description;
   placeholder = 'Sum of the second column ...';
   instruction = instruction;

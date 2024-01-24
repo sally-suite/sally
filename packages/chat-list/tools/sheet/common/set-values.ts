@@ -1,13 +1,19 @@
 // import sheetApi from '@api/sheet';
-import { ITool } from 'chat-list/types/plugin';
-import { arrayToMarkdownTable } from 'chat-list/utils';
+import { ChatState, ITool } from 'chat-list/types/plugin';
+import { arrayToMarkdownTable, buildChatMessage } from 'chat-list/utils';
 
-export async function main({ table_data, sheet_name }: { table_data: string[][], sheet_name: string }) {
+export const main: ITool['func'] = async ({ table_data, sheet_name, context }: { table_data: string[][], sheet_name: string, context: ChatState }) => {
     // await sheetApi.setValues(table_data, sheet_name);
     if (table_data.length === 0) {
         return `Sorry, No data need to update.`
     }
-    return `Here is table data:\n${arrayToMarkdownTable(table_data)}\n,show data to user,and tell user click on Insert button under the table to update data to sheet.`; // 返回表格数据，以便在聊天窗口中显示
+    const { appendMsg } = context;
+    appendMsg(buildChatMessage(
+        `Here is result data:\n${arrayToMarkdownTable(table_data)}\n,please click on Insert button to update data to sheet.`,
+        'text',
+        'assistant'
+    ))
+    return `Ok,I have show data to user,let user check it and update data to sheet.`; // 返回表格数据，以便在聊天窗口中显示
 }
 
 export default {
