@@ -146,7 +146,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
           'card',
           message.from.name,
           'assistant',
-          arrayToMarkdownTable(value)
+          'Ok,I have show data to user,let user check it and update data to sheet.'
         );
       }
 
