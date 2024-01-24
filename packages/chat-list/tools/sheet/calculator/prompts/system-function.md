@@ -8,7 +8,7 @@ Here is the input parameter in JSON format.
 
 RULES:
 
-- Function name is "handleSheetData"
+- Function name is "calculate_by_condtion"
 - Parameter is above data
 - Consider data type in advance when call functions
 - Consider performance optimization

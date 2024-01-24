@@ -1,20 +1,16 @@
 import { QuickReplyItemProps } from "@chatui/core";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { ChatState } from "chat-list/store/chatContext";
 import React from "react";
-import { buildCreateTaskPrompt, buildCreateTaskPromptByAgents, parseNextTask, parseTaskList, parseTaskResult } from "./util";
 import { ITask } from "chat-list/types/task";
 import CardTaskList from 'chat-list/components/card-tasks/list'
 // import CardProgress from 'chat-list/components/card-tasks/progress'
-import { SHEET_CHAT_TASK_AUTO_EXEC } from "chat-list/config/task";
-import { getLocalStore } from "chat-list/local/local";
 import { Glasses } from "lucide-react";
 import introduce from './promps/introduce.md'
 import CardConfirm from 'chat-list/components/card-confirm'
 import analyzSummary from './promps/analyz-summary.md'
 import { arrayToMarkdownTable } from "chat-list/utils";
-import { getValues } from 'chat-list/service/sheet';
+import { getSheetInfo, getValues } from 'chat-list/service/sheet';
 import instruction from './promps/instruction.md';
 /**
  * Main service, task split ,plan
@@ -123,45 +119,50 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
       />, 'card'))
     });
   }
-  onReceive = async (message: IChatMessage) => {
-    const { plugins } = this.context
-    const { content: input, role } = message;
-    this.context.setTyping(true);
-    this.dateset = await this.getDataByMarkdown();
-    const systemContext = buildCreateTaskPromptByAgents(input as string, this.dateset, plugins)
-    // const systemContext = buildCreateTaskPrompt(input as string, this.dateset, tools)
-    const { content } = await this.chat(message.content, systemContext.content as string);
-    const parsedTasks = parseTaskList(content);
-    const finalTasks = await this.confirmTasks(parsedTasks);
-    let taskhistory = '';
-    for (let i = 0; i < finalTasks.length; i++) {
-      this.context.setTyping(true);
-      const task = finalTasks[i];
-      console.log(task.task)
-      // const res = await toolMap[task.skill](task.task);
-      const agent = plugins.find(p => p.action == task.skill);
-      if (!agent) {
-        continue;
-      }
-      const agentReply = await agent.onReceive(this.buildChatMessage(task.task, 'text', agent.action, 'assistant',))
-      this.context.appendMsg(this.buildChatMessage(agentReply.content, 'text'));
-      const returnMsg = `Task ${task.id} is done.` + ((agentReply ? `the task result is \n${agentReply.content}` : '') + '\n');
-      taskhistory += returnMsg
-    }
-    this.memory.push({
-      role: 'user',
-      content: taskhistory
-    })
-    this.memory.push({
-      role: 'assistant',
-      content: 'ok'
-    })
-    const summory = `Please help me summarize a data analysis for me based on all tasks above.`;
-    this.context.setTyping(true);
-    const result = await this.chat(summory, analyzSummary);
+  injectContext = async () => {
+    return await getSheetInfo()
+  }
+  tools = ['calculate_by_condtion'];
+  agents = ['chart', 'chatsheet'];
+  // onReceive = async (message: IChatMessage) => {
+  //   const { plugins } = this.context
+  //   const { content: input, role } = message;
+  //   this.context.setTyping(true);
+  //   this.dateset = await this.getDataByMarkdown();
+  //   const systemContext = buildCreateTaskPromptByAgents(input as string, this.dateset, plugins)
+  //   // const systemContext = buildCreateTaskPrompt(input as string, this.dateset, tools)
+  //   const { content } = await this.chat(message.content, systemContext.content as string);
+  //   const parsedTasks = parseTaskList(content);
+  //   const finalTasks = await this.confirmTasks(parsedTasks);
+  //   let taskhistory = '';
+  //   for (let i = 0; i < finalTasks.length; i++) {
+  //     this.context.setTyping(true);
+  //     const task = finalTasks[i];
+  //     console.log(task.task)
+  //     // const res = await toolMap[task.skill](task.task);
+  //     const agent = plugins.find(p => p.action == task.skill);
+  //     if (!agent) {
+  //       continue;
+  //     }
+  //     const agentReply = await agent.onReceive(this.buildChatMessage(task.task, 'text', agent.action, 'assistant',))
+  //     this.context.appendMsg(this.buildChatMessage(agentReply.content, 'text'));
+  //     const returnMsg = `Task ${task.id} is done.` + ((agentReply ? `the task result is \n${agentReply.content}` : '') + '\n');
+  //     taskhistory += returnMsg
+  //   }
+  //   this.memory.push({
+  //     role: 'user',
+  //     content: taskhistory
+  //   })
+  //   this.memory.push({
+  //     role: 'assistant',
+  //     content: 'ok'
+  //   })
+  //   const summory = `Please help me summarize a data analysis for me based on all tasks above.`;
+  //   this.context.setTyping(true);
+  //   const result = await this.chat(summory, analyzSummary);
 
-    return this.buildChatMessage(result.content, 'text');
-  };
+  //   return this.buildChatMessage(result.content, 'text');
+  // };
 }
 
 export default new Analyst();

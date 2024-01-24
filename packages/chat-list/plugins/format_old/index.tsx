@@ -11,12 +11,6 @@ export class FormatSheet extends ChatPluginBase implements IChatPlugin {
   context: ChatState;
   name = 'Format Sheet';
   icon = Palette;
-  model = async () => {
-    return {
-      temperature: 0,
-      prompt: prompt,
-    };
-  };
   action = 'format';
   description = 'Help users to beautify the sheet, including background color, font color.';
   introduce = () => {

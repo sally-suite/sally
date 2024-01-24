@@ -1,15 +1,13 @@
 import { QuickReplyItemProps } from "@chatui/core";
-import { ChatState } from "chat-list/store/chatContext";
-import { ChatMessageType, IChatMessage } from "chat-list/types/message";
+import { ChatMessageType, ChatMessageWithoutId, IChatMessage, QuickReplyItem, Sender } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
-import { extractMentions, removeMentions, sleep, uuid } from "chat-list/utils";
-import { GptModel, IMessageBody, LlmModel, Role, ToolFunction } from "./chat";
+import { extractMentions, memoize, removeMentions, sleep, uuid } from "chat-list/utils";
+import { GptModel, IChatBody, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
 import CardMute from 'chat-list/components/card-mute'
 import React from "react";
-import { getAgentModel } from "chat-list/local/local";
-import { buildContextChatMessages } from "chat-list/service/chat";
-import { getSheetInfo } from "chat-list/service/sheet";
+import { IUserState } from "./user";
+
 
 export interface IModelConfig {
     model?: GptModel;
@@ -31,11 +29,18 @@ export interface IChatPluginRenderProps {
     context: ChatState;
 }
 
+export type IToolFunction = (args: {
+    from?: Sender,
+    dataContext?: string,
+    context?: ChatState,
+    [x: string]: unknown
+}) => Promise<string>;
+
 export interface ITool {
     name: string;
     description: string;
     parameters: { [x: string]: unknown };
-    func: (args: { [x: string]: unknown }) => Promise<string>;
+    func: IToolFunction;
 }
 
 export interface IChatPlugin {
@@ -82,8 +87,9 @@ export interface IChatPlugin {
      * to tell user how to use this feature,or show a card
      */
     introduce: string | (() => React.ReactNode);
-    model?: IModelConfig | (() => Promise<IModelConfig>);
-    tools: ITool[];
+    model?: IModelConfig;
+    tools: string[];
+    agents: string[];
     quickReplies: (input: string) => QuickReplyItemProps[];
     onQuickReply: (quickReply: QuickReplyItemProps) => void;
     /**
@@ -143,7 +149,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
     parameters?: { type: string; properties: any; };
     placeholder?: string;
     introduce: string | (() => ReactNode);
-    model?: IModelConfig | (() => Promise<IModelConfig>);
+    model: IModelConfig = {
+        temperature: 0.7
+    };
     name: string;
     config: IModelConfig;
     quickReplies: (input: string) => QuickReplyItemProps[];
@@ -153,7 +161,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
     transfer?: (message: IChatMessage) => Promise<IChatMessage>
     shortTermMemory: IMessageBody[] = [];
     memory: IMessageBody[] = [];
-    tools: ITool[] = [];
+    tools: string[] = [];
+    agents: string[] = [];
     injectContext: () => Promise<string>;
     buildChatMessage(content: string | React.ReactNode, type: ChatMessageType = 'text', to?: string, role?: Role, alt?: string): IChatMessage {
         // let msgContent = content;
@@ -246,12 +255,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     async chat(input = '', instrunction = '', tools: ToolFunction[] = void 0) {
         const prompt = instrunction || this.instruction;
         // let temperature = 0.7;
-        let config;
-        if (typeof this.model === 'function') {
-            config = await this.model();
-        } else {
-            config = this.model || { temperature: 0.7 };
-        }
+        const config = this.model || { temperature: 0.7 };
         const temperature = typeof config.temperature === 'undefined' ? 0.7 : config.temperature;
 
         this.memory.push({
@@ -273,21 +277,57 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
         return result;
     }
+    buildAgentTools() {
+        const { plugins } = this.context;
+        debugger;
+        const toolList = plugins.filter(p => this.agents.includes(p.action));
+        const agents: ToolFunction[] = toolList.map((plg) => {
+            return {
+                type: 'function',
+                function: {
+                    name: plg.action,
+                    description: plg.description,
+                    parameters: {
+                        "type": "object",
+                        "properties": {
+                            "content": {
+                                "type": "string",
+                                "description": plg.placeholder
+                            },
+                        },
+                        "required": ['content']
+                    }
+                }
+            }
+        });
+        const agentMap = toolList.reduce((acc, tool) => {
+            if (tool.action) {
+                acc[tool.action] = tool;
+            }
+            return acc;
+        }, {} as Record<string, any>);
+        return {
+            agents,
+            agentMap,
+        };
+    }
     buildTools = () => {
+        const { tools } = this.context;
         if (this.tools.length <= 0) {
             return {
                 toolMap: {},
                 tools: void 0,
             }
         }
-        const toolMap = this.tools.reduce((acc, tool) => {
+        const tarTools = tools.filter(p => this.tools.includes(p.name));
+        const toolMap = tarTools.reduce((acc, tool) => {
             if (tool.name) {
                 acc[tool.name] = tool.func;
             }
             return acc;
         }, {} as Record<string, any>);
 
-        const tools: ToolFunction[] = this.tools.map(({ name, description, parameters }) => {
+        const toolList: ToolFunction[] = tarTools.map(({ name, description, parameters }) => {
             return {
                 type: 'function',
                 function: {
@@ -300,8 +340,61 @@ export abstract class ChatPluginBase implements IChatPlugin {
         })
         return {
             toolMap,
-            tools: tools && tools.length == 0 ? undefined : tools
+            tools: toolList && toolList.length == 0 ? undefined : toolList
         }
+    }
+    buildAllTools = memoize(() => {
+        const { toolMap = {}, tools = [] } = this.buildTools();
+        const { agentMap = {}, agents = [] } = this.buildAgentTools();
+        return {
+            tools: tools.concat(agents),
+            toolMap: {
+                ...toolMap,
+                ...agentMap
+            }
+        }
+    })
+    handleTools = async (tool_call: ToolFunctinCall, toolMap: any, dataContext: any) => {
+        const args = JSON.parse(tool_call.function.arguments);
+        const name = tool_call.function.name;
+
+        const res = await toolMap[name]({
+            ...args,
+            from: {
+                name: this.action,
+                icon: this.icon
+            },
+            context: this.context,
+            dataContext
+        });
+        return res;
+    }
+    handleAgents = async (message: IChatMessage, tool_call: ToolFunctinCall, agentMap: any,) => {
+        const { text } = message;
+        const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;
+
+        const name = tool_call.function.name;
+        const content = JSON.parse(tool_call.function.arguments)?.content || text;
+
+        // const agent = plugins.find(p => p.action == name);
+        const agent = agentMap[name];
+
+        appendMsg(this.buildChatMessage(content, 'text', agent.action, 'assistant',));
+
+        let nextMessage = this.buildChatMessage(content, 'text', agent.action, 'assistant',)
+        if (message.type == 'parts') {
+            nextMessage = this.buildChatMessage({ text: content, fileList: message.files } as any, 'parts', agent.action, 'assistant',)
+        }
+        const agentReply: any = await agent.onReceive(nextMessage)
+        // console.log(agent.action, agentReply)
+        appendMsg(agentReply);
+        // this.memory.push({
+        //   "tool_call_id": tool_call.id,
+        //   "role": "tool",
+        //   "name": name,
+        //   "content": agentReply.content,
+        // })
+        return agentReply.content;
     }
     summaryHistory = async (memory: IMessageBody[]): Promise<IMessageBody[]> => {
         const summaryPrompt = `You can help me summarize messages, be concise and don't leave out information.`;
@@ -320,7 +413,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     onReceive = async (message: IChatMessage) => {
         const { setTyping, chat, plugins, appendMsg } = this.context;
-        const { toolMap, tools } = this.buildTools();
         // no plugin ,chat with GPT
         setTyping(true);
 
@@ -328,7 +420,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             this.memory = await this.summaryHistory(this.memory);
         }
 
-        let loopCount = 5;
+        let loopCount = 20;
         // eslint-disable-next-line no-constant-condition
         const stream = false;
         let instruction = this.instruction;
@@ -348,11 +440,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
             role: 'user',
             content: message.content
         });
+        const { tools, toolMap } = this.buildAllTools();
         try {
             while (--loopCount > 0) {
                 const result = await chat({
                     messages: context.concat(this.memory),
-                    temperature: 0.7,
+                    temperature: this.model?.temperature || 0.7,
                     tools,
                     stream
                 });
@@ -364,59 +457,54 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         role: 'assistant',
                         content: result.content
                     })
-                    return this.buildChatMessage(result.content, 'text', message.from.name, 'assistant');
-                } else {
+                    if (result.tool_calls && result.tool_calls.length > 0) {
+                        appendMsg(this.buildChatMessage(result.content, 'text', message.from.name, 'assistant'));
+                    } else {
+                        return this.buildChatMessage(result.content, 'text', message.from.name, 'assistant');
+                    }
+                }
+
+                if (result.tool_calls && result.tool_calls.length > 0) {
                     this.memory.push({
                         role: 'assistant',
                         content: result.content,
                         tool_calls: result.tool_calls
                     })
                 }
+
                 if (result.tool_calls && result.tool_calls.length > 0) {
                     for (let i = 0; i < result.tool_calls.length; i++) {
 
-                        const tool_cal = result.tool_calls[i];
-                        const name = tool_cal.function.name;
-                        if (!toolMap[name]) {
-                            this.memory.push({
-                                "tool_call_id": tool_cal.id,
-                                "role": "tool",
-                                "name": name,
-                                "content": 'Task failed',
-                            })
-                            continue
-                        }
-                        try {
-                            const args = JSON.parse(tool_cal.function.arguments);
+                        const tool_call = result.tool_calls[i];
+                        const name = tool_call.function.name;
 
-                            const res = await toolMap[name]({
-                                ...args,
-                                from: {
-                                    name: this.action
-                                },
-                                context: dataContext
-                            });
+                        try {
+                            let res;
+                            if (typeof toolMap[name] === 'function') {
+                                res = await this.handleTools(tool_call, toolMap, dataContext)
+                            }
+                            if (typeof toolMap[name] === 'object') {
+                                res = await this.handleAgents(message, tool_call, toolMap)
+                            }
 
                             if (typeof res === 'string') {
-                                // const msg = this.buildChatMessage(res, 'text')
-                                // appendMsg(msg);
+
                                 this.memory.push({
-                                    "tool_call_id": tool_cal.id,
+                                    "tool_call_id": tool_call.id,
                                     "role": "tool",
                                     "name": name,
                                     "content": res,
                                 })
                             } else if (typeof res == 'object' && typeof res.type === 'string') {
-                                // appendMsg(res);
                                 this.memory.push({
-                                    "tool_call_id": tool_cal.id,
+                                    "tool_call_id": tool_call.id,
                                     "role": "tool",
                                     "name": name,
                                     "content": res.content
                                 })
                             } else {
                                 this.memory.push({
-                                    "tool_call_id": tool_cal.id,
+                                    "tool_call_id": tool_call.id,
                                     "role": "tool",
                                     "name": name,
                                     "content": JSON.stringify(res),
@@ -424,20 +512,28 @@ export abstract class ChatPluginBase implements IChatPlugin {
                             }
                         } catch (e) {
                             this.memory.push({
-                                "tool_call_id": tool_cal.id,
+                                "tool_call_id": tool_call.id,
                                 "role": "tool",
                                 "name": name,
-                                "content": `Task execution failure:${e.message}`,
+                                "content": 'Task execution failure:' + e.message,
                             })
                         }
-
-
                     }
                 }
             }
             if (loopCount <= 0) {
-                console.log('loopCount', loopCount)
-                return this.buildChatMessage(`Task execution failure.`);
+                console.log('loopCount', loopCount);
+                this.memory.push({
+                    role: 'user',
+                    content: 'Ok,Ignore exceptions,please summarize infomation above.'
+                })
+                const result = await chat({
+                    messages: context.concat(this.memory),
+                    temperature: this.model?.temperature || 0.7,
+                    tools,
+                    stream
+                });
+                return this.buildChatMessage(result.content);
             }
 
         } catch (e) {
@@ -447,4 +543,40 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
 
 }
+
+
+export type ChatState = {
+    platform: Platform;
+    text: string;
+    loading: boolean;
+    typing: boolean;
+    plugins: IChatPlugin[];
+    plugin: IChatPlugin;
+    setPlugin?: (plugin: IChatPlugin) => void;
+    messages: IChatMessage[];
+    replies: QuickReplyItem[];
+    quickReply: (item: QuickReplyItem, index: number) => void;
+    appendMsg: (message: IChatMessage) => void;
+    resetList: (message?: IChatMessage[]) => void;
+    setTyping: (typing: boolean) => void;
+    prependMsgs: (messages: IChatMessage[]) => void;
+    updateMsg: (messageId: string, messages: ChatMessageWithoutId) => void;
+    sendMsg: (message: IChatMessage) => void;
+    setText: (content: string) => void;
+    chat: (body: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void) => Promise<IChatResult>;
+    completions?: (body: ICompletionsBody) => Promise<string>;
+    user: IUserState;
+    docType?: DocType;
+    mode: 'plugin' | 'chat';
+    setMode?: (mode: 'plugin' | 'chat') => void;
+    mute?: boolean;
+    setMute?: (mute?: boolean) => void;
+    model?: GptModel,
+    setModel?: (model: GptModel) => void;
+    dataContext?: string;
+    setDataContext?: (dataContext: string) => void;
+    dataAsContext: boolean;
+    setDataAsContext?: (dataAsContext: boolean) => void;
+    tools: ITool[];
+};
 

@@ -1,7 +1,6 @@
 import { QuickReplyItemProps } from "@chatui/core";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { ChatState } from "chat-list/store/chatContext";
 import { parseNextTask } from "./util";
 import { IMessageBody } from "chat-list/types/chat";
 import { buildChatMessages, buildPluginFunctions } from "chat-list/service/chat";
@@ -11,7 +10,6 @@ import { FileText } from 'lucide-react'
  * Main service, task split ,plan
  */
 export class Main extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
   onQuickReply: (quickReply: QuickReplyItemProps) => void;
   name = "Markdown to Doc";
   icon = FileText;

@@ -1,22 +1,13 @@
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { ChatState } from 'chat-list/store/chatContext';
 // import introduce from './prompts/introduce.md';
 import { buildFunctionMessage } from './util';
 import { shortTermMemory } from 'chat-list/utils/chat';
 import { Plus } from 'lucide-react';
-import React from 'react';
 
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
   name = 'Plus';
   icon = Plus;
-  model = async () => {
-    return {
-      temperature: 0,
-      prompt: '',
-    };
-  };
   action = 'plus';
   description = 'add two numbers.';
   placeholder = 'input numbers';

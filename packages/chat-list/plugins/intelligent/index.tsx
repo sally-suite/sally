@@ -37,14 +37,8 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   icon = BrainCircuit;
   selectedRange = '';
   mode: 'data' | 'function' | 'auto' = mode || 'auto';
-  model = async () => {
-    return {
-      temperature: 0,
-      prompt: '',
-    };
-  };
   action = 'intelligent';
-  shortDescription = "Do intelligent tasks for editing Google Sheets.";
+  shortDescription = "Do summaries, Q&A, sentiment analysis and other tasks.";
   instruction = instruction;
   description = instruction;
   placeholder = 'Input you intelligent task here...';

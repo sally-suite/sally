@@ -9,20 +9,13 @@ import { PieChart } from 'lucide-react';
 import instruction from './promps/instruction.md'
 import introduce from './promps/introduce.md'
 import description from './promps/description.md'
-import { tools } from 'chat-list/tools/sheet/chart'
 import { getSheetInfo } from 'chat-list/service/sheet';
 
 export class CreateChart extends ChatPluginBase implements IChatPlugin {
   name = 'Create Chart';
   icon = PieChart;
-  model = async () => {
-    return {
-      temperature: 0,
-      prompt: '',
-    };
-  };
   action = 'chart';
-  shortDescription = 'Create charts by user requirements.';
+  shortDescription = 'Create charts by your requirements.';
   description = description;
   instruction = instruction;
   placeholder = 'Help me create bar chart about...';
@@ -41,7 +34,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = tools;
+  tools = ['add_chart'];
   injectContext = async () => {
     return await getSheetInfo()
   }

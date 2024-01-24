@@ -1,7 +1,6 @@
 import { QuickReplyItemProps } from "@chatui/core";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { ChatState } from "chat-list/store/chatContext";
 import React from "react";
 import { buildCreateTaskPrompt, parseNextTask, parseTaskList, parseTaskResult } from "./util";
 import { ITask } from "chat-list/types/task";
@@ -19,7 +18,6 @@ import instruction from './promps/instruction.md'
  * Main service, task split ,plan
  */
 export class Main extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
   onQuickReply: (quickReply: QuickReplyItemProps) => void;
   name = "Flow";
   icon = Waypoints;

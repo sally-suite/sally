@@ -7,15 +7,8 @@ import { Divide } from 'lucide-react';
 import React from 'react';
 
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
   name = 'Division';
   icon = Divide;
-  model = async () => {
-    return {
-      temperature: 0,
-      prompt: '',
-    };
-  };
   action = 'division';
   description = 'Calculate the result of dividing two numbers';
   placeholder = 'input numbers';

@@ -21,12 +21,6 @@ import introduce from './promps/introduce.md'
 export class CreateChart extends ChatPluginBase implements IChatPlugin {
   name = 'Create Chart';
   icon = PieChart;
-  model = async () => {
-    return {
-      temperature: 0,
-      prompt: '',
-    };
-  };
   action = 'chart';
   description = 'Create charts by user requirements.';
   instruction = instruction;

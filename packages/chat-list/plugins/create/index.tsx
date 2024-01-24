@@ -25,12 +25,6 @@ import { tools } from 'chat-list/tools/sheet/create'
 export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   name = 'Create Sheet';
   icon = FileSpreadsheet;
-  model = async () => {
-    return {
-      temperature: 0,
-      prompt: prompt,
-    };
-  };
   action = 'create';
   shortDescription = "Create a data table based on table name or data requirements.";
   description = description;
@@ -112,7 +106,7 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   //     await this.sendTaskSuccessMsg(result.content, from);
   //   }
   // }
-  tools = tools;
+  tools = ['create_by_name'];
   injectContext = async () => {
     return await getSheetInfo()
   }

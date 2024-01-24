@@ -61,7 +61,7 @@ export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
     // }
 
 
-    const { model: initModel, messages = [], temperature = 0, ...rest } = chatBody;
+    const { model: initModel, messages = [], tools, temperature = 0, ...rest } = chatBody;
     let model = initModel; //await getModel();
     if (!model) {
         model = await getModel();
@@ -70,6 +70,7 @@ export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
         model,
         messages,
         temperature,
+        tools: tools && tools.length > 0 ? tools : undefined,
         ...rest
     })
     // if (!isProd()) {
@@ -96,7 +97,7 @@ export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
 
 export const chatStream = async (chatBody: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void): Promise<IChatResult> => {
 
-    const { model: initModel, messages = [], temperature = 0, ...rest } = chatBody;
+    const { model: initModel, messages = [], temperature = 0, tools, ...rest } = chatBody;
     let model = initModel; //await getModel();
     if (!model) {
         model = await getModel();
@@ -105,6 +106,7 @@ export const chatStream = async (chatBody: IChatBody, callback?: (done: boolean,
         model,
         messages,
         temperature,
+        tools: tools && tools.length > 0 ? tools : undefined,
         ...rest
     }, callback)
     // if (!isProd()) {

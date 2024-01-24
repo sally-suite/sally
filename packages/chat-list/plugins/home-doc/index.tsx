@@ -1,17 +1,10 @@
 import { QuickReplyItemProps } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { ChatState } from 'chat-list/store/chatContext';
-import { IMessageBody, LlmModel } from 'chat-list/types/chat';
-import { buildChatMessages } from 'chat-list/service/chat';
+import { LlmModel } from 'chat-list/types/chat';
 import CardTranslate from 'chat-list/components/card-translate-doc';
-import CardSummarize from 'chat-list/components/card-doc-summarize';
-import CardArticleQuality from 'chat-list/components/card-doc-optimize';
 import React from 'react';
-import { matchTextWithWeight } from 'chat-list/utils';
-import { Book } from 'lucide-react';
 import promptSetting from './prompt'
-import { chatWithPrompt } from 'chat-list/service/doc';
 import docApi from '@api/doc'
 
 const quickReplies: QuickReplyItemProps[] = [
@@ -61,6 +54,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   placeholder = 'Input your message...';
   description = "Your AI Assistant, powered by GPT or Gemini.";
   introduce = `Hi! I'm Sally,How can I assist you today?`;
+  instruction = `You are sally and you can help users with writing`;
   fileConfig = {
     accept: {
       text: true
@@ -102,23 +96,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
-  };
-  onReceive = async (message: IChatMessage) => {
-    if (!message.text) {
-      return;
-    }
-    const messages = (await buildChatMessages(
-      this.context.messages,
-      'user',
-      message.content,
-      "You are Sally, user's assistant. you can answer questions and assist user, if your answer have code or table ,you need to return markdown format."
-    )) as IMessageBody[];
-    const { content } = await this.context.chat({ messages, stream: true, temperature: 0.7 }, (done: boolean, text: string, stop) => {
-      console.log(done, text)
-    });
-    // const newMsg = this.buildChatMessage(content);
-    // this.sendMsg(newMsg);
-    return;
   };
 }
 

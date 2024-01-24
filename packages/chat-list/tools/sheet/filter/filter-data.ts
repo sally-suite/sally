@@ -5,20 +5,22 @@ import sheetApi from '@api/sheet';
 import { IMessageBody } from 'chat-list/types/chat';
 import {
     arrayToMarkdownTable,
+    buildChatMessage,
     extractCodeFromMd,
 } from 'chat-list/utils';
 import { colors } from 'chat-list/data/templates/colors'
 import { getValues } from 'chat-list/service/sheet'
 import { chat } from 'chat-list/service/message';
 import instruction from './prompts/instruction.md'
-import { ITool } from 'chat-list/types/plugin';
+import { ITool, IToolFunction } from 'chat-list/types/plugin';
+import { publish, subscribe, unsubscribe } from 'chat-list/msb/public';
 
 const getSheetDataByFunctionMode = async (input: any, sampleData: string[][]): Promise<string[][]> => {
     const messages = (await buildFunctionModeMessages(input, sampleData)) as IMessageBody[];
     const { content } = await chat({ messages, temperature: 0 });
     const jsCode = extractCodeFromMd(content as string);
     const initFunc = (code: string) => {
-        const fun = eval(`(function() {${code}; \n return filterSheetData;})`);
+        const fun = eval(`(function() {${code}; \n return filter_by_condition;})`);
         return fun();
     };
 
@@ -54,24 +56,24 @@ const buildMarkdownTable = async (rows: { row: number, data: any[] }[], sampleDa
   `;
 }
 
-export const main = async ({ condtion, sheet_name = '', sheet_number }: { condtion: string, sheet_name: string, sheet_number: number }) => {
-    const sampleData = await getValues(3, sheet_name, sheet_number);
+export const main: IToolFunction = async ({ condtion, sheet_name = '', sheet_number, context, from }) => {
+    const sampleData = await getValues(3, sheet_name as any, sheet_number as any);
     const data = await getSheetDataByFunctionMode(condtion, sampleData);
     if (data.length <= 0) {
         return 'Filter result is empty.';
     }
-    const name = (sheet_name || 'filter result') + (Math.random() * 100).toFixed(0)
+    const name = condtion as string;// (sheet_name || 'filter result') + (Math.random() * 100).toFixed(0)
     const sheetName = await sheetApi.initSheet(name, [], { active: false });
     await sheetApi.setValues(data, sheetName);
-
     const result = arrayToMarkdownTable(data);
-    return result;
+    context.appendMsg(buildChatMessage(result, 'text', 'assistant', from))
+    return `Filtering tasks have been completed, please check Sheet: ${name}`;
 }
 
 
 export default {
     "type": 'function',
-    name: 'filter',
+    name: 'filter_by_condition',
     description: instruction,
     parameters: {
         "type": "object",
@@ -92,4 +94,4 @@ export default {
         "required": ['condtion']
     },
     func: main
-} as ITool;
+} as unknown as ITool;

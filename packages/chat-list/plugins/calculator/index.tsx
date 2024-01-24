@@ -14,12 +14,6 @@ import description from './prompts/description.md'
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
   name = 'Calculator';
   icon = Calculator;
-  model = async () => {
-    return {
-      temperature: 0,
-      prompt: '',
-    };
-  };
   action = 'calculator';
   shortDescription = 'Calculations based on current spreadsheets, or on exact conditions.';
   description = description;
@@ -36,7 +30,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   onSend = (input: IChatMessage) => {
     return input;
   };
-  tools = tools;
+  tools = ['calculate_by_condtion'];
   injectContext = async () => {
     return await getSheetInfo();
   }

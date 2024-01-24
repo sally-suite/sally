@@ -1,13 +1,13 @@
 import { IMessageBody } from 'chat-list/types/chat';
 import { chat } from 'chat-list/service/message';
 import instruction from './prompts/instruction.md'
-import { ITool } from 'chat-list/types/plugin';
+import { ITool, IToolFunction } from 'chat-list/types/plugin';
 import explainPrompt from './prompts/function-explain.md'
 import { template } from 'chat-list/utils';
 
-export const func = async ({ expression, context }: { expression: string, context: string }) => {
+export const func: IToolFunction = async ({ expression, dataContext }) => {
     const promp = template(explainPrompt, {
-        sheet_info: context
+        sheet_info: dataContext
     })
     const messages: IMessageBody[] = [{
         role: 'system',

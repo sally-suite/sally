@@ -15,12 +15,6 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   name = 'Vision';
   icon = ScanEye;
   models = [LlmModel.GEMINI_PRO]
-  model = async () => {
-    return {
-      temperature: 0,
-      prompt: '',
-    };
-  };
   fileConfig = {
     accept: {
       image: true

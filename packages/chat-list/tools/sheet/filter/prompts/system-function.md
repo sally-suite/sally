@@ -8,7 +8,7 @@ Here is the input parameter in JSON format.
 
 RULES:
 
-- Generated function name is "filterSheetData"
+- Generated function name is "filter_by_condition"
 - Parameter is above data
 - Filter results according user's requirement
 - Consider performance optimization

@@ -2,7 +2,6 @@ import React from 'react';
 import { QuickReplyItemProps, toast } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { ChatState } from 'chat-list/store/chatContext';
 import {
   buildDataModeMessages,
   buildFunctionModeMessages,
@@ -32,17 +31,10 @@ import { getValues } from 'chat-list/service/sheet'
 const mode = getLocalStore('sheet-chat-edit-mode') || 'auto';
 
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
   name = 'Edit Sheet';
   icon = FileEdit;
   selectedRange = '';
   mode: 'data' | 'function' | 'auto' = mode || 'auto';
-  model = async () => {
-    return {
-      temperature: 0,
-      prompt: '',
-    };
-  };
   action = 'edit';
   description = 'Let GPT or Gemini help you edit data.';
   placeholder = 'Add $ to the second column.';

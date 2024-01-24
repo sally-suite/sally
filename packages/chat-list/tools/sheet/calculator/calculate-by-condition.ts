@@ -16,7 +16,7 @@ const getSheetDataByFunctionMode = async (condtion: string, sheet_name: string, 
     const { content } = await chat({ messages, temperature: 0 });
     const jsCode = extractCodeFromMd(content as string);
     const initFunc = (code: string) => {
-        const fun = eval(`(function() {${code}; \n return handleSheetData;})`);
+        const fun = eval(`(function() {${code}; \n return calculate_by_condtion;})`);
         return fun();
     };
 

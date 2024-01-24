@@ -11,12 +11,6 @@ import { getSheetInfo } from 'chat-list/service/sheet';
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
   name = 'Filter';
   icon = Filter;
-  model = async () => {
-    return {
-      temperature: 0,
-      prompt: '',
-    };
-  };
   action = 'filter';
   shortDescription = "Filter the current dataset by condition and highlight them.";
   description = description;
@@ -44,7 +38,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   injectContext = async () => {
     return await getSheetInfo()
   }
-  tools: ITool[] = tools;
+  tools = ['filter'];
   // onReceive = async (message: IChatMessage) => {
   //   const { setTyping } = this.context;
   //   setTyping(true)

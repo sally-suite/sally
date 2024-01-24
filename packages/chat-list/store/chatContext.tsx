@@ -1,10 +1,10 @@
 import useMessages from 'chat-list/hook/useMesssages'
 import {
+  ChatState,
   DocType,
   IChatPlugin,
-  Platform,
 } from 'chat-list/types/plugin';
-import { ChatMessageWithoutId, IChatMessage, QuickReplyItem } from 'chat-list/types/message';
+import { ChatMessageWithoutId, IChatMessage } from 'chat-list/types/message';
 import React, {
   createContext,
   useCallback,
@@ -15,10 +15,7 @@ import React, {
 } from 'react';
 import { findPlugin } from 'chat-list/plugins';
 import {
-  GptModel,
   IChatBody,
-  IChatResult,
-  ICompletionsBody,
 } from 'chat-list/types/chat';
 import { useQuickReplies } from 'chat-list/hook/useQuickReply';
 import { UserContext } from 'chat-list/store/userContext';
@@ -26,7 +23,6 @@ import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
 import { absolute, platform, sleep, uuid } from 'chat-list/utils';
 import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
-import { IUserState } from 'chat-list/types/user';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
@@ -35,43 +31,8 @@ import { parseDocuments } from 'chat-list/utils/file';
 import { logEvent, pageView } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
 import userApi from '@api/user';
-
+import { tools } from 'chat-list/tools'
 const PLATFORM = platform();
-
-
-export type ChatState = {
-  platform: Platform;
-  text: string;
-  loading: boolean;
-  typing: boolean;
-  plugins: IChatPlugin[];
-  plugin: IChatPlugin;
-  setPlugin?: (plugin: IChatPlugin) => void;
-  messages: IChatMessage[];
-  replies: QuickReplyItem[];
-  quickReply: (item: QuickReplyItem, index: number) => void;
-  appendMsg: (message: IChatMessage) => void;
-  resetList: (message?: IChatMessage[]) => void;
-  setTyping: (typing: boolean) => void;
-  prependMsgs: (messages: IChatMessage[]) => void;
-  updateMsg: (messageId: string, messages: ChatMessageWithoutId) => void;
-  sendMsg: (message: IChatMessage) => void;
-  setText: (content: string) => void;
-  chat: (body: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void) => Promise<IChatResult>;
-  completions?: (body: ICompletionsBody) => Promise<string>;
-  user: IUserState;
-  docType?: DocType;
-  mode: 'plugin' | 'chat';
-  setMode?: (mode: 'plugin' | 'chat') => void;
-  mute?: boolean;
-  setMute?: (mute?: boolean) => void;
-  model?: GptModel,
-  setModel?: (model: GptModel) => void;
-  dataContext?: string;
-  setDataContext?: (dataContext: string) => void;
-  dataAsContext: boolean;
-  setDataAsContext?: (dataAsContext: boolean) => void;
-};
 
 const ChatContext = createContext<Partial<ChatState>>({
   platform: PLATFORM,
@@ -86,7 +47,8 @@ const ChatContext = createContext<Partial<ChatState>>({
   mute: false,
   model: 'gpt-3.5-turbo',
   dataAsContext: false,
-  dataContext: ''
+  dataContext: '',
+  tools
 });
 
 
@@ -553,7 +515,8 @@ const ChatProvider = ({
     dataAsContext,
     setDataAsContext,
     dataContext,
-    setDataContext
+    setDataContext,
+    tools
   };
   useEffect(() => {
 

@@ -2,10 +2,9 @@ import React from 'react';
 import { QuickReplyItemProps } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import prompt from './prompts/prompt.md';
 import CardTranslate from 'chat-list/components/card-translate';
 import CardTranslateSet from 'chat-list/components/card-translate/setting';
-import { getSourceLanguage, getTargetLanguage, getTranslateEngine, setTargetLanguage } from 'chat-list/local/local';
+import { getTranslateEngine, setTargetLanguage } from 'chat-list/local/local';
 import sheetApi from '@api/sheet';
 
 import { buildTranslateFunctionMessage, buildTranslateMessages } from './translate-messages';
@@ -18,12 +17,6 @@ import instruction from './prompts/instruction.md'
 export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   name = 'translate-sheet';
   icon = Languages;
-  model = async () => {
-    return {
-      temperature: 0,
-      prompt: prompt,
-    };
-  };
   action = 'translate';
   placeholder = 'Translate your input';
   description = "Translate sheets or your input.";

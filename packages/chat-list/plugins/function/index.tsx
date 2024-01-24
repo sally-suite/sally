@@ -19,12 +19,6 @@ import FunctionRender from 'chat-list/components/render-function'
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
   name = 'Write Function';
   icon = Sigma;
-  model = async () => {
-    return {
-      temperature: 0,
-      prompt: '',
-    };
-  };
   action = 'function';
   shortDescription = "Hep you write Google Sheets function";
   description = description;

@@ -1,21 +1,12 @@
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { ChatState } from 'chat-list/store/chatContext';
 import { shortTermMemory } from 'chat-list/utils/chat';
 import { buildFunctionMessage } from './util';
 import { X } from 'lucide-react';
-import React from 'react';
 
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
-  context: ChatState;
   name = 'Multi';
   icon = X;
-  model = async () => {
-    return {
-      temperature: 0,
-      prompt: '',
-    };
-  };
   action = 'multi';
   description = 'Two numbers multiplied';
   placeholder = 'input numbers';
