@@ -76,10 +76,10 @@ export default React.memo(function CardSelectRange(
         </div>
       </CardContent>
       <CardActions>
-        <Button action="select-range" color="primary" onClick={onOk}>
+        <Button action="select-range" className='mx-1' color="primary" onClick={onOk}>
           Ok
         </Button>
-        <Button action="select-range" onClick={handleCancel}>
+        <Button action="select-range" className='mx-1' onClick={handleCancel}>
           Cancel
         </Button>
       </CardActions>
