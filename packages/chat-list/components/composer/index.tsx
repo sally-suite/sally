@@ -374,7 +374,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
             )
           } */}
           <Tooltip tip='Technical Support'>
-            <a target='_blank' rel="noreferrer" href="https://discord.gg/PJq3Mdwp">
+            <a target='_blank' rel="noreferrer" href="https://discord.gg/jTqkEy4E">
               <HelpCircle width={16} height={16} className="ml-2" />
             </a>
           </Tooltip>
