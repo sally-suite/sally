@@ -5,9 +5,9 @@ import { ITool } from 'chat-list/types/plugin';
 import genExp from './prompts/function-prompt.md'
 import { template } from 'chat-list/utils';
 
-export const func = async ({ requirements, context }: { requirements: string, context: string }) => {
+export const func = async ({ requirements, dataContext }: { requirements: string, dataContext: string }) => {
     const promp = template(genExp, {
-        sheet_info: context
+        sheet_info: dataContext
     })
     const messages: IMessageBody[] = [{
         role: 'system',

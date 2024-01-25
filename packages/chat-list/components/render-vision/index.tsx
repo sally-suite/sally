@@ -1,28 +1,30 @@
-import { ChatContext } from 'chat-list/store/chatContext'
-import React, { useContext, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Textarea } from 'chat-list/components/ui/textarea';
 import Button from 'chat-list/components/button';
 import Markdown from 'chat-list/components/markdown';
 import FileSelector from 'chat-list/components/file-selector'
-import { IChatMessage } from 'chat-list/types/message';
 import { IMessageBody } from 'chat-list/types/chat';
 import { blobToBase64Image } from 'chat-list/utils';
 import { chat } from 'chat-list/service/message';
 import { XCircle } from 'lucide-react';
 import GeminiSetting from 'chat-list/components/gemini-setting'
-export default function CoderRender() {
-    const { plugin } = useContext(ChatContext);
+import { cn } from 'chat-list/lib/utils';
+
+export interface IVisionRenderProps {
+    images: string[];
+}
+
+export default function VisionRender(props: IVisionRenderProps) {
+    const { images: sourceImages = [] } = props;
+    // const { plugin } = useContext(ChatContext);
     const [inputValue, setInputValue] = useState('');
     const [result, setResult] = useState('');
-    const [images, setImages] = useState([])
-    const [files, setFiles] = useState([])
+    const [images, setImages] = useState(sourceImages);
     const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         setInputValue(e.target.value);
     };
-    const convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {
-        const { text, files } = message;
-        const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
-            const url = await blobToBase64Image(file);
+    const convertMessage = async (text: string, imgs: string[]): Promise<IMessageBody> => {
+        const images = imgs.map(async (url: string) => {
             return {
                 type: 'image_url',
                 image_url: {
@@ -31,7 +33,7 @@ export default function CoderRender() {
             }
         });
 
-        const images = await Promise.all(ps);
+        // const images = await Promise.all(ps);
         const msgs: any = [{ type: 'text', text: text }, ...images];
         return {
             role: 'user',
@@ -39,7 +41,7 @@ export default function CoderRender() {
         }
     }
     const ask = async () => {
-        const msg = await convertMessage({ text: inputValue, files, type: 'parts' } as any);
+        const msg = await convertMessage(inputValue, images);
         const reuslt = await chat({
             model: 'gemini-pro-vision',
             messages: [msg]
@@ -48,26 +50,42 @@ export default function CoderRender() {
     }
     const extractTable = async () => {
         const prompt = 'Please help extract table info from image.';
-        const msg = await convertMessage({ text: prompt, files, type: 'parts' } as any);
+        const msg = await convertMessage(prompt, images);
         const reuslt = await chat({
             model: 'gemini-pro-vision',
             messages: [msg]
         });
         setResult(reuslt.content);
     }
-    const onFileSelect = (files: File[]) => {
-        const imgs = files.map(file => window.URL.createObjectURL(file))
+    const onFileSelect = async (files: File[]) => {
+        const imgs = await Promise.all(files.map(file => blobToBase64Image(file)));
         setImages(images.concat(imgs))
-        setFiles(files);
+        // setFiles(files);
     }
     const removeImage = (index: number) => {
         setImages(images.filter((_, i) => i !== index))
-        setFiles(files.filter((_, i) => i !== index))
+        // setFiles(files.filter((_, i) => i !== index))
     }
+    const initQuestions = async () => {
+        const prompt = `You're a data analytics expert,can you recommend three questions about this image?`;
+        const msg = await convertMessage(prompt, images);
+        const reuslt = await chat({
+            model: 'gemini-pro-vision',
+            messages: [msg]
+        });
+        setInputValue('Preparing questions...');
+        setInputValue(reuslt.content);
+        // setResult(reuslt.content);
+    }
+    useEffect(() => {
+        if (sourceImages.length > 0) {
+            initQuestions();
+        }
+    }, [sourceImages])
 
     return (
-        <div className="flex flex-col  mt-2 p-2">
-            <div className=' grid grid-cols-3 sm:grid-cols-6 gap-1 '>
+        <div className="flex flex-col p-2">
+            <div className={cn(['grid grid-cols-3 sm:grid-cols-6 gap-1'])}>
                 {
                     images.map((img, i) => {
                         return (
@@ -80,9 +98,9 @@ export default function CoderRender() {
                     })
                 }
             </div>
-            <div className='flex flex-row justify-start'>
+            <div className='flex flex-row justify-start mt-2'>
                 <FileSelector config={{ maxFiles: 9, multiple: true }} onSelect={onFileSelect} >
-                    Upload Image
+                    Upload Images
                 </FileSelector>
             </div>
 

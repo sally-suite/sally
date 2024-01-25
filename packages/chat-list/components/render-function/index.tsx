@@ -71,7 +71,7 @@ ${arrayToMarkdownTable(sampleData)}
         const context = await buildContext();
         const result = await writeFunction({
             requirements: inputValue,
-            context
+            dataContext: context
         })
         setResult(result);
     };
@@ -80,7 +80,7 @@ ${arrayToMarkdownTable(sampleData)}
 
         const result = await explainFunction({
             expression: inputValue,
-            context
+            dataContext: context
         })
         setResult(result);
     }

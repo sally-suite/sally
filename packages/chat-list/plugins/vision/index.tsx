@@ -93,8 +93,9 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
       return this.buildChatMessage(reuslt.content, 'text', message.from.name);
     }
   };
+  sourceImages: string[];
   render() {
-    return <VisionRender />
+    return <VisionRender images={this.sourceImages} />
   }
 }
 
