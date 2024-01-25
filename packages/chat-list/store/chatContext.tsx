@@ -434,7 +434,7 @@ const ChatProvider = ({
             isAuthenticated: false
           })
         } else {
-          appendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
+          appendMsg(buildChatMessage(`Exception: ${e.message}\n${e.stack}`, 'text'));
         }
 
       } finally {

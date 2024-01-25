@@ -31,7 +31,7 @@ const ChartTypeKeys = ChartTypes.reduce((pre, k) => {
         [k]: `Charts.ChartType.${k.toUpperCase()}`
     }
 }, {})
-console.log(JSON.stringify(ChartTypeKeys, null, 2))
+
 export enum ChartEngine {
     ECHARTS = 'echarts',
     GOOGLE = 'google',

@@ -28,7 +28,7 @@ async function base64ToFile(base64Url: string, fileName: string) {
 }
 
 export default function Image(props: any) {
-    const { docType, plugin, plugins, setPlugin, sendMsg } = useChatState();
+    const { docType, plugin, plugins, setPlugin, sendMsg, user } = useChatState();
 
     const onInsertCell = async () => {
         if (docType === 'sheet') {
@@ -45,7 +45,10 @@ export default function Image(props: any) {
         // }
         const file = await base64ToFile(props.src, 'chart.png');
         const text = `@Vision You're a professional data analyst,can you suggest three questions for me with answers?`
-        sendMsg(buildChatMessage({ text, fileList: [file] }, 'parts', 'user'))
+
+        sendMsg(buildChatMessage({ text, fileList: [file] }, 'parts', 'user', {
+            name: user.username
+        }))
     }
     if (docType === 'doc') {
         return <img className='rounded' {...props} />

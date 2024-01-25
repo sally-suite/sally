@@ -70,7 +70,6 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   //   );
   // };
   const content = replaceImageLinks(children)
-  console.log(showTableMenu)
   return (
     <div className={`relative group w-full ${className}`}>
 
