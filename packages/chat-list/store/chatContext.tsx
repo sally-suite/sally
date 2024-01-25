@@ -555,7 +555,6 @@ const ChatProvider = ({
   // useEffect(() => {
   //   setPlugin(plugins.find(p => p.action == 'translate'))
   // }, [])
-  console.log(model)
   return (
     <ChatContext.Provider value={context.current}>
       {children}

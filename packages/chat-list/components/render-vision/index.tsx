@@ -88,7 +88,6 @@ export default function VisionRender(props: IVisionRenderProps) {
             initQuestions();
         }
     }, [sourceImages])
-    console.log(tipVisible)
     return (
         <div className="flex flex-col p-2">
             {
