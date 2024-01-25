@@ -1,12 +1,34 @@
 import React from 'react'
 import IconButton from '../icon-button';
-import { FileOutput } from 'lucide-react';
+import { FileOutput, LineChart } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import sheetApi from '@api/sheet';
+import { blobToBase64, buildChatMessage } from 'chat-list/utils';
 // import docApi from '@api/doc';
+function getMimeType(base64Url: string) {
+    const matches = base64Url.match(/^data:([a-zA-Z0-9]+\/[a-zA-Z0-9-+.]+);base64,/);
+    if (matches && matches.length > 1) {
+        return matches[1];
+    }
+    return null;
+}
+
+async function base64ToFile(base64Url: string, fileName: string) {
+    const mimeType = getMimeType(base64Url);
+
+    if (!mimeType) {
+        console.error('无法解析MIME类型');
+        return null;
+    }
+
+    const response = await fetch(base64Url);
+    const blob = await response.blob();
+
+    return new File([blob], fileName, { type: mimeType });
+}
 
 export default function Image(props: any) {
-    const { docType, plugins, setPlugin } = useChatState();
+    const { docType, plugin, plugins, setPlugin, sendMsg } = useChatState();
 
     const onInsertCell = async () => {
         if (docType === 'sheet') {
@@ -15,12 +37,15 @@ export default function Image(props: any) {
             // await docApi.insertImage(props.src)
         }
     };
-    const onAnalyze = () => {
-        const plg = plugins.find(p => p.action === 'vision');
-        if (plg) {
-            plg['sourceImages'] = [props.src];
-            setPlugin(plg)
-        }
+    const onAnalyze = async () => {
+        // const plg = plugins.find(p => p.action === 'vision');
+        // if (plg) {
+        //     plg['sourceImages'] = [props.src];
+        //     setPlugin(plg)
+        // }
+        const file = await base64ToFile(props.src, 'chart.png');
+        const text = `@Vision You're a professional data analyst,can you suggest three questions for me with answers?`
+        sendMsg(buildChatMessage({ text, fileList: [file] }, 'parts', 'user'))
     }
     if (docType === 'doc') {
         return <img className='rounded' {...props} />
@@ -38,9 +63,9 @@ export default function Image(props: any) {
                     Insert
                 </IconButton>
                 <IconButton
-                    title={`Analyze if by Vision`}
+                    title={`Analyze by Vision`}
                     onClick={onAnalyze}
-                    icon={FileOutput}
+                    icon={LineChart}
                     className=' w-auto ml-0 px-1 py-3 '
                 >
                     Analyze

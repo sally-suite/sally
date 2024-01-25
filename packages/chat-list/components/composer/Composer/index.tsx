@@ -17,7 +17,7 @@ import { Action } from "./Action";
 import toggleClass from "@chatui/core/lib/utils/toggleClass";
 export const CLASS_NAME_FOCUSING = "S--focusing";
 import Mentions, { completeTextWithMetion, completeTextWithSelectedMetion } from './Mentions';
-import { Paperclip, Trash2, XCircle, LayoutGrid, File, Image, AtSign } from "lucide-react";
+import { Trash2, XCircle, LayoutGrid, File, Image, AtSign } from "lucide-react";
 import FileSelector from './FileSelector'
 import ActionSheet from 'chat-list/components/action-sheet'
 export type InputType = "voice" | "text";

@@ -74,17 +74,9 @@ class MentionedMessageBus {
 
         if (type === 'text') {
             mentions = extractMentions(content).filter(x => this.senders.has(x)).map(x => x.toLowerCase());
-            if (mentions.length > 1) {
-                // if mentions > 1, send to leader to make task plan
-                mentions = ['flow']
-            }
             message = new MentionedMessage(_id || uuid(), content, type, from, role, mentions, rest);
         } else if (type == 'parts') {
             mentions = extractMentions(messageBody.text).filter(x => this.senders.has(x)).map(x => x.toLowerCase());
-            if (mentions.length > 1) {
-                // if mentions > 1, send to leader to make task plan
-                mentions = ['flow']
-            }
             message = new MentionedMessage(_id || uuid(), content, type, from, role, mentions, rest);
         } else {
             message = new MentionedMessage(_id || uuid(), content, type, from, role, [], rest);

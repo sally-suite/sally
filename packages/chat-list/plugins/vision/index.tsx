@@ -75,7 +75,6 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
         return this.buildChatMessage('Could you please upload the image?');
       }
     }
-
     if (type == 'parts') {
       this.text = text;
       this.images = files;

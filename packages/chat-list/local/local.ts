@@ -45,7 +45,7 @@ export const setLocalStore = (key: string, value: any = {}) => {
 
 export const getLocalStore = (key: string) => {
   const value = window.localStorage.getItem(key);
-  return value ? JSON.parse(value) : null;
+  return value ? JSON.parse(value) : undefined;
 };
 
 export const setPrivacyState = (value: string) => {

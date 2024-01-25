@@ -6,9 +6,11 @@ import FileSelector from 'chat-list/components/file-selector'
 import { IMessageBody } from 'chat-list/types/chat';
 import { blobToBase64Image } from 'chat-list/utils';
 import { chat } from 'chat-list/service/message';
-import { XCircle } from 'lucide-react';
+import { ShieldAlert, XCircle } from 'lucide-react';
 import GeminiSetting from 'chat-list/components/gemini-setting'
 import { cn } from 'chat-list/lib/utils';
+import useLocalStore from 'chat-list/hook/useLocalStore';
+import { Alert, AlertDescription, AlertTitle } from "chat-list/components/ui/alert"
 
 export interface IVisionRenderProps {
     images: string[];
@@ -20,11 +22,12 @@ export default function VisionRender(props: IVisionRenderProps) {
     const [inputValue, setInputValue] = useState('');
     const [result, setResult] = useState('');
     const [images, setImages] = useState(sourceImages);
+    const { value: tipVisible, setValue: setTipVisible } = useLocalStore('sheet-chat-vison-tip', true)
     const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         setInputValue(e.target.value);
     };
-    const convertMessage = async (text: string, imgs: string[]): Promise<IMessageBody> => {
-        const images = imgs.map(async (url: string) => {
+    const convertMessage = (text: string, imgs: string[]): IMessageBody => {
+        const images = imgs.map((url: string) => {
             return {
                 type: 'image_url',
                 image_url: {
@@ -41,7 +44,7 @@ export default function VisionRender(props: IVisionRenderProps) {
         }
     }
     const ask = async () => {
-        const msg = await convertMessage(inputValue, images);
+        const msg = convertMessage(inputValue, images);
         const reuslt = await chat({
             model: 'gemini-pro-vision',
             messages: [msg]
@@ -50,7 +53,7 @@ export default function VisionRender(props: IVisionRenderProps) {
     }
     const extractTable = async () => {
         const prompt = 'Please help extract table info from image.';
-        const msg = await convertMessage(prompt, images);
+        const msg = convertMessage(prompt, images);
         const reuslt = await chat({
             model: 'gemini-pro-vision',
             messages: [msg]
@@ -68,7 +71,7 @@ export default function VisionRender(props: IVisionRenderProps) {
     }
     const initQuestions = async () => {
         const prompt = `You're a data analytics expert,can you recommend three questions about this image?`;
-        const msg = await convertMessage(prompt, images);
+        const msg = convertMessage(prompt, images);
         const reuslt = await chat({
             model: 'gemini-pro-vision',
             messages: [msg]
@@ -77,14 +80,47 @@ export default function VisionRender(props: IVisionRenderProps) {
         setInputValue(reuslt.content);
         // setResult(reuslt.content);
     }
+    const closeTip = () => {
+        setTipVisible(false);
+    }
     useEffect(() => {
         if (sourceImages.length > 0) {
             initQuestions();
         }
     }, [sourceImages])
-
+    console.log(tipVisible)
     return (
         <div className="flex flex-col p-2">
+            {
+                tipVisible && (
+                    <Alert className=' relative'>
+                        <ShieldAlert className="h-4 w-4" />
+                        <AlertTitle>Notes</AlertTitle>
+                        <AlertDescription>
+                            <p>
+                                This feature is based on the Google Gemini API,You can get the Gemini API Key at this link {" "}
+                                <a
+                                    className=" text-blue-700"
+                                    target="_blank"
+                                    href="https://makersuite.google.com/" rel="noreferrer"
+                                >
+                                    Gemini AI
+                                </a>.
+                                It&apos;s best for recognition of English, other languages are not guaranteed to be recognized.
+                            </p>
+                            <GeminiSetting >
+                                <b className=''>
+                                    Go to set Gemini API Key
+                                </b>
+                            </GeminiSetting>
+                            <XCircle onClick={closeTip} className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer" />
+
+                        </AlertDescription>
+                    </Alert>
+                )
+            }
+
+
             <div className={cn(['grid grid-cols-3 sm:grid-cols-6 gap-1'])}>
                 {
                     images.map((img, i) => {
@@ -125,25 +161,7 @@ export default function VisionRender(props: IVisionRenderProps) {
                     Extract Table
                 </Button>
             </div>
-            <p className='p-1'>
-                <b>Notes:</b>
-                This feature is based on the Google Gemini API,You can get the Gemini API Key at this link {" "}
-                <a
-                    className=" text-blue-700"
-                    target="_blank"
-                    href="https://makersuite.google.com/" rel="noreferrer"
-                >
-                    Gemini AI
-                </a>.
-                It&apos;s best for recognition of English, other languages are not guaranteed to be recognized.
-            </p>
-            <div className='my-1'>
-                <GeminiSetting >
-                    <b className=''>
-                        Set Gemini API Key
-                    </b>
-                </GeminiSetting>
-            </div>
+
 
             <Markdown className='mt-2'>
                 {result}
