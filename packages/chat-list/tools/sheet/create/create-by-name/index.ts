@@ -2,16 +2,26 @@
 import sheet from '@api/sheet';
 // import second from 'tes'
 import instruction from './instruction.md'
-import { ITool } from 'chat-list/types/plugin';
-import { arrayToMarkdownTable } from 'chat-list/utils';
+import { ChatState, ITool } from 'chat-list/types/plugin';
+import { arrayToMarkdownTable, buildChatMessage } from 'chat-list/utils';
+import { Sender } from 'chat-list/types/message';
 
-export const func = async ({ table_name, table_headers, table_data }: { table_name: string, table_headers: string[], table_data: string[][] }) => {
-    debugger;
-    await sheet.initSheet(table_name, table_headers);
+interface ICreateByNameParams {
+    table_name: string,
+    table_data: string[][],
+    context: ChatState,
+    from: Sender
+}
+
+export const func = async ({ table_name, table_data, context, from }: ICreateByNameParams) => {
+    await sheet.initSheet(table_name);
     const values = table_data;
-    debugger;
     await sheet.setValues(values, table_name);
-    return `Table name: ${table_name}\nTable data:\n${arrayToMarkdownTable(values)}`
+
+    const result = `Table name: ${table_name}\nTable data:\n${arrayToMarkdownTable(values)}`;
+    context.appendMsg(buildChatMessage(result, 'text', 'assistant', from))
+
+    return `The table ${table_name} has been created.`
 }
 
 export default {
@@ -24,16 +34,9 @@ export default {
                 "type": "string",
                 "description": `Table name`
             },
-            "table_headers": {
-                "type": "array",
-                "description": `Table headers`,
-                "items": {
-                    "type": "string"
-                },
-            },
             "table_data": {
                 "type": "array",
-                "description": `Table data without headers,a two-dimensional array`,
+                "description": `Table data with headers,a two-dimensional array`,
                 "items": {
                     "type": "array",
                     "items": {
@@ -42,7 +45,7 @@ export default {
                 }
             }
         },
-        "required": ['table_name', 'table_headers', 'table_data']
+        "required": ['table_name', 'table_data']
     },
     func
 } as unknown as ITool;
