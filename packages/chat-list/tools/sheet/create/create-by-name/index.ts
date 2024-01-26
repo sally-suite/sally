@@ -8,14 +8,15 @@ import { Sender } from 'chat-list/types/message';
 
 interface ICreateByNameParams {
     table_name: string,
-    table_data: string[][],
+    table_headers: string[],
+    table_rows: string[][],
     context: ChatState,
     from: Sender
 }
 
-export const func = async ({ table_name, table_data, context, from }: ICreateByNameParams) => {
+export const func = async ({ table_name, table_headers, table_rows, context, from }: ICreateByNameParams) => {
     await sheet.initSheet(table_name);
-    const values = table_data;
+    const values = [table_headers].concat(table_rows);
     await sheet.setValues(values, table_name);
     await sheet.formatTable();
 
@@ -35,9 +36,16 @@ export default {
                 "type": "string",
                 "description": `Table name`
             },
-            "table_data": {
+            "table_headers": {
                 "type": "array",
-                "description": `Table data with headers,if no data rows then return some sample data`,
+                "description": `Table headers`,
+                "items": {
+                    "type": "string"
+                },
+            },
+            "table_rows": {
+                "type": "array",
+                "description": `Table rows,if no data rows then return some sample data rows`,
                 "items": {
                     "type": "array",
                     "items": {
@@ -46,7 +54,7 @@ export default {
                 }
             }
         },
-        "required": ['table_name', 'table_data']
+        "required": ['table_name', 'table_headers', 'table_rows']
     },
     func
 } as unknown as ITool;

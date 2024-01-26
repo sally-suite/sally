@@ -1,10 +1,4 @@
-You can create sheet by table name,can recormmend columns for user.
-
-RULE:
-
-- you need to determine columns of the table
-- table_data include table headers and rows
-- if no data rows then return some sample data
+Create sheet by table name, table headers and table rows.
 
 User input sample:
 
