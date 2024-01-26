@@ -17,6 +17,7 @@ export const func = async ({ table_name, table_data, context, from }: ICreateByN
     await sheet.initSheet(table_name);
     const values = table_data;
     await sheet.setValues(values, table_name);
+    await sheet.formatTable();
 
     const result = `Table name: ${table_name}\nTable data:\n${arrayToMarkdownTable(values)}`;
     context.appendMsg(buildChatMessage(result, 'text', 'assistant', from))
