@@ -49,6 +49,7 @@ function setValues(values, sheetName) {
     dataRange.setValues(values);
     // dataRange.activate();
   }
+  return dataRange;
 }
 
 function getSheetInfo() {

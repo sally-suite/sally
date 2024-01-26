@@ -662,7 +662,8 @@ function getRowColNum() {
 }
 
 function formatTable(options = {}) {
-  var selectedRange = SpreadsheetApp.getActiveRange();
+  const sheet = _getActiveSheet();
+  var selectedRange = _getActiveRange(sheet);
   if (!selectedRange) {
     const sheet = _getActiveSheet();
     const lastRow = sheet.getLastRow();

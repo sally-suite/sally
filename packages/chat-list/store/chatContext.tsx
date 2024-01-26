@@ -106,18 +106,18 @@ const ChatProvider = ({
         if (plugin && plugin.action === result.plugin.action) {
           return true;
         }
-        if (plugin) {
-          (plugin as any)['messages'] = messages;
-        }
-        const msgs = (result.plugin as any)['messages'];
-        if (msgs) {
-          resetList(msgs);
-        } else {
-          resetList([]);
-        }
+        // if (plugin) {
+        //   (plugin as any)['messages'] = messages;
+        // }
+        // const msgs = (result.plugin as any)['messages'];
+        // if (msgs) {
+        //   resetList(msgs);
+        // } else {
+        //   resetList([]);
+        // }
         // if exact match set default prompt
-        pageView(result.plugin.action)
-        setPlugin(result.plugin as IChatPlugin);
+        // pageView(result.plugin.action)
+        // setPlugin(result.plugin as IChatPlugin);
 
         return true;
       }
