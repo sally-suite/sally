@@ -37,7 +37,7 @@ export default {
             },
             "table_data": {
                 "type": "array",
-                "description": `Table data with headers,a two-dimensional array`,
+                "description": `Table data with headers,if no data rows then return some sample data`,
                 "items": {
                     "type": "array",
                     "items": {
