@@ -66,8 +66,8 @@ export const main: IToolFunction = async ({ condtion, sheet_name = '', sheet_num
     const sheetName = await sheetApi.initSheet(name, [], { active: false });
     await sheetApi.setValues(data, sheetName);
     const result = arrayToMarkdownTable(data);
-    context.appendMsg(buildChatMessage(result, 'text', 'assistant', from))
-    return `Filtering tasks have been completed, please check Sheet: ${name}`;
+    context.appendMsg(buildChatMessage(`Condition: ${condtion}\n${result}`, 'text', 'assistant', from))
+    return `Filtering task have been completed, please check Sheet: ${name}, condition is ${condtion}`;
 }
 
 

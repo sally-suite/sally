@@ -279,7 +279,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     buildAgentTools() {
         const { plugins } = this.context;
-        debugger;
         const toolList = plugins.filter(p => this.agents.includes(p.action));
         const agents: ToolFunction[] = toolList.map((plg) => {
             return {

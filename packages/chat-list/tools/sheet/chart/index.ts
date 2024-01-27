@@ -7,9 +7,12 @@
 // import translate from './translate';
 // import coder from './coder'
 import { ITool } from 'chat-list/types/plugin';
-import addChart from './add-chart'
+import addChart from './add-chart';
+import recommendCharts from './recommend-charts';
+
 export const tools: ITool[] = [
-    addChart
+    addChart,
+    recommendCharts
 ];
 
 // export const toolMap = toolList.reduce((acc, tool) => {

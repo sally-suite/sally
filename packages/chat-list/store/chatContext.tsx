@@ -51,6 +51,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   tools
 });
 
+console.log(tools)
 
 const ChatProvider = ({
   docType,

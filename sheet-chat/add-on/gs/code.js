@@ -22,5 +22,5 @@ const initFunc = (code, functionName = 'main') => {
 function runScript(code) {
   const functionName = detectMainFunctionName(code);
   const func = initFunc(code, functionName);
-  func();
+  return func();
 }

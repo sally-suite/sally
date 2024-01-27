@@ -1,0 +1,67 @@
+import { ChartTypes } from 'chat-list/types/chart';
+import { ChatState, ITool } from 'chat-list/types/plugin';
+import description from './description.md';
+import { addChart } from '../add-chart'
+// import { buildChatMessage } from 'chat-list/utils';
+export async function main({ charts_params = [], context, from }: { charts_params: any[], from: any, context: ChatState }) {
+    console.log(JSON.stringify(charts_params));
+    const results = []
+
+    for (let i = 0; i < charts_params.length; i++) {
+        const param = charts_params[i];
+        const result = await addChart({ ...param, position: [3, 3 + i * 18] })
+        results.push(result);
+    }
+    const msg = results.join('\n');
+    // context.appendMsg(buildChatMessage(msg, 'text', 'assistant', from));
+    return msg;
+}
+
+export default {
+    "type": 'function',
+    "name": "recommend_charts",
+    "description": description + '\n' + `Chart type value include :${ChartTypes.join(',')}`,
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "charts_params": {
+                "type": "array",
+                "description": `Chart creation parameter array`,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "description": `Chart type`
+                        },
+                        "title": {
+                            "type": "string",
+                            "description": `Generate title according user's input`
+                        },
+                        "x_axis_title": {
+                            "type": "string",
+                            "description": `Column name corresponding to the X-axis`
+                        },
+                        "y_axis_titles": {
+                            "type": "array",
+                            "description": `Column names user selected to show in chart at Y-axis`,
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "title",
+                        "x_axis_title",
+                        "y_axis_titles"
+                    ]
+                }
+            }
+        },
+        "required": [
+            "charts_params"
+        ]
+    },
+    func: main
+} as unknown as ITool;

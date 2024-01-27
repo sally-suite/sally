@@ -1,10 +1,7 @@
 import { ITool } from "chat-list/types/plugin";
-import { buildChatMessage } from "chat-list/utils";
-import CardScript from 'chat-list/components/card-script';
-import React from "react";
 import instruction from './promps/instruction.md';
 // import { publish } from 'chat-list/msb/public'
-// import sheetService from '@api/sheet';
+import sheetApi from '@api/sheet';
 
 /**
  * Code generation and run it in Google Apps Script
@@ -12,10 +9,14 @@ import instruction from './promps/instruction.md';
 export const func = async ({ script }: { script: string }) => {
     // const code = extractCodeFromMd(script);
     if (script) {
-        return 'Script is\n```\n' + script + '\n```\nyou can try to run it.';
+        const result = await sheetApi.runScript(script);
+        if (result) {
+            return 'Script is\n```\n' + script + '\n```\n' + `and the script execution result is ${JSON.stringify(result)}.`
+        }
+        return 'Script is\n```\n' + script + '\n```\nRun completed.';
 
     } else {
-        return 'Sorry! I can not generate the script code';
+        return `Sorry! I can't generate the script code`;
     }
 }
 

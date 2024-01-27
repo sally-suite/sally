@@ -3,15 +3,36 @@ import sheetApi from '@api/sheet';
 import image from 'chat-list/service/image';
 import { ITool } from 'chat-list/types/plugin';
 
-export async function main(agrs: any = {}) {
+let positionY = 0;
+let positionX = 0;
+const h = 17;
+const w = 6;
+export async function addChart(agrs: any = {}) {
     const {
         type = '',
         title = '',
         x_axis_title = '',
         y_axis_title = '',
-        y_axis_titles = []
+        y_axis_titles = [],
+        position = undefined
     } = agrs;
-    const chartImageUrl = await sheetApi.AddChart(type, title, x_axis_title, y_axis_title, y_axis_titles, 'false');
+    let tarPosition = position;
+    if (!tarPosition) {
+
+        if (positionY >= 3 * h) {
+            if (positionX >= 3 * w) {
+                positionX = 0;
+                positionY = 0;
+            } else {
+                positionX += w;
+            }
+        } else {
+            positionY += h;
+        }
+        tarPosition = [positionX + 3, positionY + 3]
+    }
+
+    const chartImageUrl = await sheetApi.AddChart(type, title, x_axis_title, y_axis_title, y_axis_titles, 'false', tarPosition);
     const url = image.set(chartImageUrl)
     return `Here is ${title} chart image: [${title}]\n![${title}](${url})`;
 }
@@ -50,5 +71,5 @@ export default {
             "y_axis_titles"
         ]
     },
-    func: main
+    func: addChart
 } as ITool;

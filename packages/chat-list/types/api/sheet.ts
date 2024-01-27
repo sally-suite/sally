@@ -29,7 +29,8 @@ export interface ISheetService {
         xAxisTitle: string,
         yAxisTitle: string,
         yAxisTitles: string[],
-        isStacked: 'false' | 'true'
+        isStacked?: 'false' | 'true',
+        position?: number[]
     ) => Promise<string>;
     setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void>
     translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string>;
@@ -47,7 +48,7 @@ export interface ISheetService {
     highlightRowsWithColor: (rows: number[], color: string) => Promise<void>;
     clearHighlightRows: () => Promise<void>;
     registSelectEvent?: (callback: (values: string[][]) => void) => Promise<void>;
-    runScript: (code: string) => void;
+    runScript: (code: string) => Promise<any>;
     getSheetInfo: () => Promise<{ current: string, sheets: string[] }>;
     getValuesByRange: (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number) => Promise<string>;
 }
