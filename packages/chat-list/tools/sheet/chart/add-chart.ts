@@ -3,10 +3,8 @@ import sheetApi from '@api/sheet';
 import image from 'chat-list/service/image';
 import { ITool } from 'chat-list/types/plugin';
 
-let positionY = 0;
-let positionX = 0;
-const h = 13;
-const w = 5;
+let current = 0;
+const positions = [[2, 2], [2, 7], [15, 2], [15, 7], [28, 2], [28, 7]]
 export async function addChart(agrs: any = {}) {
     const {
         type = '',
@@ -18,18 +16,11 @@ export async function addChart(agrs: any = {}) {
     } = agrs;
     let tarPosition = position;
     if (!tarPosition) {
-        tarPosition = [positionY + 2, positionX + 2]
-        if (positionY >= 1 * h) {
-            if (positionX >= 1 * w) {
-                positionX = 0;
-                positionY = 0;
-            } else {
-                positionX += w;
-            }
-        } else {
-            positionY += h;
+        tarPosition = positions[current]
+        current++;
+        if (current > positions.length - 1) {
+            current = 0;
         }
-
     }
     console.log(tarPosition)
     const chartImageUrl = await sheetApi.AddChart(type, title, x_axis_title, y_axis_title, y_axis_titles, 'false', tarPosition);
