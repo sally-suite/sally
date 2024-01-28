@@ -9,7 +9,7 @@ export async function main({ charts_params = [], context, from }: { charts_param
 
     for (let i = 0; i < charts_params.length; i++) {
         const param = charts_params[i];
-        const result = await addChart({ ...param, position: [3, 3 + i * 18] })
+        const result = await addChart(param)
         results.push(result);
     }
     const msg = results.join('\n');

@@ -29,7 +29,7 @@ export async function addChart(agrs: any = {}) {
         } else {
             positionY += h;
         }
-        tarPosition = [positionX + 3, positionY + 3]
+        tarPosition = [positionY + 3, positionX + 3]
     }
 
     const chartImageUrl = await sheetApi.AddChart(type, title, x_axis_title, y_axis_title, y_axis_titles, 'false', tarPosition);
