@@ -5,8 +5,8 @@ import { ITool } from 'chat-list/types/plugin';
 
 let positionY = 0;
 let positionX = 0;
-const h = 17;
-const w = 6;
+const h = 13;
+const w = 5;
 export async function addChart(agrs: any = {}) {
     const {
         type = '',
@@ -18,7 +18,7 @@ export async function addChart(agrs: any = {}) {
     } = agrs;
     let tarPosition = position;
     if (!tarPosition) {
-
+        tarPosition = [positionY + 1, positionX + 1]
         if (positionY >= 3 * h) {
             if (positionX >= 3 * w) {
                 positionX = 0;
@@ -29,7 +29,7 @@ export async function addChart(agrs: any = {}) {
         } else {
             positionY += h;
         }
-        tarPosition = [positionY + 3, positionX + 3]
+
     }
 
     const chartImageUrl = await sheetApi.AddChart(type, title, x_axis_title, y_axis_title, y_axis_titles, 'false', tarPosition);

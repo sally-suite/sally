@@ -28,7 +28,7 @@ function AddChart(
   yAxisTitle = '',
   yAxisTitles = [],
   isStacked = 'true',
-  position = [3, 3]
+  position = [1, 1]
 ) {
   const sheet = SpreadsheetApp.getActiveSheet();
   const range = _getActiveRange();
@@ -84,7 +84,11 @@ function AddChart(
     chart = chart.setYAxisTitle(yAxisTitle);
   }
 
-  chart = chart.setPosition(...position, 0, 0).build();
+  chart = chart
+    .setOption('height', 280)
+    .setOption('width', 430)
+    .setPosition(...position, 0, 0)
+    .build();
   sheet.insertChart(chart);
   const blob = chart.getAs('image/jpeg');
   return `data:image/jpeg;base64,${blobToBase64(blob)}`;
