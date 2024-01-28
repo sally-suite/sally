@@ -1,4 +1,4 @@
-Create specialized charts or recommend charts based on current data table.
+Create specialized charts or recommend charts based on active sheet data table.
 
 user input like this:
 

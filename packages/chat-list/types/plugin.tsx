@@ -373,7 +373,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;
 
         const name = tool_call.function.name;
-        const content = JSON.parse(tool_call.function.arguments)?.content || text;
+        const content = text; //JSON.parse(tool_call.function.arguments)?.content || text;
 
         // const agent = plugins.find(p => p.action == name);
         const agent = agentMap[name];
