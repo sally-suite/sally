@@ -26,7 +26,7 @@ export default {
         "properties": {
             "charts_params": {
                 "type": "array",
-                "description": `Chart creation parameter array`,
+                "description": `Chart creation parameter array,Recommend three charts based on your knowledge and current data`,
                 "items": {
                     "type": "object",
                     "properties": {

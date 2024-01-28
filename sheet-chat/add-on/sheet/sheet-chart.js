@@ -28,7 +28,7 @@ function AddChart(
   yAxisTitle = '',
   yAxisTitles = [],
   isStacked = 'true',
-  position = [1, 1]
+  position = [2, 2]
 ) {
   const sheet = SpreadsheetApp.getActiveSheet();
   const range = _getActiveRange();
