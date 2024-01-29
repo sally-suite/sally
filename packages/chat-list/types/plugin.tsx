@@ -226,9 +226,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
             return;
         }
 
-        if (typeof message.content === 'string' && message.content.startsWith('@')) {
+        if (typeof message.text === 'string' && message.content.startsWith('@')) {
             message.mentions = extractMentions(message.content);
             message.content = removeMentions(message.content);
+            message.text = message.content;
         }
 
         if (message.content == 'hello' || message.content == 'hi') {

@@ -165,8 +165,12 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   currentCode = '';
 
   onReceive = async (message: IChatMessage) => {
-    const prompt = await buildDataModeSystemMessage();
-    const { content } = await this.chat(message.content, prompt);
+    const prompt = await buildDataModeSystemMessage(message.content);
+    const messages: IMessageBody[] = [{
+      role: 'user',
+      content: prompt,
+    }];
+    const { content } = await this.context.chat({ messages, temperature: 0.8 });
     const newMsg = await this.transferForData(content, message);
     return newMsg;
 

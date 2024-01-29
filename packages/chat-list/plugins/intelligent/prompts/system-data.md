@@ -10,3 +10,8 @@ RULES:
 
 - Output data by JSON format
 - The data structure is the same as the original data
+
+User requirement:
+"""
+{{input}}
+"""
