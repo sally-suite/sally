@@ -35,7 +35,7 @@ export const plugins = [
   // SheetChat,
   // Leader,
   // Flow,
-  // Intelligent,
+  Intelligent,
   Analyst,
   Vision,
   Coder,

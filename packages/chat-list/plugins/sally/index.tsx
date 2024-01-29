@@ -5,11 +5,10 @@ import { IMessageBody, LlmModel } from "chat-list/types/chat";
 import introduce from './promps/introduce.md'
 import instruction from './promps/instruction.md'
 // import { tools, toolMap } from 'chat-list/tools/sheet'
-import { arrayToMarkdownTable, buildChatMessage, extractMentions, removeMentions } from "chat-list/utils";
+import { buildChatMessage, extractMentions, removeMentions } from "chat-list/utils";
 import { getSheetInfo } from "chat-list/service/sheet";
 import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
-import sheetApi from '@api/sheet'
 /**
  * Main service, task split ,plan
  */
@@ -113,7 +112,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;
-    const text = message.content as string;
+    // const text = message.content as string;
     // no plugin ,chat with GPT
     setTyping(true);
 
@@ -143,18 +142,23 @@ export class Main extends ChatPluginBase implements IChatPlugin {
 
     // check user if select data range, if selectd append to message
     // sent a message
-    let appendContent = '';
-    const range = await sheetApi.getRangeA1Notation();
-    if (range.includes(':')) {
-      const rangeValues = await sheetApi.getValuesByRange(range);
-      const markTable = arrayToMarkdownTable(JSON.parse(rangeValues));
-      appendContent = `\nHere is my seleced data:\n${markTable}`;
-      appendMsg(this.buildChatMessage(`You have seleced range:${range}\n${markTable}`, 'text', message.from.name, 'assistant'));
-    }
+    // let appendContent = '';
+    // if (message.type === 'text') {
+    //   const range = await sheetApi.getRangeA1Notation();
+    //   if (range.includes(':')) {
+    //     const rangeValues = await sheetApi.getValuesByRange(range);
+    //     const markTable = arrayToMarkdownTable(JSON.parse(rangeValues));
+    //     appendContent = `\nHere is table data:\n${markTable}`;
+    //     appendMsg(this.buildChatMessage(`You have seleced range:${range}`, 'text', message.from.name, 'assistant'));
+    //     message.content += appendContent;
+    //     message.text += appendContent;
+    //   }
+    // }
+
 
     this.memory.push({
       role: 'user',
-      content: message.content + appendContent
+      content: message.text
     });
 
     if (message.mentions && message.mentions.length > 0) {
