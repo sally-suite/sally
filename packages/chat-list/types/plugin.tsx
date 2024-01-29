@@ -385,9 +385,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
         if (message.type == 'parts') {
             nextMessage = this.buildChatMessage({ text: content, fileList: message.files } as any, 'parts', agent.action, 'assistant',)
         }
+        setTyping(true)
         const agentReply: any = await agent.onReceive(nextMessage)
         // console.log(agent.action, agentReply)
-        // appendMsg(agentReply);
+        appendMsg(agentReply);
         // this.memory.push({
         //   "tool_call_id": tool_call.id,
         //   "role": "tool",

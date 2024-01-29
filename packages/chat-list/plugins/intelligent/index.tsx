@@ -170,7 +170,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
       role: 'user',
       content: prompt,
     }];
-    const { content } = await this.context.chat({ messages, temperature: 0.8 });
+    const { content } = await this.context.chat({ messages, temperature: 0.9 });
     const newMsg = await this.transferForData(content, message);
     return newMsg;
 
