@@ -133,16 +133,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
       }
       if (Array.isArray(value) && value.length > 0 && Array.isArray(value[0]) && value[0].length > 0) {
         this.context.appendMsg(this.buildChatMessage(
-          <CardUpdateConfirm
-            data={value}
-            onUpdate={() => {
-              this.sendMsg(this.buildChatMessage(`Update successfully!`));
-              this.reset();
-            }}
-            onCancel={() => {
-              this.reset();
-            }}
-          />,
+          <CardUpdateConfirm data={value} />,
           'card',
           message.from.name,
           'assistant',

@@ -478,7 +478,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
                         const tool_call = result.tool_calls[i];
                         const name = tool_call.function.name;
-
+                        setTyping(true);
                         try {
                             let res;
                             if (typeof toolMap[name] === 'function') {

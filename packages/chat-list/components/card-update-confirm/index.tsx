@@ -5,8 +5,8 @@ import sheetApi from '@api/sheet';
 
 export interface ICardUpdateConfirmProps {
   data: string[][];
-  onUpdate: () => void;
-  onCancel: () => void;
+  onUpdate?: () => void;
+  onCancel?: () => void;
 }
 
 export default React.memo(function CardSelectRange(
@@ -78,9 +78,6 @@ export default React.memo(function CardSelectRange(
       <CardActions>
         <Button action="select-range" className='mx-1' color="primary" onClick={onOk}>
           Ok
-        </Button>
-        <Button action="select-range" className='mx-1' onClick={handleCancel}>
-          Cancel
         </Button>
       </CardActions>
     </Card>
