@@ -103,7 +103,7 @@ ${arrayToMarkdownTable(sampleData)}
     }, [])
 
     return (
-        <div className="container flex flex-col mx-auto mt-2">
+        <div className="p-2 flex flex-col mx-auto mt-2">
             {
                 loading && (
                     <Loading className=' h-40' text='Loading Sheet Info' />
@@ -115,7 +115,7 @@ ${arrayToMarkdownTable(sampleData)}
                 )
             }
             <Textarea
-                rows={5}
+                rows={3}
                 value={inputValue}
                 onChange={handleInputChange}
                 className="border p-2 mt-2"

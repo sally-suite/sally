@@ -97,7 +97,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
     setTarget(from);
   };
   return (
-    <div className="container flex flex-col mx-auto mt-2">
+    <div className="p-2 flex flex-col mx-auto mt-2">
       <div>
         <h3 className="label">From Language:</h3>
         <LanguageList
@@ -115,7 +115,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
               name="arrow_up_down"
               onClick={onExchange}
             /> */}
-          <ArrowUpDown className=" absolute cursor-pointer top-1 right-0" onClick={onExchange} />
+          <ArrowUpDown className=" absolute w-5 h-5 cursor-pointer top-1 right-0 text-gray-500" onClick={onExchange} />
         </div>
         <h3 className="label">To Language:</h3>
         <LanguageList value={target?.value} onChange={onSelectTarget} />

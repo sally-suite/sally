@@ -10,7 +10,7 @@ import instruction from './promps/instruction.md'
 import introduce from './promps/introduce.md'
 import description from './promps/description.md'
 import { getSheetInfo } from 'chat-list/service/sheet';
-
+import ChartRender from 'chat-list/components/render-chart'
 export class CreateChart extends ChatPluginBase implements IChatPlugin {
   name = 'Create Chart';
   icon = PieChart;
@@ -50,6 +50,9 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
       return this.buildChatMessage(`Task execution failure.`);
     }
   };
+  render = () => {
+    return <ChartRender />
+  }
 }
 
 export default new CreateChart();

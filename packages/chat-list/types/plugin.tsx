@@ -292,7 +292,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         "properties": {
                             "content": {
                                 "type": "string",
-                                "description": 'user input content',
+                                "description": 'task description',
                             },
                         },
                         "required": ['content']
@@ -459,9 +459,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         content: result.content
                     })
                     if (result.tool_calls && result.tool_calls.length > 0) {
-                        appendMsg(this.buildChatMessage(result.content, 'text', message.from.name, 'assistant'));
+                        appendMsg(this.buildChatMessage(result.content, 'text', message?.from?.name, 'assistant'));
                     } else {
-                        return this.buildChatMessage(result.content, 'text', message.from.name, 'assistant');
+                        return this.buildChatMessage(result.content, 'text', message?.from?.name, 'assistant');
                     }
                 }
 

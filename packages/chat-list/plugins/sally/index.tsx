@@ -57,7 +57,11 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       {
         code: 'translate',
         name: 'Translate'
-      }
+      },
+      {
+        code: 'chart',
+        name: 'Chart'
+      },
     ]
   };
   onQuickReply = (item: QuickReplyItemProps) => {
@@ -83,6 +87,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       setPlugin(plg)
     } else if (item.code === 'translate') {
       const plg = plugins.find(p => p.action == 'translate');
+      setPlugin(plg)
+    } else if (item.code === 'chart') {
+      const plg = plugins.find(p => p.action == 'chart');
       setPlugin(plg)
     }
 
