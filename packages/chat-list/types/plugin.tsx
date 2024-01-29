@@ -291,7 +291,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         "properties": {
                             "content": {
                                 "type": "string",
-                                "description": plg.placeholder
+                                "description": 'user input content',
                             },
                         },
                         "required": ['content']

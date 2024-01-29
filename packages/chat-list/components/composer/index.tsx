@@ -274,11 +274,6 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           <SelectedRange onSelect={onSelectRange} />
         )
       }
-      {/* {
-        platform === 'google' && docType === 'sheet' && (
-        
-        )
-      } */}
       {/* <PluginSetting onChange={() => void 0} /> */}
       <div className='px-1 relative'>
         <QuickReply items={replies} quickReply={onQuickReply} />

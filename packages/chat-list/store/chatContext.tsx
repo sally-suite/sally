@@ -342,6 +342,7 @@ const ChatProvider = ({
           model: model
         })
 
+
         appendMsg(message);
 
         // setTyping(true);

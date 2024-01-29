@@ -1,15 +1,15 @@
 import { QuickReplyItemProps } from "@chatui/core";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { IMessageBody, LlmModel, ToolFunctinCall, ToolFunction } from "chat-list/types/chat";
+import { IMessageBody, LlmModel } from "chat-list/types/chat";
 import introduce from './promps/introduce.md'
 import instruction from './promps/instruction.md'
 // import { tools, toolMap } from 'chat-list/tools/sheet'
-import { buildChatMessage, extractMentions, memoize, removeMentions } from "chat-list/utils";
+import { arrayToMarkdownTable, buildChatMessage, extractMentions, removeMentions } from "chat-list/utils";
 import { getSheetInfo } from "chat-list/service/sheet";
 import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
-import { tools } from 'chat-list/tools/sheet'
+import sheetApi from '@api/sheet'
 /**
  * Main service, task split ,plan
  */
@@ -141,10 +141,22 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       this.memory = await this.summaryHistory(this.memory)
     }
 
+    // check user if select data range, if selectd append to message
+    // sent a message
+    let appendContent = '';
+    const range = await sheetApi.getRangeA1Notation();
+    if (range.includes(':')) {
+      const rangeValues = await sheetApi.getValuesByRange(range);
+      const markTable = arrayToMarkdownTable(JSON.parse(rangeValues));
+      appendContent = `\nHere is my seleced data:\n${markTable}`;
+      appendMsg(this.buildChatMessage(`You have seleced range:${range}\n${markTable}`, 'text', message.from.name, 'assistant'));
+    }
+
     this.memory.push({
       role: 'user',
-      content: message.content
-    })
+      content: message.content + appendContent
+    });
+
     if (message.mentions && message.mentions.length > 0) {
       // let other agent do this work
       const mentions = message.mentions;
