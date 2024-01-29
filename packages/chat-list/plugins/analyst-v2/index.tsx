@@ -122,8 +122,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
   injectContext = async () => {
     return await getSheetInfo()
   }
-  tools = ['calculate_by_condtion'];
-  agents = ['chart'];
+  tools = ['calculate_by_condtion', 'add_chart', 'recommend_charts'];
   // onReceive = async (message: IChatMessage) => {
   //   const { plugins } = this.context
   //   const { content: input, role } = message;
