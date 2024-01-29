@@ -4,7 +4,13 @@ import image from 'chat-list/service/image';
 import { ITool } from 'chat-list/types/plugin';
 
 let current = 0;
-const positions = [[2, 2], [2, 7], [15, 2], [15, 7], [28, 2], [28, 7]]
+const positions: number[][] = [];
+const x = 5, y = 3;
+for (let i = 0; i < x; i++) {
+    for (let j = 0; j < y; j++) {
+        positions.push([i * 14 + 2, j * 5 + 2]);
+    }
+}
 export async function addChart(agrs: any = {}) {
     const {
         type = '',

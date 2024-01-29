@@ -47,6 +47,28 @@ function executeCode(code) {
   func();
 }
 
-executeCode(code1);
-executeCode(code2);
-executeCode(code3);
+// executeCode(code1);
+// executeCode(code2);
+// executeCode(code3);
+
+let current = 0;
+const positions = [
+  // [2, 2],
+  // [2, 7],
+  // [15, 2],
+  // [15, 7],
+  // [29, 2],
+  // [29, 7],
+  // [43, 2],
+  // [43, 7],
+  // [57, 2],
+  // [57, 7],
+];
+const x = 5,
+  y = 3;
+for (let i = 0; i < x; i++) {
+  for (let j = 0; j < y; j++) {
+    positions.push([i * 14 + 2, j * 5 + 2]);
+  }
+}
+console.log(positions);
