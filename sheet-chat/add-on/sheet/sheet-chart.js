@@ -75,7 +75,9 @@ function AddChart(
     .setHiddenDimensionStrategy(Charts.ChartHiddenDimensionStrategy.IGNORE_BOTH)
     .setOption('useFirstColumnAsDomain', true)
     .setOption('isStacked', isStacked)
-    .setOption('title', chartTitle);
+    .setOption('title', chartTitle)
+    .setOption('applyAggregateData', 0)
+    .setOption('series.0.aggregateFunction', 'sum');
 
   if (chart.setXAxisTitle) {
     chart = chart.setXAxisTitle(xAxisTitle);
