@@ -17,14 +17,15 @@ import sheetApi from '@api/sheet'
 import { getValues } from 'chat-list/service/sheet';
 import toast from 'chat-list/components/ui/use-toast'
 import { Trash2, Image, File } from "lucide-react";
+import Tooltip from "../tooltip";
 const modeOpions = [
     {
         value: 'file',
-        text: 'From File'
+        text: 'Upload Files'
     },
     {
         value: 'columns',
-        text: 'From Columns'
+        text: 'Select Columns'
     }
 ]
 
@@ -66,6 +67,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
     const initByFile = async () => {
         const titles = ['chunk', 'vector'];
         const values = [];
+        let sheetName = '';
         for (let i = 0; i < files.length; i++) {
             const file: File = files[i];
             const text = await parseDocument(file);
@@ -81,9 +83,10 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                     values.push([chunks[j], JSON.stringify(result)])
                 }
             }
-            await sheetApi.initSheet(file.name, titles);
-            await sheetApi.setValues([titles].concat(values), file.name);
+            sheetName += file.name;
         }
+        await sheetApi.initSheet(sheetName, titles);
+        await sheetApi.setValues([titles].concat(values), sheetName);
     }
     const initByColumns = async () => {
         const values = await getValues();
@@ -155,47 +158,57 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                     }
                 </RadioGroup>
 
-                <div className="flex flex-row mt-1 py-2 text-left">
+                <div className="flex flex-row mt-1">
                     {
-                        mode === 'file' && files && files.length > 0 && (
-                            <div className="flex flex-col justify-start w-full my-1 max-h-40 overflow-auto">
+                        mode === 'file' && (
+                            <div className="flex flex-col mt-4">
                                 {
-                                    files.map((file, i) => {
-                                        return (
-                                            <div className="flex flex-row flex-shrink-0 text-sm p-1 h-6 text-gray-600 items-center justify-between overflow-hidden" key={file.name}>
-                                                <span className="flex flex-row overflow-hidden">
-                                                    <span className="flex justify-center items-center w-4 mr-1">
-                                                        {
-                                                            file.type.startsWith('image') ? <Image height={14} width={14} /> : <File height={14} width={14} />
-                                                        }
-                                                    </span>
-                                                    <span className="whitespace-nowrap overflow-ellipsis overflow-hidden w-4/5">{file.name}</span>
-                                                </span>
-                                                <span className="flex justify-center items-center w-4 mr-1 cursor-pointer" onClick={onFileRemove.bind(null, i)}>
-                                                    <Trash2 height={14} width={14} />
-                                                </span>
-                                            </div>
-                                        )
-                                    })
-                                }
+                                    files && files.length > 0 && (
+                                        <div className="flex flex-col justify-start w-full my-1 max-h-40 overflow-auto">
+                                            {
+                                                files.map((file, i) => {
+                                                    return (
+                                                        <div className="flex flex-row flex-shrink-0 text-sm p-1 h-6 text-gray-600 items-center justify-between overflow-hidden" key={file.name}>
+                                                            <span className="flex flex-row overflow-hidden">
+                                                                <span className="flex justify-center items-center w-4 mr-1">
+                                                                    {
+                                                                        file.type.startsWith('image') ? <Image height={14} width={14} /> : <File height={14} width={14} />
+                                                                    }
+                                                                </span>
+                                                                <span className="whitespace-nowrap overflow-ellipsis overflow-hidden w-4/5">{file.name}</span>
+                                                            </span>
+                                                            <span className="flex justify-center items-center w-4 mr-1 cursor-pointer" onClick={onFileRemove.bind(null, i)}>
+                                                                <Trash2 height={14} width={14} />
+                                                            </span>
+                                                        </div>
+                                                    )
+                                                })
+                                            }
 
+                                        </div>
+                                    )
+                                }
+                                <Tooltip tip="Support PDF/Word/Text/Markdown" >
+                                    <FileSelector config={{ maxFiles: 9, multiple: true }} onSelect={onFileSelect} >
+                                        Upload Files
+                                    </FileSelector>
+                                </Tooltip>
                             </div>
                         )
                     }
                     {
-                        mode === 'file' && (
-                            <FileSelector config={{ maxFiles: 9, multiple: true }} onSelect={onFileSelect} >
-                                Upload Files(PDF/Word/Text/Markdown)
-                            </FileSelector>
-                        )
-                    }
-                    {
                         mode === 'columns' && (
-                            <CheckboxGroup
-                                value={columns}
-                                options={titles}
-                                onChange={onSelectColumn}
-                            />
+                            <div className="flex flex-col mt-4">
+                                <CheckboxGroup
+                                    value={columns}
+                                    options={titles}
+                                    onChange={onSelectColumn}
+                                />
+                                <Button className=" w-20 mt-2" variant="secondary" onClick={initHeaders}>
+                                    Refresh
+                                </Button>
+                            </div>
+
                         )
                     }
                 </div>

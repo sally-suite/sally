@@ -45,6 +45,7 @@ export default function ChatSheetRender(props: IVisionRenderProps) {
         }
 
         const tarVertor = await gptApi.embeddings({
+            model: 'text-embedding-ada-002',
             input: inputValue
         });
         const rows = values.slice(1);
@@ -63,7 +64,8 @@ export default function ChatSheetRender(props: IVisionRenderProps) {
                 content
             }]
         });
-        setResult(reuslt.content);
+        const message = `${reuslt.content}\nReference:${indexs.map(i => i + 2).join(',')}`
+        setResult(message);
     }
 
     const checkVector = async () => {
@@ -115,9 +117,7 @@ export default function ChatSheetRender(props: IVisionRenderProps) {
                     Ask
                 </Button>
             </div>
-
-
-            <Markdown className='mt-2'>
+            <Markdown className='mt-2 p-2'>
                 {result}
             </Markdown>
         </div>
