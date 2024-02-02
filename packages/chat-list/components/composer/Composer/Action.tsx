@@ -1,6 +1,5 @@
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
-// import { Icon } from '@chatui/core/lib/components/Icon';
 import { cn } from 'chat-list/lib/utils'
 import Icon from 'chat-list/components/icon'
 import Tooltip from 'chat-list/components/tooltip'

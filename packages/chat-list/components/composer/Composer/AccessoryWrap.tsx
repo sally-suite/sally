@@ -1,5 +1,5 @@
 import React from 'react';
-import { ClickOutside } from '@chatui/core/lib/components/ClickOutside';
+import { ClickOutside } from 'chat-list/components/click-outside';
 
 interface AccessoryWrapProps {
   onClickOutside: () => void;

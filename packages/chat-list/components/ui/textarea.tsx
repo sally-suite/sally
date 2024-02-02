@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-empty-interface */
 import * as React from "react"
 
 import { cn } from "chat-list/lib/utils"

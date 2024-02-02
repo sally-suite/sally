@@ -2,7 +2,6 @@ import React, { useCallback, useContext, useEffect, useState } from "react";
 
 // import { ACTIONS } from 'chat-list/config/commands';
 import { ChatContext } from "chat-list/store/chatContext";
-import { List, ListItem } from "@chatui/core";
 import { matchTextWithWeight } from "chat-list/utils/search";
 import { extractCommand } from "chat-list/utils";
 
@@ -76,25 +75,24 @@ export default React.memo(function Commands(props: ICommandsProps) {
         ...style,
       }}
     >
-      <List>
+      <div className="list">
 
         {list.map((item) => {
           return (
-            <ListItem
-              className={`flex flex-row cursor-pointer hover:bg-gray-100 p-1 ${list.length == 1 ? "bg-gray-200" : ""
+            <div
+              className={`list-item ${list.length == 1 ? "selected" : ""
                 }`}
               key={item.action}
-              content={
-                <>
-                  <code>{item.action == '/' ? '/' : `/${item.action}`}</code>
-                  <span className="ml-2">{item.description}</span>
-                </>
-              }
               onClick={onSelectCommand.bind(this, `/${item.action}`)}
-            />
+            >
+              <>
+                <code>{item.action == '/' ? '/' : `/${item.action}`}</code>
+                <span className="ml-2">{item.description}</span>
+              </>
+            </div>
           );
         })}
-      </List>
+      </div>
     </div>
   );
 });

@@ -1,7 +1,6 @@
 import React from 'react';
-import { QuickReplyItemProps, toast } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
-import { IChatMessage } from 'chat-list/types/message';
+import { IChatMessage, QuickReplyItem } from 'chat-list/types/message';
 import {
   buildDataModeMessages,
   buildFunctionModeMessages,
@@ -11,7 +10,6 @@ import sheetApi from '@api/sheet';
 import CardUpdateConfirm from 'chat-list/components/card-update-confirm';
 import { IMessageBody } from 'chat-list/types/chat';
 import {
-  arrayToMarkdownTable,
   extractCodeFromMd,
   extractJsonDataFromMd,
   sleep,
@@ -77,11 +75,9 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
       },
     ];
   };
-  onQuickReply = async (item: QuickReplyItemProps) => {
+  onQuickReply = async (item: QuickReplyItem) => {
     if (item.code === 'rotate-table') {
-      toast.loading('Wait a moment...');
       await sheetApi.transposeTable();
-      toast.success('Success');
     } else if (item.code === 'format-table') {
       this.sendMsg?.(this.buildChatMessage(<FormatCreate />, 'card'));
     } else if (item.code === 'reselect-range') {

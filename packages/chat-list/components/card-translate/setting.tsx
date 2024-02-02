@@ -3,12 +3,12 @@ import {
   Card,
   CardContent,
   CardTitle,
-  CardActions,
-  RadioGroup,
-} from "@chatui/core";
+  CardFooter,
+  // RadioGroup,
+} from "chat-list/components/ui/card";
 import Button from "../button";
 import LanguageList from "chat-list/components/language-list";
-import { toast } from "@chatui/core";
+import toast from "chat-list/components/ui/use-toast";
 import useLocalStore from "chat-list/hook/useLocalStore";
 import {
   SHEET_CHAT_FROM_LANG,
@@ -18,10 +18,9 @@ import {
   SHEET_CHAT_TRANSLATE_STYLE,
 } from "chat-list/config/translate";
 import TransStyleList from "../trans-style-list";
-
-import Icon from "../icon";
 import { ILangItem } from "types/translate";
 import { ArrowUpDown } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 
 
@@ -129,22 +128,46 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
           <h3 className="label">To Language:</h3>
           <LanguageList value={target?.value} onChange={onSelectTarget} />
           <h3 className="label">Translate Engine:</h3>
-          <RadioGroup
+          <Select className=" h-8"
             value={engine}
-            options={engineOptions}
-            onChange={onEngineChanage}
-          />
+            onValueChange={onEngineChanage}
+          >
+            <SelectTrigger className="h-8 w-full">
+              <SelectValue placeholder="" />
+            </SelectTrigger>
+            <SelectContent>
+              {
+                engineOptions.map((opt) => {
+                  return (
+                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                  )
+                })
+              }
+            </SelectContent>
+          </Select>
           <h3 className="label">Operation Mode:</h3>
-          <RadioGroup
+          <Select className=" h-8"
             value={mode}
-            options={transModeOptions}
-            onChange={onModeChanage}
-          />
+            onValueChange={onModeChanage}
+          >
+            <SelectTrigger className="h-8 w-full">
+              <SelectValue placeholder="" />
+            </SelectTrigger>
+            <SelectContent>
+              {
+                transModeOptions.map((opt) => {
+                  return (
+                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                  )
+                })
+              }
+            </SelectContent>
+          </Select>
           <h3 className="label">Tone:</h3>
           <TransStyleList value={style?.value} onChange={onSelectStyle} />
         </div>
       </CardContent>
-      <CardActions>
+      <CardFooter>
         <Button
           action="translate-text"
           color="primary"
@@ -152,7 +175,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         >
           Ok
         </Button>
-      </CardActions>
+      </CardFooter>
     </Card>
   );
 });

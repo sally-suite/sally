@@ -1,4 +1,4 @@
-import { QuickReplyItemProps } from '@chatui/core';
+import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin, IModelConfig } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { template } from 'chat-list/utils';
@@ -36,10 +36,10 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
   introduce =
     'Hi! You can chat with this Sheet, first of all can you briefly introduce this Sheet?';
   quickReplies = (input: string) => {
-    // return searchTemplate(input) as QuickReplyItemProps[];
-    return [] as QuickReplyItemProps[];
+    // return searchTemplate(input) as QuickReplyItem[];
+    return [] as QuickReplyItem[];
   };
-  onQuickReply = (item: QuickReplyItemProps) => {
+  onQuickReply = (item: QuickReplyItem) => {
     return;
   };
   onSend = (input: IChatMessage) => {

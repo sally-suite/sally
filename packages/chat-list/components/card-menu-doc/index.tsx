@@ -1,5 +1,11 @@
 import React, { useContext } from "react";
-import { Card, CardContent, CardTitle } from "@chatui/core";
+import {
+  Card,
+  CardContent,
+  CardTitle,
+  CardActions,
+  // RadioGroup,
+} from "chat-list/components/ui/card";
 import { ChatContext } from "chat-list/store/chatContext";
 import { IChatPlugin } from "chat-list/types/plugin";
 import { buildChatMessage } from "chat-list/utils";

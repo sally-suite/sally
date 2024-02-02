@@ -1,5 +1,11 @@
 import React, { useState } from "react";
-import { Card, CardContent, CardTitle, CardActions } from "@chatui/core";
+import {
+  Card,
+  CardContent,
+  CardTitle,
+  CardActions,
+  // RadioGroup,
+} from "chat-list/components/ui/card";
 import Button from "../button";
 import { setUserPrivacyState } from "chat-list/service/users";
 interface ICardPrivacyProps {

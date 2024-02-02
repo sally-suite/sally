@@ -1,4 +1,4 @@
-import { QuickReplyItemProps } from '@chatui/core';
+import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { IMessageBody, LlmModel } from 'chat-list/types/chat';
@@ -32,7 +32,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   quickReplies = (input: string) => {
     return [];
   };
-  onQuickReply = async (item: QuickReplyItemProps): Promise<any> => {
+  onQuickReply = async (item: QuickReplyItem): Promise<any> => {
     return [];
   };
   onSend = (input: IChatMessage) => {

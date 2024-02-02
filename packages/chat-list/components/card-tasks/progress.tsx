@@ -1,5 +1,11 @@
 import React from "react";
-import { Card, CardContent, CardTitle } from "@chatui/core";
+import {
+    Card,
+    CardContent,
+    CardTitle,
+    CardActions,
+    // RadioGroup,
+} from "chat-list/components/ui/card";
 import { ITask } from "chat-list/types/task";
 import { Check, MoreHorizontal, X } from 'lucide-react'
 

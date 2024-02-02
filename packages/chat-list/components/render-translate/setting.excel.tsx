@@ -1,14 +1,7 @@
 import React, { useState } from 'react';
-import {
-  Card,
-  CardContent,
-  CardTitle,
-  CardActions,
-  RadioGroup,
-} from '@chatui/core';
 import Button from '../button';
 import LanguageList from 'chat-list/components/language-list';
-import { toast } from '@chatui/core';
+import toast from "chat-list/components/ui/use-toast";
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import {
   SHEET_CHAT_FROM_LANG,
@@ -18,8 +11,7 @@ import {
   SHEET_CHAT_TRANSLATE_STYLE,
 } from 'chat-list/config/translate';
 import TransStyleList from '../trans-style-list';
-
-import Icon from '../icon';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { ArrowUpDown } from 'lucide-react';
 
 export type ILangItem = {
@@ -95,33 +87,43 @@ export default function CardTranslateSetting(props: ICardSettingProps) {
     setTarget(from);
   };
   return (
-    <Card className=" w-card">
-      <CardTitle>{title || ''}</CardTitle>
-      <CardContent className=" w-card flex flex-col  justify-center">
-        <div>
-          <h3 className="label">From Language:</h3>
-          <LanguageList
-            value={source?.value}
-            placeholder="Auto"
-            onChange={onSelectSource}
-          />
-          <div className=" relative flex justify-center  mt-1 mb-1">
-            <ArrowUpDown className=" absolute cursor-pointer top-1 right-0" onClick={onExchange} />
+    <div className="p-2 flex flex-col mx-auto mt-2">
+      <div>
+        <h3 className="label">From Language:</h3>
+        <LanguageList
+          value={source?.value}
+          placeholder="Auto"
+          onChange={onSelectSource}
+        />
+        <div className=" relative flex justify-center  mt-1 mb-1">
+          <ArrowUpDown className=" absolute cursor-pointer top-1 right-0" onClick={onExchange} />
 
-          </div>
-          <h3 className="label">To Language:</h3>
-          <LanguageList value={target?.value} onChange={onSelectTarget} />
-          <h3 className="label">Operation Mode:</h3>
-          <RadioGroup
-            value={mode}
-            options={transModeOptions}
-            onChange={onModeChanage}
-          />
-          <h3 className="label">Tone:</h3>
-          <TransStyleList value={style?.value} onChange={onSelectStyle} />
         </div>
-      </CardContent>
-      <CardActions>
+        <h3 className="label">To Language:</h3>
+        <LanguageList value={target?.value} onChange={onSelectTarget} />
+        <h3 className="label">Operation Mode:</h3>
+        <Select className=" h-8"
+          value={mode}
+          onValueChange={onModeChanage}
+        >
+          <SelectTrigger className="h-8 w-full">
+            <SelectValue placeholder="" />
+          </SelectTrigger>
+          <SelectContent>
+            {
+              transModeOptions.map((opt) => {
+                return (
+                  <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                )
+              })
+            }
+          </SelectContent>
+        </Select>
+        <h3 className="label">Tone:</h3>
+        <TransStyleList value={style?.value} onChange={onSelectStyle} />
+      </div>
+      <div className='flex flex-row items-center mt-2'>
+
         <Button
           action="translate-text"
           color="primary"
@@ -129,7 +131,7 @@ export default function CardTranslateSetting(props: ICardSettingProps) {
         >
           Ok
         </Button>
-      </CardActions>
-    </Card>
+      </div>
+    </div>
   );
 }

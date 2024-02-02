@@ -4,16 +4,17 @@ import {
   CardContent,
   CardTitle,
   CardActions,
-  CheckboxGroup,
-  Input,
-  Icon,
-} from '@chatui/core';
+  // RadioGroup,
+} from "chat-list/components/ui/card";
+import { Input } from 'chat-list/components/ui/input'
 import Button from '../button';
 import sheetService from '@api/sheet';
 import { getHeaderList } from 'chat-list/service/sheet';
 import SelectList from '../select-list';
-import { RadioGroup } from '@chatui/core';
+import { RadioGroup, RadioGroupItem } from 'chat-list/components/ui/radio-group';
+import { CheckboxGroup } from 'chat-list/components/ui/checkbox'
 import { ChartTypes } from 'chat-list/types/chart';
+import Loading from 'chat-list/components/loading'
 interface ICardFormatProps {
   autoAdd?: boolean;
   options: {
@@ -58,26 +59,27 @@ function CardChart(props: ICardFormatProps) {
   const initHeaders = async () => {
     setLoading(true);
     const list = await getHeaderList();
-    setTitles(
-      list.map((name) => {
-        return {
-          label: name,
-          value: name,
-        };
-      })
-    );
+    setTitles(list.map((name) => {
+      return {
+        value: name,
+        text: name
+      }
+    }));
     setLoading(false);
   };
   const onSelectX = (val: string) => {
+    console.log(val)
     setXValue(val);
   };
   const onSelectY = (vals: string[]) => {
+    console.log(vals)
     setYValues(vals);
   };
-  const onTitleChange = (val: string) => {
-    setTitle(val);
+  const onTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setTitle(e.target.value);
   };
   const onStackedChange = (val: 'true' | 'false') => {
+    console.log(val)
     setIsStacked(val);
   };
   useEffect(() => {
@@ -93,22 +95,37 @@ function CardChart(props: ICardFormatProps) {
       <CardTitle>Add Chart (Powered by Google)</CardTitle>
       <CardContent className=" flex flex-col  justify-center">
         <h3 className="label">Chart Type:</h3>
-        <SelectList
-          placeholder="Select Chart"
-          options={chartOptions}
-          value={chartType}
-          onChange={onSelectChart}
-        />
+        <div className='mb-2'>
+          <SelectList
+            placeholder="Select Chart"
+            options={chartOptions}
+            value={chartType}
+            onChange={onSelectChart}
+          />
+        </div>
         <h3 className="label">X-axis:</h3>
-        <div>
-          {loading && <Icon type="spinner" spin />}
+        <div className='mb-2'>
+          {loading && <Loading className='h-8' />}
           {!loading && (
-            <RadioGroup value={xValue} options={titles} onChange={onSelectX} />
+            <RadioGroup className="flex flex-row" defaultValue={xValue} onValueChange={onSelectX}>
+              {
+                titles.map(({ value, text }) => {
+                  return (
+                    <div key={value} className="flex items-center">
+                      <RadioGroupItem id={`x-${value}}`} value={value} />
+                      <label
+                        className="mx-1 cursor-pointer text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                        htmlFor={`x-${value}}`}>{text}</label>
+                    </div>
+                  )
+                })
+              }
+            </RadioGroup>
           )}
         </div>
         <h3 className="label">Y-axis:</h3>
-        <div>
-          {loading && <Icon type="spinner" spin />}
+        <div className='mb-2'>
+          {loading && <Loading className='h-8' />}
           {!loading && (
             <CheckboxGroup
               value={yValues}
@@ -118,18 +135,20 @@ function CardChart(props: ICardFormatProps) {
           )}
         </div>
         <h3 className="label">Stacked:</h3>
-        <div>
-          <RadioGroup
-            value={isStacked}
-            options={[
-              { label: 'Yes', value: 'true' },
-              { label: 'No', value: 'false' },
-            ]}
-            onChange={onStackedChange}
-          />
+        <div className='mb-2'>
+          <RadioGroup className="flex flex-row" defaultValue={isStacked} onValueChange={onStackedChange}>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="true" id="r1" />
+              <label htmlFor="r1">Yes</label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="false" id="r2" />
+              <label htmlFor="r2">No</label>
+            </div>
+          </RadioGroup>
         </div>
         <h3 className="label">Title:</h3>
-        <div>
+        <div className='mb-2'>
           <Input
             value={title}
             onChange={onTitleChange}

@@ -1,4 +1,4 @@
-import { QuickReplyItemProps } from '@chatui/core';
+import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin, ITool } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import sheetApi from '@api/sheet';
@@ -26,7 +26,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
       }
     ];
   };
-  onQuickReply = async (item: QuickReplyItemProps): Promise<any> => {
+  onQuickReply = async (item: QuickReplyItem): Promise<any> => {
     if (item.code === 'clean-filter') {
       await sheetApi.clearHighlightRows();
     }

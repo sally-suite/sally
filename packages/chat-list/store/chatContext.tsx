@@ -31,7 +31,7 @@ import { parseDocuments } from 'chat-list/utils/file';
 import { logEvent, pageView } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
 import userApi from '@api/user';
-import { tools } from 'chat-list/tools'
+import { tools } from 'chat-list/tools';
 const PLATFORM = platform();
 
 const ChatContext = createContext<Partial<ChatState>>({
@@ -554,9 +554,9 @@ const ChatProvider = ({
     setConversationId(uuid())
   }, [plugin, model])
 
-  // useEffect(() => {
-  //   setPlugin(plugins.find(p => p.action == 'translate'))
-  // }, [])
+  useEffect(() => {
+    setPlugin(plugins.find(p => p.action == 'chatsheet'))
+  }, [])
   return (
     <ChatContext.Provider value={context.current}>
       {children}

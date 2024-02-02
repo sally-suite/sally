@@ -1,4 +1,3 @@
-// import { Button, ButtonProps } from '@chatui/core';
 
 import React, { useEffect, useState } from 'react';
 import { Button } from 'chat-list/components/ui/button'
@@ -34,7 +33,7 @@ export default function index(props: ILogButton) {
     <Button
       disabled={waiting}
       onClick={onBtnClick}
-      className={cn(['w-full h-8 md:w-28 flex flex-row', className])}
+      className={cn(['w-full h-8 sm:w-28 flex flex-row', className])}
       {...rest}
     >
       {

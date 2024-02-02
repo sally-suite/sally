@@ -1,5 +1,5 @@
 import React from 'react';
-import { QuickReplyItemProps } from '@chatui/core';
+import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import CardTranslate from 'chat-list/components/card-translate-doc';
@@ -7,7 +7,7 @@ import CardTranslateSet from 'chat-list/components/card-translate-doc/setting';
 
 import { getLocalStore } from 'chat-list/local/local';
 import sheetApi from '@api/sheet';
-import { toast } from '@chatui/core';
+import toast from 'chat-list/components/ui/use-toast';
 import {
   SHEET_CHAT_FROM_LANG,
   SHEET_CHAT_TO_LANG,
@@ -37,9 +37,9 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
         code: '/setting',
         name: 'Setting'
       },
-    ] as unknown as QuickReplyItemProps[];
+    ] as unknown as QuickReplyItem[];
   };
-  onQuickReply = (item: QuickReplyItemProps) => {
+  onQuickReply = (item: QuickReplyItem) => {
     if (item.code == '/translate') {
       this.sendMsg(this.buildChatMessage(<CardTranslate
         onTranslate={(text) => {

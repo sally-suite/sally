@@ -3,12 +3,16 @@ import {
   Card,
   CardContent,
   CardTitle,
-  CardActions,
-  RadioGroup,
-} from "@chatui/core";
+  CardFooter,
+  // RadioGroup,
+} from "chat-list/components/ui/card";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue
+  // RadioGroup,
+} from "chat-list/components/ui/select";
 import Button from "../button";
 import LanguageList from "chat-list/components/language-list";
-import { toast } from "@chatui/core";
+import toast from "chat-list/components/ui/use-toast";
 import useLocalStore from "chat-list/hook/useLocalStore";
 import {
   SHEET_CHAT_FROM_LANG,
@@ -109,16 +113,26 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
           <h3 className="label">To Language:</h3>
           <LanguageList value={target?.value} onChange={onSelectTarget} />
           <h3 className="label">Translate Engine:</h3>
-          <RadioGroup
-            value={engine}
-            options={engineOptions}
-            onChange={onEngineChanage}
-          />
+          <Select value={engine} onValueChange={onEngineChanage}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Theme" />
+            </SelectTrigger>
+            <SelectContent>
+              {
+                engineOptions.map((opt) => {
+                  return (
+                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                  )
+                })
+              }
+            </SelectContent>
+          </Select>
+
           <h3 className="label">Tone:</h3>
           <TransStyleList value={style?.value} onChange={onSelectStyle} />
         </div>
       </CardContent>
-      <CardActions>
+      <CardFooter>
         <Button
           action="translate-text"
           color="primary"
@@ -126,7 +140,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         >
           Ok
         </Button>
-      </CardActions>
+      </CardFooter>
     </Card>
   );
 });

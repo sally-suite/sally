@@ -6,27 +6,54 @@
 }
 @toast-content-border-radius: 50px;
 
-.ChatApp,
-.MessageContainer,
-.Navbar,
-.Message .Bubble,
-.QuickReplies,
-.ChatFooter {
+.bubble {
+  max-width: 680px;
+  // min-width: 0;
+  min-width: 1px; // for IE bug
+  // background: #8a6f6f;
+  border-radius: 12px;
+
+  &.text,
+  &.typing {
+    min-width: 40px;
+    padding: 12px;
+    box-sizing: border-box;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    user-select: text;
+  }
+  &.image {
+    img {
+      display: block;
+      height: auto;
+      border-radius: inherit;
+    }
+  }
+  p {
+    margin: 0;
+  }
+}
+.message {
+  @apply px-2 py-1 my-1;
+}
+.message .bubble {
   background-repeat: no-repeat;
   background-size: cover;
 }
-.MessageContainer,
-.ChatFooter {
-  background: #fff;
-}
-.Card,
-.Bubble {
+
+.card,
+.bubble {
   background: #f0f1f5;
 }
-.Bubble.text {
+.bubble.typing {
+  @apply flex flex-row justify-center  w-14;
+}
+
+.bubble.text {
   @apply whitespace-normal;
 }
-.Bubble.card {
+.bubble.card {
   @apply w-full whitespace-normal;
 }
 .Toolbar-btn {
@@ -40,7 +67,7 @@
   }
 }
 
-.Message-inner {
+.message-inner {
   max-width: 100%;
 }
 .Toast-content {
@@ -61,24 +88,26 @@
 .Input {
   border-radius: 5px;
 }
-.Message.left .Message-main {
-  flex-direction: column;
+.message-main {
+  @apply flex flex-col;
 }
-.Message.right .Message-main {
-  flex-direction: column;
+.message.right .message-main {
   align-items: flex-end;
 }
+.message.left .message-main {
+  align-items: flex-start;
+}
 
-.Message.left .Message-inner {
+.message.left .message-inner {
   min-width: 80%;
 }
 
-.Message.right .Bubble {
+.message.right .bubble {
   margin-top: 0;
   margin-left: 0;
   border-top-right-radius: 0;
 }
-.Message.left .Bubble {
+.message.left .bubble {
   margin-top: 0;
   margin-right: 0;
   border-top-left-radius: 0;

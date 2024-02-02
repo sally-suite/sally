@@ -1,5 +1,11 @@
 import React, { useEffect } from 'react';
-import { Card, CardContent, CardTitle, CardActions } from '@chatui/core';
+import {
+  Card,
+  CardContent,
+  CardTitle,
+  CardActions,
+  // RadioGroup,
+} from "chat-list/components/ui/card";
 import Button from '../button';
 import sheetApi from '@api/sheet';
 

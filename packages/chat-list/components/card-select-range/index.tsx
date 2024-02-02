@@ -1,5 +1,12 @@
 import React, { useState } from 'react';
-import { Card, CardContent, CardTitle, RadioGroup } from '@chatui/core';
+import {
+  Card,
+  CardContent,
+  CardTitle,
+  CardActions,
+  // RadioGroup,
+} from "chat-list/components/ui/card";
+import { RadioGroup, RadioGroupItem } from 'chat-list/components/ui/radio-group'
 import Button from '../button';
 import sheetApi from '@api/sheet';
 import { ModeType } from 'chat-list/types/edit';
@@ -10,7 +17,7 @@ export interface ICardSelectRangeProps {
   onModeChange: (mode: ModeType) => void;
 }
 
-export default React.memo(function CardSelectRange(
+export default function CardSelectRange(
   props: ICardSelectRangeProps
 ) {
   const { mode, onRangeChange, onModeChange } = props;
@@ -26,21 +33,29 @@ export default React.memo(function CardSelectRange(
     setEditMode(val);
     onModeChange?.(val);
   };
+  const options = [{ label: 'Auto', value: 'auto' },
+  { label: 'Data', value: 'data' },
+  { label: 'Function', value: 'function' }]
   return (
     <Card className="w-card">
       <CardTitle>Edit Sheet</CardTitle>
       <CardContent className="markdown flex flex-col justify-center overflow-hidden">
         <label className="label">Edit Mode:</label>
         <div>
-          <RadioGroup
-            value={editMode}
-            options={[
-              { label: 'Auto', value: 'auto' },
-              { label: 'Data', value: 'data' },
-              { label: 'Function', value: 'function' },
-            ]}
-            onChange={handleModeChange}
-          />
+          <RadioGroup className="flex flex-row" defaultValue={editMode} onValueChange={handleModeChange}>
+            {
+              options.map(({ value, label }) => {
+                return (
+                  <div key={value} className="flex items-center">
+                    <RadioGroupItem id={`x-${value}}`} value={value} />
+                    <label
+                      className="mx-1 cursor-pointer text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                      htmlFor={`x-${value}}`}>{label}</label>
+                  </div>
+                )
+              })
+            }
+          </RadioGroup>
           {editMode == 'auto' && (
             <>
               <p>
@@ -142,4 +157,4 @@ export default React.memo(function CardSelectRange(
       </CardContent>
     </Card>
   );
-});
+}

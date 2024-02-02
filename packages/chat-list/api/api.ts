@@ -17,6 +17,7 @@ const api = {
   sentMessage: 'POST /message/sent_message',
   getConversation: 'GET /get_conversation',
   chat: 'POST /chat',
+  embeddings: 'POST /embeddings',
   chatStream: 'STREAM /chat_stream',
   completions: 'POST /completions',
   speechToText: 'POST /speech_to_text',

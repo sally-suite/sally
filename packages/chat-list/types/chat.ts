@@ -89,6 +89,11 @@ export interface ICompletionsBody {
   temperature: number;
 }
 
+export interface IEmbeddingsBody {
+  model?: string;
+  input: string;
+}
+
 export type IModelOption = {
   prompt: string;
   temperature: number;

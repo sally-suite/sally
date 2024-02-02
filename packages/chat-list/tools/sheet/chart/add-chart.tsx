@@ -2,7 +2,9 @@ import { ChartTypes } from 'chat-list/types/chart';
 import sheetApi from '@api/sheet';
 import image from 'chat-list/service/image';
 import { ITool } from 'chat-list/types/plugin';
-
+import { buildChatMessage } from 'chat-list/utils';
+import CardChart from 'chat-list/components/card-chart'
+import React from 'react';
 let current = 0;
 const positions: number[][] = [];
 const x = 5, y = 3;
@@ -11,6 +13,21 @@ for (let i = 0; i < x; i++) {
         positions.push([i * 14 + 2, j * 5 + 2]);
     }
 }
+
+const options = { "type": "Pie", "title": "Sales Distribution", "x_axis_title": "City", "y_axis_titles": ["Sales"] };
+
+export const transferGoogleChart = (options: any): any => {
+    try {
+        return buildChatMessage(
+            <CardChart options={options} autoAdd={false} />,
+            'card',
+            'assistant'
+        );
+    } catch (err) {
+        return buildChatMessage(`I'm sorry, I can't deal with your request.`, 'text', 'assistant');
+    }
+};
+
 export async function addChart(agrs: any = {}) {
     const {
         type = '',
@@ -18,8 +35,9 @@ export async function addChart(agrs: any = {}) {
         x_axis_title = '',
         y_axis_title = '',
         y_axis_titles = [],
-        position = undefined
+        position = undefined,
     } = agrs;
+
     let tarPosition = position;
     if (!tarPosition) {
         tarPosition = positions[current]
@@ -28,7 +46,6 @@ export async function addChart(agrs: any = {}) {
             current = 0;
         }
     }
-    console.log(tarPosition)
     const chartImageUrl = await sheetApi.AddChart(type, title, x_axis_title, y_axis_title, y_axis_titles, 'false', tarPosition);
     const url = image.set(chartImageUrl)
     return `Here is ${title} chart image: [${title}]\n![${title}](${url})`;

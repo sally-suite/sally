@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react'
 import Tooltip from 'chat-list/components/tooltip';
 import { cn } from 'chat-list/lib/utils';
 
-interface IIconButtonProps {
+export interface IconButtonProps {
     loading?: boolean;
     title: string;
     icon: LucideIcon;
@@ -13,7 +13,7 @@ interface IIconButtonProps {
     style?: React.StyleHTMLAttributes<HTMLSpanElement>
 }
 
-export default function IconButton(props: IIconButtonProps) {
+export default function IconButton(props: IconButtonProps) {
     const { icon, loading, title, onClick, className = '', children, ...rest } = props;
     const [waiting, setWaiting] = useState(loading);
     const onBtnClick = async (e: any) => {

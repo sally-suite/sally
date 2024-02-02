@@ -261,3 +261,8 @@ export function capitalizeFirstLetter(str: string) {
     // 将首字母转换为大写，然后与剩余部分拼接
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
+
+// IE 不支持 toggle 第二个参数
+export function toggleClass(className: string, flag: boolean, el: HTMLElement = document.body) {
+    el.classList[flag ? 'add' : 'remove'](className);
+}

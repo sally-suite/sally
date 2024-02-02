@@ -10,8 +10,20 @@ body {
   @apply text-lg font-bold pt-2 pb-1;
 }
 .label {
-  @apply pt-2 pb-1 text-gray-600;
+  @apply my-2 text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70;
+}
+.input {
+  @apply px-3 py-1 cursor-pointer rounded-md shadow-sm border border-input whitespace-nowrap;
 }
 .link {
   @apply text-blue-500;
+}
+.list {
+  @apply max-h-96 overflow-scroll;
+}
+.list-item {
+  @apply h-8 leading-8 px-2 rounded-sm cursor-pointer hover:bg-gray-100;
+}
+.list-item.selected {
+  @apply bg-gray-100;
 }

@@ -1,9 +1,15 @@
 import { IGptService } from '../types/api/gpt'
-import { IChatBody, IChatResult, ICompletionsBody } from 'chat-list/types/chat';
+import { IChatBody, IChatResult, ICompletionsBody, IEmbeddingsBody } from 'chat-list/types/chat';
 import api from '.';
 
 class GptServiceMock implements IGptService {
     speechToText: (value: string) => Promise<string>;
+    embeddings = async (body: IEmbeddingsBody) => {
+        const result = await api.embeddings({
+            body
+        })
+        return result;
+    };
     chat: (chatBody: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
         const { messages = [], temperature = 0, stream, ...rest } = chatBody;
         if (!stream) {

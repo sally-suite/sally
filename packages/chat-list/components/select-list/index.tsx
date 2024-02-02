@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { List, ListItem } from '@chatui/core';
 import Modal from 'chat-list/components/modal'
 interface IOption {
   label: string;
@@ -39,7 +38,7 @@ export default function SelectList(props: ISelectListProps) {
   }, [value]);
   return (
     <div className=" w-full">
-      <div className="h-8 cursor-pointer Input w-full" onClick={showList}>
+      <div className="input" onClick={showList}>
         {!current && <span className=" text-gray-300">{placeholder}</span>}
         {current && current.label}
       </div>
@@ -50,19 +49,19 @@ export default function SelectList(props: ISelectListProps) {
         onClose={handleClose}
         showConfirm={false}
       >
-        <List className=" max-h-96 overflow-scroll">
+        <div className="list">
           {options.map(({ label, value }) => {
             return (
-              <ListItem
-                className={`cursor-pointer hover:bg-gray-100 ${current?.value === value ? 'bg-gray-100' : ''
-                  }`}
+              <div
+                className={`list-item ${current?.value === value ? 'selected' : ''}`}
                 key={value}
-                content={label}
                 onClick={onLngSelect.bind(this, { label, value })}
-              />
+              >
+                {label}
+              </div>
             );
           })}
-        </List>
+        </div>
       </Modal>
     </div>
   );

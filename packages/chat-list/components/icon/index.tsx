@@ -38,8 +38,8 @@ const SvgIcon: React.FC<SVGProps<SVGSVGElement> & IProps> = ({
       {...props}
       aria-hidden="true"
       style={{
-        width: width || '2em',
-        height: height || '2em',
+        width: width || '1em',
+        height: height || '1em',
         verticalAlign: '-0.15em',
         fill: 'currentColor',
         overflow: 'hidden',

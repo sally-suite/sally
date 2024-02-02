@@ -1,5 +1,4 @@
 import React, { useCallback, useContext, useEffect, useState } from "react";
-import { List, ListItem } from "@chatui/core";
 import { LucideIcon } from "lucide-react";
 import { capitalizeFirstLetter } from "chat-list/utils";
 // import Icon from 'chat-list/components/icon'
@@ -125,52 +124,49 @@ export default React.memo(function Commands(props: ICommandsProps) {
                 ...style,
             }}
         >
-            <List className=" absolute left-0 shadow-md border bg-popover rounded-md bottom-4 transition-all right-0 max-h-96 overflow-auto">
+            <div className=" absolute left-0 shadow-md border bg-popover rounded-md bottom-4 transition-all right-0 max-h-96 overflow-auto">
                 {list.map((item) => {
                     const ItemIcon = item.icon as LucideIcon;
 
                     return (
-                        <ListItem
+                        <div
                             className={` markdown cursor-pointer hover:bg-gray-100 p-1 ${list.length == 1 ? "bg-gray-200" : ""
                                 }`}
                             key={item.name}
-                            content={
-                                <>
-                                    <div className="flex flex-row items-start  ">
-                                        {/* <span className="flex items-center w-6 h-6"> */}
-                                        {/* {item.icon && typeof item.icon == 'string' && (
+                            onClick={onSelectCommand.bind(this, item)}
+                        >
+                            <div className="flex flex-row items-start  ">
+                                {/* <span className="flex items-center w-6 h-6"> */}
+                                {/* {item.icon && typeof item.icon == 'string' && (
                                                 <Icon name={item.icon} style={{ height: 16, width: 16 }} />
                                             )} */}
-                                        <div>
-                                            <div className="flex flex-row items-center">
-                                                {item.icon && typeof item.icon == 'object' && (
-                                                    <ItemIcon height={16} width={16} className="flex-shrink-0" />
-                                                )}
-                                                {
-                                                    item.name === 'sally' && "👱‍♀️"
-                                                }
-                                                <span className="ml-1">{capitalizeFirstLetter(item.name)}</span>
-                                            </div>
-                                            <div className="pl-5 mt-1">
-                                                {item.description}
-                                            </div>
-
-
-                                        </div>
-                                        {/* {(!item.icon && item.avatar) && <img src={item.avatar} className="w-4 h-4 mr-2" />} */}
-                                        {/* </span> */}
-
-
-                                        {/* <span className="ml-1"><code>@{item.name}</code>{' '}{item.description}</span> */}
+                                <div>
+                                    <div className="flex flex-row items-center">
+                                        {item.icon && typeof item.icon == 'object' && (
+                                            <ItemIcon height={16} width={16} className="flex-shrink-0" />
+                                        )}
+                                        {
+                                            item.name === 'sally' && "👱‍♀️"
+                                        }
+                                        <span className="ml-1">{capitalizeFirstLetter(item.name)}</span>
                                     </div>
-                                </>
+                                    <div className="pl-5 mt-1">
+                                        {item.description}
+                                    </div>
 
-                            }
-                            onClick={onSelectCommand.bind(this, item)}
-                        />
+
+                                </div>
+                                {/* {(!item.icon && item.avatar) && <img src={item.avatar} className="w-4 h-4 mr-2" />} */}
+                                {/* </span> */}
+
+
+                                {/* <span className="ml-1"><code>@{item.name}</code>{' '}{item.description}</span> */}
+                            </div>
+
+                        </div>
                     );
                 })}
-            </List>
+            </div>
         </div>
     );
 });

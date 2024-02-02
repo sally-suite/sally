@@ -3,6 +3,21 @@ import pdfjsLib from 'pdfjsLib';
 // import { addIndex } from 'chat-list/service/search';
 import parseImage from './image';
 
+
+export function chunkText(text: string, chunkSize: number) {
+    if (typeof text !== 'string' || typeof chunkSize !== 'number' || chunkSize <= 0) {
+        throw new Error('Invalid input. Please provide a valid string and a positive chunk size.');
+    }
+
+    const chunks = [];
+    for (let i = 0; i < text.length; i += chunkSize) {
+        chunks.push(text.slice(i, i + chunkSize));
+    }
+
+    return chunks;
+}
+
+
 export function parsePDF(file: File): Promise<string> {
     // pdfjsLib.GlobalWorkerOptions.workerSrc = 'path/to/pdf.worker.js';
     pdfjsLib.GlobalWorkerOptions.workerSrc = '//cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.269/pdf.worker.mjs';

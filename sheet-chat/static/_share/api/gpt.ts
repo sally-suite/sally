@@ -4,7 +4,8 @@ import { IGptService } from "chat-list/types/api/gpt";
 const funs = [
     'chat',
     'completions',
-    'speechToText'
+    'speechToText',
+    'embeddings'
 ];
 
 const obj = funs.reduce((pre, cur) => {

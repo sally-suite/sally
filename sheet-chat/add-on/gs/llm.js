@@ -116,6 +116,28 @@ function completions(params) {
   }
 }
 
+function embeddingsWithOpenAI(params) {
+  var { input, model } = params;
+
+  var openai = new OpenAIApp(OPENAI_API_KEY_GPT4, OPENAI_API_HOST_GPT4);
+  var result = openai.Embeddings().CreateEmbeddings({
+    model: model || 'text-embedding-ada-002',
+    input,
+  });
+  if (result.data.length > 0) {
+    return result.data[0].embedding;
+  } else {
+    return;
+  }
+}
+function embeddings(params) {
+  var { model } = params;
+  if (model === 'text-embedding-ada-002') {
+    return embeddingsWithOpenAI(params);
+  }
+  return;
+}
+
 function testChat() {
   const messages = [
     { role: 'system', content: 'You are a helpful assistant.' },

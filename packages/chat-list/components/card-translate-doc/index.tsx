@@ -1,5 +1,5 @@
 import React from 'react';
-import { toast } from '@chatui/core';
+import toast from "chat-list/components/ui/use-toast";
 import Setting, { ILangItem } from './setting';
 import useChatState from 'chat-list/hook/useChatState';
 import { translateDocByGoogle, translateDocByGpt } from 'chat-list/service/doc';

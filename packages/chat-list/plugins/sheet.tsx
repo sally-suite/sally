@@ -20,6 +20,8 @@ import Format from './format'
 import Flow from './flow'
 import Vision from './vision'
 import Coder from './coder'
+import ChatSheet from './chat-sheet'
+
 export const plugins = [
   // Main,
   Sally,
@@ -39,6 +41,7 @@ export const plugins = [
   Analyst,
   Vision,
   Coder,
+  ChatSheet
   // Analyst
 ];
 

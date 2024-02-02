@@ -57,6 +57,8 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
 
     // 根据属性动态计算类名
     const classes = clsx(
+        'outline-none',
+        'border-none',
         'focus:outline-none',
         'focus:border-none',
         'resize-none',

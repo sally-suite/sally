@@ -1,4 +1,4 @@
-import { QuickReplyItemProps } from "@chatui/core";
+import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import { parseNextTask } from "./util";
@@ -10,7 +10,7 @@ import { FileText } from 'lucide-react'
  * Main service, task split ,plan
  */
 export class Main extends ChatPluginBase implements IChatPlugin {
-  onQuickReply: (quickReply: QuickReplyItemProps) => void;
+  onQuickReply: (quickReply: QuickReplyItem) => void;
   name = "Markdown to Doc";
   icon = FileText;
   // model = null;
@@ -20,7 +20,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   instruction = "Convert your Markdown to Document"
   introduce = introduce;
   quickReplies = (input: string) => {
-    return [] as QuickReplyItemProps[];
+    return [] as QuickReplyItem[];
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

@@ -1,5 +1,5 @@
 import React from 'react';
-import { QuickReplyItemProps } from '@chatui/core';
+import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { search } from 'chat-list/service/chart';
 import { IChatMessage } from 'chat-list/types/message';
@@ -41,9 +41,9 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
   //   );
   // };
   quickReplies = (input: string) => {
-    return search(input) as QuickReplyItemProps[];
+    return search(input) as QuickReplyItem[];
   };
-  onQuickReply = (item: QuickReplyItemProps) => {
+  onQuickReply = (item: QuickReplyItem) => {
     this.sendMsg(this.buildChatMessage(<CardChart
       options={{
         type: item.name,

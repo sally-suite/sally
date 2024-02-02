@@ -1,5 +1,5 @@
 import React from 'react';
-import { QuickReplyItemProps } from '@chatui/core';
+import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import {
   getTemplate,
@@ -41,10 +41,10 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   quickReplies = (input: string) => {
-    // return searchTemplate(input) as QuickReplyItemProps[];
+    // return searchTemplate(input) as QuickReplyItem[];
     return [];
   };
-  onQuickReply = (item: QuickReplyItemProps) => {
+  onQuickReply = (item: QuickReplyItem) => {
     const fields: string[] = getTemplate(item.name);
     this.sendMsg?.(this.buildChatMessage(<CardCreate name={item.name} fields={fields} />, 'card'));
   };

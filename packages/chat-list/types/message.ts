@@ -6,7 +6,7 @@ export type Sender = {
   icon?: string;
 }
 
-export type ChatMessageType = 'text' | 'card' | 'image' | 'file' | 'video' | 'audio' | 'progress' | 'parts';
+export type ChatMessageType = 'text' | 'card' | 'image' | 'file' | 'video' | 'audio' | 'progress' | 'parts' | 'typing';
 
 /**
  * Used in API , server datebase entity 

@@ -1,9 +1,9 @@
 import React, { useCallback, useContext, useEffect } from 'react';
-import '@chatui/core/es/styles/index.less';
+// import '@chatui/core/es/styles/index.less';
 // 引入组件
 import Chat, { } from '@chatui/core';
 // 引入样式
-import '@chatui/core/dist/index.css';
+// import '@chatui/core/dist/index.css';
 
 import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
 import Composer from 'chat-list/components/composer';

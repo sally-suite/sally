@@ -41,10 +41,10 @@ export class Request {
       fullUrl = this.baseUrl ? this.baseUrl + url : url;
     }
 
-    // this.token = getToken();
+    this.token = getToken() || SHEET_CHAT_API_KEY;
     mergedConfig.headers = {
-      ...mergedConfig.headers,
       Authorization: `Bearer ${this.token}`,
+      ...mergedConfig.headers,
     };
     try {
       const response = await fetch(fullUrl, mergedConfig);
@@ -66,12 +66,23 @@ export class Request {
     }
   }
   async interceptFetchByStream(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
-    const mergedConfig = { ...this.defaultConfig, ...config };
-    const fullUrl = this.baseUrl ? this.baseUrl + url : url;
-    // this.token = getToken();
+    const mergedConfig = {
+      ...this.defaultConfig,
+      ...config,
+      headers: {
+        ...this.defaultConfig.headers,
+        ...config.headers
+      }
+    };
+    let fullUrl = url;
+    if (!url.startsWith('http')) {
+      fullUrl = this.baseUrl ? this.baseUrl + url : url;
+    }
+
+    this.token = getToken() || SHEET_CHAT_API_KEY;
     mergedConfig.headers = {
-      ...mergedConfig.headers,
       Authorization: `Bearer ${this.token}`,
+      ...mergedConfig.headers,
     };
     try {
       const { parseChunk, ...rest } = mergedConfig;
@@ -168,7 +179,7 @@ const defaultConfig = {
 
 const request = new Request(defaultConfig);
 request.baseUrl = SHEET_CHAT_SITE;
-request.token = SHEET_CHAT_API_KEY;
+// request.token = SHEET_CHAT_API_KEY;
 export default request;
 
 // // 发起 GET 请求示例

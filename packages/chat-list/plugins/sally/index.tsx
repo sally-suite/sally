@@ -1,4 +1,4 @@
-import { QuickReplyItemProps } from "@chatui/core";
+import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import { IMessageBody, LlmModel } from "chat-list/types/chat";
@@ -9,6 +9,8 @@ import { buildChatMessage, extractMentions, removeMentions } from "chat-list/uti
 import { getSheetInfo } from "chat-list/service/sheet";
 import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
+import toast from 'chat-list/components/ui/use-toast'
+
 /**
  * Main service, task split ,plan
  */
@@ -36,7 +38,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     multiple: true,
   };
   quickReplies = () => {
-    // return [] as QuickReplyItemProps[];
+    // return [] as QuickReplyItem[];
     return [
       {
         code: 'setting',
@@ -62,9 +64,13 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         code: 'chart',
         name: 'Chart'
       },
+      {
+        code: 'chatsheet',
+        name: 'Chat Sheet'
+      },
     ]
   };
-  onQuickReply = (item: QuickReplyItemProps) => {
+  onQuickReply = (item: QuickReplyItem) => {
     const { appendMsg, setDataContext, plugins, setPlugin } = this.context;
     if (item.code === 'setting') {
 
@@ -90,6 +96,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       setPlugin(plg)
     } else if (item.code === 'chart') {
       const plg = plugins.find(p => p.action == 'chart');
+      setPlugin(plg)
+    } else if (item.code === 'chatsheet') {
+      const plg = plugins.find(p => p.action == 'chatsheet');
       setPlugin(plg)
     }
 

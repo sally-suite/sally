@@ -1,7 +1,11 @@
 /* eslint-disable react/no-children-prop */
 import React from 'react';
-import { Card, CardContent, RadioGroup } from '@chatui/core';
-import Button from '../button';
+import {
+  Card,
+  CardContent,
+  // RadioGroup,
+} from "chat-list/components/ui/card";
+import { RadioGroup, RadioGroupItem } from 'chat-list/components/ui/radio-group'
 import ReactMarkdown from 'react-markdown';
 import indroduce from './indroduce.md';
 import { template } from 'chat-list/utils';
@@ -56,11 +60,25 @@ export default React.memo(function CardSelectChartEngine(
           })}
         />
         <label className="label">Chart Engine:</label>
-        <RadioGroup
+        {/* <RadioGroup
           value={chartEngine}
           options={options}
           onChange={handleModeChange}
-        />
+        /> */}
+        <RadioGroup className="flex flex-row" defaultValue={chartEngine} onValueChange={handleModeChange}>
+          {
+            options.map(({ value, label }) => {
+              return (
+                <div key={value} className="flex items-center">
+                  <RadioGroupItem id={`x-${value}}`} value={value} />
+                  <label
+                    className="mx-1 cursor-pointer text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    htmlFor={`x-${value}}`}>{label}</label>
+                </div>
+              )
+            })
+          }
+        </RadioGroup>
       </CardContent>
     </Card>
   );

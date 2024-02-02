@@ -1,5 +1,11 @@
 import React, { useState } from "react";
-import { Card, CardActions, CardContent, CardTitle, RadioGroup } from "@chatui/core";
+import {
+    Card,
+    CardContent,
+    CardTitle,
+    CardActions,
+    // RadioGroup,
+} from "chat-list/components/ui/card";
 import { ITask } from "chat-list/types/task";
 import { CheckSquare, Square, XSquare } from 'lucide-react'
 import useLocalStore from "chat-list/hook/useLocalStore";

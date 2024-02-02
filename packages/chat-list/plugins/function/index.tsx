@@ -1,15 +1,10 @@
 import React from 'react';
-import { QuickReplyItemProps, toast } from '@chatui/core';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
-import { IChatMessage } from 'chat-list/types/message';
-import { buildFunctionCreateMessages } from './util';
-import { IMessageBody } from 'chat-list/types/chat';
+import { IChatMessage, QuickReplyItem } from 'chat-list/types/message';
 import introduce from './prompts/introduce.md';
 import CardFormula from 'chat-list/components/card-formula';
-import CardFormulaInfo from 'chat-list/components/card-formula-info';
-import genFormulaPrompt from './prompts/gen-formula.v1.md'
 import sheetApi from '@api/sheet';
-import { buildChatMessage, columnNum2letter, extractCodeFromMd, parseCellAddress } from 'chat-list/utils';
+import { extractCodeFromMd } from 'chat-list/utils';
 import { Sigma } from 'lucide-react';
 import instruction from './prompts/instruction.md'
 import description from './prompts/description.md'
@@ -62,11 +57,9 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
   //       }} />, 'card'))
   //   })
   // }
-  onQuickReply = async (item: QuickReplyItemProps) => {
+  onQuickReply = async (item: QuickReplyItem) => {
     if (item.code === 'rotate-table') {
-      toast.loading('Wait a moment...');
       await sheetApi.transposeTable();
-      toast.success('Success');
     }
   };
   transfer = async (input: IChatMessage) => {

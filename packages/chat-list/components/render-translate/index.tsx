@@ -1,11 +1,12 @@
 import React from 'react';
-import { toast } from '@chatui/core';
-import Setting, { ILangItem } from './setting';
+import toast from "chat-list/components/ui/use-toast";
+import Setting from './setting';
 import {
   translateSheetByGpt,
   translateSheetByGoogle,
 } from 'chat-list/service/translate';
 import useChatState from 'chat-list/hook/useChatState';
+import { ILangItem } from 'chat-list/types/translate';
 export default React.memo(function CardTranslate() {
   const chatState = useChatState();
   const onTransSet = async ({

@@ -12,3 +12,7 @@ export default function Loading({ className, text }: { className?: string, text?
     </div>
   );
 }
+
+export {
+  Loading
+}

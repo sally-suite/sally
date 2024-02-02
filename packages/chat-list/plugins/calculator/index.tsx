@@ -1,4 +1,4 @@
-import { QuickReplyItemProps } from '@chatui/core';
+import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { Calculator } from 'lucide-react';
@@ -24,7 +24,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   quickReplies = (input: string) => {
     return [];
   };
-  onQuickReply = async (item: QuickReplyItemProps) => {
+  onQuickReply = async (item: QuickReplyItem) => {
     return [];
   };
   onSend = (input: IChatMessage) => {

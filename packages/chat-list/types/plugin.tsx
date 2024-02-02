@@ -1,4 +1,3 @@
-import { QuickReplyItemProps } from "@chatui/core";
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, QuickReplyItem, Sender } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
@@ -90,8 +89,8 @@ export interface IChatPlugin {
     model?: IModelConfig;
     tools: string[];
     agents: string[];
-    quickReplies: (input: string) => QuickReplyItemProps[];
-    onQuickReply: (quickReply: QuickReplyItemProps) => void;
+    quickReplies: (input: string) => QuickReplyItem[];
+    onQuickReply: (quickReply: QuickReplyItem) => void;
     /**
      * Shen get message from GPT, we can use this function to detect it and transfer to 
      * another messsage type
@@ -154,8 +153,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
     };
     name: string;
     config: IModelConfig;
-    quickReplies: (input: string) => QuickReplyItemProps[];
-    onQuickReply: (quickReply: QuickReplyItemProps) => void;
+    quickReplies: (input: string) => QuickReplyItem[];
+    onQuickReply: (quickReply: QuickReplyItem) => void;
     onSend?: (input: IChatMessage) => void;
     onLoad?: () => void;
     transfer?: (message: IChatMessage) => Promise<IChatMessage>

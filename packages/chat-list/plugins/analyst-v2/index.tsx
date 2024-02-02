@@ -1,4 +1,4 @@
-import { QuickReplyItemProps } from "@chatui/core";
+import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 // import CardProgress from 'chat-list/components/card-tasks/progress'
@@ -20,7 +20,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
   instruction = instruction;
   introduce = introduce;
   quickReplies = (input: string) => {
-    return [] as QuickReplyItemProps[];
+    return [] as QuickReplyItem[];
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

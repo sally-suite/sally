@@ -20,6 +20,15 @@ const OPENAI_CONFIG = {
         'https://sheet-chat-whisper.openai.azure.com/openai/deployments/speech-to-text/audio/translations?api-version=2023-09-01-preview',
     },
   },
+  embeddings: {
+    openai: {
+      'text-embedding-ada-002': 'https://api.openai.com/v1/embeddings',
+    },
+    azure: {
+      'text-embedding-ada-002':
+        'https://sheet-chat-gpt4.openai.azure.com/openai/deployments/text-embedding-ada/embeddings?api-version=2023-05-15',
+    },
+  },
 };
 
 class OpenAIApp {
@@ -489,8 +498,9 @@ class OpenAIApp {
   }
   Embeddings() {
     class Embeddings {
-      constructor(connect) {
+      constructor(connect, endpoint) {
         this.connect = connect;
+        this.endpoint = endpoint;
       }
       CreateEmbeddings(params = {}) {
         if (!!params) {
@@ -500,9 +510,10 @@ class OpenAIApp {
           if (params.input == undefined) {
             throw new Error('Set CreateEmbeddings params.input');
           }
+          const url = OPENAI_CONFIG.embeddings[this.endpoint][params.model];
           var options = {
             method: 'POST',
-            url: 'embeddings',
+            url,
             payload: params,
           };
           return this.connect(options);
@@ -511,6 +522,6 @@ class OpenAIApp {
         }
       }
     }
-    return new Embeddings(this.connect);
+    return new Embeddings(this.connect, this.endpoint);
   }
 }

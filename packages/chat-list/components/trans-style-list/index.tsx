@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { List, ListItem } from "@chatui/core";
 import Modal from 'chat-list/components/modal'
 import { TRANSLATE_STYLE } from "chat-list/data/translate/languages";
 import { ITransStyle } from "chat-list/types/translate";
@@ -36,30 +35,31 @@ export default function TranslateStyle(props: ITransStyleProps) {
   }, [value]);
   return (
     <div>
-      <div className="h-8 cursor-pointer Input" onClick={showList}>
+      <div className="input" onClick={showList}>
         {!current && <span className=" text-gray-300">{placeholder}</span>}
         {current && current.label}
       </div>
       <Modal
         open={open}
-        title="Select Languate"
+        title="Select Tone"
         showClose={true}
         onClose={handleClose}
         showConfirm={false}
       >
-        <List className=" max-h-96 overflow-scroll">
+        <div className=" max-h-96 overflow-scroll">
           {TRANSLATE_STYLE.map((item) => {
             return (
-              <ListItem
-                className={`cursor-pointer hover:bg-gray-100 ${current?.value === item.value ? "bg-gray-100" : ""
+              <div
+                className={`list-item ${current?.value === item.value ? "selected" : ""
                   }`}
                 key={item.value}
-                content={item.label}
                 onClick={onLngSelect.bind(this, item)}
-              />
+              >
+                {item.label}
+              </div>
             );
           })}
-        </List>
+        </div>
       </Modal>
     </div>
   );

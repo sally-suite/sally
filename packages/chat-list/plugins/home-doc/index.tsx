@@ -1,13 +1,13 @@
-import { QuickReplyItemProps } from '@chatui/core';
+import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { LlmModel } from 'chat-list/types/chat';
+import { IMessageBody, LlmModel } from 'chat-list/types/chat';
 import CardTranslate from 'chat-list/components/card-translate-doc';
 import React from 'react';
 import promptSetting from './prompt'
 import docApi from '@api/doc'
 
-const quickReplies: QuickReplyItemProps[] = [
+const quickReplies: QuickReplyItem[] = [
   {
     code: 'translate',
     name: 'Translate',
@@ -63,10 +63,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     maxFiles: 1,
     multiple: false,
   };
-  quickReplies = (input: string) => {
+  quickReplies = () => {
     return quickReplies;
   };
-  onQuickReply = async (item: QuickReplyItemProps) => {
+  onQuickReply = async (item: QuickReplyItem) => {
     if (item.code == 'translate') {
       this.sendMsg(this.buildChatMessage(<CardTranslate
         onTranslate={(text) => {
@@ -97,6 +97,146 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
+  onReceive = async (message: IChatMessage) => {
+    const { setTyping, chat, appendMsg, updateMsg } = this.context;
+    // const text = message.content as string;
+    // no plugin ,chat with GPT
+    setTyping(true);
+
+    if (!message.text) {
+      return;
+    }
+
+    let instruction = this.instruction;
+
+    let dataContext = this.context.dataContext;
+    if (dataContext) {
+      instruction = `${this.instruction}\n\n${dataContext}`;
+    } else if (this.injectContext) {
+      const additionalContext = await this.injectContext();
+      instruction = `${this.instruction}\n\n${additionalContext}`;
+      dataContext = additionalContext;
+    }
+    const context: IMessageBody[] = [{
+      role: 'system',
+      content: instruction
+    }];
+
+    if (this.memory.length > 5) {
+      this.memory = await this.summaryHistory(this.memory)
+    }
+
+    this.memory.push({
+      role: 'user',
+      content: message.text
+    });
+
+    // const msgs: any = this.buildContextMessage(message.content);
+    const { tools, toolMap } = this.buildAllTools();
+    const resMsg = this.buildChatMessage('', 'text');
+
+    let isAppend = false;
+    let loopCount = 20;
+    // eslint-disable-next-line no-constant-condition
+    const stream = true;
+    while (--loopCount > 0) {
+      const result = await chat({
+        messages: context.concat(this.memory),
+        temperature: 0.7,
+        // functions,
+        tools,
+        stream
+      }, (done: boolean, text: string) => {
+        if (text.startsWith('{')) {
+          return;
+        }
+        if (!isAppend) {
+          resMsg.content = text;
+          appendMsg(resMsg);
+          isAppend = true;
+        } else {
+          resMsg.content = text;
+          updateMsg(resMsg._id, resMsg)
+        }
+        console.log(done, text)
+        if (done) {
+          this.memory.push({
+            role: 'assistant',
+            content: text
+          })
+        }
+      });
+      if (typeof result !== 'object') {
+        break;
+      }
+
+      if (!stream) {
+        if (result.content) {
+          this.memory.push({ role: 'assistant', content: result.content })
+          return this.buildChatMessage(result.content);
+        } else {
+          this.memory.push({ role: 'assistant', content: result.content, tool_calls: result.tool_calls })
+        }
+      }
+
+      if (result.tool_calls && result.tool_calls.length > 0) {
+        for (let i = 0; i < result.tool_calls.length; i++) {
+          const tool_call = result.tool_calls[i];
+          const name = tool_call.function.name;
+          try {
+            let res;
+            if (typeof toolMap[name] === 'function') {
+              res = await this.handleTools(tool_call, toolMap, dataContext)
+            }
+            if (typeof toolMap[name] === 'object') {
+              res = await this.handleAgents(message, tool_call, toolMap)
+            }
+
+            if (typeof res === 'string') {
+
+              this.memory.push({
+                "tool_call_id": tool_call.id,
+                "role": "tool",
+                "name": name,
+                "content": res,
+              })
+            } else if (typeof res == 'object' && typeof res.type === 'string') {
+              this.memory.push({
+                "tool_call_id": tool_call.id,
+                "role": "tool",
+                "name": name,
+                "content": res.content
+              })
+            } else {
+              this.memory.push({
+                "tool_call_id": tool_call.id,
+                "role": "tool",
+                "name": name,
+                "content": JSON.stringify(res),
+              })
+            }
+
+          } catch (e) {
+            this.memory.push({
+              "tool_call_id": tool_call.id,
+              "role": "tool",
+              "name": name,
+              "content": 'Task execution failure',
+            })
+          }
+
+        }
+      }
+
+      if (stream && result.tool_calls && result.tool_calls.length == 0) {
+        break;
+      }
+    }
+    if (loopCount <= 0) {
+      console.log('loopCount', loopCount)
+      return this.buildChatMessage(`Sorry, I can't find the answer to your question. Please try again.`);
+    }
+  }
 }
 
 export default new Start();

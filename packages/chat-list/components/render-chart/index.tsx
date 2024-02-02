@@ -1,18 +1,13 @@
 import { ChatContext } from 'chat-list/store/chatContext'
-import React, { useContext, useEffect, useRef, useState } from 'react'
-import CodeEditor from 'chat-list/components/code-editor';
-import { createChart } from './edit';
+import React, { useContext, useEffect, useState } from 'react'
 import sheetApi from '@api/sheet'
-import { getHeaderList, getSheetInfo, getValues, getValuesByRange } from 'chat-list/service/sheet';
+import { getHeaderList, getValuesByRange } from 'chat-list/service/sheet';
 import { Textarea } from 'chat-list/components/ui/textarea';
 import Button from 'chat-list/components/button';
 import Markdown from 'chat-list/components/markdown';
-import CardSheetInfo, { FormulaInfo } from 'chat-list/components/card-sheet-info/form';
-import { func as writeFunction } from 'chat-list/tools/sheet/function/write-function'
-import { func as explainFunction } from 'chat-list/tools/sheet/function/explain-function'
+import { FormulaInfo } from 'chat-list/components/card-sheet-info/form';
 
 import { arrayToMarkdownTable, buildChatMessage, columnNum2letter, parseCellAddress } from 'chat-list/utils';
-import Loading from '../loading';
 
 export default function ChartRender() {
     const { plugin } = useContext(ChatContext);
@@ -24,48 +19,6 @@ export default function ChartRender() {
     const handleInputChange = (e) => {
         setInputValue(e.target.value);
     };
-    const onFormChange = (formValue: FormulaInfo) => {
-        setFormValue(formValue)
-    }
-
-    const buildContext = async () => {
-        const sheet = await sheetApi.getSheetInfo();
-        const start = formValue.dataRangeCells.split(':')[0];
-        console.log('start', start);
-        // const { column, row } = parseCellAddress(start);
-        const headStart = (formValue.header.range || formValue.dataRangeCells).split(':')[0];
-        const headRange = parseCellAddress(headStart);
-        const headers = formValue.header.names.map((h, i) => {
-            const letter = columnNum2letter(headRange.column + i + 1)
-            return `${h}<${letter}${headRange.row}>`
-        }).join(' , ')
-        console.log('headers', headers)
-        let sampleData;
-
-        if (formValue.headerInDataRange === 'Yes') {
-            const values = await getValuesByRange(formValue.dataRangeCells);
-            sampleData = values.slice(0, 3);
-        } else {
-            const values = await getValuesByRange(formValue.dataRangeCells);
-            sampleData = [formValue.header.names].concat(values.slice(0, 3));
-        }
-        const context = `
-Here is the information about sheet:
-
-Spreadsheet include sheets: ${sheet.sheets.join(' , ')}.
-
-Active sheet is ${sheet.current}.
-
-Information about data range:
-1. Header names: ${headers}
-2. Data range : ${formValue.dataRangeCells}
-3. Is header in data range: ${formValue.headerInDataRange}
-
-Sample data:
-${arrayToMarkdownTable(sampleData)}
-`;
-        return context;
-    }
 
     const generate = async () => {
         // const context = await buildContext();
@@ -118,7 +71,6 @@ ${arrayToMarkdownTable(sampleData)}
                 >
                     Create
                 </Button>
-
             </div>
 
             <Markdown className='mt-2'>

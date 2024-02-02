@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
-import { Card, CardContent, CardTitle, CardActions, Input } from '@chatui/core';
-import Button from '../button';
+import {
+  Card,
+  CardContent,
+  CardTitle,
+  CardActions,
+  // RadioGroup,
+} from "chat-list/components/ui/card";
 import sheetService from '@api/sheet';
 import Markdown from 'chat-list/components/markdown';
 import BubbleMenu from 'chat-list/components/bubble-menu'
-import { FileOutput } from 'lucide-react';
 interface ICardFormulaProps {
   content: string;
   expressoin: string;

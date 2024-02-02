@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
 import React, { useState } from 'react';
-import ChatList from 'chat-list/components/chat-list';
+import ChatList from 'chat-list/components/chat-panel';
 import { UserProvider } from 'chat-list/store/userContext';
 import { ChatProvider } from 'chat-list/store/chatContext';
 // import { createHashRouter, RouterProvider } from 'react-router-dom';
@@ -15,6 +15,8 @@ import './assets/css/markdown.less';
 
 import { DocType, IChatPlugin } from './types/plugin';
 import { getLocalStore, setLocalStore } from './local/local';
+import { Toaster } from "chat-list/components/ui/toaster"
+
 // const router = createHashRouter(
 //   [
 //     {
@@ -51,6 +53,7 @@ export default function Main({ docType, plugins }: IMainProps) {
               }} />
             )
           }
+          <Toaster />
         </ChatProvider>
       </UserProvider>
     </React.StrictMode>

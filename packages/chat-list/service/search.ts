@@ -1,5 +1,6 @@
 // 创建一个 Lunr.js 索引
 
+import { chunkText } from 'chat-list/utils/file';
 import lunr from 'lunr';
 
 // let index;
@@ -38,19 +39,6 @@ export const addIndex = (name: string, chunks: any[]) => {
     });
   });
   // 
-}
-
-export function chunkText(text: string, chunkSize: number) {
-  if (typeof text !== 'string' || typeof chunkSize !== 'number' || chunkSize <= 0) {
-    throw new Error('Invalid input. Please provide a valid string and a positive chunk size.');
-  }
-
-  const chunks = [];
-  for (let i = 0; i < text.length; i += chunkSize) {
-    chunks.push(text.slice(i, i + chunkSize));
-  }
-
-  return chunks;
 }
 
 export const search = (keyword: string, content: string) => {

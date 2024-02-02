@@ -1,5 +1,5 @@
 import React from 'react';
-import { QuickReplyItemProps } from '@chatui/core';
+import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin, ITool } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import CardTranslate from 'chat-list/components/card-translate';
@@ -28,9 +28,9 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
         action: '/translate',
         name: 'Setting'
       },
-    ] as unknown as QuickReplyItemProps[];
+    ] as unknown as QuickReplyItem[];
   };
-  onQuickReply = (item: QuickReplyItemProps) => {
+  onQuickReply = (item: QuickReplyItem) => {
     if (item.name == 'Translate Sheet') {
       this.sendMsg(this.buildChatMessage(<CardTranslate />, 'card'));
     }

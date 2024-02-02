@@ -1,4 +1,4 @@
-import { QuickReplyItemProps } from "@chatui/core";
+import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin, IModelConfig } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import CardMenu from "chat-list/components/card-menu-doc";
@@ -7,7 +7,7 @@ import { buildIntroPrompt, buildStartMessages } from "./util";
 import { IMessageBody } from "chat-list/types/chat";
 import { Book } from "lucide-react";
 export class Start extends ChatPluginBase implements IChatPlugin {
-  onQuickReply: (quickReply: QuickReplyItemProps) => void;
+  onQuickReply: (quickReply: QuickReplyItem) => void;
   name = "Introduce Doc Chat for you";
   icon = Book;
   model: IModelConfig = {
@@ -22,7 +22,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return <CardMenu />;
   };
   quickReplies = (input: string) => {
-    return [] as QuickReplyItemProps[];
+    return [] as QuickReplyItem[];
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

@@ -1,8 +1,16 @@
 import React from "react";
-import { Card, CardContent, CardTitle, CardActions, Input } from "@chatui/core";
+import { Input } from "chat-list/components/ui/input";
+import {
+  Card,
+  CardContent,
+  CardTitle,
+  CardActions,
+  // RadioGroup,
+} from "chat-list/components/ui/card";
 import Button from "../button";
 import useLocalStore from "chat-list/hook/useLocalStore";
 import { IModelOption } from "chat-list/types/chat";
+import { Textarea } from "../ui/textarea";
 
 export interface ICardPromptProps {
   title: string;
@@ -28,16 +36,16 @@ export default function CardPrompt(props: ICardPromptProps) {
       await onSubmit(option);
     }
   };
-  const onInputChange = (prompt: string) => {
+  const onInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setOption({
       ...option,
-      prompt,
+      prompt: e.target.value,
     });
   };
-  const onTempratureChange = (temperature: string) => {
+  const onTempratureChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setOption({
       ...option,
-      temperature,
+      temperature: e.target.value,
     });
   };
   return (
@@ -46,7 +54,7 @@ export default function CardPrompt(props: ICardPromptProps) {
       <CardContent className=" w-card flex flex-col  justify-center">
         <div className="markdown">
           <label className="label">Prompt:</label>
-          <Input value={option.prompt} rows={4} onChange={onInputChange} />
+          <Textarea value={option.prompt} rows={4} onChange={onInputChange} />
           <p>
             <code>text</code> variable represents the selected text or the
             entire article.

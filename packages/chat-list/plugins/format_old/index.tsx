@@ -1,5 +1,5 @@
 import React from 'react';
-import { QuickReplyItemProps } from '@chatui/core';
+import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { search } from 'chat-list/service/format';
 import { IChatMessage } from 'chat-list/types/message';
@@ -14,9 +14,9 @@ export class FormatSheet extends ChatPluginBase implements IChatPlugin {
     return <FormatCreate />;
   };
   quickReplies = (input: string) => {
-    return search(input) as QuickReplyItemProps[];
+    return search(input) as QuickReplyItem[];
   };
-  onQuickReply = (item: QuickReplyItemProps) => {
+  onQuickReply = (item: QuickReplyItem) => {
     if (item.code === '/format')
       this.sendMsg?.(this.buildChatMessage(<FormatCreate />, 'card'));
   };

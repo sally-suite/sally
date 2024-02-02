@@ -1,4 +1,4 @@
-import { QuickReplyItemProps } from '@chatui/core';
+import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import introduce from './prompts/introduce.md'
@@ -27,7 +27,7 @@ export class Format extends ChatPluginBase implements IChatPlugin {
   quickReplies = (input: string) => {
     return []
   };
-  onQuickReply = (item: QuickReplyItemProps) => {
+  onQuickReply = (item: QuickReplyItem) => {
     return;
   };
   onSend = (input: IChatMessage) => {

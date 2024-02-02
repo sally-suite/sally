@@ -7,19 +7,19 @@ import React, {
   useCallback,
 } from "react";
 // import clsx from 'clsx';
-import { IconButtonProps } from "@chatui/core/lib/components/IconButton";
+import { IconButtonProps } from "chat-list/components/icon-button";
 import { Recorder, RecorderProps } from "./Recorder";
 import { Toolbar, ToolbarItemProps } from "./Toolbar";
-import { InputProps } from "@chatui/core/lib/components/Input";
+import { InputProps } from "chat-list/components/ui/input";
 import { ComposerInput } from "./ComposerInput";
 import { SendButton } from "./SendButton";
 import { Action } from "./Action";
-import toggleClass from "@chatui/core/lib/utils/toggleClass";
 export const CLASS_NAME_FOCUSING = "S--focusing";
 import Mentions, { completeTextWithMetion, completeTextWithSelectedMetion } from './Mentions';
 import { Trash2, XCircle, LayoutGrid, File, Image, AtSign } from "lucide-react";
 import FileSelector from './FileSelector'
 import ActionSheet from 'chat-list/components/action-sheet'
+import { toggleClass } from "chat-list/utils";
 export type InputType = "voice" | "text";
 
 export type ComposerProps = {
@@ -41,7 +41,7 @@ export type ComposerProps = {
   onAccessoryToggle?: (isAccessoryOpen: boolean) => void;
   leftActions?: IconButtonProps[];
   rightActions?: IconButtonProps[];
-  mentions: { name: string, avatar: string, description?: string, icon: string }[]
+  mentions?: { name: string, avatar: string, description?: string, icon: string }[]
   fileConfig?: any;
 };
 

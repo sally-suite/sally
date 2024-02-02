@@ -1,4 +1,4 @@
-import { QuickReplyItemProps } from "@chatui/core";
+import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import React from "react";
@@ -18,7 +18,7 @@ import instruction from './promps/instruction.md'
  * Main service, task split ,plan
  */
 export class Main extends ChatPluginBase implements IChatPlugin {
-  onQuickReply: (quickReply: QuickReplyItemProps) => void;
+  onQuickReply: (quickReply: QuickReplyItem) => void;
   name = "Flow";
   icon = Waypoints;
   // model = null;
@@ -29,7 +29,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   instruction = instruction;
   introduce = introduce;
   quickReplies = (input: string) => {
-    return [] as QuickReplyItemProps[];
+    return [] as QuickReplyItem[];
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
