@@ -75,7 +75,8 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                     const result = await gptApi.embeddings({
                         input: chunks[j]
                     });
-                    values.push([chunks[j], (result)])
+                    console.log(JSON.stringify(result || ''))
+                    values.push([chunks[j], JSON.stringify(result)])
                 }
             }
             await sheetApi.initSheet(file.name, titles);
@@ -96,6 +97,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
             const result = await gptApi.embeddings({
                 input: text
             });
+            console.log(JSON.stringify(result || ''))
             row.push(JSON.stringify(result));
         }
         titles.push('vector')
