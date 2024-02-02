@@ -16,6 +16,7 @@ import gptApi from '@api/gpt';
 import sheetApi from '@api/sheet'
 import { getValues } from 'chat-list/service/sheet';
 import toast from 'chat-list/components/ui/use-toast'
+import { Trash2, Image, File } from "lucide-react";
 const modeOpions = [
     {
         value: 'file',
@@ -73,6 +74,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                 console.log(chunks)
                 for (let j = 0; j < chunks.length; j++) {
                     const result = await gptApi.embeddings({
+                        model: 'text-embedding-ada-002',
                         input: chunks[j]
                     });
                     console.log(JSON.stringify(result || ''))
@@ -86,21 +88,29 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
     const initByColumns = async () => {
         const values = await getValues();
         const titles = values[0];
+        const vectorIndex = titles.indexOf('vector');
         const colIndexs = columns.map((column) => {
             return titles.indexOf(column);
         })
         for (let i = 1; i < values.length; i++) {
             const row = values[i];
             const text = colIndexs.map((colIndex) => {
-                return `${titles[colIndex]}:${values[colIndex]}`
+                return `${titles[colIndex]}:${row[colIndex]}`
             }).join('\n');
             const result = await gptApi.embeddings({
+                model: 'text-embedding-ada-002',
                 input: text
             });
             console.log(JSON.stringify(result || ''))
-            row.push(JSON.stringify(result));
+            if (vectorIndex >= 0) {
+                row[vectorIndex] = JSON.stringify(result);
+            } else {
+                row.push(JSON.stringify(result));
+            }
         }
-        titles.push('vector')
+        if (vectorIndex < 0) {
+            titles.push('vector')
+        }
         await sheetApi.setValues(values);
     }
     const onCreateVector = async () => {
@@ -114,6 +124,9 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
         } catch (e) {
             toast.fail('Initialization failure,reason is ' + e.message, 3000)
         }
+    }
+    const onFileRemove = (index: number) => {
+        setFiles(files.filter((item, i) => i !== index))
     }
     useEffect(() => {
         initHeaders();
@@ -141,7 +154,34 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                         })
                     }
                 </RadioGroup>
+
                 <div className="flex flex-row mt-1 py-2 text-left">
+                    {
+                        mode === 'file' && files && files.length > 0 && (
+                            <div className="flex flex-col justify-start w-full my-1 max-h-40 overflow-auto">
+                                {
+                                    files.map((file, i) => {
+                                        return (
+                                            <div className="flex flex-row flex-shrink-0 text-sm p-1 h-6 text-gray-600 items-center justify-between overflow-hidden" key={file.name}>
+                                                <span className="flex flex-row overflow-hidden">
+                                                    <span className="flex justify-center items-center w-4 mr-1">
+                                                        {
+                                                            file.type.startsWith('image') ? <Image height={14} width={14} /> : <File height={14} width={14} />
+                                                        }
+                                                    </span>
+                                                    <span className="whitespace-nowrap overflow-ellipsis overflow-hidden w-4/5">{file.name}</span>
+                                                </span>
+                                                <span className="flex justify-center items-center w-4 mr-1 cursor-pointer" onClick={onFileRemove.bind(null, i)}>
+                                                    <Trash2 height={14} width={14} />
+                                                </span>
+                                            </div>
+                                        )
+                                    })
+                                }
+
+                            </div>
+                        )
+                    }
                     {
                         mode === 'file' && (
                             <FileSelector config={{ maxFiles: 9, multiple: true }} onSelect={onFileSelect} >

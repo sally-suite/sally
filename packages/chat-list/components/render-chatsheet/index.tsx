@@ -70,7 +70,7 @@ export default function ChatSheetRender(props: IVisionRenderProps) {
         // const titles = ['chunk', 'vector'];
         setLoading(true);
         const values = await getValues(1);
-        if (values.length <= 1 || !values[0].includes('vector')) {
+        if (values.length < 1 || !values[0].includes('vector')) {
             //current sheet no vertor info,alert user upload file or import data
             setAlert({
                 visible: true,

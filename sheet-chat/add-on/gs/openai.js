@@ -511,8 +511,10 @@ class OpenAIApp {
             throw new Error('Set CreateEmbeddings params.input');
           }
           const url = OPENAI_CONFIG.embeddings[this.endpoint][params.model];
+          Logger.log(url);
           var options = {
             method: 'POST',
+            contentType: 'application/json',
             url,
             payload: params,
           };
