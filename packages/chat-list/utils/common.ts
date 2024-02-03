@@ -102,6 +102,24 @@ export const memoize = (func: any) => {
     };
 }
 
+export default function throttle(fn: (arg: any) => void, delay = 300) {
+    let ready = true;
+
+    return (...args: any) => {
+        if (!ready) {
+            return;
+        }
+
+        ready = false;
+        fn(...args);
+
+        setTimeout(() => {
+            ready = true;
+        }, delay);
+    };
+}
+
+
 export const blobToBase64 = async (blob: Blob): Promise<string> => {
     return new Promise((resolve) => {
         const reader = new FileReader();

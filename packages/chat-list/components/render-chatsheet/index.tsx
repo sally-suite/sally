@@ -64,7 +64,7 @@ export default function ChatSheetRender(props: IVisionRenderProps) {
                 content
             }]
         });
-        const message = `${reuslt.content}\nReference:${indexs.map(i => i + 2).join(',')}`
+        const message = `${reuslt.content}\n\n##Reference:${indexs.map(i => `[${i + 2}]`).join(',')}`
         setResult(message);
     }
 

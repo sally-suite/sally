@@ -9,7 +9,7 @@ const chat = async (body: any) => {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer fastgpt-w8YmpJILNAWECr6CfjpAhfAXgOENCb5`,
+            Authorization: `Bearer fastgpt-qTN1anjqVSgCkm383NwNKISH9zKmc9pEg`,
         },
         body: JSON.stringify(body)
     })
@@ -21,11 +21,11 @@ const chat = async (body: any) => {
 const chatStream = async (body: any, callback) => {
     const controller = new AbortController();
 
-    const response = await fetch(`https://kn.hiswi.cn/api/v1/chat/completions`, {
+    const response = await fetch(`https://kn.hiswi.cn/api/v1`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer fastgpt-w8YmpJILNAWECr6CfjpAhfAXgOENCb5`,
+            Authorization: `Bearer fastgpt-qTN1anjqVSgCkm383NwNKISH9zKmc9pEg`,
         },
         body: JSON.stringify(body)
     })
@@ -102,7 +102,9 @@ class GptServiceMock implements IGptService {
         const { messages = [], temperature = 0, stream, ...rest } = chatBody;
         if (!stream) {
             const result = await chat({
-                appId: "6575ed6379da3e6686b36cd4",
+                // appId: "6575ed6379da3e6686b36cd4",
+                chatId: '65bdeef3a06865cd2372cafa',
+                detail: true,
                 messages,
                 temperature,
                 ...rest
@@ -117,7 +119,9 @@ class GptServiceMock implements IGptService {
             }
         } else {
             return await chatStream({
-                appId: "6575ed6379da3e6686b36cd4",
+                // appId: "6575ed6379da3e6686b36cd4",
+                chatId: '65bdeef3a06865cd2372cafa',
+                detail: true,
                 messages,
                 temperature,
                 stream,

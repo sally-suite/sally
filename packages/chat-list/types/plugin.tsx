@@ -232,7 +232,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
 
         if (message.content == 'hello' || message.content == 'hi') {
-            await sleep();
+            await sleep(3000);
             this.context.appendMsg(this.buildChatMessage('Hello! How can I assist you today?', 'text'));
             return;
         }

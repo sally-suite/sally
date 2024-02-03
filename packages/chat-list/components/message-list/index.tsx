@@ -1,8 +1,10 @@
 // MessageList.tsx
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Message from '../message';
 import { IChatMessage } from 'chat-list/types/message';
 import { cn } from 'chat-list/lib/utils';
+import { ChevronsDown } from 'lucide-react';
+import throttle from 'chat-list/utils/common';
 
 interface MessageListProps {
     className?: string;
@@ -10,20 +12,111 @@ interface MessageListProps {
     renderMessageContent?: (content: IChatMessage) => React.ReactNode;
 }
 
+function getToBottom(el: HTMLElement) {
+    return el.scrollHeight - el.scrollTop - el.offsetHeight;
+}
+
+function isNearBottom(el: HTMLElement, n: number) {
+    const offsetHeight = Math.max(el.offsetHeight, 600);
+    return getToBottom(el) < offsetHeight * n;
+}
+
+function isDivNearBottom(targetDiv: HTMLElement) {
+
+    // 判断滚动条是否接近底部（可以根据实际情况调整阈值，比如设为10）
+    const threshold = 600;
+    return targetDiv.scrollHeight - targetDiv.scrollTop <= targetDiv.clientHeight + threshold;
+}
+
+
 const MessageList: React.FC<MessageListProps> = ({ className, messages, renderMessageContent }) => {
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const wrapper = useRef(null);
+    const [showBackBottom, setShowBackBottom] = useState(true);
+    const [newCount, setNewCount] = useState(0);
+    const newCountRef = useRef(newCount);
 
-    const scrollToBottom = () => {
-        if (messagesEndRef.current) {
-            messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
-        }
+    const lastMessage = messages[messages.length - 1];
+    const clearBackBottom = () => {
+        setNewCount(0);
+        setShowBackBottom(false);
     };
+    const checkShowBottomRef = useRef(
+        throttle((el: HTMLElement) => {
+            if (isNearBottom(el, 3)) {
+                if (newCountRef.current) {
+                    // 如果有新消息，离底部0.5屏-隐藏提示
+                    if (isNearBottom(el, 0.5)) {
+                        clearBackBottom();
+                    }
+                } else {
+                    setShowBackBottom(false);
+                }
+            } else {
+                // 3屏+显示回到底部
+                setShowBackBottom(true);
+            }
+        }),
+    );
+
+    const handleScroll = (e: React.UIEvent<HTMLDivElement, UIEvent>) => {
+        checkShowBottomRef.current(e.target);
+
+        // if (onScroll) {
+        //   onScroll(e);
+        // }
+    };
+    const scrollToBottom = () => {
+        console.log('scrollToBottom')
+        if (messagesEndRef.current) {
+            setTimeout(() => {
+                console.log('scrollIntoView')
+                messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+                // wrapper.current.scrollTop = wrapper.current.scrollHeight;
+                wrapper.current.scroll({
+                    top: wrapper.current.scrollHeight,
+                    behavior: 'smooth'
+                });
+            }, 100)
+        }
+    }
+
+    const showNewMessage = () => {
+        scrollToBottom();
+        setShowBackBottom(false);
+    }
+
+    // useEffect(() => {
+    //     scrollToBottom();
+    // }, [messages]);
 
     useEffect(() => {
-        scrollToBottom();
-    }, [messages]);
+        // if (!wrapper.current) {
+        //     return;
+        // }
+
+        if (lastMessage.position === 'right') {
+            console.log('right')
+            // 自己发的消息，强制滚动到底部
+            scrollToBottom();
+            setShowBackBottom(false);
+        }
+        else if (isNearBottom(wrapper.current, 1)) {
+            console.log('isNearBottom')
+            scrollToBottom();
+            setShowBackBottom(false);
+        } else {
+            setNewCount((c) => c + 1);
+            setShowBackBottom(true);
+        }
+        // console.log(lastMessage)
+        // scrollToBottom();
+    }, [lastMessage]);
+    useEffect(() => {
+        newCountRef.current = newCount;
+    }, [newCount]);
     return (
-        <div className={cn('message-list', className)}>
+        <div className={cn('message-list ', className)} ref={wrapper} onScroll={handleScroll} >
             {messages.map((message, index) => (
                 <Message
                     key={index}
@@ -33,6 +126,17 @@ const MessageList: React.FC<MessageListProps> = ({ className, messages, renderMe
                 />
             ))}
             <div ref={messagesEndRef} />
+            {
+                showBackBottom && (
+                    <div className='flex flex-row items-center justify-center h-6 px-2 text-center text-sm bg-white text-primary rounded-full border fixed bottom-40 right-3 whitespace-nowrap cursor-pointer' onClick={showNewMessage}>
+                        <span>
+                            {newCount} new messages
+                        </span>
+                        <ChevronsDown height={16} width={16} />
+                    </div>
+                )
+            }
+
         </div>
     );
 };

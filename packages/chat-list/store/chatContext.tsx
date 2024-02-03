@@ -554,9 +554,9 @@ const ChatProvider = ({
     setConversationId(uuid())
   }, [plugin, model])
 
-  useEffect(() => {
-    setPlugin(plugins.find(p => p.action == 'chatsheet'))
-  }, [])
+  // useEffect(() => {
+  //   setPlugin(plugins.find(p => p.action == 'chatsheet'))
+  // }, [])
   return (
     <ChatContext.Provider value={context.current}>
       {children}

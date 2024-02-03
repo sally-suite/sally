@@ -23,26 +23,15 @@ import Coder from './coder'
 import ChatSheet from './chat-sheet'
 
 export const plugins = [
-  // Main,
   Sally,
-  // Start,
-  // Create,
-  // Edit,
-  Function,
-  // Calculator,
-  Chart,
-  Translate,
-  // Filter,
-  // Format,
-  // SheetChat,
-  // Leader,
-  // Flow,
-  Intelligent,
-  Analyst,
-  Vision,
-  Coder,
-  ChatSheet
-  // Analyst
+  // Function,
+  // Chart,
+  // Translate,
+  // Intelligent,
+  // Analyst,
+  // Vision,
+  // Coder,
+  // ChatSheet
 ];
 
 export const homeQuickReplies = (): any[] => {
