@@ -65,8 +65,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         name: 'Chart'
       },
       {
-        code: 'chatsheet',
-        name: 'Chat Sheet'
+        code: 'knowledge',
+        name: 'Knowledge'
       },
     ]
   };
@@ -97,8 +97,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     } else if (item.code === 'chart') {
       const plg = plugins.find(p => p.action == 'chart');
       setPlugin(plg)
-    } else if (item.code === 'chatsheet') {
-      const plg = plugins.find(p => p.action == 'chatsheet');
+    } else if (item.code === 'knowledge') {
+      const plg = plugins.find(p => p.action == 'knowledge');
       setPlugin(plg)
     }
 
@@ -123,8 +123,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     return await getSheetInfo();
   }
   tools = ['create_by_name', 'calculate_by_condtion', 'filter_by_condition'];
+  agents = ['function', 'chart', 'intelligent', 'translate', 'analyst', 'vision', 'knowledge', 'coder'];
   onLoad = () => {
-    this.agents = this.context.plugins.filter(p => p.action != this.action).map(p => p.action);
+    // this.agents = this.context.plugins.filter(p => p.action != this.action).map(p => p.action);
   }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;

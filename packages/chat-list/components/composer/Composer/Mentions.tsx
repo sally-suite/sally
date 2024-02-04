@@ -112,7 +112,9 @@ export default React.memo(function Commands(props: ICommandsProps) {
     if (!showMentionList) {
         return null;
     }
-
+    if (list.length == 0) {
+        return null;
+    }
     return (
         <div
             className={` relative markdown ml-0 mr-0  ${className}`}

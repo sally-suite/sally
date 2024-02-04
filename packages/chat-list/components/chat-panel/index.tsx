@@ -16,7 +16,9 @@ import FilesCard from 'chat-list/components/card-files'
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import Header from 'chat-list/components/header';
 import MessageList from 'chat-list/components/message-list';
-import ChatFooter from 'chat-list/components/chat-footer'
+import ChatFooter from 'chat-list/components/chat-footer';
+import ToolList from 'chat-list/components/tool-list';
+
 const App = () => {
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
@@ -127,6 +129,7 @@ const App = () => {
   return (
     <TooltipProvider>
       <div className='flex flex-col h-screen bg-white'>
+        <ToolList className="absolute top-0 right-0" />
         <MessageList className='flex-1 flex flex-col overflow-auto' messages={messages} renderMessageContent={renderMessageContent} />
         <div className=''>
           <Composer

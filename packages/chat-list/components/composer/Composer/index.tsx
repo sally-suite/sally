@@ -409,12 +409,17 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
           <div className="flex flex-row w-full h-7 justify-between bg-white rounded-md overflow-hidden">
             <div className="flex flex-row">
               {recorder.canRecord && <Recorder {...recorder} />}
-              <Action
-                // className=" ml-1"
-                icon={AtSign}
-                title="@ Agent"
-                onClick={inputAt}
-              />
+              {
+                mentions.length > 0 && (
+                  <Action
+                    // className=" ml-1"
+                    icon={AtSign}
+                    title="@ Agent"
+                    onClick={inputAt}
+                  />
+                )
+              }
+
               {hasToolbar && (
                 <Action
                   // className=" ml-1"

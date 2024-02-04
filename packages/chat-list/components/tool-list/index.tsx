@@ -1,0 +1,127 @@
+import React, { useEffect, useState } from 'react';
+import useChatState from 'chat-list/hook/useChatState'
+import {
+    PlusCircle,
+} from "lucide-react"
+
+import {
+    DropdownMenu,
+    DropdownMenuCheckboxItem,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "chat-list/components/ui/dropdown-menu";
+import { Switch } from 'chat-list/components/ui/switch'
+import { cn } from 'chat-list/lib/utils';
+import { snakeToWords } from 'chat-list/utils';
+interface IToolListProps {
+    className?: string;
+}
+
+export default function ToolList(props: IToolListProps) {
+    const { className } = props;
+    const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
+
+    const [open, setOpen] = useState(false);
+
+    const onToggle = () => {
+        setOpen(!open);
+    }
+    const onToolCheckChange = (checked: boolean) => {
+        setAgentTools(agentTools.map(item => {
+            return {
+                ...item,
+                enable: checked
+            }
+        }));
+    }
+    const onToolItemCheckChange = (id: string, checked: boolean) => {
+        setAgentTool(id, checked);
+    }
+    const onAgentCheckChange = (checked: boolean) => {
+        setColAgents(colAgents.map(item => {
+            return {
+                ...item,
+                enable: checked
+            }
+        }));
+
+    }
+    const onAgentItemCheckChange = (id: string, checked: boolean) => {
+        setColAgent(id, checked)
+    }
+
+    return (
+        <>
+
+            {
+                open && (
+                    <div className=' bg-transparent fixed top-0 right-0 bottom-0 left-0 z-10 pointer-events-auto' onClick={onToggle} ></div>
+                )
+            }
+            <DropdownMenu open={open} mask={true} onOpenChange={() => onToggle} >
+                <DropdownMenuTrigger asChild onClick={onToggle}>
+                    <PlusCircle className={cn(
+                        'text-gray-500 absolute top-1 right-1 z-20 cursor-pointer transition-all pointer-events-auto',
+                        open ? 'rotate-45' : ''
+                    )}
+                        onClick={onToggle}
+                    />
+                </DropdownMenuTrigger>
+
+                <DropdownMenuContent className="w-56  right-1 mr-1">
+                    <DropdownMenuLabel className="flex flex-row justify-between">
+                        Tools
+                        <Switch checked={!agentTools || (agentTools.every(p => p.enable))} onCheckedChange={onToolCheckChange} />
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {
+                        agentTools.map((item, index) => {
+                            return (
+                                <DropdownMenuCheckboxItem
+                                    key={item.name}
+                                    checked={item.enable}
+                                    onCheckedChange={onToolItemCheckChange.bind(null, item.id)}
+                                >
+                                    {snakeToWords(item.name)}
+                                </DropdownMenuCheckboxItem>
+                            )
+                        })
+                    }
+                    <DropdownMenuLabel className="flex flex-row justify-between">
+                        Agents
+                        <Switch checked={!colAgents || (colAgents && (colAgents.every(p => p.enable)))} onCheckedChange={onAgentCheckChange} />
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                        {
+                            colAgents.map((item, index) => {
+                                // const PluginIcon = item.icon;
+                                return (
+                                    <DropdownMenuCheckboxItem
+                                        checked={item.enable}
+                                        key={item.id}
+                                        onCheckedChange={onAgentItemCheckChange.bind(null, item.id)}
+                                    >
+                                        {/* {
+                                            typeof PluginIcon === 'string' ? <span className='mr-2 h-4 w-4'>{PluginIcon}</span> : <PluginIcon className="mr-2 h-4 w-4" />
+                                        } */}
+                                        <span>{item.name}</span>
+                                    </DropdownMenuCheckboxItem>
+                                )
+                            })
+                        }
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem className=" cursor-pointer flex flex-row justify-center">
+                        <span className='cursor-pointer' onClick={() => setOpen(false)}>Close</span>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </>
+
+    )
+}

@@ -1,9 +1,11 @@
+import { cn } from 'chat-list/lib/utils';
 import React from 'react';
 import { ErrorBoundary } from "react-error-boundary";
 
 export interface BubbleProps {
   type?: string;
   content?: React.ReactNode;
+  className?: string;
 }
 
 function fallbackRender({ error, resetErrorBoundary }: any) {
@@ -21,7 +23,7 @@ export default React.memo(function Bubble(props: BubbleProps) {
   const { type, content, children } = props;
   return (
     <ErrorBoundary fallbackRender={fallbackRender} >
-      <div className={`bubble ${type}`}>
+      <div className={cn(`bubble`, type)}>
         {content && <p>{content}</p>}
         {children}
       </div>

@@ -4,6 +4,7 @@ import React, {
   useContext,
   useMemo,
   useCallback,
+  useEffect,
 } from 'react';
 import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
@@ -37,12 +38,13 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     ...rest
   } = props;
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
-  const { plugin, setText, plugins, platform, docType, mode, model, setModel, mute, setMute, resetList, appendMsg, setTyping, replies, quickReply } =
+  const { plugin, setText, plugins, platform, docType, mode, model, setModel, mute,
+    setMute, resetList, appendMsg, setTyping, replies, quickReply,
+    colAgents,
+  } =
     useContext(ChatContext);
 
-  const [mentions] = useState(plugins
-    .filter(p => p.action != plugin.action)
-    .map(p => ({ name: p.action, icon: p.icon, avatar: '', description: p.shortDescription })))
+  const [mentions, setMentions] = useState([])
 
   // const [toolbars] = useState(
   //   plugins
@@ -221,6 +223,15 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     ];
     return actions;
   }, [mute]);
+
+  useEffect(() => {
+    console.log('++++++')
+    const list = plugins
+      .filter(p => colAgents.some(a => a.id == p.action && a.enable))
+      .map(p => ({ name: p.action, icon: p.icon, avatar: '', description: p.shortDescription }));
+    setMentions(list);
+  }, [colAgents]);
+
   return (
     <div className=' border-t pt-1'>
       {/* {!isAccessoryOpen && (

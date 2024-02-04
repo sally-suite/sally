@@ -284,3 +284,13 @@ export function capitalizeFirstLetter(str: string) {
 export function toggleClass(className: string, flag: boolean, el: HTMLElement = document.body) {
     el.classList[flag ? 'add' : 'remove'](className);
 }
+
+export function snakeToWords(snakeCase: string) {
+    // 将下划线替换为空格
+    let words = snakeCase.replace(/_/g, ' ');
+
+    // 将每个单词的首字母大写
+    words = words.replace(/\b\w/g, match => match.toUpperCase());
+
+    return words;
+}

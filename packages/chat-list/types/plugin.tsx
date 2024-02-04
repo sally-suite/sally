@@ -544,6 +544,17 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
 }
 
+export interface IToolItem { id: string, name: string, icon?: string, enable: boolean }
+
+export interface IAgentTools {
+    agentTools: IToolItem[];
+    colAgents: IToolItem[];
+    setAgentTool: (name: string, enable: boolean) => void;
+    setColAgent: (name: string, enable: boolean) => void;
+    setAgentTools: (list: IToolItem[]) => void;
+    setColAgents: (list: IToolItem[]) => void;
+    reset: () => void;
+}
 
 export type ChatState = {
     platform: Platform;
@@ -578,5 +589,11 @@ export type ChatState = {
     dataAsContext: boolean;
     setDataAsContext?: (dataAsContext: boolean) => void;
     tools: ITool[];
+    agentTools: IToolItem[];
+    colAgents: IToolItem[];
+    setAgentTool: (name: string, enable: boolean) => void;
+    setColAgent: (name: string, enable: boolean) => void;
+    setAgentTools: (list: IToolItem[]) => void;
+    setColAgents: (list: IToolItem[]) => void;
 };
 

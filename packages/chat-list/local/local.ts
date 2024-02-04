@@ -10,6 +10,8 @@ const USER_LICENSE_KEY = 'user-license-key';
 const USER_TOKEN = 'user-token';
 const USER_TOKEN_EXPIRE = 'user-token-expire';
 const AGENT_MODEL = 'agent-model';
+export const AGENT_TOOL = 'agent-tool';
+export const AGENT_AGENT = 'agent-agent';
 
 export const getStateFromLocalStore = (key: string) => {
   const result = window.localStorage.getItem(`${PREFIX}-${key}`);
@@ -122,4 +124,20 @@ export const getAgentModel = (name: string) => {
 
 export const setAgentModel = (name: string, model: string) => {
   return setLocalStore(`${AGENT_MODEL}_${name}`, model);
+}
+
+export const getAgentTools = (name: string) => {
+  return getLocalStore(`${AGENT_TOOL}_${name}`) || '';
+}
+
+export const setAgentTools = (name: string, tools: string[]) => {
+  return setLocalStore(`${AGENT_TOOL}_${name}`, tools);
+}
+
+export const getColAgents = (name: string) => {
+  return getLocalStore(`${AGENT_AGENT}_${name}`) || '';
+}
+
+export const setColAgents = (name: string, tools: string[]) => {
+  return setLocalStore(`${AGENT_AGENT}_${name}`, tools);
 }

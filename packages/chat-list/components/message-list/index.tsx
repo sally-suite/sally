@@ -94,7 +94,9 @@ const MessageList: React.FC<MessageListProps> = ({ className, messages, renderMe
         // if (!wrapper.current) {
         //     return;
         // }
-
+        if (!lastMessage) {
+            return;
+        }
         if (lastMessage.position === 'right') {
             console.log('right')
             // 自己发的消息，强制滚动到底部

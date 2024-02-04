@@ -20,8 +20,7 @@ export interface IVisionRenderProps {
     images: string[];
 }
 
-export default function ChatSheetRender(props: IVisionRenderProps) {
-    const { images: sourceImages = [] } = props;
+export default function ChatSheetRender() {
     // const { plugin } = useContext(ChatContext);
     const [inputValue, setInputValue] = useState('');
     const [result, setResult] = useState('');

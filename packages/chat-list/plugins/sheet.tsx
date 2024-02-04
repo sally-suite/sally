@@ -21,17 +21,18 @@ import Flow from './flow'
 import Vision from './vision'
 import Coder from './coder'
 import ChatSheet from './chat-sheet'
+import Knowledge from './knowledge'
 
 export const plugins = [
   Sally,
-  // Function,
-  // Chart,
-  // Translate,
-  // Intelligent,
-  // Analyst,
-  // Vision,
-  // Coder,
-  // ChatSheet
+  Function,
+  Chart,
+  Translate,
+  Intelligent,
+  Analyst,
+  Vision,
+  Coder,
+  Knowledge
 ];
 
 export const homeQuickReplies = (): any[] => {

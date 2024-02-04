@@ -49,11 +49,11 @@ const App = () => {
     }
 
     if (type === 'card') {
-      contentNode = <Bubble className="Bubble" type="card" content={card || content} />;
+      contentNode = <Bubble className="card" type="card" content={card || content} />;
     }
 
     if (type === 'text') {
-      contentNode = <ReactMarkdown showTableMenu={role === 'assistant'} className="Bubble text">{(content || text) + ''}</ReactMarkdown>;
+      contentNode = <ReactMarkdown showTableMenu={role === 'assistant'} className="bubble text">{(content || text) + ''}</ReactMarkdown>;
     }
 
     if (type === 'file') {

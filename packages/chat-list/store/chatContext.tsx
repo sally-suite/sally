@@ -32,6 +32,7 @@ import { logEvent, pageView } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
 import userApi from '@api/user';
 import { tools } from 'chat-list/tools';
+import useAgentTools from 'chat-list/hook/useAgentTools'
 const PLATFORM = platform();
 
 const ChatContext = createContext<Partial<ChatState>>({
@@ -48,7 +49,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   model: 'gpt-3.5-turbo',
   dataAsContext: false,
   dataContext: '',
-  tools
+  tools,
 });
 
 console.log(tools)
@@ -90,8 +91,9 @@ const ChatProvider = ({
   const { replies } = useQuickReplies(plugin, text, []);
   const { model, setModel } = useModel(plugin);
   const [conversationId, setConversationId] = useState(uuid());
-  const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore('sheet-chat-data-context', true)
-  const [dataContext, setDataContext] = useState('')
+  const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore('sheet-chat-data-context', true);
+  const [dataContext, setDataContext] = useState('');
+  const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins);
   // const setTyping = useCallback((typeing: boolean) => {
   //   setBotTyping(typeing);
   //   setInputTyping(typeing);
@@ -518,15 +520,31 @@ const ChatProvider = ({
     setDataAsContext,
     dataContext,
     setDataContext,
-    tools
+    tools,
+    agentTools,
+    colAgents,
+    setAgentTools,
+    setAgentTool,
+    setColAgent,
+    setColAgents
   };
   useEffect(() => {
-
-    if (!plugin.render) {
-      loadMessages();
+    if (agentTools) {
+      plugin.tools = agentTools.filter(p => p.enable).map(p => p.id)
     }
+    if (colAgents) {
+      plugin.agents = colAgents.filter(p => p.enable).map(p => p.id)
+    }
+  }, [agentTools, colAgents]);
+
+  useEffect(() => {
+    if (!plugin.render) {
+      if (messages.length <= 0) {
+        loadMessages();
+      }
+    }
+    plugin.context = context.current;
     if (plugin.onLoad) {
-      plugin.context = context.current;
       plugin.onLoad();
     }
   }, [plugin]);
