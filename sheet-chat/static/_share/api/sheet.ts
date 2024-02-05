@@ -22,7 +22,8 @@ const funs = [
   'clearHighlightRows',
   'runScript',
   'getSheetInfo',
-  'getValuesByRange'
+  'getValuesByRange',
+  'setValuesByRange'
 ];
 
 const obj = funs.reduce((pre, cur) => {
