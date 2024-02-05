@@ -79,3 +79,17 @@ function getValuesByRange(row, column, numRows, numColumns) {
     return JSON.stringify(values);
   }
 }
+function setValuesByRange(values, row, column, numRows, numColumns) {
+  if (typeof row === 'string') {
+    const a1notion = row;
+    const range = SpreadsheetApp.getActiveSpreadsheet()
+      .getActiveSheet()
+      .getRange(a1notion);
+    range.setValues(values);
+  } else {
+    const range = SpreadsheetApp.getActiveSpreadsheet()
+      .getActiveSheet()
+      .getRange(row, column, numRows, numColumns);
+    range.setValues(values);
+  }
+}

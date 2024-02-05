@@ -39,7 +39,7 @@ export interface ISheetService {
     getValues: (limit?: number, sheetName?: string, sheetNumber?: number) => Promise<string>;
     setValues: (values: string[][], sheetName?: string) => Promise<void>;
     insertImage: (dataUrl: string, width?: number, height?: number) => Promise<void>;
-    getRowColNum: () => Promise<{ rowNum: number, colNum: number }>;
+    getRowColNum: () => Promise<{ row: number; col: number; rowNum: number, colNum: number }>;
     getRangeA1Notation: () => Promise<string>;
     showModalDialog: (file: string, title: string, width?: number, height?: number, callback?: (args: any) => void) => Promise<void>;
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
@@ -51,6 +51,7 @@ export interface ISheetService {
     runScript: (code: string) => Promise<any>;
     getSheetInfo: () => Promise<{ current: string, sheets: string[] }>;
     getValuesByRange: (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number) => Promise<string>;
+    setValuesByRange: (values: string[][], rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number) => Promise<void>;
 }
 
 

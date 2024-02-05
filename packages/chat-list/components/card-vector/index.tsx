@@ -9,7 +9,7 @@ import {
 import Button from "../button";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import { CheckboxGroup } from "../ui/checkbox";
-import { getHeaderList } from "chat-list/service/sheet";
+import { getHeaderList, getValuesByRange } from "chat-list/service/sheet";
 import FileSelector from 'chat-list/components/file-selector'
 import { chunkText, parseDocument } from "chat-list/utils/file";
 import gptApi from '@api/gpt';
@@ -18,6 +18,7 @@ import { getValues } from 'chat-list/service/sheet';
 import toast from 'chat-list/components/ui/use-toast'
 import { Trash2, Image, File } from "lucide-react";
 import Tooltip from "../tooltip";
+import Progress from 'chat-list/components/progress';
 const modeOpions = [
     {
         value: 'file',
@@ -44,7 +45,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
     const [titles, setTitles] = useState<{ value: string, text: string }[]>([]);
     const [columns, setColumns] = useState([]);
     const [files, setFiles] = useState([]);
-
+    const [progress, setProgress] = useState(0);
     const onFileSelect = async (fs: File[]) => {
         // const imgs = await Promise.all(files.map(file => blobToBase64Image(file)));
         setFiles(files.concat(fs))
@@ -88,14 +89,13 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
         await sheetApi.initSheet(sheetName, titles);
         await sheetApi.setValues([titles].concat(values), sheetName);
     }
-    const initByColumns = async () => {
-        const values = await getValues();
-        const titles = values[0];
-        const vectorIndex = titles.indexOf('vector');
-        const colIndexs = columns.map((column) => {
-            return titles.indexOf(column);
-        })
-        for (let i = 1; i < values.length; i++) {
+    const initByBatch = async (vectorIndex: number, colIndexs: number[], titles: string[], row: number, col: number, rowNum: number, colNum: number, batch: number) => {
+        const values = await getValuesByRange(row, col, batch, colNum);
+        // const titles = values[0];
+        // const colIndexs = columns.map((column) => {
+        //     return titles.indexOf(column);
+        // })
+        for (let i = 0; i < batch; i++) {
             const row = values[i];
             const text = colIndexs.map((colIndex) => {
                 return `${titles[colIndex]}:${row[colIndex]}`
@@ -105,16 +105,47 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                 input: text
             });
             console.log(JSON.stringify(result || ''))
-            if (vectorIndex >= 0) {
-                row[vectorIndex] = JSON.stringify(result);
-            } else {
-                row.push(JSON.stringify(result));
-            }
+            row[vectorIndex] = JSON.stringify(result);
         }
+        await sheetApi.setValuesByRange(values, row, col, batch, colNum);
+    }
+    const initByColumns = async () => {
+        const { row, col, rowNum, colNum, } = await sheetApi.getRowColNum();
+        if (row == 1 && rowNum == 1 && col == 1 && colNum == 1) {
+            return;
+        }
+        const titles = await getHeaderList();
+        let vectorIndex = titles.indexOf('vector');
+        const colIndexs = columns.map((column) => {
+            return titles.indexOf(column);
+        });
+        let colNumber = colNum;
         if (vectorIndex < 0) {
-            titles.push('vector')
+            titles.push('vector');
+            sheetApi.setValuesByRange([titles], 1, 1, 1, colNum + 1);
+            colNumber = colNum + 1;
+            vectorIndex = colNum;
         }
-        await sheetApi.setValues(values);
+
+        const batch = 5;
+        for (let i = 2; i <= rowNum + 1; i += batch) {
+            if (i + batch > rowNum + 1) {
+                const lastBatch = rowNum - i + 1;
+                console.log(vectorIndex, colIndexs, titles, i, col, rowNum, colNumber, lastBatch)
+                await initByBatch(vectorIndex, colIndexs, titles, i, col, rowNum, colNumber, lastBatch);
+                setProgress(100);
+            } else {
+                console.log(vectorIndex, colIndexs, titles, i, col, rowNum, colNumber, batch)
+                await initByBatch(vectorIndex, colIndexs, titles, i, col, rowNum, colNumber, batch);
+                if (i - 1 >= rowNum) {
+                    setProgress(100);
+                } else {
+                    setProgress(Math.floor((i + batch - 1) / rowNum * 100));
+                }
+            }
+
+        }
+
     }
     const onCreateVector = async () => {
         try {
@@ -158,17 +189,17 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                     }
                 </RadioGroup>
 
-                <div className="flex flex-row mt-1">
+                <div className="flex flex-row mt-1 justify-start">
                     {
                         mode === 'file' && (
-                            <div className="flex flex-col mt-4">
+                            <div className="flex flex-col mt-4 w-full">
                                 {
                                     files && files.length > 0 && (
                                         <div className="flex flex-col justify-start w-full my-1 max-h-40 overflow-auto">
                                             {
                                                 files.map((file, i) => {
                                                     return (
-                                                        <div className="flex flex-row flex-shrink-0 text-sm p-1 h-6 text-gray-600 items-center justify-between overflow-hidden" key={file.name}>
+                                                        <div className="flex flex-row flex-shrink-0 text-sm p-1 h-6 text-gray-600 items-center justify-between overflow-hidden hover:bg-secondary" key={file.name}>
                                                             <span className="flex flex-row overflow-hidden">
                                                                 <span className="flex justify-center items-center w-4 mr-1">
                                                                     {
@@ -188,11 +219,14 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                                         </div>
                                     )
                                 }
-                                <Tooltip tip="Support PDF/Word/Text/Markdown" >
-                                    <FileSelector config={{ maxFiles: 9, multiple: true }} onSelect={onFileSelect} >
-                                        Upload Files
-                                    </FileSelector>
-                                </Tooltip>
+                                <div className="flex flex-row justify-start w-full">
+                                    <Tooltip tip="Support PDF/Word/Text/Markdown" >
+                                        <FileSelector config={{ maxFiles: 9, multiple: true }} onSelect={onFileSelect} >
+                                            Upload Files
+                                        </FileSelector>
+                                    </Tooltip>
+                                </div>
+
                             </div>
                         )
                     }
@@ -213,7 +247,12 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                     }
                 </div>
             </CardContent>
-            <CardFooter>
+            <CardFooter className="flex flex-col">
+                {
+                    progress > 0 && (
+                        <Progress className="my-2" percentage={progress} />
+                    )
+                }
                 <Button
                     action="translate-text"
                     color="primary"

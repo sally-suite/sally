@@ -650,12 +650,20 @@ function updateRowByCellValue(
 function getRowColNum() {
   const range = _getActiveRange();
   if (range) {
+    const row = range.getRow();
+    const col = range.getColumn();
+    const rowNum = range.getNumRows();
+    const colNum = range.getNumColumns();
     return {
-      rowNum: range.getNumRows(),
-      colNum: range.getNumColumns(),
+      row,
+      col,
+      rowNum,
+      colNum,
     };
   }
   return {
+    row: 1,
+    col: 1,
     rowNum: 1,
     colNum: 1,
   };

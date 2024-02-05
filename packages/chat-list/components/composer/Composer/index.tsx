@@ -386,7 +386,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                 {
                   fileList.map((file, i) => {
                     return (
-                      <div className="flex flex-row flex-shrink-0 text-sm p-1 h-6 text-gray-600 items-center justify-between overflow-hidden" key={file.name}>
+                      <div className="flex flex-row flex-shrink-0 text-sm p-1 h-6 text-gray-600 items-center justify-between overflow-hidden hover:bg-secondary" key={file.name}>
                         <span className="flex flex-row overflow-hidden">
                           <span className="flex justify-center items-center w-4 mr-1">
                             {

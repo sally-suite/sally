@@ -10,13 +10,16 @@ export function chunkText(text: string, chunkSize: number) {
     }
 
     const chunks = [];
+    const overlap = 100;
     for (let i = 0; i < text.length; i += chunkSize) {
-        chunks.push(text.slice(i, i + chunkSize));
+        if (i == 0) {
+            chunks.push(text.slice(i, i + chunkSize));
+        } else {
+            chunks.push(text.slice(i - overlap, i + chunkSize + overlap));
+        }
     }
-
     return chunks;
 }
-
 
 export function parsePDF(file: File): Promise<string> {
     // pdfjsLib.GlobalWorkerOptions.workerSrc = 'path/to/pdf.worker.js';
