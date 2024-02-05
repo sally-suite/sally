@@ -11,6 +11,11 @@ import chatUserPrompt from './prompt/chat-user.md';
 import instruction from './prompt/instruction.md';
 import ChatSheetRender from 'chat-list/components/render-chatsheet'
 import React from 'react';
+import toast from 'chat-list/components/ui/use-toast';
+import { searchIndex } from 'chat-list/utils/vertor';
+import gptApi from '@api/gpt';
+import { chat } from 'chat-list/service/message';
+import VectorCard from 'chat-list/components/card-vector';
 
 export class ChatSheet extends ChatPluginBase implements IChatPlugin {
   name = 'Knowledge Q&A';
@@ -49,12 +54,33 @@ export class ChatSheet extends ChatPluginBase implements IChatPlugin {
     });
     return msg;
   };
-  // onReceive = async (message: IChatMessage) => {
-  //   // 接收到GPT消息，解析消息，给回复
-  //   const prompt = await this.buildAssistPrompt();
-  //   const { content } = await this.chat(message.content, prompt)
-  //   return this.buildChatMessage(content, 'text', message.from.name)
-  // };
+  onReceive = async (message: IChatMessage) => {
+    // const titles = ['chunk', 'vector'];
+    const values = await getValues();
+    if (values.length <= 1 || !values[0].includes('vector')) {
+      return this.buildChatMessage(<VectorCard />, 'card', message.from.name, 'assistant', 'No vector information is found in the current sheet, you can either upload a file, or select the key columns to build the vector.')
+    }
+    const titles = values[0];
+    const tarVertor = await gptApi.embeddings({
+      model: 'text-embedding-ada-002',
+      input: message.content
+    });
+    const vectorIndex = titles.indexOf('vector');
+    const rows = values.slice(1);
+    const indexs = searchIndex(tarVertor, rows.map(v => JSON.parse(v[vectorIndex])));
+    const contents = indexs.map(i => rows[i][0]);
+    const contenStr = contents.join('\n');
+    const content = `You need answer user's quesiton base on reference content.\n[reference]\n${contenStr}\nuser's quesiton :${message.content}`
+    const reuslt = await chat({
+      model: 'gpt-3.5-turbo',
+      messages: [{
+        role: 'system',
+        content
+      }]
+    });
+    const response = `${reuslt.content}\n\nReference:${indexs.map(i => `[${i + 2}]`).join(',')}`
+    return this.buildChatMessage(response, 'text', message.from.name, 'assistant')
+  };
   render = () => {
     return <ChatSheetRender />
   }
