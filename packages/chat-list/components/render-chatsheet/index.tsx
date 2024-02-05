@@ -42,13 +42,14 @@ export default function ChatSheetRender() {
             toast.fail('No vector information is found in the current sheet, you can either upload a file, or select the key columns to build the vector.')
             return;
         }
-
+        const titles = values[0];
         const tarVertor = await gptApi.embeddings({
             model: 'text-embedding-ada-002',
             input: inputValue
         });
+        const vectorIndex = titles.indexOf('vector');
         const rows = values.slice(1);
-        const indexs = searchIndex(tarVertor, rows.map(v => JSON.parse(v[1])));
+        const indexs = searchIndex(tarVertor, rows.map(v => JSON.parse(v[vectorIndex])));
         console.log('indexs', indexs)
         const contents = indexs.map(i => rows[i][0]);
         const contenStr = contents.join('\n');
