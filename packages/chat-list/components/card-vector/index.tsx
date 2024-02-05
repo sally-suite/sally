@@ -19,6 +19,7 @@ import toast from 'chat-list/components/ui/use-toast'
 import { Trash2, Image, File } from "lucide-react";
 import Tooltip from "../tooltip";
 import Progress from 'chat-list/components/progress';
+import { Input } from "../ui/input";
 const modeOpions = [
     {
         value: 'file',
@@ -46,6 +47,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
     const [columns, setColumns] = useState([]);
     const [files, setFiles] = useState([]);
     const [progress, setProgress] = useState(0);
+    const [chunkSize, setChunkSize] = useState(500);
     const onFileSelect = async (fs: File[]) => {
         // const imgs = await Promise.all(files.map(file => blobToBase64Image(file)));
         setFiles(files.concat(fs))
@@ -68,13 +70,13 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
     const initByFile = async () => {
         const titles = ['chunk', 'vector'];
         const values = [];
+
         let sheetName = '';
         for (let i = 0; i < files.length; i++) {
             const file: File = files[i];
             const text = await parseDocument(file);
             if (text) {
-                const chunks = chunkText(text, 1000);
-                console.log(chunks)
+                const chunks = chunkText(text, chunkSize);
                 for (let j = 0; j < chunks.length; j++) {
                     const result = await gptApi.embeddings({
                         model: 'text-embedding-ada-002',
@@ -162,6 +164,9 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
     const onFileRemove = (index: number) => {
         setFiles(files.filter((item, i) => i !== index))
     }
+    const onChunkSizeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setChunkSize(parseFloat(e.target.value));
+    }
     useEffect(() => {
         initHeaders();
     }, []);
@@ -219,12 +224,19 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                                         </div>
                                     )
                                 }
-                                <div className="flex flex-row justify-start w-full">
-                                    <Tooltip tip="Support PDF/Word/Text/Markdown" >
-                                        <FileSelector config={{ maxFiles: 9, multiple: true }} onSelect={onFileSelect} >
-                                            Upload Files
-                                        </FileSelector>
-                                    </Tooltip>
+                                <div className="flex flex-col items-start w-full">
+                                    <div className="flex flex-row">
+                                        <div className="label whitespace-nowrap mr-1 w-28 shrink-0">Knowledge File:</div>
+                                        <Tooltip tip="Support PDF/Word/Text/Markdown" >
+                                            <FileSelector config={{ maxFiles: 9, multiple: true }} onSelect={onFileSelect} >
+                                                Upload Files
+                                            </FileSelector>
+                                        </Tooltip>
+                                    </div>
+                                    <div className="flex flex-row">
+                                        <div className="label whitespace-nowrap mr-1 w-28 shrink-0">Chunk Size:</div>
+                                        <Input value={chunkSize} onChange={onChunkSizeChange} />
+                                    </div>
                                 </div>
 
                             </div>
@@ -247,7 +259,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                     }
                 </div>
             </CardContent>
-            <CardFooter className="flex flex-col">
+            <CardFooter className="flex flex-col items-start">
                 {
                     progress > 0 && (
                         <Progress className="my-2" percentage={progress} />
