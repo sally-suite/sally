@@ -86,7 +86,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     setShowSelectedContent(false);
 
     setTimeout(() => {
-      const input: HTMLInputElement = document.querySelector('.Composer-input');
+      const input: HTMLInputElement = document.querySelector('.composer-input');
       input.focus();
     }, 1000);
   };

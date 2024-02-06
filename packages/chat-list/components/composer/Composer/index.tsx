@@ -261,12 +261,12 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       };
     }, [wideBreakpoint]);
 
-    useEffect(() => {
-      toggleClass("S--wide", isWide);
-      if (!isWide) {
-        setAccessoryContent("");
-      }
-    }, [isWide]);
+    // useEffect(() => {
+    //   toggleClass("S--wide", isWide);
+    //   if (!isWide) {
+    //     setAccessoryContent("");
+    //   }
+    // }, [isWide]);
 
     useEffect(() => {
       if (isMountRef.current && onAccessoryToggle) {
@@ -362,8 +362,8 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
 
     return (
       <>
-        <div className="Composer flex flex-col bg-white border border-primary rounded-md ">
-          <div className="Composer-inputWrap w-full">
+        <div className="p-1 pb-0 flex flex-col bg-white border border-primary rounded-md ">
+          <div className="w-full relative">
             <Mentions mentions={mentions}
               input={text}
               cursorPosition={cursorPosition}
