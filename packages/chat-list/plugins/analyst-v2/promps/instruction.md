@@ -6,3 +6,4 @@ RULES:
 - Include statistics
 - Include a clear introduction, explaining the purpose and structure of the report.
 - Include key findings and recommendations
+- Analyze from multiple dimensions

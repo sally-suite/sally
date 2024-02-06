@@ -70,8 +70,8 @@ const MessageList: React.FC<MessageListProps> = ({ className, messages, renderMe
         console.log('scrollToBottom')
         if (messagesEndRef.current) {
             setTimeout(() => {
-                console.log('scrollIntoView')
-                messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+                // console.log('scrollIntoView')
+                // messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
                 // wrapper.current.scrollTop = wrapper.current.scrollHeight;
                 wrapper.current.scroll({
                     top: wrapper.current.scrollHeight,
@@ -98,13 +98,13 @@ const MessageList: React.FC<MessageListProps> = ({ className, messages, renderMe
             return;
         }
         if (lastMessage.position === 'right') {
-            console.log('right')
+            // console.log('right')
             // 自己发的消息，强制滚动到底部
             scrollToBottom();
             setShowBackBottom(false);
         }
         else if (isNearBottom(wrapper.current, 1)) {
-            console.log('isNearBottom')
+            // console.log('isNearBottom')
             scrollToBottom();
             setShowBackBottom(false);
         } else {
@@ -130,11 +130,11 @@ const MessageList: React.FC<MessageListProps> = ({ className, messages, renderMe
             <div ref={messagesEndRef} />
             {
                 showBackBottom && (
-                    <div className='flex flex-row items-center justify-center h-6 px-2 text-center text-sm bg-white text-primary rounded-full border fixed bottom-40 right-3 whitespace-nowrap cursor-pointer' onClick={showNewMessage}>
+                    <div className='flex flex-row items-center justify-center h-6 px-2 shadow text-center text-sm bg-white text-primary rounded-full border fixed bottom-40 right-3 whitespace-nowrap cursor-pointer' onClick={showNewMessage}>
+                        <ChevronsDown height={16} width={16} />
                         <span>
                             {newCount} new messages
                         </span>
-                        <ChevronsDown height={16} width={16} />
                     </div>
                 )
             }
