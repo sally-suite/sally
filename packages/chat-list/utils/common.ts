@@ -89,18 +89,35 @@ export const isProd = () => {
     return process.env.NODE_ENV === 'production';
 }
 
+// export const memoize = (func: any) => {
+//     let cache: any;
+//     return function (...args: any[]) {
+//         if (cache) {
+//             return cache;
+//         } else {
+//             const result = func(...args);
+//             cache = result;
+//             return result;
+//         }
+//     };
+// }
+
 export const memoize = (func: any) => {
-    let cache: any;
+    const cache = new Map<string, any>();
+
     return function (...args: any[]) {
-        if (cache) {
-            return cache;
+        const key = JSON.stringify(args);
+
+        if (cache.has(key)) {
+            return cache.get(key);
         } else {
             const result = func(...args);
-            cache = result;
+            cache.set(key, result);
             return result;
         }
     };
-}
+};
+
 
 export default function throttle(fn: (arg: any) => void, delay = 300) {
     let ready = true;

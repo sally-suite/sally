@@ -530,6 +530,7 @@ const ChatProvider = ({
   };
   useEffect(() => {
     if (agentTools) {
+      console.log('agentTools', agentTools)
       plugin.tools = agentTools.filter(p => p.enable).map(p => p.id)
     }
     if (colAgents) {

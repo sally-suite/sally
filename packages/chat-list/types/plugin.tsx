@@ -277,9 +277,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
         return result;
     }
-    buildAgentTools() {
+    buildAgentTools = memoize((colAgents: string[]) => {
         const { plugins } = this.context;
-        const toolList = plugins.filter(p => this.agents.includes(p.action));
+        const toolList = plugins.filter(p => colAgents.includes(p.action));
         const agents: ToolFunction[] = toolList.map((plg) => {
             return {
                 type: 'function',
@@ -309,16 +309,16 @@ export abstract class ChatPluginBase implements IChatPlugin {
             agents,
             agentMap,
         };
-    }
-    buildTools = () => {
+    })
+    buildTools = memoize((agentTools: string[]) => {
         const { tools } = this.context;
-        if (this.tools.length <= 0) {
+        if (agentTools.length <= 0) {
             return {
                 toolMap: {},
                 tools: void 0,
             }
         }
-        const tarTools = tools.filter(p => this.tools.includes(p.name));
+        const tarTools = tools.filter(p => agentTools.includes(p.name));
         const toolMap = tarTools.reduce((acc, tool) => {
             if (tool.name) {
                 acc[tool.name] = tool.func;
@@ -341,10 +341,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
             toolMap,
             tools: toolList && toolList.length == 0 ? undefined : toolList
         }
-    }
-    buildAllTools = memoize(() => {
-        const { toolMap = {}, tools = [] } = this.buildTools();
-        const { agentMap = {}, agents = [] } = this.buildAgentTools();
+    })
+    buildAllTools = () => {
+        const { toolMap = {}, tools = [] } = this.buildTools(this.tools);
+        const { agentMap = {}, agents = [] } = this.buildAgentTools(this.agents);
         return {
             tools: tools.concat(agents),
             toolMap: {
@@ -352,7 +352,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 ...agentMap
             }
         }
-    })
+    }
     handleTools = async (tool_call: ToolFunctinCall, toolMap: any, dataContext: any) => {
         const args = JSON.parse(tool_call.function.arguments);
         const name = tool_call.function.name;
