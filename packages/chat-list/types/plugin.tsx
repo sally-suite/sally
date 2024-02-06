@@ -244,7 +244,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
         const msg = await this.onReceive(message);
         if (msg) {
-            this.context.appendMsg(msg);
+            this.context.sendMsg(msg);
         }
     }
     /**

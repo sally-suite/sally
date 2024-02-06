@@ -1,9 +1,8 @@
 import { QuickReplyItem } from 'chat-list/types/message';
-import { ChatPluginBase, IChatPlugin, IModelConfig } from 'chat-list/types/plugin';
+import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { template } from 'chat-list/utils';
 import { getSheetDataInMarkdown } from 'chat-list/service/sheet';
-import { buildChatMessages } from 'chat-list/service/chat';
 import { MessagesSquare } from 'lucide-react';
 import { getValues } from 'chat-list/service/sheet';
 import chatAssistPrompt from './prompt/chat-assist.md';
@@ -11,7 +10,6 @@ import chatUserPrompt from './prompt/chat-user.md';
 import instruction from './prompt/instruction.md';
 import ChatSheetRender from 'chat-list/components/render-chatsheet'
 import React from 'react';
-import toast from 'chat-list/components/ui/use-toast';
 import { searchIndex } from 'chat-list/utils/vertor';
 import gptApi from '@api/gpt';
 import { chat } from 'chat-list/service/message';

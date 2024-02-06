@@ -233,7 +233,6 @@ export class Main extends ChatPluginBase implements IChatPlugin {
           resMsg.content = text;
           updateMsg(resMsg._id, resMsg)
         }
-        console.log(done, text)
         if (done) {
           this.memory.push({
             role: 'assistant',
