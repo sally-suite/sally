@@ -15,7 +15,8 @@ export default function CoderRender() {
 
     const onRun = async (code: string) => {
         await pushHistory();
-        await sheetApi.runScript(code);
+        const result = await sheetApi.runScript(code);
+        return result;
         // setExecutionResult(result);
     };
     const codeCompletion = async (code: string, input: string) => {

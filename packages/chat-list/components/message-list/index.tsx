@@ -3,12 +3,13 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Message from '../message';
 import { IChatMessage } from 'chat-list/types/message';
 import { cn } from 'chat-list/lib/utils';
-import { ChevronsDown } from 'lucide-react';
+import { ChevronsDown, Eraser } from 'lucide-react';
 import throttle from 'chat-list/utils/common';
-
+import Tooltip from 'chat-list/components/tooltip'
 interface MessageListProps {
     className?: string;
     messages: IChatMessage[];
+    onClear?: () => void;
     renderMessageContent?: (content: IChatMessage) => React.ReactNode;
 }
 
@@ -29,10 +30,10 @@ function isDivNearBottom(targetDiv: HTMLElement) {
 }
 
 
-const MessageList: React.FC<MessageListProps> = ({ className, messages, renderMessageContent }) => {
+const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages, renderMessageContent }) => {
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const wrapper = useRef(null);
-    const [showBackBottom, setShowBackBottom] = useState(true);
+    const [showBackBottom, setShowBackBottom] = useState(false);
     const [newCount, setNewCount] = useState(0);
     const newCountRef = useRef(newCount);
 
@@ -86,6 +87,9 @@ const MessageList: React.FC<MessageListProps> = ({ className, messages, renderMe
         setShowBackBottom(false);
     }
 
+    const clearMessages = () => {
+        onClear?.();
+    }
     // useEffect(() => {
     //     scrollToBottom();
     // }, [messages]);
@@ -130,11 +134,23 @@ const MessageList: React.FC<MessageListProps> = ({ className, messages, renderMe
             <div ref={messagesEndRef} />
             {
                 showBackBottom && (
-                    <div className='flex flex-row items-center justify-center h-6 px-2 shadow text-center text-sm bg-white text-primary rounded-full border fixed bottom-40 right-3 whitespace-nowrap cursor-pointer' onClick={showNewMessage}>
+                    <div className='float-button' onClick={showNewMessage}>
                         <ChevronsDown height={16} width={16} />
                         <span>
                             {newCount} new messages
                         </span>
+                    </div>
+                )
+            }
+            {
+                messages.length >= 10 && (
+                    <div className='float-button' onClick={clearMessages}>
+                        <Eraser height={16} width={16} />
+                        <Tooltip tip="Clean up messages and save Token costs">
+                            <span className='ml-1'>
+                                Clear messages
+                            </span>
+                        </Tooltip>
                     </div>
                 )
             }

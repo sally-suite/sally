@@ -5,7 +5,7 @@ import IconButton from 'chat-list/components/icon-button'
 // import docApi from '@api/doc';
 import { ChatContext } from 'chat-list/store/chatContext';
 import sheetService from '@api/sheet';
-import { copyByClipboard } from 'chat-list/utils';
+import { buildChatMessage, copyByClipboard } from 'chat-list/utils';
 import docApi from '@api/doc';
 
 // import rehypeSanitize from 'rehype-sanitize'
@@ -13,7 +13,7 @@ import docApi from '@api/doc';
 
 export const Code = ({ children }: any) => {
     const script: string = children[0].props.children[0];
-    const { setPlugin, plugins, docType } = useContext(ChatContext)
+    const { setPlugin, plugins, docType, appendMsg } = useContext(ChatContext)
     const [copyOk, setCopyOk] = React.useState(false);
     const [running, setRunning] = useState(false);
     const isFunction = useMemo(() => {
@@ -22,9 +22,19 @@ export const Code = ({ children }: any) => {
     const onRun = async () => {
         try {
             setRunning(true);
-            await sheetService.runScript(script);
+            const result = await sheetService.runScript(script);
+            if (result) {
+                appendMsg(buildChatMessage(`Script run result:${JSON.stringify(result)}.`, 'text', 'assistant'))
+            } else {
+                appendMsg(buildChatMessage(`Script run finished.`, 'text', 'assistant'))
+            }
+        } catch (e) {
+            if (e) {
+                appendMsg(buildChatMessage(`Exception: ${e.message}`, 'text', 'assistant'))
+            }
+        } finally {
             setRunning(false);
-        } catch (e) { }
+        }
     }
     const onEdit = () => {
         // setValue(script);

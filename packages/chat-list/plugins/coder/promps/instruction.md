@@ -9,6 +9,7 @@ RULE:
 - Selects the current spreadsheet by default
 - If have other functions, put them in main
 - do not set parameters for main function
+- Return the result of the calculation
 
 User input like this:
 

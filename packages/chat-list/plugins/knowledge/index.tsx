@@ -56,7 +56,8 @@ export class ChatSheet extends ChatPluginBase implements IChatPlugin {
     // const titles = ['chunk', 'vector'];
     const values = await getValues();
     if (values.length <= 1 || !values[0].includes('vector')) {
-      return this.buildChatMessage(<VectorCard />, 'card', message.from.name, 'assistant', 'No vector information is found in the current sheet, you can either upload a file, or select the key columns to build the vector.')
+      this.context.appendMsg(this.buildChatMessage(<VectorCard />, 'card', message.from.name, 'assistant'));
+      return;
     }
     const titles = values[0];
     const tarVertor = await gptApi.embeddings({

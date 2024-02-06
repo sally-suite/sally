@@ -60,7 +60,7 @@ export default function ChartRender() {
             />
             <div className='flex flex-row items-center mt-2'>
                 <Button
-                    className=' mx-2'
+                    className=' mx-2 sm:w-36'
                     onClick={recommend}
                 >
                     Recommend Charts

@@ -196,15 +196,21 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         }
         const msg = await agent.onReceive(nextMessage);
         // appendMsg(msg);
+        if (!msg) {
+          continue;
+        }
         lastReply = msg;
         allMsg += removeMentions(msg.content) + '\n';
       }
-      this.memory.push({
-        role: 'assistant',
-        content: allMsg
-      })
-
-      return this.buildChatMessage(allMsg, 'text', message.from.name)
+      if (allMsg) {
+        this.memory.push({
+          role: 'assistant',
+          content: allMsg
+        })
+        return this.buildChatMessage(allMsg, 'text', message.from.name)
+      } else {
+        return;
+      }
     }
     // const msgs: any = this.buildContextMessage(message.content);
     const { tools, toolMap } = this.buildAllTools();

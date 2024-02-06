@@ -36,7 +36,8 @@ const App = () => {
     plugin,
     updateMsg,
     setPlugin,
-    plugins
+    plugins,
+    resetList
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -94,7 +95,16 @@ const App = () => {
   const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
     await sendMsg(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }))
   }, [sendMsg])
-
+  const clearMemory = useCallback(() => {
+    plugins.forEach((plg) => {
+      plg.shortTermMemory = [];
+      plg.memory = [];
+    })
+  }, [plugins]);
+  const onClearMessage = () => {
+    clearMemory();
+    resetList([]);
+  }
   useEffect(() => {
     if (!loading) {
       const loading = document.getElementById('loading');
@@ -130,7 +140,7 @@ const App = () => {
     <TooltipProvider>
       <div className='flex flex-col h-screen bg-white'>
         <ToolList className="absolute top-0 right-0" />
-        <MessageList className='flex-1 flex flex-col overflow-auto' messages={messages} renderMessageContent={renderMessageContent} />
+        <MessageList className='flex-1 flex flex-col overflow-auto' onClear={onClearMessage} messages={messages} renderMessageContent={renderMessageContent} />
         <div className=''>
           <Composer
             canRecord={false}
