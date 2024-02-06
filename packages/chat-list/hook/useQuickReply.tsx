@@ -38,6 +38,7 @@ export const useQuickReplies = (
   //   };
   // }
   return {
-    replies
+    replies,
+    updateReplies
   };
 };

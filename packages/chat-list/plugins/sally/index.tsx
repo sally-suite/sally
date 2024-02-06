@@ -5,7 +5,7 @@ import { IMessageBody, LlmModel } from "chat-list/types/chat";
 import introduce from './promps/introduce.md'
 import instruction from './promps/instruction.md'
 // import { tools, toolMap } from 'chat-list/tools/sheet'
-import { buildChatMessage, extractMentions, removeMentions } from "chat-list/utils";
+import { buildChatMessage, capitalizeFirstLetter, extractMentions, removeMentions } from "chat-list/utils";
 import { getSheetInfo } from "chat-list/service/sheet";
 import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
@@ -39,41 +39,23 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   };
   quickReplies = () => {
     // return [] as QuickReplyItem[];
+    const agents = this.agents.map((name) => {
+      return {
+        code: name,
+        name: capitalizeFirstLetter(name),
+      }
+    })
     return [
       {
         code: 'setting',
         name: 'Data Context',
       },
-      {
-        code: 'coder',
-        name: 'Coder'
-      },
-      {
-        code: 'function',
-        name: 'Function'
-      },
-      {
-        code: 'vision',
-        name: 'Vision'
-      },
-      {
-        code: 'translate',
-        name: 'Translate'
-      },
-      {
-        code: 'chart',
-        name: 'Chart'
-      },
-      {
-        code: 'knowledge',
-        name: 'Knowledge'
-      },
+      ...agents
     ]
   };
   onQuickReply = (item: QuickReplyItem) => {
     const { appendMsg, setDataContext, plugins, setPlugin } = this.context;
     if (item.code === 'setting') {
-
       appendMsg?.(this.buildChatMessage(
         <CardFormulaInfo
           onSubmit={(content: string) => {
@@ -82,25 +64,29 @@ export class Main extends ChatPluginBase implements IChatPlugin {
             appendMsg(buildChatMessage(content, 'text', 'user'));
           }}
         />, 'card'));
-    } else if (item.code === 'coder') {
-      const plg = plugins.find(p => p.action == 'coder');
-      setPlugin(plg)
-    } else if (item.code === 'function') {
-      const plg = plugins.find(p => p.action == 'function');
-      setPlugin(plg)
-    } else if (item.code === 'vision') {
-      const plg = plugins.find(p => p.action == 'vision');
-      setPlugin(plg)
-    } else if (item.code === 'translate') {
-      const plg = plugins.find(p => p.action == 'translate');
-      setPlugin(plg)
-    } else if (item.code === 'chart') {
-      const plg = plugins.find(p => p.action == 'chart');
-      setPlugin(plg)
-    } else if (item.code === 'knowledge') {
-      const plg = plugins.find(p => p.action == 'knowledge');
+    } else {
+      const plg = plugins.find(p => p.action == item.code);
       setPlugin(plg)
     }
+    // else if (item.code === 'coder') {
+    //   const plg = plugins.find(p => p.action == 'coder');
+    //   setPlugin(plg)
+    // } else if (item.code === 'function') {
+    //   const plg = plugins.find(p => p.action == 'function');
+    //   setPlugin(plg)
+    // } else if (item.code === 'vision') {
+    //   const plg = plugins.find(p => p.action == 'vision');
+    //   setPlugin(plg)
+    // } else if (item.code === 'translate') {
+    //   const plg = plugins.find(p => p.action == 'translate');
+    //   setPlugin(plg)
+    // } else if (item.code === 'chart') {
+    //   const plg = plugins.find(p => p.action == 'chart');
+    //   setPlugin(plg)
+    // } else if (item.code === 'knowledge') {
+    //   const plg = plugins.find(p => p.action == 'knowledge');
+    //   setPlugin(plg)
+    // }
 
   };
   onSend = (input: IChatMessage) => {

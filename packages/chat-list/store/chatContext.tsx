@@ -88,12 +88,13 @@ const ChatProvider = ({
   // );
   const [mode, setMode] = useState<"plugin" | "chat">('plugin')
   const [mute, setMute] = useState(false);
-  const { replies } = useQuickReplies(plugin, text, []);
   const { model, setModel } = useModel(plugin);
   const [conversationId, setConversationId] = useState(uuid());
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore('sheet-chat-data-context', true);
   const [dataContext, setDataContext] = useState('');
   const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins);
+  const { replies, updateReplies } = useQuickReplies(plugin, text, []);
+
   // const setTyping = useCallback((typeing: boolean) => {
   //   setBotTyping(typeing);
   //   setInputTyping(typeing);
@@ -535,6 +536,7 @@ const ChatProvider = ({
     if (colAgents) {
       plugin.agents = colAgents.filter(p => p.enable).map(p => p.id)
     }
+    updateReplies();
   }, [agentTools, colAgents]);
 
   useEffect(() => {
