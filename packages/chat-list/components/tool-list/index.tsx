@@ -75,7 +75,7 @@ export default function ToolList(props: IToolListProps) {
                 <DropdownMenuContent className="w-56  right-1 mr-1">
                     <DropdownMenuLabel className="flex flex-row justify-between">
                         Tools
-                        <Switch checked={!agentTools || (agentTools.every(p => p.enable))} onCheckedChange={onToolCheckChange} />
+                        <Switch checked={agentTools && agentTools.some(p => p.enable)} onCheckedChange={onToolCheckChange} />
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {
@@ -93,7 +93,7 @@ export default function ToolList(props: IToolListProps) {
                     }
                     <DropdownMenuLabel className="flex flex-row justify-between">
                         Agents
-                        <Switch checked={!colAgents || (colAgents && (colAgents.every(p => p.enable)))} onCheckedChange={onAgentCheckChange} />
+                        <Switch checked={colAgents && colAgents.some(p => p.enable)} onCheckedChange={onAgentCheckChange} />
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuGroup>
