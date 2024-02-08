@@ -5,6 +5,7 @@ import api from '@api/index';
 import { login } from 'chat-list/service/auth'
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { IUserMessage } from 'chat-list/types/user';
+import { IAgent } from 'chat-list/types/agent';
 
 class UserServiceMock implements IUserService {
     login: (license: string) => Promise<string> = async (licenseKey: string) => {
@@ -53,6 +54,17 @@ class UserServiceMock implements IUserService {
         console.log(message)
         return;
     };
+    getAgents = async (email: string) => {
+        return await api.getAgents({ email });
+    }
+    addAgent = async (agent: IAgent) => {
+        await api.addAgent(agent);
+        return Promise.resolve();
+    }
+    updateAgent = async (agent: IAgent) => {
+        await api.updateAgent(agent)
+        return Promise.resolve();
+    }
 }
 
 export default new UserServiceMock();

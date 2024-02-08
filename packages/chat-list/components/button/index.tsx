@@ -4,6 +4,7 @@ import { Button } from 'chat-list/components/ui/button'
 import { Loader2, LucideIcon } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 interface ILogButton {
+  type: string;
   loading?: boolean;
   onClick: (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
   icon?: LucideIcon;
@@ -14,7 +15,7 @@ interface ILogButton {
 }
 
 export default function index(props: ILogButton) {
-  const { action = '', loading, icon, color, onClick, children, className = '', ...rest } = props;
+  const { type, action = '', loading, icon, color, onClick, children, className = '', ...rest } = props;
   const [waiting, setWaiting] = useState(loading);
   const onBtnClick: React.MouseEventHandler<HTMLButtonElement> = async (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
     try {
@@ -31,6 +32,7 @@ export default function index(props: ILogButton) {
   const Icon = icon;
   return (
     <Button
+      type={type}
       disabled={waiting}
       onClick={onBtnClick}
       className={cn(['w-full h-8 sm:w-28 flex flex-row', className])}

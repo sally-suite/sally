@@ -1,5 +1,6 @@
 import { IUserOrderState } from "chat-list/types/license";
 import { IApiLimit, IUserMessage } from "chat-list/types/user";
+import { IAgent } from "../agent";
 
 
 export interface IUserService {
@@ -12,4 +13,7 @@ export interface IUserService {
     getPoints?: () => Promise<number>;
     sentMessage?: (message: IUserMessage) => Promise<void>;
     deductPoints?: (message: IUserMessage) => Promise<void>;
+    getAgents?: (email?: string) => Promise<IAgent[]>;
+    updateAgent?: (agent: IAgent) => Promise<void>;
+    addAgent?: (agent: IAgent) => Promise<void>;
 }

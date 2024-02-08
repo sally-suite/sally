@@ -48,7 +48,14 @@ export interface IChatPlugin {
      * suport models value include :'gpt-3.5-turbo' | 'gpt-4' | 'gemini-pro' | 'gemini-pro-vision';
      */
     models?: GptModel[];
+    /**
+     * document type
+     */
     docType?: DocType;
+    /**
+     * is custome agent
+     */
+    isCustom: boolean;
     /**
      * Add-on name, shown in placeholder
      */
@@ -140,6 +147,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     context: ChatState;
     // models?: GptModel[] = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4]
     docType?: DocType;
+    isCustom = false;
     icon: string | React.ReactElement | any;
     action: string;
     shortDescription: string;
@@ -152,8 +160,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
         temperature: 0.7
     };
     name: string;
-    config: IModelConfig;
-    quickReplies: (input: string) => QuickReplyItem[];
+    config: IModelConfig = {
+        temperature: 0.7
+    };
+    quickReplies = () => [] as any;
     onQuickReply: (quickReply: QuickReplyItem) => void;
     onSend?: (input: IChatMessage) => void;
     onLoad?: () => void;
@@ -277,9 +287,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
         return result;
     }
-    buildAgentTools = memoize((colAgents: string[]) => {
+    buildAgentTools = memoize((colAgents: IAgentToolItem[]) => {
         const { plugins } = this.context;
-        const toolList = plugins.filter(p => colAgents.includes(p.action));
+        const enableAgentsMap: { [x: string]: boolean } = colAgents.filter(p => p.enable).reduce((acc, tool) => {
+            return {
+                ...acc,
+                [tool.id]: true
+            }
+        }, {});
+        const toolList = plugins.filter(p => enableAgentsMap[p.action]);
         const agents: ToolFunction[] = toolList.map((plg) => {
             return {
                 type: 'function',
@@ -310,7 +326,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             agentMap,
         };
     })
-    buildTools = memoize((agentTools: string[]) => {
+    buildTools = memoize((agentTools: IAgentToolItem[]) => {
         const { tools } = this.context;
         if (agentTools.length <= 0) {
             return {
@@ -318,7 +334,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 tools: void 0,
             }
         }
-        const tarTools = tools.filter(p => agentTools.includes(p.name));
+        const enableToolMap: { [x: string]: boolean } = agentTools.filter(p => p.enable).reduce((acc, tool) => {
+            return {
+                ...acc,
+                [tool.id]: true
+            }
+        }, {});
+        const tarTools = tools.filter(p => enableToolMap[p.name]);
         const toolMap = tarTools.reduce((acc, tool) => {
             if (tool.name) {
                 acc[tool.name] = tool.func;
@@ -343,8 +365,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
     })
     buildAllTools = () => {
-        const { toolMap = {}, tools = [] } = this.buildTools(this.tools);
-        const { agentMap = {}, agents = [] } = this.buildAgentTools(this.agents);
+        const { agentTools, colAgents } = this.context
+        const { toolMap = {}, tools = [] } = this.buildTools(agentTools);
+        const { agentMap = {}, agents = [] } = this.buildAgentTools(colAgents);
         return {
             tools: tools.concat(agents),
             toolMap: {
@@ -544,15 +567,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
 }
 
-export interface IToolItem { id: string, name: string, icon?: string, enable: boolean }
+export interface IAgentToolItem { id: string, name: string, icon?: string, enable: boolean }
 
 export interface IAgentTools {
-    agentTools: IToolItem[];
-    colAgents: IToolItem[];
+    agentTools: IAgentToolItem[];
+    colAgents: IAgentToolItem[];
     setAgentTool: (name: string, enable: boolean) => void;
     setColAgent: (name: string, enable: boolean) => void;
-    setAgentTools: (list: IToolItem[]) => void;
-    setColAgents: (list: IToolItem[]) => void;
+    setAgentTools: (list: IAgentToolItem[]) => void;
+    setColAgents: (list: IAgentToolItem[]) => void;
     reset: () => void;
 }
 
@@ -589,11 +612,11 @@ export type ChatState = {
     dataAsContext: boolean;
     setDataAsContext?: (dataAsContext: boolean) => void;
     tools: ITool[];
-    agentTools: IToolItem[];
-    colAgents: IToolItem[];
+    agentTools: IAgentToolItem[];
+    colAgents: IAgentToolItem[];
     setAgentTool: (name: string, enable: boolean) => void;
     setColAgent: (name: string, enable: boolean) => void;
-    setAgentTools: (list: IToolItem[]) => void;
-    setColAgents: (list: IToolItem[]) => void;
+    setAgentTools: (list: IAgentToolItem[]) => void;
+    setColAgents: (list: IAgentToolItem[]) => void;
 };
 

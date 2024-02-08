@@ -21,6 +21,9 @@ const api = {
   setUserProperty: 'POST /user/set_property',
   getUserProperty: 'POST /user/get_property',
   checkUser: 'POST /user/check_state',
+  getAgents: 'POST /agent/get_agents',
+  addAgent: 'POST /agent/add_agent',
+  updateAgent: 'POST /agent/update_agent',
 };
 
 export default api;

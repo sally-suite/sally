@@ -4,7 +4,7 @@ import { IChatPlugin } from "chat-list/types/plugin";
 import { matchTextWithWeight } from "chat-list/utils";
 
 export const findPlugin = (plugins: IChatPlugin[], input: string) => {
-  const target = plugins.find((item) => item.action === input);
+  const target = plugins.find((item) => item.action.toLowerCase() === input.toLowerCase());
   if (target) {
     return {
       exact: true,

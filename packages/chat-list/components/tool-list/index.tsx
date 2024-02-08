@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState'
 import {
+    Bot,
+    LogOut,
     PlusCircle,
 } from "lucide-react"
+import { useNavigate } from "react-router-dom";
 
 import {
     DropdownMenu,
@@ -26,6 +29,7 @@ export default function ToolList(props: IToolListProps) {
     const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
 
     const [open, setOpen] = useState(false);
+    const navigate = useNavigate();
 
     const onToggle = () => {
         setOpen(!open);
@@ -53,6 +57,9 @@ export default function ToolList(props: IToolListProps) {
     const onAgentItemCheckChange = (id: string, checked: boolean) => {
         setColAgent(id, checked)
     }
+    const onCreateAgent = () => {
+        navigate("/create-agent");
+    }
 
     return (
         <>
@@ -79,7 +86,7 @@ export default function ToolList(props: IToolListProps) {
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {
-                        agentTools.map((item, index) => {
+                        agentTools?.map((item, index) => {
                             return (
                                 <DropdownMenuCheckboxItem
                                     key={item.name}
@@ -91,33 +98,42 @@ export default function ToolList(props: IToolListProps) {
                             )
                         })
                     }
-                    <DropdownMenuLabel className="flex flex-row justify-between">
-                        Agents
-                        <Switch checked={colAgents && colAgents.some(p => p.enable)} onCheckedChange={onAgentCheckChange} />
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuGroup>
-                        {
-                            colAgents.map((item, index) => {
-                                // const PluginIcon = item.icon;
-                                return (
-                                    <DropdownMenuCheckboxItem
-                                        checked={item.enable}
-                                        key={item.id}
-                                        onCheckedChange={onAgentItemCheckChange.bind(null, item.id)}
-                                    >
-                                        {/* {
+                    {
+                        colAgents && colAgents.length > 0 && (
+                            <>
+                                <DropdownMenuLabel className="flex flex-row justify-between">
+                                    Agents
+                                    <Switch checked={colAgents && colAgents.some(p => p.enable)} onCheckedChange={onAgentCheckChange} />
+                                </DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuGroup>
+                                    {
+                                        colAgents.map((item, index) => {
+                                            // const PluginIcon = item.icon;
+                                            return (
+                                                <DropdownMenuCheckboxItem
+                                                    checked={item.enable}
+                                                    key={item.id}
+                                                    onCheckedChange={onAgentItemCheckChange.bind(null, item.id)}
+                                                >
+                                                    {/* {
                                             typeof PluginIcon === 'string' ? <span className='mr-2 h-4 w-4'>{PluginIcon}</span> : <PluginIcon className="mr-2 h-4 w-4" />
                                         } */}
-                                        <span>{item.name}</span>
-                                    </DropdownMenuCheckboxItem>
-                                )
-                            })
-                        }
-                    </DropdownMenuGroup>
+                                                    <span>{item.name}</span>
+                                                </DropdownMenuCheckboxItem>
+                                            )
+                                        })
+                                    }
+                                </DropdownMenuGroup>
+                            </>
+                        )
+                    }
+
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem className=" cursor-pointer flex flex-row justify-center">
-                        <span className='cursor-pointer' onClick={() => setOpen(false)}>Close</span>
+                    <DropdownMenuItem >
+                        <Bot className="mr-2 h-4 w-4" />
+                        <span className='cursor-pointer' onClick={onCreateAgent}>Create Agent</span>
+                        {/* <span className='cursor-pointer' onClick={() => setOpen(false)}>Close</span> */}
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

@@ -10,7 +10,7 @@ import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
 import { IconButtonProps } from 'chat-list/components/icon-button';
 // import { speechToText } from 'chat-list/service/message';
-import { Eraser, Volume2, VolumeX } from 'lucide-react';
+import { Eraser, Plus, Volume2, VolumeX } from 'lucide-react';
 import { ToolbarItemProps } from "./Composer/Toolbar";
 import QuickReply from 'chat-list/components/quick-reply'
 
@@ -18,6 +18,7 @@ import SelectedText from 'chat-list/components/selected-text';
 import SelectedRange from 'chat-list/components/selected-range';
 // import Icon from '../icon';
 import { QuickReplyItem } from 'chat-list/types/message';
+import { useNavigate } from 'react-router-dom';
 // import PluginSetting from 'chat-list/components/plugin-setting'
 // eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {
@@ -43,20 +44,12 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     colAgents,
   } =
     useContext(ChatContext);
+  const navigate = useNavigate();
+
 
   const [mentions, setMentions] = useState([])
 
-  // const [toolbars] = useState(
-  //   plugins
-  //     .filter(p => p.render)
-  //     .map((item) => {
-  //       return {
-  //         type: `/${item.action}`,
-  //         title: item.action,
-  //         icon: item.icon,
-  //       };
-  //     })
-  // );
+  const [toolbars, setToolbars] = useState([]);
   const [showSelectedContent, setShowSelectedContent] = useState(true);
   const [selectContent, setSelectContent] = useState('');
   const inputPanelRef = useRef<HTMLDivElement>(null);
@@ -87,10 +80,16 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
     setTimeout(() => {
       const input: HTMLInputElement = document.querySelector('.composer-input');
-      input.focus();
+      if (input) {
+        input.focus();
+      }
     }, 1000);
   };
   const onToolbarClick = (item: ToolbarItemProps) => {
+    if (item.type == '$add$') {
+      navigate('/create-agent');
+      return;
+    }
     onSend('text', item.type);
   };
   const onAccessoryToggle = (isAccessoryOpen: boolean) => {
@@ -225,12 +224,31 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   }, [mute]);
 
   useEffect(() => {
-    console.log('++++++')
-    const list = plugins
-      .filter(p => colAgents.some(a => a.id == p.action && a.enable))
-      .map(p => ({ name: p.action, icon: p.icon, avatar: '', description: p.shortDescription }));
-    setMentions(list);
-  }, [colAgents]);
+    if (colAgents) {
+      const list = plugins
+        .filter(p => colAgents.some(a => a.id == p.action && a.enable))
+        .map(p => ({ name: p.action, icon: p.icon, avatar: '', description: p.shortDescription }));
+
+      const extendAgens = plugins.filter(p => p.isCustom)
+        .map(p => ({ name: p.action, icon: p.icon, avatar: p.icon, description: p.description }));
+
+      setMentions(list.concat(extendAgens));
+    }
+
+  }, [plugins, colAgents]);
+
+  useEffect(() => {
+    const plgs = plugins
+      .filter(p => p.action == 'sally' || p.isCustom)
+      .map((item) => {
+        return {
+          type: `@${item.action}`,
+          title: item.action,
+          icon: item.icon,
+        };
+      });
+    setToolbars(plgs.concat([{ type: '$add$', title: 'Create', icon: Plus }]))
+  }, [plugins])
 
   return (
     <div className=' border-t pt-1'>
@@ -273,7 +291,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
           onSend={onSendMessage}
           onChange={onInputChange}
-          toolbar={[]}
+          toolbar={toolbars}
           onToolbarClick={onToolbarClick}
           onAccessoryToggle={onAccessoryToggle}
           mentions={mentions}

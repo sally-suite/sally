@@ -14,7 +14,8 @@ import { searchIndex } from 'chat-list/utils/vertor';
 import gptApi from '@api/gpt';
 import { chat } from 'chat-list/service/message';
 import VectorCard from 'chat-list/components/card-vector';
-
+import { chunkText, parseDocument } from 'chat-list/utils/file';
+import sheetApi from '@api/sheet';
 export class ChatSheet extends ChatPluginBase implements IChatPlugin {
   name = 'Knowledge Q&A';
   icon = MessagesSquare;
@@ -52,12 +53,44 @@ export class ChatSheet extends ChatPluginBase implements IChatPlugin {
     });
     return msg;
   };
+  initByFile = async (files: File[]) => {
+    const titles = ['chunk', 'vector'];
+    const values = [];
+
+    let sheetName = '';
+    for (let i = 0; i < files.length; i++) {
+      const file: File = files[i];
+      const text = await parseDocument(file);
+      if (text) {
+        const chunks = chunkText(text, 500);
+        for (let j = 0; j < chunks.length; j++) {
+          const result = await gptApi.embeddings({
+            model: 'text-embedding-ada-002',
+            input: chunks[j]
+          });
+          console.log(JSON.stringify(result || ''))
+          values.push([chunks[j], JSON.stringify(result)])
+        }
+      }
+      sheetName += file.name;
+    }
+    await sheetApi.initSheet(sheetName, titles);
+    await sheetApi.setValues([titles].concat(values), sheetName);
+    return sheetName;
+  }
   onReceive = async (message: IChatMessage) => {
     // const titles = ['chunk', 'vector'];
-    const values = await getValues();
+    const { appendMsg } = this.context;
+    let sheetName;
+    if (message.type == 'parts') {
+      appendMsg(this.buildChatMessage('Initializing knowledge base'));
+      sheetName = await this.initByFile(message.files);
+      appendMsg(this.buildChatMessage('Knowledge base initialized successfully'));
+      // return this.buildChatMessage(<VectorCard files={message.files} />, 'card', message.from.name, 'assistant', 'Here is knowledeg initialization card, you can click on Initialize button to initialize vector.')
+    }
+    const values = await getValues(0, sheetName);
     if (values.length <= 1 || !values[0].includes('vector')) {
-      this.context.appendMsg(this.buildChatMessage(<VectorCard />, 'card', message.from.name, 'assistant'));
-      return;
+      return this.buildChatMessage(<VectorCard />, 'card', message.from.name, 'assistant', 'No vectors were found, tell user to upload a file, or build a vector index based on the table data.')
     }
     const titles = values[0];
     const tarVertor = await gptApi.embeddings({

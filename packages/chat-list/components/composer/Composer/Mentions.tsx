@@ -147,6 +147,9 @@ export default React.memo(function Commands(props: ICommandsProps) {
                                         {item.icon && typeof item.icon == 'object' && (
                                             <ItemIcon height={16} width={16} className="flex-shrink-0" />
                                         )}
+                                        {item.icon && typeof item.icon == 'string' && (
+                                            <span>{item.icon}</span>
+                                        )}
                                         {
                                             item.name === 'sally' && "👱‍♀️"
                                         }

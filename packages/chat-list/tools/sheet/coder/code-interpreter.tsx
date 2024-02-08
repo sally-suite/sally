@@ -22,7 +22,7 @@ export const func = async ({ script }: { script: string }) => {
 
 export default {
     type: 'function',
-    name: 'run_script',
+    name: 'code_interpreter',
     description: instruction,
     parameters: {
         "type": "object",

@@ -17,7 +17,6 @@ import { findPlugin } from 'chat-list/plugins';
 import {
   IChatBody,
 } from 'chat-list/types/chat';
-import { useQuickReplies } from 'chat-list/hook/useQuickReply';
 import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
@@ -33,6 +32,8 @@ import useModel from 'chat-list/hook/useModel';
 import userApi from '@api/user';
 import { tools } from 'chat-list/tools';
 import useAgentTools from 'chat-list/hook/useAgentTools'
+import CustomAgent from 'chat-list/plugins/custom';
+import { IAgent } from 'chat-list/types/agent';
 const PLATFORM = platform();
 
 const ChatContext = createContext<Partial<ChatState>>({
@@ -52,11 +53,9 @@ const ChatContext = createContext<Partial<ChatState>>({
   tools,
 });
 
-console.log(tools)
-
 const ChatProvider = ({
   docType,
-  plugins,
+  plugins: insidePlugins,
   children,
 }: {
   docType: DocType;
@@ -66,6 +65,8 @@ const ChatProvider = ({
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
   const { user, setUserState, gptFreelimit, setGptFreelimit } = useContext(UserContext);
+  const [plugins, setPlugins] = useState(insidePlugins)
+
   const [plugin, setPlugin] = useState<IChatPlugin>(
     plugins.find((p) => p.action === 'sally')
   );
@@ -93,7 +94,8 @@ const ChatProvider = ({
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore('sheet-chat-data-context', true);
   const [dataContext, setDataContext] = useState('');
   const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins);
-  const { replies, updateReplies } = useQuickReplies(plugin, text, []);
+  // const { replies, updateReplies } = useQuickReplies(plugin, text, []);
+  const [replies, setReplies] = useState([]);
 
   // const setTyping = useCallback((typeing: boolean) => {
   //   setBotTyping(typeing);
@@ -104,29 +106,30 @@ const ChatProvider = ({
   const handleAt = useCallback(
     (text: string, messages: any) => {
       const input = text.trimEnd().replace(/^[@/]/g, '');
+      console.log(plugins)
       // const command = extractCommand(text);
-      const result = findPlugin(plugins, input.toLowerCase());
+      const result = findPlugin(plugins, input);
       if (result.exact) {
         if (plugin && plugin.action === result.plugin.action) {
           return true;
         }
-        // if (plugin) {
-        //   (plugin as any)['messages'] = messages;
-        // }
-        // const msgs = (result.plugin as any)['messages'];
-        // if (msgs) {
-        //   resetList(msgs);
-        // } else {
-        //   resetList([]);
-        // }
+        if (plugin) {
+          (plugin as any)['messages'] = messages;
+        }
+        const msgs = (result.plugin as any)['messages'];
+        if (msgs) {
+          resetList(msgs);
+        } else {
+          resetList([]);
+        }
         // if exact match set default prompt
-        // pageView(result.plugin.action)
-        // setPlugin(result.plugin as IChatPlugin);
+        pageView(result.plugin.action)
+        setPlugin(result.plugin as IChatPlugin);
 
         return true;
       }
       return false;
-    }, [plugin])
+    }, [plugin, plugins])
 
 
   const checkPrivacyState = useCallback(async () => {
@@ -180,7 +183,13 @@ const ChatProvider = ({
     await checkPrivacyState();
     setLoading(false);
   }, [plugin, checkPrivacyState, prependMsgs]);
-
+  const loadAgents = async () => {
+    const list = await userApi.getAgents(user.email);
+    const customAgents = list.map((agent: IAgent) => {
+      return new CustomAgent(agent)
+    });
+    setPlugins(plugins.concat(customAgents));
+  }
   const quickReply = useCallback((item: any) => {
     if (item.action === 'abort') {
       // if (typing) {
@@ -358,8 +367,9 @@ const ChatProvider = ({
         });
         if (fileContent) {
           message.content = fileContent;
+          message.text = fileContent;
         } else {
-          message.content = '';
+          message.text = '';
         }
         appendMsg(message);
       } else if (type === 'parts') {
@@ -370,8 +380,11 @@ const ChatProvider = ({
           await sleep(300);
           progress(((i + 1) / files.length) * 100)
         });
+        // const fileNames = message.files.map(p => `1. ${p.name}`).join('\n');
         if (fileContent) {
           message.content = fileContent + '\n' + text;
+          // message.type = 'text';
+          // message.content = `Here are files:\n${fileNames}\n\n${text}\nlet knowledge handle it.`
         } else {
           message.content = text;
         }
@@ -384,7 +397,7 @@ const ChatProvider = ({
       publish(message)
     }, 0)
 
-  }, [gptFreelimit, conversationId, model])
+  }, [gptFreelimit, conversationId, model, plugins])
 
 
   const subscribeMessage = useCallback(() => {
@@ -529,15 +542,18 @@ const ChatProvider = ({
     setColAgent,
     setColAgents
   };
+
   useEffect(() => {
-    if (agentTools) {
-      plugin.tools = agentTools.filter(p => p.enable).map(p => p.id)
+    plugin.context = context.current;
+    if (!plugin) {
+      setReplies([]);
+      return;
     }
-    if (colAgents) {
-      plugin.agents = colAgents.filter(p => p.enable).map(p => p.id)
+    const list = plugin.quickReplies('');
+    if (list) {
+      setReplies(list);
     }
-    updateReplies();
-  }, [agentTools, colAgents]);
+  }, [plugin, colAgents]);
 
   useEffect(() => {
     if (!plugin.render) {
@@ -549,6 +565,7 @@ const ChatProvider = ({
     if (plugin.onLoad) {
       plugin.onLoad();
     }
+
   }, [plugin]);
 
   useEffect(() => {
@@ -574,9 +591,10 @@ const ChatProvider = ({
     setConversationId(uuid())
   }, [plugin, model])
 
-  // useEffect(() => {
-  //   setPlugin(plugins.find(p => p.action == 'chatsheet'))
-  // }, [])
+  useEffect(() => {
+    loadAgents();
+    // setPlugin(plugins.find(p => p.action == 'chatsheet'))
+  }, [])
   return (
     <ChatContext.Provider value={context.current}>
       {children}

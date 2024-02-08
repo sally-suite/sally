@@ -32,6 +32,7 @@ const modeOpions = [
 ]
 
 interface ICardVectorProps {
+    files?: File[],
     title?: string,
     description?: string
 }
@@ -40,12 +41,12 @@ const defaultDesc = 'No vector information is found in the current sheet, you ca
 
 
 export default React.memo(function CardVector(props: ICardVectorProps) {
-    const { title, description } = props;
+    const { files: initFiles, title, description } = props;
     const [mode, setMode] = useState('file');
     const [loading, setLoading] = useState(true);
     const [titles, setTitles] = useState<{ value: string, text: string }[]>([]);
     const [columns, setColumns] = useState([]);
-    const [files, setFiles] = useState([]);
+    const [files, setFiles] = useState(initFiles || []);
     const [progress, setProgress] = useState(0);
     const [chunkSize, setChunkSize] = useState(500);
     const onFileSelect = async (fs: File[]) => {

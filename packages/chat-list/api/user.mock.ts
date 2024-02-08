@@ -3,6 +3,7 @@ import { IUserService } from '../types/api/user'
 import { sleep } from 'chat-list/utils';
 import { login } from 'chat-list/service/auth'
 import { IApiLimit, IUserMessage } from 'chat-list/types/user';
+import { IAgent } from 'chat-list/types/agent';
 
 class UserServiceMock implements IUserService {
     login: (license: string) => Promise<string> = async (licenseKey: string) => {
@@ -44,7 +45,15 @@ class UserServiceMock implements IUserService {
         console.log(message)
         return;
     };
-
+    getAgents = (email: string) => {
+        return Promise.resolve({} as IAgent[]);
+    }
+    addAgent = (agent: IAgent) => {
+        return Promise.resolve();
+    }
+    updateAgent = (agent: IAgent) => {
+        return Promise.resolve();
+    }
 }
 
 export default new UserServiceMock();

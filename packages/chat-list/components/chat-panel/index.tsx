@@ -120,42 +120,38 @@ const App = () => {
 
   if (plugin.render) {
     return (
-      <TooltipProvider>
-        <div className='flex flex-col h-screen'>
-          <Header title={plugin.name} onBack={() => {
-            setPlugin(plugins.find(p => p.action === 'sally'))
-          }} />
-          <div className='flex-1 overflow-auto'>
-            {
-              plugin.render()
-            }
-          </div>
+      <div className='flex flex-col h-screen'>
+        <Header title={plugin.name} onBack={() => {
+          setPlugin(plugins.find(p => p.action === 'sally'))
+        }} />
+        <div className='flex-1 overflow-auto'>
+          {
+            plugin.render()
+          }
         </div>
-      </TooltipProvider>
+      </div>
 
     );
   }
 
   return (
-    <TooltipProvider>
-      <div className='flex flex-col h-screen bg-white'>
-        <ToolList className="absolute top-0 right-0" />
-        <MessageList className='flex-1 flex flex-col overflow-auto' onClear={onClearMessage} messages={messages} renderMessageContent={renderMessageContent} />
-        <div className=''>
-          <Composer
-            canRecord={false}
-            text={text}
-            placeholder={'Chat with me Or type @ to let agent help you.'}
-            onSend={onSendMsg}
-            onChange={setText}
-            inputOptions={{
-              disabled: typing,
-              autoSize: true,
-            }} />
-        </div>
-        <ChatFooter />
+    <div className='flex flex-col h-screen bg-white'>
+      <ToolList className="absolute top-0 right-0" />
+      <MessageList className='flex-1 flex flex-col overflow-auto' onClear={onClearMessage} messages={messages} renderMessageContent={renderMessageContent} />
+      <div className=''>
+        <Composer
+          canRecord={false}
+          text={text}
+          placeholder={'Chat with me Or type @ to let agent help you.'}
+          onSend={onSendMsg}
+          onChange={setText}
+          inputOptions={{
+            disabled: typing,
+            autoSize: true,
+          }} />
       </div>
-    </TooltipProvider>
+      <ChatFooter />
+    </div>
 
   );
 };

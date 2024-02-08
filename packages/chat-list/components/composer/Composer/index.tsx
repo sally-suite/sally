@@ -16,7 +16,7 @@ import { SendButton } from "./SendButton";
 import { Action } from "./Action";
 export const CLASS_NAME_FOCUSING = "S--focusing";
 import Mentions, { completeTextWithMetion, completeTextWithSelectedMetion } from './Mentions';
-import { Trash2, XCircle, LayoutGrid, File, Image, AtSign } from "lucide-react";
+import { Trash2, XCircle, File, Image, AtSign, Bot } from "lucide-react";
 import FileSelector from './FileSelector'
 import ActionSheet from 'chat-list/components/action-sheet'
 import { toggleClass } from "chat-list/utils";
@@ -423,7 +423,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               {hasToolbar && (
                 <Action
                   // className=" ml-1"
-                  icon={LayoutGrid}
+                  icon={Bot}
                   title="Show Agents"
                   onClick={handleAccessoryToggle}
                   aria-label={

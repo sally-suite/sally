@@ -38,11 +38,20 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     multiple: true,
   };
   quickReplies = () => {
-    // return [] as QuickReplyItem[];
-    const agents = this.agents.map((name) => {
+    const { colAgents, plugins } = this.context;
+    const agents = colAgents.filter(agent => {
+      if (!agent.enable) {
+        return false;
+      }
+      const plg = plugins.find(p => p.action == agent.id);
+      if (plg) {
+        return plg.render
+      }
+      return true;
+    }).map((agent) => {
       return {
-        code: name,
-        name: capitalizeFirstLetter(name),
+        code: agent.id,
+        name: capitalizeFirstLetter(agent.id),
       }
     })
     return [
@@ -119,10 +128,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // no plugin ,chat with GPT
     setTyping(true);
 
-    if (!message.text) {
+    if (!message.content) {
       return;
     }
-
 
     let instruction = this.instruction;
 
@@ -143,25 +151,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       this.memory = await this.summaryHistory(this.memory)
     }
 
-    // check user if select data range, if selectd append to message
-    // sent a message
-    // let appendContent = '';
-    // if (message.type === 'text') {
-    //   const range = await sheetApi.getRangeA1Notation();
-    //   if (range.includes(':')) {
-    //     const rangeValues = await sheetApi.getValuesByRange(range);
-    //     const markTable = arrayToMarkdownTable(JSON.parse(rangeValues));
-    //     appendContent = `\nHere is table data:\n${markTable}`;
-    //     appendMsg(this.buildChatMessage(`You have seleced range:${range}`, 'text', message.from.name, 'assistant'));
-    //     message.content += appendContent;
-    //     message.text += appendContent;
-    //   }
-    // }
-
-
     this.memory.push({
       role: 'user',
-      content: message.text
+      content: message.content
     });
 
     if (message.mentions && message.mentions.length > 0) {
@@ -196,6 +188,14 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         return this.buildChatMessage(allMsg, 'text', message.from.name)
       } else {
         return;
+      }
+    }
+
+    if (message.type == 'parts') {
+      if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
+        const agent = plugins.find(p => p.action === 'vision');
+        const msg = await agent.onReceive(message);
+        return msg;
       }
     }
     // const msgs: any = this.buildContextMessage(message.content);
