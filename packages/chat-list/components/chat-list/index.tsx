@@ -1,8 +1,6 @@
 import React, { useCallback, useContext, useEffect } from 'react';
 // import '@chatui/core/es/styles/index.less';
-// 引入组件
-import Chat, { } from '@chatui/core';
-// 引入样式
+// // 引入组件
 // import '@chatui/core/dist/index.css';
 
 import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
@@ -15,10 +13,18 @@ import Bubble from 'chat-list/components/bubble';
 import { buildChatMessage } from 'chat-list/utils'
 import { LucideIcon } from 'lucide-react';
 import FilesCard from 'chat-list/components/card-files'
-import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import Header from 'chat-list/components/header';
+import MessageList from 'chat-list/components/message-list';
+import ChatFooter from 'chat-list/components/chat-footer';
+import ToolList from 'chat-list/components/tool-list';
+import { cn } from 'chat-list/lib/utils';
 
-const App = () => {
+interface IChatListProps {
+  className?: string;
+}
+
+const App = (props: IChatListProps) => {
+  const { className } = props;
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
   const context = useContext(ChatContext);
@@ -35,7 +41,9 @@ const App = () => {
     plugin,
     updateMsg,
     setPlugin,
-    plugins
+    plugins,
+    setPlugins,
+    resetList,
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -49,7 +57,7 @@ const App = () => {
     }
 
     if (type === 'card') {
-      contentNode = <Bubble className="card" type="card" content={card || content} />;
+      contentNode = <Bubble className="bubble" type="card" content={card || content} />;
     }
 
     if (type === 'text') {
@@ -69,21 +77,27 @@ const App = () => {
     }
 
     if (msg?.from?.icon) {
-      const ItemIcon = msg?.from?.icon as unknown as LucideIcon
+      if (typeof msg?.from?.icon == 'string') {
+        return (
+          <div className=' w-full overflow-hidden'>
+            <div className='text-[20px]'>{msg?.from?.icon} {msg?.from?.name}</div>
+            {contentNode}
+          </div>
+        )
+      }
+      const ItemIcon = msg?.from?.icon as unknown as LucideIcon;
       return (
         <div className=' w-full overflow-hidden'>
-          {
-            msg?.from?.name !== 'sally' && (
-              <span className='text-slate-400'>
-                {msg?.from?.icon && typeof msg?.from?.icon == 'object' && (
-                  <ItemIcon height={24} width={24} className='py-1' color='#000' />
-                )}
-              </span>
-            )
-          }
-          {
-            msg?.from?.name === 'sally' && <div className='text-[20px]'>👱‍♀️</div>
-          }
+          <div className='flex flex-row'>
+            <span className='text-slate-400'>
+              {msg?.from?.icon && typeof msg?.from?.icon == 'object' && (
+                <ItemIcon height={24} width={24} className='py-1' color='#000' />
+              )}
+            </span>
+            <span>
+              {msg?.from?.name}
+            </span>
+          </div>
           {contentNode}
         </div>
       )
@@ -93,6 +107,16 @@ const App = () => {
   const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
     await sendMsg(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }))
   }, [sendMsg])
+  const clearMemory = useCallback(() => {
+    plugins.forEach((plg) => {
+      plg.shortTermMemory = [];
+      plg.memory = [];
+    })
+  }, [plugins]);
+  const onClearMessage = () => {
+    clearMemory();
+    resetList([]);
+  }
 
   useEffect(() => {
     if (!loading) {
@@ -103,48 +127,44 @@ const App = () => {
     }
   }, [loading]);
 
-  if (loading) {
-    return null;
-  }
+  // if (loading) {
+  //   return null;
+  // }
 
   if (plugin.render) {
     return (
-      <TooltipProvider>
-        <div className='flex flex-col h-screen'>
-          <Header title={plugin.name} onBack={() => {
-            setPlugin(plugins.find(p => p.action === 'sally'))
-          }} />
-          <div className='flex-1 overflow-auto'>
-            {
-              plugin.render()
-            }
-          </div>
+      <div className='flex flex-col h-screen'>
+        <Header title={plugin.name} onBack={() => {
+          setPlugin(plugins.find(p => p.action === 'sally'))
+        }} />
+        <div className='flex-1 overflow-auto'>
+          {
+            plugin.render()
+          }
         </div>
-      </TooltipProvider>
+      </div>
 
     );
   }
 
   return (
-    <TooltipProvider>
-      <Chat
-        text={text}
-        locale="en-US"
-        placeholder={'Chat with me Or type @ to let agent help you.'}
-        navbar={null}
-        messages={messages}
-        renderMessageContent={renderMessageContent}
-        onSend={onSendMsg}
-        onInputChange={setText}
-        quickReplies={[]}
-        onQuickReplyClick={quickReply}
-        inputOptions={{
-          disabled: typing,
-          autoSize: true,
-        }}
-        Composer={Composer}
-      />
-    </TooltipProvider>
+    <div className={cn('flex flex-col h-screen relative bg-white', className)}>
+      <ToolList className="absolute top-0 right-0" />
+      <MessageList className='flex-1 flex flex-col overflow-auto' onClear={onClearMessage} messages={messages} renderMessageContent={renderMessageContent} />
+      <div className=''>
+        <Composer
+          canRecord={true}
+          text={text}
+          placeholder={'Chat with me Or type @ to let agent help you.'}
+          onSend={onSendMsg}
+          onChange={setText}
+          inputOptions={{
+            disabled: typing,
+            autoSize: true,
+          }} />
+      </div>
+      <ChatFooter />
+    </div>
 
   );
 };

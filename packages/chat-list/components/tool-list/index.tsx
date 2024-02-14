@@ -4,6 +4,7 @@ import {
     Bot,
     LogOut,
     PlusCircle,
+    Wrench,
 } from "lucide-react"
 import { useNavigate } from "react-router-dom";
 
@@ -98,6 +99,13 @@ export default function ToolList(props: IToolListProps) {
                             )
                         })
                     }
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem >
+                        <Wrench className="mr-2 h-4 w-4" />
+                        <a href='https://forms.gle/RZjHvJrqE2SsANHz9' target='_blank' className='cursor-pointer' rel="noreferrer">New Tool Request</a>
+                        {/* <span className='cursor-pointer' onClick={() => setOpen(false)}>Close</span> */}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
                     {
                         colAgents && colAgents.length > 0 && (
                             <>

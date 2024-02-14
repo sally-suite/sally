@@ -6,6 +6,7 @@ import { GptModel, IChatBody, ICompletionsBody, IMessageBody, Role, ToolFunctinC
 import CardMute from 'chat-list/components/card-mute'
 import React from "react";
 import { IUserState } from "./user";
+import { AGENT_AGENT, AGENT_TOOL, getLocalStore } from "chat-list/local/local";
 
 
 export interface IModelConfig {
@@ -365,7 +366,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
     })
     buildAllTools = () => {
-        const { agentTools, colAgents } = this.context
+        const agentTools: IAgentToolItem[] = getLocalStore(`${AGENT_TOOL}_${this.action}`) || [];
+        const colAgents: IAgentToolItem[] = getLocalStore(`${AGENT_AGENT}_${this.action}`) || [];
+        // const { agentTools, colAgents } = this.context;
+        debugger;
         const { toolMap = {}, tools = [] } = this.buildTools(agentTools);
         const { agentMap = {}, agents = [] } = this.buildAgentTools(colAgents);
         return {
@@ -463,6 +467,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             role: 'user',
             content: message.content
         });
+
         const { tools, toolMap } = this.buildAllTools();
         try {
             while (--loopCount > 0) {
@@ -585,6 +590,7 @@ export type ChatState = {
     loading: boolean;
     typing: boolean;
     plugins: IChatPlugin[];
+    setPlugins?: (plugins: IChatPlugin[]) => void;
     plugin: IChatPlugin;
     setPlugin?: (plugin: IChatPlugin) => void;
     messages: IChatMessage[];

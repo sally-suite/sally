@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
 import React, { useEffect, useState } from 'react';
-import ChatList from 'chat-list/pages/chat-panel';
+import ChatList from 'chat-list/components/chat-list';
 import { UserProvider } from 'chat-list/store/userContext';
 import { ChatProvider } from 'chat-list/store/chatContext';
 import { createHashRouter, RouterProvider } from 'react-router-dom';

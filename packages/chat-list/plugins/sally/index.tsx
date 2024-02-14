@@ -38,8 +38,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     multiple: true,
   };
   quickReplies = () => {
-    const { colAgents, plugins } = this.context;
-    const agents = colAgents.filter(agent => {
+    const { colAgents = [], plugins } = this.context;
+    const agents = (colAgents || []).filter(agent => {
       if (!agent.enable) {
         return false;
       }
@@ -53,7 +53,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         code: agent.id,
         name: capitalizeFirstLetter(agent.id),
       }
-    })
+    });
     return [
       {
         code: 'setting',

@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -20,20 +20,24 @@ import useChatState from 'chat-list/hook/useChatState';
 import { snakeToWords } from 'chat-list/utils';
 import EmojiSelector from 'chat-list/components/emoji-select'
 import { IAgent } from 'chat-list/types/agent';
+import { cn } from 'chat-list/lib/utils';
+import Tooltip from '../tooltip';
+import preview from 'chat-list/assets/img/preview.png'
 // import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 // 更新表单的 schema 以匹配你的数据模型
 const formSchema = z.object({
     avatar: z.string(),
     name: z.string().min(2, {
         message: "Name must be at least 2 characters.",
-    }).refine(data => !/\s/.test(data), {
-        message: 'Name cannot contain spaces.',
+    }).refine(value => /^[a-zA-Z0-9_]*$/.test(value), {
+        message: 'Please enter only letters, numbers, and _.',
     }),
     description: z.string().min(2, {
         message: "Description must be at least 10 characters."
     }).max(100, {
         message: "Description must be at most 100 characters."
     }),
+    introduce: z.string(),
     instruction: z.string(),
     tools: z.array(z.string()).optional(),
     // agents: z.array(z.string()).optional(),
@@ -47,132 +51,155 @@ const formSchema = z.object({
 });
 
 interface IAgentFormProps {
+    className?: string;
     value?: IAgent,
+    onChange?: (data: z.infer<typeof formSchema>) => void,
     onSubmit?: (data: z.infer<typeof formSchema>) => void;
 }
 
 export default function AgenForm(props: IAgentFormProps) {
-    const { value = {}, onSubmit } = props;
+    const { className, value = {
+        avatar: "😀",
+        tools: [] as string[],
+    }, onSubmit, onChange } = props;
     const { tools } = useChatState();
     // 使用 react-hook-form 创建表单
     const form = useForm({
+        mode: 'onChange',
         values: value,
         resolver: zodResolver(formSchema),
+
     });
 
+    // const onFormChange = (values) => {
+    //     console.log(values)
+    // }
+    useEffect(() => {
+        const subscription = form.watch((value, { name, type }) => {
+            onChange?.(value)
+        })
+        return () => subscription.unsubscribe()
+    }, [form])
+
     return (
-        <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3 sm:w-[500px] mx-auto">
-                <FormField
-                    control={form.control}
-                    name="avatar"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Avatar</FormLabel>
-                            <FormControl>
-                                <EmojiSelector {...field} />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Name</FormLabel>
-                            <FormControl>
-                                <Input placeholder="Enter Name" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Description</FormLabel>
-                            <FormControl>
-                                <Input placeholder="Enter Description" {...field} />
-                            </FormControl>
-                            <FormDescription>
-                                Shown in the mention list.
-                            </FormDescription>
-                        </FormItem>
-                    )}
-                />
-                <FormField
-                    control={form.control}
-                    name="introduce"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>introduction</FormLabel>
-                            <FormControl>
-                                <Textarea rows={2} placeholder="Enter introduction" {...field} />
-                            </FormControl>
-                            <FormDescription>
-                                Welcome message, such as I&apos;m Sally ...
-                            </FormDescription>
-                        </FormItem>
-                    )}
-                />
-
-                <FormField
-                    control={form.control}
-                    name="instruction"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Instruction</FormLabel>
-                            <FormControl>
-                                <Textarea rows={4} placeholder="Enter Instruction" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-
-                <FormField
-                    control={form.control}
-                    name="tools"
-                    render={({ field }) => {
-                        const { value, ...rest } = field;
-                        return (
+        <Form {...form} >
+            <div className={cn('flex flex-col overflow-auto w-full', className)}>
+                <form className="flex-1 p-2 space-y-2 mx-auto overflow-auto">
+                    <FormField
+                        control={form.control}
+                        name="avatar"
+                        render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Tools</FormLabel>
+                                {/* <FormLabel>Avatar</FormLabel> */}
                                 <FormControl>
-                                    <CheckboxGroup
-                                        className='grid grid-cols-1 sm:grid-cols-3 gap-2'
-                                        value={value || []} {...rest}
-                                        options={tools.map((tool) => ({
-                                            value: tool.name,
-                                            text: snakeToWords(tool.name)
-                                        }))}
-                                    />
+                                    <EmojiSelector {...field} />
                                 </FormControl>
                                 <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Name</FormLabel>
+                                <FormControl>
+                                    <Input placeholder="Enter Name" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="description"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Description</FormLabel>
+                                <FormControl>
+                                    <Input placeholder="Enter Description" {...field} />
+                                </FormControl>
+                                <FormDescription>
+                                    Shown in the mention list.
+                                </FormDescription>
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="introduce"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>introduction</FormLabel>
+                                <FormControl>
+                                    <Textarea rows={2} placeholder="Enter introduction" {...field} />
+                                </FormControl>
+                                <FormDescription>
+                                    Welcome message, such as I&apos;m Sally ...
+                                </FormDescription>
+                            </FormItem>
+                        )}
+                    />
+
+                    <FormField
+                        control={form.control}
+                        name="instruction"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Instruction</FormLabel>
+                                <FormControl>
+                                    <Textarea rows={4} placeholder="Enter Instruction" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+
+                    <FormField
+                        control={form.control}
+                        name="tools"
+                        render={({ field }) => {
+                            const { value, ...rest } = field;
+                            return (
+                                <FormItem>
+                                    <FormLabel>Tools</FormLabel>
+                                    <FormControl>
+                                        <CheckboxGroup
+                                            className='grid grid-cols-1 sm:grid-cols-2 gap-2'
+                                            value={value || []} {...rest}
+                                            options={tools.map((tool) => ({
+                                                value: tool.name,
+                                                text: snakeToWords(tool.name)
+                                            }))}
+                                        />
+                                    </FormControl>
+                                    <FormDescription >
+                                        This is a list of all the tools we support, if it doesn&apos;t meet your needs, please send us a request.{' '}
+                                        <a href='https://forms.gle/RZjHvJrqE2SsANHz9' target='_blank' className='cursor-pointer text-blue-500' rel="noreferrer">New Tool Request</a>
+                                    </FormDescription>
+                                </FormItem>
+                            )
+                        }}
+                    />
+
+                    <FormField
+                        control={form.control}
+                        name="dataAsContext"
+                        render={({ field }) => (
+                            <FormItem className='flex flex-col'>
+                                <FormLabel>Data As Context</FormLabel>
+                                <FormControl>
+                                    <Checkbox checked={field.value} placeholder="Is use data as context" onCheckedChange={field.onChange} />
+                                </FormControl>
+                                <FormDescription >
+                                    Add the current Sheet information to the context
+                                </FormDescription>
 
                             </FormItem>
-                        )
-                    }}
-                />
-
-                <FormField
-                    control={form.control}
-                    name="dataAsContext"
-                    render={({ field }) => (
-                        <FormItem className='flex flex-col'>
-                            <FormLabel>Data As Context</FormLabel>
-                            <FormControl>
-                                <Checkbox checked={field.value} placeholder="Is use data as context" onCheckedChange={field.onChange} />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                {/* <FormField
+                        )}
+                    />
+                    {/* <FormField
                     control={form.control}
                     name="visibility"
                     render={({ field }) => (
@@ -200,11 +227,24 @@ export default function AgenForm(props: IAgentFormProps) {
                 /> */}
 
 
-                {/* 在这里添加其他字段的表单项，以及其他可能需要的字段。 */}
-                {/* 例如，description、instruction、tools 等等。 */}
+                    {/* 在这里添加其他字段的表单项，以及其他可能需要的字段。 */}
+                    {/* 例如，description、instruction、tools 等等。 */}
 
-                <Button type="submit">Submit</Button>
-            </form>
+                </form>
+                <div className=' flex flex-row p-2 justify-between shadow  space-x-1'>
+                    <Button type="submit" onClick={form.handleSubmit(onSubmit)}>Submit</Button>
+
+                    <Button type="button" variant="secondary" className=' w-20 group sm:hidden'>
+                        Preivew
+                        <div className='bg-white fixed bottom-12 left-1 right-1 rounded-md shadow-md border overflow-hidden hidden group-hover:block'>
+                            <p className=' whitespace-normal text-left p-2'>
+                                👈Click and drag the window boundaries to widen and display preview information.
+                            </p>
+                            <img src={preview} className='w-full' alt="" />
+                        </div>
+                    </Button>
+                </div>
+            </div>
         </Form>
     );
 }

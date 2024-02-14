@@ -5,7 +5,7 @@ import { capitalizeFirstLetter } from "chat-list/utils";
 // import { LucideIcon } from "lucide-react";
 
 interface IMention {
-    name: string, avatar?: string, icon?: string
+    name: string, avatar?: string,
 }
 
 interface ICommandsProps {
@@ -128,7 +128,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
         >
             <div className=" absolute left-0 shadow-md border bg-popover rounded-md bottom-4 transition-all right-0 max-h-96 overflow-auto">
                 {list.map((item) => {
-                    const ItemIcon = item.icon as LucideIcon;
+                    const ItemIcon = item.avatar as LucideIcon;
 
                     return (
                         <div
@@ -138,34 +138,20 @@ export default React.memo(function Commands(props: ICommandsProps) {
                             onClick={onSelectCommand.bind(this, item)}
                         >
                             <div className="flex flex-row items-start  ">
-                                {/* <span className="flex items-center w-6 h-6"> */}
-                                {/* {item.icon && typeof item.icon == 'string' && (
-                                                <Icon name={item.icon} style={{ height: 16, width: 16 }} />
-                                            )} */}
                                 <div>
                                     <div className="flex flex-row items-center">
-                                        {item.icon && typeof item.icon == 'object' && (
+                                        {item.avatar && typeof item.avatar == 'object' && (
                                             <ItemIcon height={16} width={16} className="flex-shrink-0" />
                                         )}
-                                        {item.icon && typeof item.icon == 'string' && (
-                                            <span>{item.icon}</span>
+                                        {item.avatar && typeof item.avatar == 'string' && (
+                                            <span>{item.avatar}</span>
                                         )}
-                                        {
-                                            item.name === 'sally' && "👱‍♀️"
-                                        }
                                         <span className="ml-1">{capitalizeFirstLetter(item.name)}</span>
                                     </div>
                                     <div className="pl-5 mt-1">
                                         {item.description}
                                     </div>
-
-
                                 </div>
-                                {/* {(!item.icon && item.avatar) && <img src={item.avatar} className="w-4 h-4 mr-2" />} */}
-                                {/* </span> */}
-
-
-                                {/* <span className="ml-1"><code>@{item.name}</code>{' '}{item.description}</span> */}
                             </div>
 
                         </div>

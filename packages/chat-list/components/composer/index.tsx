@@ -36,6 +36,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     onChange,
     placeholder: oldPlaceholder,
     canRecord,
+    hideMention,
     ...rest
   } = props;
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
@@ -227,10 +228,10 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     if (colAgents) {
       const list = plugins
         .filter(p => colAgents.some(a => a.id == p.action && a.enable))
-        .map(p => ({ name: p.action, icon: p.icon, avatar: '', description: p.shortDescription }));
+        .map(p => ({ name: p.action, avatar: p.icon, description: p.shortDescription }));
 
       const extendAgens = plugins.filter(p => p.isCustom)
-        .map(p => ({ name: p.action, icon: p.icon, avatar: p.icon, description: p.description }));
+        .map(p => ({ name: p.action, avatar: p.icon, description: p.description }));
 
       setMentions(list.concat(extendAgens));
     }

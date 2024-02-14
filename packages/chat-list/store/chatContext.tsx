@@ -96,6 +96,7 @@ const ChatProvider = ({
   const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins);
   // const { replies, updateReplies } = useQuickReplies(plugin, text, []);
   const [replies, setReplies] = useState([]);
+  const [mentions, setMentions] = useState([])
 
   // const setTyping = useCallback((typeing: boolean) => {
   //   setBotTyping(typeing);
@@ -160,26 +161,24 @@ const ChatProvider = ({
   }, []);
   const loadMessages = useCallback(async () => {
     setLoading(true);
-    if (messages.length == 0) {
-      let content: string | React.ReactNode =
-        "Hi! I'm Sally, your AI assistant, you can type in `/start` to learn about and select desired features, or chat with me.";
-      if (plugin) {
-        content =
-          typeof plugin.introduce == 'string'
-            ? plugin.introduce
-            : plugin.introduce();
-      }
-      const message: IChatMessage = buildChatMessage(
-        content,
-        typeof content == 'string' ? 'text' : 'card',
-        'assistant',
-        {
-          icon: plugin.icon,
-          name: plugin.action
-        }
-      );
-      prependMsgs([message]);
+    let content: string | React.ReactNode =
+      "Hi! I'm Sally, your AI assistant, you can type in `/start` to learn about and select desired features, or chat with me.";
+    if (plugin) {
+      content =
+        typeof plugin.introduce == 'string'
+          ? plugin.introduce
+          : plugin.introduce();
     }
+    const message: IChatMessage = buildChatMessage(
+      content,
+      typeof content == 'string' ? 'text' : 'card',
+      'assistant',
+      {
+        icon: plugin.icon,
+        name: plugin.action
+      }
+    );
+    resetList([message]);
     await checkPrivacyState();
     setLoading(false);
   }, [plugin, checkPrivacyState, prependMsgs]);
@@ -511,6 +510,7 @@ const ChatProvider = ({
     loading,
     typing,
     setPlugin,
+    setPlugins,
     appendMsg,
     resetList,
     setTyping,
@@ -557,9 +557,7 @@ const ChatProvider = ({
 
   useEffect(() => {
     if (!plugin.render) {
-      if (messages.length <= 0) {
-        loadMessages();
-      }
+      loadMessages();
     }
     plugin.context = context.current;
     if (plugin.onLoad) {

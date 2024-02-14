@@ -30,7 +30,7 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
     }
     const init = () => {
         const tools = plugin.tools;
-        const agentTools = getLocalStore(`${AGENT_TOOL}_${plugin.action}`)
+        const agentTools: IAgentToolItem[] = getLocalStore(`${AGENT_TOOL}_${plugin.action}`)
         if (!agentTools) {
             setAgentTools(tools.map((name) => {
                 return {
@@ -39,6 +39,17 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
                     enable: true
                 }
             }));
+        } else {
+            const newList = agentTools.concat(tools.filter(p => {
+                return !agentTools.find(item => item.id === p)
+            }).map((name) => {
+                return {
+                    id: name,
+                    name: snakeToWords(name),
+                    enable: true
+                }
+            }))
+            setAgentTools(newList)
         }
         const agents = plugin.agents;
         const colAgents = getLocalStore(`${AGENT_AGENT}_${plugin.action}`)

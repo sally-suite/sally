@@ -6,7 +6,7 @@ import { cn } from 'chat-list/lib/utils';
 interface ILogButton {
   type: string;
   loading?: boolean;
-  onClick: (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
   icon?: LucideIcon;
   action?: string;
   children: React.ReactNode;
