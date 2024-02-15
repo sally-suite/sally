@@ -13,7 +13,7 @@ export default function index() {
     // const [plugin, setPlugin] = useState(null);
     const { setPlugins, plugin, setPlugin, plugins } = useChatState();
     const [loading, setLoading] = useState(true)
-    const [agent, setAgent] = useState<IAgent>({})
+    const [agent, setAgent] = useState<IAgent>()
     const pluginList = useRef(plugins);
     // console.log(pluginList)
     const navigate = useNavigate();
@@ -41,6 +41,7 @@ export default function index() {
         if (!values.name) {
             return;
         }
+        console.log(values)
         const plg = new CustomePlugin(values);
         setPlugin(plg);
         // const plgs = plugins.filter(p => p.action === 'sally'||p.isCustom)
