@@ -168,6 +168,10 @@ const App = (props: IChatListProps) => {
     );
   }
 
+  if (loading) {
+    return null;
+  }
+
   return (
     <div className={cn('flex flex-col h-screen relative bg-white', className)}>
       <ToolList className="" />
