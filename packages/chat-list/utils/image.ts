@@ -11,7 +11,7 @@ export default async function parseImage(file: File, language = 'eng', onLog?: (
     //         logger: (info: string) => onLog?.(info) // 可选的日志记录
     //     }
     // );
-    console.log(language)
+    // console.log(language)
     const worker = await Tesseract.createWorker(language);
     const { data: { text } } = await worker.recognize(file);
     await worker.terminate();

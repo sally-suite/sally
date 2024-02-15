@@ -133,7 +133,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   onReceive = async (message: IChatMessage) => {
     const { content: input, role, from } = message;
     const plugins = this.context.plugins || [];
-    console.log(plugins)
+
     if (!role || role == 'user' || from?.name == 'sally') {
       // receive use info
       shortTermMemory.clear();

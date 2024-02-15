@@ -103,7 +103,7 @@ export default function index() {
             )
           } */}
                 <Tooltip tip='Technical Support'>
-                    <a target='_blank' rel="noreferrer" href="https://discord.gg/jTqkEy4E">
+                    <a target='_blank' rel="noreferrer" href="https://discord.gg/f9pkwjjH">
                         <HelpCircle width={16} height={16} className="ml-2" />
                     </a>
                 </Tooltip>

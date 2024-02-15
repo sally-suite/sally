@@ -32,7 +32,7 @@ export const getModel = async (): Promise<GptModel> => {
 
 export const chat = async (chatBody: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void): Promise<IChatResult> => {
     // if (!isProd()) {
-    console.log('chat input', chatBody.messages, chatBody.tools);
+    // console.log('chat input', chatBody.messages, chatBody.tools);
     // }
 
     const { stream } = chatBody;

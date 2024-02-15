@@ -25,9 +25,9 @@ export function searchIndex(targetVector: number[], vectors: number[][], k = 3):
         originalIndex: item.originalIndex,
         distance: euclideanDistance(targetVector, item.vector)
     }));
-    console.log(JSON.stringify(distances.map(p => [p.originalIndex, p.distance])));
+    // console.log(JSON.stringify(distances.map(p => [p.originalIndex, p.distance])));
     distances.sort((a, b) => a.distance - b.distance);
-    console.log(distances)
+    // console.log(distances)
     // 返回排序前的索引
     return distances.slice(0, k).map(item => item.originalIndex);
 }

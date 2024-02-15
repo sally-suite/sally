@@ -8,7 +8,7 @@ import ChatList from 'chat-list/components/chat-list'
 import CustomePlugin from 'chat-list/plugins/custom'
 import useChatState from 'chat-list/hook/useChatState';
 import { IAgent } from 'chat-list/types/agent';
-
+import Loading from 'chat-list/components/loading-logo'
 export default function index() {
     // const [plugin, setPlugin] = useState(null);
     const { setPlugins, plugin, setPlugin, plugins } = useChatState();
@@ -24,7 +24,7 @@ export default function index() {
     const onSubmit = async (data: any) => {
         console.log(data)
         if (!params.id) {
-            await userApi.addAgent(data)
+            await userApi.addAgent(data);
             toast.show('Create agent successfully')
         } else {
             await userApi.updateAgent({
@@ -33,8 +33,7 @@ export default function index() {
             })
             toast.show('Create agent successfully')
         }
-        navigate('/')
-        // setPlugin(new CustomePlugin(data));
+        onBack();
 
     }
     const onFormChange = (values: any) => {
@@ -70,8 +69,11 @@ export default function index() {
     useEffect(() => {
         init();
     }, [])
+
     if (loading) {
-        return null;
+        return (
+            <Loading />
+        );
     }
     return (
         <div className='flex flex-row h-screen overflow-hidden pt-8'>

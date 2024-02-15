@@ -107,7 +107,6 @@ const ChatProvider = ({
   const handleAt = useCallback(
     (text: string, messages: any) => {
       const input = text.trimEnd().replace(/^[@/]/g, '');
-      console.log(plugins)
       // const command = extractCommand(text);
       const result = findPlugin(plugins, input);
       if (result.exact) {
@@ -217,12 +216,12 @@ const ChatProvider = ({
     appendMsg(msg)
     const id = msg._id;
     return (value: number) => {
-      console.log(value)
+      // console.log(value)
       if (value === 100) {
         deleteMsg(id)
         return;
       }
-      console.log(id)
+      // console.log(id)
       const msg: ChatMessageWithoutId = {
         type: 'progress',
         content: value,
