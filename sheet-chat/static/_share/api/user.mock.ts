@@ -1,6 +1,5 @@
 import { IUserOrderState } from 'chat-list/types/license';
 import { IUserService } from 'chat-list/types/api/user'
-import { sleep } from 'chat-list/utils';
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
@@ -54,6 +53,9 @@ class UserServiceMock implements IUserService {
         console.log(message)
         return;
     };
+    getAgent = async (id: string) => {
+        return await api.getAgent({ id });
+    }
     getAgents = async (email: string) => {
         return await api.getAgents({ email });
     }

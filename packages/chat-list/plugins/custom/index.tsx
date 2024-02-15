@@ -9,6 +9,7 @@ import { IAgent } from "chat-list/types/agent";
 export class CustomAgent extends ChatPluginBase implements IChatPlugin {
   constructor(agent: IAgent) {
     super();
+    this.id = agent.id + '';
     this.name = agent.name;
     this.icon = agent.avatar;
     this.tools = agent.tools;

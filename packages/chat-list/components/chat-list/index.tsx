@@ -11,13 +11,17 @@ import { ChatContext } from '../../store/chatContext';
 import Bubble from 'chat-list/components/bubble';
 
 import { buildChatMessage } from 'chat-list/utils'
-import { LucideIcon } from 'lucide-react';
+import { LucideIcon, Settings } from 'lucide-react';
 import FilesCard from 'chat-list/components/card-files'
 import Header from 'chat-list/components/header';
 import MessageList from 'chat-list/components/message-list';
 import ChatFooter from 'chat-list/components/chat-footer';
 import ToolList from 'chat-list/components/tool-list';
 import { cn } from 'chat-list/lib/utils';
+import userApi from '@api/user';
+import CustomAgent from 'chat-list/plugins/custom';
+import { IAgent } from 'chat-list/types/agent';
+import { useNavigate } from 'react-router-dom';
 
 interface IChatListProps {
   className?: string;
@@ -27,6 +31,8 @@ const App = (props: IChatListProps) => {
   const { className } = props;
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
+  const navigate = useNavigate();
+
   const context = useContext(ChatContext);
   const {
     messages,
@@ -80,7 +86,10 @@ const App = (props: IChatListProps) => {
       if (typeof msg?.from?.icon == 'string') {
         return (
           <div className=' w-full overflow-hidden'>
-            <div className='text-[20px]'>{msg?.from?.icon} {msg?.from?.name}</div>
+            <div className='text-[20px]'>
+              <span>{msg?.from?.icon}</span>
+              <span className='text-base ml-1'>{msg?.from?.name}</span>
+            </div>
             {contentNode}
           </div>
         )
@@ -94,9 +103,7 @@ const App = (props: IChatListProps) => {
                 <ItemIcon height={24} width={24} className='py-1' color='#000' />
               )}
             </span>
-            <span>
-              {msg?.from?.name}
-            </span>
+            <span className='text-base ml-1'>{msg?.from?.name}</span>
           </div>
           {contentNode}
         </div>
@@ -107,16 +114,34 @@ const App = (props: IChatListProps) => {
   const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
     await sendMsg(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }))
   }, [sendMsg])
+
   const clearMemory = useCallback(() => {
     plugins.forEach((plg) => {
       plg.shortTermMemory = [];
       plg.memory = [];
     })
   }, [plugins]);
+
   const onClearMessage = () => {
     clearMemory();
     resetList([]);
   }
+
+  const gotoSetting = () => {
+    navigate(`/setting/${plugin.id}`)
+  }
+
+  const loadAgents = async () => {
+    const list = await userApi.getAgents(user.email);
+    const customAgents = list.map((agent: IAgent) => {
+      return new CustomAgent(agent)
+    });
+    setPlugins(plugins.filter(p => !p.isCustom).concat(customAgents));
+  }
+
+  useEffect(() => {
+    loadAgents();
+  }, [])
 
   useEffect(() => {
     if (!loading) {
@@ -126,10 +151,6 @@ const App = (props: IChatListProps) => {
       }
     }
   }, [loading]);
-
-  // if (loading) {
-  //   return null;
-  // }
 
   if (plugin.render) {
     return (
@@ -149,7 +170,12 @@ const App = (props: IChatListProps) => {
 
   return (
     <div className={cn('flex flex-col h-screen relative bg-white', className)}>
-      <ToolList className="absolute top-0 right-0" />
+      <ToolList className="" />
+      {
+        plugin.id && (
+          <Settings onClick={gotoSetting} height={20} width={20} className="absolute top-1 right-7 text-gray-500 z-20 cursor-pointer transition-all pointer-events-auto" />
+        )
+      }
       <MessageList className='flex-1 flex flex-col overflow-auto' onClear={onClearMessage} messages={messages} renderMessageContent={renderMessageContent} />
       <div className=''>
         <Composer

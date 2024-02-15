@@ -212,3 +212,33 @@ function deductPoints(message = {}) {
   }
   return 0;
 }
+
+function deductPoints(message = {}) {
+  const email = Session.getActiveUser().getEmail();
+  try {
+    const response = UrlFetchApp.fetch(
+      `${SHEET_CHAT_BASE_URL}/api/user/deduct_points`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${SHEET_CHAT_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        payload: JSON.stringify({
+          email,
+          ...message,
+        }),
+        muteHttpExceptions: true,
+      }
+    );
+    const content = response.getContentText();
+    const result = JSON.parse(content);
+    if (result.code === 0) {
+      return result.data;
+    }
+  } catch (ex) {
+    console.error(ex);
+    return 0;
+  }
+  return 0;
+}

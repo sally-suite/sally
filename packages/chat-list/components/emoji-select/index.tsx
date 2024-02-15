@@ -21,7 +21,7 @@ const EmojiSelector: FC<EmojiSelectorProps> = ({ value, onChange }) => {
         <div className="relative">
             <div
                 onClick={() => setShowPicker(!showPicker)}
-                className="px-4 py-2 rounded focus:outline-none cursor-pointer"
+                className="px-4 py-1 rounded focus:outline-none cursor-pointer"
             >
                 {!value && (
                     <div className='flex flex-col items-center'>

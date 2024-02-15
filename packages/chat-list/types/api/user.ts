@@ -16,4 +16,5 @@ export interface IUserService {
     getAgents?: (email?: string) => Promise<IAgent[]>;
     updateAgent?: (agent: IAgent) => Promise<void>;
     addAgent?: (agent: IAgent) => Promise<void>;
+    getAgent?: (id: string) => Promise<IAgent>;
 }

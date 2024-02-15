@@ -8,7 +8,11 @@ const funs = [
     'checkUser',
     'updateApiLimit',
     'sentMessage',
-    'deductPoints'
+    'deductPoints',
+    'getAgents',
+    'addAgent',
+    'getAgent',
+    'updateAgent'
 ];
 
 const obj = funs.reduce((pre, cur) => {

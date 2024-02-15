@@ -30,6 +30,10 @@ const router = createHashRouter(
       path: '/create-agent',
       element: <CreateAgent />,
     },
+    {
+      path: '/setting/:id',
+      element: <CreateAgent />,
+    }
   ],
   {
     basename: '/',

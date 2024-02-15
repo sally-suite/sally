@@ -44,6 +44,10 @@ export interface ITool {
 }
 
 export interface IChatPlugin {
+    /**
+     * id
+     */
+    id?: string;
     context: ChatState;
     /**
      * suport models value include :'gpt-3.5-turbo' | 'gpt-4' | 'gemini-pro' | 'gemini-pro-vision';
@@ -146,6 +150,7 @@ export interface IChatPlugin {
 
 export abstract class ChatPluginBase implements IChatPlugin {
     context: ChatState;
+    id?: string;
     // models?: GptModel[] = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4]
     docType?: DocType;
     isCustom = false;

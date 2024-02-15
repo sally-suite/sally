@@ -182,13 +182,7 @@ const ChatProvider = ({
     await checkPrivacyState();
     setLoading(false);
   }, [plugin, checkPrivacyState, prependMsgs]);
-  const loadAgents = async () => {
-    const list = await userApi.getAgents(user.email);
-    const customAgents = list.map((agent: IAgent) => {
-      return new CustomAgent(agent)
-    });
-    setPlugins(plugins.concat(customAgents));
-  }
+
   const quickReply = useCallback((item: any) => {
     if (item.action === 'abort') {
       // if (typing) {
@@ -589,10 +583,7 @@ const ChatProvider = ({
     setConversationId(uuid())
   }, [plugin, model])
 
-  useEffect(() => {
-    loadAgents();
-    // setPlugin(plugins.find(p => p.action == 'chatsheet'))
-  }, [])
+
   return (
     <ChatContext.Provider value={context.current}>
       {children}

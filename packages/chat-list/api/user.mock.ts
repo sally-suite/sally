@@ -45,6 +45,9 @@ class UserServiceMock implements IUserService {
         console.log(message)
         return;
     };
+    getAgent = (id: string) => {
+        return Promise.resolve({} as IAgent[]);
+    }
     getAgents = (email: string) => {
         return Promise.resolve({} as IAgent[]);
     }

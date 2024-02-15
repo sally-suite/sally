@@ -83,123 +83,124 @@ export default function AgenForm(props: IAgentFormProps) {
 
     return (
         <Form {...form} >
-            <div className={cn('flex flex-col overflow-auto w-full', className)}>
-                <form className="flex-1 p-2 space-y-2 mx-auto overflow-auto">
-                    <FormField
-                        control={form.control}
-                        name="avatar"
-                        render={({ field }) => (
-                            <FormItem>
-                                {/* <FormLabel>Avatar</FormLabel> */}
-                                <FormControl>
-                                    <EmojiSelector {...field} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="name"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Name</FormLabel>
-                                <FormControl>
-                                    <Input placeholder="Enter Name" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="description"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Description</FormLabel>
-                                <FormControl>
-                                    <Input placeholder="Enter Description" {...field} />
-                                </FormControl>
-                                <FormDescription>
-                                    Shown in the mention list.
-                                </FormDescription>
-                            </FormItem>
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="introduce"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>introduction</FormLabel>
-                                <FormControl>
-                                    <Textarea rows={2} placeholder="Enter introduction" {...field} />
-                                </FormControl>
-                                <FormDescription>
-                                    Welcome message, such as I&apos;m Sally ...
-                                </FormDescription>
-                            </FormItem>
-                        )}
-                    />
-
-                    <FormField
-                        control={form.control}
-                        name="instruction"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Instruction</FormLabel>
-                                <FormControl>
-                                    <Textarea rows={4} placeholder="Enter Instruction" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-
-                    <FormField
-                        control={form.control}
-                        name="tools"
-                        render={({ field }) => {
-                            const { value, ...rest } = field;
-                            return (
+            <>
+                <div className={cn('flex flex-col w-full', className)}>
+                    <form className="flex-1 shrink-0 p-2 space-y-2 mx-auto overflow-auto">
+                        <FormField
+                            control={form.control}
+                            name="avatar"
+                            render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Tools</FormLabel>
+                                    {/* <FormLabel>Avatar</FormLabel> */}
                                     <FormControl>
-                                        <CheckboxGroup
-                                            className='grid grid-cols-1 sm:grid-cols-2 gap-2'
-                                            value={value || []} {...rest}
-                                            options={tools.map((tool) => ({
-                                                value: tool.name,
-                                                text: snakeToWords(tool.name)
-                                            }))}
-                                        />
+                                        <EmojiSelector {...field} />
                                     </FormControl>
-                                    <FormDescription >
-                                        This is a list of all the tools we support, if it doesn&apos;t meet your needs, please send us a request.{' '}
-                                        <a href='https://forms.gle/RZjHvJrqE2SsANHz9' target='_blank' className='cursor-pointer text-blue-500' rel="noreferrer">New Tool Request</a>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="name"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Name</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="Enter Name" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="description"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Description</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="Enter Description" {...field} />
+                                    </FormControl>
+                                    <FormDescription>
+                                        Shown in the mention list.
                                     </FormDescription>
                                 </FormItem>
-                            )
-                        }}
-                    />
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="introduce"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>introduction</FormLabel>
+                                    <FormControl>
+                                        <Textarea rows={2} placeholder="Enter introduction" {...field} />
+                                    </FormControl>
+                                    <FormDescription>
+                                        Welcome message, such as I&apos;m Sally ...
+                                    </FormDescription>
+                                </FormItem>
+                            )}
+                        />
 
-                    <FormField
-                        control={form.control}
-                        name="dataAsContext"
-                        render={({ field }) => (
-                            <FormItem className='flex flex-col'>
-                                <FormLabel>Data As Context</FormLabel>
-                                <FormControl>
-                                    <Checkbox checked={field.value} placeholder="Is use data as context" onCheckedChange={field.onChange} />
-                                </FormControl>
-                                <FormDescription >
-                                    Add the current Sheet information to the context
-                                </FormDescription>
+                        <FormField
+                            control={form.control}
+                            name="instruction"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Instruction</FormLabel>
+                                    <FormControl>
+                                        <Textarea rows={4} placeholder="Enter Instruction" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
 
-                            </FormItem>
-                        )}
-                    />
-                    {/* <FormField
+                        <FormField
+                            control={form.control}
+                            name="tools"
+                            render={({ field }) => {
+                                const { value, ...rest } = field;
+                                return (
+                                    <FormItem>
+                                        <FormLabel>Tools</FormLabel>
+                                        <FormControl>
+                                            <CheckboxGroup
+                                                className='grid grid-cols-1 sm:grid-cols-2 gap-2'
+                                                value={value || []} {...rest}
+                                                options={tools.map((tool) => ({
+                                                    value: tool.name,
+                                                    text: snakeToWords(tool.name)
+                                                }))}
+                                            />
+                                        </FormControl>
+                                        <FormDescription >
+                                            This is a list of all the tools we support, if it doesn&apos;t meet your needs, please send us a request.{' '}
+                                            <a href='https://forms.gle/RZjHvJrqE2SsANHz9' target='_blank' className='cursor-pointer text-blue-500' rel="noreferrer">New Tool Request</a>
+                                        </FormDescription>
+                                    </FormItem>
+                                )
+                            }}
+                        />
+
+                        <FormField
+                            control={form.control}
+                            name="dataAsContext"
+                            render={({ field }) => (
+                                <FormItem className='flex flex-col'>
+                                    <FormLabel>Data As Context</FormLabel>
+                                    <FormControl>
+                                        <Checkbox checked={field.value} placeholder="Is use data as context" onCheckedChange={field.onChange} />
+                                    </FormControl>
+                                    <FormDescription >
+                                        Add the current Sheet information to the context
+                                    </FormDescription>
+
+                                </FormItem>
+                            )}
+                        />
+                        {/* <FormField
                     control={form.control}
                     name="visibility"
                     render={({ field }) => (
@@ -227,24 +228,26 @@ export default function AgenForm(props: IAgentFormProps) {
                 /> */}
 
 
-                    {/* 在这里添加其他字段的表单项，以及其他可能需要的字段。 */}
-                    {/* 例如，description、instruction、tools 等等。 */}
+                        {/* 在这里添加其他字段的表单项，以及其他可能需要的字段。 */}
+                        {/* 例如，description、instruction、tools 等等。 */}
 
-                </form>
-                <div className=' flex flex-row p-2 justify-between shadow  space-x-1'>
-                    <Button type="submit" onClick={form.handleSubmit(onSubmit)}>Submit</Button>
-
-                    <Button type="button" variant="secondary" className=' w-20 group sm:hidden'>
-                        Preivew
-                        <div className='bg-white fixed bottom-12 left-1 right-1 rounded-md shadow-md border overflow-hidden hidden group-hover:block'>
-                            <p className=' whitespace-normal text-left p-2'>
-                                👈Click and drag the window boundaries to widen and display preview information.
-                            </p>
-                            <img src={preview} className='w-full' alt="" />
-                        </div>
-                    </Button>
+                    </form>
+                    <div className=' flex flex-row p-2 justify-between shadow  space-x-1'>
+                        <Button type="submit" onClick={form.handleSubmit(onSubmit)}>Submit</Button>
+                        <Button type="button" variant="secondary" className=' w-20 group sm:hidden'>
+                            Preivew
+                            <div className='bg-white fixed bottom-12 left-1 right-1 rounded-md shadow-md border overflow-hidden hidden group-hover:block'>
+                                <p className=' whitespace-normal text-left p-2'>
+                                    👈Click and drag the window boundaries to widen and display preview information.
+                                </p>
+                                <img src={preview} className='w-full' alt="" />
+                            </div>
+                        </Button>
+                    </div>
                 </div>
-            </div>
+
+            </>
+
         </Form>
     );
 }

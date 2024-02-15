@@ -163,7 +163,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       let lastReply = null;
       for (let i = 0; i < mentions.length; i++) {
         const agentName = mentions[i];
-        const agent = plugins.find(p => p.action === agentName);
+        const agent = plugins.find(p => p.action.toLowerCase() === agentName.toLowerCase());
         let nextMessage = message;
         if (lastReply) {
           nextMessage = lastReply ? lastReply.content + '\n' + message.content : message.content;

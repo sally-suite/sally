@@ -72,7 +72,7 @@ export default function ToolList(props: IToolListProps) {
             }
             <DropdownMenu open={open} mask={true} onOpenChange={() => onToggle} >
                 <DropdownMenuTrigger asChild onClick={onToggle}>
-                    <PlusCircle className={cn(
+                    <PlusCircle height={20} width={20} className={cn(
                         'text-gray-500 absolute top-1 right-1 z-20 cursor-pointer transition-all pointer-events-auto',
                         open ? 'rotate-45' : ''
                     )}

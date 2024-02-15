@@ -40,7 +40,9 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
                 }
             }));
         } else {
-            const newList = agentTools.concat(tools.filter(p => {
+            const newList = agentTools.filter(p => {
+                return tools.find(name => p.id === name)
+            }).concat(tools.filter(p => {
                 return !agentTools.find(item => item.id === p)
             }).map((name) => {
                 return {

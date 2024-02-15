@@ -89,6 +89,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
 
     const clearMessages = () => {
         onClear?.();
+        setShowBackBottom(false);
     }
     // useEffect(() => {
     //     scrollToBottom();
@@ -134,7 +135,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
             <div ref={messagesEndRef} />
             {
                 showBackBottom && (
-                    <div className='float-button' onClick={showNewMessage}>
+                    <div className='float-button z-20' onClick={showNewMessage}>
                         <ChevronsDown height={16} width={16} />
                         <span>
                             {newCount} new messages
@@ -144,7 +145,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
             }
             {
                 messages.length >= 10 && (
-                    <div className='float-button' onClick={clearMessages}>
+                    <div className='float-button z-10' onClick={clearMessages}>
                         <Eraser height={16} width={16} />
                         <Tooltip tip="Clean up messages and save Token costs">
                             <span className='ml-1'>
