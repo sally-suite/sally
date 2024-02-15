@@ -47,12 +47,12 @@ interface IMainProps {
 
 export default function Main({ docType, plugins }: IMainProps) {
   const [wellcome, setWellcome] = useState(getLocalStore('sheet-chat-wellcome'));
-  useEffect(() => {
-    const loading = document.getElementById('loading');
-    if (loading) {
-      loading.remove();
-    }
-  }, []);
+  // useEffect(() => {
+  //   const loading = document.getElementById('loading');
+  //   if (loading) {
+  //     loading.remove();
+  //   }
+  // }, []);
   return (
     <React.StrictMode>
       <TooltipProvider>
