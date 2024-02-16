@@ -6,6 +6,7 @@ import CardTranslate from 'chat-list/components/card-translate-doc';
 import React from 'react';
 import promptSetting from './prompt'
 import docApi from '@api/doc'
+import { extractMentions, removeMentions } from 'chat-list/utils';
 
 const quickReplies: QuickReplyItem[] = [
   {
@@ -97,13 +98,15 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
+  tools: any[] = [];
+  agents = ['chatdoc'];
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, chat, appendMsg, updateMsg } = this.context;
+    const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;
     // const text = message.content as string;
     // no plugin ,chat with GPT
     setTyping(true);
 
-    if (!message.text) {
+    if (!message.content) {
       return;
     }
 
@@ -128,9 +131,51 @@ export class Start extends ChatPluginBase implements IChatPlugin {
 
     this.memory.push({
       role: 'user',
-      content: message.text
+      content: message.content
     });
 
+    if (message.mentions && message.mentions.length > 0) {
+      // let other agent do this work
+      const mentions = message.mentions;
+      let allMsg = '';
+      let lastReply = null;
+      for (let i = 0; i < mentions.length; i++) {
+        const agentName = mentions[i];
+        const agent = plugins.find(p => p.action.toLowerCase() === agentName.toLowerCase());
+        let nextMessage = message;
+        if (lastReply) {
+          nextMessage = lastReply ? lastReply.content + '\n' + message.content : message.content;
+        }
+        if (typeof nextMessage.content === 'string' && nextMessage.content.includes('@')) {
+          nextMessage.mentions = extractMentions(nextMessage.content);
+          nextMessage.content = removeMentions(nextMessage.content);
+        }
+        const msg = await agent.onReceive(nextMessage);
+        // appendMsg(msg);
+        if (!msg) {
+          continue;
+        }
+        lastReply = msg;
+        allMsg += removeMentions(msg.content) + '\n';
+      }
+      if (allMsg) {
+        this.memory.push({
+          role: 'assistant',
+          content: allMsg
+        })
+        return this.buildChatMessage(allMsg, 'text', message.from.name)
+      } else {
+        return;
+      }
+    }
+
+    if (message.type == 'parts') {
+      if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
+        const agent = plugins.find(p => p.action === 'vision');
+        const msg = await agent.onReceive(message);
+        return msg;
+      }
+    }
     // const msgs: any = this.buildContextMessage(message.content);
     const { tools, toolMap } = this.buildAllTools();
     const resMsg = this.buildChatMessage('', 'text');
@@ -138,7 +183,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     let isAppend = false;
     let loopCount = 20;
     // eslint-disable-next-line no-constant-condition
-    const stream = true;
+    const stream = false;
     while (--loopCount > 0) {
       const result = await chat({
         messages: context.concat(this.memory),
@@ -158,7 +203,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           resMsg.content = text;
           updateMsg(resMsg._id, resMsg)
         }
-        console.log(done, text)
         if (done) {
           this.memory.push({
             role: 'assistant',
@@ -166,11 +210,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           })
         }
       });
+
       if (typeof result !== 'object') {
         break;
       }
-
       if (!stream) {
+
         if (result.content) {
           this.memory.push({ role: 'assistant', content: result.content })
           return this.buildChatMessage(result.content);
@@ -226,10 +271,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           }
 
         }
-      }
-
-      if (stream && result.tool_calls && result.tool_calls.length == 0) {
-        break;
       }
     }
     if (loopCount <= 0) {

@@ -1,9 +1,10 @@
+// import { cn } from 'chat-list/lib/utils';
 import Icon from '../icon';
 import React from 'react';
 
-export default function Loading() {
+export default function Loading({ className }: { className?: string }) {
   return (
-    <div className="w-full h-screen flex justify-center items-center fadeInOut">
+    <div className="fadeInOut">
       <Icon
         name="logo"
         style={{

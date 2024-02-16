@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react'
 import useLocalStore from './useLocalStore';
 import { AGENT_AGENT, AGENT_TOOL, getLocalStore } from 'chat-list/local/local';
-import { IAgentTools, IChatPlugin, IAgentToolItem } from 'chat-list/types/plugin';
+import { IAgentTools, IChatPlugin, IAgentToolItem, DocType } from 'chat-list/types/plugin';
 import { snakeToWords } from 'chat-list/utils';
 
 
-export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[]): IAgentTools {
-    const { value: agentTools, setValue: setAgentTools } = useLocalStore(`${AGENT_TOOL}_${plugin.action}`, null);
-    const { value: colAgents, setValue: setColAgents } = useLocalStore(`${AGENT_AGENT}_${plugin.action}`, null);
+export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[], docType: DocType): IAgentTools {
+    const agentToolKey = `${docType}_${AGENT_TOOL}_${plugin.action}`;
+    const colAgentKey = `${docType}_${AGENT_AGENT}_${plugin.action}`;
+    const { value: agentTools, setValue: setAgentTools } = useLocalStore(agentToolKey, null);
+    const { value: colAgents, setValue: setColAgents } = useLocalStore(colAgentKey, null);
     const setAgentTool = (id: string, enable: boolean) => {
         // 设置当前插件的agentTools
         const list = agentTools?.map((item: IAgentToolItem) => {
@@ -30,7 +32,7 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
     }
     const init = () => {
         const tools = plugin.tools;
-        const agentTools: IAgentToolItem[] = getLocalStore(`${AGENT_TOOL}_${plugin.action}`)
+        const agentTools: IAgentToolItem[] = getLocalStore(agentToolKey)
         if (!agentTools) {
             setAgentTools(tools.map((name) => {
                 return {
@@ -54,7 +56,7 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
             setAgentTools(newList)
         }
         const agents = plugin.agents;
-        const colAgents = getLocalStore(`${AGENT_AGENT}_${plugin.action}`)
+        const colAgents = getLocalStore(colAgentKey)
         if (!colAgents) {
             setColAgents(agents.map((name) => {
                 const plg = plugins.find(p => p.action == name);

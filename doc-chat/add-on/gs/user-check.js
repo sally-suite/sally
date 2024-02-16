@@ -50,16 +50,18 @@ function checkUser() {
   const gptAccessKey = GPT_ACCESS_STATE;
   const limitNum = GPT_LIMIT_NUM;
   const userState = getUserState();
-  const { state, email, order, version, gpt, exp } = userState;
+  const { state, gpt, exp } = userState;
 
   // free user need check api limit
-  if (state === 'free' || (state == 'paid' && exp <= Date.now())) {
+  if (state === 'free') {
     const gptLimit = getApiLimit();
+    const apiKey = getUserProperty(USER_SET_OPENAI_API_KEY);
     setUserProperty(
       gptAccessKey,
       JSON.stringify({
-        gpt,
-        allowed: gptLimit <= limitNum,
+        gpt: gptLimit <= limitNum ? 1 : 0,
+        allowed: gptLimit <= limitNum || !!apiKey,
+        noApiKey: !apiKey,
         state,
       })
     );
@@ -70,21 +72,7 @@ function checkUser() {
     };
   } else if (state === 'paid') {
     // check api key and api host
-    if (gpt == 0) {
-      const apiKey = getUserProperty('OPENAI_API_KEY');
-      setUserProperty(
-        gptAccessKey,
-        JSON.stringify({
-          gpt,
-          allowed: !!apiKey,
-          state,
-        })
-      );
-      return {
-        ...userState,
-        noApiKey: !apiKey,
-      };
-    } else if (gpt == 1) {
+    if (gpt == 1) {
       setUserProperty(
         gptAccessKey,
         JSON.stringify({
@@ -100,6 +88,7 @@ function checkUser() {
     }
   }
 }
+
 function updateApiLimit() {
   // free user
   const cacheKey = GPT_API_LIMIT_KEY;
@@ -132,14 +121,124 @@ function checkGptAccess() {
     cache = getUserProperty(gptAccessKey);
   }
   const { allowed, state, gpt } = JSON.parse(cache);
-  if (allowed && state === 'free') {
-    const limit = getApiLimit();
-    if (limit <= GPT_LIMIT_NUM) {
-      updateApiLimit();
-      return { allowed: true, gpt };
-    } else {
-      return { allowed: false, gpt };
+  return { allowed, state, gpt };
+}
+
+function getPoints() {
+  const useEmail = Session.getActiveUser().getEmail();
+  try {
+    const response = UrlFetchApp.fetch(
+      `${SHEET_CHAT_BASE_URL}/api/user/get_points_by_email`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${SHEET_CHAT_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        payload: JSON.stringify({
+          email: useEmail,
+        }),
+        muteHttpExceptions: true,
+      }
+    );
+    const content = response.getContentText();
+    const result = JSON.parse(content);
+    if (result.code === 0) {
+      return result.data;
     }
+  } catch (ex) {
+    console.error(ex);
+    return 0;
   }
-  return { allowed, gpt };
+  return 0;
+}
+
+function sentMessage(message = {}) {
+  const email = Session.getActiveUser().getEmail();
+  try {
+    const response = UrlFetchApp.fetch(
+      `${SHEET_CHAT_BASE_URL}/api/message/sent_message`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${SHEET_CHAT_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        payload: JSON.stringify({
+          email,
+          ...message,
+        }),
+        muteHttpExceptions: true,
+      }
+    );
+    const content = response.getContentText();
+    const result = JSON.parse(content);
+    if (result.code === 0) {
+      return result.data;
+    }
+  } catch (ex) {
+    console.error(ex);
+    return 0;
+  }
+  return 0;
+}
+
+function deductPoints(message = {}) {
+  const email = Session.getActiveUser().getEmail();
+  try {
+    const response = UrlFetchApp.fetch(
+      `${SHEET_CHAT_BASE_URL}/api/user/deduct_points`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${SHEET_CHAT_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        payload: JSON.stringify({
+          email,
+          ...message,
+        }),
+        muteHttpExceptions: true,
+      }
+    );
+    const content = response.getContentText();
+    const result = JSON.parse(content);
+    if (result.code === 0) {
+      return result.data;
+    }
+  } catch (ex) {
+    console.error(ex);
+    return 0;
+  }
+  return 0;
+}
+
+function deductPoints(message = {}) {
+  const email = Session.getActiveUser().getEmail();
+  try {
+    const response = UrlFetchApp.fetch(
+      `${SHEET_CHAT_BASE_URL}/api/user/deduct_points`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${SHEET_CHAT_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        payload: JSON.stringify({
+          email,
+          ...message,
+        }),
+        muteHttpExceptions: true,
+      }
+    );
+    const content = response.getContentText();
+    const result = JSON.parse(content);
+    if (result.code === 0) {
+      return result.data;
+    }
+  } catch (ex) {
+    console.error(ex);
+    return 0;
+  }
+  return 0;
 }

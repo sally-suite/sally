@@ -1,0 +1,52 @@
+import { IGptService } from 'chat-list/types/api/gpt'
+import { IChatBody, IChatResult, ICompletionsBody, IEmbeddingsBody } from 'chat-list/types/chat';
+import { isProd } from 'chat-list/utils';
+import api from '@api/index';
+
+class GptServiceMock implements IGptService {
+    embeddings = async (body: IEmbeddingsBody) => {
+        const result = await api.embeddings(body);
+        return result;
+    };
+    speechToText = async (audio: string): Promise<string> => {
+        const result: any = await api.speechToText({
+            audio
+        })
+        if (!isProd()) {
+            console.log('speechToText output', result);
+        }
+        return result;
+    };
+    chat: (chatBody: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
+        const { messages = [], temperature = 0, stream, ...rest } = chatBody;
+        if (!stream) {
+            const result = await api.chat({
+                messages,
+                temperature,
+                ...rest
+            });
+            return result;
+        } else {
+            return api.chatStream({
+                messages,
+                temperature,
+                ...rest
+            }, {}, callback);
+        }
+    };
+    completions: (body: ICompletionsBody) => Promise<string> = async (body: ICompletionsBody) => {
+        const { prompt = '', temperature = 0, ...rest } = body;
+        if (!isProd()) {
+            console.log('completions input', prompt);
+        }
+        const result = await api.completions({
+            prompt,
+            temperature,
+            ...rest
+        });
+        return result;
+    };
+
+}
+
+export default new GptServiceMock();

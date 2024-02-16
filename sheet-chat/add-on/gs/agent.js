@@ -1,6 +1,9 @@
-function getAgents() {
+function getAgents({ email, type }) {
   const response = fetch(`${SHEET_CHAT_BASE_URL}/api/agent/get_agents`, {
-    body: JSON.stringify({}),
+    body: JSON.stringify({
+      email,
+      type,
+    }),
   });
   return response;
 }

@@ -195,8 +195,6 @@ module.exports = {
       '@api': path.resolve(__dirname, 'static/_share/api'),
       // '@share': path.resolve(__dirname, 'static/_share'),
       // 'chat-list': path.resolve(__dirname, '../packages/chat-list'),
-      pdfjsLib: 'pdfjsLib',
-      Tesseract: 'Tesseract',
     },
   },
   plugins: [

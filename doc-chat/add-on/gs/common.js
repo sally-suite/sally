@@ -9,11 +9,6 @@ function insertTable(values, options = {}) {
     insertTableAtCursor(values, options);
     return;
   }
-  const sheet = SpreadsheetApp.getActiveSheet();
-  if (sheet) {
-    setValues(values);
-    formatTable(options);
-  }
 }
 
 function insertText(text) {
@@ -21,10 +16,6 @@ function insertText(text) {
   if (doc) {
     insertTextAtCursor(text);
     return;
-  }
-  const sheet = SpreadsheetApp.getActiveSheet();
-  if (sheet) {
-    insertToSelectedCells(text);
   }
 }
 

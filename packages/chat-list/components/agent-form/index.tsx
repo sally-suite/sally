@@ -65,7 +65,7 @@ export default function AgenForm(props: IAgentFormProps) {
     const { tools } = useChatState();
     // 使用 react-hook-form 创建表单
     const form = useForm({
-        mode: 'onChange',
+        mode: 'onBlur',
         values: value,
         resolver: zodResolver(formSchema),
 
@@ -75,10 +75,23 @@ export default function AgenForm(props: IAgentFormProps) {
     //     console.log(values)
     // }
     useEffect(() => {
+
         const subscription = form.watch((value, { name, type }) => {
+            if (name == 'name') {
+                return;
+            }
             onChange?.(value)
         })
-        return () => subscription.unsubscribe()
+        form.register('name', {
+            onBlur() {
+                const value = form.getValues();
+                onChange?.(value)
+            },
+        })
+        return () => {
+            subscription.unsubscribe()
+            form.unregister('name');
+        }
     }, [form])
 
     return (
@@ -132,7 +145,7 @@ export default function AgenForm(props: IAgentFormProps) {
                             name="introduce"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>introduction</FormLabel>
+                                    <FormLabel>Introduction</FormLabel>
                                     <FormControl>
                                         <Textarea rows={2} placeholder="Enter introduction" {...field} />
                                     </FormControl>
@@ -176,7 +189,12 @@ export default function AgenForm(props: IAgentFormProps) {
                                             />
                                         </FormControl>
                                         <FormDescription >
-                                            This is a list of all the tools we support, if it doesn&apos;t meet your needs, please send us a request.{' '}
+                                            {
+                                                tools.length > 0 && ` This is a list of all the tools we support, if it doesn&apos;t meet your needs, please send us a request.`
+                                            }
+                                            {
+                                                tools.length == 0 && `There are no tools available right now, so if you need one, you can request one.`
+                                            }
                                             <a href='https://forms.gle/RZjHvJrqE2SsANHz9' target='_blank' className='cursor-pointer text-blue-500' rel="noreferrer">New Tool Request</a>
                                         </FormDescription>
                                     </FormItem>

@@ -56,8 +56,8 @@ class UserServiceMock implements IUserService {
     getAgent = async (id: string) => {
         return await api.getAgent({ id });
     }
-    getAgents = async (email: string) => {
-        return await api.getAgents({ email });
+    getAgents = async ({ email, type }: any) => {
+        return await api.getAgents({ email, type });
     }
     addAgent = async (agent: IAgent) => {
         await api.addAgent(agent);

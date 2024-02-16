@@ -22,6 +22,7 @@ import userApi from '@api/user';
 import CustomAgent from 'chat-list/plugins/custom';
 import { IAgent } from 'chat-list/types/agent';
 import { useNavigate } from 'react-router-dom';
+import Loading from '../loading-logo';
 
 interface IChatListProps {
   className?: string;
@@ -50,6 +51,7 @@ const App = (props: IChatListProps) => {
     plugins,
     setPlugins,
     resetList,
+    docType
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -132,7 +134,10 @@ const App = (props: IChatListProps) => {
   }
 
   const loadAgents = async () => {
-    const list = await userApi.getAgents(user.email);
+    const list = await userApi.getAgents({
+      email: user.email,
+      type: docType,
+    });
     const customAgents = list.map((agent: IAgent) => {
       return new CustomAgent(agent)
     });
@@ -169,7 +174,9 @@ const App = (props: IChatListProps) => {
   }
 
   if (loading) {
-    return null;
+    return (
+      <Loading />
+    );
   }
 
   return (

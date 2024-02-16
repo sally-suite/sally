@@ -12,7 +12,7 @@ class UserServiceMock implements IUserService {
     apiLimit?: () => Promise<IApiLimit>;
     sentMessage?: (message: IUserMessage) => Promise<void>;
     deductPoints?: (message: IUserMessage) => Promise<void>;
-    getAgents = (email: string) => {
+    getAgents = (params: { email: string, type: string }) => {
         return Promise.resolve({} as IAgent[]);
     }
     addAgent = (agent: IAgent) => {

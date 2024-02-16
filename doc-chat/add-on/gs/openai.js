@@ -6,7 +6,7 @@ const OPENAI_CONFIG = {
     },
     azure: {
       'gpt-3.5-turbo':
-        'https://sheet-chat-whisper.openai.azure.com/openai/deployments/chat/chat/completions?api-version=2023-07-01-preview',
+        'https://sheet-chat-gpt4.openai.azure.com/openai/deployments/gpt-35-turbo/chat/completions?api-version=2023-07-01-preview',
       'gpt-4':
         'https://sheet-chat-gpt4.openai.azure.com/openai/deployments/sheet-chat-gpt4-23k/chat/completions?api-version=2023-07-01-preview',
     },
@@ -18,6 +18,15 @@ const OPENAI_CONFIG = {
     azure: {
       'whisper-1':
         'https://sheet-chat-whisper.openai.azure.com/openai/deployments/speech-to-text/audio/translations?api-version=2023-09-01-preview',
+    },
+  },
+  embeddings: {
+    openai: {
+      'text-embedding-ada-002': 'https://api.openai.com/v1/embeddings',
+    },
+    azure: {
+      'text-embedding-ada-002':
+        'https://sheet-chat-gpt4.openai.azure.com/openai/deployments/text-embedding-ada/embeddings?api-version=2023-05-15',
     },
   },
 };
@@ -489,8 +498,9 @@ class OpenAIApp {
   }
   Embeddings() {
     class Embeddings {
-      constructor(connect) {
+      constructor(connect, endpoint) {
         this.connect = connect;
+        this.endpoint = endpoint;
       }
       CreateEmbeddings(params = {}) {
         if (!!params) {
@@ -500,9 +510,12 @@ class OpenAIApp {
           if (params.input == undefined) {
             throw new Error('Set CreateEmbeddings params.input');
           }
+          const url = OPENAI_CONFIG.embeddings[this.endpoint][params.model];
+          Logger.log(url);
           var options = {
             method: 'POST',
-            url: 'embeddings',
+            contentType: 'application/json',
+            url,
             payload: params,
           };
           return this.connect(options);
@@ -511,110 +524,6 @@ class OpenAIApp {
         }
       }
     }
-    return new Embeddings(this.connect);
+    return new Embeddings(this.connect, this.endpoint);
   }
-}
-
-function getOpenAISetting(gpt, model) {
-  if (gpt == 1) {
-    return {
-      apiKey: model === 'gpt-3.5-turbo' ? OPENAI_API_KEY : OPENAI_API_KEY_GPT4,
-      apiHost:
-        model === 'gpt-3.5-turbo' ? OPENAI_API_HOST : OPENAI_API_HOST_GPT4,
-    };
-  }
-  const apiKey = getUserProperty('OPENAI_API_KEY');
-  // const apiHost = getUserProperty('OPENAI_API_HOST');
-  return {
-    apiKey: apiKey || '',
-    apiHost: OPENAI_API_HOST_OFFICIAL,
-  };
-}
-
-function getOpenAIAudioSetting(gpt) {
-  if (gpt == 1) {
-    return {
-      apiKey: OPENAI_API_KEY,
-      apiHost: OPENAI_API_HOST,
-    };
-  }
-  const apiKey = getUserProperty('OPENAI_API_KEY');
-  // const apiHost = getUserProperty('OPENAI_API_HOST');
-  return {
-    apiKey: apiKey || '',
-    apiHost: OPENAI_API_HOST_OFFICIAL,
-  };
-}
-
-function chat(params) {
-  const { allowed, gpt } = checkGptAccess();
-  if (!allowed) {
-    throw new Error(
-      'Sorry! Please review your profile and Open AI Setting, check if you have reached the trial limit or if your OpenAI key has expired.'
-    );
-  }
-  var { messages, temperature, model, ...rest } = params;
-
-  const { apiHost, apiKey } = getOpenAISetting(gpt, model);
-  var openai = new OpenAIApp(apiKey, apiHost);
-  var result = openai.Chat().CreateChatCompletion({
-    model: model || 'gpt-3.5-turbo',
-    messages: messages,
-    temperature,
-    ...rest,
-  });
-  if (result.choices.length > 0) {
-    return result.choices[0].message;
-  } else {
-    return {
-      content: '',
-    };
-  }
-}
-
-function speechToText(audioData) {
-  const { allowed, gpt } = checkGptAccess();
-  if (!allowed) {
-    throw new Error('Sorry! Please check your profile or Open AI Setting;');
-  }
-  const { apiHost, apiKey } = getOpenAIAudioSetting(gpt);
-
-  var openai = new OpenAIApp(apiKey, apiHost);
-  var file = base64ToFile(audioData, 'audio/wav', 'audio');
-  var result = openai.Audio().CreateTranscription({
-    file: file,
-    model: 'whisper-1',
-  });
-  return result.text || '';
-}
-
-function completions(params) {
-  const { allowed, gpt } = checkGptAccess();
-  if (!allowed) {
-    throw new Error('Sorry! Please check your profile or Open AI Setting;');
-  }
-  const { apiHost, apiKey } = getOpenAISetting(gpt);
-
-  var openai = new OpenAIApp(apiKey, apiHost);
-  var { prompt, temperature, model, ...rest } = params;
-  var result = openai.Completions().CreateCompletion({
-    model: model || 'text-davinci-003',
-    prompt,
-    temperature,
-    ...rest,
-  });
-  if (result.choices.length > 0) {
-    return result.choices[0].text;
-  } else {
-    return '';
-  }
-}
-
-function testChat() {
-  const messages = [
-    { role: 'system', content: 'You are a helpful assistant.' },
-    { role: 'user', content: 'Hello!' },
-  ];
-  const result = chat({ messages });
-  Logger.log(result);
 }

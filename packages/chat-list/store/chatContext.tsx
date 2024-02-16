@@ -30,10 +30,9 @@ import { parseDocuments } from 'chat-list/utils/file';
 import { logEvent, pageView } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
 import userApi from '@api/user';
-import { tools } from 'chat-list/tools';
-import useAgentTools from 'chat-list/hook/useAgentTools'
-import CustomAgent from 'chat-list/plugins/custom';
-import { IAgent } from 'chat-list/types/agent';
+import toolMap from 'chat-list/tools';
+import useAgentTools from 'chat-list/hook/useAgentTools';
+
 const PLATFORM = platform();
 
 const ChatContext = createContext<Partial<ChatState>>({
@@ -50,7 +49,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   model: 'gpt-3.5-turbo',
   dataAsContext: false,
   dataContext: '',
-  tools,
+  tools: []
 });
 
 const ChatProvider = ({
@@ -66,7 +65,7 @@ const ChatProvider = ({
   const [text, setText] = useState('');
   const { user, setUserState, gptFreelimit, setGptFreelimit } = useContext(UserContext);
   const [plugins, setPlugins] = useState(insidePlugins)
-
+  const tools = toolMap[docType];
   const [plugin, setPlugin] = useState<IChatPlugin>(
     plugins.find((p) => p.action === 'sally')
   );
@@ -93,7 +92,7 @@ const ChatProvider = ({
   const [conversationId, setConversationId] = useState(uuid());
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore('sheet-chat-data-context', true);
   const [dataContext, setDataContext] = useState('');
-  const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins);
+  const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins, docType);
   // const { replies, updateReplies } = useQuickReplies(plugin, text, []);
   const [replies, setReplies] = useState([]);
   const [mentions, setMentions] = useState([])

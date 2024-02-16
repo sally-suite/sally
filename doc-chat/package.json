@@ -1,5 +1,5 @@
 {
-  "name": "sheet-chat",
+  "name": "doc-chat",
   "version": "1.5.18",
   "description": "",
   "files": [
@@ -10,18 +10,20 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "webpack serve --config webpack.dev.config.js --name ",
-    "build": "NODE_ENV=production node ./script/build-prod.mjs",
-    "build:test": "NODE_ENV=test node ./script/build-prod.mjs",
+    "build": "NODE_ENV=production node ./script/build-cdn.mjs",
+    "build:dev": "NODE_ENV=production node ./script/build-prod.mjs",
     "buildAll": "webpack --config webpack.prod.config.js --name test-case && webpack --config webpack.prod.config.js --name test-run",
     "editor": "webpack --config webpack.editor.config.js",
-    "build:chat": "webpack --config webpack.prod.config.js --name chat",
+    "cdn": "NODE_ENV=production node ./script/build-cdn.mjs",
     "gs:login": "clasp login",
     "gs:pull": "clasp pull",
     "gs:push": "clasp push",
     "gs:deploy": "clasp deploy",
     "deploy": "yarn build && yarn gs:push",
     "push": "NODE_ENV=production npm run build && git commit -am release && git push",
-    "push:test": "NODE_ENV=test npm run build && git commit -am release && git push"
+    "push:dev": "NODE_ENV=production npm run build:dev && git commit -am 'release test' && git push",
+    "push:test": "NODE_ENV=test npm run build && git commit -am release && git push",
+    "calc-chat": "webpack --config webpack.prod.config.js --name doc-chat"
   },
   "repository": {
     "type": "git",
@@ -56,7 +58,6 @@
     "os-browserify": "^0.3.0",
     "postcss": "^8.4.27",
     "postcss-cli": "^10.1.0",
-    "posthog-js": "^1.53.2",
     "react": "^18.2.0",
     "react-audio-visualize": "^1.1.3",
     "react-dom": "^18.2.0",

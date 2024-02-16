@@ -11,6 +11,7 @@
     "push:web": "cd web-chat && git add . && git commit -m release && git push && cd ..",
     "push": "npm run build:sheet && npm run push:web && npm run push:sheet",
     "build-dev:sheet": "cd sheet-chat && npm run build:dev && cd .. && git add . && git commit -m release && git push",
+    "build-dev:doc": "cd doc-chat && npm run build:dev && cd .. && git add . && git commit -m release && git push",
     "push:dev": "npm run build-dev:sheet && npm run push:sheet"
   },
   "workspaces": {
