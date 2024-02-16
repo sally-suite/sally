@@ -11,7 +11,7 @@ import { IAgent } from 'chat-list/types/agent';
 import Loading from 'chat-list/components/loading-logo'
 export default function index() {
     // const [plugin, setPlugin] = useState(null);
-    const { setPlugins, plugin, setPlugin, plugins } = useChatState();
+    const { setPlugins, plugin, setPlugin, plugins, docType } = useChatState();
     const [loading, setLoading] = useState(true)
     const [agent, setAgent] = useState<IAgent>()
     const pluginList = useRef(plugins);
@@ -78,8 +78,8 @@ export default function index() {
     return (
         <div className='flex flex-row h-screen overflow-hidden pt-8'>
             <PageHeader className=' fixed top-0 right-0 left-0 z-20 ' onBack={onBack} title='Create Agent' />
-            <AgentForm value={agent} className='w-1/2 p-0 shrink-0 h-auto ' onSubmit={onSubmit} onChange={onFormChange} />
-            <ChatList className='w-1/2 p-0 shrink-0 h-auto border-l hidden sm:inline-flex' />
+            <AgentForm docType={docType} value={agent} className='w-full sm:w-1/2 p-0 shrink-0 h-auto ' onSubmit={onSubmit} onChange={onFormChange} />
+            <ChatList className='sm:w-1/2 p-0 shrink-0 h-auto border-l hidden sm:inline-flex' />
         </div>
     )
 }

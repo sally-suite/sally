@@ -23,6 +23,7 @@ import { IAgent } from 'chat-list/types/agent';
 import { cn } from 'chat-list/lib/utils';
 import Tooltip from '../tooltip';
 import preview from 'chat-list/assets/img/preview.png'
+import { DocType } from 'chat-list/types/plugin';
 // import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 // 更新表单的 schema 以匹配你的数据模型
 const formSchema = z.object({
@@ -51,6 +52,7 @@ const formSchema = z.object({
 });
 
 interface IAgentFormProps {
+    docType: DocType;
     className?: string;
     value?: IAgent,
     onChange?: (data: z.infer<typeof formSchema>) => void,
@@ -58,7 +60,7 @@ interface IAgentFormProps {
 }
 
 export default function AgenForm(props: IAgentFormProps) {
-    const { className, value = {
+    const { docType, className, value = {
         avatar: "😀",
         tools: [] as string[],
     }, onSubmit, onChange } = props;
@@ -252,7 +254,9 @@ export default function AgenForm(props: IAgentFormProps) {
                     </form>
                     <div className=' flex flex-row p-2 justify-between shadow  space-x-1'>
                         <Button type="submit" onClick={form.handleSubmit(onSubmit)}>Submit</Button>
-                        <Button type="button" variant="secondary" className=' w-20 group sm:hidden'>
+                        <Button type="button" variant="secondary" className={cn(
+                            'w-20 group sm:hidden',
+                            docType == 'doc' ? 'hidden' : '')}>
                             Preivew
                             <div className='bg-white fixed bottom-12 left-1 right-1 rounded-md shadow-md border overflow-hidden hidden group-hover:block'>
                                 <p className=' whitespace-normal text-left p-2'>
