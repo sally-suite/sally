@@ -6,13 +6,15 @@
   "scripts": {
     "build:doc": "cd doc-chat && npm run build",
     "build:sheet": "cd sheet-chat && npm run build",
-    "push:sheet": "git add . && git commit -m release && git push",
-    "release": "git pull && cd sheet-chat && npm run gs:push",
+    "release:doc": "git pull && cd doc-chat && npm run gs:push",
+    "release:sheet": "git pull && cd sheet-chat && npm run gs:push",
+    "release:google": "release:sheet && release:doc",
     "push:web": "cd web-chat && git add . && git commit -m release && git push && cd ..",
-    "push": "npm run build:sheet && npm run build:doc && npm run push:web && npm run push:sheet",
+    "push:google": "npm run build:sheet && npm run build:doc && npm run push:web && npm run push:code",
+    "push:code": "git add . && git commit -m release && git push",
     "build-dev:sheet": "cd sheet-chat && npm run build:dev ",
     "build-dev:doc": "cd doc-chat && npm run build:dev ",
-    "push:dev": "npm run build-dev:sheet && npm run build-dev:doc && npm run push:sheet"
+    "push:dev": "npm run build-dev:sheet && npm run build-dev:doc && npm run push:code"
   },
   "workspaces": {
     "packages": [
