@@ -60,15 +60,17 @@ interface IAgentFormProps {
 }
 
 export default function AgenForm(props: IAgentFormProps) {
-    const { docType, className, value = {
-        avatar: "😀",
-        tools: [] as string[],
-    }, onSubmit, onChange } = props;
+    const { docType, className, value, onSubmit, onChange } = props;
+
     const { tools } = useChatState();
     // 使用 react-hook-form 创建表单
     const form = useForm({
         mode: 'onBlur',
-        values: value,
+        values: value || {
+            type: docType,
+            avatar: "😀",
+            tools: [] as string[],
+        },
         resolver: zodResolver(formSchema),
 
     });

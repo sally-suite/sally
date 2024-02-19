@@ -1,10 +1,11 @@
 import { IUserOrderState } from 'chat-list/types/license';
 import { IUserService } from 'chat-list/types/api/user'
-import { sleep } from 'chat-list/utils';
+import { sleep, uuid } from 'chat-list/utils';
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
 import { getLocalStore, setLocalStore } from 'chat-list/local/local'
 import { IApiLimit, IUserMessage } from 'chat-list/types/user';
+import { IAgent } from 'chat-list/types/agent';
 
 class UserService implements IUserService {
     login: (license: string) => Promise<string> = async (licenseKey: string) => {
@@ -30,19 +31,19 @@ class UserService implements IUserService {
     checkUser = async (): Promise<IUserOrderState> => {
         // await sleep();
         debugger;
-        const result = await api.checkUser(null);
+        // const result = await api.checkUser(null);
         // debugger;
-        return result;
-        // return Promise.resolve({
-        //     state: 'paid',
-        //     email: 'hongyin163@gmail.com',
-        //     order: null,
-        //     version: 'standard',
-        //     gpt: 0,
-        //     exp: Date.now(),
-        //     gptLimit: 12,
-        //     noApiKey: true,
-        // } as unknown as IUserOrderState)
+        // return result;
+        return Promise.resolve({
+            state: 'paid',
+            email: 'user-email@email.com',
+            order: null,
+            version: 'standard',
+            gpt: 1,
+            exp: Date.now(),
+            gptLimit: 12,
+            noApiKey: true,
+        } as unknown as IUserOrderState)
     };
     apiLimit?: () => Promise<IApiLimit> = async () => {
         const result = await api.apiLimit(null);
@@ -52,6 +53,21 @@ class UserService implements IUserService {
     sentMessage? = async (message: IUserMessage) => {
         await api.sentMessage(message);
     };
+    getAgent = async (id: string) => {
+        return getLocalStore(id)
+    }
+    getAgents = async ({ email, type }: any) => {
+        return await (getLocalStore(`${email}_${type}`) || [])
+    }
+    addAgent = async (agent: IAgent) => {
+        agent.id = uuid();
+        await setLocalStore(agent.id + '', agent);
+        return Promise.resolve();
+    }
+    updateAgent = async (agent: IAgent) => {
+        await setLocalStore(agent.id + '', agent)
+        return Promise.resolve();
+    }
 
 }
 

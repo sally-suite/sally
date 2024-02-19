@@ -1,7 +1,7 @@
 import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { IMessageBody, LlmModel } from 'chat-list/types/chat';
+import { IMessageBody, LlmModel, ToolFunctinCall } from 'chat-list/types/chat';
 import CardTranslate from 'chat-list/components/card-translate-doc';
 import React from 'react';
 import promptSetting from './prompt'
@@ -100,6 +100,56 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   tools: any[] = [];
   agents = ['chatdoc'];
+  handleToolCall = async (message: IChatMessage, tool_calls: ToolFunctinCall[], toolMap: any, dataContext: string) => {
+    if (tool_calls && tool_calls.length > 0) {
+      for (let i = 0; i < tool_calls.length; i++) {
+        const tool_call = tool_calls[i];
+        const name = tool_call.function.name;
+        try {
+          let res;
+          if (typeof toolMap[name] === 'function') {
+            res = await this.handleTools(tool_call, toolMap, dataContext)
+          }
+          if (typeof toolMap[name] === 'object') {
+            res = await this.handleAgents(message, tool_call, toolMap)
+          }
+
+          if (typeof res === 'string') {
+
+            this.memory.push({
+              "tool_call_id": tool_call.id,
+              "role": "tool",
+              "name": name,
+              "content": res,
+            })
+          } else if (typeof res == 'object' && typeof res.type === 'string') {
+            this.memory.push({
+              "tool_call_id": tool_call.id,
+              "role": "tool",
+              "name": name,
+              "content": res.content
+            })
+          } else {
+            this.memory.push({
+              "tool_call_id": tool_call.id,
+              "role": "tool",
+              "name": name,
+              "content": JSON.stringify(res),
+            })
+          }
+
+        } catch (e) {
+          this.memory.push({
+            "tool_call_id": tool_call.id,
+            "role": "tool",
+            "name": name,
+            "content": 'Task execution failure',
+          })
+        }
+
+      }
+    }
+  }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;
     // const text = message.content as string;
@@ -183,7 +233,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     let isAppend = false;
     let loopCount = 20;
     // eslint-disable-next-line no-constant-condition
-    const stream = false;
+    const stream = true;
     while (--loopCount > 0) {
       const result = await chat({
         messages: context.concat(this.memory),
@@ -193,6 +243,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         stream
       }, (done: boolean, text: string) => {
         if (text.startsWith('{')) {
+          return;
+        }
+        if (!text) {
           return;
         }
         if (!isAppend) {
@@ -210,66 +263,23 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           })
         }
       });
-
-      if (typeof result !== 'object') {
-        break;
-      }
       if (!stream) {
-
         if (result.content) {
           this.memory.push({ role: 'assistant', content: result.content })
           return this.buildChatMessage(result.content);
         } else {
           this.memory.push({ role: 'assistant', content: result.content, tool_calls: result.tool_calls })
         }
-      }
-
-      if (result.tool_calls && result.tool_calls.length > 0) {
-        for (let i = 0; i < result.tool_calls.length; i++) {
-          const tool_call = result.tool_calls[i];
-          const name = tool_call.function.name;
-          try {
-            let res;
-            if (typeof toolMap[name] === 'function') {
-              res = await this.handleTools(tool_call, toolMap, dataContext)
-            }
-            if (typeof toolMap[name] === 'object') {
-              res = await this.handleAgents(message, tool_call, toolMap)
-            }
-
-            if (typeof res === 'string') {
-
-              this.memory.push({
-                "tool_call_id": tool_call.id,
-                "role": "tool",
-                "name": name,
-                "content": res,
-              })
-            } else if (typeof res == 'object' && typeof res.type === 'string') {
-              this.memory.push({
-                "tool_call_id": tool_call.id,
-                "role": "tool",
-                "name": name,
-                "content": res.content
-              })
-            } else {
-              this.memory.push({
-                "tool_call_id": tool_call.id,
-                "role": "tool",
-                "name": name,
-                "content": JSON.stringify(res),
-              })
-            }
-
-          } catch (e) {
-            this.memory.push({
-              "tool_call_id": tool_call.id,
-              "role": "tool",
-              "name": name,
-              "content": 'Task execution failure',
-            })
-          }
-
+        if (result.tool_calls && result.tool_calls.length > 0) {
+          await this.handleToolCall(message, result.tool_calls, toolMap, dataContext)
+        } else {
+          break;
+        }
+      } else {
+        if (result.tool_calls && result.tool_calls.length > 0) {
+          await this.handleToolCall(message, result.tool_calls, toolMap, dataContext)
+        } else {
+          break;
         }
       }
     }

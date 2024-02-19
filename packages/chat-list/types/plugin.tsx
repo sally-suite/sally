@@ -1,7 +1,7 @@
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, QuickReplyItem, Sender } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
-import { extractMentions, memoize, removeMentions, sleep, uuid } from "chat-list/utils";
+import { extractMentions, memoize, removeMentions, sleep, snakeToWords, uuid } from "chat-list/utils";
 import { GptModel, IChatBody, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
 import CardMute from 'chat-list/components/card-mute'
 import React from "react";
@@ -293,6 +293,52 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
         return result;
     }
+    getTools = () => {
+        const { docType } = this.context;
+        const agentToolKey = `${docType}_${AGENT_TOOL}_${this.action}`;
+        const tools = this.tools;
+        const agentTools: IAgentToolItem[] = getLocalStore(agentToolKey)
+        if (!agentTools) {
+            return (tools.map((name) => {
+                return {
+                    id: name,
+                    name: snakeToWords(name),
+                    enable: true
+                }
+            }));
+        } else {
+            const newList = agentTools.filter(p => {
+                return tools.find(name => p.id === name)
+            }).concat(tools.filter(p => {
+                return !agentTools.find(item => item.id === p)
+            }).map((name) => {
+                return {
+                    id: name,
+                    name: snakeToWords(name),
+                    enable: true
+                }
+            }))
+            return newList;
+        }
+    }
+    getAgents = () => {
+        const { docType, plugins } = this.context;
+        const colAgentKey = `${docType}_${AGENT_AGENT}_${this.action}`;
+        const agents = this.agents || [];
+        const colAgents = getLocalStore(colAgentKey)
+        if (!colAgents) {
+            return (agents.map((name) => {
+                const plg = plugins.find(p => p.action == name);
+                return {
+                    id: plg.action,
+                    icon: plg.icon,
+                    name: plg.name,
+                    enable: true
+                }
+            }));
+        }
+        return colAgents;
+    }
     buildAgentTools = memoize((colAgents: IAgentToolItem[]) => {
         const { plugins } = this.context;
         const enableAgentsMap: { [x: string]: boolean } = colAgents.filter(p => p.enable).reduce((acc, tool) => {
@@ -371,10 +417,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
     })
     buildAllTools = () => {
-        const agentTools: IAgentToolItem[] = getLocalStore(`${AGENT_TOOL}_${this.action}`) || [];
-        const colAgents: IAgentToolItem[] = getLocalStore(`${AGENT_AGENT}_${this.action}`) || [];
+        const agentTools: IAgentToolItem[] = this.getTools();
+        const colAgents: IAgentToolItem[] = this.getAgents();
         // const { agentTools, colAgents } = this.context;
-        debugger;
+        // debugger;
         const { toolMap = {}, tools = [] } = this.buildTools(agentTools);
         const { agentMap = {}, agents = [] } = this.buildAgentTools(colAgents);
         return {

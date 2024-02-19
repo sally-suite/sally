@@ -1,9 +1,20 @@
 function getOpenAISetting(gpt, model) {
   if (gpt == 1) {
+    if (model === 'gpt-3.5-turbo') {
+      const scriptProperties = PropertiesService.getScriptProperties();
+      const apiKey = scriptProperties.getProperty('OPENAI_API_KEY_GPT3');
+      Logger.log(apiKey);
+      return {
+        apiKey: apiKey || OPENAI_API_KEY_GPT3,
+        apiHost: OPENAI_API_HOST_GPT3,
+      };
+    }
+
+    const scriptProperties = PropertiesService.getScriptProperties();
+    const apiKey = scriptProperties.getProperty('OPENAI_API_KEY_GPT4');
     return {
-      apiKey: model === 'gpt-3.5-turbo' ? OPENAI_API_KEY : OPENAI_API_KEY_GPT4,
-      apiHost:
-        model === 'gpt-3.5-turbo' ? OPENAI_API_HOST : OPENAI_API_HOST_GPT4,
+      apiKey: apiKey || OPENAI_API_KEY_GPT4,
+      apiHost: OPENAI_API_HOST_GPT4,
     };
   }
   const apiKey = getUserProperty(USER_SET_OPENAI_API_KEY);
