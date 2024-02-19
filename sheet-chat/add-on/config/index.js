@@ -1,6 +1,6 @@
 // window.atob('username:passowrd)
 const TOKEN = '';
-const APP_NAME = 'Sheet™ Chat™';
+const APP_NAME = 'Sally Chat™';
 const EXTENSION_PERIOD = 14;
 const CRYPTOLENS_API_KEY = '';
 
