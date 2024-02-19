@@ -1,15 +1,16 @@
 import { IGptService } from 'chat-list/types/api/gpt'
-import { IChatBody, IChatResult, ICompletionsBody } from 'chat-list/types/chat';
+import { IChatBody, IChatResult, ICompletionsBody, IEmbeddingsBody } from 'chat-list/types/chat';
 import { isProd } from 'chat-list/utils';
 import api from '.';
 
+const api_key = 'fastgpt-RNChA0nnzCWdjeUSvUB9zra165Mq6vw5rtu-65d2b6c4a06865cd2372d57b'
 
 const chat = async (body: any) => {
     const response = await fetch(`https://kn.hiswi.cn/api/v1/chat/completions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer fastgpt-qTN1anjqVSgCkm383NwNKISH9zKmc9pEg`,
+            Authorization: `Bearer ${api_key}`,
         },
         body: JSON.stringify(body)
     })
@@ -21,11 +22,11 @@ const chat = async (body: any) => {
 const chatStream = async (body: any, callback) => {
     const controller = new AbortController();
 
-    const response = await fetch(`https://kn.hiswi.cn/api/v1`, {
+    const response = await fetch(`https://kn.hiswi.cn/api/v1/chat/completions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer fastgpt-qTN1anjqVSgCkm383NwNKISH9zKmc9pEg`,
+            Authorization: `Bearer ${api_key}`,
         },
         body: JSON.stringify(body)
     })
@@ -51,16 +52,38 @@ const chatStream = async (body: any, callback) => {
 
         //data: {"id":"","object":"","created":0,"model":"","choices":[{"delta":{"content":"."},"index":0,"finish_reason":null}]}
         // 获取delta值
+
         // console.log(chunkValue)
-        let datas = chunkValue.split('\n').map((line) => {
+        const parts = chunkValue.split('\n');
+        // const event=parts[0].split(':')[1];
+        // const data=
+        // console.log(parts)
+        const lines = [];
+        for (let i = 0; i < parts.length; i++) {
+            const part = parts[i];
+            if (!part) {
+                continue;
+            }
+            if (part === 'event: moduleStatus') {
+                i++;
+                continue;
+            }
+            if (part === 'event: answer') {
+                let line = parts[i + 1];
+                console.log('json:' + parts[i + 1])
+                const json = line.replace(/^data:/, '');
+                lines.push(json)
+                i++;
+            }
+        }
+        let datas = lines.map((line) => {
             if (line.includes('[DONE]')) {
                 return null;
             }
             if (!line.trim()) {
                 return null
             }
-            const json = line.replace(/^data:/, '');
-            const data = JSON.parse(json);
+            const data = JSON.parse(line);
             result = data;
             return data;
         })
@@ -89,6 +112,7 @@ const chatStream = async (body: any, callback) => {
 }
 
 class GptServiceMock implements IGptService {
+    embeddings: (body: IEmbeddingsBody) => Promise<number[]>;
     speechToText = async (audio: string): Promise<string> => {
         const result: any = await api.speechToText({
             audio
@@ -103,7 +127,7 @@ class GptServiceMock implements IGptService {
         if (!stream) {
             const result = await chat({
                 // appId: "6575ed6379da3e6686b36cd4",
-                chatId: '65bdeef3a06865cd2372cafa',
+                // chatId: '65bdeef3a06865cd2372cafa',
                 detail: true,
                 messages,
                 temperature,
@@ -120,7 +144,7 @@ class GptServiceMock implements IGptService {
         } else {
             return await chatStream({
                 // appId: "6575ed6379da3e6686b36cd4",
-                chatId: '65bdeef3a06865cd2372cafa',
+                // chatId: '65bdeef3a06865cd2372cafa',
                 detail: true,
                 messages,
                 temperature,

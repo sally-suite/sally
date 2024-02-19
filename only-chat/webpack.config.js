@@ -1,6 +1,6 @@
 /* eslint-disable no-undef */
 
-const devCerts = require("office-addin-dev-certs");
+// const devCerts = require("office-addin-dev-certs");
 const CopyWebpackPlugin = require("copy-webpack-plugin");
 const FileManagerPlugin = require("filemanager-webpack-plugin");
 const package = require("./package.json");
@@ -10,12 +10,12 @@ const path = require("path");
 const fs = require("fs");
 
 const urlDev = "http://localhost:3001";
-const urlProd = `https://www.sheet-chat.site/${package.name}`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const urlProd = ``; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
-async function getHttpsOptions() {
-  const httpsOptions = await devCerts.getHttpsServerOptions();
-  return { ca: httpsOptions.ca, key: httpsOptions.key, cert: httpsOptions.cert };
-}
+// async function getHttpsOptions() {
+//   const httpsOptions = await devCerts.getHttpsServerOptions();
+//   return { ca: httpsOptions.ca, key: httpsOptions.key, cert: httpsOptions.cert };
+// }
 
 function getCssLoaders() {
   return ["style-loader", "css-loader", "postcss-loader"];
@@ -25,8 +25,8 @@ const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];
 module.exports = async (env, options) => {
   const dev = options.mode === "development";
   const config = {
-    devtool: "source-map",
-    mode: "development",
+    devtool: false,
+    mode: process.env.NODE_ENV,
     entry: {
       // vendor: [],
       sheetchat: ["./src/sheet-chat/index.tsx"],
@@ -193,18 +193,18 @@ module.exports = async (env, options) => {
         chunks: ["docchat"],
         inject: "body",
       }),
-      new FileManagerPlugin({
-        events: {
-          onEnd: {
-            copy: [
-              {
-                source: path.resolve(__dirname, `dist/`),
-                destination: path.resolve(__dirname, `../web-chat/public/${package.name}/`),
-              },
-            ],
-          },
-        },
-      }),
+      // new FileManagerPlugin({
+      //   events: {
+      //     onEnd: {
+      //       copy: [
+      //         {
+      //           source: path.resolve(__dirname, `dist/`),
+      //           destination: path.resolve(__dirname, `../web-chat/public/${package.name}/`),
+      //         },
+      //       ],
+      //     },
+      //   },
+      // }),
     ],
 
     devServer: {

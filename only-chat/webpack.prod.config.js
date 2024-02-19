@@ -8,7 +8,7 @@ const minimist = require("minimist");
 const path = require("path");
 const fs = require("fs");
 const urlDev = "https://localhost:3001";
-const urlProd = "https://www.sheet-chat.site"; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const urlProd = ""; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
@@ -133,7 +133,7 @@ module.exports = async (env, options) => {
           test: /\.(png|jpg|jpeg|gif|ico)$/,
           type: "asset/resource",
           generator: {
-            filename: "assets/[name][ext][query]",
+            filename: "resources/[name][ext][query]",
           },
         },
         {
@@ -162,11 +162,11 @@ module.exports = async (env, options) => {
       new CopyWebpackPlugin({
         patterns: [
           {
-            from: "assets",
-            to: "assets",
+            from: "resources",
+            to: "resources",
           },
           {
-            from: "manifest*.xml",
+            from: "config.json",
             to: "[name]" + "[ext]",
             transform(content) {
               if (dev) {
@@ -179,12 +179,22 @@ module.exports = async (env, options) => {
         ],
       }),
       new HtmlWebpackPlugin({
-        filename: `html/${name}.html`,
-        template: `./src/${name}/index.html`,
+        filename: "sheetchat.html",
+        template: "./src/sheet-chat/index.html",
+        chunks: ["sheetchat"],
+        inject: "body",
+      }),
+      new HtmlWebpackPlugin({
+        filename: "docchat.html",
+        template: "./src/doc-chat/index.html",
+        chunks: ["docchat"],
         inject: "body",
       }),
     ],
     devServer: {
+      static: {
+        directory: path.join(__dirname, "dist"),
+      },
       hot: true,
       headers: {
         "Access-Control-Allow-Origin": "*",

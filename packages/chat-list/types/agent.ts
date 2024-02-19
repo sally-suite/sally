@@ -1,6 +1,6 @@
 
 export interface IAgent {
-    id?: number;
+    id?: number | string;
     avatar: string;
     name: string;
     description: string;

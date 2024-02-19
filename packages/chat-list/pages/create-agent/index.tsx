@@ -10,25 +10,24 @@ import useChatState from 'chat-list/hook/useChatState';
 import { IAgent } from 'chat-list/types/agent';
 import Loading from 'chat-list/components/loading-logo'
 export default function index() {
-    // const [plugin, setPlugin] = useState(null);
     const { setPlugins, plugin, setPlugin, plugins, docType } = useChatState();
     const [loading, setLoading] = useState(true)
     const [agent, setAgent] = useState<IAgent>()
     const pluginList = useRef(plugins);
-    // console.log(pluginList)
     const navigate = useNavigate();
     const params = useParams();
 
-    // console.log(route)
-
     const onSubmit = async (data: any) => {
-        console.log(data)
         if (!params.id) {
-            await userApi.addAgent(data);
+            await userApi.addAgent({
+                type: docType,
+                ...data
+            });
             toast.show('Create agent successfully')
         } else {
             await userApi.updateAgent({
                 id: params.id,
+                type: docType,
                 ...data
             })
             toast.show('Create agent successfully')
@@ -40,14 +39,10 @@ export default function index() {
         if (!values.name) {
             return;
         }
-        console.log(values)
         const plg = new CustomePlugin(values);
         setPlugin(plg);
-        // const plgs = plugins.filter(p => p.action === 'sally'||p.isCustom)
         const plgs = pluginList.current;
-        // console.log(plgs)
         setPlugins(plgs.concat([plg]));
-        // console.log('form change')
     }
     const onBack = () => {
         const plgs = pluginList.current;

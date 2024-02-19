@@ -16,18 +16,8 @@
     "build": "NODE_ENV=production webpack --mode production",
     "build:dev": "NODE_ENV=development webpack --mode development",
     "dev": "NODE_ENV=development webpack serve --mode development",
-    "lint": "office-addin-lint check",
-    "lint:fix": "office-addin-lint fix",
-    "prettier": "office-addin-lint prettier",
     "start": "NODE_ENV=development office-addin-debugging start manifest.xml",
-    "start:desktop": "NODE_ENV=development office-addin-debugging start manifest.xml desktop",
-    "start:web": "NODE_ENV=development office-addin-debugging start manifest.xml web",
-    "stop": "office-addin-debugging stop manifest.xml",
-    "validate": "office-addin-manifest validate manifest.xml",
-    "watch": "NODE_ENV=development webpack --mode development --watch",
-    "build-prod": "node ./script/build-prod.mjs",
-    "testexcel": "npm run start:web -- --document 'https://onedrive.live.com/edit?id=48695F80D0CA7475!1728&resid=48695F80D0CA7475!1728&ithint=file%2cxlsx&ct=1697954656202&wdOrigin=OFFICECOM-WEB.MAIN.EDGEWORTH&wdPreviousSessionSrc=HarmonyWeb&wdPreviousSession=a2174e20-cbc3-49bf-bfe4-18b198c52152&wdo=2'",
-    "testword": "npm run start:web -- --document 'https://onedrive.live.com/edit?id=48695F80D0CA7475!1743&resid=48695F80D0CA7475!1743&ithint=file%2cdocx&wdo=2&cid=48695f80d0ca7475'"
+    "watch": "NODE_ENV=development webpack --mode development --watch"
   },
   "dependencies": {
     "@chatui/core": "^2.4.2",
