@@ -9,7 +9,6 @@ export default function useLocalStore(key: string, defaultValue?: any) {
     const [value, setValue] = useState(val);
 
     const setLocalValue = (value: any) => {
-        console.log(value)
         setLocalStore(key, value)
         setValue(value)
     }

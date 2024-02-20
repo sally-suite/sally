@@ -1,7 +1,7 @@
 import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { IMessageBody, LlmModel } from "chat-list/types/chat";
+import { IChatResult, IMessageBody, LlmModel, ToolFunctinCall } from "chat-list/types/chat";
 import introduce from './promps/introduce.md'
 import instruction from './promps/instruction.md'
 // import { tools, toolMap } from 'chat-list/tools/sheet'
@@ -122,6 +122,56 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   onLoad = () => {
     // this.agents = this.context.plugins.filter(p => p.action != this.action).map(p => p.action);
   }
+  handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string) => {
+    const { tool_calls } = response;
+    this.memory.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })
+    for (let i = 0; i < tool_calls.length; i++) {
+      const tool_call = tool_calls[i];
+      const name = tool_call.function.name;
+      try {
+        let res;
+        if (typeof toolMap[name] === 'function') {
+          res = await this.handleTools(tool_call, toolMap, dataContext)
+        }
+        if (typeof toolMap[name] === 'object') {
+          res = await this.handleAgents(message, tool_call, toolMap)
+        }
+
+        if (typeof res === 'string') {
+
+          this.memory.push({
+            "tool_call_id": tool_call.id,
+            "role": "tool",
+            "name": name,
+            "content": res,
+          })
+        } else if (typeof res == 'object' && typeof res.type === 'string') {
+          this.memory.push({
+            "tool_call_id": tool_call.id,
+            "role": "tool",
+            "name": name,
+            "content": res.content
+          })
+        } else {
+          this.memory.push({
+            "tool_call_id": tool_call.id,
+            "role": "tool",
+            "name": name,
+            "content": JSON.stringify(res),
+          })
+        }
+
+      } catch (e) {
+        this.memory.push({
+          "tool_call_id": tool_call.id,
+          "role": "tool",
+          "name": name,
+          "content": 'Task execution failure',
+        })
+      }
+
+    }
+  }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;
     // const text = message.content as string;
@@ -147,7 +197,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       content: instruction
     }];
 
-    if (this.memory.length > 5) {
+    if (this.memory.length > 10) {
       this.memory = await this.summaryHistory(this.memory)
     }
 
@@ -233,65 +283,25 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         }
       });
 
-      if (typeof result !== 'object') {
-        break;
-      }
       if (!stream) {
-
         if (result.content) {
-          this.memory.push({ role: 'assistant', content: result.content })
-          return this.buildChatMessage(result.content);
-        } else {
-          this.memory.push({ role: 'assistant', content: result.content, tool_calls: result.tool_calls })
-        }
-      }
-
-      if (result.tool_calls && result.tool_calls.length > 0) {
-        for (let i = 0; i < result.tool_calls.length; i++) {
-          const tool_call = result.tool_calls[i];
-          const name = tool_call.function.name;
-          try {
-            let res;
-            if (typeof toolMap[name] === 'function') {
-              res = await this.handleTools(tool_call, toolMap, dataContext)
-            }
-            if (typeof toolMap[name] === 'object') {
-              res = await this.handleAgents(message, tool_call, toolMap)
-            }
-
-            if (typeof res === 'string') {
-
-              this.memory.push({
-                "tool_call_id": tool_call.id,
-                "role": "tool",
-                "name": name,
-                "content": res,
-              })
-            } else if (typeof res == 'object' && typeof res.type === 'string') {
-              this.memory.push({
-                "tool_call_id": tool_call.id,
-                "role": "tool",
-                "name": name,
-                "content": res.content
-              })
-            } else {
-              this.memory.push({
-                "tool_call_id": tool_call.id,
-                "role": "tool",
-                "name": name,
-                "content": JSON.stringify(res),
-              })
-            }
-
-          } catch (e) {
-            this.memory.push({
-              "tool_call_id": tool_call.id,
-              "role": "tool",
-              "name": name,
-              "content": 'Task execution failure',
-            })
+          if ((!result.tool_calls || result.tool_calls.length === 0)) {
+            this.memory.push({ role: 'assistant', content: result.content })
+            return this.buildChatMessage(result.content);
+          } else {
+            await this.handleToolCall(message, result, toolMap, dataContext)
           }
 
+        } else if (result.tool_calls && result.tool_calls.length > 0) {
+          await this.handleToolCall(message, result, toolMap, dataContext)
+        } else {
+          break;
+        }
+      } else {
+        if (result.tool_calls && result.tool_calls.length > 0) {
+          await this.handleToolCall(message, result, toolMap, dataContext)
+        } else {
+          break;
         }
       }
     }

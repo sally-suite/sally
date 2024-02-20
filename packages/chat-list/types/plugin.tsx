@@ -2,7 +2,7 @@ import { ChatMessageType, ChatMessageWithoutId, IChatMessage, QuickReplyItem, Se
 // import { Role } from "./chat";
 import { ReactNode } from "react";
 import { extractMentions, memoize, removeMentions, sleep, snakeToWords, uuid } from "chat-list/utils";
-import { GptModel, IChatBody, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
+import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
 import CardMute from 'chat-list/components/card-mute'
 import React from "react";
 import { IUserState } from "./user";
@@ -258,9 +258,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
             this.context.appendMsg(this.buildChatMessage('你好！有什么我可以帮助你的吗？', 'text',));
             return;
         }
-        const msg = await this.onReceive(message);
-        if (msg) {
-            this.context.sendMsg(msg);
+        try {
+            const msg = await this.onReceive(message);
+            if (msg) {
+                this.context.sendMsg(msg);
+            }
+        } finally {
+            this.context.setTyping(false)
         }
     }
     /**
@@ -489,6 +493,56 @@ export abstract class ChatPluginBase implements IChatPlugin {
             },
         ];
     }
+    handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string) => {
+        const { tool_calls } = response;
+        this.memory.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })
+        for (let i = 0; i < tool_calls.length; i++) {
+            const tool_call = tool_calls[i];
+            const name = tool_call.function.name;
+            try {
+                let res;
+                if (typeof toolMap[name] === 'function') {
+                    res = await this.handleTools(tool_call, toolMap, dataContext)
+                }
+                if (typeof toolMap[name] === 'object') {
+                    res = await this.handleAgents(message, tool_call, toolMap)
+                }
+
+                if (typeof res === 'string') {
+
+                    this.memory.push({
+                        "tool_call_id": tool_call.id,
+                        "role": "tool",
+                        "name": name,
+                        "content": res,
+                    })
+                } else if (typeof res == 'object' && typeof res.type === 'string') {
+                    this.memory.push({
+                        "tool_call_id": tool_call.id,
+                        "role": "tool",
+                        "name": name,
+                        "content": res.content
+                    })
+                } else {
+                    this.memory.push({
+                        "tool_call_id": tool_call.id,
+                        "role": "tool",
+                        "name": name,
+                        "content": JSON.stringify(res),
+                    })
+                }
+
+            } catch (e) {
+                this.memory.push({
+                    "tool_call_id": tool_call.id,
+                    "role": "tool",
+                    "name": name,
+                    "content": 'Task execution failure',
+                })
+            }
+
+        }
+    }
     onReceive = async (message: IChatMessage) => {
         const { setTyping, chat, plugins, appendMsg } = this.context;
         // no plugin ,chat with GPT
@@ -528,76 +582,19 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     tools,
                     stream
                 });
-                if (typeof result !== 'object') {
-                    break;
-                }
+
                 if (result.content) {
-                    this.memory.push({
-                        role: 'assistant',
-                        content: result.content
-                    })
-                    if (result.tool_calls && result.tool_calls.length > 0) {
-                        appendMsg(this.buildChatMessage(result.content, 'text', message?.from?.name, 'assistant'));
+                    if ((!result.tool_calls || result.tool_calls.length === 0)) {
+                        this.memory.push({ role: 'assistant', content: result.content })
+                        return this.buildChatMessage(result.content);
                     } else {
-                        return this.buildChatMessage(result.content, 'text', message?.from?.name, 'assistant');
+                        await this.handleToolCall(message, result, toolMap, dataContext)
                     }
-                }
 
-                if (result.tool_calls && result.tool_calls.length > 0) {
-                    this.memory.push({
-                        role: 'assistant',
-                        content: result.content,
-                        tool_calls: result.tool_calls
-                    })
-                }
-
-                if (result.tool_calls && result.tool_calls.length > 0) {
-                    for (let i = 0; i < result.tool_calls.length; i++) {
-
-                        const tool_call = result.tool_calls[i];
-                        const name = tool_call.function.name;
-                        setTyping(true);
-                        try {
-                            let res;
-                            if (typeof toolMap[name] === 'function') {
-                                res = await this.handleTools(tool_call, toolMap, dataContext)
-                            }
-                            if (typeof toolMap[name] === 'object') {
-                                res = await this.handleAgents(message, tool_call, toolMap)
-                            }
-
-                            if (typeof res === 'string') {
-
-                                this.memory.push({
-                                    "tool_call_id": tool_call.id,
-                                    "role": "tool",
-                                    "name": name,
-                                    "content": res,
-                                })
-                            } else if (typeof res == 'object' && typeof res.type === 'string') {
-                                this.memory.push({
-                                    "tool_call_id": tool_call.id,
-                                    "role": "tool",
-                                    "name": name,
-                                    "content": res.content
-                                })
-                            } else {
-                                this.memory.push({
-                                    "tool_call_id": tool_call.id,
-                                    "role": "tool",
-                                    "name": name,
-                                    "content": JSON.stringify(res),
-                                })
-                            }
-                        } catch (e) {
-                            this.memory.push({
-                                "tool_call_id": tool_call.id,
-                                "role": "tool",
-                                "name": name,
-                                "content": 'Task execution failure:' + e.message,
-                            })
-                        }
-                    }
+                } else if (result.tool_calls && result.tool_calls.length > 0) {
+                    await this.handleToolCall(message, result, toolMap, dataContext)
+                } else {
+                    break;
                 }
             }
             if (loopCount <= 0) {
@@ -616,8 +613,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }
 
         } catch (e) {
-
             return this.failedMessage(e.message, message.from);
+        } finally {
+            setTyping(false);
         }
     }
 

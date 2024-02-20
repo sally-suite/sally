@@ -1,7 +1,7 @@
 import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { IMessageBody, LlmModel, ToolFunctinCall } from 'chat-list/types/chat';
+import { IChatResult, IMessageBody, LlmModel, } from 'chat-list/types/chat';
 import CardTranslate from 'chat-list/components/card-translate-doc';
 import React from 'react';
 import promptSetting from './prompt'
@@ -100,54 +100,54 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   tools: any[] = [];
   agents = ['chatdoc'];
-  handleToolCall = async (message: IChatMessage, tool_calls: ToolFunctinCall[], toolMap: any, dataContext: string) => {
-    if (tool_calls && tool_calls.length > 0) {
-      for (let i = 0; i < tool_calls.length; i++) {
-        const tool_call = tool_calls[i];
-        const name = tool_call.function.name;
-        try {
-          let res;
-          if (typeof toolMap[name] === 'function') {
-            res = await this.handleTools(tool_call, toolMap, dataContext)
-          }
-          if (typeof toolMap[name] === 'object') {
-            res = await this.handleAgents(message, tool_call, toolMap)
-          }
+  handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string) => {
+    const { tool_calls } = response;
+    this.memory.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })
+    for (let i = 0; i < tool_calls.length; i++) {
+      const tool_call = tool_calls[i];
+      const name = tool_call.function.name;
+      try {
+        let res;
+        if (typeof toolMap[name] === 'function') {
+          res = await this.handleTools(tool_call, toolMap, dataContext)
+        }
+        if (typeof toolMap[name] === 'object') {
+          res = await this.handleAgents(message, tool_call, toolMap)
+        }
 
-          if (typeof res === 'string') {
+        if (typeof res === 'string') {
 
-            this.memory.push({
-              "tool_call_id": tool_call.id,
-              "role": "tool",
-              "name": name,
-              "content": res,
-            })
-          } else if (typeof res == 'object' && typeof res.type === 'string') {
-            this.memory.push({
-              "tool_call_id": tool_call.id,
-              "role": "tool",
-              "name": name,
-              "content": res.content
-            })
-          } else {
-            this.memory.push({
-              "tool_call_id": tool_call.id,
-              "role": "tool",
-              "name": name,
-              "content": JSON.stringify(res),
-            })
-          }
-
-        } catch (e) {
           this.memory.push({
             "tool_call_id": tool_call.id,
             "role": "tool",
             "name": name,
-            "content": 'Task execution failure',
+            "content": res,
+          })
+        } else if (typeof res == 'object' && typeof res.type === 'string') {
+          this.memory.push({
+            "tool_call_id": tool_call.id,
+            "role": "tool",
+            "name": name,
+            "content": res.content
+          })
+        } else {
+          this.memory.push({
+            "tool_call_id": tool_call.id,
+            "role": "tool",
+            "name": name,
+            "content": JSON.stringify(res),
           })
         }
 
+      } catch (e) {
+        this.memory.push({
+          "tool_call_id": tool_call.id,
+          "role": "tool",
+          "name": name,
+          "content": 'Task execution failure',
+        })
       }
+
     }
   }
   onReceive = async (message: IChatMessage) => {
@@ -233,7 +233,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     let isAppend = false;
     let loopCount = 20;
     // eslint-disable-next-line no-constant-condition
-    const stream = true;
+    const stream = false;
     while (--loopCount > 0) {
       const result = await chat({
         messages: context.concat(this.memory),
@@ -243,9 +243,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         stream
       }, (done: boolean, text: string) => {
         if (text.startsWith('{')) {
-          return;
-        }
-        if (!text) {
           return;
         }
         if (!isAppend) {
@@ -263,21 +260,24 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           })
         }
       });
+
       if (!stream) {
         if (result.content) {
-          this.memory.push({ role: 'assistant', content: result.content })
-          return this.buildChatMessage(result.content);
-        } else {
-          this.memory.push({ role: 'assistant', content: result.content, tool_calls: result.tool_calls })
-        }
-        if (result.tool_calls && result.tool_calls.length > 0) {
-          await this.handleToolCall(message, result.tool_calls, toolMap, dataContext)
+          if ((!result.tool_calls || result.tool_calls.length === 0)) {
+            this.memory.push({ role: 'assistant', content: result.content })
+            return this.buildChatMessage(result.content);
+          } else {
+            await this.handleToolCall(message, result, toolMap, dataContext)
+          }
+
+        } else if (result.tool_calls && result.tool_calls.length > 0) {
+          await this.handleToolCall(message, result, toolMap, dataContext)
         } else {
           break;
         }
       } else {
         if (result.tool_calls && result.tool_calls.length > 0) {
-          await this.handleToolCall(message, result.tool_calls, toolMap, dataContext)
+          await this.handleToolCall(message, result, toolMap, dataContext)
         } else {
           break;
         }
