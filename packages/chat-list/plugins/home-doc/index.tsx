@@ -99,7 +99,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools: any[] = [];
-  agents = ['chatdoc'];
+  agents: any[] = [];
   handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string) => {
     const { tool_calls } = response;
     this.memory.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })
