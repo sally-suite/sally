@@ -129,8 +129,15 @@ function completions(params) {
 
 function embeddingsWithOpenAI(params) {
   var { input, model } = params;
+  let apiKey = getUserProperty(USER_SET_OPENAI_API_KEY);
+  let apiHost = OPENAI_API_HOST_OFFICIAL;
+  if (!apiKey) {
+    const scriptProperties = PropertiesService.getScriptProperties();
+    apiKey = scriptProperties.getProperty('OPENAI_API_KEY_GPT3');
+    apiHost = OPENAI_API_HOST_GPT3;
+  }
 
-  var openai = new OpenAIApp(OPENAI_API_KEY_GPT4, OPENAI_API_HOST_GPT4);
+  var openai = new OpenAIApp(apiKey, apiHost);
   var result = openai.Embeddings().CreateEmbeddings({
     model: model || 'text-embedding-ada-002',
     input,
