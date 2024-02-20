@@ -8,7 +8,7 @@
     "build:sheet": "cd sheet-chat && npm run build",
     "release:doc": "git pull && cd doc-chat && npm run gs:push",
     "release:sheet": "git pull && cd sheet-chat && npm run gs:push",
-    "release:google": "release:sheet && release:doc",
+    "release:google": "npm run release:sheet && npm run release:doc",
     "push:web": "cd web-chat && git add . && git commit -m release && git push && cd ..",
     "push:google": "npm run build:sheet && npm run build:doc && npm run push:web && npm run push:code",
     "push:code": "git add . && git commit -m release && git push",
