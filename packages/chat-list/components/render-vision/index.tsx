@@ -11,7 +11,7 @@ import GeminiSetting from 'chat-list/components/gemini-setting'
 import { cn } from 'chat-list/lib/utils';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { Alert, AlertDescription, AlertTitle } from "chat-list/components/ui/alert"
-
+import toast from 'chat-list/components/ui/use-toast'
 export interface IVisionRenderProps {
     images: string[];
 }
@@ -52,13 +52,21 @@ export default function VisionRender(props: IVisionRenderProps) {
         setResult(reuslt.content);
     }
     const extractTable = async () => {
-        const prompt = 'Please help extract table info from image.';
+        if (images.length === 0) {
+            toast.fail('Please select an image.')
+            return;
+        }
+        const prompt = 'Please help extract table info from image,return markdown format table.';
         const msg = convertMessage(prompt, images);
-        const reuslt = await chat({
+        const result = await chat({
             model: 'gemini-pro-vision',
             messages: [msg]
         });
-        setResult(reuslt.content);
+        if (!result || !result.content) {
+            return;
+        }
+        setResult(result.content);
+
     }
     const onFileSelect = async (files: File[]) => {
         const imgs = await Promise.all(files.map(file => blobToBase64Image(file)));
@@ -148,13 +156,13 @@ export default function VisionRender(props: IVisionRenderProps) {
             />
             <div className='flex flex-row items-center'>
                 <Button
-                    className='mt-2 mx-2'
+                    className='mt-2 mx-2 sm:w-auto'
                     onClick={ask}
                 >
                     Ask
                 </Button>
                 <Button
-                    className='mt-2 mx-2'
+                    className='mt-2 mx-2 sm:w-auto'
                     onClick={extractTable}
                 >
                     Extract Table

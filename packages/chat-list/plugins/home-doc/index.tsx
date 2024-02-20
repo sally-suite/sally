@@ -233,7 +233,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     let isAppend = false;
     let loopCount = 20;
     // eslint-disable-next-line no-constant-condition
-    const stream = true;
+    const stream = false;
     while (--loopCount > 0) {
       const result = await chat({
         messages: context.concat(this.memory),
