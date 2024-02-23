@@ -20,6 +20,8 @@ import { Trash2, Image, File } from "lucide-react";
 import Tooltip from "../tooltip";
 import Progress from 'chat-list/components/progress';
 import { Input } from "../ui/input";
+import { useTranslation } from 'react-i18next'
+
 const modeOpions = [
     {
         value: 'file',
@@ -42,6 +44,7 @@ const defaultDesc = 'No vector information is found in the current sheet, you ca
 
 export default React.memo(function CardVector(props: ICardVectorProps) {
     const { files: initFiles, title, description } = props;
+    const { t } = useTranslation(['knowledge']);
     const [mode, setMode] = useState('file');
     const [loading, setLoading] = useState(true);
     const [titles, setTitles] = useState<{ value: string, text: string }[]>([]);
@@ -173,7 +176,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
     }, []);
     return (
         <Card className=" w-card">
-            <CardTitle>{title || 'Initialization'}</CardTitle>
+            <CardTitle>{title || t('knowledge:initialization')}</CardTitle>
             <CardContent className=" w-card flex flex-col  justify-center">
                 <p className="mb-2">
                     {
@@ -188,7 +191,9 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                                     <RadioGroupItem id={`x-${opt.value}}`} value={opt.value} />
                                     <label
                                         className="mx-1 cursor-pointer text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                                        htmlFor={`x-${opt.value}}`}>{opt.text}</label>
+                                        htmlFor={`x-${opt.value}}`}>
+                                        {t(`knowledge:init_from_${opt.value}`, '')}
+                                    </label>
                                 </div>
                             )
                         })
@@ -227,15 +232,21 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                                 }
                                 <div className="flex flex-col items-start w-full">
                                     <div className="flex flex-row">
-                                        <div className="label whitespace-nowrap mr-1 w-28 shrink-0">Knowledge File:</div>
+                                        <div className="label whitespace-nowrap mr-1 w-28 shrink-0">
+                                            {
+                                                t('knowledge:knowledge_file')
+                                            }
+                                        </div>
                                         <Tooltip tip="Support PDF/Word/Text/Markdown" >
                                             <FileSelector config={{ maxFiles: 9, multiple: true }} onSelect={onFileSelect} >
-                                                Upload Files
+                                                {t('knowledge:upload_files')}
                                             </FileSelector>
                                         </Tooltip>
                                     </div>
                                     <div className="flex flex-row">
-                                        <div className="label whitespace-nowrap mr-1 w-28 shrink-0">Chunk Size:</div>
+                                        <div className="label whitespace-nowrap mr-1 w-28 shrink-0">
+                                            {t('knowledge:chunk_size')}
+                                        </div>
                                         <Input value={chunkSize} onChange={onChunkSizeChange} />
                                     </div>
                                 </div>
@@ -252,7 +263,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                                     onChange={onSelectColumn}
                                 />
                                 <Button className=" w-20 mt-2" variant="secondary" onClick={initHeaders}>
-                                    Refresh
+                                    {t('knowledge:refresh')}
                                 </Button>
                             </div>
 
@@ -271,7 +282,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                     color="primary"
                     onClick={onCreateVector}
                 >
-                    Initialize
+                    {t('knowledge:initialize')}
                 </Button>
             </CardFooter>
         </Card>

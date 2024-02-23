@@ -13,7 +13,8 @@ import { Terminal, XCircle } from 'lucide-react';
 import { IActionState, ILog, LogType } from 'chat-list/types/log';
 import { isCtrlPlus, uuid } from 'chat-list/utils';
 import { cn } from 'chat-list/lib/utils';
-import { Recorder } from 'chat-list/components/composer/Composer/Recorder'
+import { Recorder } from 'chat-list/components/composer/Composer/Recorder';
+import { useTranslation } from 'react-i18next'
 // import { editFunction } from '../service/edit';
 // import return1 from '../data/return1.md';
 
@@ -44,6 +45,7 @@ function App({
   onUndo,
   autoRun = true,
 }: ICodeEditorProps) {
+  const { t } = useTranslation(['coder']);
   const [editorHeight, setEditorHeight] = useState('50%'); // 初始化编辑器高度
   const [consoleHeight, setConsoleHeight] = useState('50%'); // 初始化控制台高度
   const [editorCode, setEditorCode] = useState(code || ''); // 初始化代码
@@ -285,7 +287,9 @@ function App({
       <div className="flex flex-col  flex-1 overflow-auto border-r border-gray-300 ">
         <div className="section">
           <div className="toolbar">
-            <div className="title">Code</div>
+            <div className="title">
+              {t('code', 'Code')}
+            </div>
             <div className="action">
               <IconButton
                 name="Play"
@@ -294,9 +298,9 @@ function App({
                   await executeCode(editorCode);
                 }}
               >
-                Run
+                {t('run', 'Run')}
               </IconButton>
-              <CopyButton className="mx-2" content={editorCode} />
+              <CopyButton text={t('copy', 'Copy')} className="mx-2" content={editorCode} />
             </div>
           </div>
           <div
@@ -324,12 +328,14 @@ function App({
         </div>
         <div className="section ">
           <div className="toolbar overflow-hidden w-full">
-            <div className="title">Console</div>
+            <div className="title">
+              {t('console', 'Console')}
+            </div>
             <LogTabs onChange={onLogTypeChange} />
             <div className=" flex-1"></div>
             <div className="action">
               <IconButton name="Eraser" className="mx-2" onClick={onClear}>
-                Clear
+                {t('clear', 'Clear')}
               </IconButton>
             </div>
           </div>
@@ -373,14 +379,16 @@ function App({
         renderPerview && (
           <div className="flex flex-col flex-1">
             <div className="toolbar">
-              <div className="title">Preview</div>
+              <div className="title">
+                {t('rreview', 'Preview')}
+              </div>
               <div className="action">
                 <div
                   title="Update To Sheet"
                   className=" flex flex-row items-center text-sm cursor-pointer "
                 >
                   <IconButton name="Save" className="mx-2" onClick={saveToSheet}>
-                    Save To Sheet
+                    {t('save_to_sheet', 'Save To Sheet')}
                   </IconButton>
                 </div>
               </div>

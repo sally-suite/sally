@@ -7,44 +7,7 @@ import React from 'react';
 import promptSetting from './prompt'
 import docApi from '@api/doc'
 import { extractMentions, removeMentions } from 'chat-list/utils';
-
-const quickReplies: QuickReplyItem[] = [
-  {
-    code: 'translate',
-    name: 'Translate',
-    icon: 'translate',
-  },
-  {
-    code: 'summarize',
-    name: 'Summarize',
-    icon: '',
-  },
-  {
-    code: 'optimize',
-    name: 'Optimize',
-    icon: '',
-  },
-  {
-    code: 'contine_write',
-    name: 'Contine writing',
-    icon: '',
-  },
-  {
-    code: 'make_longer',
-    name: 'Make longer',
-    icon: '',
-  },
-  {
-    code: 'make_shorter',
-    name: 'Make shorter',
-    icon: '',
-  },
-  {
-    code: 'make_titles',
-    name: 'Make titles',
-    icon: '',
-  },
-];
+import i18n from 'chat-list/locales/i18n';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Chat with GPT Gemini';
@@ -54,7 +17,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   action = "sally";
   placeholder = 'Input your message...';
   description = "Your AI Assistant, powered by GPT or Gemini.";
-  introduce = `Hi! I'm Sally,How can I assist you today?`;
+  introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally,How can I assist you today?`);
   instruction = `You are sally and you can help users with writing`;
   fileConfig = {
     accept: {
@@ -65,6 +28,43 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   quickReplies = () => {
+    const quickReplies: QuickReplyItem[] = [
+      {
+        code: 'translate',
+        name: i18n.t('doc.translate', 'Translate'),
+        icon: 'translate',
+      },
+      {
+        code: 'summarize',
+        name: i18n.t('doc.summarize', 'Summarize'),
+        icon: '',
+      },
+      {
+        code: 'optimize',
+        name: i18n.t('doc.optimize', 'Optimize'),
+        icon: '',
+      },
+      {
+        code: 'contine_write',
+        name: i18n.t('doc.contine_write', 'Contine writing'),
+        icon: '',
+      },
+      {
+        code: 'make_longer',
+        name: i18n.t('doc.make_longer', 'Make longer'),
+        icon: '',
+      },
+      {
+        code: 'make_shorter',
+        name: i18n.t('doc.make_shorter', 'Make shorter'),
+        icon: '',
+      },
+      {
+        code: 'make_titles',
+        name: i18n.t('doc.make_titles', 'Make titles'),
+        icon: '',
+      },
+    ];
     return quickReplies;
   };
   onQuickReply = async (item: QuickReplyItem) => {

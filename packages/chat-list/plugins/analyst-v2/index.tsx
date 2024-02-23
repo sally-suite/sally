@@ -6,16 +6,18 @@ import { Glasses } from "lucide-react";
 import introduce from './promps/introduce.md'
 import { getSheetInfo } from 'chat-list/service/sheet';
 import instruction from './promps/instruction.md';
+import i18n from 'chat-list/locales/i18n';
+
 /**
  * Main service, task split ,plan
  */
 export class Analyst extends ChatPluginBase implements IChatPlugin {
-  name = "Data Analyst";
+  name = i18n.t('sheet.agent.analyst', 'Data Analyst');
   icon = Glasses;
   // model = null;
   action = "analyst";
   placeholder = "Input you data analyze requiremtns such us this sheet data is about...and I want to analyze...";
-  shortDescription = "Analyze data and generate analytical reports.";
+  shortDescription = i18n.t('sheet.agent.analyst.short_escription', "Analyze data and generate analytical reports.");
   description = instruction;
   instruction = instruction;
   introduce = introduce;

@@ -18,20 +18,22 @@ import { ModeType } from 'chat-list/types/edit';
 import { getLocalStore } from 'chat-list/local/local';
 import FormatCreate from 'chat-list/components/card-format';
 import { BrainCircuit } from 'lucide-react';
-import { getValues } from 'chat-list/service/sheet'
-import instruction from './prompts/instruction.md'
+import { getValues } from 'chat-list/service/sheet';
+import instruction from './prompts/instruction.md';
+import i18n from 'chat-list/locales/i18n';
+
 // import second from './prompts/introduce.md'
 // import returnFuncion from './prompts/return.md';
 
 const mode = getLocalStore('sheet-chat-edit-mode') || 'auto';
 
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
-  name = 'Intelligent';
+  name = i18n.t('sheet.agent.intelligent', 'Intelligent');
   icon = BrainCircuit;
   selectedRange = '';
   mode: 'data' | 'function' | 'auto' = mode || 'auto';
   action = 'intelligent';
-  shortDescription = "Do summaries, Q&A, sentiment analysis and other tasks.";
+  shortDescription = i18n.t('sheet.agent.intelligent.short_escription', "Do summaries, Q&A, sentiment analysis and other tasks.");
   instruction = instruction;
   description = instruction;
   placeholder = 'Input you intelligent task here...';

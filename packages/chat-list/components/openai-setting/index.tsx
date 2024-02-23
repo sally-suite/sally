@@ -4,10 +4,13 @@ import Tooltip from '../tooltip';
 import { Loader2 } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
 import userApi from '@api/user'
-
 import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 import Icon from '../icon';
+import { useTranslation } from 'react-i18next';
+
+
 export default function index() {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [openKey, setOpenKey] = useState('');
     const [loading, setLoading] = useState(false);
@@ -33,18 +36,17 @@ export default function index() {
 
     return (
         <>
-            <Tooltip tip='Set OpenAI Key'>
+            <Tooltip tip={t('common.set_openai_key', 'Set OpenAI Key')}>
                 <Icon name='openai' className="ml-1" style={{
                     width: 16,
                     height: 16
                 }} onClick={onOpen} />
             </Tooltip>
-            <Modal title='Set OpenAI Key' open={open} showConfirm={true}
+            <Modal title={'Set OpenAI Key'} open={open} showConfirm={true}
                 showClose={false}
                 onConfirm={onConfirm}
                 onClose={() => setOpen(false)}
             >
-
                 {
                     loading && (
                         <div className='flex flex-row justify-center'>
@@ -67,7 +69,7 @@ export default function index() {
                         target="_blank"
                         href="https://platform.openai.com/account/api-keys" rel="noreferrer"
                     >
-                        Open AI
+                        OpenAI
                     </a>.
                 </p>
 

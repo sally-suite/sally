@@ -12,12 +12,16 @@ import { getHeaderList, getValues, getValuesByRange } from 'chat-list/service/sh
 import Loading from '../loading';
 import { arrayToMarkdownTable, columnNum2letter, parseCellAddress } from 'chat-list/utils';
 import Button from '../button';
+import { useTranslation } from 'react-i18next'
+
 interface ICardFormulaInfoProps {
   onSubmit: (value: string) => void;
 }
 
 export default function CardFormulaInfo(props: ICardFormulaInfoProps) {
   const { onSubmit } = props;
+  const { t } = useTranslation(['sheet']);
+
   const [formValue, setFormValue] = useState<FormulaInfo>({});
   const [loading, setLoading] = useState(true)
   const init = async () => {
@@ -83,10 +87,10 @@ ${arrayToMarkdownTable(sampleData)}
   }, [])
   return (
     <Card className="w-full">
-      <CardTitle>Confirm Sheet data information</CardTitle>
+      <CardTitle> {t('sheet.context.card_title', 'Confirm Context information')}</CardTitle>
       <CardContent className=" flex flex-row flex-wrap justify-center">
         <p>
-          This is the default sheet information I&apos;ve collected, if it&apos;s not accurate you can modify it, and the modification will work for the current conversation.
+          {t('sheet.context.description', '')}
         </p>
         {
           loading && <Loading className=' h-28' />
@@ -103,7 +107,7 @@ ${arrayToMarkdownTable(sampleData)}
           className='mt-2'
           onClick={onSubmitForm}
         >
-          Update
+          {t('sheet.context.update', '')}
         </Button>
       </CardActions>
     </Card>

@@ -8,7 +8,6 @@ import React from "react";
 import { IUserState } from "./user";
 import { AGENT_AGENT, AGENT_TOOL, getLocalStore } from "chat-list/local/local";
 
-
 export interface IModelConfig {
     model?: GptModel;
     temperature?: number;
@@ -248,13 +247,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
 
         if (message.content == 'hello' || message.content == 'hi') {
-            await sleep(3000);
+            await sleep(1000);
             this.context.appendMsg(this.buildChatMessage('Hello! How can I assist you today?', 'text'));
             return;
         }
 
         if (message.content == '你好' || message.content == '你好呀') {
-            await sleep();
+            await sleep(1000);
             this.context.appendMsg(this.buildChatMessage('你好！有什么我可以帮助你的吗？', 'text',));
             return;
         }

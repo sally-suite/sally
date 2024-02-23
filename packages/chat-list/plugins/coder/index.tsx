@@ -9,17 +9,18 @@ import CoderRender from 'chat-list/components/render-coder';
 // import { tools } from 'chat-list/tools/sheet/coder';
 import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
+import i18n from 'chat-list/locales/i18n';
 
 /**
  * Code generation and run it in Google Apps Script
  */
 export class Code extends ChatPluginBase implements IChatPlugin {
-  name = "Coder";
+  name = i18n.t('sheet.agent.coder', 'Coder')
   icon = Code2;
   // model = null;
   action = "coder";
   placeholder = "Tell me your tasks";
-  shortDescription = "Code generation and run it in Google Apps Script.";
+  shortDescription = i18n.t('sheet.agent.coder.short_escription', "Code generation and run it in Google Apps Script.");
   description = description;
   instruction = instruction;
   introduce = introduce;

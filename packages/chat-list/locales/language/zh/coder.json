@@ -1,0 +1,12 @@
+{
+    "code": "代码",
+    "run": "运行",
+    "copy": "复制",
+    "console": "日志",
+    "clear": "清空",
+    "preview": "预览",
+    "save_to_sheet": "保存到工作表",
+    "log.actions": "命令",
+    "log.all": "全部",
+    "log.error": "异常"
+}

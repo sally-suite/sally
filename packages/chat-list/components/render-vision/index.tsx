@@ -11,13 +11,17 @@ import GeminiSetting from 'chat-list/components/gemini-setting'
 import { cn } from 'chat-list/lib/utils';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { Alert, AlertDescription, AlertTitle } from "chat-list/components/ui/alert"
-import toast from 'chat-list/components/ui/use-toast'
+import toast from 'chat-list/components/ui/use-toast';
+import { useTranslation } from 'react-i18next';
+
 export interface IVisionRenderProps {
     images: string[];
 }
 
 export default function VisionRender(props: IVisionRenderProps) {
     const { images: sourceImages = [] } = props;
+    const { t } = useTranslation(['vision']);
+
     // const { plugin } = useContext(ChatContext);
     const [inputValue, setInputValue] = useState('');
     const [result, setResult] = useState('');
@@ -102,10 +106,12 @@ export default function VisionRender(props: IVisionRenderProps) {
                 tipVisible && (
                     <Alert className=' relative'>
                         <ShieldAlert className="h-4 w-4" />
-                        <AlertTitle>Notes</AlertTitle>
+                        <AlertTitle></AlertTitle>
                         <AlertDescription>
-                            <p>
-                                This feature is based on the Google Gemini API,You can get the Gemini API Key at this link {" "}
+                            <p dangerouslySetInnerHTML={{
+                                __html: t("notes", '')
+                            }}>
+                                {/* This feature is based on the Google Gemini API,You can get the Gemini API Key at this link {" "}
                                 <a
                                     className=" text-blue-700"
                                     target="_blank"
@@ -114,10 +120,11 @@ export default function VisionRender(props: IVisionRenderProps) {
                                     Gemini AI
                                 </a>.
                                 It&apos;s best for recognition of English, other languages are not guaranteed to be recognized.
+                            */}
                             </p>
                             <GeminiSetting >
                                 <b className=''>
-                                    Go to set Gemini API Key
+                                    {t("go_to_set_gemini_api_key", '')}
                                 </b>
                             </GeminiSetting>
                             <XCircle onClick={closeTip} className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer" />
@@ -143,7 +150,7 @@ export default function VisionRender(props: IVisionRenderProps) {
             </div>
             <div className='flex flex-row justify-start mt-2'>
                 <FileSelector config={{ maxFiles: 9, multiple: true }} onSelect={onFileSelect} >
-                    Upload Images
+                    {t("upload_images", '')}
                 </FileSelector>
             </div>
 
@@ -152,20 +159,19 @@ export default function VisionRender(props: IVisionRenderProps) {
                 value={inputValue}
                 onChange={handleInputChange}
                 className="border p-2 mt-2"
-                placeholder="Please upload images and enter your question or extract table from image."
-            />
+                placeholder={t("please_upload_images", '')} />
             <div className='flex flex-row items-center'>
                 <Button
                     className='mt-2 mx-2 sm:w-auto'
                     onClick={ask}
                 >
-                    Ask
+                    {t("ask", '')}
                 </Button>
                 <Button
                     className='mt-2 mx-2 sm:w-auto'
                     onClick={extractTable}
                 >
-                    Extract Table
+                    {t("extract_table", '')}
                 </Button>
             </div>
 

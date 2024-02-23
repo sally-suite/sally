@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Icon from 'chat-list/components/icon'; // 替换为你的Logo图片路径
+import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 
 interface IWelcomePageProps {
     onStart: () => void;
@@ -32,3 +33,20 @@ const WelcomePage = ({ onStart }: IWelcomePageProps) => {
 }
 
 export default WelcomePage;
+
+
+export const withWellcome = (Element: any) => {
+    return function Main(props: any) {
+        const [wellcome, setWellcome] = useState(getLocalStore('sheet-chat-wellcome'));
+        if (wellcome) {
+            return <Element {...props} />
+        }
+
+        return (
+            <WelcomePage onStart={() => {
+                setLocalStore('sheet-chat-wellcome', '1')
+                setWellcome('1')
+            }} />
+        )
+    }
+}

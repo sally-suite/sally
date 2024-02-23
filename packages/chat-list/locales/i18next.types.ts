@@ -1,0 +1,53 @@
+// import the original type declarations
+import 'i18next'
+// import all namespaces (for the default language, only)
+import base from './language/en/base.json'
+import func from './language/en/function.json'
+import sheet from './language/en/sheet.json'
+import chart from './language/en/chart.json'
+import translate from './language/en/translate.json'
+import vision from './language/en/vision.json'
+import knowledge from './language/en/knowledge.json';
+import coder from './language/en/knowledge.json';
+
+// import { languages } from './i18n'
+// import enDoc from './language/en/doc.json'
+// import enSheet from './language/en/sheet.json'
+// import zh from './language/zh.json'
+
+const languageModules = {
+  base,
+  func,
+  sheet,
+  chart,
+  translate,
+  vision,
+  knowledge,
+  coder
+};
+
+declare module 'i18next' {
+  // Extend CustomTypeOptions
+  interface CustomTypeOptions {
+    // custom namespace type, if you changed it
+    defaultNS: 'base'
+    // custom resources type
+    resources: {
+      [key in keyof typeof languageModules]: typeof languageModules[key];
+    };
+    // resources: {
+    //   // [x: keyof typeof languages['en']]: keyof typeof languages['en']
+    //   base: typeof base,
+    //   function: typeof func,
+    //   sheet: typeof sheet,
+    //   chart: typeof chart,
+    //   translate: typeof translate,
+    //   vision: typeof vision,
+    //   knowledge: typeof knowledge
+    //   //   // doc: typeof enDoc,
+    //   //   // sheet: typeof enSheet
+    // }
+    // resources: typeof languages
+    // other
+  }
+}

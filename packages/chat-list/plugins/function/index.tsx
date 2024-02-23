@@ -10,12 +10,13 @@ import instruction from './prompts/instruction.md'
 import description from './prompts/description.md'
 
 import { getSheetInfo } from 'chat-list/service/sheet';
-import FunctionRender from 'chat-list/components/render-function'
+import FunctionRender from 'chat-list/components/render-function';
+import i18n from 'chat-list/locales/i18n';
 export class EditFunction extends ChatPluginBase implements IChatPlugin {
-  name = 'Write Function';
+  name = i18n.t('sheet.agent.function', 'Write Function')
   icon = Sigma;
   action = 'function';
-  shortDescription = "Help you write Google Sheets function";
+  shortDescription = i18n.t('sheet.agent.function.short_escription', "Help you write Google Sheets function");
   description = description;
   placeholder = 'Sum of the second column ...';
   instruction = instruction;

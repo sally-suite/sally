@@ -25,7 +25,7 @@ const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];
 module.exports = async (env, options) => {
   const dev = options.mode === "development";
   const config = {
-    devtool: false,
+    devtool: isProd ? false : "source-map",
     mode: process.env.NODE_ENV,
     entry: {
       // vendor: [],

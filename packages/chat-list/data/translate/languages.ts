@@ -111,62 +111,62 @@ export const LANGUAGE_MAP: ILangItem[] = [
 export const TRANSLATE_STYLE = [
   {
     label: 'Formal',
-    value: 'Formal',
+    value: 'formal',
   },
   {
     label: 'Informal',
-    value: 'Informal',
+    value: 'informal',
   },
   {
     label: 'Professional',
-    value: 'Professional',
+    value: 'professional',
   },
   {
     label: 'Literary',
-    value: 'Literary',
+    value: 'literary',
   },
   {
     label: 'Humorous',
-    value: 'Humorous',
+    value: 'humorous',
   },
   {
     label: 'Serious',
-    value: 'Serious',
+    value: 'serious',
   },
   {
     label: 'Emotional',
-    value: 'Emotional',
+    value: 'emotional',
   },
   {
     label: 'Warm',
-    value: 'Warm',
+    value: 'warm',
   },
   {
     label: 'Casual',
-    value: 'Casual',
+    value: 'casual',
   },
   {
     label: 'Stern',
-    value: 'Stern',
+    value: 'stern',
   },
   {
     label: 'Witty',
-    value: 'Witty',
+    value: 'witty',
   },
   {
     label: 'Kindly',
-    value: 'Kindly',
+    value: 'kindly',
   },
   {
     label: 'Neutral',
-    value: 'Neutral',
+    value: 'neutral',
   },
   {
     label: 'Confident',
-    value: 'Confident',
+    value: 'confident',
   },
   {
     label: 'Imperative',
-    value: 'Imperative',
-  },
+    value: 'imperative',
+  }
 ] as { label: string, value: string }[];

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import Modal from 'chat-list/components/modal'
 import { TRANSLATE_STYLE } from "chat-list/data/translate/languages";
 import { ITransStyle } from "chat-list/types/translate";
-
+import { useTranslation } from 'react-i18next'
 interface ITransStyleProps {
   value: string;
   placeholder?: string;
@@ -10,7 +10,8 @@ interface ITransStyleProps {
 }
 
 export default function TranslateStyle(props: ITransStyleProps) {
-  const { value = "Formal", placeholder = "Select Style", onChange } = props;
+  const { value = "formal", placeholder, onChange } = props;
+  const { t } = useTranslation('translate');
   const [open, setOpen] = useState(false);
 
   const [current, setCurrent] = useState<ITransStyle>(null);
@@ -36,12 +37,12 @@ export default function TranslateStyle(props: ITransStyleProps) {
   return (
     <div>
       <div className="input" onClick={showList}>
-        {!current && <span className=" text-gray-300">{placeholder}</span>}
-        {current && current.label}
+        {!current && <span className=" text-gray-300">{placeholder || t(`tone.select_tone`, "Select Tone")}</span>}
+        {current && t(`tone.${current.value}`, current.label)}
       </div>
       <Modal
         open={open}
-        title="Select Tone"
+        title={t(`tone.select_tone`, "Select Tone")}
         showClose={true}
         onClose={handleClose}
         showConfirm={false}
@@ -55,7 +56,7 @@ export default function TranslateStyle(props: ITransStyleProps) {
                 key={item.value}
                 onClick={onLngSelect.bind(this, item)}
               >
-                {item.label}
+                {t(`tone.${item.value}`, item.label)}
               </div>
             );
           })}

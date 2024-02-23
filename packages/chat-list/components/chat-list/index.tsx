@@ -23,7 +23,6 @@ import CustomAgent from 'chat-list/plugins/custom';
 import { IAgent } from 'chat-list/types/agent';
 import { useNavigate } from 'react-router-dom';
 import Loading from '../loading-logo';
-
 interface IChatListProps {
   className?: string;
 }
@@ -33,7 +32,6 @@ const App = (props: IChatListProps) => {
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
   const navigate = useNavigate();
-
   const context = useContext(ChatContext);
   const {
     messages,
@@ -190,6 +188,7 @@ const App = (props: IChatListProps) => {
       <MessageList className='flex-1 flex flex-col overflow-auto' onClear={onClearMessage} messages={messages} renderMessageContent={renderMessageContent} />
       <div className=''>
         <Composer
+
           canRecord={true}
           text={text}
           placeholder={'Chat with me Or type @ to let agent help you.'}

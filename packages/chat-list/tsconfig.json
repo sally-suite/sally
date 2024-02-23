@@ -18,5 +18,5 @@
     }
   },
   "exclude": [],
-  "include": ["**/*.ts", "**/*.tsx"]
+  "include": ["**/*.ts", "**/*.tsx", "locales/language/index.js"]
 }

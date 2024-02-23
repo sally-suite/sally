@@ -19,6 +19,7 @@ import SelectedRange from 'chat-list/components/selected-range';
 // import Icon from '../icon';
 import { QuickReplyItem } from 'chat-list/types/message';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 // import PluginSetting from 'chat-list/components/plugin-setting'
 // eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {
@@ -46,6 +47,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   } =
     useContext(ChatContext);
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
 
   const [mentions, setMentions] = useState([])
@@ -199,12 +201,12 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     const actions: IconButtonProps[] = [
       {
         icon: mute ? VolumeX : Volume2,
-        title: mute ? 'Umute' : 'Mute',
+        title: mute ? t('base:common.mute') : t('base:common.mute'),
         onClick: () => {
           setTyping(false);
           appendMsg({
             role: 'user',
-            content: mute ? 'Okay, you guys keep talking.' : 'Okay, you guys, stop talking!',
+            content: mute ? t('base:common.unmute.message') : t('base:common.mute.message'),
             type: 'text',
             position: 'right',
             _id: Date.now() + ''
@@ -214,7 +216,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
       },
       {
         icon: Eraser as any,
-        title: 'Clean Messages',
+        title: t('base:common.clean_messages'),
         onClick: () => {
           resetList([])
           clearMemory();

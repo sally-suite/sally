@@ -2,12 +2,13 @@ import React from 'react';
 import IconButton from './IconButton';
 
 interface ICopyBtnProps {
+  text?: string;
   className?: string;
   content: string;
 }
 
 export default function CodeCopyBtn(props: ICopyBtnProps) {
-  const { content, className = '' } = props;
+  const { text, content, className = '' } = props;
   const [copyOk, setCopyOk] = React.useState(false);
   const handleClick = () => {
     // navigator.clipboard.writeText(children[0].props.children[0]);
@@ -23,7 +24,7 @@ export default function CodeCopyBtn(props: ICopyBtnProps) {
       name={copyOk ? 'Check' : 'Copy'}
       onClick={handleClick}
     >
-      Copy
+      {text || 'Copy'}
     </IconButton>
   );
 }

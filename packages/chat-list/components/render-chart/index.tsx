@@ -8,8 +8,9 @@ import Markdown from 'chat-list/components/markdown';
 import { FormulaInfo } from 'chat-list/components/card-sheet-info/form';
 
 import { arrayToMarkdownTable, buildChatMessage, columnNum2letter, parseCellAddress } from 'chat-list/utils';
-
+import { useTranslation } from 'react-i18next'
 export default function ChartRender() {
+    const { t } = useTranslation('chart');
     const { plugin } = useContext(ChatContext);
     const [inputValue, setInputValue] = useState('');
     const [formValue, setFormValue] = useState<FormulaInfo>({});
@@ -56,20 +57,20 @@ export default function ChartRender() {
                 value={inputValue}
                 onChange={handleInputChange}
                 className="border p-2 mt-2"
-                placeholder="Click on the Recommend Charts button and let me recommend it for you! Or enter your chart requirements and click on Create."
+                placeholder={t('chart.render_input_placeholder', "Click on the Recommend Charts button and let me recommend it for you! Or enter your chart requirements and click on Create.")}
             />
             <div className='flex flex-row items-center mt-2'>
                 <Button
                     className=' mx-2 sm:w-auto'
                     onClick={recommend}
                 >
-                    Recommend Charts
+                    {t('chart.recommend_charts', 'Recommend')}
                 </Button>
                 <Button
-                    className=' mx-2'
+                    className=' mx-2 sm:w-auto'
                     onClick={generate}
                 >
-                    Create
+                    {t('chart.create_chart', 'Create')}
                 </Button>
             </div>
 

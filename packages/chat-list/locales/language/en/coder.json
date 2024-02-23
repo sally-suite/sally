@@ -1,0 +1,12 @@
+{
+    "code": "Code",
+    "run": "Run",
+    "copy": "Copy",
+    "console": "Console",
+    "clear": "Clear",
+    "preview": "Preview",
+    "save_to_sheet": "Save To Sheet",
+    "log.actions": "Actions",
+    "log.all": "All",
+    "log.error": "Errors"
+}

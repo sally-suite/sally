@@ -34,7 +34,7 @@ class UserServiceMock implements IUserService {
         // // debugger;
         // return result;
         return Promise.resolve({
-            state: 'paid',
+            state: 'free',
             email: 'hongyin163@gmail.com',
             order: null,
             version: 'standard',

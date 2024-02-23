@@ -1,9 +1,7 @@
 import { render } from "chat-list/doc";
-debugger;
 /* Render application after Office initializes */
 // an Chat plugin of AI
 (function (window, undefined) {
-    console.log('======')
     if (window.Asc) {
         window.Asc.plugin.init = function () {
             debugger;

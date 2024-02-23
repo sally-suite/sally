@@ -9,12 +9,14 @@ import introduce from './prompts/introduce.md';
 import { Languages } from 'lucide-react';
 import instruction from './prompts/instruction.md';
 import TanslateRender from 'chat-list/components/render-translate'
+import i18n from 'chat-list/locales/i18n';
+
 export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
-  name = 'Translate Sheet';
+  name = i18n.t('sheet.agent.translate', 'Translate')
   icon = Languages;
   action = 'translate';
   placeholder = 'Input the target language as well as the tone, the default tone is normal';
-  shortDescription = "Translate your sheets.";
+  shortDescription = i18n.t('sheet.agent.translate.short_escription', "Translate your sheets.");
   description = instruction;
   introduce = introduce;
   instruction = instruction;

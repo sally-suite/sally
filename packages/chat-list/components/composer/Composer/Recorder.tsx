@@ -14,6 +14,7 @@ import useLocalStore from 'chat-list/hook/useLocalStore';
 import LANGUAGES from 'chat-list/data/speech-to-text/language'
 import LanguageList from 'chat-list/components/language-list';
 import { Mic, XCircle } from 'lucide-react'
+import { useTranslation } from 'react-i18next';
 
 let ts = 0;
 
@@ -36,6 +37,8 @@ export interface RecorderProps {
 export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
   (props) => {
     const { onStart, onEnd, onCancel, onOutput, ref } = props;
+    const { t } = useTranslation();
+
     const [status, setStatus] = useState<'inited' | 'recording' | 'cancel'>(
       'inited'
     );
@@ -224,7 +227,7 @@ export const Recorder = React.forwardRef<RecorderHandle, RecorderProps>(
         <Action
           data-icon="mic"
           icon={Mic}
-          title="Press and Talk"
+          title={t('base:common.press_and_talk')}
           onMouseLeave={handleMouseLeave}
           onMouseDown={handleTouchStart}
           //   onMouseEnter={handleMouseEnter}

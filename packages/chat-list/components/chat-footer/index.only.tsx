@@ -5,7 +5,7 @@ import React, {
 import { ChatContext } from 'chat-list/store/chatContext';
 import { UserContext } from 'chat-list/store/userContext'
 // import { speechToText } from 'chat-list/service/message';
-import { Twitter, Youtube, HelpCircle } from 'lucide-react';
+import { Twitter, Youtube, HelpCircle, Globe } from 'lucide-react';
 import ModelSelect from 'chat-list/components/model-select';
 import { GptModel } from 'chat-list/types/chat';
 import Tooltip from 'chat-list/components/tooltip'
@@ -15,9 +15,15 @@ import GeminiSetting from 'chat-list/components/gemini-setting'
 
 import LicenseSetting from 'chat-list/components/license-setting'
 import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
+import LanguageSwitch from 'chat-list/components/language-switch'
 // import Icon from '../icon';
+import { useTranslation } from 'react-i18next';
+
+
+
 export default function index() {
     // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
+    const { t } = useTranslation('base');
     const { plugin, platform, model, setModel } =
         useContext(ChatContext);
     const { gptFreelimit, user, loading: gitLimitLoading } = useContext(UserContext);
@@ -102,11 +108,15 @@ export default function index() {
               </Tooltip>
             )
           } */}
-                <Tooltip tip='Technical Support'>
+                <Tooltip tip={t('common.technical_support', 'Technical Support')}>
                     <a target='_blank' rel="noreferrer" href="https://discord.gg/jTqkEy4E">
                         <HelpCircle width={16} height={16} className="ml-2" />
                     </a>
                 </Tooltip>
+                <Tooltip tip={t('common.change_language', 'Change Language')}>
+                    <LanguageSwitch />
+                </Tooltip>
+
                 {/* <Tooltip tip='Video Tutorials'>
                     <a target='_blank' rel="noreferrer" href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">
                         <Youtube width={16} height={16} className="ml-2" />

@@ -15,8 +15,13 @@ import GeminiSetting from 'chat-list/components/gemini-setting'
 
 import LicenseSetting from 'chat-list/components/license-setting'
 import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
+import LanguageSwitch from 'chat-list/components/language-switch'
+import { useTranslation } from 'react-i18next';
+
 // import Icon from '../icon';
 export default function index() {
+    const { t } = useTranslation('base');
+
     // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
     const { plugin, platform, model, setModel } =
         useContext(ChatContext);
@@ -70,16 +75,22 @@ export default function index() {
                             <Tooltip tip={
                                 <div className='flex flex-col justify-center items-center'>
                                     <p>
-                                        Remaining:{Number((GPT_LIMIT_NUM - gptFreelimit).toFixed(0))} calls
+                                        {
+                                            t('common.remaining_calls', 'Remaining:{num} calls', { 'num': Number((GPT_LIMIT_NUM - gptFreelimit).toFixed(0)) })
+                                        }
                                     </p>
-                                    <a className='link' target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/#pricing" > Plans & Pricing </a>
+                                    <a className='link' target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/#pricing" >
+                                        {
+                                            t('common.plans_pricing', 'Plans & Pricing')
+                                        }
+                                    </a>
                                 </div>}>
                                 <span className=' block text-xs mr-2 rounded-full border px-2'>
                                     {Number((GPT_LIMIT_NUM - gptFreelimit).toFixed(0))}
                                 </span>
                             </Tooltip>
-                            <Tooltip tip='Sponsor me $1 to make it better!'>
-                                <a target='_blank' rel="noreferrer" href="https://buy.stripe.com/3cs7ujd7g0OJ68o3cf" >🤝</a>
+                            <Tooltip tip={t('common.sponsor', '')}>
+                                <a target='_blank' rel="noreferrer" href="https://buy.stripe.com/3cs3e32sC1SN2WceUY" >☕</a>
                             </Tooltip>
                         </>
                     )
@@ -102,22 +113,24 @@ export default function index() {
               </Tooltip>
             )
           } */}
-                <Tooltip tip='Technical Support'>
+                <Tooltip tip={t('common.technical_support', 'Technical Support')}>
                     <a target='_blank' rel="noreferrer" href="https://discord.gg/f9pkwjjH">
                         <HelpCircle width={16} height={16} className="ml-2" />
                     </a>
                 </Tooltip>
-                <Tooltip tip='Video Tutorials'>
+                <Tooltip tip={t('common.video_tutorials', 'Video Tutorials')}>
                     <a target='_blank' rel="noreferrer" href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">
                         <Youtube width={16} height={16} className="ml-2" />
                     </a>
                 </Tooltip>
-                <Tooltip tip='Follow Sheet Chat'>
+                <Tooltip tip={t('common.follow_sheet_chat', 'Follow Sheet Chat')}>
                     <a target='_blank' rel="noreferrer" href="https://twitter.com/sheetchat_x">
                         <Twitter width={16} height={16} className="ml-2" />
                     </a>
                 </Tooltip>
-
+                <Tooltip tip={t('common.change_language', 'Change Language')}>
+                    <LanguageSwitch />
+                </Tooltip>
             </div>
             <Modal
                 open={alert.open}

@@ -20,6 +20,7 @@ import { Trash2, XCircle, File, Image, AtSign, Bot } from "lucide-react";
 import FileSelector from './FileSelector'
 import ActionSheet from 'chat-list/components/action-sheet'
 import { toggleClass } from "chat-list/utils";
+import { useTranslation } from "react-i18next";
 export type InputType = "voice" | "text";
 
 export type ComposerProps = {
@@ -73,7 +74,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       mentions,
       fileConfig
     } = props;
-
+    const { t } = useTranslation();
     // const [text, setText] = useState(initialText);
     const [textOnce, setTextOnce] = useState("");
     const [placeholder, setPlaceholder] = useState(oPlaceholder);
@@ -314,7 +315,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
         return (
           <Action
             // className=" ml-1"
-            title="Uplad an image"
+            title={t('base:common.uppload_image')}
           >
             <FileSelector icon={Image} config={config} onSelect={onFileSelect} />
           </Action>
@@ -337,7 +338,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
         return (
           <Action
             // className=" ml-1"
-            title="Upload pdf/doc/txt"
+            title={t('base:common.uppload_file_tip')}
           >
             <FileSelector icon={File} config={config} onSelect={onFileSelect} />
           </Action>
@@ -424,7 +425,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                 <Action
                   // className=" ml-1"
                   icon={Bot}
-                  title="Show Agents"
+                  title={t('base:common.show_agents')}
                   onClick={handleAccessoryToggle}
                   aria-label={
                     isAccessoryOpen ? "close toolbar" : "expand toolbar"

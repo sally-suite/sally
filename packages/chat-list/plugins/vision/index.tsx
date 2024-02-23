@@ -10,9 +10,10 @@ import description from './prompts/description.md'
 import { blobToBase64Image } from 'chat-list/utils';
 import VisionRender from 'chat-list/components/render-vision'
 import React from 'react';
+import i18n from 'chat-list/locales/i18n';
 
 export class Vision extends ChatPluginBase implements IChatPlugin {
-  name = 'Vision';
+  name = i18n.t('sheet.agent.function', 'Vision')
   icon = ScanEye;
   models = [LlmModel.GEMINI_PRO]
   fileConfig = {
@@ -24,7 +25,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   action = 'vision';
-  shortDescription = 'Extract information from images.';
+  shortDescription = i18n.t('sheet.agent.vision.short_escription', "Extract information from images.");
   description = description;
   instruction = instruction;
   placeholder = 'Upload an image and tell me your requirements.';

@@ -1,47 +1,50 @@
 /* eslint-disable no-undef */
 
-const devCerts = require("office-addin-dev-certs");
+// const devCerts = require("office-addin-dev-certs");
 const CopyWebpackPlugin = require("copy-webpack-plugin");
+const FileManagerPlugin = require("filemanager-webpack-plugin");
+const package = require("./package.json");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 const webpack = require("webpack");
-const minimist = require("minimist");
 const path = require("path");
 const fs = require("fs");
-const urlDev = "https://localhost:3001";
-const urlProd = ""; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
-const argv = minimist(process.argv.slice(2));
-const name = argv.name;
+const urlDev = "http://localhost:3001";
+const urlProd = ``; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
-const ExtConfig = {
-  "sheet-chat": [".sheet.tsx", ".sheet.ts"],
-  "word-chat": [".doc.tsx", ".doc.ts"],
-};
-
-const ExtArray = ExtConfig[name] || [];
-
-async function getHttpsOptions() {
-  const httpsOptions = await devCerts.getHttpsServerOptions();
-  return { ca: httpsOptions.ca, key: httpsOptions.key, cert: httpsOptions.cert };
-}
+// async function getHttpsOptions() {
+//   const httpsOptions = await devCerts.getHttpsServerOptions();
+//   return { ca: httpsOptions.ca, key: httpsOptions.key, cert: httpsOptions.cert };
+// }
 
 function getCssLoaders() {
   return ["style-loader", "css-loader", "postcss-loader"];
 }
 const isProd = process.env.NODE_ENV === "production";
 const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];
-
 module.exports = async (env, options) => {
   const dev = options.mode === "development";
   const config = {
-    devtool: "source-map",
-    mode: "development",
-    entry: `./src/${name}/index.tsx`,
+    devtool: isProd ? false : "source-map",
+    mode: process.env.NODE_ENV,
+    entry: {
+      // vendor: [],
+      sheetchat: ["./src/sheet-chat/index.tsx"],
+      docchat: ["./src/doc-chat/index.tsx"],
+    },
     output: {
-      path: path.resolve(__dirname, `dist/${name}`),
+      path: path.resolve(__dirname, `dist`),
       filename: "js/[name]-[hash:5].js",
       publicPath: isProd ? urlProd : urlDev,
+      chunkFilename: "[id]-[contenthash].js",
+      assetModuleFilename: "images/[hash][ext][query]", // 输出的图片文件名
       clean: true,
+    },
+    optimization: {
+      minimize: true,
+      splitChunks: {
+        chunks: "all",
+      },
     },
     externals: {
       react: "React",
@@ -53,7 +56,7 @@ module.exports = async (env, options) => {
     },
     resolve: {
       mainFields: ["main", "module"],
-      extensions: [...mockExts, ...ExtArray, ".tsx", ".ts", ".js"],
+      extensions: [...mockExts, ".only.tsx", ".only.ts", ".excel.md", ".tsx", ".ts", ".js", ".md"],
       fallback: {
         os: require.resolve("os-browserify/browser"),
         buffer: false,
@@ -190,7 +193,20 @@ module.exports = async (env, options) => {
         chunks: ["docchat"],
         inject: "body",
       }),
+      // new FileManagerPlugin({
+      //   events: {
+      //     onEnd: {
+      //       copy: [
+      //         {
+      //           source: path.resolve(__dirname, `dist/`),
+      //           destination: path.resolve(__dirname, `../web-chat/public/${package.name}/`),
+      //         },
+      //       ],
+      //     },
+      //   },
+      // }),
     ],
+
     devServer: {
       static: {
         directory: path.join(__dirname, "dist"),
@@ -199,10 +215,10 @@ module.exports = async (env, options) => {
       headers: {
         "Access-Control-Allow-Origin": "*",
       },
-      server: {
-        type: "https",
-        options: env.WEBPACK_BUILD || options.https !== undefined ? options.https : await getHttpsOptions(),
-      },
+      // server: {
+      //   type: "http",
+      //   options: env.WEBPACK_BUILD || options.https !== undefined ? options.https : await getHttpsOptions(),
+      // },
       port: process.env.npm_package_config_dev_server_port || 3001,
     },
   };

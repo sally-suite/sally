@@ -8,6 +8,7 @@ import Button from '../button'
 import Icondbutton from '../icon-button'
 import sheetApi from '@api/sheet'
 import { getHeaderList, getValuesByRange } from 'chat-list/service/sheet';
+import { useTranslation } from 'react-i18next'
 export interface FormulaInfo {
     header: {
         names: string[],
@@ -30,17 +31,21 @@ interface InputProps {
 }
 
 const InputField: React.FC<InputProps> = ({ label, value, onSetValue }) => {
+    const { t } = useTranslation('sheet');
+
     // const [waiting, setaiting] = useState(second)
     return (
         <>
             <h3 className="label">{label}</h3>
             <div className='flex flex-row items-center'>
-                <span className='flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background '>
+                <span className='flex w-auto rounded-md border border-input bg-background px-4 py-1 text-sm ring-offset-background '>
                     {value}
                 </span>
-                <Icondbutton title='Select data range and click' className=' bg-transparent border-0 ml-2 ' icon={MousePointerSquare} onClick={onSetValue}></Icondbutton>
+                <Icondbutton title={t('sheet.context.select_data_and_click', 'Select data range and click')} className=' bg-transparent border-0 ml-2 ' icon={MousePointerSquare} onClick={onSetValue}></Icondbutton>
             </div>
-
+            <p className=' text-slate-500 text-sm py-1 mb-2'>
+                {t('sheet.context.select_data_range_desc', 'Select data range and click on the right button to get range info.')}
+            </p>
         </>
     )
 };
@@ -53,6 +58,8 @@ export interface IFormProps {
 
 const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
     const { value, onChange } = props;
+    const { t } = useTranslation('sheet');
+
     const [formData, setFormData] = useState<FormulaInfo>({
         header: {
             name: [],
@@ -141,17 +148,16 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
 
     return (
         <form className="w-full max-w-md mx-auto">
-            <InputField label="Data Range"
+            <InputField label={t('sheet.context.data_range', 'Data Range')}
                 value={formData.dataRangeCells}
-                placeholder="Select data range"
+                placeholder={t('sheet.context.select_data_range', 'Select data range')}
                 onSetValue={onSetDataRange}
             />
-            <h3 className="label">Is header in data range</h3>
+            <h3 className="label">{t('sheet.context.is_header_in_data_range', 'Is header in data range')}</h3>
             <div className='flex flex-row items-center'>
                 <Select className=" h-8"
                     value={formData.headerInDataRange}
                     onValueChange={onHeaderInDataRange}
-
                 >
                     <SelectTrigger className="h-8 w-[110px]">
                         <SelectValue placeholder="Yes or No" />
@@ -162,9 +168,9 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
                     </SelectContent>
                 </Select>
             </div>
-            <InputField label="Headers"
+            <InputField label={t('sheet.context.headers', 'Headers')}
                 value={formData.header?.names?.join(', ')}
-                placeholder="Select header range"
+                placeholder={t('sheet.context.select_header_range', 'Select header range')}
                 onSetValue={onSetHeaders}
             />
 

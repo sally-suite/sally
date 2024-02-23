@@ -9,7 +9,7 @@ import { buildChatMessage, capitalizeFirstLetter, extractMentions, removeMention
 import { getSheetInfo } from "chat-list/service/sheet";
 import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
-import toast from 'chat-list/components/ui/use-toast'
+import i18n from 'chat-list/locales/i18n';
 
 /**
  * Main service, task split ,plan
@@ -23,7 +23,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     temperature: 0.7
   }
   action = "sally";
-  placeholder = "Chat with me Or @ agent to help you.";
+  placeholder = i18n.t('common.sally_placeholder', "Chat with me Or @ agent to help you.");
   shortDescription = "";
   description = "Your AI Assistant, help you edit sheet, powered by GPT or Gemini.";
   instruction = instruction;
@@ -51,13 +51,14 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     }).map((agent) => {
       return {
         code: agent.id,
-        name: capitalizeFirstLetter(agent.id),
+        name: capitalizeFirstLetter(i18n.t(`sheet.agent.${agent.id}` as any)),
       }
     });
+
     return [
       {
         code: 'setting',
-        name: 'Data Context',
+        name: i18n.t('sheet.menu.data_context', 'Data Context')
       },
       ...agents
     ]

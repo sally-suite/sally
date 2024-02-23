@@ -7,17 +7,19 @@ import { ChatProvider } from 'chat-list/store/chatContext';
 import { createHashRouter, RouterProvider } from 'react-router-dom';
 import 'chat-list/components/icon/svg-icons-register';
 import Wellcome from 'chat-list/components/wellcome'
-import './assets/css/global.css';
-import './assets/css/common.less';
-import './assets/css/chatui-theme.less';
-import './assets/css/editor.less';
-import './assets/css/markdown.less';
+import 'chat-list/assets/css/global.css';
+import 'chat-list/assets/css/common.less';
+import 'chat-list/assets/css/chatui-theme.less';
+import 'chat-list/assets/css/editor.less';
+import 'chat-list/assets/css/markdown.less';
 
-import { DocType, IChatPlugin } from './types/plugin';
-import { getLocalStore, setLocalStore } from './local/local';
+import { DocType, IChatPlugin } from 'chat-list/types/plugin';
+import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { Toaster } from "chat-list/components/ui/toaster";
 import CreateAgent from 'chat-list/pages/create-agent';
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
+import 'chat-list/locales/i18n';
+import { useTranslation } from 'react-i18next';
 
 
 const router = createHashRouter(
@@ -47,6 +49,10 @@ interface IMainProps {
 
 export default function Main({ docType, plugins }: IMainProps) {
   const [wellcome, setWellcome] = useState(getLocalStore('sheet-chat-wellcome'));
+  const { t, i18n } = useTranslation('base', {
+    lng: 'en_US',
+  });
+
   // useEffect(() => {
   //   const loading = document.getElementById('loading');
   //   if (loading) {
@@ -57,7 +63,7 @@ export default function Main({ docType, plugins }: IMainProps) {
     <React.StrictMode>
       <TooltipProvider>
         <UserProvider>
-          <ChatProvider docType={docType} plugins={plugins}>
+          <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
             {
               wellcome && (
                 <RouterProvider router={router} />

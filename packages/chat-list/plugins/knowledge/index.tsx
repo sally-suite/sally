@@ -8,7 +8,7 @@ import { getValues } from 'chat-list/service/sheet';
 import chatAssistPrompt from './prompt/chat-assist.md';
 import chatUserPrompt from './prompt/chat-user.md';
 import instruction from './prompt/instruction.md';
-import ChatSheetRender from 'chat-list/components/render-chatsheet'
+import ChatSheetRender from 'chat-list/components/render-knowledge'
 import React from 'react';
 import { searchIndex } from 'chat-list/utils/vertor';
 import gptApi from '@api/gpt';
@@ -16,11 +16,13 @@ import { chat } from 'chat-list/service/message';
 import VectorCard from 'chat-list/components/card-vector';
 import { chunkText, parseDocument } from 'chat-list/utils/file';
 import sheetApi from '@api/sheet';
+import i18n from 'chat-list/locales/i18n';
+
 export class ChatSheet extends ChatPluginBase implements IChatPlugin {
-  name = 'Knowledge Q&A';
+  name = i18n.t('sheet.agent.knowledge', 'Knowledge Q&A')
   icon = MessagesSquare;
   action = 'knowledge';
-  shortDescription = "Use your pdf/word/text or sheet as a knowledge base!.";
+  shortDescription = i18n.t('sheet.agent.knowledge.short_escription', "Use your pdf/word/text or sheet as a knowledge base!.");
   description = instruction;
   placeholder = 'Input your question';
   instruction = instruction;

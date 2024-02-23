@@ -11,11 +11,13 @@ import introduce from './promps/introduce.md'
 import description from './promps/description.md'
 import { getSheetInfo } from 'chat-list/service/sheet';
 import ChartRender from 'chat-list/components/render-chart'
+import i18n from 'chat-list/locales/i18n';
+
 export class CreateChart extends ChatPluginBase implements IChatPlugin {
-  name = 'Create Chart';
+  name = i18n.t('sheet.agent.chart', 'Chart')
   icon = PieChart;
   action = 'chart';
-  shortDescription = 'Create charts by your requirements.';
+  shortDescription = i18n.t('sheet.agent.chart.short_escription', "Create charts by your requirements.");
   description = description;
   instruction = instruction;
   placeholder = 'Help me create bar chart about...';

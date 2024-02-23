@@ -1,10 +1,13 @@
 import React, { useState } from "react";
 import { LogType } from "chat-list/types/log";
+import { useTranslation } from 'react-i18next'
+
 interface ILogTabsProps {
   onChange: (type: string) => void;
 }
 export default function LogTabs(props: ILogTabsProps) {
   const { onChange } = props;
+  const { t } = useTranslation('coder');
   const [active, setActive] = useState("all");
   const onTabChange = (type: string) => {
     setActive(type);
@@ -18,7 +21,7 @@ export default function LogTabs(props: ILogTabsProps) {
           }`}
         onClick={onTabChange.bind(this, "all")}
       >
-        All
+        {t('log.all', 'All')}
       </button>
       {/* {Object.keys(LogType).map((type) => (
         <button
@@ -31,12 +34,20 @@ export default function LogTabs(props: ILogTabsProps) {
         </button>
       ))} */}
       <button
+        key={'error'}
+        className={`text-sm cursor-pointer border-b-2 px-1 mx-0 ${active == 'error' ? " border-b-gray-700" : " border-b-white"
+          }`}
+        onClick={onTabChange.bind(this, 'error')}
+      >
+        {t('log.error', 'Error')}
+      </button>
+      <button
         key={'action'}
         className={`text-sm cursor-pointer border-b-2 px-1 mx-0 ${active == 'action' ? " border-b-gray-700" : " border-b-white"
           }`}
         onClick={onTabChange.bind(this, 'action')}
       >
-        Actions
+        {t('log.actions', 'Actions')}
       </button>
     </div>
   );

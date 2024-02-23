@@ -13,8 +13,10 @@ import { func as explainFunction } from 'chat-list/tools/sheet/function/explain-
 
 import { arrayToMarkdownTable, columnNum2letter, parseCellAddress } from 'chat-list/utils';
 import Loading from '../loading';
+import { useTranslation } from 'react-i18next'
 
 export default function CoderRender() {
+    const { t } = useTranslation(['base', 'function']);
     const { plugin } = useContext(ChatContext);
     const [inputValue, setInputValue] = useState('');
     const [formValue, setFormValue] = useState<FormulaInfo>({});
@@ -106,7 +108,7 @@ ${arrayToMarkdownTable(sampleData)}
         <div className="p-2 flex flex-col mx-auto mt-2">
             {
                 loading && (
-                    <Loading className=' h-40' text='Loading Sheet Info' />
+                    <Loading className=' h-40' text={t('function:load_sheet_info', 'Loading Sheet Info')} />
                 )
             }
             {
@@ -119,20 +121,20 @@ ${arrayToMarkdownTable(sampleData)}
                 value={inputValue}
                 onChange={handleInputChange}
                 className="border p-2 mt-2"
-                placeholder="Please enter your function or formula requirements"
+                placeholder={t('function:placeholder')}
             />
             <div className='flex flex-row items-center mt-2'>
                 <Button
                     className=' mx-2'
                     onClick={generate}
                 >
-                    Generate
+                    {t('function:generate')}
                 </Button>
                 <Button
                     className=' mx-2'
                     onClick={explain}
                 >
-                    Explain
+                    {t('function:explain')}
                 </Button>
             </div>
 

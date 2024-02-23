@@ -5,6 +5,7 @@ import {
     LogOut,
     PlusCircle,
     Wrench,
+    Code2
 } from "lucide-react"
 import { useNavigate } from "react-router-dom";
 
@@ -21,12 +22,15 @@ import {
 import { Switch } from 'chat-list/components/ui/switch'
 import { cn } from 'chat-list/lib/utils';
 import { snakeToWords } from 'chat-list/utils';
+import { useTranslation } from 'react-i18next'
+
 interface IToolListProps {
     className?: string;
 }
 
 export default function ToolList(props: IToolListProps) {
     const { className } = props;
+    const { t } = useTranslation();
     const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
 
     const [open, setOpen] = useState(false);
@@ -81,36 +85,42 @@ export default function ToolList(props: IToolListProps) {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent className="w-56  right-1 mr-1">
-                    <DropdownMenuLabel className="flex flex-row justify-between">
-                        Tools
-                        <Switch checked={agentTools && agentTools.some(p => p.enable)} onCheckedChange={onToolCheckChange} />
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
                     {
-                        agentTools?.map((item, index) => {
-                            return (
-                                <DropdownMenuCheckboxItem
-                                    key={item.name}
-                                    checked={item.enable}
-                                    onCheckedChange={onToolItemCheckChange.bind(null, item.id)}
-                                >
-                                    {snakeToWords(item.name)}
-                                </DropdownMenuCheckboxItem>
-                            )
-                        })
+                        agentTools && agentTools.length > 0 && (
+                            <>
+                                <DropdownMenuLabel className="flex flex-row justify-between">
+                                    {t('common.tools', 'Tools')}
+                                    <Switch checked={agentTools && agentTools.some(p => p.enable)} onCheckedChange={onToolCheckChange} />
+                                </DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                {
+                                    agentTools?.map((item, index) => {
+                                        return (
+                                            <DropdownMenuCheckboxItem
+                                                key={item.name}
+                                                checked={item.enable}
+                                                onCheckedChange={onToolItemCheckChange.bind(null, item.id)}
+                                            >
+                                                {snakeToWords(item.name)}
+                                            </DropdownMenuCheckboxItem>
+                                        )
+                                    })
+                                }
+                            </>
+                        )
                     }
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem >
+                    {/* <DropdownMenuSeparator /> */}
+                    {/* <DropdownMenuItem >
                         <Wrench className="mr-2 h-4 w-4" />
                         <a href='https://forms.gle/RZjHvJrqE2SsANHz9' target='_blank' className='cursor-pointer' rel="noreferrer">New Tool Request</a>
-                        {/* <span className='cursor-pointer' onClick={() => setOpen(false)}>Close</span> */}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
+                    </DropdownMenuItem> */}
+
                     {
                         colAgents && colAgents.length > 0 && (
                             <>
+                                <DropdownMenuSeparator />
                                 <DropdownMenuLabel className="flex flex-row justify-between">
-                                    Agents
+                                    {t('common.agents', 'Agents')}
                                     <Switch checked={colAgents && colAgents.some(p => p.enable)} onCheckedChange={onAgentCheckChange} />
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
@@ -136,12 +146,18 @@ export default function ToolList(props: IToolListProps) {
                             </>
                         )
                     }
-
-                    <DropdownMenuSeparator />
                     <DropdownMenuItem >
                         <Bot className="mr-2 h-4 w-4" />
-                        <span className='cursor-pointer' onClick={onCreateAgent}>Create Agent</span>
-                        {/* <span className='cursor-pointer' onClick={() => setOpen(false)}>Close</span> */}
+                        <span className='cursor-pointer' onClick={onCreateAgent}>
+                            {t('common.create_agent', 'Create Agent')}
+                        </span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem >
+                        <Code2 className="mr-2 h-4 w-4" />
+                        <a className='cursor-pointer' target="_blank" href='https://forms.gle/jF9HRz2roWkX7EH56' onClick={onCreateAgent} rel="noreferrer">
+                            {t('common.new_agent_request', 'Custome Agent Request')}
+                        </a>
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

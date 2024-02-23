@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Modal from 'chat-list/components/modal'
 import { LANGUAGE_MAP } from 'chat-list/data/translate/languages';
 import { ILangItem } from 'chat-list/types/translate';
-
+import { useTranslation } from 'react-i18next'
 interface LanguageListProps {
   languages?: ILangItem[];
   value: string;
@@ -13,7 +13,7 @@ interface LanguageListProps {
 export default function LanguageList(props: LanguageListProps) {
   const { value = '', languages = LANGUAGE_MAP, placeholder = 'Select language', onChange } = props;
   const [open, setOpen] = useState(false);
-
+  const { t } = useTranslation('translate');
   const [current, setCurrent] = useState<ILangItem>(null);
   function handleClose() {
     setOpen(false);
@@ -37,12 +37,13 @@ export default function LanguageList(props: LanguageListProps) {
   return (
     <div>
       <div className="input" onClick={showList}>
-        {!current && <span className=" text-gray-300">{placeholder}</span>}
+        {!current && <span className=" text-gray-300">{t('select_language', "Select Languate") || placeholder}</span>}
         {current && current.text}
       </div>
       <Modal
         open={open}
-        title="Select Languate"
+        title={t('select_language', "Select Languate")}
+        closeText={t('close', "Close")}
         showClose={true}
         onClose={handleClose}
         showConfirm={false}
