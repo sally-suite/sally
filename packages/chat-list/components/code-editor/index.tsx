@@ -14,7 +14,9 @@ import { IActionState, ILog, LogType } from 'chat-list/types/log';
 import { isCtrlPlus, uuid } from 'chat-list/utils';
 import { cn } from 'chat-list/lib/utils';
 import { Recorder } from 'chat-list/components/composer/Composer/Recorder';
-import { useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next';
+import IconSvg from 'chat-list/components/icon';
+
 // import { editFunction } from '../service/edit';
 // import return1 from '../data/return1.md';
 
@@ -74,8 +76,8 @@ function App({
     addLog(newLog);
   };
 
-  const onInputChange: React.ChangeEventHandler<HTMLInputElement> = (
-    e: React.ChangeEvent<HTMLInputElement>
+  const onInputChange: React.ChangeEventHandler<HTMLTextAreaElement> = (
+    e: React.ChangeEvent<HTMLTextAreaElement>
   ) => {
     setInput(e.target.value);
   };
@@ -195,10 +197,10 @@ function App({
   };
 
   const onKeyDown = async (e: KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      event.preventDefault();
-      await onEnter();
-    }
+    // if (e.key === 'Enter') {
+    //   event.preventDefault();
+    //   await onEnter();
+    // }
 
     if (isCtrlPlus(e, 'z')) {
       event.preventDefault();
@@ -349,18 +351,29 @@ function App({
               onSelectAction={onSelectAction}
             />
           </div>
-          <div className="flex flex-row border-t border-b-0 relative">
-            <div className="action">
-              <Recorder onOutput={onRecorderOutput} />
-              <Terminal size={16} />
-            </div>
-            <input
+          <div className="flex flex-col relative border border-primary rounded-md m-1 overflow-hidden">
+            <textarea
               value={input}
-              type="text"
-              placeholder="Input your update requirments and press enter"
-              className=" flex-1 px-1  focus:outline-none"
+              placeholder={t('input_placeholder', "Input your update requirments and press enter.")}
+              className=" flex-1 px-1  focus:outline-none resize-none"
               onChange={onInputChange}
+              rows={2}
             />
+            <div className="flex flex-row justify-between items-center ">
+              <Recorder onOutput={onRecorderOutput} />
+              {/* <Terminal size={16} /> */}
+              <IconSvg
+                name="plane"
+                className='text-primary cursor-pointer'
+                style={{
+                  // color: '#127934',
+                  height: 18,
+                  width: 18
+                }}
+                onClick={onEnter}
+              ></IconSvg>
+            </div>
+
             {input && (
               // <Icon
               //   className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer"
@@ -380,7 +393,7 @@ function App({
           <div className="flex flex-col flex-1">
             <div className="toolbar">
               <div className="title">
-                {t('rreview', 'Preview')}
+                {t('preview', 'Preview')}
               </div>
               <div className="action">
                 <div

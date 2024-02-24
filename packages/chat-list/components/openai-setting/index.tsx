@@ -42,8 +42,10 @@ export default function index() {
                     height: 16
                 }} onClick={onOpen} />
             </Tooltip>
-            <Modal title={'Set OpenAI Key'} open={open} showConfirm={true}
+            <Modal title={t('common.set_openai_key', 'Set OpenAI Key')}
+                open={open} showConfirm={true}
                 showClose={false}
+                confirmText={t('common.confirm', 'Confirm')}
                 onConfirm={onConfirm}
                 onClose={() => setOpen(false)}
             >
@@ -57,25 +59,15 @@ export default function index() {
                 {
                     !loading && (
                         <div className="p-1">
-                            <Input placeholder='Input your OpenAI Key' value={openKey} onChange={onValueChange} />
+                            <Input placeholder={t('common.openai_setting_placeholder', '')} value={openKey} onChange={onValueChange} />
                         </div>
                     )
                 }
 
-                <p className="px-1">
-                    You can use Sally Chat by free using your OpenAI Key,you can get one at this link {" "}
-                    <a
-                        className=" text-blue-700"
-                        target="_blank"
-                        href="https://platform.openai.com/account/api-keys" rel="noreferrer"
-                    >
-                        OpenAI
-                    </a>.
-                </p>
+                <p className="px-1" dangerouslySetInnerHTML={{
+                    __html: t('common.openai_setting_notes', '')
+                }}>
 
-                <p>
-                    <b>Notes:</b><br />
-                    After setting up, please reopen the Add-on for the configuration to take effect.
                 </p>
             </Modal>
         </>

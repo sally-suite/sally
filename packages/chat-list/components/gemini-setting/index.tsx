@@ -14,7 +14,7 @@ export interface GeminiProps {
 
 export default function index(props: GeminiProps) {
     const { children } = props;
-    const { t } = useTranslation();
+    const { t } = useTranslation(['base']);
     const [open, setOpen] = useState(false);
     const [openKey, setOpenKey] = useState('');
     const [loading, setLoading] = useState(false);
@@ -51,7 +51,7 @@ export default function index(props: GeminiProps) {
                 }
 
             </Tooltip>
-            <Modal title='Set Gemini API Key' open={open} showConfirm={true}
+            <Modal title={t('common.set_gemini_key', 'Set Gemini API Key')} open={open} showConfirm={true}
                 showClose={false}
                 onConfirm={onConfirm}
                 onClose={() => setOpen(false)}
@@ -67,20 +67,15 @@ export default function index(props: GeminiProps) {
                 {
                     !loading && (
                         <div className="p-1">
-                            <Input placeholder='Input your Gemini API Key' value={openKey} onChange={onValueChange} />
+                            <Input placeholder={t('common.gemini_setting_placeholder', 'Input your Gemini API Key')} value={openKey} onChange={onValueChange} />
                         </div>
                     )
                 }
 
-                <p className="px-1">
-                    You can get the Gemini API Key at this link {" "}
-                    <a
-                        className=" text-blue-700"
-                        target="_blank"
-                        href="https://makersuite.google.com/" rel="noreferrer"
-                    >
-                        Gemini AI
-                    </a>.
+                <p className="px-1" dangerouslySetInnerHTML={{
+                    __html: t('common.gemini_setting_notes', '')
+                }}>
+
                 </p>
             </Modal>
         </>

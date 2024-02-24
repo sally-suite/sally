@@ -8,5 +8,6 @@
     "save_to_sheet": "Save To Sheet",
     "log.actions": "Actions",
     "log.all": "All",
-    "log.error": "Errors"
+    "log.error": "Errors",
+    "input_placeholder": "Input your update requirments"
 }
