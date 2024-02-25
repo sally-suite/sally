@@ -31,7 +31,7 @@ const EmojiSelector: FC<EmojiSelectorProps> = ({ value, onChange }) => {
                 {value && (
                     <div className='flex flex-col items-center'>
                         <span className=' text-6xl'>{value} </span>
-                        <span>Change</span>
+                        {/* <span>Change</span> */}
                     </div>
                 )}
 

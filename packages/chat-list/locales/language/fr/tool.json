@@ -1,0 +1,10 @@
+{
+    "create_by_name": "Créer une table par nom",
+    "add_chart": "Ajouter un graphique",
+    "recommend_charts": "Recommander des graphiques",
+    "write_function": "Écrire une fonction",
+    "translate_sheet": "Traduire la feuille",
+    "filter_by_condition": "Filtrer par condition",
+    "calculate_by_condtion": "Calculer par condition",
+    "code_interpreter": "Interprète de code"
+}

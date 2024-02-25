@@ -9,6 +9,8 @@ import translate from './language/en/translate.json'
 import vision from './language/en/vision.json'
 import knowledge from './language/en/knowledge.json';
 import coder from './language/en/knowledge.json';
+import agent from './language/en/agent.json';
+import tool from './language/en/tool.json';
 
 // import { languages } from './i18n'
 // import enDoc from './language/en/doc.json'
@@ -23,7 +25,9 @@ const languageModules = {
   translate,
   vision,
   knowledge,
-  coder
+  coder,
+  agent,
+  tool
 };
 
 declare module 'i18next' {

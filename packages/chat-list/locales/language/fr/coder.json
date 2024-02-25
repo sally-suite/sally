@@ -1,0 +1,13 @@
+{
+    "code": "Code",
+    "run": "Exécuter",
+    "copy": "Copier",
+    "console": "Console",
+    "clear": "Effacer",
+    "preview": "Aperçu",
+    "save_to_sheet": "Enregistrer dans la feuille",
+    "log.actions": "Actions",
+    "log.all": "Tous",
+    "log.error": "Erreurs",
+    "input_placeholder": "Saisissez vos exigences de mise à jour"
+}

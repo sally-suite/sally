@@ -1,0 +1,13 @@
+{
+    "code": "Código",
+    "run": "Ejecutar",
+    "copy": "Copiar",
+    "console": "Consola",
+    "clear": "Limpiar",
+    "preview": "Vista previa",
+    "save_to_sheet": "Guardar en hoja",
+    "log.actions": "Acciones",
+    "log.all": "Todos",
+    "log.error": "Errores",
+    "input_placeholder": "Ingrese sus requisitos de actualización"
+}

@@ -1,0 +1,10 @@
+{
+    "create_by_name": "名前でテーブルを作成する",
+    "add_chart": "チャートを追加",
+    "recommend_charts": "チャートを推奨",
+    "write_function": "関数を書く",
+    "translate_sheet": "シートを翻訳",
+    "filter_by_condition": "条件でフィルタリング",
+    "calculate_by_condtion": "条件で計算",
+    "code_interpreter": "コードインタープリター"
+}

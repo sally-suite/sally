@@ -1,0 +1,10 @@
+{
+    "create_by_name": "按名称创建表格",
+    "add_chart": "添加图表",
+    "recommend_charts": "推荐图表",
+    "write_function": "编写函数",
+    "translate_sheet": "翻译表格",
+    "filter_by_condition": "按条件筛选",
+    "calculate_by_condtion": "按条件计算",
+    "code_interpreter": "代码解释器"
+}

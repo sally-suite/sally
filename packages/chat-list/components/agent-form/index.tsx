@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -21,15 +21,19 @@ import { snakeToWords } from 'chat-list/utils';
 import EmojiSelector from 'chat-list/components/emoji-select'
 import { IAgent } from 'chat-list/types/agent';
 import { cn } from 'chat-list/lib/utils';
-import Tooltip from '../tooltip';
+// import Tooltip from '../tooltip';
 import preview from 'chat-list/assets/img/preview.png'
 import { DocType } from 'chat-list/types/plugin';
+import { useTranslation } from 'react-i18next';
+import i18n from 'chat-list/locales/i18n'
 // import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 // 更新表单的 schema 以匹配你的数据模型
 const formSchema = z.object({
     avatar: z.string(),
     name: z.string().min(2, {
-        message: "Name must be at least 2 characters.",
+        message: i18n.t('form.nameeast_2char', "Name must be at least 2 characters.", {
+            ns: 'agent'
+        }),
     }).refine(value => /^[a-zA-Z0-9_]*$/.test(value), {
         message: 'Please enter only letters, numbers, and _.',
     }),
@@ -61,8 +65,36 @@ interface IAgentFormProps {
 
 export default function AgenForm(props: IAgentFormProps) {
     const { docType, className, value, onSubmit, onChange } = props;
-
+    const { t } = useTranslation(['agent', 'tool']);
     const { tools } = useChatState();
+
+    const formSchema = useMemo(() => {
+        const schema = z.object({
+            avatar: z.string(),
+            name: z.string().min(2, {
+                message: t('form.name_least_2char', "Name must be at least 2 characters."),
+            }).refine(value => /^[a-zA-Z0-9_]*$/.test(value), {
+                message: t("only_letters_numbers_underscore", "Please enter only letters, numbers, and _."),
+            }),
+            description: z.string().min(2, {
+                message: t('form.description_least_10char', "Description must be at least 10 characters."),
+            }).max(100, {
+                message: t('form.description_max_100char', "Description must be at most 100 characters.")
+            }),
+            introduce: z.string(),
+            instruction: z.string(),
+            tools: z.array(z.string()).optional(),
+            // agents: z.array(z.string()).optional(),
+            // visibility: z.enum(["private", "public"]),
+            // status: z.enum(["active", "inactive"]),
+            // version: z.string(),
+            dataAsContext: z.boolean().optional(),
+            // tags: z.array(z.string()),
+            // actions: z.array(z.string()),
+            // owner: z.string()
+        });
+        return schema
+    }, [t])
     // 使用 react-hook-form 创建表单
     const form = useForm({
         mode: 'onBlur',
@@ -97,7 +129,8 @@ export default function AgenForm(props: IAgentFormProps) {
             form.unregister('name');
         }
     }, [form])
-
+    const list = tools.map(p => p.name).join(',');
+    console.log(list)
     return (
         <Form {...form} >
             <>
@@ -108,7 +141,7 @@ export default function AgenForm(props: IAgentFormProps) {
                             name="avatar"
                             render={({ field }) => (
                                 <FormItem>
-                                    {/* <FormLabel>Avatar</FormLabel> */}
+                                    {/* <FormLabel>{t('avatar.field_name')}</FormLabel> */}
                                     <FormControl>
                                         <EmojiSelector {...field} />
                                     </FormControl>
@@ -121,9 +154,9 @@ export default function AgenForm(props: IAgentFormProps) {
                             name="name"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Name</FormLabel>
+                                    <FormLabel>{t('name.field_name', '')}</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="Enter Name" {...field} />
+                                        <Input placeholder={t('name.placeholder', '')} {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -134,13 +167,11 @@ export default function AgenForm(props: IAgentFormProps) {
                             name="description"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Description</FormLabel>
+                                    <FormLabel>{t('description.field_name', '')}</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="Enter Description" {...field} />
+                                        <Input placeholder={t('description.placeholder', '')} {...field} />
                                     </FormControl>
-                                    <FormDescription>
-                                        Shown in the mention list.
-                                    </FormDescription>
+                                    <FormDescription>{t('description.description', '')}</FormDescription>
                                 </FormItem>
                             )}
                         />
@@ -149,13 +180,11 @@ export default function AgenForm(props: IAgentFormProps) {
                             name="introduce"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Introduction</FormLabel>
+                                    <FormLabel>{t('introduce.field_name', '')}</FormLabel>
                                     <FormControl>
-                                        <Textarea rows={2} placeholder="Enter introduction" {...field} />
+                                        <Textarea rows={2} placeholder={t('introduce.placeholder', '')} {...field} />
                                     </FormControl>
-                                    <FormDescription>
-                                        Welcome message, such as I&apos;m Sally ...
-                                    </FormDescription>
+                                    <FormDescription>{t('introduce.description', '')}</FormDescription>
                                 </FormItem>
                             )}
                         />
@@ -165,9 +194,9 @@ export default function AgenForm(props: IAgentFormProps) {
                             name="instruction"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Instruction</FormLabel>
+                                    <FormLabel>{t('instruction.field_name', '')}</FormLabel>
                                     <FormControl>
-                                        <Textarea rows={4} placeholder="Enter Instruction" {...field} />
+                                        <Textarea rows={4} placeholder={t('instruction.placeholder', '')} {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -181,25 +210,24 @@ export default function AgenForm(props: IAgentFormProps) {
                                 const { value, ...rest } = field;
                                 return (
                                     <FormItem>
-                                        <FormLabel>Tools</FormLabel>
+                                        <FormLabel>{t('tools.field_name', '')}</FormLabel>
                                         <FormControl>
                                             <CheckboxGroup
                                                 className='grid grid-cols-1 sm:grid-cols-2 gap-2'
                                                 value={value || []} {...rest}
-                                                options={tools.map((tool) => ({
-                                                    value: tool.name,
-                                                    text: snakeToWords(tool.name)
-                                                }))}
+                                                options={tools.map((tool) => {
+                                                    const toolName = snakeToWords(tool.name);
+                                                    return {
+                                                        value: tool.name,
+                                                        text: t(`tool:${tool.name}`, toolName)
+                                                    }
+                                                })}
                                             />
                                         </FormControl>
-                                        <FormDescription >
-                                            {
-                                                tools.length > 0 && ` This is a list of all the tools we support, if it doesn&apos;t meet your needs, please send us a request.`
-                                            }
-                                            {
-                                                tools.length == 0 && `There are no tools available right now, so if you need one, you can request one.`
-                                            }
-                                            <a href='https://forms.gle/RZjHvJrqE2SsANHz9' target='_blank' className='cursor-pointer text-blue-500' rel="noreferrer">New Tool Request</a>
+                                        <FormDescription className=' whitespace-normal break-all'>
+                                            {tools.length > 0 && t('tools.description', '')}
+                                            {tools.length === 0 && t('tools.description.not_available', '')}
+                                            <a href='https://forms.gle/RZjHvJrqE2SsANHz9' target='_blank' className='cursor-pointer text-blue-500' rel="noreferrer">{t('tools.new_tool_rquest', '')}</a>
                                         </FormDescription>
                                     </FormItem>
                                 )
@@ -211,58 +239,28 @@ export default function AgenForm(props: IAgentFormProps) {
                             name="dataAsContext"
                             render={({ field }) => (
                                 <FormItem className='flex flex-col'>
-                                    <FormLabel>Data As Context</FormLabel>
+                                    <FormLabel>{t('dataAsContext.field_name', '')}</FormLabel>
                                     <FormControl>
-                                        <Checkbox checked={field.value} placeholder="Is use data as context" onCheckedChange={field.onChange} />
+                                        <Checkbox checked={field.value} placeholder={t('dataAsContext.placeholder', '')} onCheckedChange={field.onChange} />
                                     </FormControl>
-                                    <FormDescription >
-                                        Add the current Sheet information to the context
+                                    <FormDescription>
+                                        {t('dataAsContext.description', '')}
                                     </FormDescription>
-
                                 </FormItem>
                             )}
                         />
-                        {/* <FormField
-                    control={form.control}
-                    name="visibility"
-                    render={({ field }) => (
-                        <FormItem className='flex flex-col'>
-                            <FormLabel>Visibility</FormLabel>
-                            <FormControl>
-                                <RadioGroup className="flex flex-row" {...field}>
-                                    {
-                                        ["private", "public"].map((value) => {
-                                            return (
-                                                <div key={value} className="flex items-center">
-                                                    <RadioGroupItem id={`x-${value}}`} value={value} />
-                                                    <label
-                                                        className="mx-1 cursor-pointer text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                                                        htmlFor={`x-${value}}`}>{value}</label>
-                                                </div>
-                                            )
-                                        })
-                                    }
-                                </RadioGroup>
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                /> */}
-
-
-                        {/* 在这里添加其他字段的表单项，以及其他可能需要的字段。 */}
-                        {/* 例如，description、instruction、tools 等等。 */}
-
                     </form>
                     <div className=' flex flex-row p-2 justify-between shadow  space-x-1'>
-                        <Button type="submit" onClick={form.handleSubmit(onSubmit)}>Submit</Button>
+                        <Button type="submit" onClick={form.handleSubmit(onSubmit)}>
+                            {t('submit', '')}
+                        </Button>
                         <Button type="button" variant="secondary" className={cn(
                             'w-20 group sm:hidden',
                             docType == 'doc' ? 'hidden' : '')}>
-                            Preivew
+                            {t('preivew', '')}
                             <div className='bg-white fixed bottom-12 left-1 right-1 rounded-md shadow-md border overflow-hidden hidden group-hover:block'>
                                 <p className=' whitespace-normal text-left p-2'>
-                                    👈Click and drag the window boundaries to widen and display preview information.
+                                    {t('preivew_instruction', '')}
                                 </p>
                                 <img src={preview} className='w-full' alt="" />
                             </div>

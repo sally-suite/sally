@@ -1,0 +1,13 @@
+{
+    "code": "コード",
+    "run": "実行",
+    "copy": "コピー",
+    "console": "コンソール",
+    "clear": "クリア",
+    "preview": "プレビュー",
+    "save_to_sheet": "シートに保存",
+    "log.actions": "アクション",
+    "log.all": "すべて",
+    "log.error": "エラー",
+    "input_placeholder": "更新要件を入力してください"
+}
