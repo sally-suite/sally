@@ -1,0 +1,5 @@
+{
+    "template_desc": "This is a prompt template constructed from the table's column information, and we'll generate results by row.",
+    "enter_requirement": "Enter your requirement",
+    "sent": "Sent"
+}

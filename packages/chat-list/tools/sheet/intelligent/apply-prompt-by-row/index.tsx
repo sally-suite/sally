@@ -17,13 +17,14 @@ export const buildDataModeSystemMessage = async (): Promise<string> => {
 }
 
 export const func = async ({ requirements, column, context, dataContext }: { requirements: string, column: string, context: ChatState, dataContext: string }) => {
-
+  console.log('apply_prompt_by_row', requirements, column);
   const firtRow = await getValuesByRange('1:1');
   const values = await getValues();
   const { row, col, rowNum, colNum, } = await sheetApi.getRowColNum();
   const titles = firtRow[0];
+  console.log('titles', titles);
 
-  const includeTitle = titles[0] = values[0][0];
+  const includeTitle = titles[0] == values[0][0];
   let rows = values;
   let startRow = row;
   if (includeTitle) {
@@ -39,7 +40,7 @@ export const func = async ({ requirements, column, context, dataContext }: { req
       }
       return `[${title}]\n${row[n]}\n`
     }).join('\n')
-    const prompt = `##Context##:\n${rowPrompt}\n\n##User Requirement##\n${requirements}`;
+    const prompt = `## User Requirement\n\n${requirements}## Context Information:\n${rowPrompt}`;
     prompts.push(prompt)
   }
 
@@ -48,7 +49,7 @@ export const func = async ({ requirements, column, context, dataContext }: { req
   let columnNum = col + colNum;
   if (column) {
     const columnIndex = titles.indexOf(column);
-    if (columnIndex) {
+    if (columnIndex >= 0) {
       columnNum = columnIndex + 1;
     }
   }

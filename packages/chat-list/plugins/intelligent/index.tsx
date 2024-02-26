@@ -21,7 +21,8 @@ import { BrainCircuit } from 'lucide-react';
 import { getValues } from 'chat-list/service/sheet';
 import instruction from './prompts/instruction.md';
 import i18n from 'chat-list/locales/i18n';
-
+import { tools } from 'chat-list/tools/sheet/intelligent'
+import IntelligentRender from 'chat-list/components/render-intelligent'
 // import second from './prompts/introduce.md'
 // import returnFuncion from './prompts/return.md';
 
@@ -151,18 +152,19 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   shortTermMemory: IMessageBody[] = [];
   modeCache: ModeType | '';
   currentCode = '';
-  tools = ['apply_prompt_by_row']
-  // onReceive = async (message: IChatMessage) => {
-  //   const prompt = await buildDataModeSystemMessage(message.content);
-  //   const messages: IMessageBody[] = [{
-  //     role: 'user',
-  //     content: prompt,
-  //   }];
-  //   const { content } = await this.context.chat({ messages, temperature: 0.9 });
-  //   const newMsg = await this.transferForData(content, message);
-  //   return newMsg;
-
-  // };
+  // tools = ['apply_prompt_by_row']
+  onReceive = async (message: IChatMessage) => {
+    const tool = tools.find(p => p.name == 'apply_prompt_by_row')
+    const result = await tool.func({
+      requirements: message.content,
+      // column,
+      context: this.context
+    })
+    return result as unknown as IChatMessage;
+  };
+  render() {
+    return <IntelligentRender />
+  }
 }
 
 export default new EditSheet();

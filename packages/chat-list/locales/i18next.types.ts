@@ -11,6 +11,7 @@ import knowledge from './language/en/knowledge.json';
 import coder from './language/en/knowledge.json';
 import agent from './language/en/agent.json';
 import tool from './language/en/tool.json';
+import intelligent from './language/en/intelligent.json';
 
 // import { languages } from './i18n'
 // import enDoc from './language/en/doc.json'
@@ -25,6 +26,7 @@ const languageModules = {
   translate,
   vision,
   knowledge,
+  intelligent,
   coder,
   agent,
   tool
