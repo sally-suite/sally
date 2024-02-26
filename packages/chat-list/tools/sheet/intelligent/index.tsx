@@ -1,5 +1,5 @@
 import { ITool } from 'chat-list/types/plugin';
-import intelligent from './intelligent'
+import applyRomptByRow from './apply-prompt-by-row'
 export const tools: ITool[] = [
-  intelligent
+  applyRomptByRow
 ];

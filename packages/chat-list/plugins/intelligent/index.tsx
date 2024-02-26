@@ -150,20 +150,19 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   };
   shortTermMemory: IMessageBody[] = [];
   modeCache: ModeType | '';
-
   currentCode = '';
+  tools = ['apply_prompt_by_row']
+  // onReceive = async (message: IChatMessage) => {
+  //   const prompt = await buildDataModeSystemMessage(message.content);
+  //   const messages: IMessageBody[] = [{
+  //     role: 'user',
+  //     content: prompt,
+  //   }];
+  //   const { content } = await this.context.chat({ messages, temperature: 0.9 });
+  //   const newMsg = await this.transferForData(content, message);
+  //   return newMsg;
 
-  onReceive = async (message: IChatMessage) => {
-    const prompt = await buildDataModeSystemMessage(message.content);
-    const messages: IMessageBody[] = [{
-      role: 'user',
-      content: prompt,
-    }];
-    const { content } = await this.context.chat({ messages, temperature: 0.9 });
-    const newMsg = await this.transferForData(content, message);
-    return newMsg;
-
-  };
+  // };
 }
 
 export default new EditSheet();
