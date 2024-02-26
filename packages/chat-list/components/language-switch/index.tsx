@@ -18,11 +18,17 @@ type Checked = DropdownMenuCheckboxItemProps["checked"]
 
 import { useTranslation, Trans } from 'react-i18next';
 import { languages } from 'chat-list/locales/i18n'
+import useChatState from 'chat-list/hook/useChatState'
 export default function index() {
+    const { platform } = useChatState();
     const { t, i18n } = useTranslation();
 
     const onCheckChange = (lng: string) => {
-        i18n.changeLanguage(lng)
+        i18n.changeLanguage(lng);
+
+        if (platform === 'office' || platform == 'other') {
+            window.location.reload();
+        }
     }
 
     return (

@@ -19,7 +19,6 @@
   "common.sponsor": "赞助我3美元，请我喝一杯咖啡吧!😋",
   "common.set_openai_key": "设置 OpenAI Key",
   "common.set_gemini_key": "设置 Gemini Key",
-  "common.sally_placeholder": "和我聊天，或者@机器人帮你解决问题。",
   "common.create_agent": "创建智能体",
   "common.new_agent_request": "申请创建智能体",
   "common.tools": "工具",
@@ -51,5 +50,7 @@
   "sheet.agent.chart.short_escription": "根据您的要求创建图表。",
   "sheet.agent.function.short_escription": "帮助您编写Google Sheets函数。",
   "sheet.agent.coder.short_escription": "生成代码并在Google Apps Script中运行。",
-  "sheet.agent.intelligent.short_escription": "做摘要、问答、情感分析和其他任务。"
+  "sheet.agent.intelligent.short_escription": "做摘要、问答、情感分析和其他任务。",
+  "sheet.agent.sally.placeholder": "和我聊天，或者@机器人帮你解决问题。",
+  "doc.agent.sally.placeholder": "请输入您要发送的消息"
 }

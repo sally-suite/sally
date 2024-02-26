@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { USER_SET_GEMINI_API_KEY } from 'chat-list/config/openai';
 
 export interface GeminiProps {
-    children: React.ReactNode;
+    children?: React.ReactNode;
 }
 
 export default function index(props: GeminiProps) {

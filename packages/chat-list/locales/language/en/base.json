@@ -20,6 +20,7 @@
   "common.set_openai_key": "Set OpenAI Key",
   "common.set_gemini_key": "Set Gemini Key",
   "common.sally_placeholder": "Chat with me Or @ agent to help you.",
+  "common.doc.sally_placeholder": "Input your message...",
   "common.create_agent": "Create Agent",
   "common.new_agent_request": "Custom Agent Request",
   "common.tools": "Tools",
@@ -51,5 +52,7 @@
   "sheet.agent.chart.short_escription": "Create charts by your requirements.",
   "sheet.agent.function.short_escription": "Help you write Google Sheets function.",
   "sheet.agent.coder.short_escription": "Code generation and run it in Google Apps Script.",
-  "sheet.agent.intelligent.short_escription": "Do summaries, Q&A, sentiment analysis and other tasks."
+  "sheet.agent.intelligent.short_escription": "Do summaries, Q&A, sentiment analysis and other tasks.",
+  "sheet.agent.sally.placeholder": "Chat with me Or @ agent to help you.",
+  "doc.agent.sally.placeholder": "Please enter your question or request..."
 }

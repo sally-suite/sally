@@ -16,5 +16,6 @@
     "sheet.context.update": "更新",
     "sheet.context.card_title": "确认表格信息",
     "sheet.context.select_data_and_click": "选择数据范围并单击",
-    "sheet.context.select_data_range_desc": "选择数据范围，然后单击右侧按钮以获取范围信息。"
+    "sheet.context.select_data_range_desc": "选择数据范围，然后单击右侧按钮以获取范围信息。",
+    "sally.placeholder": "和我聊天，或者@机器人帮你解决问题。"
 }

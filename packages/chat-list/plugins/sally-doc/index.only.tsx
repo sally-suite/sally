@@ -8,7 +8,7 @@ import promptSetting from './prompt'
 import docApi from '@api/doc'
 import { extractMentions, removeMentions } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
-
+import instruction from './prompt/instruction.md';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Chat with GPT Gemini';
@@ -16,10 +16,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   // model = null;
   action = "sally";
-  placeholder = 'Input your message...';
+  placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
   description = "Your AI Assistant, powered by GPT or Gemini.";
   introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally,How can I assist you today?`);
-  instruction = `You are sally and you can help users with writing`;
+  instruction = instruction;
   fileConfig = {
     accept: {
       text: true

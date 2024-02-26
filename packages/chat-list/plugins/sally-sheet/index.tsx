@@ -23,7 +23,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     temperature: 0.7
   }
   action = "sally";
-  placeholder = i18n.t('common.sally_placeholder', "Chat with me Or @ agent to help you.");
+  placeholder = i18n.t('sheet.agent.sally.placeholder', "Chat with me Or @ agent to help you.");
   shortDescription = "";
   description = "Your AI Assistant, help you edit sheet, powered by GPT or Gemini.";
   instruction = instruction;

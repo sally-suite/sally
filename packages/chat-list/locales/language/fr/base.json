@@ -19,7 +19,6 @@
     "common.sponsor": "Me sponsoriser avec 3 $ pour une tasse de café ? Merci ! 🤝",
     "common.set_openai_key": "Définir la clé OpenAI",
     "common.set_gemini_key": "Définir la clé Gemini",
-    "common.sally_placeholder": "Discutez avec moi ou @ agent pour vous aider.",
     "common.create_agent": "Créer un agent",
     "common.new_agent_request": "Demande d'agent personnalisée",
     "common.tools": "Outils",
@@ -51,5 +50,7 @@
     "sheet.agent.chart.short_escription": "Créer des graphiques selon vos besoins.",
     "sheet.agent.function.short_escription": "Vous aider à écrire des fonctions Google Sheets.",
     "sheet.agent.coder.short_escription": "Génération de code et exécution dans Google Apps Script.",
-    "sheet.agent.intelligent.short_escription": "Effectuer des résumés, des questions-réponses, une analyse de sentiment et d'autres tâches."
+    "sheet.agent.intelligent.short_escription": "Effectuer des résumés, des questions-réponses, une analyse de sentiment et d'autres tâches.",
+    "sheet.agent.sally.placeholder": "Discutez avec moi ou @ agent pour vous aider.",
+    "doc.agent.sally.placeholder": "Veuillez entrer votre question ou demande..."
 }

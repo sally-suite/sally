@@ -14,7 +14,7 @@ import Analyst from './analyst-v2'
 
 import Calculator from './calculator'
 // import Main from './main'
-import Sally from './sally'
+import Sally from './sally-sheet'
 import Filter from './filter'
 import Format from './format'
 import Flow from './flow'
