@@ -62,9 +62,6 @@ export const func = async ({ requirements, column, context, dataContext }: { req
       const messages: IMessageBody[] = [{
         role: 'system',
         content: prompt,
-      }, {
-        role: 'user',
-        content: requirements
       }]
       const { content } = await context.chat({ messages });
       console.log('setValuesByRange', [[content]], startRow + m, columnNum, 1, 1)

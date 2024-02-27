@@ -67,7 +67,12 @@ export default function IntelligentRender() {
                         <p className=' bg-slate-700 text-white whitespace-pre-wrap p-2 '>
                             {template}
                         </p>
-
+                        <Button
+                            className='mt-2 mx-2'
+                            onClick={init}
+                        >
+                            {t('refresh', 'Refresh')}
+                        </Button>
                     </>
 
                 )
