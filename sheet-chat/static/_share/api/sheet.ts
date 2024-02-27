@@ -23,7 +23,8 @@ const funs = [
   'runScript',
   'getSheetInfo',
   'getValuesByRange',
-  'setValuesByRange'
+  'setValuesByRange',
+  'showSidePanel'
 ];
 
 const obj = funs.reduce((pre, cur) => {

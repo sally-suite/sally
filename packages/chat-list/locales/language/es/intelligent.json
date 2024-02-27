@@ -1,6 +1,6 @@
 {
     "template_desc": "Esta es una plantilla de sugerencia construida a partir de la información de las columnas de la tabla, y generaremos resultados por fila.",
     "enter_requirement": "Ingrese su requisito",
-    "sent": "Enviado",
+    "send": "Enviar",
     "refresh": "Actualizar"
 }

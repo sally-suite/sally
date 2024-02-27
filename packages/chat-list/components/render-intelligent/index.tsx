@@ -90,7 +90,7 @@ export default function IntelligentRender() {
                     className='mt-2 mx-2'
                     onClick={ask}
                 >
-                    {t('sent', 'Sent')}
+                    {t('send', 'Send')}
                 </Button>
             </div>
             <Markdown className='mt-2 p-2'>

@@ -52,6 +52,7 @@ export interface ISheetService {
     getSheetInfo: () => Promise<{ current: string, sheets: string[] }>;
     getValuesByRange: (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number) => Promise<string>;
     setValuesByRange: (values: string[][], rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number) => Promise<void>;
+    showSidePanel: (name: string, type: string) => Promise<void>;
 }
 
 

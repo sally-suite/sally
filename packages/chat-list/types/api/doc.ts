@@ -11,4 +11,5 @@ export interface IDocService {
     getSelectedText: () => Promise<string>;
     getDocumentContent: () => Promise<string>;
     registSelectEvent?: (callback: (text: string) => void) => Promise<void>;
+    showSidePanel: (name: string, type: string) => Promise<void>;
 }

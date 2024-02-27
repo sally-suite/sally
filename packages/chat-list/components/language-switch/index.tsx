@@ -2,7 +2,7 @@ import React from 'react'
 import Tooltip from '../tooltip'
 import { Globe } from 'lucide-react'
 import { DropdownMenuCheckboxItemProps } from "@radix-ui/react-dropdown-menu"
-
+import sheetApi from '@api/sheet'
 import { Button } from "chat-list/components/ui/button"
 import {
     DropdownMenu,
@@ -20,14 +20,20 @@ import { useTranslation, Trans } from 'react-i18next';
 import { languages } from 'chat-list/locales/i18n'
 import useChatState from 'chat-list/hook/useChatState'
 export default function index() {
-    const { platform } = useChatState();
+    const { platform, docType } = useChatState();
     const { t, i18n } = useTranslation();
 
-    const onCheckChange = (lng: string) => {
+    const onCheckChange = async (lng: string) => {
         i18n.changeLanguage(lng);
 
         if (platform === 'office' || platform == 'other') {
             window.location.reload();
+        } else {
+            if (docType == 'sheet') {
+                await sheetApi.showSidePanel('sheet-chat', 'sheet')
+            } else if (docType === 'doc') {
+                await sheetApi.showSidePanel('doc-chat', 'doc')
+            }
         }
     }
 

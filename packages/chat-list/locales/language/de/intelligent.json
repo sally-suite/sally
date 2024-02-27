@@ -1,6 +1,6 @@
 {
     "template_desc": "Dies ist eine Prompt-Vorlage, die aus den Informationen der Tabellenspalten erstellt wurde, und wir generieren Ergebnisse nach Reihe.",
     "enter_requirement": "Geben Sie Ihre Anforderung ein",
-    "sent": "Gesendet",
+    "send": "Senden",
     "refresh": "Aktualisieren"
 }

@@ -1,6 +1,6 @@
 {
     "template_desc": "This is a prompt template built from table column information, where we will generate results by row and populate the last column with the results.",
     "enter_requirement": "Enter your requirement",
-    "sent": "Sent",
+    "send": "Send",
     "refresh": "Refresh"
 }

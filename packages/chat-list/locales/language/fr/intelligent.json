@@ -1,6 +1,6 @@
 {
     "template_desc": "Il s'agit d'un modèle de suggestion construit à partir des informations des colonnes du tableau, et nous générerons des résultats par ligne.",
     "enter_requirement": "Entrez votre exigence",
-    "sent": "Envoyé",
+    "send": "Envoyer",
     "refresh": "Actualiser"
 }
