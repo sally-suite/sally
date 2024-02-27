@@ -24,7 +24,8 @@ const funs = [
   'showModalDialog',
   'insertTable',
   'insertText',
-  'speechToText'
+  'speechToText',
+  'showSidePanel'
 ];
 
 const obj = funs.reduce((pre, cur) => {

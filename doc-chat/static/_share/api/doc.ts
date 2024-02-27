@@ -5,7 +5,8 @@ const funs = [
   'insertTable',
   'insertText',
   'getSelectedText',
-  'getDocumentContent'
+  'getDocumentContent',
+  'showSidePanel'
 ];
 
 const obj = funs.reduce((pre, cur) => {

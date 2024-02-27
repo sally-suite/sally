@@ -3,6 +3,8 @@ import Tooltip from '../tooltip'
 import { Globe } from 'lucide-react'
 import { DropdownMenuCheckboxItemProps } from "@radix-ui/react-dropdown-menu"
 import sheetApi from '@api/sheet'
+import docApi from '@api/doc'
+
 import { Button } from "chat-list/components/ui/button"
 import {
     DropdownMenu,
@@ -29,10 +31,10 @@ export default function index() {
         if (platform === 'office' || platform == 'other') {
             window.location.reload();
         } else {
-            if (docType == 'sheet') {
+            if (docType === 'sheet') {
                 await sheetApi.showSidePanel('sheet-chat', 'sheet')
             } else if (docType === 'doc') {
-                await sheetApi.showSidePanel('doc-chat', 'doc')
+                await docApi.showSidePanel('doc-chat', 'doc')
             }
         }
     }
