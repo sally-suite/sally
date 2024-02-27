@@ -22,8 +22,6 @@ function showSidePanel(name, type = 'sheet') {
   );
   if (type === 'sheet') {
     SpreadsheetApp.getUi().showSidebar(html);
-  } else if (type === 'doc') {
-    DocumentApp.getUi().showSidebar(html);
   }
 }
 

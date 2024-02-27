@@ -43,6 +43,7 @@
   "sheet.agent.vision": "Visión",
   "sheet.agent.knowledge": "Conocimiento",
   "sheet.agent.coder": "Programador",
+  "sheet.agent.intelligent": "Inteligente",
   "sheet.agent.analyst.short_escription": "Analizar datos y generar informes analíticos.",
   "sheet.agent.knowledge.short_escription": "¡Utiliza tu PDF/Word/Texto o hoja como base de conocimientos!",
   "sheet.agent.vision.short_escription": "Extraer información de imágenes.",

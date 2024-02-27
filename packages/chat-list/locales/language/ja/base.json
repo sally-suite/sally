@@ -43,6 +43,7 @@
     "sheet.agent.vision": "ビジョン",
     "sheet.agent.knowledge": "知識",
     "sheet.agent.coder": "コーダー",
+    "sheet.agent.intelligent": "智慧",
     "sheet.agent.analyst.short_escription": "データを分析し、分析レポートを生成します。",
     "sheet.agent.knowledge.short_escription": "PDF/Word/テキストまたはシートを知識ベースとして使用します！",
     "sheet.agent.vision.short_escription": "画像から情報を抽出します。",

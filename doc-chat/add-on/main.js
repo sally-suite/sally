@@ -20,9 +20,7 @@ function showSidePanel(name, type = 'doc') {
   var html = HtmlService.createHtmlOutputFromFile(`html/${name}`).setTitle(
     APP_NAME
   );
-  if (type === 'sheet') {
-    SpreadsheetApp.getUi().showSidebar(html);
-  } else if (type === 'doc') {
+  if (type === 'doc') {
     DocumentApp.getUi().showSidebar(html);
   }
 }

@@ -1,39 +1,34 @@
-import React from 'react'
-import Tooltip from '../tooltip'
+import React, { useState } from 'react'
 import { Globe } from 'lucide-react'
-import { DropdownMenuCheckboxItemProps } from "@radix-ui/react-dropdown-menu"
+
 import sheetApi from '@api/sheet'
 import docApi from '@api/doc'
 
-import { Button } from "chat-list/components/ui/button"
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
     DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "chat-list/components/ui/dropdown-menu"
 
-type Checked = DropdownMenuCheckboxItemProps["checked"]
 
-import { useTranslation, Trans } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { languages } from 'chat-list/locales/i18n'
 import useChatState from 'chat-list/hook/useChatState'
 export default function index() {
     const { platform, docType } = useChatState();
     const { t, i18n } = useTranslation();
-
     const onCheckChange = async (lng: string) => {
         i18n.changeLanguage(lng);
 
         if (platform === 'office' || platform == 'other') {
             window.location.reload();
-        } else {
+        } else if (platform === 'google') {
             if (docType === 'sheet') {
+                console.log('showSidePanel', docType)
                 await sheetApi.showSidePanel('sheet-chat', 'sheet')
             } else if (docType === 'doc') {
+                console.log('showSidePanel', docType)
                 await docApi.showSidePanel('doc-chat', 'doc')
             }
         }
