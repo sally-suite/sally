@@ -27,3 +27,13 @@ function base64ToFile(base64Data, mimeType, fileName) {
 
   return blob;
 }
+
+function flattenArray(arr) {
+  return arr.reduce((acc, cur) => {
+    if (Array.isArray(cur)) {
+      return acc.concat(flattenArray(cur));
+    } else {
+      return acc.concat(cur);
+    }
+  }, []);
+}

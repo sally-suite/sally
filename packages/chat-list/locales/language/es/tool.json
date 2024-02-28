@@ -6,5 +6,6 @@
     "translate_sheet": "Traducir hoja",
     "filter_by_condition": "Filtrar por condición",
     "calculate_by_condtion": "Calcular por condición",
-    "code_interpreter": "Intérprete de código"
+    "code_interpreter": "Intérprete de código",
+    "apply_prompt_by_row": "Aplicar prompt por fila"
 }

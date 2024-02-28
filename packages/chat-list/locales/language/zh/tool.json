@@ -6,5 +6,6 @@
     "translate_sheet": "翻译表格",
     "filter_by_condition": "按条件筛选",
     "calculate_by_condtion": "按条件计算",
-    "code_interpreter": "代码解释器"
+    "code_interpreter": "代码解释器",
+    "apply_prompt_by_row": "按行构建提示词"
 }

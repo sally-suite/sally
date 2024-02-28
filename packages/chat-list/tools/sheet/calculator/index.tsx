@@ -7,7 +7,7 @@
 // import translate from './translate';
 // import coder from './coder'
 import { ITool } from 'chat-list/types/plugin';
-import caclulateByCondition from './calculate-by-condition'
+import caclulateByCondition from './calculate-by-condition';
 export const tools: ITool[] = [
   caclulateByCondition
 ];

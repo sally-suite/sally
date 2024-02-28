@@ -1,0 +1,33 @@
+import React from 'react'
+import { AlertCircle, Check, CheckCircle2, Loader2, XCircle } from 'lucide-react';
+
+interface IToolMessageProps {
+    status: 'running' | 'success' | 'failed';
+    content: string;
+}
+
+export default function ToolMessage(props: IToolMessageProps) {
+    const { status, content } = props;
+    return (
+        <div className='flex flex-row items-center h-8'>
+            {
+                status === 'running' && (
+                    <Loader2 height={20} width={20} className='rotate' />
+                )
+            }
+            {
+                status === 'success' && (
+                    <CheckCircle2 height={20} width={20} className="text-primary" />
+                )
+            }
+            {
+                status === 'failed' && (
+                    <AlertCircle height={20} width={20} className="text-red-500" />
+                )
+            }
+            <span className='ml-1'>
+                {content}
+            </span>
+        </div>
+    )
+}

@@ -30,7 +30,7 @@ interface IToolListProps {
 
 export default function ToolList(props: IToolListProps) {
     const { className } = props;
-    const { t } = useTranslation();
+    const { t } = useTranslation(['base', 'tool']);
     const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
 
     const [open, setOpen] = useState(false);
@@ -101,7 +101,7 @@ export default function ToolList(props: IToolListProps) {
                                                 checked={item.enable}
                                                 onCheckedChange={onToolItemCheckChange.bind(null, item.id)}
                                             >
-                                                {snakeToWords(item.name)}
+                                                {t(`tool:${item.id}`, '')}
                                             </DropdownMenuCheckboxItem>
                                         )
                                     })
@@ -137,7 +137,12 @@ export default function ToolList(props: IToolListProps) {
                                                     {/* {
                                             typeof PluginIcon === 'string' ? <span className='mr-2 h-4 w-4'>{PluginIcon}</span> : <PluginIcon className="mr-2 h-4 w-4" />
                                         } */}
-                                                    <span>{item.name}</span>
+                                                    {/* <span>{item.name}</span> */}
+                                                    <span>
+                                                        {
+                                                            t(`base:sheet.agent.${item.id}` as any)
+                                                        }
+                                                    </span>
                                                 </DropdownMenuCheckboxItem>
                                             )
                                         })

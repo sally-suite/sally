@@ -5,3 +5,8 @@ Hello! I'm Sally, your AI assistant. Feel free to chat with me or let me assist 
 1. Filter out rows where the <column> is greater than 50
 1. Add 100 to B2:B10 cell value
 1. Generate a data analysis report
+
+Or,you use custom function `SALLY_ASK` in cell, such as
+
+1. `=SALLY_ASK("Your question")`
+1. `=SALLY_ASK(A1,B2,"Your question")`

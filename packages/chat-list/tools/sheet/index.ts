@@ -9,12 +9,22 @@ import * as common from './common'
 // import * as func from './function'
 import * as calculator from './calculator'
 import { ITool } from 'chat-list/types/plugin';
-import * as intelligent from './intelligent'
+import * as intelligent from './intelligent';
+import i18n from 'chat-list/locales/i18n'
+import { snakeToWords } from 'chat-list/utils';
 export const toolList: any[] = [
     create, chart, func, translate, filter, calculator, intelligent, codeInterpreter
 ].reduce((pre, cur) => {
     return pre.concat(cur.tools)
-}, [])
+}, []).map((tool) => {
+    return {
+        displayName: i18n.t(`tool:${tool.name}`, {
+            ns: 'tool',
+            defaultValue: snakeToWords(tool.name)
+        }),
+        ...tool
+    }
+})
 
 // export const toolMap = toolList.reduce((acc, tool) => {
 //     if (tool.name) {

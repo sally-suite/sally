@@ -21,9 +21,9 @@ export const func = async ({ table_name, table_headers, table_rows, context, fro
     await sheet.formatTable();
 
     const result = `Table name: ${table_name}\nTable data:\n${arrayToMarkdownTable(values)}`;
-    context.appendMsg(buildChatMessage(result, 'text', 'assistant', from))
+    // context.appendMsg(buildChatMessage(result, 'text', 'assistant', from))
 
-    return `The table ${table_name} has been created.`
+    return `The table ${table_name} has been created.\n${result}`
 }
 
 export default {

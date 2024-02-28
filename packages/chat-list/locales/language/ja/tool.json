@@ -6,5 +6,6 @@
     "translate_sheet": "シートを翻訳",
     "filter_by_condition": "条件でフィルタリング",
     "calculate_by_condtion": "条件で計算",
-    "code_interpreter": "コードインタープリター"
+    "code_interpreter": "コードインタープリター",
+    "apply_prompt_by_row": "行ごとにプロンプトを適用する"
 }

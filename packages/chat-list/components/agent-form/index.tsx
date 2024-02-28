@@ -216,10 +216,10 @@ export default function AgenForm(props: IAgentFormProps) {
                                                 className='grid grid-cols-1 sm:grid-cols-2 gap-2'
                                                 value={value || []} {...rest}
                                                 options={tools.map((tool) => {
-                                                    const toolName = snakeToWords(tool.name);
+                                                    // const toolName = snakeToWords(tool.name);
                                                     return {
                                                         value: tool.name,
-                                                        text: t(`tool:${tool.name}`, toolName)
+                                                        text: tool.displayName,
                                                     }
                                                 })}
                                             />
