@@ -153,6 +153,30 @@ export const blobToBase64Image = async (file: Blob) => {
     return `data:${file.type};base64,${base64}`;
 }
 
+function getMimeType(base64Url: string) {
+    if (base64Url.startsWith('http')) {
+        return 'png'
+    }
+    const matches = base64Url.match(/^data:([a-zA-Z0-9]+\/[a-zA-Z0-9-+.]+);base64,/);
+    if (matches && matches.length > 1) {
+        return matches[1];
+    }
+    return null;
+}
+export async function base64ToFile(base64Url: string, fileName: string) {
+    const mimeType = getMimeType(base64Url);
+
+    if (!mimeType) {
+        console.error('无法解析MIME类型');
+        return null;
+    }
+
+    const response = await fetch(base64Url);
+    const blob = await response.blob();
+
+    return new File([blob], fileName, { type: mimeType });
+}
+
 export const platform = (): Platform => {
     if (typeof window.google !== 'undefined') {
         return 'google'

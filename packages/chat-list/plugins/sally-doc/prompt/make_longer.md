@@ -1,4 +1,5 @@
 I hope you can expand the specified paragraph in the text user input, adding specific details, vivid descriptions, and engaging content.
+Answer in the same language as the text entered by the user.
 
 RULES:
 

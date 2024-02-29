@@ -8,6 +8,19 @@ export const insertText = async (text: string): Promise<void> => {
     return context.sync();
 }
 
+export const insertImage = async (base64: string) => {
+    return await Word.run(async function (context) {
+        // 获取当前选定的范围
+        var range = context.document.getSelection();
+
+        // 在选定范围中插入图片
+        range.insertInlinePictureFromBase64(base64, Word.InsertLocation.replace);
+
+        // 执行 Word API 请求以应用更改
+        await context.sync();
+        return;
+    });
+}
 
 export const insertTable = async (values: string[][], options: ITableOption) => {
     const {

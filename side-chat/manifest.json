@@ -1,0 +1,28 @@
+{
+    "manifest_version": 3,
+    "name": "Sally Chat",
+    "version": "1.0",
+    "description": "Sally Chat help read and write content in your browser.",
+    "icons": {
+        "16": "resources/light/logo-16.png",
+        "32": "resources/light/logo-32.png",
+        "48": "resources/light/logo-48.png",
+        "128": "resources/light/logo-128.png"
+    },
+    "content_scripts": [
+        {
+            "js": [
+                "dist/index.js"
+            ],
+            "matches": [
+                "https://*/*",
+                "http://localhost/*"
+            ]
+        }
+    ],
+    "permissions": [
+        "activeTab",
+        "declarativeContent",
+        "storage"
+    ]
+}

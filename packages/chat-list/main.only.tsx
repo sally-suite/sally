@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import ChatList from 'chat-list/components/chat-list';
 import { UserProvider } from 'chat-list/store/userContext';
 import { ChatProvider } from 'chat-list/store/chatContext';
-import { createHashRouter, RouterProvider } from 'react-router-dom';
+import { createHashRouter, RouterProvider, createMemoryRouter } from 'react-router-dom';
 import 'chat-list/components/icon/svg-icons-register';
 import Wellcome from 'chat-list/components/wellcome'
 import 'chat-list/assets/css/global.css';
@@ -21,12 +21,8 @@ import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 
-const router = createHashRouter(
+const router = createMemoryRouter(
   [
-    {
-      path: '/',
-      element: <ChatList />,
-    },
     {
       path: '/create-agent',
       element: <CreateAgent />,
@@ -34,7 +30,11 @@ const router = createHashRouter(
     {
       path: '/setting/:id',
       element: <CreateAgent />,
-    }
+    },
+    {
+      path: '/',
+      element: <ChatList />,
+    },
   ],
   {
     basename: '/',

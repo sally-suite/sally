@@ -85,7 +85,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         messages: [
           {
             role: 'system',
-            content: prompt
+            content: `${prompt}\n Returns the language type entered by the user if the user did not specify one.`
           },
           {
             role: 'user',

@@ -33,10 +33,10 @@ function getOpenAIAudioSetting(gpt) {
     };
   }
   const apiKey = getUserProperty(USER_SET_OPENAI_API_KEY);
-  // const apiHost = getUserProperty('OPENAI_API_HOST');
+  const apiHost = getUserProperty(USER_SET_OPENAI_API_HOST);
   return {
     apiKey: apiKey || '',
-    apiHost: OPENAI_API_HOST_OFFICIAL,
+    apiHost: apiHost || OPENAI_API_HOST_OFFICIAL,
   };
 }
 
@@ -130,7 +130,9 @@ function completions(params) {
 function embeddingsWithOpenAI(params) {
   var { input, model } = params;
   let apiKey = getUserProperty(USER_SET_OPENAI_API_KEY);
-  let apiHost = OPENAI_API_HOST_OFFICIAL;
+  let openApiHost = getUserProperty(USER_SET_OPENAI_API_HOST);
+
+  let apiHost = openApiHost || OPENAI_API_HOST_OFFICIAL;
   if (!apiKey) {
     const scriptProperties = PropertiesService.getScriptProperties();
     apiKey = scriptProperties.getProperty('OPENAI_API_KEY_GPT3');

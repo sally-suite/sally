@@ -53,16 +53,7 @@ export default function index() {
         <div className='flex flex-row px-1 pb-1 justify-between items-center text-gray-500'>
             <div className='flex flex-row items-center'>
                 <ModelSelect list={plugin?.models || []} value={model} onChange={onModelChange} />
-                {
-                    user.state === 'free' && model.startsWith('gpt') && (
-                        <OpenaiSetting />
-                    )
-                }
-                {
-                    model.startsWith('gemini') && (
-                        <GeminiSetting />
-                    )
-                }
+                <OpenaiSetting />
                 {
                     platform == 'office' && (
                         <LicenseSetting />

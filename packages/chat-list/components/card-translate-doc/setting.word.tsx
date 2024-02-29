@@ -16,6 +16,7 @@ import {
   SHEET_CHAT_TRANSLATE_STYLE,
 } from 'chat-list/config/translate';
 import TransStyleList from '../trans-style-list';
+import { useTranslation } from 'react-i18next'
 
 import { ArrowUpDown } from 'lucide-react';
 
@@ -37,6 +38,7 @@ export interface ICardSettingProps {
 
 export default function CardTranslateSetting(props: ICardSettingProps) {
   const { title, description = '', onChange } = props;
+  const { t } = useTranslation(['translate']);
   const { value: source, setValue: setSource } =
     useLocalStore(SHEET_CHAT_FROM_LANG);
   const { value: target, setValue: setTarget } =
@@ -79,11 +81,11 @@ export default function CardTranslateSetting(props: ICardSettingProps) {
   };
   return (
     <Card className=" w-card">
-      <CardTitle>{title || ''}</CardTitle>
+      <CardTitle>{t('translate_title', title) || ""}</CardTitle>
       <CardContent className=" w-card flex flex-col  justify-center">
         <p>{description}</p>
         <div>
-          <h3 className="label">From Language:</h3>
+          <h3 className="label">{t('from_language_label', 'From Language:')}</h3>
           <LanguageList
             value={source?.value}
             placeholder="Auto"
@@ -93,9 +95,9 @@ export default function CardTranslateSetting(props: ICardSettingProps) {
             <ArrowUpDown className=" absolute cursor-pointer top-1 right-0" onClick={onExchange} />
 
           </div>
-          <h3 className="label">To Language:</h3>
+          <h3 className="label">{t('to_language_label', 'To Language:')}</h3>
           <LanguageList value={target?.value} onChange={onSelectTarget} />
-          <h3 className="label">Tone:</h3>
+          <h3 className="label">{t('tone_label', 'Tone:')}</h3>
           <TransStyleList value={style?.value} onChange={onSelectStyle} />
         </div>
       </CardContent>

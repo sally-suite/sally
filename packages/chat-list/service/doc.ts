@@ -42,7 +42,7 @@ function buildTransLateDocMessages(text: string, sourceLanguage: string, targetL
         text,
     });
     const context: IMessageBody = {
-        role: 'system',
+        role: 'user',
         content: prompt,
     };
 

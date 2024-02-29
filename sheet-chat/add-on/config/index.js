@@ -26,4 +26,5 @@ const GPT_ACCESS_STATE = 'gpt-access-state';
 const GPT_API_LIMIT_KEY = 'api-limit';
 
 const USER_SET_OPENAI_API_KEY = 'openai_api_key';
+const USER_SET_OPENAI_API_HOST = 'openai_api_host';
 const USER_SET_GEMINI_API_KEY = 'gemini_api_key';

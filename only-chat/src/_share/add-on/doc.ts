@@ -1,7 +1,20 @@
 import { ITableOption } from "chat-list/types/api/sheet";
 
 export const insertText = async (text: string): Promise<void> => {
-    window.Asc.plugin.executeMethod("InputText", [text, window.Asc.plugin.currentText]);
+    window.Asc.plugin.executeMethod("PasteText", [text]);
+}
+export const insertImage = async (base64: string, width: number, height: number): Promise<void> => {
+    window.Asc.plugin.executeMethod("InsertOleObject", [
+        {
+            "Data": "image",
+            "ImageData": base64,
+            "ApplicationId": "asc.{2EAF5639-897A-499F-9E18-BC7849C8005D}",
+            "Width": width / 2,
+            "Height": height / 2,
+            "WidthPix": width,
+            "HeightPix": height
+        },
+        true]);
 }
 
 export const insertTable = async (values: string[][], options: ITableOption) => {

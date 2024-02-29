@@ -104,6 +104,17 @@ function insertTextAtCursor(text) {
   doc.saveAndClose();
 }
 
+function insertImageAtCursor(imageDataUrl) {
+  const doc = DocumentApp.getActiveDocument();
+  const cursor = doc.getCursor();
+  if (cursor) {
+    cursor.insertInlineImage(imageDataUrl);
+  } else {
+    doc.getBody().appendImage(imageDataUrl);
+  }
+  doc.saveAndClose();
+}
+
 // function insertTableAtCursor(values) {
 //   const doc = DocumentApp.getActiveDocument();
 //   const cursor = doc.getCursor();
@@ -202,4 +213,35 @@ function getDocumentContent() {
   const content = body.getText();
 
   return content;
+}
+
+/**
+ * Judge current doc is document or sheet ,and insert table to cell or cursor
+ * @param {string[][]} values
+ * @returns
+ */
+function insertTable(values, options = {}) {
+  const doc = DocumentApp.getActiveDocument();
+  if (doc) {
+    insertTableAtCursor(values, options);
+    return;
+  }
+}
+
+function insertText(text) {
+  const doc = DocumentApp.getActiveDocument();
+  if (doc) {
+    insertTextAtCursor(text);
+    return;
+  }
+}
+
+function insertImage(base64, width, height) {
+  const mimeType = getMimeType(base64);
+  const file = base64ToFile(base64, mimeType, 'image.png');
+  const doc = DocumentApp.getActiveDocument();
+  if (doc) {
+    insertImageAtCursor(file);
+    return;
+  }
 }

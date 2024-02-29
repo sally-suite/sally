@@ -1,10 +1,12 @@
 import { IChatBody, IChatResult, ICompletionsBody } from 'chat-list/types/chat';
 import { IDocService } from 'chat-list/types/api/doc';
 import { isProd } from 'chat-list/utils';
-import { insertText, insertTable, getSelectedText, registSelectEvent, runScript } from '../add-on/doc'
+import { insertText, insertImage, insertTable, getSelectedText, registSelectEvent, runScript } from '../add-on/doc'
 import api from '.';
 
 class SheetServiceMock implements IDocService {
+  insertImage = insertImage;
+  showSidePanel: (name: string, type: string) => Promise<void>;
   getDocumentContent = async () => {
     return 'test'
   }

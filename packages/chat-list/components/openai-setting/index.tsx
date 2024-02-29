@@ -4,7 +4,7 @@ import Tooltip from '../tooltip';
 import { Loader2 } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
 import userApi from '@api/user'
-import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
+import { USER_SET_OPENAI_API_KEY, USER_SET_OPENAI_API_HOST } from 'chat-list/config/openai';
 import Icon from '../icon';
 import { useTranslation } from 'react-i18next';
 
@@ -12,26 +12,34 @@ import { useTranslation } from 'react-i18next';
 export default function index() {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
-    const [openKey, setOpenKey] = useState('');
+    const [apiKey, setApiKey] = useState('');
+    const [apiHost, setApiHost] = useState('')
     const [loading, setLoading] = useState(false);
     const onOpen = async () => {
         setOpen(true);
         await loadKey();
     }
     const onConfirm = async () => {
-        await userApi.setUserProperty(USER_SET_OPENAI_API_KEY, openKey || '');
+        await userApi.setUserProperty(USER_SET_OPENAI_API_KEY, apiKey || '');
+        await userApi.setUserProperty(USER_SET_OPENAI_API_HOST, apiHost || '');
         setOpen(false);
     }
 
     const loadKey = async () => {
         setLoading(true);
         const openAIKey = await userApi.getUserProperty(USER_SET_OPENAI_API_KEY);
-        setOpenKey(openAIKey);
+        const openAIHost = await userApi.getUserProperty(USER_SET_OPENAI_API_HOST);
+        setApiKey(openAIKey);
+        setApiHost(openAIHost);
         setLoading(false);
     }
 
-    const onValueChange = (e: any) => {
-        setOpenKey(e.target.value);
+    const onApiKeyChange = (e: any) => {
+        setApiKey(e.target.value);
+    }
+
+    const onApiHostChange = (e: any) => {
+        setApiHost(e.target.value);
     }
 
     return (
@@ -58,9 +66,17 @@ export default function index() {
                 }
                 {
                     !loading && (
-                        <div className="p-1">
-                            <Input placeholder={t('common.openai_setting_placeholder', '')} value={openKey} onChange={onValueChange} />
-                        </div>
+                        <>
+                            <div className="p-1">
+                                <h3 className="label">OPEN AI KEY</h3>
+                                <Input placeholder={'OPEN AI KEY'} value={apiKey} onChange={onApiKeyChange} />
+                            </div>
+                            <div className="p-1">
+                                <h3 className="label">OPEN AI BASE URL</h3>
+                                <Input placeholder={'OPEN AI BASE URL'} value={apiHost} onChange={onApiHostChange} />
+                            </div>
+                        </>
+
                     )
                 }
 

@@ -1,6 +1,10 @@
+//@ts-nocheck
 import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math'
+import rehypeKatex from 'rehype-katex'
+import rehypeMathjax from 'rehype-mathjax'
 import CodeCopyBtn from '../copy-button';
 import BubbleMenu from '../bubble-menu';
 import Table from './table';
@@ -9,7 +13,7 @@ import Image from './image'
 import { NormalComponents } from 'react-markdown/lib/complex-types';
 import { SpecialComponents } from 'react-markdown/lib/ast-to-react';
 import Code from './code'
-
+import MathMark from './math'
 interface IMarkdownProps {
   copyCodeBtn?: boolean;
   copyContentBtn?: boolean;
@@ -93,7 +97,16 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
           //     <code {...props} className={`${className}`}>{children}</code>
           //   )
           // },
+          "mjx-container": ({ node, ...props }: any) => {
+            // console.log(node)
+            return <MathMark {...props} />
+          },
+          svg: ({ node, ...props }: any) => {
+            // console.log(node)
+            return <svg {...props}></svg>;
+          },
           img: ({ node, ...props }: any) => {
+            console.log(props)
             return <Image {...props}></Image>;
           },
           table: ({ node, ...props }: any) => {
@@ -109,7 +122,8 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
           },
           ...components
         }}
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[rehypeMathjax]}
       />
       {copyContentBtn && (
         <BubbleMenu className="absolute bottom-1 right-1 hidden group-hover:flex" content={content} />
