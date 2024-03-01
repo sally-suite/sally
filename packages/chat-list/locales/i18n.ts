@@ -62,10 +62,10 @@ i18n
     // you can use the i18n.changeLanguage function to change the language manually: https://www.i18next.com/overview/api#changelanguage
     // if you're using a language detector, do not define the lng option
     // lng: 'en',
-    ns: Object.keys(language['en']),
+    ns: Object.keys(language['en-US']),
     defaultNS: 'base',
-    fallbackLng: 'zh',
-    preload: ['en', 'zh', 'es'],
+    fallbackLng: 'en-US',
+    preload: ['en-US', 'zh', 'es'],
     interpolation: {
       escapeValue: false // react already safes from xss
     },
@@ -73,8 +73,8 @@ i18n
       // order and from where user language should be detected
       order: [
         'localStorage',
-        // 'querystring',
         'sessionStorage',
+        'querystring',
         'navigator',
         'htmlTag',
         'cookie',
@@ -83,10 +83,10 @@ i18n
       ],
 
       // keys or params to lookup language from
-      lookupQuerystring: 'locale',
-      lookupCookie: 'locale',
-      lookupLocalStorage: 'locale',
-      lookupSessionStorage: 'locale',
+      lookupQuerystring: 'lang',
+      lookupCookie: 'lang',
+      lookupLocalStorage: 'lang',
+      lookupSessionStorage: 'lang',
       lookupFromPathIndex: 0,
       lookupFromSubdomainIndex: 0,
 

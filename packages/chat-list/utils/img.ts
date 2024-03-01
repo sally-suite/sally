@@ -1,3 +1,5 @@
+import { Canvg, presets } from 'canvg'
+import { blobToBase64Image } from './common';
 export function resizeImg(base64Data: string, newWidth: number, newHeight: number) {
     const img = new Image();
     img.src = base64Data;
@@ -12,4 +14,23 @@ export function resizeImg(base64Data: string, newWidth: number, newHeight: numbe
             resolve(resizedBase64Data);
         };
     });
+}
+
+
+
+export async function svgToImage(svgElement: SVGElement) {
+    const rect = svgElement.getBoundingClientRect();
+    const width = rect.width * 4;
+    const height = rect.height * 4;
+    const canvas = document.createElement('canvas');
+    // canvas.style.width = `${rect.width * 4}px`;
+    // canvas.style.height = `${rect.height * 4}px`;
+    const ctx = canvas.getContext('2d')
+    const svgXml = new XMLSerializer().serializeToString(svgElement);
+    const v = await Canvg.from(ctx, svgXml)
+    v.resize(width, height, 'xMidYMid meet')
+    await v.render()
+
+    const imageDataURL = canvas.toDataURL('image/png');
+    return imageDataURL;
 }

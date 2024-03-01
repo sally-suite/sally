@@ -1,17 +1,17 @@
 // import the original type declarations
 import 'i18next'
 // import all namespaces (for the default language, only)
-import base from './language/en/base.json'
-import func from './language/en/function.json'
-import sheet from './language/en/sheet.json'
-import chart from './language/en/chart.json'
-import translate from './language/en/translate.json'
-import vision from './language/en/vision.json'
-import knowledge from './language/en/knowledge.json';
-import coder from './language/en/knowledge.json';
-import agent from './language/en/agent.json';
-import tool from './language/en/tool.json';
-import intelligent from './language/en/intelligent.json';
+import base from './language/en-US/base.json'
+import func from './language/en-US/function.json'
+import sheet from './language/en-US/sheet.json'
+import chart from './language/en-US/chart.json'
+import translate from './language/en-US/translate.json'
+import vision from './language/en-US/vision.json'
+import knowledge from './language/en-US/knowledge.json';
+import coder from './language/en-US/knowledge.json';
+import agent from './language/en-US/agent.json';
+import tool from './language/en-US/tool.json';
+import intelligent from './language/en-US/intelligent.json';
 
 // import { languages } from './i18n'
 // import enDoc from './language/en/doc.json'
