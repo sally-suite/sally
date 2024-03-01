@@ -1,4 +1,4 @@
-//@ts-nocheck
+// @ts-nocheck
 import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -14,6 +14,7 @@ import { NormalComponents } from 'react-markdown/lib/complex-types';
 import { SpecialComponents } from 'react-markdown/lib/ast-to-react';
 import Code from './code'
 import MathMark from './math'
+import { isImageLink } from 'chat-list/utils';
 interface IMarkdownProps {
   copyCodeBtn?: boolean;
   copyContentBtn?: boolean;
@@ -104,6 +105,13 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
           svg: ({ node, ...props }: any) => {
             // console.log(node)
             return <svg {...props}></svg>;
+          },
+          a: ({ node, ...props }: any) => {
+            const url = props.href;
+            if (isImageLink(url)) {
+              return <Image src={url} />;
+            }
+            return <a {...props}></a>;
           },
           img: ({ node, ...props }: any) => {
             console.log(props)

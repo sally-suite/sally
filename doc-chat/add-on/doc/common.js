@@ -104,13 +104,13 @@ function insertTextAtCursor(text) {
   doc.saveAndClose();
 }
 
-function insertImageAtCursor(imageDataUrl) {
+function insertImageAtCursor(imageDataUrl, width, height) {
   const doc = DocumentApp.getActiveDocument();
   const cursor = doc.getCursor();
   if (cursor) {
-    cursor.insertInlineImage(imageDataUrl);
+    cursor.insertInlineImage(imageDataUrl).setWidth(width).setHeight(height);
   } else {
-    doc.getBody().appendImage(imageDataUrl);
+    doc.getBody().appendImage(imageDataUrl).setWidth(width).setHeight(height);
   }
   doc.saveAndClose();
 }
@@ -236,12 +236,13 @@ function insertText(text) {
   }
 }
 
-function insertImage(base64, width, height) {
-  const mimeType = getMimeType(base64);
+function insertImage(base64Image, width = 600, height = 400) {
+  const mimeType = getMimeType(base64Image);
+  const base64 = base64Image.split(';')[1].replace('base64,', '');
   const file = base64ToFile(base64, mimeType, 'image.png');
   const doc = DocumentApp.getActiveDocument();
   if (doc) {
-    insertImageAtCursor(file);
+    insertImageAtCursor(file, width, height);
     return;
   }
 }

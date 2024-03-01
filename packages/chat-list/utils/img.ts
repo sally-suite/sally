@@ -34,3 +34,13 @@ export async function svgToImage(svgElement: SVGElement) {
     const imageDataURL = canvas.toDataURL('image/png');
     return imageDataURL;
 }
+
+export const isImageLink = (link: string) => {
+    if (link.startsWith('http')) {
+        const url = new URL(link);
+        const ext = url.pathname.split('.').pop();
+        if (ext === 'png' || ext === 'jpg' || ext === 'jpeg' || ext === 'gif' || ext === 'svg') {
+            return true;
+        }
+    }
+}
