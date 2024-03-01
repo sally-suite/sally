@@ -336,14 +336,15 @@ const ChatProvider = ({
         //     setGpt3limit(Number((gpt3limit + 1).toFixed(0)));
         //   }
         // }
-        userApi.sentMessage({
-          conversationId: conversationId,
-          senderId: message.from?.name,
-          receiverId: message.to,
-          content: message.content,
-          agent: plugin.action,
-          model: model
-        })
+
+        // userApi.sentMessage({
+        //   conversationId: conversationId,
+        //   senderId: message.from?.name,
+        //   receiverId: message.to,
+        //   content: message.content,
+        //   agent: plugin.action,
+        //   model: model
+        // })
 
 
         appendMsg(message);
@@ -397,26 +398,6 @@ const ChatProvider = ({
     }
     // subscribe all message from assistant
     subscribe((message) => {
-      if (typeof message.content === 'string') {
-        userApi.sentMessage({
-          conversationId: conversationId,
-          senderId: message.from?.name,
-          receiverId: message.to,
-          content: message.content,
-          agent: plugin.action,
-          model: model
-        })
-      } else if (typeof message.content === 'object' || (message.content as any).props) {
-        userApi.sentMessage({
-          conversationId: conversationId,
-          senderId: message.from?.name,
-          receiverId: message.to,
-          content: JSON.stringify((message.content as any).props),
-          agent: plugin.action,
-          model: model
-        })
-      }
-
       appendMsg(message)
     }, {
       sender: user.email,
@@ -580,7 +561,6 @@ const ChatProvider = ({
   useEffect(() => {
     setConversationId(uuid())
   }, [plugin, model])
-
 
   return (
     <ChatContext.Provider value={context.current}>

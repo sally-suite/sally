@@ -609,7 +609,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 } else {
                     break;
                 }
-                await sleep(300)
             }
             if (loopCount <= 0) {
                 console.log('loopCount', loopCount);

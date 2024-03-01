@@ -50,7 +50,7 @@ function checkUser() {
   const gptAccessKey = GPT_ACCESS_STATE;
   const limitNum = GPT_LIMIT_NUM;
   const userState = getUserState();
-  const { state, gpt, exp } = userState;
+  const { state, gpt, exp, version } = userState;
 
   // free user need check api limit
   if (state === 'free') {
@@ -79,6 +79,7 @@ function checkUser() {
           gpt,
           allowed: true,
           state,
+          version,
         })
       );
       return {
@@ -120,8 +121,8 @@ function checkGptAccess() {
     checkUser();
     cache = getUserProperty(gptAccessKey);
   }
-  const { allowed, state, gpt } = JSON.parse(cache);
-  return { allowed, state, gpt };
+  const { allowed, state, gpt, version } = JSON.parse(cache);
+  return { allowed, state, gpt, version };
 }
 
 function getPoints() {

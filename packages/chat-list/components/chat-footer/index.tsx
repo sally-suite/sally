@@ -32,14 +32,25 @@ export default function index() {
         content: ''
     })
     const onModelChange = (value: GptModel) => {
-        if (user.state == 'free' && value === 'gpt-4') {
-            setModel('gpt-3.5-turbo');
-            setAlert({
-                open: true,
-                title: '',
-                content: 'Sorry~ The free trial only works with GPT3.5.'
-            })
-            return;
+        // if (user.state == 'free' && value === 'gpt-4') {
+        //     setModel('gpt-3.5-turbo');
+        //     setAlert({
+        //         open: true,
+        //         title: '',
+        //         content: 'Sorry~ The free trial only works with GPT3.5.'
+        //     })
+        //     return;
+        // } else 
+        if (user.state == 'paid') {
+            if (user.version === 'standard' && value === 'gpt-4') {
+                setModel('gpt-3.5-turbo');
+                setAlert({
+                    open: true,
+                    title: 'Alert',
+                    content: 'Sorry~ The standard version only works with GPT3.5.'
+                })
+                return;
+            }
         }
         // console.log(value)
         setModel(value)

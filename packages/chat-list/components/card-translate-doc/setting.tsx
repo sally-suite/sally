@@ -110,9 +110,9 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
           <div className=" relative flex justify-center  mt-1 mb-1">
             <ArrowUpDown className=" absolute cursor-pointer top-1 right-0" onClick={onExchange} />
           </div>
-          <h3 className="label">{t('translate_engine_label', 'Translate Engine:')}</h3>
+          <h3 className="label">{t('to_language_label', 'To Language:')}</h3>
           <LanguageList value={target?.value} onChange={onSelectTarget} />
-          <h3 className="label">Translate Engine:</h3>
+          <h3 className="label">{t('translate_engine_label', 'Translate Engine:')}</h3>
           <Select value={engine} onValueChange={onEngineChanage}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Theme" />

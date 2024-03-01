@@ -5,13 +5,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from "chat-list/components/ui/select"
-import React, { useEffect, useState } from "react"
+import React, { useContext, useEffect, useState } from "react"
 import { MODEL_LIST } from 'chat-list/config/llm'
 import { GptModel } from "chat-list/types/chat";
 import { USER_SET_GEMINI_API_KEY } from 'chat-list/config/openai';
 import userApi from '@api/user'
 import Modal from 'chat-list/components/modal'
 import useLocalStore from "chat-list/hook/useLocalStore";
+import useChatState from "chat-list/hook/useChatState";
+import { UserContext } from "chat-list/store/userContext";
 
 interface IModelSelectProps {
     list?: GptModel[];
@@ -22,6 +24,7 @@ interface IModelSelectProps {
 export const ModelSelect = (props: IModelSelectProps) => {
     const { list = [], value, onChange } = props;
     const [open, setOpen] = useState(false)
+    const { user } = useContext(UserContext);
     const [models, setModels] = useState<{ value: string, name: string }[]>(MODEL_LIST);
     const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
     const checkApiKey = async () => {
@@ -43,12 +46,18 @@ export const ModelSelect = (props: IModelSelectProps) => {
         }
         onChange(value);
     }
-    useEffect(() => {
-        if (list.length > 0) {
-            const ls = MODEL_LIST.filter(item => list.includes(item.value as GptModel));
-            setModels(ls)
-        }
-    }, [list])
+    // useEffect(() => {
+    //     // if (list.length > 0) {
+    //     //     const ls = MODEL_LIST.filter(item => list.includes(item.value as GptModel));
+    //     //     setModels(ls)
+    //     // }
+    //     // if (user) {
+    //     //     if (user.version == 'standard'||) {
+    //     //         const ls = MODEL_LIST.filter(item => item.name == 'gpt-4');
+    //     //         setModels(ls)
+    //     //     }
+    //     // }
+    // }, [user])
     return (
         <>
             <Select
