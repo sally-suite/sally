@@ -1,9 +1,9 @@
-// @ts-nocheck
+
 import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math'
-import rehypeKatex from 'rehype-katex'
+// import rehypeKatex from 'rehype-katex'
 import rehypeMathjax from 'rehype-mathjax'
 import CodeCopyBtn from '../copy-button';
 import BubbleMenu from '../bubble-menu';
