@@ -226,6 +226,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
           nextMessage.mentions = extractMentions(nextMessage.content);
           nextMessage.content = removeMentions(nextMessage.content);
         }
+        setTyping(true)
         const msg = await agent.onReceive(nextMessage);
         // appendMsg(msg);
         if (!msg) {
@@ -261,6 +262,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // eslint-disable-next-line no-constant-condition
     const stream = false;
     while (--loopCount > 0) {
+      setTyping(true)
       const result = await chat({
         messages: context.concat(this.memory),
         temperature: 0.7,

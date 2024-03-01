@@ -440,7 +440,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { appendMsg, updateMsg } = this.context;
         const args = JSON.parse(tool_call.function.arguments);
         const name = tool_call.function.name;
-        const displayName = snakeToWords(name);
+        const displayName = i18n.t(name, snakeToWords(name), {
+            ns: 'tool'
+        });
         const msg = this.buildChatMessage(<ToolMessage status='running' content={`${displayName} ${i18n.t('common.tool_running', `${displayName} processing, please wait.`)}`} />, 'card', '', 'assistant',)
         appendMsg(msg);
         await sleep(200)
@@ -589,6 +591,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { tools, toolMap } = this.buildAllTools();
         try {
             while (--loopCount > 0) {
+                setTyping(true)
                 const result = await chat({
                     messages: context.concat(this.memory),
                     temperature: this.model?.temperature || 0.7,
