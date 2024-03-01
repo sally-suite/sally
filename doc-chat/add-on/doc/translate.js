@@ -1,3 +1,12 @@
+function translateText(text, sourceLanguage, targetLanguage) {
+  var translatedText = LanguageApp.translate(
+    text,
+    sourceLanguage,
+    targetLanguage
+  );
+  return translatedText;
+}
+
 function translateDocByGoogle(sourceLanguage, targetLanguage, mode) {
   const text = getSelectedText();
   const result = translateText(text, sourceLanguage, targetLanguage);

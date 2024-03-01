@@ -9,7 +9,7 @@ interface IToolMessageProps {
 export default function ToolMessage(props: IToolMessageProps) {
     const { status, content } = props;
     return (
-        <div className='flex flex-row items-center h-8'>
+        <div className='flex flex-row items-center p-3'>
             {
                 status === 'running' && (
                     <Loader2 height={20} width={20} className='rotate' />

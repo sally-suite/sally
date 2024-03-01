@@ -29,7 +29,7 @@ export default function index() {
     const [alert, setAlert] = useState({
         open: false,
         title: '',
-        content: ''
+        content: null
     })
     const onModelChange = (value: GptModel) => {
         // if (user.state == 'free' && value === 'gpt-4') {
@@ -47,7 +47,12 @@ export default function index() {
                 setAlert({
                     open: true,
                     title: 'Alert',
-                    content: 'Sorry~ The standard version only works with GPT3.5.'
+                    content: (
+                        <>
+                            <p>Sorry~ The Standard version only works with GPT3.5.</p>
+                            <p>Upgrade to the Pro plan to use GPT4. <a target='_blank' rel="noreferrer" href='https://www.sheet-chat.site/#pricing' className='text-primary'>Upgrade</a></p>
+                        </>
+                    )
                 })
                 return;
             }

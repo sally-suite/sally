@@ -155,7 +155,15 @@ export const blobToBase64Image = async (file: Blob) => {
 
 function getMimeType(base64Url: string) {
     if (base64Url.startsWith('http')) {
-        return 'png'
+        // 使用正则表达式获取http url的后缀名，？号之前部分的后缀名
+        const url = base64Url.split('?')[0];
+        // 使用正则表达式提取url的后缀名
+        const matchs = /\.[a-zA-Z0-9]+/g.exec(url);
+        if (matchs && matchs.length > 0) {
+            return `image/${matchs[0].substring(1)}`;
+        }
+
+        return 'image/png'
     }
     const matches = base64Url.match(/^data:([a-zA-Z0-9]+\/[a-zA-Z0-9-+.]+);base64,/);
     if (matches && matches.length > 1) {
