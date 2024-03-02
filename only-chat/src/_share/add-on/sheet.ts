@@ -5,9 +5,7 @@ import { DOMAIN_NAME } from './constants'
 import { cache } from "webpack";
 export const getEmail = async (): Promise<string> => {
     try {
-        debugger;
         let userTokenEncoded = await OfficeRuntime.auth.getAccessToken();
-        debugger;
         let userToken: any = jwt_decode(userTokenEncoded); // Using the https://www.npmjs.com/package/jwt-decode library.
         alert(userToken.name);
         console.log(userToken.name); // user name
@@ -15,7 +13,6 @@ export const getEmail = async (): Promise<string> => {
         console.log(userToken.oid); // user id
     } catch (exception) {
         console.error(exception)
-        debugger;
         if (exception.code === 13003) {
             // SSO is not supported for domain user accounts, only
             // Microsoft 365 Education or work account, or a Microsoft account.

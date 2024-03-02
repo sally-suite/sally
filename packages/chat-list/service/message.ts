@@ -42,15 +42,14 @@ export const chat = async (chatBody: IChatBody, callback?: (done: boolean, text:
         return chatStream(chatBody, callback);
     }
 };
-
-export const chatByPrompt = async (prompt = '', input = '', tools?: ToolFunction[], temperature = 0.5) => {
+//tools?: ToolFunction[], temperature = 0.5
+export const chatByPrompt = async (prompt = '', input = '', options = {}) => {
     const result = await chat({
         messages: [
             { role: 'system', content: prompt },
             { role: 'user', content: input }
         ],
-        temperature,
-        tools
+        ...options
     });
     return result;
 }

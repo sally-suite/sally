@@ -38,6 +38,8 @@
   "doc.make_longer": "Hacer más largo",
   "doc.make_shorter": "Hacer más corto",
   "doc.make_titles": "Crear títulos",
+  "doc.agent.formula": "Fórmula",
+  "doc.agent.formula.short_escription": "Te ayuda a escribir fórmulas.",
   "sheet.menu.data_context": "Contexto de Datos",
   "sheet.agent.analyst": "Analista",
   "sheet.agent.function": "Función",

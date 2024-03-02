@@ -3,6 +3,7 @@ import 'i18next'
 // import all namespaces (for the default language, only)
 import base from './language/en-US/base.json'
 import func from './language/en-US/function.json'
+import formula from './language/en-US/formula.json'
 import sheet from './language/en-US/sheet.json'
 import chart from './language/en-US/chart.json'
 import translate from './language/en-US/translate.json'
@@ -29,7 +30,8 @@ const languageModules = {
   intelligent,
   coder,
   agent,
-  tool
+  tool,
+  formula
 };
 
 declare module 'i18next' {

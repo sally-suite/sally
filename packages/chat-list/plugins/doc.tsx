@@ -2,5 +2,6 @@
 // import Translate from './translate-doc';
 import Home from './sally-doc';
 import DocChat from './doc-chat';
+import Formula from './formula'
 // import MarkToDoc from './mark-to-doc'
-export const plugins = [Home, DocChat];
+export const plugins = [Home, DocChat, Formula];

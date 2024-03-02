@@ -65,10 +65,17 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         name: i18n.t('doc.make_titles', 'Make titles'),
         icon: '',
       },
+      {
+        code: 'formula',
+        name: i18n.t('doc.agent.formula', 'Formula'),
+        icon: '',
+      },
     ];
     return quickReplies;
   };
   onQuickReply = async (item: QuickReplyItem) => {
+    const { appendMsg, setDataContext, plugins, setPlugin } = this.context;
+
     if (item.code == 'translate') {
       this.sendMsg(this.buildChatMessage(<CardTranslate
         onTranslate={(text) => {
@@ -77,6 +84,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           );
         }}
       />, 'card'));
+    } else if (item.code == 'formula') {
+      const plg = plugins.find(p => p.action == item.code);
+      setPlugin(plg)
     } else {
       this.context.setTyping(true)
       const prompt = promptSetting[item.code];
@@ -100,7 +110,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools: any[] = [];
-  agents: any[] = [];
+  agents: any[] = ['formula'];
   handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string) => {
     const { tool_calls } = response;
     this.memory.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })

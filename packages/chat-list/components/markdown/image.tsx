@@ -36,11 +36,11 @@ export default function Image(props: any) {
         const rect = (image.current as HTMLImageElement).getBoundingClientRect();
         const width = rect.width;
         const height = rect.height;
-        let imageData: string = props.src;
-        if (imageData.startsWith('http')) {
-            const file = await base64ToFile(props.src, 'iamge.png');
-            imageData = await blobToBase64Image(file);
-        }
+        const imageData = props.src;
+        // if (imageData.startsWith('http')) {
+        //     // const file = await base64ToFile(props.src, 'iamge.png');
+        //     // imageData = await blobToBase64Image(file);
+        // }
         if (docType === 'sheet') {
             await sheetApi.insertImage(imageData, width, height)
         } else {

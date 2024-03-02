@@ -38,6 +38,8 @@
     "doc.make_longer": "Verlängern",
     "doc.make_shorter": "Kürzen",
     "doc.make_titles": "Überschriften erstellen",
+    "doc.agent.formula": "Formel",
+    "doc.agent.formula.short_escription": "Hilft Ihnen beim Schreiben von Formeln.",
     "sheet.menu.data_context": "Datenkontext",
     "sheet.agent.analyst": "Analyst",
     "sheet.agent.function": "Formel",

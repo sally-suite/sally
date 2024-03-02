@@ -38,6 +38,8 @@
     "doc.make_longer": "長くする",
     "doc.make_shorter": "短くする",
     "doc.make_titles": "タイトルを作成",
+    "doc.agent.formula": "数式",
+    "doc.agent.formula.short_escription": "数式の作成をサポートします。",
     "sheet.menu.data_context": "データコンテキスト",
     "sheet.agent.analyst": "アナリスト",
     "sheet.agent.function": "数式",

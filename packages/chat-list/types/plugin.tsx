@@ -17,7 +17,7 @@ export interface IModelConfig {
 
 export type DocType = 'sheet' | 'doc' | 'slide';
 
-export type Platform = 'google' | 'office' | 'other';
+export type Platform = 'google' | 'office' | 'only' | 'other';
 
 export interface FileAccept {
     image?: boolean;

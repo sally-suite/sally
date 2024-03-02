@@ -22,13 +22,17 @@ import {
 import { Switch } from 'chat-list/components/ui/switch'
 import { cn } from 'chat-list/lib/utils';
 import { snakeToWords } from 'chat-list/utils';
+import { useTranslation } from 'react-i18next'
+
 interface IToolListProps {
     className?: string;
 }
 
 export default function ToolList(props: IToolListProps) {
     const { className } = props;
-    const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
+    const { t } = useTranslation(['base', 'tool']);
+
+    const { agentTools, colAgents, docType, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
 
     const [open, setOpen] = useState(false);
     const navigate = useNavigate();
@@ -131,10 +135,9 @@ export default function ToolList(props: IToolListProps) {
                                                     key={item.id}
                                                     onCheckedChange={onAgentItemCheckChange.bind(null, item.id)}
                                                 >
-                                                    {/* {
-                                            typeof PluginIcon === 'string' ? <span className='mr-2 h-4 w-4'>{PluginIcon}</span> : <PluginIcon className="mr-2 h-4 w-4" />
-                                        } */}
-                                                    <span>{item.name}</span>
+                                                    <span>
+                                                        {t(`base:${docType}.agent.${item.id}` as any)}
+                                                    </span>
                                                 </DropdownMenuCheckboxItem>
                                             )
                                         })
@@ -145,7 +148,9 @@ export default function ToolList(props: IToolListProps) {
                     }
                     <DropdownMenuItem >
                         <Bot className="mr-2 h-4 w-4" />
-                        <span className='cursor-pointer' onClick={onCreateAgent}>Create Agent</span>
+                        <span className='cursor-pointer' onClick={onCreateAgent}>
+                            {t('common.create_agent', 'Create Agent')}
+                        </span>
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

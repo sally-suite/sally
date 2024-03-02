@@ -1,7 +1,8 @@
 import { ITableOption } from "chat-list/types/api/sheet";
 
 export const insertText = async (text: string): Promise<void> => {
-    window.Asc.plugin.executeMethod("PasteText", [text]);
+    window.Asc.plugin.executeMethod("PasteHtml", [text]);
+    // PasteHtml(htmlText)
 }
 export const insertImage = async (base64: string, width: number, height: number): Promise<void> => {
     window.Asc.plugin.executeMethod("InsertOleObject", [

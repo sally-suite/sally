@@ -192,6 +192,9 @@ export const platform = (): Platform => {
     if (typeof window.Office !== 'undefined') {
         return 'office'
     }
+    if (typeof window.Asc !== 'undefined') {
+        return 'only'
+    }
     return 'other'
 }
 

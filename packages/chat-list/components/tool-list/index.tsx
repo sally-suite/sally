@@ -31,7 +31,7 @@ interface IToolListProps {
 export default function ToolList(props: IToolListProps) {
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
+    const { agentTools, docType, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
 
     const [open, setOpen] = useState(false);
     const navigate = useNavigate();
@@ -140,7 +140,7 @@ export default function ToolList(props: IToolListProps) {
                                                     {/* <span>{item.name}</span> */}
                                                     <span>
                                                         {
-                                                            t(`base:sheet.agent.${item.id}` as any)
+                                                            t(`base:${docType}.agent.${item.id}` as any)
                                                         }
                                                     </span>
                                                 </DropdownMenuCheckboxItem>

@@ -237,9 +237,14 @@ function insertText(text) {
 }
 
 function insertImage(base64Image, width = 600, height = 400) {
-  const mimeType = getMimeType(base64Image);
-  const base64 = base64Image.split(';')[1].replace('base64,', '');
-  const file = base64ToFile(base64, mimeType, 'image.png');
+  let file;
+  if (base64Image.startsWith('http')) {
+    file = UrlFetchApp.fetch(base64Image).getBlob();
+  } else {
+    const mimeType = getMimeType(base64Image);
+    const base64 = base64Image.split(';')[1].replace('base64,', '');
+    file = base64ToFile(base64, mimeType, 'image.png');
+  }
   const doc = DocumentApp.getActiveDocument();
   if (doc) {
     insertImageAtCursor(file, width, height);
