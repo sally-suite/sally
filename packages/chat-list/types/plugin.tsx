@@ -8,7 +8,9 @@ import React from "react";
 import { IUserState } from "./user";
 import { AGENT_AGENT, AGENT_TOOL, getLocalStore } from "chat-list/local/local";
 import ToolMessage from "chat-list/components/tool-message";
-import i18n from 'chat-list/locales/i18n'
+import i18n from 'chat-list/locales/i18n';
+import userApi from '@api/user';
+
 export interface IModelConfig {
     model?: GptModel;
     temperature?: number;
@@ -260,8 +262,27 @@ export abstract class ChatPluginBase implements IChatPlugin {
             return;
         }
         try {
+            userApi.sentMessage({
+                conversationId: this.conversationId,
+                senderId: message.from?.name,
+                receiverId: message.to,
+                content: message.content,
+                agent: this.action,
+                model: this.context.model
+            })
+
             const msg = await this.onReceive(message);
+
             if (msg) {
+                userApi.sentMessage({
+                    conversationId: this.conversationId,
+                    senderId: message.to,
+                    receiverId: message.from?.name,
+                    content: message.content,
+                    agent: this.action,
+                    model: this.context.model
+                })
+
                 this.context.sendMsg(msg);
             }
         } finally {
@@ -558,8 +579,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         }
     }
+    conversationId = uuid()
     onReceive = async (message: IChatMessage) => {
-        const { setTyping, chat, plugins, appendMsg } = this.context;
+        const { setTyping, chat, plugins, appendMsg, model } = this.context;
         // no plugin ,chat with GPT
         setTyping(true);
 
@@ -598,7 +620,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     tools,
                     stream
                 });
-
                 if (result.content) {
                     if ((!result.tool_calls || result.tool_calls.length === 0)) {
                         this.memory.push({ role: 'assistant', content: result.content })
