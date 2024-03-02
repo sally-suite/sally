@@ -89,7 +89,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
       prompts.push(prompt)
     }
 
-    const columnNum = letter2columnNum(column);
+    const columnNum = letter2columnNum(column) + 1;
     console.log(prompts);
     for (let m = 0; m < prompts.length; m++) {
       if (!running.current) {
