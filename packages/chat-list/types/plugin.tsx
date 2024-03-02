@@ -265,7 +265,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             userApi.sentMessage({
                 conversationId: this.conversationId,
                 senderId: message.from?.name,
-                receiverId: message.to,
+                receiverId: this.action,
                 content: message.content,
                 agent: this.action,
                 model: this.context.model
@@ -276,9 +276,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
             if (msg) {
                 userApi.sentMessage({
                     conversationId: this.conversationId,
-                    senderId: message.to,
+                    senderId: this.action,
                     receiverId: message.from?.name,
-                    content: message.content,
+                    content: msg.content,
                     agent: this.action,
                     model: this.context.model
                 })
