@@ -1,11 +1,23 @@
 import { IMessageBody } from 'chat-list/types/chat';
 import instruction from './instruction.md'
 import { ChatState, ITool } from 'chat-list/types/plugin';
-import { buildChatMessage } from 'chat-list/utils';
+import { buildChatMessage, letter2columnNum } from 'chat-list/utils';
 import sheetApi from '@api/sheet';
 import { template } from 'chat-list/utils';
 import systemData from './row-prompt.md'
 import { getValues, getValuesByRange } from 'chat-list/service/sheet'
+import { getLocalStore } from 'chat-list/local/local';
+import CardPromptByRow from 'chat-list/components/card-prompt-by-row'
+import React from 'react';
+
+const buildTemplate = (titles: string[]) => {
+  const content = titles.filter(p => p).map((title) => {
+    return `[${title}]\n{${title}}`
+  }).join('\n\n');
+
+  const temp = `#User Requirement\n{requirement}\n\n# Context Information\n${content}`
+  return temp;
+}
 
 export const buildDataModeSystemMessage = async (): Promise<string> => {
   const data = await getValues();
@@ -16,8 +28,7 @@ export const buildDataModeSystemMessage = async (): Promise<string> => {
   return prompt;
 }
 
-export const func = async ({ requirements, column, context, dataContext }: { requirements: string, column: string, context: ChatState, dataContext: string }) => {
-  console.log('apply_prompt_by_row', requirements, column);
+const applyPromptByRow = async (requirements: string, column: string, context: any) => {
   const firtRow = await getValuesByRange('1:1');
   const values = await getValues();
   const { row, col, rowNum, colNum, } = await sheetApi.getRowColNum();
@@ -31,46 +42,65 @@ export const func = async ({ requirements, column, context, dataContext }: { req
     rows = values.slice(1);
     startRow = row + 1;
   }
+
+  const sheet = await sheetApi.getSheetInfo();
+  const sheetName = sheet.current;
+  let prompTemplate = await getLocalStore('apply_prompt_by_row_' + sheetName)
+  if (!prompTemplate) {
+    prompTemplate = buildTemplate(titles);
+  }
   const prompts: string[] = [];
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
-    const rowPrompt = titles.map((title, n) => {
+    const data = titles.reduce((pre, title, n) => {
       if (title == '') {
-        return '';
+        return pre;
       }
-      return `[${title}]\n${row[n]}\n`
-    }).join('\n')
-    const prompt = `## User Requirement\n\n${requirements}## Context Information:\n${rowPrompt}`;
+      // return `[${title}]\n${row[n]}\n`
+      return {
+        ...pre,
+        [title]: row[n]
+      }
+    }, {})
+    // const prompt = `## User Requirement\n\n${requirements}## Context Information:\n${rowPrompt}`;
+    const prompt = template(prompTemplate, {
+      requirements,
+      ...data
+    })
     prompts.push(prompt)
   }
 
-  console.log('prompts', prompts)
+  const columnNum = letter2columnNum(column);
 
-  let columnNum = col + colNum;
-  if (column) {
-    const columnIndex = titles.indexOf(column);
-    if (columnIndex >= 0) {
-      columnNum = columnIndex + 1;
+  for (let m = 0; m < prompts.length; m++) {
+    const prompt = prompts[m];
+    const messages: IMessageBody[] = [{
+      role: 'user',
+      content: prompt,
+    }]
+    const cellValue = await getValuesByRange(startRow + m, columnNum, 1, 1)
+    if (cellValue[0][0]) {
+      continue;
     }
+    const { content } = await context.chat({ messages });
+    // console.log('setValuesByRange', [[content]], startRow + m, columnNum, 1, 1)
+    await sheetApi.setValuesByRange([[content]], startRow + m, columnNum, 1, 1);
   }
+}
 
-  console.log('columnNum', columnNum)
-
-  try {
-    for (let m = 0; m < prompts.length; m++) {
-      const prompt = prompts[m];
-      const messages: IMessageBody[] = [{
-        role: 'system',
-        content: prompt,
-      }]
-      const { content } = await context.chat({ messages });
-      console.log('setValuesByRange', [[content]], startRow + m, columnNum, 1, 1)
-      await sheetApi.setValuesByRange([[content]], startRow + m, columnNum, 1, 1);
-    }
-    return buildChatMessage(`All tasks have been completed and the sheet has been updated.`, 'text', 'assistant',);
-  } catch (err) {
-    return buildChatMessage(`Exception:${err.message}`, 'text', 'assistant',);
-  }
+export const func = async ({ requirements, column, context, dataContext }: { requirements: string, column: string, context: ChatState, dataContext: string }) => {
+  // console.log('apply_prompt_by_row', requirements, column);
+  // if (!column) {
+  //   return buildChatMessage('Please input the letter column label, such as: H', 'text', 'assistant')
+  // }
+  context.appendMsg(buildChatMessage(<CardPromptByRow requirements={requirements} column={column} />, 'card', 'assistant'))
+  return buildChatMessage("I've shown you a template for the prompt word so you can check it out and click confirm.", 'text', 'assistant')
+  // try {
+  //   await applyPromptByRow(requirements, column, context);
+  //   return buildChatMessage(`All tasks have been completed and the sheet has been updated.`, 'text', 'assistant',);
+  // } catch (err) {
+  //   return buildChatMessage(`Exception:${err.message}`, 'text', 'assistant',);
+  // }
 }
 
 export default {

@@ -23,6 +23,7 @@ import instruction from './prompts/instruction.md';
 import i18n from 'chat-list/locales/i18n';
 import { tools } from 'chat-list/tools/sheet/intelligent'
 import IntelligentRender from 'chat-list/components/render-intelligent'
+import { chatByPrompt } from 'chat-list/service/message';
 // import second from './prompts/introduce.md'
 // import returnFuncion from './prompts/return.md';
 
@@ -152,12 +153,23 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   shortTermMemory: IMessageBody[] = [];
   modeCache: ModeType | '';
   currentCode = '';
-  // tools = ['apply_prompt_by_row']
+  tools: any = [];
   onReceive = async (message: IChatMessage) => {
     const tool = tools.find(p => p.name == 'apply_prompt_by_row')
+    const res = await chatByPrompt(instruction, message.content, {
+      tools: [{
+        type: 'function',
+        function: {
+          name: tool.name,
+          description: tool.description,
+          parameters: tool.parameters
+        },
+      }]
+    })
+    const toolCall = res.tool_calls[0];
+    const args = JSON.parse(toolCall.function.arguments);
     const result = await tool.func({
-      requirements: message.content,
-      // column,
+      ...args,
       context: this.context
     })
     return result as unknown as IChatMessage;

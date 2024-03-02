@@ -1,6 +1,13 @@
 {
     "template_desc": "Il s'agit d'un modèle de suggestion construit à partir des informations des colonnes du tableau, et nous générerons des résultats par ligne.",
     "enter_requirement": "Entrez votre exigence",
+    "prompt_template": "Modèle de consigne :",
+    "column_label": "Remplissez le résultat dans cette colonne :",
+    "column_placeholder": "Étiquette de colonne de lettres, par exemple : H",
+    "requirement": "Exigence :",
+    "card_title": "Appliquer la consigne par ligne",
+    "loading_info": "Construction des informations de modèle de consigne",
+    "stop": "Arrêter",
     "send": "Envoyer",
     "refresh": "Actualiser"
 }

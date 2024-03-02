@@ -1,0 +1,221 @@
+import React, { useContext, useEffect, useRef, useState } from 'react'
+import { Textarea } from 'chat-list/components/ui/textarea';
+import Button from 'chat-list/components/button';
+import { getValuesByRange } from 'chat-list/service/sheet'
+import Loading from '../loading';
+import { useTranslation } from 'react-i18next'
+import { ChatContext } from 'chat-list/store/chatContext';
+import { Input } from '../ui/input';
+import toast from '../ui/use-toast';
+import sheetApi from '@api/sheet'
+import {
+  Card,
+  CardContent,
+  CardTitle,
+  // RadioGroup,
+} from "chat-list/components/ui/card";
+import Progress from 'chat-list/components/progress';
+
+
+import { IMessageBody } from 'chat-list/types/chat';
+import { letter2columnNum } from 'chat-list/utils';
+import { template } from 'chat-list/utils';
+import { getValues } from 'chat-list/service/sheet'
+
+const buildTemplate = (titles: string[]) => {
+  const content = titles.filter(p => p).map((title) => {
+    return `[${title}]\n{{${title}}}`
+  }).join('\n\n');
+
+  const temp = `#User Requirement\n{{requirement}}\n\n# Context Information\n${content}`
+  return temp;
+}
+
+interface ICardPrompByRowProps {
+  requirements: string;
+  column: string;
+}
+
+
+export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
+  const { requirements, column } = props;
+  const context = useContext(ChatContext);
+  const { t } = useTranslation(['intelligent']);
+  const [inputValue, setInputValue] = useState(requirements);
+  const [promptTemplate, setTemplate] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [fillColumn, setFillColumn] = useState(column)
+  const [progress, setProgress] = useState(0)
+  const running = useRef(false);
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setInputValue(e.target.value);
+  };
+  const onColumnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFillColumn(e.target.value);
+  };
+  const onTemplateChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setTemplate(e.target.value);
+  };
+
+  const applyPromptByRow = async (requirements: string, column: string, context: any) => {
+    const firtRow = await getValuesByRange('1:1');
+    const values = await getValues();
+    const { row, col, rowNum, colNum, } = await sheetApi.getRowColNum();
+    const titles = firtRow[0];
+    const includeTitle = titles[0] == values[0][0];
+    let rows = values;
+    let startRow = row;
+    if (includeTitle) {
+      rows = values.slice(1);
+      startRow = row + 1;
+    }
+    const prompts: string[] = [];
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const data = titles.reduce((pre, title, n) => {
+        if (title == '') {
+          return pre;
+        }
+        // return `[${title}]\n${row[n]}\n`
+        return {
+          ...pre,
+          [title]: row[n]
+        }
+      }, {})
+      const prompt = template(promptTemplate, {
+        requirement: requirements,
+        ...data
+      })
+      prompts.push(prompt)
+    }
+
+    const columnNum = letter2columnNum(column);
+    console.log(prompts);
+    for (let m = 0; m < prompts.length; m++) {
+      if (!running.current) {
+        break;
+      }
+      const prompt = prompts[m];
+      const messages: IMessageBody[] = [{
+        role: 'user',
+        content: prompt,
+      }]
+      const cellValue = await getValuesByRange(startRow + m, columnNum, 1, 1);
+      if (cellValue[0][0]) {
+        setProgress(Math.floor((m + 1) / prompts.length * 100));
+        continue;
+      }
+      const { content } = await context.chat({ messages });
+      // console.log('setValuesByRange', [[content]], startRow + m, columnNum, 1, 1)
+      await sheetApi.setValuesByRange([[content]], startRow + m, columnNum, 1, 1);
+      if (m >= prompts.length) {
+        setProgress(100);
+      } else {
+        setProgress(Math.floor((m + 1) / prompts.length * 100));
+      }
+    }
+  }
+
+  const ask = async () => {
+    // const titles = ['chunk', 'vector'];
+    if (!fillColumn) {
+      toast.show('Please input the column to which the result will be populated.')
+      return;
+    }
+    running.current = true;
+    await applyPromptByRow(inputValue, fillColumn, context)
+  }
+  const stop = () => {
+    // TODO
+    running.current = false;
+  }
+  const init = async () => {
+    // const titles = ['chunk', 'vector'];
+    setLoading(true);
+    const firtRow = await getValuesByRange('1:1');
+    const titles = firtRow[0];
+    const temp = buildTemplate(titles);
+    setTemplate(temp)
+    setLoading(false);
+  }
+  useEffect(() => {
+    init();
+  }, [])
+  return (
+    <div className=" w-card">
+
+      <div className="flex flex-col p-2">
+        {
+          loading && (
+            <Loading className='h-20' text={t('loading_info', 'Building prompt template information')} />
+          )
+        }
+        {
+          !loading && (
+            <>
+              <p className='pb-2'>{t('template_desc', "This is a prompt template constructed from the table's column information, and we'll generate results by row.")}</p>
+              <h3 className='label'>{t('prompt_template', "Prompt template :")}</h3>
+              <Textarea
+                rows={8}
+                value={promptTemplate}
+                onChange={onTemplateChange}
+                className="border p-2 mt-2"
+              />
+
+            </>
+
+          )
+        }
+        <Button
+          className='mt-2'
+          onClick={init}
+          loading={loading}
+        >
+          {t('refresh', 'Refresh')}
+        </Button>
+        <h3 className='label'>{t('column_label', "Populate the result into this column:")}</h3>
+        <Input value={fillColumn} placeholder={t('column_placeholder', "Letter column label, such as: H")} onChange={onColumnChange} />
+        <h3 className='label'>{t('requirement', "Requirement:")}</h3>
+        <Textarea
+          rows={3}
+          value={inputValue}
+          onChange={handleInputChange}
+          className="border p-2 mt-2"
+          placeholder={t('enter_requirement', "Enter your requirement.")}
+        />
+        {
+          progress > 0 && (
+            <Progress className="my-2" percentage={progress} />
+          )
+        }
+      </div >
+      <div className='flex flex-row items-center space-x-1'>
+        <Button
+          className='mt-2'
+          onClick={ask}
+        >
+          {t('send', 'Send')}
+        </Button>
+        <Button
+          className='mt-2'
+          onClick={stop}
+        >
+          {t('stop', 'Stop')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+export default function CardPrompt(props: ICardPrompByRowProps) {
+  const { requirements, column } = props;
+  const { t } = useTranslation(['intelligent']);
+
+  return (
+    <Card className=" w-card">
+      <CardTitle>{t('card_title', 'Apply Prompt by Row')}</CardTitle>
+      <CardContent className=" w-card flex flex-col  justify-center">
+        <ApplyPromptByRowForm requirements={requirements} column={column} />
+      </CardContent>
+    </Card>
+  );
+}
