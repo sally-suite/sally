@@ -120,11 +120,11 @@ export class Request {
           });
         }
       }
-      if (callback) {
-        callback(done, text, () => {
-          stop();
-        });
-      }
+      // if (callback) {
+      //   callback(done, text, () => {
+      //     stop();
+      //   });
+      // }
       try {
         const result = JSON.parse(text);
         return result;

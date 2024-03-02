@@ -137,7 +137,7 @@ export interface IChatPlugin {
     shortTermMemory: IMessageBody[];
     memory: IMessageBody[];
     sendTaskSuccessMsg: (result: string, from: IChatMessage['from']) => void;
-    chatWithAgent: (message: IChatMessage) => Promise<void>;
+    chatWithAgent: (message: IChatMessage) => Promise<IChatMessage>;
     /**
      * Set file  agent can accept
      */
@@ -237,11 +237,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
     modelConfig: IModelConfig = null;
     async chatWithAgent(message: IChatMessage) {
         if (this.context.mute) {
-            this.context.appendMsg(this.buildChatMessage(<CardMute message={message} onContinue={() => {
+            return (this.buildChatMessage(<CardMute message={message} onContinue={() => {
                 this.context.setMute(false);
                 this.context.sendMsg(message)
             }} />, 'card'))
-            return;
         }
 
         if (typeof message.text === 'string' && message.content.startsWith('@')) {
@@ -252,16 +251,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         if (message.content == 'hello' || message.content == 'hi') {
             await sleep(1000);
-            this.context.appendMsg(this.buildChatMessage('Hello! How can I assist you today?', 'text'));
-            return;
+            return this.buildChatMessage('Hello! How can I assist you today?', 'text');
         }
 
         if (message.content == '你好' || message.content == '你好呀') {
             await sleep(1000);
-            this.context.appendMsg(this.buildChatMessage('你好！有什么我可以帮助你的吗？', 'text',));
-            return;
+            return this.buildChatMessage('你好！有什么我可以帮助你的吗？', 'text',);
         }
         try {
+
             userApi.sentMessage({
                 conversationId: this.conversationId,
                 senderId: message.from?.name,
@@ -283,8 +281,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     model: this.context.model
                 })
 
-                this.context.sendMsg(msg);
+                // this.context.sendMsg(msg);
+                return msg;
             }
+            return null;
         } finally {
             this.context.setTyping(false)
         }
@@ -488,13 +488,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     handleAgents = async (message: IChatMessage, tool_call: ToolFunctinCall, agentMap: any,) => {
         const { text } = message;
-        const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;
+        const { appendMsg } = this.context;
 
         const name = tool_call.function.name;
         const content = text; //JSON.parse(tool_call.function.arguments)?.content || text;
 
         // const agent = plugins.find(p => p.action == name);
-        const agent = agentMap[name];
+        const agent: IChatPlugin = agentMap[name];
 
         appendMsg(this.buildChatMessage(content, 'text', agent.action, 'assistant',));
 
@@ -502,17 +502,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
         if (message.type == 'parts') {
             nextMessage = this.buildChatMessage({ text: content, fileList: message.files } as any, 'parts', agent.action, 'assistant',)
         }
-        setTyping(true)
-        const agentReply: any = await agent.onReceive(nextMessage)
+        const agentReply: any = await agent.chatWithAgent(nextMessage)
         // console.log(agent.action, agentReply)
-        appendMsg(agentReply);
-        // this.memory.push({
-        //   "tool_call_id": tool_call.id,
-        //   "role": "tool",
-        //   "name": name,
-        //   "content": agentReply.content,
-        // })
-        return agentReply.content;
+        if (agentReply) {
+            appendMsg(agentReply);
+            return agentReply.content;
+        }
+        return null;
     }
     summaryHistory = async (memory: IMessageBody[]): Promise<IMessageBody[]> => {
         const summaryPrompt = `You can help me summarize messages, be concise and don't leave out information.`;
@@ -543,7 +539,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (typeof toolMap[name] === 'object') {
                     res = await this.handleAgents(message, tool_call, toolMap)
                 }
-
+                if (!res) {
+                    this.memory.push({
+                        "tool_call_id": tool_call.id,
+                        "role": "tool",
+                        "name": name,
+                        "content": `${name} tool failed to handle your request`
+                    })
+                    continue;
+                }
                 if (typeof res === 'string') {
 
                     this.memory.push({
@@ -581,7 +585,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     conversationId = uuid()
     onReceive = async (message: IChatMessage) => {
-        const { setTyping, chat, plugins, appendMsg, model } = this.context;
+        const { setTyping, chat } = this.context;
         // no plugin ,chat with GPT
         setTyping(true);
 

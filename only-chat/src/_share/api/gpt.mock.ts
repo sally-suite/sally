@@ -103,11 +103,11 @@ const chatStream = async (body: any, callback) => {
             });
         }
     }
-    if (callback) {
-        callback(done, text, () => {
-            stop();
-        });
-    }
+    // if (callback) {
+    //     callback(done, text, () => {
+    //         stop();
+    //     });
+    // }
 
     console.log(JSON.stringify(result.choices[0].message));
     const message = result.choices[0].message;

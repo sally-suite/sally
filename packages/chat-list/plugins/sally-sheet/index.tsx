@@ -175,8 +175,6 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;
-    // const text = message.content as string;
-    // no plugin ,chat with GPT
     setTyping(true);
 
     if (!message.content) {
@@ -227,7 +225,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
           nextMessage.content = removeMentions(nextMessage.content);
         }
         setTyping(true)
-        const msg = await agent.onReceive(nextMessage);
+        const msg = await agent.chatWithAgent(nextMessage);
         // appendMsg(msg);
         if (!msg) {
           continue;

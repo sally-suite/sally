@@ -9,6 +9,8 @@ import docApi from '@api/doc'
 import { extractMentions, removeMentions } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
+import userApi from '@api/user';
+
 // import introduction from './prompt/introduction.md'
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Chat with GPT Gemini';
@@ -110,7 +112,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools: any[] = [];
-  agents: any[] = ['formula'];
+  agents: any[] = [];
   handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string) => {
     const { tool_calls } = response;
     this.memory.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })
@@ -211,7 +213,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           nextMessage.mentions = extractMentions(nextMessage.content);
           nextMessage.content = removeMentions(nextMessage.content);
         }
-        const msg = await agent.onReceive(nextMessage);
+        const msg = await agent.chatWithAgent(nextMessage);
         // appendMsg(msg);
         if (!msg) {
           continue;
@@ -271,6 +273,14 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           this.memory.push({
             role: 'assistant',
             content: text
+          })
+          userApi.sentMessage({
+            conversationId: this.conversationId,
+            senderId: this.action,
+            receiverId: message.from?.name,
+            content: text,
+            agent: this.action,
+            model: this.context.model
           })
         }
       });

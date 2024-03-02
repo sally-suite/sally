@@ -412,7 +412,10 @@ const ChatProvider = ({
       // }
       try {
         setTyping(true);
-        await plugin.chatWithAgent(message)
+        const msg = await plugin.chatWithAgent(message);
+        if (msg) {
+          appendMsg(msg);
+        }
       } catch (e) {
         console.error(e)
         logEvent('exception', {

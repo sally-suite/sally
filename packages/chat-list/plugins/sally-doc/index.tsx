@@ -9,6 +9,7 @@ import docApi from '@api/doc'
 import { extractMentions, removeMentions } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
+import userApi from '@api/user';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Chat with GPT Gemini';
@@ -110,57 +111,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools: any[] = [];
-  agents: any[] = ['formula'];
-  handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string) => {
-    const { tool_calls } = response;
-    this.memory.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })
-    for (let i = 0; i < tool_calls.length; i++) {
-      const tool_call = tool_calls[i];
-      const name = tool_call.function.name;
-      try {
-        let res;
-        if (typeof toolMap[name] === 'function') {
-          res = await this.handleTools(tool_call, toolMap, dataContext)
-        }
-        if (typeof toolMap[name] === 'object') {
-          res = await this.handleAgents(message, tool_call, toolMap)
-        }
-
-        if (typeof res === 'string') {
-
-          this.memory.push({
-            "tool_call_id": tool_call.id,
-            "role": "tool",
-            "name": name,
-            "content": res,
-          })
-        } else if (typeof res == 'object' && typeof res.type === 'string') {
-          this.memory.push({
-            "tool_call_id": tool_call.id,
-            "role": "tool",
-            "name": name,
-            "content": res.content
-          })
-        } else {
-          this.memory.push({
-            "tool_call_id": tool_call.id,
-            "role": "tool",
-            "name": name,
-            "content": JSON.stringify(res),
-          })
-        }
-
-      } catch (e) {
-        this.memory.push({
-          "tool_call_id": tool_call.id,
-          "role": "tool",
-          "name": name,
-          "content": 'Task execution failure',
-        })
-      }
-
-    }
-  }
+  agents: any[] = [];
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;
     // const text = message.content as string;
@@ -271,6 +222,14 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           this.memory.push({
             role: 'assistant',
             content: text
+          })
+          userApi.sentMessage({
+            conversationId: this.conversationId,
+            senderId: this.action,
+            receiverId: message.from?.name,
+            content: text,
+            agent: this.action,
+            model: this.context.model
           })
         }
       });
