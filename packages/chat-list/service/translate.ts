@@ -16,6 +16,7 @@ export async function translateSheetByGoogle(sourceLanguage: string, targetLangu
     for (let i = 0; i < values.length; i++) {
         const rowData = values[i];
         // 翻译 CSV 文本
+
         const translatedCSV = await sheeApi.translateText(
             JSON.stringify(rowData),
             sourceLanguage,
@@ -23,13 +24,13 @@ export async function translateSheetByGoogle(sourceLanguage: string, targetLangu
         );
         const value = JSON.parse(translatedCSV);
         if (!mode || mode == 'overwrite') {
-            await sheeApi.setValuesByRange(value, row + i, col, colNum, 1)
+            await sheeApi.setValuesByRange(value, row + i, col, 1, colNum)
         } else {
             if (!isActive) {
                 await sheeApi.initSheet(name, [], { active: true });
                 isActive = true;
             }
-            await sheeApi.setValuesByRange(value, row + i, col, colNum, 1)
+            await sheeApi.setValuesByRange(value, row + i, col, 1, colNum)
         }
     }
 }
@@ -136,13 +137,13 @@ export async function translateSheetByGpt(
 
         if (isTwoDimensionalArray(value)) {
             if (!mode || mode == 'overwrite') {
-                await sheeApi.setValuesByRange(value, row + i, col, colNum, 1)
+                await sheeApi.setValuesByRange(value, row + i, col, 1, colNum)
             } else {
                 if (!isActive) {
                     await sheeApi.initSheet(name, [], { active: true });
                     isActive = true;
                 }
-                await sheeApi.setValuesByRange(value, row + i, col, colNum, 1)
+                await sheeApi.setValuesByRange(value, row + i, col, 1, colNum)
             }
         } else {
             continue;
