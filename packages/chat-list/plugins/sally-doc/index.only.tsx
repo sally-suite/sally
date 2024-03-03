@@ -9,6 +9,7 @@ import docApi from '@api/doc'
 import { extractMentions, removeMentions } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
+// import introduction from './prompt/introduction.md'
 import userApi from '@api/user';
 
 // import introduction from './prompt/introduction.md'

@@ -122,6 +122,7 @@ export default React.memo(function Table({
   const handleClose = () => {
     setOpen(false);
   };
+
   useEffect(() => {
     setTableStyle(colors[0]);
   }, []);
@@ -165,13 +166,6 @@ export default React.memo(function Table({
         >
           Insert
         </IconButton>
-        {/* <div
-          className=" flex justify-center items-center w-5 h-5 ml-1 border cursor-pointer bg-white rounded"
-          title='Insert with headers'
-          onClick={onInsert}
-        >
-          <Sheet size={14} onClick={onInsert} />
-        </div> */}
         <IconButton
           title='Append rows to sheet'
           className=' w-auto ml-1 px-1 py-3 '
@@ -180,13 +174,6 @@ export default React.memo(function Table({
         >
           Append
         </IconButton>
-        {/* <div
-          className=" flex justify-center items-center w-5 h-5 ml-1 border cursor-pointer bg-white rounded"
-          title='Append rows to sheet'
-          onClick={onAppend}
-        >
-          <ListEnd size={14} />
-        </div> */}
       </div>
 
       <Modal

@@ -1,10 +1,10 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math'
 // import rehypeKatex from 'rehype-katex'
-import rehypeMathjax from 'rehype-mathjax'
+import rehypeMathjax from 'rehype-mathjax/svg'
 import CodeCopyBtn from '../copy-button';
 import BubbleMenu from '../bubble-menu';
 import Table from './table';
@@ -15,6 +15,8 @@ import { SpecialComponents } from 'react-markdown/lib/ast-to-react';
 import Code from './code'
 import MathMark from './math'
 import { isImageLink } from 'chat-list/utils';
+import './index.less';
+
 interface IMarkdownProps {
   copyCodeBtn?: boolean;
   copyContentBtn?: boolean;
@@ -50,6 +52,8 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     components = {},
     showTableMenu = true
   } = props;
+  const [root, setRoot] = useState(null)
+  const container = useRef();
   // const Pre = ({ children }: any) => {
   //   if (!copyCodeBtn) {
   //     return <pre className='bg-slate-700 p-1'>{children}</pre>;
@@ -74,67 +78,48 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   //     </div>
   //   );
   // };
-  const content = replaceImageLinks(children)
+  useEffect(() => {
+    setRoot(container.current)
+  }, []);
+  const content = replaceImageLinks(children);
   return (
     <div className={`relative group w-full ${className}`}>
-
-      <ReactMarkdown
-        className={`markdown`}
-        children={content}
-        components={{
-          pre: Code,
-          // code({ node, inline, className, children, ...props }) {
-          //   if (Array.isArray(children) && typeof children[0] == 'string' && (children[0] as string).startsWith('=')) {
-          //     return (
-          //       <code {...props} className=' inline-flex flex-row items-start relative'>
-          //         <span>
-          //           {children}
-          //         </span>
-          //         <BubbleMenu className=' text-gray-500 ml-1' content={children[0]} showCopy={false} showCopyMark={false} />
-          //       </code>
-          //     );
-          //   }
-          //   return (
-          //     <code {...props} className={`${className}`}>{children}</code>
-          //   )
-          // },
-          "mjx-container": ({ node, ...props }: any) => {
-            // console.log(node)
-            return <MathMark {...props} />
-          },
-          svg: ({ node, ...props }: any) => {
-            // console.log(node)
-            return <svg {...props}></svg>;
-          },
-          a: ({ node, ...props }: any) => {
-            const url = props.href;
-            if (isImageLink(url)) {
-              return <Image src={url} />;
-            }
-            return <a {...props}></a>;
-          },
-          img: ({ node, ...props }: any) => {
-            console.log(props)
-            return <Image {...props}></Image>;
-          },
-          table: ({ node, ...props }: any) => {
-            // console.log(node);
-            // console.log(node.position.start.offset, node.position.end.offset);
-            // const str = children as string;
-            // const t = str.substring(
-            //   node.position.start.offset,
-            //   node.position.end.offset
-            // );
-            // console.log(t);
-            return <Table showMenu={showTableMenu} {...props}></Table>;
-          },
-          ...components
-        }}
-        remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[rehypeMathjax]}
-      />
+      <div ref={container}>
+        <ReactMarkdown
+          className={`markdown`}
+          children={content}
+          components={{
+            pre: Code,
+            "mjx-container": ({ node, ...props }: any) => {
+              // console.log(node)
+              return <MathMark {...props} />
+            },
+            svg: ({ node, ...props }: any) => {
+              // console.log(node)
+              return <svg {...props}></svg>;
+            },
+            a: ({ node, ...props }: any) => {
+              const url = props.href;
+              if (isImageLink(url)) {
+                return <Image src={url} />;
+              }
+              return <a {...props}></a>;
+            },
+            img: ({ node, ...props }: any) => {
+              console.log(props)
+              return <Image {...props}></Image>;
+            },
+            table: ({ node, ...props }: any) => {
+              return <Table showMenu={showTableMenu} {...props}></Table>;
+            },
+            ...components
+          }}
+          remarkPlugins={[remarkGfm, remarkMath]}
+          rehypePlugins={[rehypeMathjax]}
+        />
+      </div>
       {copyContentBtn && (
-        <BubbleMenu className="absolute bottom-1 right-1 hidden group-hover:flex" content={content} />
+        <BubbleMenu className="absolute bottom-1 right-1 hidden group-hover:flex" element={root} content={content} />
       )}
     </div >
   );

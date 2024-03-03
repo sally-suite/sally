@@ -1,4 +1,4 @@
-import React, { useRef } from 'react'
+import React, { useRef, useState } from 'react'
 import IconButton from '../icon-button';
 import { FileOutput, LineChart } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
@@ -32,6 +32,7 @@ import { base64ToFile, blobToBase64Image, buildChatMessage } from 'chat-list/uti
 export default function Image(props: any) {
     const { docType, plugin, plugins, setPlugin, sendMsg, user } = useChatState();
     const image = useRef(null);
+    const [hover, setHover] = useState(false)
     const onInsertCell = async () => {
         const rect = (image.current as HTMLImageElement).getBoundingClientRect();
         const width = rect.width;
@@ -60,45 +61,62 @@ export default function Image(props: any) {
             name: user.username
         }))
     }
+
+    const onMouseEnter = () => {
+        setHover(true)
+    }
+    const onMouseLeave = () => {
+        setHover(false)
+    }
     if (docType === 'doc') {
 
         return (
-            <div>
+            <div className='relative' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
                 <img ref={image} className='rounded' {...props} />
-                <div className="flex flex-row mb-2 w-full text-sm justify-start">
-                    <IconButton
-                        title={`Insert image to document`}
-                        onClick={onInsertCell}
-                        icon={FileOutput}
-                        className=' w-auto ml-0 px-1 py-3 '
-                    >
-                        Insert
-                    </IconButton>
-                </div>
-            </div>
+                {
+                    hover && (
+                        <div className="inline-block text-sm justify-start absolute bottom-1 right-1">
+                            <IconButton
+                                title={`Insert image to document`}
+                                onClick={onInsertCell}
+                                icon={FileOutput}
+                                className=' w-auto ml-0 px-1 py-3 '
+                            >
+                                Insert
+                            </IconButton>
+                        </div>
+                    )
+                }
+
+            </div >
         )
     }
     return (
-        <div>
+        <div className='relative' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
             <img ref={image} className='rounded' {...props} />
-            <div className="flex flex-row mb-2 w-full text-sm justify-start">
-                <IconButton
-                    title={`Insert image to ${docType === 'sheet' ? " Sheet" : "Doc"}`}
-                    onClick={onInsertCell}
-                    icon={FileOutput}
-                    className=' w-auto ml-0 px-1 py-3 '
-                >
-                    Insert
-                </IconButton>
-                <IconButton
-                    title={`Analyze by Vision`}
-                    onClick={onAnalyze}
-                    icon={LineChart}
-                    className=' w-auto ml-0 px-1 py-3 '
-                >
-                    Analyze
-                </IconButton>
-            </div>
+            {
+                hover && (
+                    <div className="inline-block text-sm justify-start absolute bottom-1 right-1 space-x-1">
+                        <IconButton
+                            title={`Insert image to ${docType === 'sheet' ? " Sheet" : "Doc"}`}
+                            onClick={onInsertCell}
+                            icon={FileOutput}
+                            className=' w-auto ml-0 px-1 py-3 '
+                        >
+                            Insert
+                        </IconButton>
+                        <IconButton
+                            title={`Analyze by Vision`}
+                            onClick={onAnalyze}
+                            icon={LineChart}
+                            className=' w-auto ml-0 px-1 py-3 '
+                        >
+                            Analyze
+                        </IconButton>
+                    </div>
+                )
+            }
+
         </div>
     )
 }

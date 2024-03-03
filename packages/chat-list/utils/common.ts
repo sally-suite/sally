@@ -137,6 +137,18 @@ export default function throttle(fn: (arg: any) => void, delay = 300) {
 }
 
 
+export const debounce = (func: any, wait = 300) => {
+    let timeout: any;
+    return function (...args: any[]) {
+        if (timeout) {
+            clearTimeout(timeout);
+        }
+        timeout = setTimeout(() => {
+            func.apply(this, args);
+        }, wait);
+    };
+};
+
 export const blobToBase64 = async (blob: Blob): Promise<string> => {
     return new Promise((resolve) => {
         const reader = new FileReader();

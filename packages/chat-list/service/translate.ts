@@ -8,37 +8,29 @@ export async function translateSheetByGoogle(sourceLanguage: string, targetLangu
     // const sheet = activeSpreadsheet.getActiveSheet();
     // const range = _getActiveRange();
     const values = await getValues();
+    const { col, row, colNum, rowNum } = await sheeApi.getRowColNum();
 
     // 将数据转换为 CSV 文本
-    let csvContent = '';
+    const name = 'Sheet' + (Math.random() * 100).toFixed(0);
+    let isActive = false;
     for (let i = 0; i < values.length; i++) {
-        for (let j = 0; j < values[i].length; j++) {
-            const cellValue = values[i][j];
-            if (j > 0) {
-                csvContent += '|';
+        const rowData = values[i];
+        // 翻译 CSV 文本
+        const translatedCSV = await sheeApi.translateText(
+            JSON.stringify(rowData),
+            sourceLanguage,
+            targetLanguage
+        );
+        const value = JSON.parse(translatedCSV);
+        if (!mode || mode == 'overwrite') {
+            await sheeApi.setValuesByRange(value, row + i, col, colNum, 1)
+        } else {
+            if (!isActive) {
+                await sheeApi.initSheet(name, [], { active: true });
+                isActive = true;
             }
-            csvContent += cellValue;
+            await sheeApi.setValuesByRange(value, row + i, col, colNum, 1)
         }
-        csvContent += '\n';
-    }
-    // 翻译 CSV 文本
-    const translatedCSV = await sheeApi.translateText(
-        csvContent,
-        sourceLanguage,
-        targetLanguage
-    );
-
-    // 将翻译后的 CSV 转换为二维数组
-    const translatedData = CSVToArray(translatedCSV);
-
-    // 回填翻译后的数据到原始 Sheet
-    if (!mode || mode == 'overwrite') {
-        sheeApi.setValues(translatedData);
-    } else {
-        // const destinationSheet = activeSpreadsheet.insertSheet();
-        // destinationSheet
-        //     .getRange(1, 1, translatedData.length, translatedData[0].length)
-        //     .setValues(translatedData);
     }
 }
 
@@ -109,42 +101,52 @@ export async function translateSheetByGpt(
 ) {
     // const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     const values = await getValues(0, sheetName, sheetNumber);
-    const messages: any = buildTransLateMessages(
-        values,
-        sourceLanguage,
-        targetLanguage,
-        style || 'Formal'
-    );
-    const result = await chat({
-        messages,
-        temperature: 0.5,
-    });
-    const data = extractJsonDataFromMd(result.content);
-
-    if (!data) {
+    const { col, row, colNum, rowNum } = await sheeApi.getRowColNum();
+    if (!values.length) {
         throw new Error(`I'm sorry, I can't deal with your request.`);
     }
-    let value = data;
-    if (!Array.isArray(data)) {
-        if (Array.isArray(data.data)) {
-            value = data.data;
-        } else {
-            throw new Error(`I'm sorry, I can't deal with your request.`);
+    const name = 'Sheet' + (Math.random() * 100).toFixed(0);
+    let isActive = false;
+    for (let i = 0; i < values.length; i++) {
+        const rowData = values[i];
+        console.log(rowData)
+        const messages: any = buildTransLateMessages(
+            [rowData],
+            sourceLanguage,
+            targetLanguage,
+            style || 'Formal'
+        );
+        const result = await chat({
+            messages,
+            temperature: 0.5,
+        });
+        const data = extractJsonDataFromMd(result.content);
+        console.log(rowData)
+        if (!data) {
+            continue;
         }
-    }
-    if (isTwoDimensionalArray(value)) {
-        if (!mode || mode == 'overwrite') {
-            sheeApi.setValues(value);
-        } else {
-            const name = 'Sheet' + (Math.random() * 100).toFixed(0)
-            await sheeApi.initSheet(name,);
-            await sheeApi.setValues(value, name);
-            // const destinationSheet = activeSpreadsheet.insertSheet();
-            // destinationSheet
-            //     .getRange(1, 1, value.length, value[0].length)
-            //     .setValues(value);
+        let value = data;
+        if (!Array.isArray(data)) {
+            if (Array.isArray(data.data)) {
+                value = data.data;
+            } else {
+                throw new Error(`I'm sorry, I can't deal with your request.`);
+            }
         }
-    } else {
-        throw new Error(`The result from GPT is ${value}, there may be something wrong, you can retry it.`);
+
+        if (isTwoDimensionalArray(value)) {
+            if (!mode || mode == 'overwrite') {
+                await sheeApi.setValuesByRange(value, row + i, col, colNum, 1)
+            } else {
+                if (!isActive) {
+                    await sheeApi.initSheet(name, [], { active: true });
+                    isActive = true;
+                }
+                await sheeApi.setValuesByRange(value, row + i, col, colNum, 1)
+            }
+        } else {
+            continue;
+        }
+
     }
 }

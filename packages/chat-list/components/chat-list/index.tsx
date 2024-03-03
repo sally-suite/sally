@@ -157,7 +157,7 @@ const App = (props: IChatListProps) => {
 
   if (plugin.render) {
     return (
-      <div className='flex flex-col h-screen'>
+      <div className='flex flex-col h-screen bg-white'>
         <Header title={plugin.name} onBack={() => {
           setPlugin(plugins.find(p => p.action === 'sally'))
         }} />

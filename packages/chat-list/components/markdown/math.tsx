@@ -1,6 +1,6 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-nocheck
-import React, { useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import IconButton from '../icon-button';
 import { svgToImage } from 'chat-list/utils'
 import useChatState from 'chat-list/hook/useChatState';
@@ -11,27 +11,61 @@ import { Plus } from 'lucide-react';
 export default function MathMark(props: any) {
     const { docType } = useChatState();
     const container = useRef<HTMLElement>(null);
+    const [imageData, setImageData] = useState({});
     const onInsert = async () => {
-        console.log(container.current)
+        let dataUrl = imageData.dataUrl;
+        let width = imageData.width;
+        let height = imageData.height;
+        if (!dataUrl) {
+            const svg = container.current.childNodes[0] as SVGElement;
+            const rect = svg.getBoundingClientRect();
+            width = rect.width;
+            height = rect.height;
+            dataUrl = await svgToImage(svg)
+        }
+
+        if (docType === 'sheet') {
+            await sheetApi.insertImage(dataUrl, width, height)
+        } else {
+            await docApi.insertImage(dataUrl, width, height)
+        }
+    };
+    const initImage = async () => {
         const svg = container.current.childNodes[0] as SVGElement;
         const rect = svg.getBoundingClientRect();
         const width = rect.width;
         const height = rect.height;
         const imageData = await svgToImage(svg)
-        if (docType === 'sheet') {
-            await sheetApi.insertImage(imageData, width, height)
-        } else {
-            await docApi.insertImage(imageData, width, height)
-        }
-    };
+        setImageData({
+            dataUrl: imageData,
+            width,
+            height
+        })
+    }
+    useEffect(() => {
+        initImage();
+    }, [])
     return (
 
-        <div className='flex flex-row items-start'>
-            <mjx-container ref={container} {...props}>
-            </mjx-container>
+        <div className='flex flex-row items-center'>
+            {
+                !imageData.dataUrl && (
+                    <mjx-container ref={container} {...props} >
+                    </mjx-container>
+                )
+            }
+            {
+                imageData.dataUrl && (
+                    <img src={imageData.dataUrl} alt="" style={{
+                        width: imageData.width,
+                        height: imageData.height
+                    }} />
+                )
+            }
+
             <IconButton
                 title='Insert to Doc'
-                className='ml-0 p-0 w-5 h-5 '
+                className='ml-0 p-0 w-4 h-4 '
                 onClick={onInsert}
                 icon={Plus}
             >
