@@ -444,12 +444,17 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
           <div className="flex flex-row w-full h-7 justify-between bg-white rounded-md overflow-hidden">
             <div className="flex flex-row">
               {recorder.canRecord && <Recorder {...recorder} />}
-              <Action
-                // className=" ml-1"
-                icon={Wand2}
-                title="Prompts"
-                onClick={inputSlash}
-              />
+              {
+                prompts.length > 0 && (
+                  <Action
+                    // className=" ml-1"
+                    icon={Wand2}
+                    title="Prompts"
+                    onClick={inputSlash}
+                  />
+                )
+              }
+
               {
                 mentions.length > 0 && (
                   <Action

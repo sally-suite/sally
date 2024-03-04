@@ -299,7 +299,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           onToolbarClick={onToolbarClick}
           onAccessoryToggle={onAccessoryToggle}
           mentions={mentions}
-          prompts={prompts}
+          prompts={docType === 'doc' ? prompts : []}
         // onImageSend={onImageSend}
         />
         {/* <div className='flex flex-row p-1 text-sm justify-between'>
