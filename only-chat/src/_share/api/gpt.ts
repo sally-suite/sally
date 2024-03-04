@@ -11,11 +11,12 @@ const chat = async (body: any) => {
     const apiHost = getLocalStore(USER_SET_OPENAI_API_HOST)
     const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
     const appId = getLocalStore(USER_SET_APP_ID)
+    const key = appId ? `${apiKey}-${appId}` : apiKey;
     const response = await fetch(`${apiHost}/v1/chat/completions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${apiKey}-${appId}`,
+            Authorization: `Bearer ${key}`,
         },
         body: JSON.stringify(body)
     })
@@ -30,12 +31,12 @@ const chatStream = async (body: any, callback: any) => {
     const appId = getLocalStore(USER_SET_APP_ID)
 
     const controller = new AbortController();
-
+    const key = appId ? `${apiKey}-${appId}` : apiKey;
     const response = await fetch(`${apiHost}/v1/chat/completions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${apiKey}-${appId}`,
+            Authorization: `Bearer ${key}`,
         },
         body: JSON.stringify(body)
     })
