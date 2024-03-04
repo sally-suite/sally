@@ -109,7 +109,9 @@ export async function translateSheetByGpt(
     const name = 'Sheet' + (Math.random() * 100).toFixed(0);
     let isActive = false;
     for (let i = 0; i < values.length; i += batch) {
-        const rowData = values.slice(i, batch);
+        // 这句有bug，帮我修复
+        const rowData = values.slice(i, i + batch);
+
         console.log(rowData)
         const messages: any = buildTransLateMessages(
             rowData,
@@ -137,13 +139,13 @@ export async function translateSheetByGpt(
 
         if (isTwoDimensionalArray(value)) {
             if (!mode || mode == 'overwrite') {
-                await sheeApi.setValuesByRange(value, row + i, col, value.length, colNum)
+                await sheeApi.setValuesByRange(value, row + i, col, value.length, value[0].length)
             } else {
                 if (!isActive) {
                     await sheeApi.initSheet(name, [], { active: true });
                     isActive = true;
                 }
-                await sheeApi.setValuesByRange(value, row + i, col, value.length, colNum)
+                await sheeApi.setValuesByRange(value, row + i, col, value.length, value[0].length)
             }
         } else {
             continue;
