@@ -4,42 +4,43 @@ import Tooltip from '../tooltip';
 import { Loader2, Settings } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
 import userApi from '@api/user'
-import { USER_SET_OPENAI_API_KEY, USER_SET_OPENAI_API_HOST } from 'chat-list/config/openai';
-import Icon from '../icon';
+import { USER_SET_OPENAI_API_KEY, USER_SET_OPENAI_API_HOST, USER_SET_APP_ID } from 'chat-list/config/openai';
 import { useTranslation } from 'react-i18next';
 
 
 export default function index() {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
-    const [apiKey, setApiKey] = useState('');
-    const [apiHost, setApiHost] = useState('')
+    const [setting, setSetting] = useState<{ apiKey: string, apiHost: string, appId: string }>({
+        apiHost: '',
+        appId: '',
+        apiKey: ''
+    })
+
     const [loading, setLoading] = useState(false);
     const onOpen = async () => {
         setOpen(true);
         await loadKey();
     }
     const onConfirm = async () => {
-        await userApi.setUserProperty(USER_SET_OPENAI_API_KEY, apiKey || '');
-        await userApi.setUserProperty(USER_SET_OPENAI_API_HOST, apiHost || '');
+        await userApi.setUserProperty(USER_SET_OPENAI_API_KEY, setting.apiKey || '');
+        await userApi.setUserProperty(USER_SET_OPENAI_API_HOST, setting.apiHost || '');
+        await userApi.setUserProperty(USER_SET_APP_ID, setting.appId || '');
+
         setOpen(false);
     }
 
     const loadKey = async () => {
         setLoading(true);
-        const openAIKey = await userApi.getUserProperty(USER_SET_OPENAI_API_KEY);
-        const openAIHost = await userApi.getUserProperty(USER_SET_OPENAI_API_HOST);
-        setApiKey(openAIKey);
-        setApiHost(openAIHost);
+        const apiKey = await userApi.getUserProperty(USER_SET_OPENAI_API_KEY);
+        const apiHost = await userApi.getUserProperty(USER_SET_OPENAI_API_HOST);
+        const appId = await userApi.getUserProperty(USER_SET_APP_ID);
+        setSetting({ ...setting, apiKey, apiHost, appId });
         setLoading(false);
     }
 
-    const onApiKeyChange = (e: any) => {
-        setApiKey(e.target.value);
-    }
-
-    const onApiHostChange = (e: any) => {
-        setApiHost(e.target.value);
+    const onValueChange = (name: string, e: any) => {
+        setSetting({ ...setting, [name]: e.target.value });
     }
 
     return (
@@ -66,11 +67,15 @@ export default function index() {
                         <>
                             <div className="p-1">
                                 <h3 className="label">API KEY</h3>
-                                <Input placeholder={'API KEY'} value={apiKey} onChange={onApiKeyChange} />
+                                <Input placeholder={'API KEY'} value={setting.apiKey} onChange={onValueChange.bind(null, 'apiKey')} />
                             </div>
                             <div className="p-1">
                                 <h3 className="label">API BASE URL</h3>
-                                <Input placeholder={'API BASE URL'} value={apiHost} onChange={onApiHostChange} />
+                                <Input placeholder={'API BASE URL'} value={setting.apiHost} onChange={onValueChange.bind(null, 'apiHost')} />
+                            </div>
+                            <div className="p-1">
+                                <h3 className="label">APP ID</h3>
+                                <Input placeholder={'APP ID'} value={setting.appId} onChange={onValueChange.bind(null, 'appId')} />
                             </div>
                         </>
 

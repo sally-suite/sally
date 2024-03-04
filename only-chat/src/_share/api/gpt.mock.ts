@@ -3,18 +3,19 @@ import { IChatBody, IChatResult, ICompletionsBody, IEmbeddingsBody } from 'chat-
 import { isProd } from 'chat-list/utils';
 import api from '.';
 import { getLocalStore } from 'chat-list/local/local';
-import { USER_SET_OPENAI_API_HOST, USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
+import { USER_SET_APP_ID, USER_SET_OPENAI_API_HOST, USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 
 // const api_key = 'fastgpt-RNChA0nnzCWdjeUSvUB9zra165Mq6vw5rtu-65d2b6c4a06865cd2372d57b'
 //https://kn.hiswi.cn/api
 const chat = async (body: any) => {
     const apiHost = getLocalStore(USER_SET_OPENAI_API_HOST)
     const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
+    const appId = getLocalStore(USER_SET_APP_ID)
     const response = await fetch(`${apiHost}/v1/chat/completions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${apiKey}`,
+            Authorization: `Bearer ${apiKey}-${appId}`,
         },
         body: JSON.stringify(body)
     })
@@ -23,16 +24,18 @@ const chat = async (body: any) => {
     return result;
 }
 
-const chatStream = async (body: any, callback) => {
+const chatStream = async (body: any, callback: any) => {
     const apiHost = getLocalStore(USER_SET_OPENAI_API_HOST)
     const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
+    const appId = getLocalStore(USER_SET_APP_ID)
+
     const controller = new AbortController();
 
     const response = await fetch(`${apiHost}/v1/chat/completions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${apiKey}`,
+            Authorization: `Bearer ${apiKey}-${appId}`,
         },
         body: JSON.stringify(body)
     })

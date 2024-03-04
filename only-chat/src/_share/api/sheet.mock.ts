@@ -105,45 +105,11 @@ class SheetServiceMock implements ISheetService {
   };
   setValues: (values: string[][]) => Promise<void> = () => void 0;
   insertImage: (dataUrl: string) => Promise<void> = () => void 0;
-  setUserProperty: (key: string, value: string) => Promise<void> = async (key, value) => {
-    await this.sleep()
-    setLocalStore(key, value);
-    return Promise.resolve();
-  };
-  getUserProperty: (key: string) => Promise<string> = async (key) => {
-    await this.sleep()
-    return getLocalStore(key);
-  };
   getRowColNum: () => Promise<{ rowNum: number; colNum: number; }> = () => {
     return Promise.resolve({
       rowNum: 5,
       colNum: 6
     })
-  };
-  checkUser = async (): Promise<IUserOrderState> => {
-    // await this.sleep();
-    // const res = await api.checkUser({
-    //   data: {
-    //     email: 'hongyin163@gmail.com'
-    //   }
-    // })
-    // debugger;
-    return Promise.resolve({
-      state: 'paid',
-      email: 'hongyin163@gmail.com',
-      order: null,
-      version: 'standard',
-      gpt: 0,
-      exp: Date.now(),
-      gptLimit: 20,
-      noApiKey: true,
-    } as unknown as IUserOrderState)
-    // return Promise.resolve({
-    //   "state": "free",
-    //   "gptLimit": 13,
-    //   "version": "basic",
-    //   "email": "sally.wait.you@gmail.com"
-    // })
   };
   getRangeA1Notation = async () => {
     await this.sleep();

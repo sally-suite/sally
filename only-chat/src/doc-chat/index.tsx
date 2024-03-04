@@ -26,7 +26,7 @@ import { render } from "chat-list/doc";
 
 
 })(window, undefined);
-render();
+// render();
 // if ((module as any).hot) {
 //   (module as any).hot.accept("./components/App", () => {
 //     const NextApp = require("./components/App").default;

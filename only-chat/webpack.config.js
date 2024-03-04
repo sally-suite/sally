@@ -30,7 +30,7 @@ module.exports = async (env, options) => {
     entry: {
       // vendor: [],
       sheetchat: ["./src/sheet-chat/index.tsx"],
-      docchat: ["./src/doc-chat/index.tsx"],
+      docchat: isProd ? ["./src/doc-chat/index.tsx"] : ["./src/doc-chat/local.tsx"],
     },
     output: {
       path: path.resolve(__dirname, `dist`),
