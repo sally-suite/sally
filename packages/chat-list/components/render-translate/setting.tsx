@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { ILangItem } from "types/translate";
 import { ArrowUpDown } from "lucide-react";
 import { useTranslation } from 'react-i18next'
+import { Input } from "../ui/input";
 
 
 export interface ICardSettingProps {
@@ -26,6 +27,7 @@ export interface ICardSettingProps {
     engine: "google" | "gpt";
     mode: "overwrite" | "new-sheet";
     style: string;
+    batch: number;
   }) => void;
 }
 const engineOptions = [
@@ -41,6 +43,7 @@ const transModeOptions = [
 export default React.memo(function CardTranslateSetting(props: ICardSettingProps) {
   const { title, onChange } = props;
   const { t } = useTranslation(['translate']);
+  const [rows, setRows] = useState(1)
   const { value: source, setValue: setSource } =
     useLocalStore(SHEET_CHAT_FROM_LANG);
   const { value: target, setValue: setTarget } =
@@ -48,7 +51,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
 
   const { value: engine, setValue: setEngine } = useLocalStore(
     SHEET_CHAT_TRANSLATE_ENGINE,
-    "google"
+    "gpt"
   );
 
   const { value: mode, setValue: setMode } = useLocalStore(
@@ -74,6 +77,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         engine,
         mode,
         style,
+        batch: rows
       });
     }
   };
@@ -97,6 +101,12 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
     setSource(target);
     setTarget(from);
   };
+  const onRowsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (Number(e.target.value) <= 0) {
+      return 0;
+    }
+    setRows(Number(e.target.value))
+  }
   return (
     <div className="p-2 flex flex-col mx-auto mt-2">
       <div>
@@ -111,7 +121,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         </div>
         <h3 className="label">{t('to_language_label', 'To Language:')}</h3>
         <LanguageList value={target?.value} onChange={onSelectTarget} />
-        <h3 className="label">{t('translate_engine_label', 'Translate Engine:')}</h3>
+        {/* <h3 className="label">{t('translate_engine_label', 'Translate Engine:')}</h3>
         <Select className=" h-8"
           value={engine}
           onValueChange={onEngineChanage}
@@ -128,7 +138,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
               })
             }
           </SelectContent>
-        </Select>
+        </Select> */}
         <h3 className="label">{t('operation_mode_label', 'Operation Mode:')}</h3>
         <Select className=" h-8"
           value={mode}
@@ -154,6 +164,8 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         </Select>
         <h3 className="label">{t('tone_label', 'Tone:')}</h3>
         <TransStyleList value={style?.value} onChange={onSelectStyle} />
+        <h3 className="label">Rows per batch:</h3>
+        <Input type="number" value={rows} onChange={onRowsChange}></Input>
       </div>
       <div className='flex flex-row items-center mt-2'>
         <Button

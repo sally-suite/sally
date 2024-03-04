@@ -15,12 +15,14 @@ export default React.memo(function CardTranslate() {
     engine,
     mode,
     style,
+    batch
   }: {
     source: ILangItem;
     target: ILangItem;
     engine: 'google' | 'gpt';
     mode: 'overwrite' | 'new-sheet';
     style: string;
+    batch: number;
   }) => {
     if (!target) {
       toast.fail('Please select target language');
@@ -29,7 +31,7 @@ export default React.memo(function CardTranslate() {
     if (chatState.platform == 'google' && (!engine || engine === 'google')) {
       await translateSheetByGoogle(source?.value || '', target.value, mode);
     } else {
-      await translateSheetByGpt(source?.value || '', target.value, mode, style);
+      await translateSheetByGpt(source?.value || '', target.value, mode, style, '', batch);
     }
   };
   return <Setting title="Translate Sheet" onChange={onTransSet} />;

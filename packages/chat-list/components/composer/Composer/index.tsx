@@ -15,8 +15,9 @@ import { ComposerInput } from "./ComposerInput";
 import { SendButton } from "./SendButton";
 import { Action } from "./Action";
 export const CLASS_NAME_FOCUSING = "S--focusing";
-import Mentions, { completeTextWithMetion, completeTextWithSelectedMetion } from './Mentions';
-import { Trash2, XCircle, File, Image, AtSign, Bot } from "lucide-react";
+import Mentions, { completeTextWithMetion, completeTextWithSelectedMetion, IMention } from './Mentions';
+import Prompts, { IPrompts, completeTextWithPrompt, completeTextWithSelectedPrompt } from './Prompts';
+import { Trash2, XCircle, File, Image, AtSign, Bot, Wand2 } from "lucide-react";
 import FileSelector from './FileSelector'
 import ActionSheet from 'chat-list/components/action-sheet'
 import { toggleClass } from "chat-list/utils";
@@ -42,7 +43,8 @@ export type ComposerProps = {
   onAccessoryToggle?: (isAccessoryOpen: boolean) => void;
   leftActions?: IconButtonProps[];
   rightActions?: IconButtonProps[];
-  mentions?: { name: string, avatar: string, description?: string, icon: string }[]
+  mentions?: IMention[]
+  prompts?: IPrompts[]
   fileConfig?: any;
 };
 
@@ -72,6 +74,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       leftActions,
       inputOptions,
       mentions,
+      prompts,
       fileConfig
     } = props;
     const { t } = useTranslation();
@@ -154,11 +157,20 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
           e.preventDefault();
         }
         if (!e.shiftKey && e.key === "Enter") {
-          const output = completeTextWithMetion(mentions, text, cursorPosition);
-          if (output) {
-            e.preventDefault();
-            onChange(output, e as any);
-            return;
+          if (text.startsWith('/')) {
+            const output = completeTextWithPrompt(prompts, text);
+            if (output) {
+              e.preventDefault();
+              onChange(output, e as any);
+              return;
+            }
+          } else {
+            const output = completeTextWithMetion(mentions, text, cursorPosition);
+            if (output) {
+              e.preventDefault();
+              onChange(output, e as any);
+              return;
+            }
           }
           send();
           e.preventDefault();
@@ -194,6 +206,13 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       if (inputRef.current)
         inputRef.current.focus();
     }
+    const inputSlash = () => {
+      // onSend("text", '@');
+      onChange('/', null);
+      setCursorPosition(1);
+      if (inputRef.current)
+        inputRef.current.focus();
+    }
     const handleAccessoryToggle = useCallback(() => {
       setAccessoryOpen(!isAccessoryOpen);
     }, [isAccessoryOpen]);
@@ -223,6 +242,15 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     };
     const onMenionSelect = (item: any) => {
       const output = completeTextWithSelectedMetion(item, text, cursorPosition);
+      if (output) {
+        onChange(output, null);
+        inputRef.current.focus();
+        return;
+      }
+    }
+
+    const onPromptSelect = (item: any) => {
+      const output = completeTextWithSelectedPrompt(item, text);
       if (output) {
         onChange(output, null);
         inputRef.current.focus();
@@ -365,7 +393,13 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       <>
         <div className="p-1 pb-0 flex flex-col bg-white border border-primary rounded-md ">
           <div className="w-full relative">
-            <Mentions mentions={mentions}
+            <Prompts
+              prompts={prompts}
+              input={text}
+              onSelect={onPromptSelect}
+            />
+            <Mentions
+              mentions={mentions}
               input={text}
               cursorPosition={cursorPosition}
               onSelect={onMenionSelect}
@@ -410,6 +444,12 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
           <div className="flex flex-row w-full h-7 justify-between bg-white rounded-md overflow-hidden">
             <div className="flex flex-row">
               {recorder.canRecord && <Recorder {...recorder} />}
+              <Action
+                // className=" ml-1"
+                icon={Wand2}
+                title="Prompts"
+                onClick={inputSlash}
+              />
               {
                 mentions.length > 0 && (
                   <Action

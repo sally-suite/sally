@@ -73,7 +73,7 @@ export default function index() {
     return (
         <div className='flex flex-row h-screen overflow-hidden pt-8'>
             <PageHeader className=' fixed top-0 right-0 left-0 z-20 ' onBack={onBack} title='Create Agent' />
-            <AgentForm docType={docType} value={agent} className='w-full sm:w-1/2 p-0 shrink-0 h-auto ' onSubmit={onSubmit} onChange={onFormChange} />
+            <AgentForm docType={docType} value={agent} className='w-full sm:w-1/2 p-0 shrink-0 h-auto bg-white' onSubmit={onSubmit} onChange={onFormChange} />
             <ChatList className='sm:w-1/2 p-0 shrink-0 h-auto border-l hidden sm:inline-flex' />
         </div>
     )

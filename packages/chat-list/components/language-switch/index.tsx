@@ -21,9 +21,7 @@ export default function index() {
     const onCheckChange = async (lng: string) => {
         i18n.changeLanguage(lng);
 
-        if (platform === 'office' || platform == 'other') {
-            window.location.reload();
-        } else if (platform === 'google') {
+        if (platform === 'google') {
             if (docType === 'sheet') {
                 console.log('showSidePanel', docType)
                 await sheetApi.showSidePanel('sheet-chat', 'sheet')
@@ -31,6 +29,8 @@ export default function index() {
                 console.log('showSidePanel', docType)
                 await docApi.showSidePanel('doc-chat', 'doc')
             }
+        } else {
+            window.location.reload();
         }
     }
 

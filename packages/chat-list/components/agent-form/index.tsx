@@ -25,7 +25,8 @@ import { cn } from 'chat-list/lib/utils';
 import preview from 'chat-list/assets/img/preview.png'
 import { DocType } from 'chat-list/types/plugin';
 import { useTranslation } from 'react-i18next';
-import i18n from 'chat-list/locales/i18n'
+import i18n from 'chat-list/locales/i18n';
+import PpromptSelect, { IPrompts } from 'chat-list/components/prompt-select'
 // import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 // 更新表单的 schema 以匹配你的数据模型
 const formSchema = z.object({
@@ -107,6 +108,11 @@ export default function AgenForm(props: IAgentFormProps) {
 
     });
 
+    const onPromptSelect = (prompt: IPrompts) => {
+        form.setValue('name', prompt.act);
+        form.setValue('instruction', prompt.prompt);
+    }
+
     // const onFormChange = (values) => {
     //     console.log(values)
     // }
@@ -129,13 +135,16 @@ export default function AgenForm(props: IAgentFormProps) {
             form.unregister('name');
         }
     }, [form])
-    const list = tools.map(p => p.name).join(',');
-    console.log(list)
+    // const list = tools.map(p => p.name).join(',');
+    // console.log(list)
     return (
-        <Form {...form} >
+        <Form {...form}  >
             <>
-                <div className={cn('flex flex-col w-full', className)}>
-                    <form className="flex-1 shrink-0 p-2 space-y-2 mx-auto overflow-auto">
+                <div className={cn('flex flex-col w-full relative ', className)}>
+                    {/* <div className='flex flex-row justify-end '>
+                        <PpromptSelect onSelect={onPromptSelect} />
+                    </div> */}
+                    <form className="flex-1 shrink-0 p-2 space-y-2 mx-auto overflow-auto w-full">
                         <FormField
                             control={form.control}
                             name="avatar"
@@ -202,53 +211,59 @@ export default function AgenForm(props: IAgentFormProps) {
                                 </FormItem>
                             )}
                         />
+                        {
+                            docType === 'sheet' && (
+                                <>
+                                    <FormField
+                                        control={form.control}
+                                        name="tools"
+                                        render={({ field }) => {
+                                            const { value, ...rest } = field;
+                                            return (
+                                                <FormItem>
+                                                    <FormLabel>{t('tools.field_name', '')}</FormLabel>
+                                                    <FormControl>
+                                                        <CheckboxGroup
+                                                            className='grid grid-cols-1 sm:grid-cols-2 gap-2'
+                                                            value={value || []} {...rest}
+                                                            options={tools.map((tool) => {
+                                                                // const toolName = snakeToWords(tool.name);
+                                                                return {
+                                                                    value: tool.name,
+                                                                    text: tool.displayName,
+                                                                }
+                                                            })}
+                                                        />
+                                                    </FormControl>
+                                                    <FormDescription className=' whitespace-normal break-all'>
+                                                        {tools.length > 0 && t('tools.description', '')}
+                                                        {tools.length === 0 && t('tools.description.not_available', '')}
+                                                        <a href='https://forms.gle/RZjHvJrqE2SsANHz9' target='_blank' className='cursor-pointer text-blue-500' rel="noreferrer">{t('tools.new_tool_rquest', '')}</a>
+                                                    </FormDescription>
+                                                </FormItem>
+                                            )
+                                        }}
+                                    />
 
-                        <FormField
-                            control={form.control}
-                            name="tools"
-                            render={({ field }) => {
-                                const { value, ...rest } = field;
-                                return (
-                                    <FormItem>
-                                        <FormLabel>{t('tools.field_name', '')}</FormLabel>
-                                        <FormControl>
-                                            <CheckboxGroup
-                                                className='grid grid-cols-1 sm:grid-cols-2 gap-2'
-                                                value={value || []} {...rest}
-                                                options={tools.map((tool) => {
-                                                    // const toolName = snakeToWords(tool.name);
-                                                    return {
-                                                        value: tool.name,
-                                                        text: tool.displayName,
-                                                    }
-                                                })}
-                                            />
-                                        </FormControl>
-                                        <FormDescription className=' whitespace-normal break-all'>
-                                            {tools.length > 0 && t('tools.description', '')}
-                                            {tools.length === 0 && t('tools.description.not_available', '')}
-                                            <a href='https://forms.gle/RZjHvJrqE2SsANHz9' target='_blank' className='cursor-pointer text-blue-500' rel="noreferrer">{t('tools.new_tool_rquest', '')}</a>
-                                        </FormDescription>
-                                    </FormItem>
-                                )
-                            }}
-                        />
+                                    <FormField
+                                        control={form.control}
+                                        name="dataAsContext"
+                                        render={({ field }) => (
+                                            <FormItem className='flex flex-col'>
+                                                <FormLabel>{t('dataAsContext.field_name', '')}</FormLabel>
+                                                <FormControl>
+                                                    <Checkbox checked={field.value} placeholder={t('dataAsContext.placeholder', '')} onCheckedChange={field.onChange} />
+                                                </FormControl>
+                                                <FormDescription>
+                                                    {t('dataAsContext.description', '')}
+                                                </FormDescription>
+                                            </FormItem>
+                                        )}
+                                    />
+                                </>
+                            )
+                        }
 
-                        <FormField
-                            control={form.control}
-                            name="dataAsContext"
-                            render={({ field }) => (
-                                <FormItem className='flex flex-col'>
-                                    <FormLabel>{t('dataAsContext.field_name', '')}</FormLabel>
-                                    <FormControl>
-                                        <Checkbox checked={field.value} placeholder={t('dataAsContext.placeholder', '')} onCheckedChange={field.onChange} />
-                                    </FormControl>
-                                    <FormDescription>
-                                        {t('dataAsContext.description', '')}
-                                    </FormDescription>
-                                </FormItem>
-                            )}
-                        />
                     </form>
                     <div className=' flex flex-row p-2 justify-between shadow  space-x-1'>
                         <Button type="submit" onClick={form.handleSubmit(onSubmit)}>

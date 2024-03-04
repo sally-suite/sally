@@ -144,7 +144,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
   return (
     <div className=" w-card">
 
-      <div className="flex flex-col p-2">
+      <div className="flex flex-col ">
         {
           loading && (
             <Loading className='h-20' text={t('loading_info', 'Building prompt template information')} />

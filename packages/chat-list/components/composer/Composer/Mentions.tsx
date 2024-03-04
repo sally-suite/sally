@@ -4,8 +4,8 @@ import { capitalizeFirstLetter } from "chat-list/utils";
 // import Icon from 'chat-list/components/icon'
 // import { LucideIcon } from "lucide-react";
 
-interface IMention {
-    name: string, avatar?: string,
+export interface IMention {
+    name: string, avatar?: string, description?: string
 }
 
 interface ICommandsProps {
@@ -28,7 +28,7 @@ export const fetchMetionByInput = (mentions: IMention[], input: string, cursorPo
 }
 
 export const completeTextWithMetion = (mentions: IMention[], input: string, cursorPosition: number) => {
-    if (input.endsWith(' ')) {
+    if (!input || input.endsWith(' ')) {
         return '';
     }
     const list = fetchMetionByInput(mentions, input, cursorPosition);

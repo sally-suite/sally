@@ -96,23 +96,23 @@ export async function translateSheetByGpt(
     sourceLanguage: string,
     targetLanguage: string,
     mode?: 'overwrite' | 'new-sheet',
-    style?: string,
-    sheetName?: string,
-    sheetNumber?: number
+    style = 'Formal',
+    sheetName = '',
+    batch = 1
 ) {
     // const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-    const values = await getValues(0, sheetName, sheetNumber);
+    const values = await getValues(0, sheetName);
     const { col, row, colNum, rowNum } = await sheeApi.getRowColNum();
     if (!values.length) {
         throw new Error(`I'm sorry, I can't deal with your request.`);
     }
     const name = 'Sheet' + (Math.random() * 100).toFixed(0);
     let isActive = false;
-    for (let i = 0; i < values.length; i++) {
-        const rowData = values[i];
+    for (let i = 0; i < values.length; i += batch) {
+        const rowData = values.slice(i, batch);
         console.log(rowData)
         const messages: any = buildTransLateMessages(
-            [rowData],
+            rowData,
             sourceLanguage,
             targetLanguage,
             style || 'Formal'
@@ -137,13 +137,13 @@ export async function translateSheetByGpt(
 
         if (isTwoDimensionalArray(value)) {
             if (!mode || mode == 'overwrite') {
-                await sheeApi.setValuesByRange(value, row + i, col, 1, colNum)
+                await sheeApi.setValuesByRange(value, row + i, col, value.length, colNum)
             } else {
                 if (!isActive) {
                     await sheeApi.initSheet(name, [], { active: true });
                     isActive = true;
                 }
-                await sheeApi.setValuesByRange(value, row + i, col, 1, colNum)
+                await sheeApi.setValuesByRange(value, row + i, col, value.length, colNum)
             }
         } else {
             continue;

@@ -93,8 +93,9 @@ export const func = async ({ requirements, column, context, dataContext }: { req
   // if (!column) {
   //   return buildChatMessage('Please input the letter column label, such as: H', 'text', 'assistant')
   // }
-  context.appendMsg(buildChatMessage(<CardPromptByRow requirements={requirements} column={column} />, 'card', 'assistant'))
-  return buildChatMessage("I've shown you a template for the prompt word so you can check it out and click confirm.", 'text', 'assistant')
+  // context.appendMsg(buildChatMessage(<CardPromptByRow requirements={requirements} column={column} />, 'card', 'assistant'))
+  // return buildChatMessage("I've shown user a template for the prompt so you can let user check out and click confirm.", 'text', 'assistant')
+  return buildChatMessage(<CardPromptByRow requirements={requirements} column={column} />, 'card', 'assistant', null, [], "I've shown user a template for the prompt so you can let user check out and click confirm.")
   // try {
   //   await applyPromptByRow(requirements, column, context);
   //   return buildChatMessage(`All tasks have been completed and the sheet has been updated.`, 'text', 'assistant',);

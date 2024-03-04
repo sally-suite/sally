@@ -5,15 +5,17 @@ import {
     SelectTrigger,
     SelectValue,
 } from "chat-list/components/ui/select"
-import React, { useContext, useEffect, useState } from "react"
+import React, { useContext, useState } from "react"
 import { MODEL_LIST } from 'chat-list/config/llm'
 import { GptModel } from "chat-list/types/chat";
 import { USER_SET_GEMINI_API_KEY } from 'chat-list/config/openai';
 import userApi from '@api/user'
 import Modal from 'chat-list/components/modal'
 import useLocalStore from "chat-list/hook/useLocalStore";
-import useChatState from "chat-list/hook/useChatState";
 import { UserContext } from "chat-list/store/userContext";
+import OpenaiSetting from 'chat-list/components/openai-setting';
+import GeminiSetting from 'chat-list/components/gemini-setting'
+import { ChatContext } from "chat-list/store/chatContext";
 
 interface IModelSelectProps {
     list?: GptModel[];
@@ -22,9 +24,11 @@ interface IModelSelectProps {
 }
 
 export const ModelSelect = (props: IModelSelectProps) => {
-    const { list = [], value, onChange } = props;
+    const { value, onChange } = props;
     const [open, setOpen] = useState(false)
     const { user } = useContext(UserContext);
+    const { model } =
+        useContext(ChatContext);
     const [models, setModels] = useState<{ value: string, name: string }[]>(MODEL_LIST);
     const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
     const checkApiKey = async () => {
@@ -60,6 +64,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
     // }, [user])
     return (
         <>
+
             <Select
                 className=" h-9"
                 value={value}
@@ -104,6 +109,16 @@ export const ModelSelect = (props: IModelSelectProps) => {
                     </a>.
                 </p>
             </Modal>
+            {
+                user.state === 'free' && model.startsWith('gpt') && (
+                    <OpenaiSetting />
+                )
+            }
+            {
+                model.startsWith('gemini') && (
+                    <GeminiSetting />
+                )
+            }
         </>
 
     )
