@@ -147,9 +147,6 @@ export async function translateSheetByGpt(
                 }
                 await sheeApi.setValuesByRange(value, row + i, col, value.length, value[0].length)
             }
-        } else {
-            continue;
         }
-
     }
 }
