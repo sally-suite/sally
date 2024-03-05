@@ -259,74 +259,65 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     let loopCount = 20;
     // eslint-disable-next-line no-constant-condition
     const stream = true;
+    while (--loopCount > 0) {
+      setTyping(true)
+      const result = await chat({
+        messages: context.concat(this.memory),
+        temperature: 0.7,
+        // functions,
+        tools,
+        stream
+      }, (done: boolean, text: string) => {
+        if (text.startsWith('{')) {
+          return;
+        }
+        if (!isAppend) {
+          resMsg.content = text;
+          appendMsg(resMsg);
+          isAppend = true;
+        } else {
+          resMsg.content = text;
+          updateMsg(resMsg._id, resMsg)
+        }
+        if (done) {
+          this.memory.push({
+            role: 'assistant',
+            content: text
+          })
+        }
+      });
 
-    if (stream) {
-      while (--loopCount > 0) {
-        setTyping(true)
-        const result = await chat({
-          messages: context.concat(this.memory),
-          temperature: 0.7,
-          // functions,
-          tools,
-          stream
-        }, (done: boolean, text: string) => {
-          if (text.startsWith('{')) {
-            return;
-          }
-          if (!isAppend) {
-            resMsg.content = text;
-            appendMsg(resMsg);
-            isAppend = true;
+      if (!stream) {
+        if (result.content) {
+          if ((!result.tool_calls || result.tool_calls.length === 0)) {
+            this.memory.push({ role: 'assistant', content: result.content })
+            return this.buildChatMessage(result.content);
           } else {
-            resMsg.content = text;
-            updateMsg(resMsg._id, resMsg)
+            await this.handleToolCall(message, result, toolMap, dataContext)
           }
-          if (done) {
-            this.memory.push({
-              role: 'assistant',
-              content: text
-            })
-          }
-        });
 
-        // if (result.content) {
-        //   if (!messages.some(p => p._id === resMsg._id)) {
-        //     this.memory.push({ role: 'assistant', content: result.content })
-        //     const res = this.buildChatMessage(result.content);
-        //     appendMsg(res)
-        //   }
-        // }
-        if (result.tool_calls && result.tool_calls.length > 0) {
+        } else if (result.tool_calls && result.tool_calls.length > 0) {
           await this.handleToolCall(message, result, toolMap, dataContext)
         } else {
           break;
         }
-      }
-    } else {
-      while (--loopCount > 0) {
-        setTyping(true)
-        const result = await chat({
-          messages: context.concat(this.memory),
-          temperature: 0.7,
-          // functions,
-          tools,
-          stream
-        });
-
+      } else {
         if (result.content) {
-          this.memory.push({ role: 'assistant', content: result.content })
-          const res = this.buildChatMessage(result.content);
-          appendMsg(res);
-        }
-
-        if (result.tool_calls && result.tool_calls.length > 0) {
+          if (!messages.some(p => p._id === resMsg._id)) {
+            if ((!result.tool_calls || result.tool_calls.length === 0)) {
+              this.memory.push({ role: 'assistant', content: result.content })
+              return this.buildChatMessage(result.content);
+            } else {
+              await this.handleToolCall(message, result, toolMap, dataContext)
+            }
+          }
+        } else if (result.tool_calls && result.tool_calls.length > 0) {
           await this.handleToolCall(message, result, toolMap, dataContext)
         } else {
           break;
         }
       }
     }
-
     if (loopCount <= 0) {
       console.log('loopCount', loopCount)
       return this.buildChatMessage(`Sorry, I can't find the answer to your question. Please try again.`);
