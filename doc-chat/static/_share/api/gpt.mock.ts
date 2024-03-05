@@ -44,8 +44,21 @@ class GptServiceMock implements IGptService {
         // }
         const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
         if (!apiKey) {
-            const result = await api.chat(chatBody);
-            return result;
+            const { messages = [], temperature = 0, stream, ...rest } = chatBody;
+            if (!stream) {
+                const result = await api.chat({
+                    messages,
+                    temperature,
+                    ...rest
+                });
+                return result;
+            } else {
+                return api.chatStream({
+                    messages,
+                    temperature,
+                    ...rest
+                }, {}, callback);
+            }
         }
 
         const { messages = [], temperature = 0, stream, ...rest } = chatBody;

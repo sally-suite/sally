@@ -293,14 +293,18 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         }
       });
 
-      if (result.content) {
+      if (result.content && (result.tool_calls && result.tool_calls.length > 0)) {
         if (!isStream) {
-          if ((!result.tool_calls || result.tool_calls.length === 0)) {
-            this.memory.push({ role: 'assistant', content: result.content })
-            return this.buildChatMessage(result.content);
-          } else {
-            await this.handleToolCall(message, result, toolMap, dataContext)
-          }
+          this.memory.push({ role: 'assistant', content: result.content })
+          appendMsg(this.buildChatMessage(result.content));
+        }
+        await this.handleToolCall(message, result, toolMap, dataContext);
+      } else if (result.content) {
+        if (!isStream) {
+          this.memory.push({ role: 'assistant', content: result.content })
+          return this.buildChatMessage(result.content);
+        } else {
+          break;
         }
       } else if (result.tool_calls && result.tool_calls.length > 0) {
         await this.handleToolCall(message, result, toolMap, dataContext)
