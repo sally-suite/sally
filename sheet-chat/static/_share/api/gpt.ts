@@ -54,7 +54,7 @@ class GptServiceMock implements IGptService {
             return result;
         }
 
-        const { messages = [], temperature = 0, stream, ...rest } = chatBody;
+        const { messages = [], temperature = 0, stream = false, ...rest } = chatBody;
         if (!stream) {
             const result = await openai.chat({
                 messages,

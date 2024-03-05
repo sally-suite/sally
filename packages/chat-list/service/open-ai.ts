@@ -47,7 +47,7 @@ export const chat = async (body: any) => {
         body: JSON.stringify(body)
     })
     const result = await response.json();
-    console.log(result)
+    // console.log(result)
     return result;
 }
 
@@ -85,7 +85,7 @@ export const chatStream = async (body: any, callback: any) => {
         const { value, done: doneReading } = await reader.read();
         done = doneReading;
         const chunkValue = decoder.decode(value);
-        console.log(chunkValue)
+        // console.log(chunkValue)
         //data: {"id":"","object":"","created":0,"model":"","choices":[{"delta":{"content":"."},"index":0,"finish_reason":null}]}
         // 获取delta值
 
@@ -131,7 +131,7 @@ export const chatStream = async (body: any, callback: any) => {
                 res.tool_calls = mergeToolCalls(res.tool_calls, toolCalls);
             }
         }
-        console.log(res);
+        // console.log(res);
 
         if (callback && res.content) {
             callback(done, res.content, () => {

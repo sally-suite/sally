@@ -239,16 +239,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           break;
         }
       } else {
-        if (result.content) {
-          if (!messages.some(p => p._id === resMsg._id)) {
-            if ((!result.tool_calls || result.tool_calls.length === 0)) {
-              this.memory.push({ role: 'assistant', content: result.content })
-              return this.buildChatMessage(result.content);
-            } else {
-              await this.handleToolCall(message, result, toolMap, dataContext)
-            }
-          }
-        } else if (result.tool_calls && result.tool_calls.length > 0) {
+        if (result.tool_calls && result.tool_calls.length > 0) {
           await this.handleToolCall(message, result, toolMap, dataContext)
         } else {
           break;

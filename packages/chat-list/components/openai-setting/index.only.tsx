@@ -6,6 +6,8 @@ import { Input } from 'chat-list/components/ui/input';
 import userApi from '@api/user'
 import { USER_SET_OPENAI_API_KEY, USER_SET_OPENAI_API_HOST, USER_SET_APP_ID } from 'chat-list/config/openai';
 import { useTranslation } from 'react-i18next';
+import Button from '../button';
+import { setLocalStore } from 'chat-list/local/local';
 
 
 export default function index() {
@@ -30,6 +32,15 @@ export default function index() {
         setOpen(false);
     }
 
+    const onClear = async () => {
+        setLocalStore(USER_SET_OPENAI_API_KEY, '');
+        setLocalStore(USER_SET_OPENAI_API_HOST, '');
+        await userApi.setUserProperty(USER_SET_OPENAI_API_KEY, '');
+        await userApi.setUserProperty(USER_SET_OPENAI_API_HOST, '');
+        setSetting({ ...setting, apiKey: '', apiHost: '' });
+        // setOpen(false);
+    }
+
     const loadKey = async () => {
         setLoading(true);
         const apiKey = await userApi.getUserProperty(USER_SET_OPENAI_API_KEY);
@@ -49,10 +60,9 @@ export default function index() {
                 <Settings className="ml-1" width={16} height={16} onClick={onOpen} />
             </Tooltip>
             <Modal title={t('common.setting', 'Setting')}
-                open={open} showConfirm={true}
+                open={open}
+                showConfirm={false}
                 showClose={false}
-                confirmText={t('common.confirm', 'Confirm')}
-                onConfirm={onConfirm}
                 onClose={() => setOpen(false)}
             >
                 {
@@ -87,6 +97,14 @@ export default function index() {
                 }}>
 
                 </p>
+                <div className='p-1 flex flex-row space-x-1'>
+                    <Button onClick={onConfirm}>
+                        {t('common.confirm', 'Confirm')}
+                    </Button>
+                    <Button variant="secondary" onClick={onClear} >
+                        {t('common.clear', 'Clear')}
+                    </Button>
+                </div>
             </Modal>
         </>
     )

@@ -8,45 +8,53 @@ import { USER_SET_OPENAI_API_KEY, USER_SET_OPENAI_API_HOST } from 'chat-list/con
 import Icon from '../icon';
 import { useTranslation } from 'react-i18next';
 import { setLocalStore } from 'chat-list/local/local';
+import Button from '../button';
 
 
 export default function index() {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
-    const [apiKey, setApiKey] = useState('');
-    const [apiHost, setApiHost] = useState('')
+    const [setting, setSetting] = useState<{ apiKey: string, apiHost: string, appId: string }>({
+        apiHost: '',
+        appId: '',
+        apiKey: ''
+    })
+
     const [loading, setLoading] = useState(false);
     const onOpen = async () => {
         setOpen(true);
         await loadKey();
     }
     const onConfirm = async () => {
-        setLocalStore(USER_SET_OPENAI_API_KEY, apiKey || '');
-        setLocalStore(USER_SET_OPENAI_API_HOST, apiHost || 'https://api.openai.com');
-        await userApi.setUserProperty(USER_SET_OPENAI_API_KEY, apiKey || '');
-        await userApi.setUserProperty(USER_SET_OPENAI_API_HOST, apiHost || 'https://api.openai.com');
+        setLocalStore(USER_SET_OPENAI_API_KEY, setting.apiKey || '');
+        setLocalStore(USER_SET_OPENAI_API_HOST, setting.apiHost || 'https://api.openai.com');
+        await userApi.setUserProperty(USER_SET_OPENAI_API_KEY, setting.apiKey || '');
+        await userApi.setUserProperty(USER_SET_OPENAI_API_HOST, setting.apiHost || 'https://api.openai.com');
         setOpen(false);
+    }
+
+    const onClear = async () => {
+        setLocalStore(USER_SET_OPENAI_API_KEY, '');
+        setLocalStore(USER_SET_OPENAI_API_HOST, '');
+        await userApi.setUserProperty(USER_SET_OPENAI_API_KEY, '');
+        await userApi.setUserProperty(USER_SET_OPENAI_API_HOST, '');
+        setSetting({ ...setting, apiKey: '', apiHost: '' });
+        // setOpen(false);
     }
 
     const loadKey = async () => {
         setLoading(true);
-        const openAIKey = await userApi.getUserProperty(USER_SET_OPENAI_API_KEY);
-        const openAIHost = await userApi.getUserProperty(USER_SET_OPENAI_API_HOST);
-        setLocalStore(USER_SET_OPENAI_API_KEY, openAIKey || '');
-        setLocalStore(USER_SET_OPENAI_API_HOST, openAIHost || 'https://api.openai.com');
-        setApiKey(openAIKey);
-        setApiHost(openAIHost);
+        const apiKey = await userApi.getUserProperty(USER_SET_OPENAI_API_KEY);
+        const apiHost = await userApi.getUserProperty(USER_SET_OPENAI_API_HOST);
+        setLocalStore(USER_SET_OPENAI_API_KEY, apiKey || '');
+        setLocalStore(USER_SET_OPENAI_API_HOST, apiHost || 'https://api.openai.com');
+        setSetting({ ...setting, apiKey, apiHost });
         setLoading(false);
     }
 
-    const onApiKeyChange = (e: any) => {
-        setApiKey(e.target.value);
+    const onValueChange = (name: string, e: any) => {
+        setSetting({ ...setting, [name]: e.target.value });
     }
-
-    const onApiHostChange = (e: any) => {
-        setApiHost(e.target.value);
-    }
-
     return (
         <>
             <Tooltip tip={t('common.set_openai_key', 'Set OpenAI Key')}>
@@ -55,11 +63,11 @@ export default function index() {
                     height: 16
                 }} onClick={onOpen} />
             </Tooltip>
-            <Modal title={t('common.set_openai_key', 'Set OpenAI Key')}
-                open={open} showConfirm={true}
+            <Modal
+                title={t('common.set_openai_key', 'Set OpenAI Key')}
+                open={open}
+                showConfirm={false}
                 showClose={false}
-                confirmText={t('common.confirm', 'Confirm')}
-                onConfirm={onConfirm}
                 onClose={() => setOpen(false)}
             >
                 {
@@ -74,11 +82,11 @@ export default function index() {
                         <>
                             <div className="p-1">
                                 <h3 className="label">OPEN AI KEY</h3>
-                                <Input placeholder={'OPEN AI KEY'} value={apiKey} onChange={onApiKeyChange} />
+                                <Input placeholder={'OPEN AI KEY'} value={setting.apiKey} onChange={onValueChange.bind(null, 'apiKey')} />
                             </div>
                             <div className="p-1">
                                 <h3 className="label">OPEN AI BASE URL</h3>
-                                <Input placeholder={'OPEN AI BASE URL'} value={apiHost} onChange={onApiHostChange} />
+                                <Input placeholder={'https://api.openai.com'} value={setting.apiHost} onChange={onValueChange.bind(null, 'apiHost')} />
                             </div>
                         </>
 
@@ -90,6 +98,14 @@ export default function index() {
                 }}>
 
                 </p>
+                <div className='p-1 flex flex-row space-x-1'>
+                    <Button onClick={onConfirm}>
+                        {t('common.confirm', 'Confirm')}
+                    </Button>
+                    <Button variant="secondary" onClick={onClear} >
+                        {t('common.clear', 'Clear')}
+                    </Button>
+                </div>
             </Modal>
         </>
     )

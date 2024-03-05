@@ -10,12 +10,12 @@ interface ILogButton {
   icon?: LucideIcon;
   action?: string;
   children: React.ReactNode;
-  color?: "secondary" | "default" | "destructive" | "outline" | "ghost" | "link";
+  variant?: "secondary" | "default" | "destructive" | "outline" | "ghost" | "link";
   className?: string;
 }
 
 export default function index(props: ILogButton) {
-  const { type = 'button', action = '', loading, icon, color, onClick, children, className = '', ...rest } = props;
+  const { type = 'button', action = '', loading, icon, variant = 'default', onClick, children, className = '', ...rest } = props;
   const [waiting, setWaiting] = useState(loading);
   const onBtnClick: React.MouseEventHandler<HTMLButtonElement> = async (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
     try {
@@ -36,6 +36,7 @@ export default function index(props: ILogButton) {
       disabled={waiting}
       onClick={onBtnClick}
       className={cn(['w-full h-8 sm:w-28 flex flex-row', className])}
+      variant={variant}
       {...rest}
     >
       {
