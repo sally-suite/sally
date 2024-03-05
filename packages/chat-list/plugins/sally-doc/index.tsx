@@ -190,12 +190,15 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     }
     // const msgs: any = this.buildContextMessage(message.content);
     const { tools, toolMap } = this.buildAllTools();
-    const resMsg = this.buildChatMessage('', 'text');
+    let resMsg = this.buildChatMessage('', 'text');
 
     let isAppend = false;
     let loopCount = 20;
     // eslint-disable-next-line no-constant-condition
+    // use steam to request
     const stream = true;
+    // if api dos not support stream,use this var to know if it is stream
+    let isStream = false;
     while (--loopCount > 0) {
       setTyping(true)
       const result = await chat({
@@ -205,6 +208,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         tools,
         stream
       }, (done: boolean, text: string) => {
+        isStream = true;
         if (text.startsWith('{')) {
           return;
         }
@@ -221,6 +225,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
             role: 'assistant',
             content: text
           })
+          isAppend = false;
+          resMsg = this.buildChatMessage('', 'text');
         }
       });
 
@@ -239,7 +245,16 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           break;
         }
       } else {
-        if (result.tool_calls && result.tool_calls.length > 0) {
+        if (result.content) {
+          if (!isStream) {
+            if ((!result.tool_calls || result.tool_calls.length === 0)) {
+              this.memory.push({ role: 'assistant', content: result.content })
+              return this.buildChatMessage(result.content);
+            } else {
+              await this.handleToolCall(message, result, toolMap, dataContext)
+            }
+          }
+        } else if (result.tool_calls && result.tool_calls.length > 0) {
           await this.handleToolCall(message, result, toolMap, dataContext)
         } else {
           break;
