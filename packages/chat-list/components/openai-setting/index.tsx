@@ -7,6 +7,7 @@ import userApi from '@api/user'
 import { USER_SET_OPENAI_API_KEY, USER_SET_OPENAI_API_HOST } from 'chat-list/config/openai';
 import Icon from '../icon';
 import { useTranslation } from 'react-i18next';
+import { setLocalStore } from 'chat-list/local/local';
 
 
 export default function index() {
@@ -20,8 +21,10 @@ export default function index() {
         await loadKey();
     }
     const onConfirm = async () => {
+        setLocalStore(USER_SET_OPENAI_API_KEY, apiKey || '');
+        setLocalStore(USER_SET_OPENAI_API_HOST, apiHost || 'https://api.openai.com');
         await userApi.setUserProperty(USER_SET_OPENAI_API_KEY, apiKey || '');
-        await userApi.setUserProperty(USER_SET_OPENAI_API_HOST, apiHost || '');
+        await userApi.setUserProperty(USER_SET_OPENAI_API_HOST, apiHost || 'https://api.openai.com');
         setOpen(false);
     }
 
@@ -29,6 +32,8 @@ export default function index() {
         setLoading(true);
         const openAIKey = await userApi.getUserProperty(USER_SET_OPENAI_API_KEY);
         const openAIHost = await userApi.getUserProperty(USER_SET_OPENAI_API_HOST);
+        setLocalStore(USER_SET_OPENAI_API_KEY, openAIKey || '');
+        setLocalStore(USER_SET_OPENAI_API_HOST, openAIHost || 'https://api.openai.com');
         setApiKey(openAIKey);
         setApiHost(openAIHost);
         setLoading(false);
