@@ -57,15 +57,8 @@ RULES:
 - input data is in json formt
 - output data is in json format
 - output data should be in the same format as the original data
-
-Output data in JSON format like this:
-\`\`\`json
-[
-    ["comumn1","comumn2"],
-    ["value1","value2"]
-]
-\`\`\`
-  `;
+- Return an object and put the translated data into translations field
+`;
 
 function buildTransLateMessages(data: string[][], sourceLanguage: string, targetLanguage: string, style: string) {
     const tableData = JSON.stringify(data, null, 2);
@@ -83,12 +76,7 @@ function buildTransLateMessages(data: string[][], sourceLanguage: string, target
         context,
         {
             role: 'user',
-            content: `
-            User input data :
-            \`\`\`json
-            ${tableData}
-            \`\`\`
-            `
+            content: `User input data :\n\`\`\`json\n${tableData}\n\`\`\``
         }];
 }
 
@@ -124,7 +112,7 @@ export async function translateSheetByGpt(
             temperature: 0.5,
         });
         const data = extractJsonDataFromMd(result.content);
-        console.log(rowData)
+        console.log(data)
         if (!data) {
             continue;
         }
@@ -132,19 +120,23 @@ export async function translateSheetByGpt(
         if (!Array.isArray(data)) {
             if (Array.isArray(data.data)) {
                 value = data.data;
-            } else {
+            } else if (Array.isArray(data.translations)) {
+                value = data.translations;
+            } {
                 throw new Error(`I'm sorry, I can't deal with your request.`);
             }
         }
 
         if (isTwoDimensionalArray(value)) {
             if (!mode || mode == 'overwrite') {
+                console.log(value, row + i, col, value.length, value[0].length)
                 await sheeApi.setValuesByRange(value, row + i, col, value.length, value[0].length)
             } else {
                 if (!isActive) {
                     await sheeApi.initSheet(name, [], { active: true });
                     isActive = true;
                 }
+                console.log(value, row + i, col, value.length, value[0].length)
                 await sheeApi.setValuesByRange(value, row + i, col, value.length, value[0].length)
             }
         }
