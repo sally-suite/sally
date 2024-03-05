@@ -122,7 +122,7 @@ export async function translateSheetByGpt(
                 value = data.data;
             } else if (Array.isArray(data.translations)) {
                 value = data.translations;
-            } {
+            } else {
                 throw new Error(`I'm sorry, I can't deal with your request.`);
             }
         }
