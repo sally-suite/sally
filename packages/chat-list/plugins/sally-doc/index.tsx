@@ -113,7 +113,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   tools: any[] = [];
   agents: any[] = [];
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;
+    const { setTyping, plugin, plugins, chat, appendMsg, messages, updateMsg, dataAsContext } = this.context;
     // const text = message.content as string;
     // no plugin ,chat with GPT
     setTyping(true);
@@ -196,59 +196,65 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     let loopCount = 20;
     // eslint-disable-next-line no-constant-condition
     const stream = false;
-    while (--loopCount > 0) {
-      const result = await chat({
-        messages: context.concat(this.memory),
-        temperature: 0.7,
-        // functions,
-        tools,
-        stream
-      }, (done: boolean, text: string) => {
-        if (text.startsWith('{')) {
-          return;
-        }
-        if (!text) {
-          return;
-        }
-        if (!isAppend) {
-          resMsg.content = text;
-          appendMsg(resMsg);
-          isAppend = true;
-        } else {
-          resMsg.content = text;
-          updateMsg(resMsg._id, resMsg)
-        }
-        if (done) {
-          this.memory.push({
-            role: 'assistant',
-            content: text
-          })
-          userApi.sentMessage({
-            conversationId: this.conversationId,
-            senderId: this.action,
-            receiverId: message.from?.name,
-            content: text,
-            agent: this.action,
-            model: this.context.model
-          })
-        }
-      });
-
-      if (!stream) {
-        if (result.content) {
-          if ((!result.tool_calls || result.tool_calls.length === 0)) {
-            this.memory.push({ role: 'assistant', content: result.content })
-            return this.buildChatMessage(result.content);
-          } else {
-            await this.handleToolCall(message, result, toolMap, dataContext)
+    if (stream) {
+      while (--loopCount > 0) {
+        setTyping(true)
+        const result = await chat({
+          messages: context.concat(this.memory),
+          temperature: 0.7,
+          // functions,
+          tools,
+          stream
+        }, (done: boolean, text: string) => {
+          if (text.startsWith('{')) {
+            return;
           }
+          if (!isAppend) {
+            resMsg.content = text;
+            appendMsg(resMsg);
+            isAppend = true;
+          } else {
+            resMsg.content = text;
+            updateMsg(resMsg._id, resMsg)
+          }
+          if (done) {
+            this.memory.push({
+              role: 'assistant',
+              content: text
+            })
+          }
+        });
 
-        } else if (result.tool_calls && result.tool_calls.length > 0) {
+        // if (result.content) {
+        //   if (!messages.some(p => p._id === resMsg._id)) {
+        //     this.memory.push({ role: 'assistant', content: result.content })
+        //     const res = this.buildChatMessage(result.content);
+        //     appendMsg(res)
+        //   }
+        // }
+        if (result.tool_calls && result.tool_calls.length > 0) {
           await this.handleToolCall(message, result, toolMap, dataContext)
         } else {
           break;
         }
-      } else {
+      }
+    } else {
+      while (--loopCount > 0) {
+        setTyping(true)
+        const result = await chat({
+          messages: context.concat(this.memory),
+          temperature: 0.7,
+          // functions,
+          tools,
+          stream
+        });
+
+        if (result.content) {
+          this.memory.push({ role: 'assistant', content: result.content })
+          const res = this.buildChatMessage(result.content);
+          appendMsg(res);
+        }
+
         if (result.tool_calls && result.tool_calls.length > 0) {
           await this.handleToolCall(message, result, toolMap, dataContext)
         } else {

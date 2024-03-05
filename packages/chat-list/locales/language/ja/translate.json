@@ -5,6 +5,7 @@
     "translate_engine_label": "翻訳エンジン：",
     "operation_mode_label": "動作モード：",
     "tone_label": "トーン：",
+    "translate_rows_per_batch": "バッチごとに行を翻訳する：",
     "auto_placeholder": "自動",
     "ok_button_text": "OK",
     "select_target_language_error": "翻訳先言語を選択してください",

@@ -29,9 +29,10 @@ import { publish, subscribe, unsubscribe } from 'chat-list/msb/public'
 import { parseDocuments } from 'chat-list/utils/file';
 import { logEvent, pageView } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
-import userApi from '@api/user';
 import toolMap from 'chat-list/tools';
 import useAgentTools from 'chat-list/hook/useAgentTools';
+import { getLocalStore } from 'chat-list/local/local';
+import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 
 const PLATFORM = platform();
 
@@ -282,8 +283,8 @@ const ChatProvider = ({
             return;
           }
         }
-
-        if (user.state == 'free' && model === 'gpt-3.5-turbo') {
+        // user is free and not set his own key
+        if (user.state == 'free' && model === 'gpt-3.5-turbo' && !getLocalStore(USER_SET_OPENAI_API_KEY)) {
           if ((GPT_LIMIT_NUM - Number(gptFreelimit)) <= 0) {
             appendMsg(
               buildChatMessage(
@@ -297,7 +298,7 @@ const ChatProvider = ({
                     rel="noreferrer"
                   >
                     Price and Plan
-                  </a>
+                  </a>,Or you can set your own OpenAI API Key.
                 </p>,
                 'card'
               )
@@ -307,6 +308,7 @@ const ChatProvider = ({
             setGptFreelimit(Number((gptFreelimit + 1).toFixed(0)));
           }
         }
+
         // else if (user.state == 'paid' && user.gpt == 1 && model == 'gpt-4') {
         //   if (GPT4_LIMIT_NUM - Number(gpt4limit) <= 0) {
         //     appendMsg(

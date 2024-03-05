@@ -5,6 +5,7 @@
     "translate_engine_label": "Moteur de traduction :",
     "operation_mode_label": "Mode opératoire :",
     "tone_label": "Ton :",
+    "translate_rows_per_batch": "Traduire les lignes par lot :",
     "auto_placeholder": "Automatique",
     "ok_button_text": "OK",
     "select_target_language_error": "Veuillez sélectionner la langue cible",

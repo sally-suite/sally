@@ -15,9 +15,8 @@ export type InputRef = HTMLInputElement | HTMLTextAreaElement;
 export interface InputProps extends Omit<React.InputHTMLAttributes<InputRef>, 'onChange'> {
     variant?: InputVariant;
     rows?: number;
-    minRows?: number;
-    maxRows?: number;
     maxLength?: number;
+    maxHeight?: number;
     showCount?: boolean;
     multiline?: boolean;
     autoSize?: boolean;
@@ -27,10 +26,9 @@ export interface InputProps extends Omit<React.InputHTMLAttributes<InputRef>, 'o
 const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, ref) {
     const {
         variant = InputVariant.Default,
-        rows = 2,
-        minRows,
-        maxRows,
+        rows = 3,
         maxLength,
+        maxHeight = 150,
         showCount,
         multiline = true,
         autoSize,
@@ -75,8 +73,28 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
     );
 
     // 根据属性动态计算行数
-    const dynamicRows = autoSize ? `${minRows || 1} / ${maxRows || 3}` : rows;
 
+    useEffect(() => {
+        if (!autoSize) {
+            return;
+        }
+        if (!inputRef.current) {
+            return;
+        }
+        inputRef.current.style.height = 'auto';
+        if (inputRef.current.scrollHeight >= inputRef.current.offsetHeight) {
+            if (inputRef.current.scrollHeight >= maxHeight) {
+                inputRef.current.style.height = maxHeight + 'px';
+            } else {
+                inputRef.current.style.height = inputRef.current.scrollHeight + 'px';
+            }
+        } else {
+            inputRef.current.style.height = 'auto'
+            inputRef.current.rows = rows;
+        }
+
+
+    }, [inputValue])
     useEffect(() => {
         if (!rest.disabled) {
             inputRef.current.focus();
@@ -86,8 +104,9 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
         <div className="flex flex-col">
             {multiline ? (
                 <textarea
+
                     ref={inputRef}
-                    rows={dynamicRows as any}
+                    rows={rows}
                     maxLength={maxLength}
                     value={inputValue}
                     onChange={handleChange}

@@ -5,6 +5,7 @@
     "translate_engine_label": "翻译引擎：",
     "operation_mode_label": "操作模式：",
     "tone_label": "语气：",
+    "translate_rows_per_batch": "每批翻译行数：",
     "auto_placeholder": "自动",
     "ok_button_text": "确定",
     "select_target_language_error": "请选择目标语言",

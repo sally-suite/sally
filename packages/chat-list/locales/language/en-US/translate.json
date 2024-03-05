@@ -5,6 +5,7 @@
     "translate_engine_label": "Translate Engine:",
     "operation_mode_label": "Operation Mode:",
     "tone_label": "Tone:",
+    "translate_rows_per_batch": "Translate rows per batch:",
     "auto_placeholder": "Auto",
     "ok_button_text": "Ok",
     "select_target_language_error": "Please select target language",

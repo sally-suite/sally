@@ -164,7 +164,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         </Select>
         <h3 className="label">{t('tone_label', 'Tone:')}</h3>
         <TransStyleList value={style?.value} onChange={onSelectStyle} />
-        <h3 className="label">Rows per batch:</h3>
+        <h3 className="label">{t('translate_rows_per_batch', 'Translate rows per batch:')}</h3>
         <Input type="number" value={rows} onChange={onRowsChange}></Input>
       </div>
       <div className='flex flex-row items-center mt-2'>

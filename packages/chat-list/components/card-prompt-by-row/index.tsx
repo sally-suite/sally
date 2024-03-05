@@ -177,7 +177,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
         <Input value={fillColumn} placeholder={t('column_placeholder', "Letter column label, such as: H")} onChange={onColumnChange} />
         <h3 className='label'>{t('requirement', "Requirement:")}</h3>
         <Textarea
-          rows={3}
+          rows={8}
           value={inputValue}
           onChange={handleInputChange}
           className="border p-2 mt-2"

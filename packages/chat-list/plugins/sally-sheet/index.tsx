@@ -174,7 +174,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     }
   }
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, dataAsContext } = this.context;
+    const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, messages, dataAsContext } = this.context;
     setTyping(true);
 
     if (!message.content) {
@@ -258,50 +258,67 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     let isAppend = false;
     let loopCount = 20;
     // eslint-disable-next-line no-constant-condition
-    const stream = false;
-    while (--loopCount > 0) {
-      setTyping(true)
-      const result = await chat({
-        messages: context.concat(this.memory),
-        temperature: 0.7,
-        // functions,
-        tools,
-        stream
-      }, (done: boolean, text: string) => {
-        if (text.startsWith('{')) {
-          return;
-        }
-        if (!isAppend) {
-          resMsg.content = text;
-          appendMsg(resMsg);
-          isAppend = true;
-        } else {
-          resMsg.content = text;
-          updateMsg(resMsg._id, resMsg)
-        }
-        if (done) {
-          this.memory.push({
-            role: 'assistant',
-            content: text
-          })
-        }
-      });
+    const stream = true;
 
-      if (!stream) {
-        if (result.content) {
-          if ((!result.tool_calls || result.tool_calls.length === 0)) {
-            this.memory.push({ role: 'assistant', content: result.content })
-            return this.buildChatMessage(result.content);
-          } else {
-            await this.handleToolCall(message, result, toolMap, dataContext)
+    if (stream) {
+      while (--loopCount > 0) {
+        setTyping(true)
+        const result = await chat({
+          messages: context.concat(this.memory),
+          temperature: 0.7,
+          // functions,
+          tools,
+          stream
+        }, (done: boolean, text: string) => {
+          if (text.startsWith('{')) {
+            return;
           }
+          if (!isAppend) {
+            resMsg.content = text;
+            appendMsg(resMsg);
+            isAppend = true;
+          } else {
+            resMsg.content = text;
+            updateMsg(resMsg._id, resMsg)
+          }
+          if (done) {
+            this.memory.push({
+              role: 'assistant',
+              content: text
+            })
+          }
+        });
 
-        } else if (result.tool_calls && result.tool_calls.length > 0) {
+        // if (result.content) {
+        //   if (!messages.some(p => p._id === resMsg._id)) {
+        //     this.memory.push({ role: 'assistant', content: result.content })
+        //     const res = this.buildChatMessage(result.content);
+        //     appendMsg(res)
+        //   }
+        // }
+        if (result.tool_calls && result.tool_calls.length > 0) {
           await this.handleToolCall(message, result, toolMap, dataContext)
         } else {
           break;
         }
-      } else {
+      }
+    } else {
+      while (--loopCount > 0) {
+        setTyping(true)
+        const result = await chat({
+          messages: context.concat(this.memory),
+          temperature: 0.7,
+          // functions,
+          tools,
+          stream
+        });
+
+        if (result.content) {
+          this.memory.push({ role: 'assistant', content: result.content })
+          const res = this.buildChatMessage(result.content);
+          appendMsg(res);
+        }
+
         if (result.tool_calls && result.tool_calls.length > 0) {
           await this.handleToolCall(message, result, toolMap, dataContext)
         } else {
@@ -309,6 +326,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         }
       }
     }
+
     if (loopCount <= 0) {
       console.log('loopCount', loopCount)
       return this.buildChatMessage(`Sorry, I can't find the answer to your question. Please try again.`);

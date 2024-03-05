@@ -5,6 +5,7 @@
     "translate_engine_label": "Übersetzungsmotor:",
     "operation_mode_label": "Betriebsmodus:",
     "tone_label": "Ton:",
+    "translate_rows_per_batch": "Übersetzen von Zeilen pro Batch:",
     "auto_placeholder": "Automatisch",
     "ok_button_text": "OK",
     "select_target_language_error": "Bitte wählen Sie die Zielsprache aus",
