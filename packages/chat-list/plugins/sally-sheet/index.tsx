@@ -259,7 +259,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     let loopCount = 20;
     // eslint-disable-next-line no-constant-condition
     // use steam to request
-    const stream = false;
+    const stream = true;
     // if api dos not support stream,use this var to know if it is stream
     let isStream = false;
     while (--loopCount > 0) {

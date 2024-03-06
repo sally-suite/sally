@@ -34,7 +34,7 @@ Input:
 
 `;
 
-function buildTransLateDocMessages(text: string, sourceLanguage: string, targetLanguage: string, style: string): IMessageBody[] {
+export function buildTransLateDocMessages(text: string, sourceLanguage: string, targetLanguage: string, style: string): IMessageBody[] {
     const prompt = template(transDocPrompt, {
         sourceLanguage,
         targetLanguage,
@@ -55,20 +55,3 @@ export const translateDocByGoogle = async (sourceLanguage: string, targetLanguag
     return result;
 }
 
-export async function translateDocByGpt(sourceLanguage: string, targetLanguage: string, mode: string, style: string) {
-    const text = await docApi.getSelectedText();
-
-    const messages = buildTransLateDocMessages(
-        text,
-        sourceLanguage,
-        targetLanguage,
-        style
-    ) as IMessageBody[];
-
-    const result = await chat({
-        messages,
-        temperature: 0,
-    });
-
-    return result.content;
-}

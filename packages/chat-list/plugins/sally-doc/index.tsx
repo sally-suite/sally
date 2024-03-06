@@ -1,7 +1,7 @@
 import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { IChatResult, IMessageBody, LlmModel, } from 'chat-list/types/chat';
+import { IMessageBody, LlmModel, } from 'chat-list/types/chat';
 import CardTranslate from 'chat-list/components/card-translate-doc';
 import React from 'react';
 import promptSetting from './prompt'
@@ -9,7 +9,6 @@ import docApi from '@api/doc'
 import { extractMentions, removeMentions } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
-import userApi from '@api/user';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Chat with GPT Gemini';
@@ -75,7 +74,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return quickReplies;
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    const { appendMsg, setDataContext, plugins, setPlugin } = this.context;
+    const { plugins, setPlugin } = this.context;
 
     if (item.code == 'translate') {
       this.sendMsg(this.buildChatMessage(<CardTranslate
@@ -113,7 +112,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   tools: any[] = [];
   agents: any[] = [];
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, plugin, plugins, chat, appendMsg, messages, updateMsg, dataAsContext } = this.context;
+    const { setTyping, plugins, chat, appendMsg, updateMsg } = this.context;
     // const text = message.content as string;
     // no plugin ,chat with GPT
     setTyping(true);
