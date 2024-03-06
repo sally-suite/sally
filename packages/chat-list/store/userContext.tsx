@@ -1,9 +1,7 @@
 import userApi from '@api/user';
 
-import React, { createContext, useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import React, { createContext, useCallback, useLayoutEffect, useState } from 'react';
 import { IUserContextState, IUserState } from 'chat-list/types/user';
-import useUserProperty from 'chat-list/hook/useUserProperty'
-import { GPT_API_LIMIT_KEY } from 'chat-list/config/constant';
 const UserContext = createContext<IUserContextState>(null);
 const UserProvider = ({ children }: any) => {
   const [user, setUser] = useState<IUserState>(null);
@@ -11,7 +9,6 @@ const UserProvider = ({ children }: any) => {
   //  time stamp , log user use start time
   const [loading, setLoading] = useState(true);
   // const { loading: timestampLoading, value: timestamp, setValue: setTimestamp } = useUserProperty(timestampKey, Date.now());
-  const { value: gptFreelimit, setValue: setGptFreelimit } = useUserProperty(GPT_API_LIMIT_KEY, 0);
   // const { loading: gpt4limitLoading, value: gpt4limit, setValue: setGpt4limit } = useUserProperty(gpt4key, 0);
   // const { loading: gpt3limitLoading, value: gpt3limit, setValue: setGpt3limit } = useUserProperty(gpt3key, 0);
 
@@ -93,9 +90,7 @@ const UserProvider = ({ children }: any) => {
     <UserContext.Provider value={{
       loading,
       user,
-      gptFreelimit: Number(gptFreelimit),
       setUserState,
-      setGptFreelimit
     }}>
       {children}
     </UserContext.Provider>

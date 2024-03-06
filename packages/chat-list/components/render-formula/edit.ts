@@ -1,4 +1,3 @@
-import { extractCodeFromMd } from 'chat-list/utils'
 import functionEditPrompt from './prompts/write-formula.md';
 import explainFormulaPrompt from './prompts/explain-formula.md'
 import { chatByPrompt } from 'chat-list/service/message'

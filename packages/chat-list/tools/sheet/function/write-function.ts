@@ -1,11 +1,11 @@
 import { IMessageBody } from 'chat-list/types/chat';
 import { chat } from 'chat-list/service/message';
 import instruction from './prompts/instruction.md'
-import { ITool } from 'chat-list/types/plugin';
+import { ChatState, ITool, IToolFunction } from 'chat-list/types/plugin';
 import genExp from './prompts/function-prompt.md'
 import { template } from 'chat-list/utils';
 
-export const func = async ({ requirements, dataContext }: { requirements: string, dataContext: string }) => {
+export const func: IToolFunction = async ({ requirements, dataContext, context }: { requirements: string, dataContext: string, context: ChatState }) => {
     const promp = template(genExp, {
         sheet_info: dataContext
     })
@@ -16,7 +16,7 @@ export const func = async ({ requirements, dataContext }: { requirements: string
         role: 'user',
         content: 'User requirements: ' + requirements
     }]
-    const { content } = await chat({ messages, temperature: 0 });
+    const { content } = await context.chat({ messages, temperature: 0 });
     return content;
 }
 

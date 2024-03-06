@@ -10,6 +10,7 @@ import { AGENT_AGENT, AGENT_TOOL, getLocalStore } from "chat-list/local/local";
 import ToolMessage from "chat-list/components/tool-message";
 import i18n from 'chat-list/locales/i18n';
 import userApi from '@api/user';
+import { IUsage } from "./usage";
 
 export interface IModelConfig {
     model?: GptModel;
@@ -458,15 +459,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
     }
     handleTools = async (tool_call: ToolFunctinCall, toolMap: any, dataContext: any) => {
-        const { appendMsg, updateMsg } = this.context;
+        const { appendMsg, updateMsg, deleteMsg } = this.context;
         const args = JSON.parse(tool_call.function.arguments);
         const name = tool_call.function.name;
         const displayName = i18n.t(name, snakeToWords(name), {
             ns: 'tool'
         });
-        const msg = this.buildChatMessage(<ToolMessage status='running' content={`${displayName} ${i18n.t('common.tool_running', `${displayName} processing, please wait.`)}`} />, 'card', '', 'assistant',)
+        const msg = this.buildChatMessage(<ToolMessage status='running' content={`${displayName}`} />, 'card', '', 'assistant',)
         appendMsg(msg);
-        await sleep(200)
+        await sleep(100)
         try {
             const res = await toolMap[name]({
                 ...args,
@@ -477,11 +478,17 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 context: this.context,
                 dataContext
             });
-            const result = this.buildChatMessage(<ToolMessage status='success' content={`${displayName} ${i18n.t('common.tool_success', `${displayName} operation successful.`)}`} />, 'card', '', 'assistant',)
-            updateMsg(msg._id, result);
+            if (res && res.type == 'card') {
+                appendMsg(res);
+                deleteMsg(msg._id);
+            } else {
+                const result = this.buildChatMessage(<ToolMessage status='success' content={`${displayName}`} />, 'card', '', 'assistant',)
+                updateMsg(msg._id, result);
+            }
+
             return res;
         } catch (e) {
-            const result = this.buildChatMessage(<ToolMessage status='failed' content={`${displayName} ${i18n.t('common.tool_failed', `${displayName} operation failed, please try again.`)}`} />, 'card', '', 'assistant',)
+            const result = this.buildChatMessage(<ToolMessage status='failed' content={`${displayName}`} />, 'card', '', 'assistant',)
             updateMsg(msg._id, result)
             return `${name} tool failed to handle your request`
         }
@@ -687,6 +694,7 @@ export type ChatState = {
     replies: QuickReplyItem[];
     quickReply: (item: QuickReplyItem, index: number) => void;
     appendMsg: (message: IChatMessage) => void;
+    deleteMsg: (id: string) => void;
     resetList: (message?: IChatMessage[]) => void;
     setTyping: (typing: boolean) => void;
     prependMsgs: (messages: IChatMessage[]) => void;
@@ -714,5 +722,6 @@ export type ChatState = {
     setColAgent: (name: string, enable: boolean) => void;
     setAgentTools: (list: IAgentToolItem[]) => void;
     setColAgents: (list: IAgentToolItem[]) => void;
+    tokenUsage?: number
 };
 

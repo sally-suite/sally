@@ -14,7 +14,7 @@
     "common.change_language": "Sprache ändern",
     "common.video_tutorials": "Video-Anleitungen",
     "common.follow_sheet_chat": "Folge dem Blatt-Chat",
-    "common.remaining_calls": "Verbleibend: {{num}} Anrufe",
+    "common.remaining_calls": "Verbleibend: {{num}} Token",
     "common.plans_pricing": "Pläne & Preise",
     "common.sponsor": "Unterstützen Sie mich mit 3 $ für eine Tasse Kaffee? Vielen Dank! 🤝",
     "common.set_openai_key": "OpenAI-Schlüssel festlegen",

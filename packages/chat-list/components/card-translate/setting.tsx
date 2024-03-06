@@ -44,6 +44,8 @@ const transModeOptions = [
   { label: "New Sheet", value: "new-sheet" },
 ];
 
+
+
 export default React.memo(function CardTranslateSetting(props: ICardSettingProps) {
   const { title, onChange } = props;
   const { t } = useTranslation(['translate']);

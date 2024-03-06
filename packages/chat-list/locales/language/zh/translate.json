@@ -11,6 +11,8 @@
     "select_target_language_error": "请选择目标语言",
     "select_language": "选择语言",
     "close": "关闭",
+    "stop": "停止",
+    "translate_by_row": "按行翻译",
     "tone.select_tone": "选择语调",
     "tone.formal": "正式",
     "tone.informal": "非正式",

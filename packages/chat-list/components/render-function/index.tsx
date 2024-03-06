@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next'
 
 export default function CoderRender() {
     const { t } = useTranslation(['base', 'function']);
-    const { plugin } = useContext(ChatContext);
+    const context = useContext(ChatContext);
     const [inputValue, setInputValue] = useState('');
     const [formValue, setFormValue] = useState<FormulaInfo>({});
     const [loading, setLoading] = useState(true)
@@ -70,11 +70,12 @@ ${arrayToMarkdownTable(sampleData)}
     }
 
     const generate = async () => {
-        const context = await buildContext();
+        const dataContext = await buildContext();
         const result = await writeFunction({
             requirements: inputValue,
-            dataContext: context
-        })
+            dataContext,
+            context,
+        } as any)
         setResult(result);
     };
     const explain = async () => {

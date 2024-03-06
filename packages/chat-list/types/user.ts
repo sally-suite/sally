@@ -12,8 +12,6 @@ export interface IUserContextState {
   user: IUserState;
   loading: boolean;
   setUserState: (user: Partial<IUserState>) => void;
-  gptFreelimit: number;
-  setGptFreelimit: (limit: number) => void;
 }
 
 export interface IUserState {

@@ -60,7 +60,7 @@ RULES:
 - Return an object and put the translated data into translations field
 `;
 
-function buildTransLateMessages(data: string[][], sourceLanguage: string, targetLanguage: string, style: string) {
+export function buildTransLateMessages(data: string[][], sourceLanguage: string, targetLanguage: string, style: string) {
     const tableData = JSON.stringify(data, null, 2);
     const prompt = template(transDataPrompt, {
         sourceLanguage,

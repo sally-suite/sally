@@ -14,7 +14,7 @@
   "common.change_language": "语言设置",
   "common.video_tutorials": "视频演示",
   "common.follow_sheet_chat": "关注推特(X)",
-  "common.remaining_calls": "剩余试用次数:{{num}}次",
+  "common.remaining_calls": "剩余:{{num}} Tokens",
   "common.plans_pricing": "套餐与价格",
   "common.sponsor": "赞助我3美元，请我喝一杯咖啡吧!😋",
   "common.set_openai_key": "设置 OpenAI Key",

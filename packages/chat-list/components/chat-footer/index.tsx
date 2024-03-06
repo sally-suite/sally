@@ -14,7 +14,7 @@ import OpenaiSetting from 'chat-list/components/openai-setting'
 import GeminiSetting from 'chat-list/components/gemini-setting'
 
 import LicenseSetting from 'chat-list/components/license-setting'
-import { GPT_LIMIT_NUM } from 'chat-list/config/constant';
+import { GPT3_LIMIT_NUM } from 'chat-list/config/constant';
 import LanguageSwitch from 'chat-list/components/language-switch'
 import { useTranslation } from 'react-i18next';
 
@@ -23,9 +23,8 @@ export default function index() {
     const { t } = useTranslation('base');
 
     // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
-    const { plugin, platform, model, setModel } =
-        useContext(ChatContext);
-    const { gptFreelimit, user, loading: gitLimitLoading } = useContext(UserContext);
+    const { plugin, platform, model, setModel, tokenUsage } = useContext(ChatContext);
+    const { user, loading: userInfoLoading } = useContext(UserContext);
     const [alert, setAlert] = useState({
         open: false,
         title: '',
@@ -63,6 +62,7 @@ export default function index() {
     const onAlertClose = () => {
         setAlert({ open: false, title: '', content: '' })
     }
+    const remaining = GPT3_LIMIT_NUM - tokenUsage >= 0 ? `${Number((GPT3_LIMIT_NUM - tokenUsage).toFixed(0))}` : `0`;
 
     return (
         <div className='flex flex-row px-1 pb-1 justify-between items-center text-gray-500'>
@@ -86,13 +86,13 @@ export default function index() {
             </div>
             <div className='flex flex-row items-center'>
                 {
-                    !gitLimitLoading && user.state === 'free' && (
+                    !userInfoLoading && user.state === 'free' && (
                         <>
                             <Tooltip tip={
                                 <div className='flex flex-col justify-center items-center'>
                                     <p>
                                         {
-                                            t('common.remaining_calls', 'Remaining:{num} calls', { 'num': Number((GPT_LIMIT_NUM - gptFreelimit).toFixed(0)) })
+                                            t('common.remaining_calls', 'Remaining:{num} tokens', { 'num': remaining })
                                         }
                                     </p>
                                     <a className='link' target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/#pricing" >
@@ -102,7 +102,7 @@ export default function index() {
                                     </a>
                                 </div>}>
                                 <span className=' block text-xs mr-2 rounded-full border px-2'>
-                                    {Number((GPT_LIMIT_NUM - gptFreelimit).toFixed(0))}
+                                    {remaining}
                                 </span>
                             </Tooltip>
                             <Tooltip tip={t('common.sponsor', '')}>
@@ -112,7 +112,7 @@ export default function index() {
                     )
                 }
                 {/* {
-            !gitLimitLoading && user.state === 'paid' && user.gpt === 1 && model == 'gpt-4' && (
+            !userInfoLoading && user.state === 'paid' && user.gpt === 1 && model == 'gpt-4' && (
               <Tooltip tip={`Remaining: ${Number((GPT4_LIMIT_NUM - gpt4limit).toFixed(0))} GPT4 calls`}>
                 <span className=' block text-xs mr-2 rounded-full border px-2'>
                   {Number((GPT4_LIMIT_NUM - gpt4limit).toFixed(0))}

@@ -55,10 +55,15 @@ function chatWithOpenAI(params) {
     ...rest,
   });
   if (result.choices.length > 0) {
-    return result.choices[0].message;
+    // return result.choices[0].message;
+    return {
+      ...result.choices[0].message,
+      usage: result.usage,
+    };
   } else {
     return {
       content: '',
+      usage: null,
     };
   }
 }

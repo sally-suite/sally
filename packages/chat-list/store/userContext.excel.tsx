@@ -152,9 +152,9 @@ const UserProvider = ({ children }: any) => {
     <UserContext.Provider value={{
       loading,
       user,
-      gptFreelimit: Number(gptFreelimit),
+      // gptFreelimit: Number(gptFreelimit),
       setUserState,
-      setGptFreelimit
+      // setGptFreelimit
     }}>
       {children}
     </UserContext.Provider>

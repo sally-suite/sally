@@ -11,6 +11,8 @@
     "select_target_language_error": "翻訳先言語を選択してください",
     "select_language": "言語を選択",
     "close": "閉じる",
+    "stop": "停止",
+    "translate_by_row": "行ごとに翻訳",
     "tone.select_tone": "トーンを選択",
     "tone.formal": "フォーマル",
     "tone.informal": "インフォーマル",

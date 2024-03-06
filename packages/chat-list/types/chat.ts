@@ -1,4 +1,5 @@
 import { OpenAIModel } from './openai';
+import { IUsage } from './usage';
 
 // "content": [
 //   {
@@ -66,6 +67,7 @@ export interface IChatResult {
   content?: string;
   function_call?: FunctionCall;
   tool_calls?: ToolFunctinCall[];
+  usage?: IUsage
 }
 
 

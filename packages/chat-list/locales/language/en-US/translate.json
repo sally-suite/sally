@@ -11,6 +11,8 @@
     "select_target_language_error": "Please select target language",
     "select_language": "Select Language",
     "close": "Close",
+    "stop": "Stop",
+    "translate_by_row": "Translate by row",
     "tone.select_tone": "Select Tone",
     "tone.formal": "Formal",
     "tone.informal": "Informal",

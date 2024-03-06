@@ -1,36 +1,30 @@
-import React from 'react';
-import toast from "chat-list/components/ui/use-toast";
-import Setting from './setting';
+import React, { } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
-  translateSheetByGpt,
-  translateSheetByGoogle,
-} from 'chat-list/service/translate';
-import useChatState from 'chat-list/hook/useChatState';
-import { ILangItem } from 'chat-list/types/translate';
-export default React.memo(function CardTranslate() {
-  const chatState = useChatState();
-  const onTransSet = async ({
-    source,
-    target,
-    engine,
-    mode,
-    style,
-  }: {
-    source: ILangItem;
-    target: ILangItem;
-    engine: 'google' | 'gpt';
-    mode: 'overwrite' | 'new-sheet';
-    style: string;
-  }) => {
-    if (!target) {
-      toast.fail('Please select target language');
-      return;
-    }
-    if (chatState.platform == 'google' && (!engine || engine === 'google')) {
-      await translateSheetByGoogle(source?.value || '', target.value, mode);
-    } else {
-      await translateSheetByGpt(source?.value || '', target.value, mode, style);
-    }
-  };
-  return <Setting title="Translate Sheet" onChange={onTransSet} />;
-});
+  Card,
+  CardContent,
+  CardTitle,
+  // RadioGroup,
+} from "chat-list/components/ui/card";
+import TranslateForm from './form'
+
+interface ICardTranslateProps {
+  targetLanguage: string,
+  tone: string,
+  sheetName: string,
+  batchSize: number
+}
+
+export default function CardTranslate(props: ICardTranslateProps) {
+  const { targetLanguage, tone, sheetName, batchSize } = props;
+  const { t } = useTranslation(['translate']);
+
+  return (
+    <Card className=" w-card">
+      <CardTitle>{t('translate_by_row', 'Translate by Row')}</CardTitle>
+      <CardContent className=" w-card flex flex-col  justify-center">
+        <TranslateForm targetLanguage={targetLanguage} tone={tone} sheetName={sheetName} batchSize={batchSize} />
+      </CardContent>
+    </Card>
+  );
+}

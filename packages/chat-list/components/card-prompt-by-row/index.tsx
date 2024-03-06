@@ -39,13 +39,14 @@ interface ICardPrompByRowProps {
 
 export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
   const { requirements, column } = props;
-  const context = useContext(ChatContext);
+  const { chat } = useContext(ChatContext);
   const { t } = useTranslation(['intelligent']);
   const [inputValue, setInputValue] = useState(requirements);
   const [promptTemplate, setTemplate] = useState('');
   const [loading, setLoading] = useState(true);
   const [fillColumn, setFillColumn] = useState(column)
   const [progress, setProgress] = useState(0)
+
   const running = useRef(false);
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setInputValue(e.target.value);
@@ -57,7 +58,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
     setTemplate(e.target.value);
   };
 
-  const applyPromptByRow = async (requirements: string, column: string, context: any) => {
+  const applyPromptByRow = async (requirements: string, column: string) => {
     const firtRow = await getValuesByRange('1:1');
     const values = await getValues();
     const { row, col, rowNum, colNum, } = await sheetApi.getRowColNum();
@@ -91,6 +92,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
 
     const columnNum = letter2columnNum(column) + 1;
     console.log(prompts);
+    setProgress(0);
     for (let m = 0; m < prompts.length; m++) {
       if (!running.current) {
         break;
@@ -105,7 +107,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
         setProgress(Math.floor((m + 1) / prompts.length * 100));
         continue;
       }
-      const { content } = await context.chat({ messages });
+      const { content } = await chat({ messages });
       // console.log('setValuesByRange', [[content]], startRow + m, columnNum, 1, 1)
       await sheetApi.setValuesByRange([[content]], startRow + m, columnNum, 1, 1);
       if (m >= prompts.length) {
@@ -123,7 +125,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
       return;
     }
     running.current = true;
-    await applyPromptByRow(inputValue, fillColumn, context)
+    await applyPromptByRow(inputValue, fillColumn)
   }
   const stop = () => {
     // TODO

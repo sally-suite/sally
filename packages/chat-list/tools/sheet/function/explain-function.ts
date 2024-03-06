@@ -5,7 +5,7 @@ import { ITool, IToolFunction } from 'chat-list/types/plugin';
 import explainPrompt from './prompts/function-explain.md'
 import { template } from 'chat-list/utils';
 
-export const func: IToolFunction = async ({ expression, dataContext }) => {
+export const func: IToolFunction = async ({ expression, dataContext, context }) => {
     const promp = template(explainPrompt, {
         sheet_info: dataContext
     })
@@ -16,7 +16,7 @@ export const func: IToolFunction = async ({ expression, dataContext }) => {
         role: 'user',
         content: 'Expression: ' + expression
     }]
-    const { content } = await chat({ messages, temperature: 0 });
+    const { content } = await context.chat({ messages, temperature: 0 });
     return content;
 }
 

@@ -8,10 +8,11 @@ interface LanguageListProps {
   value: string;
   placeholder?: string;
   onChange: (value: string, text: string) => void;
+  className?: string;
 }
 
 export default function LanguageList(props: LanguageListProps) {
-  const { value = '', languages = LANGUAGE_MAP, placeholder = 'Select language', onChange } = props;
+  const { value = '', languages = LANGUAGE_MAP, placeholder = 'Select language', onChange, className } = props;
   const [open, setOpen] = useState(false);
   const { t } = useTranslation('translate');
   const [current, setCurrent] = useState<ILangItem>(null);
@@ -35,7 +36,7 @@ export default function LanguageList(props: LanguageListProps) {
     }
   }, [value]);
   return (
-    <div>
+    <div className={className}>
       <div className="input" onClick={showList}>
         {!current && <span className=" text-gray-300">{t('select_language', "Select Languate") || placeholder}</span>}
         {current && current.text}

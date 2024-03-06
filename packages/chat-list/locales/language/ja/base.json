@@ -14,7 +14,7 @@
     "common.change_language": "言語を変更",
     "common.video_tutorials": "ビデオチュートリアル",
     "common.follow_sheet_chat": "シートチャットをフォロー",
-    "common.remaining_calls": "残り：{{num}} 回の通話",
+    "common.remaining_calls": "残り: {{num}} トークン",
     "common.plans_pricing": "プランと価格",
     "common.sponsor": "コーヒーのために3ドルで私をサポートしてくれますか？ありがとうございます！🤝",
     "common.set_openai_key": "OpenAIキーの設定",

@@ -14,7 +14,7 @@
     "common.change_language": "Changer de langue",
     "common.video_tutorials": "Tutoriels Vidéo",
     "common.follow_sheet_chat": "Suivre le Chat de la Feuille",
-    "common.remaining_calls": "Restant : {{num}} appels",
+    "common.remaining_calls": "Restant : {{num}} jetons",
     "common.plans_pricing": "Plans et Tarifs",
     "common.sponsor": "Me sponsoriser avec 3 $ pour une tasse de café ? Merci ! 🤝",
     "common.set_openai_key": "Définir la clé OpenAI",
