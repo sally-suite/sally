@@ -383,7 +383,8 @@ const ChatProvider = ({
   }, [plugin, conversationId, model]);
 
   const chatByModel = useCallback(async (args: IChatBody, callback: any) => {
-    if (user.state == 'free' && model === 'gpt-3.5-turbo' && !getLocalStore(USER_SET_OPENAI_API_KEY)) {
+    const isCheckUsage = user.state == 'free' && model === 'gpt-3.5-turbo' && !getLocalStore(USER_SET_OPENAI_API_KEY);
+    if (isCheckUsage) {
       if ((GPT3_LIMIT_NUM - Number(tokenUsage)) <= 0) {
         return {
           content: `You have reached the limit of ${GPT3_LIMIT_NUM} tokens. Please upgrade your plan to continue.Or you can set your own OpenAI API Key.`
@@ -393,7 +394,9 @@ const ChatProvider = ({
     args.model = args.model || model;
     args.temperature = typeof args.temperature === 'undefined' ? 0.7 : args.temperature;
     const result = await chat(args, callback)
-    addUsage(result?.usage);
+    if (isCheckUsage) {
+      addUsage(result?.usage);
+    }
     return result;
   }, [model, tokenUsage]);
 

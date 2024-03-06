@@ -18,6 +18,8 @@ import { GPT3_LIMIT_NUM } from 'chat-list/config/constant';
 import LanguageSwitch from 'chat-list/components/language-switch'
 import { useTranslation } from 'react-i18next';
 import { formatNumber } from 'chat-list/utils';
+import { getLocalStore } from 'chat-list/local/local';
+import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 
 // import Icon from '../icon';
 export default function index() {
@@ -63,6 +65,8 @@ export default function index() {
     const onAlertClose = () => {
         setAlert({ open: false, title: '', content: '' })
     }
+    const isShowUsage = user.state == 'free' && model === 'gpt-3.5-turbo' && !getLocalStore(USER_SET_OPENAI_API_KEY);
+
     const remaining = GPT3_LIMIT_NUM - tokenUsage >= 0 ? Number((GPT3_LIMIT_NUM - tokenUsage).toFixed(0)) : 0;
 
     return (
@@ -89,23 +93,27 @@ export default function index() {
                 {
                     !userInfoLoading && user.state === 'free' && (
                         <>
-                            <Tooltip tip={
-                                <div className='flex flex-col justify-center items-center'>
-                                    <p>
-                                        {
-                                            t('common.remaining_calls', 'Remaining:{num} tokens', { 'num': remaining })
-                                        }
-                                    </p>
-                                    <a className='link' target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/#pricing" >
-                                        {
-                                            t('common.plans_pricing', 'Plans & Pricing')
-                                        }
-                                    </a>
-                                </div>}>
-                                <span className=' block text-xs mr-2 rounded-full border px-2'>
-                                    {formatNumber(remaining)}
-                                </span>
-                            </Tooltip>
+                            {
+                                isShowUsage && (
+                                    <Tooltip tip={
+                                        <div className='flex flex-col justify-center items-center'>
+                                            <p>
+                                                {
+                                                    t('common.remaining_calls', 'Remaining:{num} tokens', { 'num': remaining })
+                                                }
+                                            </p>
+                                            <a className='link' target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/#pricing" >
+                                                {
+                                                    t('common.plans_pricing', 'Plans & Pricing')
+                                                }
+                                            </a>
+                                        </div>}>
+                                        <span className=' block text-xs mr-2 rounded-full border px-2'>
+                                            {formatNumber(remaining)}
+                                        </span>
+                                    </Tooltip>
+                                )
+                            }
                             <Tooltip tip={t('common.sponsor', '')}>
                                 <a target='_blank' rel="noreferrer" href="https://buy.stripe.com/3cs3e32sC1SN2WceUY" >☕</a>
                             </Tooltip>
