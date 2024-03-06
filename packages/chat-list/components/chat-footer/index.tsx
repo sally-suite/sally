@@ -33,41 +33,45 @@ export default function index() {
         title: '',
         content: null
     })
+    const haveSetOpenAIKey = getLocalStore(USER_SET_OPENAI_API_KEY);
+    const isShowUsage = user.state == 'free' && model === 'gpt-3.5-turbo' && !haveSetOpenAIKey;
+    const remaining = GPT3_LIMIT_NUM - tokenUsage >= 0 ? Number((GPT3_LIMIT_NUM - tokenUsage).toFixed(0)) : 0;
+
     const onModelChange = (value: GptModel) => {
-        // if (user.state == 'free' && value === 'gpt-4') {
-        //     setModel('gpt-3.5-turbo');
-        //     setAlert({
-        //         open: true,
-        //         title: '',
-        //         content: 'Sorry~ The free trial only works with GPT3.5.'
-        //     })
-        //     return;
-        // } else 
-        if (user.state == 'paid') {
-            if (user.version === 'standard' && value === 'gpt-4') {
+        if (!haveSetOpenAIKey) {
+            //free user ,have key can use gpt-4
+            if (user.state == 'free' && value === 'gpt-4') {
                 setModel('gpt-3.5-turbo');
                 setAlert({
                     open: true,
-                    title: 'Alert',
-                    content: (
-                        <>
-                            <p>Sorry~ The Standard version only works with GPT3.5.</p>
-                            <p>Upgrade to the Pro plan to use GPT4. <a target='_blank' rel="noreferrer" href='https://www.sheet-chat.site/#pricing' className='text-primary'>Upgrade</a></p>
-                        </>
-                    )
+                    title: '',
+                    content: 'Sorry~ The free trial only works with GPT3.5.'
                 })
                 return;
+            } else if (user.state == 'paid') {
+                if (user.version === 'standard' && value === 'gpt-4') {
+                    setModel('gpt-3.5-turbo');
+                    setAlert({
+                        open: true,
+                        title: 'Alert',
+                        content: (
+                            <>
+                                <p>Sorry~ The Standard version only works with GPT3.5.</p>
+                                <p>Upgrade to the Pro plan to use GPT4. <a target='_blank' rel="noreferrer" href='https://www.sheet-chat.site/#pricing' className='text-primary'>Upgrade</a></p>
+                            </>
+                        )
+                    })
+                    return;
+                }
             }
         }
+
         // console.log(value)
         setModel(value)
     }
     const onAlertClose = () => {
         setAlert({ open: false, title: '', content: '' })
     }
-    const isShowUsage = user.state == 'free' && model === 'gpt-3.5-turbo' && !getLocalStore(USER_SET_OPENAI_API_KEY);
-
-    const remaining = GPT3_LIMIT_NUM - tokenUsage >= 0 ? Number((GPT3_LIMIT_NUM - tokenUsage).toFixed(0)) : 0;
 
     return (
         <div className='flex flex-row px-1 pb-1 justify-between items-center text-gray-500'>
