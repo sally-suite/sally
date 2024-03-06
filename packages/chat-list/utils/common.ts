@@ -358,3 +358,13 @@ export function snakeToWords(snakeCase: string) {
 
     return words;
 }
+
+export function formatNumber(number: number) {
+    if (number >= 10000) {
+        return (number / 10000).toFixed(1) + 'w';
+    } else if (number >= 1000) {
+        return (number / 1000).toFixed(1) + 'k';
+    } else {
+        return number.toString();
+    }
+}

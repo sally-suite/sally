@@ -17,6 +17,7 @@ import LicenseSetting from 'chat-list/components/license-setting'
 import { GPT3_LIMIT_NUM } from 'chat-list/config/constant';
 import LanguageSwitch from 'chat-list/components/language-switch'
 import { useTranslation } from 'react-i18next';
+import { formatNumber } from 'chat-list/utils';
 
 // import Icon from '../icon';
 export default function index() {
@@ -62,7 +63,7 @@ export default function index() {
     const onAlertClose = () => {
         setAlert({ open: false, title: '', content: '' })
     }
-    const remaining = GPT3_LIMIT_NUM - tokenUsage >= 0 ? `${Number((GPT3_LIMIT_NUM - tokenUsage).toFixed(0))}` : `0`;
+    const remaining = GPT3_LIMIT_NUM - tokenUsage >= 0 ? Number((GPT3_LIMIT_NUM - tokenUsage).toFixed(0)) : 0;
 
     return (
         <div className='flex flex-row px-1 pb-1 justify-between items-center text-gray-500'>
@@ -102,7 +103,7 @@ export default function index() {
                                     </a>
                                 </div>}>
                                 <span className=' block text-xs mr-2 rounded-full border px-2'>
-                                    {remaining}
+                                    {formatNumber(remaining)}
                                 </span>
                             </Tooltip>
                             <Tooltip tip={t('common.sponsor', '')}>
