@@ -4,6 +4,7 @@ import { isProd } from 'chat-list/utils';
 import api from '.';
 import { getLocalStore } from 'chat-list/local/local';
 import { USER_SET_APP_ID, USER_SET_OPENAI_API_HOST, USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
+import { mergeToolCalls } from 'chat-list/service/open-ai';
 
 // const api_key = 'fastgpt-RNChA0nnzCWdjeUSvUB9zra165Mq6vw5rtu-65d2b6c4a06865cd2372d57b'
 //https://kn.hiswi.cn/api
@@ -44,6 +45,7 @@ const chatStream = async (body: any, callback: any) => {
     if (!response.ok) {
         throw new Error(`Request failed with status ${response.status}`);
     }
+    const res: IChatResult = { content: '', tool_calls: [] };
 
     const data = response.body;
     const reader = data.getReader();
@@ -59,31 +61,26 @@ const chatStream = async (body: any, callback: any) => {
         const { value, done: doneReading } = await reader.read();
         done = doneReading;
         let chunkValue = decoder.decode(value);
-
-        //data: {"id":"","object":"","created":0,"model":"","choices":[{"delta":{"content":"."},"index":0,"finish_reason":null}]}
-        // 获取delta值
-
         // console.log(chunkValue)
-        const parts = chunkValue.split('\n');
-        // const event=parts[0].split(':')[1];
-        // const data=
-        // console.log(parts)
+        const parts = chunkValue.split('\n\n');
         const lines = [];
+
         for (let i = 0; i < parts.length; i++) {
             const part = parts[i];
+
             if (!part) {
                 continue;
             }
-            if (part === 'event: moduleStatus') {
-                i++;
+            const ps = part.split('\n');
+            const status = ps[0];
+            if (status === 'event: moduleStatus') {
                 continue;
             }
-            if (part === 'event: answer') {
-                let line = parts[i + 1];
-                console.log('json:' + parts[i + 1])
+            if (status === 'event: answer') {
+                let line = ps[1];
+                // console.log('json:' + parts[i + 1])
                 const json = line.replace(/^data:/, '');
                 lines.push(json)
-                i++;
             }
         }
         let datas = lines.map((line) => {
@@ -98,27 +95,23 @@ const chatStream = async (body: any, callback: any) => {
             return data;
         })
 
-        const delta = datas.filter(p => !!p).map(p => p.choices[0].delta.content).join('')
-        text += delta;
+        const choices = datas.filter(p => !!p).map(p => p.choices[0]).filter(p => !!p);
+        for (const choice of choices) {
+            const content = choice.delta?.content;
+            const toolCalls = choice.delta?.toolCalls;
 
-        if (callback) {
-            callback(done, text, () => {
-                stop();
-            });
+            if (content !== undefined && content != null) {
+                res.content += content;
+
+            }
+            if (toolCalls != undefined && toolCalls != null) {
+                res.tool_calls = mergeToolCalls(res.tool_calls, toolCalls);
+            }
         }
-    }
-    // if (callback) {
-    //     callback(done, text, () => {
-    //         stop();
-    //     });
-    // }
+        await callback(done, res, stop);
 
-    console.log(JSON.stringify(result.choices[0].message));
-    const message = result.choices[0].message;
-    const tool_calls = message?.tool_calls || [];
-    return {
-        tool_calls
-    } as any;
+    }
+    return res;
 }
 
 class GptServiceMock implements IGptService {
@@ -132,12 +125,10 @@ class GptServiceMock implements IGptService {
         }
         return result;
     };
-    chat: (chatBody: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
+    chat: (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
         const { messages = [], temperature = 0, stream, ...rest } = chatBody;
         if (!stream) {
             const result = await chat({
-                // appId: "6575ed6379da3e6686b36cd4",
-                // chatId: '65bdeef3a06865cd2372cafa',
                 detail: true,
                 messages,
                 temperature,
@@ -153,8 +144,6 @@ class GptServiceMock implements IGptService {
             }
         } else {
             return await chatStream({
-                // appId: "6575ed6379da3e6686b36cd4",
-                // chatId: '65bdeef3a06865cd2372cafa',
                 detail: true,
                 messages,
                 temperature,

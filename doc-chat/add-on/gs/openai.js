@@ -6,9 +6,13 @@ const OPENAI_CONFIG = {
     },
     azure: {
       'gpt-3.5-turbo':
-        'https://sheet-chat-gpt4.openai.azure.com/openai/deployments/gpt-35-turbo/chat/completions?api-version=2023-07-01-preview',
+        'https://sheet-chat-whisper.openai.azure.com/openai/deployments/gpt-35-turbo-0125/chat/completions?api-version=2024-02-15-preview',
       'gpt-4':
         'https://sheet-chat-gpt4.openai.azure.com/openai/deployments/gpt-4-1106-preview/chat/completions?api-version=2023-07-01-preview',
+    },
+    ioii: {
+      'gpt-3.5-turbo': 'https://api.ioii.cn/v1/chat/completions',
+      'gpt-4': 'https://api.ioii.cn/v1/chat/completions',
     },
   },
   audio: {
@@ -26,7 +30,11 @@ const OPENAI_CONFIG = {
     },
     azure: {
       'text-embedding-ada-002':
-        'https://sheet-chat-gpt4.openai.azure.com/openai/deployments/text-embedding-ada/embeddings?api-version=2023-05-15',
+        'https://sheet-chat-whisper.openai.azure.com/openai/deployments/text-embedding-ada/embeddings?api-version=2023-05-15',
+    },
+    ioii: {
+      'gpt-3.5-turbo': 'https://api.ioii.cn/v1/embeddings',
+      'gpt-4': 'https://api.ioii.cn/v1/embeddings',
     },
   },
 };
@@ -41,6 +49,9 @@ class OpenAIApp {
     } else if (api_host.indexOf('openai.azure.com') > 0) {
       this.endpoint = 'azure';
       this.connect = this.buildAzureOpenAIConnect(this.api_key, this.api_host);
+    } else if (api_host.indexOf('api.ioii.cn') > 0) {
+      this.endpoint = 'ioii';
+      this.connect = this.buildOpenAIConnect(this.api_key, this.api_host);
     }
   }
   buildAzureOpenAIConnect(api_key, api_host) {

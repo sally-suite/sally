@@ -9,4 +9,5 @@ export interface IUserOrderState {
     noApiKey: boolean;
     interval?: 'year' | 'month';
     points?: number;
+    key: string;
 }

@@ -48,44 +48,33 @@ function getUserState() {
  */
 function checkUser() {
   const gptAccessKey = GPT_ACCESS_STATE;
-  const limitNum = GPT_LIMIT_NUM;
   const userState = getUserState();
-  const { state, gpt, exp } = userState;
-
+  const { state, version } = userState;
   // free user need check api limit
   if (state === 'free') {
-    const gptLimit = getApiLimit();
-    const apiKey = getUserProperty(USER_SET_OPENAI_API_KEY);
     setUserProperty(
       gptAccessKey,
       JSON.stringify({
-        gpt: gptLimit <= limitNum ? 1 : 0,
-        allowed: gptLimit <= limitNum || !!apiKey,
-        noApiKey: !apiKey,
         state,
+        version: 'basic',
       })
     );
     return {
       ...userState,
       state: 'free',
-      gptLimit: Number(gptLimit),
     };
   } else if (state === 'paid') {
     // check api key and api host
-    if (gpt == 1) {
-      setUserProperty(
-        gptAccessKey,
-        JSON.stringify({
-          gpt,
-          allowed: true,
-          state,
-        })
-      );
-      return {
-        ...userState,
-        noApiKey: false,
-      };
-    }
+    setUserProperty(
+      gptAccessKey,
+      JSON.stringify({
+        state,
+        version,
+      })
+    );
+    return {
+      ...userState,
+    };
   }
 }
 
@@ -120,8 +109,8 @@ function checkGptAccess() {
     checkUser();
     cache = getUserProperty(gptAccessKey);
   }
-  const { allowed, state, gpt } = JSON.parse(cache);
-  return { allowed, state, gpt };
+  const { state, version } = JSON.parse(cache);
+  return { state, version };
 }
 
 function getPoints() {

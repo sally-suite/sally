@@ -666,7 +666,96 @@ export abstract class ChatPluginBase implements IChatPlugin {
             setTyping(false);
         }
     }
+    runChat = async (message: IChatMessage) => {
+        const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, messages, dataAsContext } = this.context;
+        let instruction = this.instruction;
 
+        let dataContext = this.context.dataContext;
+        if (dataContext) {
+            instruction = `${this.instruction}\n\n${dataContext}`;
+        } else if (this.injectContext) {
+            const additionalContext = await this.injectContext();
+            instruction = `${this.instruction}\n\n${additionalContext}`;
+            dataContext = additionalContext;
+        }
+        const context: IMessageBody[] = [{
+            role: 'system',
+            content: instruction
+        }];
+
+        if (this.memory.length > 10) {
+            this.memory = await this.summaryHistory(this.memory)
+        }
+
+        this.memory.push({
+            role: 'user',
+            content: message.content
+        });
+
+        // const msgs: any = this.buildContextMessage(message.content);
+        const { tools, toolMap } = this.buildAllTools();
+        let resMsg = this.buildChatMessage('', 'text');
+        let isAppend = false;
+        const stream = true;
+        let isStream = false;
+        // if api dos not support stream,use this var to know if it is stream
+        let running = true;
+        while (running) {
+            setTyping(true)
+            const result = await chat({
+                messages: context.concat(this.memory),
+                temperature: 0.7,
+                // functions,
+                tools,
+                stream
+            }, async (done: boolean, res: IChatResult) => {
+                isStream = true;
+                // console.log(JSON.stringify(result))
+                if (!done) {
+                    if (res.content) {
+                        if (!isAppend) {
+                            resMsg.content = res.content;
+                            appendMsg(resMsg);
+                            isAppend = true;
+                        } else {
+                            resMsg.content = res.content;
+                            updateMsg(resMsg._id, resMsg)
+                        }
+                    }
+                } else {
+                    if (res.content) {
+                        this.memory.push({
+                            role: 'assistant',
+                            content: res.content
+                        })
+                    }
+                    isAppend = false;
+                    resMsg = this.buildChatMessage('', 'text');
+
+                    if (res.tool_calls && res.tool_calls.length > 0) {
+                        await this.handleToolCall(message, res, toolMap, dataContext)
+                    } else {
+                        running = false;
+                    }
+                }
+            });
+
+            if (!isStream) {
+                if (result.content && (result.tool_calls && result.tool_calls.length > 0)) {
+                    this.memory.push({ role: 'assistant', content: result.content })
+                    appendMsg(this.buildChatMessage(result.content));
+                    await this.handleToolCall(message, result, toolMap, dataContext);
+                } else if (result.content) {
+                    this.memory.push({ role: 'assistant', content: result.content })
+                    return this.buildChatMessage(result.content);
+                } else if (result.tool_calls && result.tool_calls.length > 0) {
+                    await this.handleToolCall(message, result, toolMap, dataContext)
+                } else {
+                    break;
+                }
+            }
+        }
+    }
 }
 
 export interface IAgentToolItem { id: string, name: string, icon?: string, enable: boolean }
@@ -701,7 +790,7 @@ export type ChatState = {
     updateMsg: (messageId: string, messages: ChatMessageWithoutId) => void;
     sendMsg: (message: IChatMessage) => void;
     setText: (content: string) => void;
-    chat: (body: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void) => Promise<IChatResult>;
+    chat: (body: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => Promise<IChatResult>;
     completions?: (body: ICompletionsBody) => Promise<string>;
     user: IUserState;
     docType?: DocType;

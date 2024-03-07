@@ -2,7 +2,7 @@ import { IEmbeddingsBody } from 'chat-list/types/chat';
 import { getLocalStore } from 'chat-list/local/local';
 import { USER_SET_APP_ID, USER_SET_OPENAI_API_HOST, USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 
-function mergeToolCalls(toToolCalls: any[], fromToolCalls: any[]) {
+export function mergeToolCalls(toToolCalls: any[], fromToolCalls: any[]) {
     if (fromToolCalls.length <= 0) {
         return toToolCalls;
     }
@@ -12,12 +12,10 @@ function mergeToolCalls(toToolCalls: any[], fromToolCalls: any[]) {
         if (matchingIndex !== -1) {
             // 合并已存在的 toolCall
             const toToolCall = toToolCalls[matchingIndex];
-
             // 合并 function 对象的属性，例如 arguments 和 name
             Object.keys(fromToolCall.function).forEach(key => {
                 toToolCall.function[key] += fromToolCall.function[key];
             });
-
             // 如果 fromToolCall 中有其他属性，也合并到 toToolCall 中
             Object.keys(fromToolCall).forEach(key => {
                 if (key !== 'function') {
@@ -89,7 +87,7 @@ export const chatStream = async (body: any, callback: any) => {
         //data: {"id":"","object":"","created":0,"model":"","choices":[{"delta":{"content":"."},"index":0,"finish_reason":null}]}
         // 获取delta值
 
-        // console.log(chunkValue)
+        console.log(chunkValue)
         const parts = chunkValue.split('\n');
         // const event=parts[0].split(':')[1];
         // const data=
@@ -104,7 +102,6 @@ export const chatStream = async (body: any, callback: any) => {
             // console.log('json:' + parts[i])
             const json = line.replace(/^data:/, '');
             lines.push(json)
-            i++;
         }
         const datas = lines.map((line) => {
             if (line.includes('[DONE]')) {
@@ -133,8 +130,8 @@ export const chatStream = async (body: any, callback: any) => {
         }
         // console.log(res);
 
-        if (callback && res.content) {
-            callback(done, res.content, () => {
+        if (callback && res) {
+            await callback(done, res, () => {
                 stop();
             });
         }

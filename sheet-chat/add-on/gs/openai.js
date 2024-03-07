@@ -6,7 +6,7 @@ const OPENAI_CONFIG = {
     },
     azure: {
       'gpt-3.5-turbo':
-        'https://sheet-chat-gpt4.openai.azure.com/openai/deployments/gpt-35-turbo/chat/completions?api-version=2023-07-01-preview',
+        'https://sheet-chat-whisper.openai.azure.com/openai/deployments/gpt-35-turbo-0125/chat/completions?api-version=2024-02-15-preview',
       'gpt-4':
         'https://sheet-chat-gpt4.openai.azure.com/openai/deployments/gpt-4-1106-preview/chat/completions?api-version=2023-07-01-preview',
     },
@@ -30,7 +30,7 @@ const OPENAI_CONFIG = {
     },
     azure: {
       'text-embedding-ada-002':
-        'https://sheet-chat-gpt4.openai.azure.com/openai/deployments/text-embedding-ada/embeddings?api-version=2023-05-15',
+        'https://sheet-chat-whisper.openai.azure.com/openai/deployments/text-embedding-ada/embeddings?api-version=2023-05-15',
     },
     ioii: {
       'gpt-3.5-turbo': 'https://api.ioii.cn/v1/embeddings',

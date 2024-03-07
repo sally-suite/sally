@@ -101,7 +101,7 @@ export class Request {
       const reader = data.getReader();
       const decoder = new TextDecoder();
       let done = false;
-      let text = '';
+      // let text = '';
       const stop = () => {
         done = true;
         controller.abort();
@@ -113,24 +113,14 @@ export class Request {
         if (parseChunk) {
           chunkValue = parseChunk(chunkValue);
         }
-        text += chunkValue;
+        // text += chunkValue;
         if (callback) {
-          callback(done, text, () => {
+          await callback(done, chunkValue, () => {
             stop();
           });
         }
       }
-      // if (callback) {
-      //   callback(done, text, () => {
-      //     stop();
-      //   });
-      // }
-      try {
-        const result = JSON.parse(text);
-        return result;
-      } catch (e) {
-        return text;
-      }
+      return;
 
     } catch (error) {
       // 可以在这里处理异常，例如上报错误，显示错误提示等

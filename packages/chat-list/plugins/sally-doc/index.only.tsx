@@ -174,30 +174,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       return;
     }
 
-    let instruction = this.instruction;
-
-    let dataContext = this.context.dataContext;
-    if (dataContext) {
-      instruction = `${this.instruction}\n\n${dataContext}`;
-    } else if (this.injectContext) {
-      const additionalContext = await this.injectContext();
-      instruction = `${this.instruction}\n\n${additionalContext}`;
-      dataContext = additionalContext;
-    }
-    const context: IMessageBody[] = [{
-      role: 'system',
-      content: instruction
-    }];
-
-    if (this.memory.length > 5) {
-      this.memory = await this.summaryHistory(this.memory)
-    }
-
-    this.memory.push({
-      role: 'user',
-      content: message.content
-    });
-
     if (message.mentions && message.mentions.length > 0) {
       // let other agent do this work
       const mentions = message.mentions;
@@ -240,78 +216,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         return msg;
       }
     }
-    // const msgs: any = this.buildContextMessage(message.content);
-    const { tools, toolMap } = this.buildAllTools();
-    const resMsg = this.buildChatMessage('', 'text');
 
-    let isAppend = false;
-    let loopCount = 20;
-    // eslint-disable-next-line no-constant-condition
-    const stream = true;
-    while (--loopCount > 0) {
-      const result = await chat({
-        messages: context.concat(this.memory),
-        temperature: 0.7,
-        // functions,
-        tools,
-        stream
-      }, (done: boolean, text: string) => {
-        if (text.startsWith('{')) {
-          return;
-        }
-        if (!text) {
-          return;
-        }
-        if (!isAppend) {
-          resMsg.content = text;
-          appendMsg(resMsg);
-          isAppend = true;
-        } else {
-          resMsg.content = text;
-          updateMsg(resMsg._id, resMsg)
-        }
-        if (done) {
-          this.memory.push({
-            role: 'assistant',
-            content: text
-          })
-          userApi.sentMessage({
-            conversationId: this.conversationId,
-            senderId: this.action,
-            receiverId: message.from?.name,
-            content: text,
-            agent: this.action,
-            model: this.context.model
-          })
-        }
-      });
-
-      if (!stream) {
-        if (result.content) {
-          if ((!result.tool_calls || result.tool_calls.length === 0)) {
-            this.memory.push({ role: 'assistant', content: result.content })
-            return this.buildChatMessage(result.content);
-          } else {
-            await this.handleToolCall(message, result, toolMap, dataContext)
-          }
-
-        } else if (result.tool_calls && result.tool_calls.length > 0) {
-          await this.handleToolCall(message, result, toolMap, dataContext)
-        } else {
-          break;
-        }
-      } else {
-        if (result.tool_calls && result.tool_calls.length > 0) {
-          await this.handleToolCall(message, result, toolMap, dataContext)
-        } else {
-          break;
-        }
-      }
-    }
-    if (loopCount <= 0) {
-      console.log('loopCount', loopCount)
-      return this.buildChatMessage(`Sorry, I can't find the answer to your question. Please try again.`);
-    }
+    return await this.runChat(message);
   }
 }
 

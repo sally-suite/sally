@@ -30,7 +30,7 @@ export interface IUserState {
   points?: number;
   // Is sign up
   isAuthenticated?: boolean;
-
+  key: string;
 }
 
 export interface IApiLimit {

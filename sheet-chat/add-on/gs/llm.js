@@ -1,12 +1,12 @@
 function getOpenAISetting(version, model) {
-  if (version == 'standard') {
+  if (version == 'standard' || (version == 'pro' && model == 'gpt-3.5-turbo')) {
     const scriptProperties = PropertiesService.getScriptProperties();
     const apiKey = scriptProperties.getProperty('OPENAI_API_KEY_GPT3');
     return {
       apiKey: apiKey || OPENAI_API_KEY_GPT3,
       apiHost: OPENAI_API_HOST_GPT3,
     };
-  } else if (version == 'pro') {
+  } else if (version == 'pro' && model == 'gpt-4') {
     const scriptProperties = PropertiesService.getScriptProperties();
     const apiKey = scriptProperties.getProperty('OPENAI_API_KEY_GPT4');
     return {
@@ -14,6 +14,7 @@ function getOpenAISetting(version, model) {
       apiHost: OPENAI_API_HOST_GPT4,
     };
   }
+
   const apiKey = getUserProperty(USER_SET_OPENAI_API_KEY);
   // const apiHost = getUserProperty('OPENAI_API_HOST');
   return {
@@ -39,14 +40,33 @@ function getOpenAIAudioSetting(gpt) {
 
 function chatWithOpenAI(params) {
   var { messages, temperature, model, ...rest } = params;
-  const { allowed, gpt, version } = checkGptAccess();
-  if (!allowed) {
-    throw new Error(
-      'Sorry! Please review your profile and Open AI Setting, check if you have reached the trial limit or if your OpenAI key has expired.'
-    );
+  let apiHost, apiKey;
+  const { version, state } = checkGptAccess();
+  if (state === 'paid') {
+    const setting = getOpenAISetting(version, model);
+    apiHost = setting.apiHost;
+    apiKey = setting.apiKey;
+  } else if (state === 'free') {
+    // check limit
+    const userApiKey = getUserProperty(USER_SET_OPENAI_API_KEY);
+    if (!userApiKey) {
+      const cacheKey = GPT_API_LIMIT_KEY;
+      const num = getUserProperty(cacheKey);
+      if (Number(num) > GPT_LIMIT_NUM) {
+        throw new Error(
+          'Sorry! Please review your profile and Open AI Setting, check if you have reached the trial limit or if your OpenAI key has expired.'
+        );
+      } else {
+        const setting = getOpenAISetting('standard', 'gpt-3.5-turbo');
+        apiHost = setting.apiHost;
+        apiKey = setting.apiKey;
+      }
+    } else {
+      apiKey = userApiKey;
+      apiHost = OPENAI_API_HOST_OFFICIAL;
+    }
   }
 
-  const { apiHost, apiKey } = getOpenAISetting(version, model);
   var openai = new OpenAIApp(apiKey, apiHost);
   var result = openai.Chat().CreateChatCompletion({
     model: model || 'gpt-3.5-turbo',
@@ -105,28 +125,6 @@ function speechToText(audioData) {
     model: 'whisper-1',
   });
   return result.text || '';
-}
-
-function completions(params) {
-  const { allowed, gpt, version } = checkGptAccess();
-  if (!allowed) {
-    throw new Error('Sorry! Please check your profile or Open AI Setting;');
-  }
-  const { apiHost, apiKey } = getOpenAISetting(version);
-
-  var openai = new OpenAIApp(apiKey, apiHost);
-  var { prompt, temperature, model, ...rest } = params;
-  var result = openai.Completions().CreateCompletion({
-    model: model || 'text-davinci-003',
-    prompt,
-    temperature,
-    ...rest,
-  });
-  if (result.choices.length > 0) {
-    return result.choices[0].text;
-  } else {
-    return '';
-  }
 }
 
 function embeddingsWithOpenAI(params) {

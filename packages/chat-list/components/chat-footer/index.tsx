@@ -92,6 +92,7 @@ export default function index() {
                         <LicenseSetting />
                     )
                 }
+                <LicenseSetting />
             </div>
             <div className='flex flex-row items-center'>
                 {

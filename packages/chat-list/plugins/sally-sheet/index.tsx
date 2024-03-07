@@ -108,7 +108,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   step = 0;
 
   confirmSheetInfo = async (): Promise<string> => {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       this.context.appendMsg(this.buildChatMessage(
         <CardFormulaInfo onSubmit={(content) => {
           resolve(content);
@@ -174,36 +174,12 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     }
   }
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, messages, dataAsContext } = this.context;
+    const { setTyping, plugins } = this.context;
     setTyping(true);
 
     if (!message.content) {
       return;
     }
-
-    let instruction = this.instruction;
-
-    let dataContext = this.context.dataContext;
-    if (dataContext) {
-      instruction = `${this.instruction}\n\n${dataContext}`;
-    } else if (this.injectContext) {
-      const additionalContext = await this.injectContext();
-      instruction = `${this.instruction}\n\n${additionalContext}`;
-      dataContext = additionalContext;
-    }
-    const context: IMessageBody[] = [{
-      role: 'system',
-      content: instruction
-    }];
-
-    if (this.memory.length > 10) {
-      this.memory = await this.summaryHistory(this.memory)
-    }
-
-    this.memory.push({
-      role: 'user',
-      content: message.content
-    });
 
     if (message.mentions && message.mentions.length > 0) {
       // let other agent do this work
@@ -251,71 +227,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         return msg;
       }
     }
-    // const msgs: any = this.buildContextMessage(message.content);
-    const { tools, toolMap } = this.buildAllTools();
-    let resMsg = this.buildChatMessage('', 'text');
 
-    let isAppend = false;
-    let loopCount = 20;
-    // eslint-disable-next-line no-constant-condition
-    // use steam to request
-    const stream = true;
-    // if api dos not support stream,use this var to know if it is stream
-    let isStream = false;
-    while (--loopCount > 0) {
-      setTyping(true)
-      const result = await chat({
-        messages: context.concat(this.memory),
-        temperature: 0.7,
-        // functions,
-        tools,
-        stream
-      }, (done: boolean, text: string) => {
-        isStream = true;
-        if (text.startsWith('{')) {
-          return;
-        }
-        if (!isAppend) {
-          resMsg.content = text;
-          appendMsg(resMsg);
-          isAppend = true;
-        } else {
-          resMsg.content = text;
-          updateMsg(resMsg._id, resMsg)
-        }
-        if (done) {
-          this.memory.push({
-            role: 'assistant',
-            content: text
-          })
-          isAppend = false;
-          resMsg = this.buildChatMessage('', 'text');
-        }
-      });
-
-      if (result.content && (result.tool_calls && result.tool_calls.length > 0)) {
-        if (!isStream) {
-          this.memory.push({ role: 'assistant', content: result.content })
-          appendMsg(this.buildChatMessage(result.content));
-        }
-        await this.handleToolCall(message, result, toolMap, dataContext);
-      } else if (result.content) {
-        if (!isStream) {
-          this.memory.push({ role: 'assistant', content: result.content })
-          return this.buildChatMessage(result.content);
-        } else {
-          break;
-        }
-      } else if (result.tool_calls && result.tool_calls.length > 0) {
-        await this.handleToolCall(message, result, toolMap, dataContext)
-      } else {
-        break;
-      }
-    }
-    if (loopCount <= 0) {
-      console.log('loopCount', loopCount)
-      return this.buildChatMessage(`Sorry, I can't find the answer to your question. Please try again.`);
-    }
+    return await this.runChat(message)
   }
 }
 export default new Main();

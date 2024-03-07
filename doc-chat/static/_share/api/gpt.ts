@@ -5,7 +5,10 @@ import api from '@api/index';
 import { getLocalStore } from 'chat-list/local/local';
 import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 import gptService from './gpt-sheet'
-import * as openai from 'chat-list/service/open-ai';
+import * as openai from 'chat-list/service/open-ai'
+// const api_key = 'fastgpt-RNChA0nnzCWdjeUSvUB9zra165Mq6vw5rtu-65d2b6c4a06865cd2372d57b'
+//https://kn.hiswi.cn/api
+
 
 class GptServiceMock implements IGptService {
     embeddings = async (body: IEmbeddingsBody) => {
@@ -25,23 +28,7 @@ class GptServiceMock implements IGptService {
         }
         return result;
     };
-    chat: (chatBody: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
-        // const { messages = [], temperature = 0, stream, ...rest } = chatBody;
-        // if (!stream) {
-        //     const result = await api.chat({
-        //         messages,
-        //         temperature,
-        //         ...rest
-        //     });
-        //     return result;
-        // } else {
-        //     return api.chatStream({
-        //         messages,
-        //         temperature,
-        //         ...rest
-        //     }, {}, callback);
-        // }
-
+    chat: (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
         const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
         if (!apiKey) {
             const result = await gptService.chat({
@@ -51,7 +38,7 @@ class GptServiceMock implements IGptService {
             return result;
         }
 
-        const { messages = [], temperature = 0, stream, ...rest } = chatBody;
+        const { messages = [], temperature = 0, stream = false, ...rest } = chatBody;
         if (!stream) {
             const result = await openai.chat({
                 messages,

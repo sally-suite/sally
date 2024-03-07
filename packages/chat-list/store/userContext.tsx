@@ -2,6 +2,7 @@ import userApi from '@api/user';
 
 import React, { createContext, useCallback, useLayoutEffect, useState } from 'react';
 import { IUserContextState, IUserState } from 'chat-list/types/user';
+import { setToken } from 'chat-list/local/local';
 const UserContext = createContext<IUserContextState>(null);
 const UserProvider = ({ children }: any) => {
   const [user, setUser] = useState<IUserState>(null);
@@ -34,6 +35,9 @@ const UserProvider = ({ children }: any) => {
         interval,
         username: email.split('@')[0],
       });
+      if (userState.key) {
+        setToken(userState.key);
+      }
       setLoading(false);
     } catch (e) {
       // TODO
