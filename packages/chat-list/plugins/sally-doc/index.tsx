@@ -146,7 +146,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         allMsg += removeMentions(msg.content) + '\n';
       }
       if (allMsg) {
-        this.memory.push({
+        this.push({
           role: 'assistant',
           content: allMsg
         })

@@ -173,13 +173,24 @@ export abstract class ChatPluginBase implements IChatPlugin {
     config: IModelConfig = {
         temperature: 0.7
     };
-    quickReplies = () => [] as any;
+    quickReplies = (input: string) => [] as QuickReplyItem[];
     onQuickReply: (quickReply: QuickReplyItem) => void;
     onSend?: (input: IChatMessage) => void;
     onLoad?: () => void;
     transfer?: (message: IChatMessage) => Promise<IChatMessage>
     shortTermMemory: IMessageBody[] = [];
     memory: IMessageBody[] = [];
+    push = (message: IMessageBody) => {
+        this.memory.push(message);
+        userApi.sentMessage({
+            conversationId: this.conversationId,
+            senderId: message.role,
+            receiverId: this.action,
+            content: JSON.stringify(message),
+            agent: this.action,
+            model: this.context.model
+        })
+    }
     tools: string[] = [];
     agents: string[] = [];
     injectContext: () => Promise<string>;
@@ -300,20 +311,26 @@ export abstract class ChatPluginBase implements IChatPlugin {
         // let temperature = 0.7;
         const config = this.model || { temperature: 0.7 };
         const temperature = typeof config.temperature === 'undefined' ? 0.7 : config.temperature;
-
-        this.memory.push({
+        const context = [{ role: 'system', content: prompt }] as IMessageBody[];
+        userApi.sentMessage({
+            conversationId: this.conversationId,
+            senderId: 'system',
+            receiverId: this.action,
+            content: prompt,
+            agent: this.action,
+            model: this.context.model
+        })
+        this.push({
             role: 'user',
             content: input
         })
-        const context = [{ role: 'system', content: prompt }] as IMessageBody[];
-        const messages = context.concat(this.memory);
         const result = await this.context.chat({
-            messages,
+            messages: context.concat(this.memory),
             temperature,
             tools
         });
         if (result.content) {
-            this.memory.push({
+            this.push({
                 role: 'assistant',
                 content: result.content
             })
@@ -460,6 +477,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     handleTools = async (tool_call: ToolFunctinCall, toolMap: any, dataContext: any) => {
         const { appendMsg, updateMsg, deleteMsg } = this.context;
+        console.log('tool_call.function.arguments', tool_call.function.arguments)
         const args = JSON.parse(tool_call.function.arguments);
         const name = tool_call.function.name;
         const displayName = i18n.t(name, snakeToWords(name), {
@@ -534,7 +552,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string) => {
         const { tool_calls } = response;
-        this.memory.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })
+        this.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })
         for (let i = 0; i < tool_calls.length; i++) {
             const tool_call = tool_calls[i];
             const name = tool_call.function.name;
@@ -547,7 +565,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     res = await this.handleAgents(message, tool_call, toolMap)
                 }
                 if (!res) {
-                    this.memory.push({
+                    this.push({
                         "tool_call_id": tool_call.id,
                         "role": "tool",
                         "name": name,
@@ -557,21 +575,21 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
                 if (typeof res === 'string') {
 
-                    this.memory.push({
+                    this.push({
                         "tool_call_id": tool_call.id,
                         "role": "tool",
                         "name": name,
                         "content": res,
                     })
                 } else if (typeof res == 'object' && typeof res.type === 'string') {
-                    this.memory.push({
+                    this.push({
                         "tool_call_id": tool_call.id,
                         "role": "tool",
                         "name": name,
                         "content": res.content
                     })
                 } else {
-                    this.memory.push({
+                    this.push({
                         "tool_call_id": tool_call.id,
                         "role": "tool",
                         "name": name,
@@ -580,7 +598,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
 
             } catch (e) {
-                this.memory.push({
+                this.push({
                     "tool_call_id": tool_call.id,
                     "role": "tool",
                     "name": name,
@@ -614,9 +632,19 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
         const context: IMessageBody[] = [{
             role: 'system',
+            content: instruction
+        }];
+
+        userApi.sentMessage({
+            conversationId: this.conversationId,
+            senderId: 'system',
+            receiverId: this.action,
             content: instruction,
-        }]
-        this.memory.push({
+            agent: this.action,
+            model: this.context.model
+        })
+
+        this.push({
             role: 'user',
             content: message.content
         });
@@ -633,7 +661,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 });
                 if (result.content) {
                     if ((!result.tool_calls || result.tool_calls.length === 0)) {
-                        this.memory.push({ role: 'assistant', content: result.content })
+                        this.push({ role: 'assistant', content: result.content })
                         return this.buildChatMessage(result.content);
                     } else {
                         await this.handleToolCall(message, result, toolMap, dataContext)
@@ -647,12 +675,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }
             if (loopCount <= 0) {
                 console.log('loopCount', loopCount);
-                this.memory.push({
+                this.push({
                     role: 'user',
                     content: 'Ok,Ignore exceptions,please summarize infomation above.'
                 })
                 const result = await chat({
-                    messages: context.concat(this.memory),
+                    messages: this.memory,
                     temperature: this.model?.temperature || 0.7,
                     tools,
                     stream
@@ -683,11 +711,20 @@ export abstract class ChatPluginBase implements IChatPlugin {
             content: instruction
         }];
 
+        userApi.sentMessage({
+            conversationId: this.conversationId,
+            senderId: 'system',
+            receiverId: this.action,
+            content: instruction,
+            agent: this.action,
+            model: this.context.model
+        })
+
         if (this.memory.length > 10) {
             this.memory = await this.summaryHistory(this.memory)
         }
 
-        this.memory.push({
+        this.push({
             role: 'user',
             content: message.content
         });
@@ -724,7 +761,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     }
                 } else {
                     if (res.content) {
-                        this.memory.push({
+                        this.push({
                             role: 'assistant',
                             content: res.content
                         })
@@ -742,11 +779,11 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
             if (!isStream) {
                 if (result.content && (result.tool_calls && result.tool_calls.length > 0)) {
-                    this.memory.push({ role: 'assistant', content: result.content })
+                    this.push({ role: 'assistant', content: result.content })
                     appendMsg(this.buildChatMessage(result.content));
                     await this.handleToolCall(message, result, toolMap, dataContext);
                 } else if (result.content) {
-                    this.memory.push({ role: 'assistant', content: result.content })
+                    this.push({ role: 'assistant', content: result.content })
                     return this.buildChatMessage(result.content);
                 } else if (result.tool_calls && result.tool_calls.length > 0) {
                     await this.handleToolCall(message, result, toolMap, dataContext)

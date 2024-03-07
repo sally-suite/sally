@@ -125,7 +125,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   }
   handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string) => {
     const { tool_calls } = response;
-    this.memory.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })
+    this.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })
     for (let i = 0; i < tool_calls.length; i++) {
       const tool_call = tool_calls[i];
       const name = tool_call.function.name;
@@ -140,21 +140,21 @@ export class Main extends ChatPluginBase implements IChatPlugin {
 
         if (typeof res === 'string') {
 
-          this.memory.push({
+          this.push({
             "tool_call_id": tool_call.id,
             "role": "tool",
             "name": name,
             "content": res,
           })
         } else if (typeof res == 'object' && typeof res.type === 'string') {
-          this.memory.push({
+          this.push({
             "tool_call_id": tool_call.id,
             "role": "tool",
             "name": name,
             "content": res.content
           })
         } else {
-          this.memory.push({
+          this.push({
             "tool_call_id": tool_call.id,
             "role": "tool",
             "name": name,
@@ -163,7 +163,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         }
 
       } catch (e) {
-        this.memory.push({
+        this.push({
           "tool_call_id": tool_call.id,
           "role": "tool",
           "name": name,
@@ -210,7 +210,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         allMsg += removeMentions(msg.content) + '\n';
       }
       if (allMsg) {
-        this.memory.push({
+        this.push({
           role: 'assistant',
           content: allMsg
         })

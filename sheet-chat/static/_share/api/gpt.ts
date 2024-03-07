@@ -32,6 +32,7 @@ class GptServiceMock implements IGptService {
     chat: (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
         const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
         if (!apiKey) {
+            const { messages = [], temperature = 0, stream, ...rest } = chatBody;
             const token = getToken();
             if (!token) {
                 const result = await gptService.chat({
@@ -40,43 +41,25 @@ class GptServiceMock implements IGptService {
                 });
                 return result;
             } else {
-                const res: IChatResult = { content: '', tool_calls: [] };
-                const { messages = [], temperature = 0, stream, ...rest } = chatBody;
+                let res: IChatResult = { content: '', tool_calls: [] };
+                let content = '';
                 await api.chatStream({
                     messages,
                     temperature,
+                    stream,
                     ...rest
                 }, {}, async (done, text, abort) => {
-                    // console.log('text', text)
-                    const parts = text.split('\n');
-                    const datas = [];
-                    for (let i = 0; i < parts.length; i++) {
-                        const part = parts[i];
-                        if (!part) {
-                            continue;
+                    content += text;
+                    if (content.startsWith('{')) {
+                        if (done) {
+                            try {
+                                res = JSON.parse(content);
+                            } catch (e) {
+                                res.content = content
+                            }
                         }
-                        const line = parts[i];
-                        const data = line.replace(/^data:/, '');
-                        if (data == '[DONE]') {
-                            break;
-                        }
-                        const value = JSON.parse(data);
-                        datas.push(value)
-                    }
-
-                    // console.log(datas)
-                    const choices = datas.filter(p => !!p).map(p => p.choices[0]).filter(p => !!p);
-                    for (const choice of choices) {
-                        const content = choice.delta?.content;
-                        const toolCalls = choice.delta?.toolCalls;
-
-                        if (content !== undefined && content != null) {
-                            res.content += content;
-
-                        }
-                        if (toolCalls != undefined && toolCalls != null) {
-                            res.tool_calls = mergeToolCalls(res.tool_calls, toolCalls);
-                        }
+                    } else {
+                        res.content = content;
                     }
                     await callback(done, res, abort);
                 });

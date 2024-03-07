@@ -1,18 +1,15 @@
 import React from 'react';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
-import { IChatMessage, QuickReplyItem } from 'chat-list/types/message';
+import { QuickReplyItem } from 'chat-list/types/message';
 import introduce from './prompts/introduce.md';
-import CardFormula from 'chat-list/components/card-formula';
 import sheetApi from '@api/sheet';
-import { extractCodeFromMd } from 'chat-list/utils';
 import { Sigma } from 'lucide-react';
 import instruction from './prompts/instruction.md'
 import description from './prompts/description.md'
-
 import { getSheetInfo } from 'chat-list/service/sheet';
 import FunctionRender from 'chat-list/components/render-function';
 import i18n from 'chat-list/locales/i18n';
-export class EditFunction extends ChatPluginBase implements IChatPlugin {
+export class WriteFunction extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.function', 'Write Function')
   icon = Sigma;
   action = 'function';
@@ -24,74 +21,22 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
   quickReplies = (input: string) => {
     return [
       {
-        action: '/function',
         name: 'Rotate Tale',
         code: 'rotate-table'
       },
     ];
   };
-  // onLoad = () => {
-  //   this.context.appendMsg(this.buildChatMessage(
-  //     <CardFormulaInfo onSubmit={(content) => {
-  //       this.memory.push({
-  //         role: 'user',
-  //         content
-  //       })
-
-  //       this.context.appendMsg(buildChatMessage(content, 'text', 'user'));
-  //       this.context.setTyping(true);
-  //       setTimeout(() => {
-  //         const con = 'OK, please enter your function requirements';
-  //         this.memory.push({
-  //           role: 'assistant',
-  //           content: con
-  //         })
-  //         this.context.appendMsg(buildChatMessage(con, 'text', 'assistant'));
-  //       }, 500)
-  //     }} />, 'card'))
-  // }
-  // injectContext = async (): Promise<string> => {
-  //   return new Promise((resolve, reject) => {
-  //     this.context.appendMsg(this.buildChatMessage(
-  //       <CardFormulaInfo onSubmit={(content) => {
-  //         resolve(content);
-  //       }} />, 'card'))
-  //   })
-  // }
   onQuickReply = async (item: QuickReplyItem) => {
     if (item.code === 'rotate-table') {
       await sheetApi.transposeTable();
     }
   };
-  transfer = async (input: IChatMessage) => {
-    // GPT发送的消息，拦截，自定义一些操作
-    const content = input.content;
-    // console.log('input:' + JSON.stringify(content));
-    const expression = extractCodeFromMd(content as string);
-
-    return this.buildChatMessage(<CardFormula expressoin={expression} content={content} />, 'card', '', 'assistant', content)
-  };
-  onSend = (input: IChatMessage) => {
-    // GPT发送的消息，拦截，自定义一些操作
-    return input;
-  };
   injectContext = async () => {
     return await getSheetInfo()
   }
-  // onReceive = async (message: IChatMessage) => {
-  //   // 接收到GPT消息，解析消息，给回复
-  //   // const messages = (await buildFunctionCreateMessages(
-  //   //   message.content as string
-  //   // )) as IMessageBody[];
-  //   const { content } = await this.chat(message.content, genFormulaPrompt);
-  //   // this.context.appendMsg(this.buildChatMessage(content));
-  //   const newMsg = this.buildChatMessage(content, 'text', message.from?.name)
-  //   return newMsg;
-
-  // };
   render = () => {
     return <FunctionRender />
   }
 }
 
-export default new EditFunction();
+export default new WriteFunction();

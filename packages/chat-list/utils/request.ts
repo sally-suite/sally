@@ -101,7 +101,6 @@ export class Request {
       const reader = data.getReader();
       const decoder = new TextDecoder();
       let done = false;
-      // let text = '';
       const stop = () => {
         done = true;
         controller.abort();
@@ -110,15 +109,16 @@ export class Request {
         const { value, done: doneReading } = await reader.read();
         done = doneReading;
         let chunkValue = decoder.decode(value);
+        console.log(chunkValue)
         if (parseChunk) {
           chunkValue = parseChunk(chunkValue);
         }
-        // text += chunkValue;
         if (callback) {
           await callback(done, chunkValue, () => {
             stop();
           });
         }
+
       }
       return;
 

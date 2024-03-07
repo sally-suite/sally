@@ -2,7 +2,7 @@ import { IGptService } from 'chat-list/types/api/gpt'
 import { IChatBody, IChatResult, IEmbeddingsBody } from 'chat-list/types/chat';
 import { isProd } from 'chat-list/utils';
 import api from '@api/index';
-import { getLocalStore } from 'chat-list/local/local';
+import { getLocalStore, getToken } from 'chat-list/local/local';
 import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 import gptService from './gpt-sheet'
 import * as openai from 'chat-list/service/open-ai'
@@ -31,11 +31,41 @@ class GptServiceMock implements IGptService {
     chat: (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
         const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
         if (!apiKey) {
-            const result = await gptService.chat({
-                ...chatBody,
-                stream: false
-            });
-            return result;
+            const { messages = [], temperature = 0, stream, ...rest } = chatBody;
+            const token = getToken();
+            if (!token) {
+                const result = await gptService.chat({
+                    ...chatBody,
+                    stream: false
+                });
+                return result;
+            } else {
+                let res: IChatResult = { content: '', tool_calls: [] };
+                let content = '';
+                await api.chatStream({
+                    messages,
+                    temperature,
+                    stream,
+                    ...rest
+                }, {}, async (done, text, abort) => {
+                    content += text;
+                    if (content.startsWith('{')) {
+                        if (done) {
+                            try {
+                                res = JSON.parse(content);
+                            } catch (e) {
+                                res.content = content
+                            }
+                        }
+                    } else {
+                        res.content = content;
+                    }
+                    await callback(done, res, abort);
+                });
+
+                return res;
+            }
+
         }
 
         const { messages = [], temperature = 0, stream = false, ...rest } = chatBody;
