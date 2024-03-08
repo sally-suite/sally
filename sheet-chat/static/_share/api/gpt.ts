@@ -41,8 +41,8 @@ class GptServiceMock implements IGptService {
                 });
                 return result;
             } else {
-                const res: any = { content: '', tool_calls: [] };
-                await api.chatStream({
+                const res = { content: '' };
+                const result = await api.chatStream({
                     messages,
                     temperature,
                     stream,
@@ -52,7 +52,7 @@ class GptServiceMock implements IGptService {
                     await callback(done, res, abort);
                 });
 
-                return res;
+                return result;
             }
 
         }
