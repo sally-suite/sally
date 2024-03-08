@@ -14,7 +14,7 @@ const api = {
   getMessages: 'GET /message/get_messages',
   sentMessage: 'POST /message/sent_message',
   chat: 'POST /chat',
-  chatStream: 'STREAM https://www.sheet-chat.site/api/chat_stream',
+  chatStream: 'STREAM /chat_stream',
   embeddings: 'POST /embeddings',
   completions: 'POST /completions',
   speechToText: 'POST /speech_to_text',

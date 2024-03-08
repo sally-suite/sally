@@ -105,6 +105,7 @@ export class Request {
         done = true;
         controller.abort();
       }
+      let text = '';
       while (!done) {
         const { value, done: doneReading } = await reader.read();
         done = doneReading;
@@ -113,15 +114,19 @@ export class Request {
         if (parseChunk) {
           chunkValue = parseChunk(chunkValue);
         }
+        text += chunkValue;
         if (callback) {
-          await callback(done, chunkValue, () => {
+          await callback(done, text, () => {
             stop();
           });
         }
 
       }
-      return;
-
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        return text;
+      }
     } catch (error) {
       // 可以在这里处理异常，例如上报错误，显示错误提示等
       console.error('Request failed:', error);

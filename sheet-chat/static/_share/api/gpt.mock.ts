@@ -39,30 +39,18 @@ class GptServiceMock implements IGptService {
                 });
                 return result;
             } else {
-                let res: IChatResult = { content: '', tool_calls: [] };
-                let content = '';
-                await api.chatStream({
+                const res = { content: '' };
+                const result = await api.chatStream({
                     messages,
                     temperature,
                     stream,
                     ...rest
                 }, {}, async (done, text, abort) => {
-                    content += text;
-                    if (content.startsWith('{')) {
-                        if (done) {
-                            try {
-                                res = JSON.parse(content);
-                            } catch (e) {
-                                res.content = content
-                            }
-                        }
-                    } else {
-                        res.content = content;
-                    }
+                    res.content = text;
                     await callback(done, res, abort);
                 });
 
-                return res;
+                return result;
             }
         }
 

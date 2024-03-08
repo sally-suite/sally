@@ -734,10 +734,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
         const stream = true;
+        let loopCount = 20;
         let isStream = false;
         // if api dos not support stream,use this var to know if it is stream
-        let running = true;
-        while (running) {
+        while (--loopCount > 0) {
             setTyping(true)
             const result = await chat({
                 messages: context.concat(this.memory),
@@ -747,19 +747,20 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 stream
             }, async (done: boolean, res: IChatResult) => {
                 isStream = true;
-                // console.log(JSON.stringify(result))
-                if (!done) {
-                    if (res.content) {
-                        if (!isAppend) {
-                            resMsg.content = res.content;
-                            appendMsg(resMsg);
-                            isAppend = true;
-                        } else {
-                            resMsg.content = res.content;
-                            updateMsg(resMsg._id, resMsg)
-                        }
+                if (!res.content || res.content.startsWith("{")) {
+                    return;
+                }
+                if (res.content) {
+                    if (!isAppend) {
+                        resMsg.content = res.content;
+                        appendMsg(resMsg);
+                        isAppend = true;
+                    } else {
+                        resMsg.content = res.content;
+                        updateMsg(resMsg._id, resMsg)
                     }
-                } else {
+                }
+                if (done) {
                     if (res.content) {
                         this.push({
                             role: 'assistant',
@@ -768,29 +769,29 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     }
                     isAppend = false;
                     resMsg = this.buildChatMessage('', 'text');
-
-                    if (res.tool_calls && res.tool_calls.length > 0) {
-                        await this.handleToolCall(message, res, toolMap, dataContext)
-                    } else {
-                        running = false;
-                    }
                 }
             });
+            if (!result || typeof result === 'string') {
+                break;
+            }
 
-            if (!isStream) {
-                if (result.content && (result.tool_calls && result.tool_calls.length > 0)) {
+            if (result.content && (result.tool_calls && result.tool_calls.length > 0)) {
+                if (!isStream) {
                     this.push({ role: 'assistant', content: result.content })
                     appendMsg(this.buildChatMessage(result.content));
-                    await this.handleToolCall(message, result, toolMap, dataContext);
-                } else if (result.content) {
-                    this.push({ role: 'assistant', content: result.content })
-                    return this.buildChatMessage(result.content);
-                } else if (result.tool_calls && result.tool_calls.length > 0) {
-                    await this.handleToolCall(message, result, toolMap, dataContext)
-                } else {
-                    break;
                 }
+                await this.handleToolCall(message, result, toolMap, dataContext);
+            } else if (result.content) {
+                if (!isStream) {
+                    this.push({ role: 'assistant', content: result.content })
+                }
+                return this.buildChatMessage(result.content);
+            } else if (result.tool_calls && result.tool_calls.length > 0) {
+                await this.handleToolCall(message, result, toolMap, dataContext)
+            } else {
+                break;
             }
+
         }
     }
 }
