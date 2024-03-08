@@ -14,7 +14,7 @@ const api = {
   getMessages: 'GET /message/get_messages',
   sentMessage: 'POST /message/sent_message',
   chat: 'POST /chat',
-  chatStream: 'STREAM /chat_stream',
+  chatStream: 'STREAM https://www.sheet-chat.site/api/openai_chat',
   embeddings: 'POST /embeddings',
   completions: 'POST /completions',
   speechToText: 'POST /speech_to_text',

@@ -42,7 +42,8 @@ class UserServiceMock implements IUserService {
             exp: Date.now(),
             gptLimit: 12,
             noApiKey: true,
-            points: 10
+            points: 10,
+
         } as unknown as IUserOrderState)
     };
     sentMessage: (message: IUserMessage) => Promise<void> = async (message) => {

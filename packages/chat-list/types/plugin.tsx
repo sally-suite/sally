@@ -747,6 +747,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 stream
             }, async (done: boolean, res: IChatResult) => {
                 isStream = true;
+                console.log(res.content)
                 if (!res.content || res.content.startsWith("{")) {
                     return;
                 }
@@ -784,8 +785,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
             } else if (result.content) {
                 if (!isStream) {
                     this.push({ role: 'assistant', content: result.content })
+                    return this.buildChatMessage(result.content);
+                } else {
+                    break;
                 }
-                return this.buildChatMessage(result.content);
             } else if (result.tool_calls && result.tool_calls.length > 0) {
                 await this.handleToolCall(message, result, toolMap, dataContext)
             } else {

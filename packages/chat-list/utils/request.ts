@@ -120,7 +120,6 @@ export class Request {
             stop();
           });
         }
-
       }
       try {
         return JSON.parse(text);
