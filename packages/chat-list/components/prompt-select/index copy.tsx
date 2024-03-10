@@ -24,7 +24,7 @@ import { cn } from 'chat-list/lib/utils';
 import { snakeToWords } from 'chat-list/utils';
 import { useTranslation } from 'react-i18next'
 import PromptSelect from 'chat-list/components/composer/Composer/Prompts';
-import prompts from 'chat-list/data/prompts/prompt.json'
+import prompts from 'chat-list/data/prompts/en-US.json'
 interface IToolListProps {
     className?: string;
 }

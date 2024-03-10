@@ -57,6 +57,9 @@ class UserServiceMock implements IUserService {
     updateAgent = (agent: IAgent) => {
         return Promise.resolve();
     }
+    getPoints = () => {
+        return Promise.resolve(30000);
+    }
 }
 
 export default new UserServiceMock();

@@ -1,11 +1,12 @@
 import userApi from '@api/user';
 
-import React, { createContext, useCallback, useLayoutEffect, useState } from 'react';
+import React, { createContext, useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { IUserContextState, IUserState } from 'chat-list/types/user';
 import { setToken } from 'chat-list/local/local';
 const UserContext = createContext<IUserContextState>(null);
 const UserProvider = ({ children }: any) => {
   const [user, setUser] = useState<IUserState>(null);
+  const [points, setPoints] = useState(0);
   // const [limit, setLimit] = useState(0);
   //  time stamp , log user use start time
   const [loading, setLoading] = useState(true);
@@ -76,6 +77,11 @@ const UserProvider = ({ children }: any) => {
   //   }
   // }
 
+  const updatePoints = async () => {
+    const points = await userApi.getPoints();
+    setPoints(points)
+  }
+
   useLayoutEffect(() => {
     checkUserState();
   }, []);
@@ -84,7 +90,9 @@ const UserProvider = ({ children }: any) => {
   //   checkLimit();
   // }, [gptFreelimitLoading, gpt4limitLoading, gpt3limitLoading, timestampLoading]);
 
-
+  useEffect(() => {
+    updatePoints();
+  }, [])
 
   if (!user) {
     return null;
@@ -95,6 +103,8 @@ const UserProvider = ({ children }: any) => {
       loading,
       user,
       setUserState,
+      points,
+      updatePoints
     }}>
       {children}
     </UserContext.Provider>

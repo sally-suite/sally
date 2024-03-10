@@ -610,89 +610,91 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     conversationId = uuid()
     onReceive = async (message: IChatMessage) => {
-        const { setTyping, chat } = this.context;
+        return await this.runChat(message);
+        // const { setTyping, chat } = this.context;
         // no plugin ,chat with GPT
-        setTyping(true);
+        // setTyping(true);
 
-        if (this.memory.length > 10) {
-            this.memory = await this.summaryHistory(this.memory);
-        }
+        // if (this.memory.length > 10) {
+        //     this.memory = await this.summaryHistory(this.memory);
+        // }
 
-        let loopCount = 20;
-        // eslint-disable-next-line no-constant-condition
-        const stream = false;
-        let instruction = this.instruction;
-        let dataContext = this.context.dataContext;
-        if (dataContext) {
-            instruction = `${this.instruction}\n\n${dataContext}`;
-        } else if (this.injectContext) {
-            const additionalContext = await this.injectContext();
-            instruction = `${this.instruction}\n\n${additionalContext}`;
-            dataContext = additionalContext;
-        }
-        const context: IMessageBody[] = [{
-            role: 'system',
-            content: instruction
-        }];
+        // let loopCount = 20;
+        // // eslint-disable-next-line no-constant-condition
+        // const stream = false;
+        // let instruction = this.instruction;
+        // let dataContext = this.context.dataContext;
+        // if (dataContext) {
+        //     instruction = `${this.instruction}\n\n${dataContext}`;
+        // } else if (this.injectContext) {
+        //     const additionalContext = await this.injectContext();
+        //     instruction = `${this.instruction}\n\n${additionalContext}`;
+        //     dataContext = additionalContext;
+        // }
+        // const context: IMessageBody[] = [{
+        //     role: 'system',
+        //     content: instruction
+        // }];
+        // if (this.memory.length == 0) {
+        //     userApi.sentMessage({
+        //         conversationId: this.conversationId,
+        //         senderId: 'system',
+        //         receiverId: this.action,
+        //         content: instruction,
+        //         agent: this.action,
+        //         model: this.context.model
+        //     })
+        // }
 
-        userApi.sentMessage({
-            conversationId: this.conversationId,
-            senderId: 'system',
-            receiverId: this.action,
-            content: instruction,
-            agent: this.action,
-            model: this.context.model
-        })
+        // this.push({
+        //     role: 'user',
+        //     content: message.content
+        // });
 
-        this.push({
-            role: 'user',
-            content: message.content
-        });
+        // const { tools, toolMap } = this.buildAllTools();
+        // try {
+        //     while (--loopCount > 0) {
+        //         setTyping(true)
+        //         const result = await chat({
+        //             messages: context.concat(this.memory),
+        //             temperature: this.model?.temperature || 0.7,
+        //             tools,
+        //             stream
+        //         });
+        //         if (result.content) {
+        //             if ((!result.tool_calls || result.tool_calls.length === 0)) {
+        //                 this.push({ role: 'assistant', content: result.content })
+        //                 return this.buildChatMessage(result.content);
+        //             } else {
+        //                 await this.handleToolCall(message, result, toolMap, dataContext)
+        //             }
 
-        const { tools, toolMap } = this.buildAllTools();
-        try {
-            while (--loopCount > 0) {
-                setTyping(true)
-                const result = await chat({
-                    messages: context.concat(this.memory),
-                    temperature: this.model?.temperature || 0.7,
-                    tools,
-                    stream
-                });
-                if (result.content) {
-                    if ((!result.tool_calls || result.tool_calls.length === 0)) {
-                        this.push({ role: 'assistant', content: result.content })
-                        return this.buildChatMessage(result.content);
-                    } else {
-                        await this.handleToolCall(message, result, toolMap, dataContext)
-                    }
+        //         } else if (result.tool_calls && result.tool_calls.length > 0) {
+        //             await this.handleToolCall(message, result, toolMap, dataContext)
+        //         } else {
+        //             break;
+        //         }
+        //     }
+        //     if (loopCount <= 0) {
+        //         console.log('loopCount', loopCount);
+        //         this.push({
+        //             role: 'user',
+        //             content: 'Ok,Ignore exceptions,please summarize infomation above.'
+        //         })
+        //         const result = await chat({
+        //             messages: this.memory,
+        //             temperature: this.model?.temperature || 0.7,
+        //             tools,
+        //             stream
+        //         });
+        //         return this.buildChatMessage(result.content);
+        //     }
 
-                } else if (result.tool_calls && result.tool_calls.length > 0) {
-                    await this.handleToolCall(message, result, toolMap, dataContext)
-                } else {
-                    break;
-                }
-            }
-            if (loopCount <= 0) {
-                console.log('loopCount', loopCount);
-                this.push({
-                    role: 'user',
-                    content: 'Ok,Ignore exceptions,please summarize infomation above.'
-                })
-                const result = await chat({
-                    messages: this.memory,
-                    temperature: this.model?.temperature || 0.7,
-                    tools,
-                    stream
-                });
-                return this.buildChatMessage(result.content);
-            }
-
-        } catch (e) {
-            return this.failedMessage(e.message, message.from);
-        } finally {
-            setTyping(false);
-        }
+        // } catch (e) {
+        //     return this.failedMessage(e.message, message.from);
+        // } finally {
+        //     setTyping(false);
+        // }
     }
     runChat = async (message: IChatMessage) => {
         const { setTyping, plugin, plugins, chat, appendMsg, updateMsg, messages, dataAsContext } = this.context;
@@ -710,15 +712,16 @@ export abstract class ChatPluginBase implements IChatPlugin {
             role: 'system',
             content: instruction
         }];
-
-        userApi.sentMessage({
-            conversationId: this.conversationId,
-            senderId: 'system',
-            receiverId: this.action,
-            content: instruction,
-            agent: this.action,
-            model: this.context.model
-        })
+        if (this.memory.length == 0) {
+            userApi.sentMessage({
+                conversationId: this.conversationId,
+                senderId: 'system',
+                receiverId: this.action,
+                content: instruction,
+                agent: this.action,
+                model: this.context.model
+            })
+        }
 
         if (this.memory.length > 10) {
             this.memory = await this.summaryHistory(this.memory)
@@ -746,6 +749,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 tools,
                 stream
             }, async (done: boolean, res: IChatResult) => {
+                debugger;
                 isStream = true;
                 console.log(res.content)
                 if (!res.content || res.content.startsWith("{")) {
@@ -772,7 +776,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     resMsg = this.buildChatMessage('', 'text');
                 }
             });
-            if (!result || typeof result === 'string') {
+            if (!result) {
+                break;
+            } else if (typeof result === 'string') {
+                if ((result as string).startsWith("{")) {
+                    this.push({ role: 'assistant', content: result })
+                    return this.buildChatMessage(result);
+                }
                 break;
             }
 
@@ -852,6 +862,5 @@ export type ChatState = {
     setColAgent: (name: string, enable: boolean) => void;
     setAgentTools: (list: IAgentToolItem[]) => void;
     setColAgents: (list: IAgentToolItem[]) => void;
-    tokenUsage?: number
 };
 

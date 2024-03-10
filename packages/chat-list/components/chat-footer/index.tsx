@@ -14,30 +14,30 @@ import OpenaiSetting from 'chat-list/components/openai-setting'
 import GeminiSetting from 'chat-list/components/gemini-setting'
 
 import LicenseSetting from 'chat-list/components/license-setting'
-import { GPT3_LIMIT_NUM } from 'chat-list/config/constant';
 import LanguageSwitch from 'chat-list/components/language-switch'
 import { useTranslation } from 'react-i18next';
 import { formatNumber } from 'chat-list/utils';
 import { getLocalStore } from 'chat-list/local/local';
 import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
+import { cn } from 'chat-list/lib/utils';
+import useLocalStore from 'chat-list/hook/useLocalStore';
 
 // import Icon from '../icon';
 export default function index() {
     const { t } = useTranslation('base');
 
     // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
-    const { plugin, platform, model, setModel, tokenUsage } = useContext(ChatContext);
-    const { user, loading: userInfoLoading } = useContext(UserContext);
+    const { plugin, platform, model, setModel } = useContext(ChatContext);
+    const { user, loading: userInfoLoading, points } = useContext(UserContext);
+    const { value: haveSetOpenAIKey } = useLocalStore(USER_SET_OPENAI_API_KEY, '')
     const [alert, setAlert] = useState({
         open: false,
         title: '',
         content: null
     })
-    const haveSetOpenAIKey = getLocalStore(USER_SET_OPENAI_API_KEY);
-    const isShowUsage = user.state == 'free' && model === 'gpt-3.5-turbo' && !haveSetOpenAIKey;
-    const remaining = GPT3_LIMIT_NUM - tokenUsage >= 0 ? Number((GPT3_LIMIT_NUM - tokenUsage).toFixed(0)) : 0;
-
+    // const haveSetOpenAIKey = getLocalStore(USER_SET_OPENAI_API_KEY);
     const onModelChange = (value: GptModel) => {
+
         if (!haveSetOpenAIKey) {
             //free user ,have key can use gpt-4
             if (user.state == 'free' && value === 'gpt-4') {
@@ -78,7 +78,7 @@ export default function index() {
             <div className='flex flex-row items-center'>
                 <ModelSelect list={plugin?.models || []} value={model} onChange={onModelChange} />
                 {
-                    user.state === 'free' && model.startsWith('gpt') && (
+                    model.startsWith('gpt') && (
                         <OpenaiSetting />
                     )
                 }
@@ -95,32 +95,41 @@ export default function index() {
             </div>
             <div className='flex flex-row items-center'>
                 {
-                    !userInfoLoading && user.state === 'free' && (
+                    !userInfoLoading && (
                         <>
                             {
-                                isShowUsage && (
+                                !haveSetOpenAIKey && (
                                     <Tooltip tip={
                                         <div className='flex flex-col justify-center items-center'>
                                             <p>
                                                 {
-                                                    t('common.remaining_calls', 'Remaining:{num} tokens', { 'num': remaining })
+                                                    t('common.remaining_calls', 'Remaining:{num} points', { 'num': points })
                                                 }
                                             </p>
-                                            <a className='link' target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/#pricing" >
-                                                {
-                                                    t('common.plans_pricing', 'Plans & Pricing')
-                                                }
-                                            </a>
+                                            {
+                                                points < 1000 && (
+                                                    <a className='link' target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/#pricing" >
+                                                        {
+                                                            t('common.plans_pricing', 'Plans & Pricing')
+                                                        }
+                                                    </a>
+                                                )
+                                            }
+
                                         </div>}>
-                                        <span className=' block text-xs mr-2 rounded-full border px-2'>
-                                            {formatNumber(remaining)}
+                                        <span className={cn('block text-xs mr-2 rounded-full border px-2', points <= 1000 ? 'border-red-500' : 'border-primary')}>
+                                            {formatNumber(points)}
                                         </span>
                                     </Tooltip>
                                 )
                             }
-                            <Tooltip tip={t('common.sponsor', '')}>
-                                <a target='_blank' rel="noreferrer" href="https://buy.stripe.com/3cs3e32sC1SN2WceUY" >☕</a>
-                            </Tooltip>
+                            {
+                                user.state == 'free' && (
+                                    <Tooltip tip={t('common.sponsor', '')}>
+                                        <a target='_blank' rel="noreferrer" href="https://buy.stripe.com/3cs3e32sC1SN2WceUY" >☕</a>
+                                    </Tooltip>
+                                )
+                            }
                         </>
                     )
                 }

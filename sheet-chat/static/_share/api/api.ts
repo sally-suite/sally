@@ -14,7 +14,7 @@ const api = {
   getMessages: 'GET /message/get_messages',
   sentMessage: 'POST /message/sent_message',
   chat: 'POST /chat',
-  chatStream: 'STREAM https://www.sheet-chat.site/api/chat_stream',
+  chatStream: 'STREAM /chat_stream',
   embeddings: 'POST /embeddings',
   completions: 'POST /completions',
   speechToText: 'POST /speech_to_text',
@@ -25,6 +25,7 @@ const api = {
   getAgents: 'POST /agent/get_agents',
   addAgent: 'POST /agent/add_agent',
   updateAgent: 'POST /agent/update_agent',
+  getPoints: "POST /user/get_points"
 };
 
 export default api;

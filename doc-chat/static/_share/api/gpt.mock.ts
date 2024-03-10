@@ -5,7 +5,6 @@ import api from '@api/index';
 import { getLocalStore } from 'chat-list/local/local';
 import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 import * as openai from 'chat-list/service/open-ai'
-import { mergeToolCalls } from 'chat-list/service/open-ai';
 
 
 class GptServiceMock implements IGptService {
@@ -39,48 +38,18 @@ class GptServiceMock implements IGptService {
                 });
                 return result;
             } else {
-                const res: IChatResult = { content: '', tool_calls: [] };
-
-                await api.chatStream({
+                const res = { content: '' };
+                const result = await api.chatStream({
                     messages,
                     temperature,
+                    stream,
                     ...rest
                 }, {}, async (done, text, abort) => {
-                    // console.log('text', text)
-                    const parts = text.split('\n');
-                    const datas = [];
-                    for (let i = 0; i < parts.length; i++) {
-                        const part = parts[i];
-                        if (!part) {
-                            continue;
-                        }
-                        const line = parts[i];
-                        const data = line.replace(/^data:/, '');
-                        if (data == '[DONE]') {
-                            break;
-                        }
-                        const value = JSON.parse(data);
-                        datas.push(value)
-                    }
-
-                    // console.log(datas)
-                    const choices = datas.filter(p => !!p).map(p => p.choices[0]).filter(p => !!p);
-                    for (const choice of choices) {
-                        const content = choice.delta?.content;
-                        const toolCalls = choice.delta?.toolCalls;
-
-                        if (content !== undefined && content != null) {
-                            res.content += content;
-
-                        }
-                        if (toolCalls != undefined && toolCalls != null) {
-                            res.tool_calls = mergeToolCalls(res.tool_calls, toolCalls);
-                        }
-                    }
+                    res.content = text;
                     await callback(done, res, abort);
                 });
 
-                return res;
+                return result;
             }
         }
 
@@ -91,7 +60,6 @@ class GptServiceMock implements IGptService {
                 temperature,
                 ...rest
             });
-            console.log(result)
             if (result.choices.length > 0) {
                 return result.choices[0].message;
             } else {

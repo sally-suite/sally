@@ -1,6 +1,6 @@
 // src/components/AgentStore.js
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import prompts from 'chat-list/data/prompts/prompt.json'
+import prompts from 'chat-list/data/prompts/en-US.json'
 import Button from 'chat-list/components/button';
 import lunr from 'lunr';
 import Loading from 'chat-list/components/loading';

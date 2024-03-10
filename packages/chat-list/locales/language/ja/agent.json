@@ -7,10 +7,10 @@
     "name.description": "",
     "description.field_name": "説明",
     "description.placeholder": "説明を入力",
-    "description.description": "メンションリストに表示されます。",
+    "description.description": "メンションリストに表示されます,そして、サリーにより正確に見つけてもらいましょう。",
     "introduce.field_name": "紹介",
     "introduce.placeholder": "紹介文を入力",
-    "introduce.description": "Sallyといったような歓迎メッセージ...",
+    "introduce.description": "自己紹介、ユーザーがあなたとより良いやり取りをする方法についてのガイド。",
     "instruction.field_name": "指示",
     "instruction.placeholder": "指示を入力",
     "instruction.description": "",
@@ -28,5 +28,6 @@
     "form.name_least_2char": "名前は最低2文字である必要があります。",
     "form.only_letters_numbers_underscore": "文字、数字、および_のみを入力してください。",
     "form.description_least_10char": "説明は最低10文字である必要があります。",
-    "form.description_max_100char": "説明は最大100文字である必要があります。"
+    "form.description_max_100char": "説明は最大100文字である必要があります。",
+    "form.not_allowd_space": "名前にスペースは許可されていません。"
 }

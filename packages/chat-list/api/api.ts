@@ -28,6 +28,7 @@ const api = {
   getAgents: 'POST /agent/get_agents',
   addAgent: 'POST /agent/add_agent',
   updateAgent: 'POST /agent/update_agent',
+  getPoints: "POST /user/get_points"
 };
 
 export default api;

@@ -20,7 +20,9 @@ import SelectedRange from 'chat-list/components/selected-range';
 import { QuickReplyItem } from 'chat-list/types/message';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import prompts from 'chat-list/data/prompts/prompt.json'
+import prompt from 'chat-list/data/prompts'
+import i18n from 'chat-list/locales/i18n';
+
 // import PluginSetting from 'chat-list/components/plugin-setting'
 // eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {
@@ -299,7 +301,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           onToolbarClick={onToolbarClick}
           onAccessoryToggle={onAccessoryToggle}
           mentions={mentions}
-          prompts={docType === 'doc' ? prompts : []}
+          prompts={docType === 'doc' ? prompt[i18n.resolvedLanguage as any] || prompt['en-US'] : []}
         // onImageSend={onImageSend}
         />
         {/* <div className='flex flex-row p-1 text-sm justify-between'>

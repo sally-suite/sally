@@ -61,7 +61,7 @@ function onSheetOpen() {
     // .addItem('Start', 'showMainPanel')
     .addItem('Launch', 'showChatPanelForSheet')
     // .addItem('OpenAI Setting', 'showOpenAIPanelForSheet')
-    .addItem('Profile', 'showLicensePanelForSheet')
+    // .addItem('Profile', 'showLicensePanelForSheet')
     .addToUi();
 }
 
@@ -71,7 +71,7 @@ function onDocOpen() {
     // .addItem('Start', 'showMainPanel')
     .addItem('Launch', 'showChatPanelForDoc')
     // .addItem('OpenAI Setting', 'showOpenAIPanelForDoc')
-    .addItem('Profile', 'showLicensePanelForDoc')
+    // .addItem('Profile', 'showLicensePanelForDoc')
     .addToUi();
 }
 

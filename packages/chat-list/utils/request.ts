@@ -16,6 +16,14 @@ export class ErrorWithCode extends Error {
   }
 }
 
+function parseJson(text: string) {
+  try {
+    const result = JSON.parse(text);
+    return result;
+  } catch (e) {
+    return text;
+  }
+}
 
 // 封装请求库
 export class Request {
@@ -110,7 +118,6 @@ export class Request {
         const { value, done: doneReading } = await reader.read();
         done = doneReading;
         let chunkValue = decoder.decode(value);
-        console.log(chunkValue)
         if (parseChunk) {
           chunkValue = parseChunk(chunkValue);
         }
@@ -121,15 +128,24 @@ export class Request {
           });
         }
       }
-      try {
-        return JSON.parse(text);
-      } catch (e) {
-        return text;
+      const result = parseJson(text);
+      if (typeof result === 'string') {
+        return result;
+      } else if (typeof result === 'object') {
+        if (result.code == 0) {
+          return result.data;
+        } else if (result.code == -1) {
+          throw new ErrorWithCode(result.message, result.code);
+        } else {
+          return result;
+        }
       }
+
     } catch (error) {
       // 可以在这里处理异常，例如上报错误，显示错误提示等
       console.error('Request failed:', error);
-      // throw error;
+      console.log(error.stack)
+      throw error;
     }
   }
 

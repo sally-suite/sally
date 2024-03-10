@@ -7,10 +7,10 @@
     "name.description": "",
     "description.field_name": "描述",
     "description.placeholder": "输入描述",
-    "description.description": "显示在@列表中。",
+    "description.description": "显示在@列表中，让 Sally 更准确地找到你。",
     "introduce.field_name": "自我介绍",
     "introduce.placeholder": "输入自我介绍",
-    "introduce.description": "欢迎消息，例如：我是Sally...",
+    "introduce.description": "自我介绍，引导用户如何更好的和你交互。",
     "instruction.field_name": "指令",
     "instruction.placeholder": "输入指令",
     "instruction.description": "",
@@ -28,5 +28,6 @@
     "form.name_least_2char": "名称必须至少为2个字符。",
     "form.only_letters_numbers_underscore": "请仅输入字母、数字和_。",
     "form.description_least_10char": "描述必须至少为10个字符。",
-    "form.description_max_100char": "描述不能超过100个字符。"
+    "form.description_max_100char": "描述不能超过100个字符。",
+    "form.not_allowd_space": "姓名不允许输入空格。"
 }

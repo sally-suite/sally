@@ -67,6 +67,9 @@ class UserServiceMock implements IUserService {
         await api.updateAgent(agent)
         return Promise.resolve();
     }
+    getPoints = async () => {
+        return await api.getPoints({});
+    }
 }
 
 export default new UserServiceMock();

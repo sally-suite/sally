@@ -1,11 +1,10 @@
 import { IGptService } from 'chat-list/types/api/gpt'
-import { FunctionCall, IChatBody, IChatResult, ICompletionsBody, IEmbeddingsBody } from 'chat-list/types/chat';
+import { IChatBody, IChatResult, IEmbeddingsBody } from 'chat-list/types/chat';
 import { isProd } from 'chat-list/utils';
 import api from '@api/index';
 import { getLocalStore } from 'chat-list/local/local';
-import { USER_SET_APP_ID, USER_SET_OPENAI_API_HOST, USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
+import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 import * as openai from 'chat-list/service/open-ai'
-import { mergeToolCalls } from 'chat-list/service/open-ai';
 
 
 class GptServiceMock implements IGptService {
@@ -61,7 +60,6 @@ class GptServiceMock implements IGptService {
                 temperature,
                 ...rest
             });
-            console.log(result)
             if (result.choices.length > 0) {
                 return result.choices[0].message;
             } else {

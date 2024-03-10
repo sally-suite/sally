@@ -7,10 +7,10 @@
     "name.description": "",
     "description.field_name": "Description",
     "description.placeholder": "Enter Description",
-    "description.description": "Shown in the mention list.",
+    "description.description": "Shown in the mention list, and let Sally find you more accurately.",
     "introduce.field_name": "Introduction",
     "introduce.placeholder": "Enter introduction",
-    "introduce.description": "Welcome message, such as I'm Sally ...",
+    "introduce.description": "Self-introduction, guide users on how to interact with you better.",
     "instruction.field_name": "Instruction",
     "instruction.placeholder": "Enter Instruction",
     "instruction.description": "",
@@ -28,5 +28,6 @@
     "form.name_least_2char": "Name must be at least 2 characters.",
     "form.only_letters_numbers_underscore": "Please enter only letters, numbers, and _.",
     "form.description_least_10char": "Description must be at least 10 characters.",
-    "form.description_max_100char": "Description must be at most 100 characters."
+    "form.description_max_100char": "Description must be at most 100 characters.",
+    "form.not_allowd_space": "Spaces are not allowed in the name."
 }

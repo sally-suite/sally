@@ -12,7 +12,8 @@ const funs = [
     'getAgents',
     'addAgent',
     'getAgent',
-    'updateAgent'
+    'updateAgent',
+    'getPoints'
 ];
 
 const obj = funs.reduce((pre, cur) => {

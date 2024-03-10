@@ -20,8 +20,7 @@ import {
 import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
-import { absolute, platform, sleep, uuid } from 'chat-list/utils';
-import { GPT3_LIMIT_NUM, GPT_LIMIT_NUM } from 'chat-list/config/constant';
+import { platform, sleep, uuid } from 'chat-list/utils';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
@@ -31,9 +30,6 @@ import { logEvent, pageView } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
 import toolMap from 'chat-list/tools';
 import useAgentTools from 'chat-list/hook/useAgentTools';
-import { getLocalStore } from 'chat-list/local/local';
-import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
-import useTokenUsage from 'chat-list/hook/useTokenUsage';
 
 const PLATFORM = platform();
 
@@ -51,8 +47,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   model: 'gpt-3.5-turbo',
   dataAsContext: false,
   dataContext: '',
-  tools: [],
-  tokenUsage: 0,
+  tools: []
 });
 
 const ChatProvider = ({
@@ -98,7 +93,6 @@ const ChatProvider = ({
   const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins, docType);
   // const { replies, updateReplies } = useQuickReplies(plugin, text, []);
   const [replies, setReplies] = useState([]);
-  const { addUsage, tokenUsage } = useTokenUsage();
 
   // const setTyping = useCallback((typeing: boolean) => {
   //   setBotTyping(typeing);
@@ -338,7 +332,7 @@ const ChatProvider = ({
             isAuthenticated: false
           })
         } else {
-          appendMsg(buildChatMessage(`Exception: ${e.message}\n${e.stack}`, 'text'));
+          appendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
         }
 
       } finally {
@@ -383,22 +377,12 @@ const ChatProvider = ({
   }, [plugin, conversationId, model]);
 
   const chatByModel = useCallback(async (args: IChatBody, callback: any) => {
-    const isCheckUsage = user.state == 'free' && model === 'gpt-3.5-turbo' && !getLocalStore(USER_SET_OPENAI_API_KEY);
-    if (isCheckUsage) {
-      if ((GPT3_LIMIT_NUM - Number(tokenUsage)) <= 0) {
-        return {
-          content: `You have reached the limit of ${GPT3_LIMIT_NUM} tokens. Please upgrade your plan to continue.Or you can set your own OpenAI API Key.`
-        }
-      }
-    }
+
     args.model = args.model || model;
     args.temperature = typeof args.temperature === 'undefined' ? 0.7 : args.temperature;
     const result = await chat(args, callback)
-    if (isCheckUsage) {
-      addUsage(result?.usage);
-    }
     return result;
-  }, [model, tokenUsage]);
+  }, [model]);
 
   context.current = {
     platform: PLATFORM,
@@ -440,8 +424,7 @@ const ChatProvider = ({
     setAgentTools,
     setAgentTool,
     setColAgent,
-    setColAgents,
-    tokenUsage
+    setColAgents
   };
 
   useEffect(() => {

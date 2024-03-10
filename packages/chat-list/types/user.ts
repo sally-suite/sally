@@ -10,6 +10,8 @@ export interface User {
 
 export interface IUserContextState {
   user: IUserState;
+  points: number;
+  updatePoints: () => void;
   loading: boolean;
   setUserState: (user: Partial<IUserState>) => void;
 }

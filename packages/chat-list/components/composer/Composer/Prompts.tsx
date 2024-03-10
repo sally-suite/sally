@@ -16,7 +16,7 @@ interface ICommandsProps {
 }
 
 export const fetchMentions = (prompts: IPrompts[], mentionInput: string) => {
-    return prompts.filter(item => item.act.toLowerCase().startsWith(mentionInput.toLowerCase()));
+    return prompts.filter(item => item.act.toLowerCase().includes(mentionInput.toLowerCase()));
 }
 
 export const fetchPromptByInput = (prompts: IPrompts[], input: string) => {

@@ -35,8 +35,8 @@ const formSchema = z.object({
         message: i18n.t('form.nameeast_2char', "Name must be at least 2 characters.", {
             ns: 'agent'
         }),
-    }).refine(value => /^[a-zA-Z0-9_]*$/.test(value), {
-        message: 'Please enter only letters, numbers, and _.',
+    }).refine(value => /^[^\s]*$/.test(value), {
+        message: 'Spaces are not allowed in the name.',
     }),
     description: z.string().min(2, {
         message: "Description must be at least 10 characters."
@@ -66,7 +66,7 @@ interface IAgentFormProps {
 
 export default function AgenForm(props: IAgentFormProps) {
     const { docType, className, value, onSubmit, onChange } = props;
-    const { t } = useTranslation(['agent', 'tool']);
+    const { t } = useTranslation(['agent', 'tool', 'base']);
     const { tools } = useChatState();
 
     const formSchema = useMemo(() => {
@@ -74,16 +74,17 @@ export default function AgenForm(props: IAgentFormProps) {
             avatar: z.string(),
             name: z.string().min(2, {
                 message: t('form.name_least_2char', "Name must be at least 2 characters."),
-            }).refine(value => /^[a-zA-Z0-9_]*$/.test(value), {
-                message: t("only_letters_numbers_underscore", "Please enter only letters, numbers, and _."),
+            }).refine(value => /^[^\s]*$/.test(value), {
+                message: t('form.not_allowd_space', 'Spaces are not allowed in the name.'),
             }),
             description: z.string().min(2, {
                 message: t('form.description_least_10char', "Description must be at least 10 characters."),
             }).max(100, {
                 message: t('form.description_max_100char', "Description must be at most 100 characters.")
             }),
-            introduce: z.string(),
+            introduce: z.string().default('Hello! How can I assist you today?'),
             instruction: z.string(),
+            type: z.string(),
             tools: z.array(z.string()).optional(),
             // agents: z.array(z.string()).optional(),
             // visibility: z.enum(["private", "public"]),
@@ -97,19 +98,23 @@ export default function AgenForm(props: IAgentFormProps) {
         return schema
     }, [t])
     // 使用 react-hook-form 创建表单
-    const form = useForm({
+    const form = useForm<IAgent>({
         mode: 'onBlur',
         values: value || {
+            name: '',
             type: docType,
             avatar: "😀",
             tools: [] as string[],
+            introduce: '',
+            description: '',
+            instruction: ''
         },
         resolver: zodResolver(formSchema),
 
     });
 
     const onPromptSelect = (prompt: IPrompts) => {
-        form.setValue('name', prompt.act);
+        form.setValue('name', prompt.act.replace(/[\s]*/g, ''));
         form.setValue('instruction', prompt.prompt);
     }
 
@@ -126,7 +131,13 @@ export default function AgenForm(props: IAgentFormProps) {
         })
         form.register('name', {
             onBlur() {
+
                 const value = form.getValues();
+                if (!value.introduce) {
+                    const intro = (t('base:common.wellcome_message', '') as string).replace('Sally', value.name);
+                    form.setValue('introduce', intro);
+                    value.introduce = intro;
+                }
                 onChange?.(value)
             },
         })
@@ -141,9 +152,6 @@ export default function AgenForm(props: IAgentFormProps) {
         <Form {...form}  >
             <>
                 <div className={cn('flex flex-col w-full relative ', className)}>
-                    {/* <div className='flex flex-row justify-end '>
-                        <PpromptSelect onSelect={onPromptSelect} />
-                    </div> */}
                     <form className="flex-1 shrink-0 p-2 space-y-2 mx-auto overflow-auto w-full">
                         <FormField
                             control={form.control}
@@ -165,7 +173,12 @@ export default function AgenForm(props: IAgentFormProps) {
                                 <FormItem>
                                     <FormLabel>{t('name.field_name', '')}</FormLabel>
                                     <FormControl>
-                                        <Input placeholder={t('name.placeholder', '')} {...field} />
+                                        <div className='flex flex-row items-center'>
+                                            <Input className='flex-1' placeholder={t('name.placeholder', '')} {...field} />
+                                            <div className='px-1 cursor-pointer'>
+                                                <PpromptSelect onSelect={onPromptSelect} />
+                                            </div>
+                                        </div>
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -205,7 +218,7 @@ export default function AgenForm(props: IAgentFormProps) {
                                 <FormItem>
                                     <FormLabel>{t('instruction.field_name', '')}</FormLabel>
                                     <FormControl>
-                                        <Textarea rows={4} placeholder={t('instruction.placeholder', '')} {...field} />
+                                        <Textarea rows={docType == 'doc' ? 8 : 4} placeholder={t('instruction.placeholder', '')} {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>

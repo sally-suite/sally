@@ -7,10 +7,10 @@
     "name.description": "",
     "description.field_name": "Description",
     "description.placeholder": "Saisir la description",
-    "description.description": "Affiché dans la liste des mentions.",
+    "description.description": "Affiché dans la liste des mentions,Et laisse Sally te trouver de manière plus précise.",
     "introduce.field_name": "Présentation",
     "introduce.placeholder": "Saisir la présentation",
-    "introduce.description": "Message de bienvenue, tel que Je suis Sally...",
+    "introduce.description": "Présentation de soi, guide pour aider les utilisateurs à interagir avec vous de manière plus efficace.",
     "instruction.field_name": "Instruction",
     "instruction.placeholder": "Saisir l'instruction",
     "instruction.description": "",
@@ -28,5 +28,6 @@
     "form.name_least_2char": "Le nom doit comporter au moins 2 caractères.",
     "form.only_letters_numbers_underscore": "Veuillez entrer uniquement des lettres, des chiffres, et _.",
     "form.description_least_10char": "La description doit comporter au moins 10 caractères.",
-    "form.description_max_100char": "La description ne doit pas dépasser 100 caractères."
+    "form.description_max_100char": "La description ne doit pas dépasser 100 caractères.",
+    "form.not_allowd_space": "Les espaces ne sont pas autorisés dans le nom."
 }

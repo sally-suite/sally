@@ -6,9 +6,6 @@ import { getLocalStore, getToken } from 'chat-list/local/local';
 import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 import gptService from './gpt-sheet'
 import * as openai from 'chat-list/service/open-ai'
-// const api_key = 'fastgpt-RNChA0nnzCWdjeUSvUB9zra165Mq6vw5rtu-65d2b6c4a06865cd2372d57b'
-//https://kn.hiswi.cn/api
-
 
 class GptServiceMock implements IGptService {
     embeddings = async (body: IEmbeddingsBody) => {
@@ -40,32 +37,28 @@ class GptServiceMock implements IGptService {
                 });
                 return result;
             } else {
-                let res: IChatResult = { content: '', tool_calls: [] };
-                let content = '';
-                await api.chatStream({
-                    messages,
-                    temperature,
-                    stream,
-                    ...rest
-                }, {}, async (done, text, abort) => {
-                    content += text;
-                    if (content.startsWith('{')) {
-                        if (done) {
-                            try {
-                                res = JSON.parse(content);
-                            } catch (e) {
-                                res.content = content
-                            }
-                        }
-                    } else {
-                        res.content = content;
-                    }
-                    await callback(done, res, abort);
-                });
+                if (!stream) {
+                    const result = await api.chat({
+                        messages,
+                        temperature,
+                        ...rest
+                    });
+                    return result;
+                } else {
+                    const res = { content: '' };
+                    const result = await api.chatStream({
+                        messages,
+                        temperature,
+                        stream,
+                        ...rest
+                    }, {}, async (done, text, abort) => {
+                        res.content = text;
+                        await callback(done, res, abort);
+                    });
 
-                return res;
+                    return result;
+                }
             }
-
         }
 
         const { messages = [], temperature = 0, stream = false, ...rest } = chatBody;
