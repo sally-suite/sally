@@ -61,7 +61,7 @@ const ChatProvider = ({
 }) => {
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
-  const { user, setUserState } = useContext(UserContext);
+  const { user, setUserState, updatePoints } = useContext(UserContext);
   const [plugins, setPlugins] = useState(insidePlugins)
   const tools = toolMap[docType];
   const [plugin, setPlugin] = useState<IChatPlugin>(
@@ -380,7 +380,8 @@ const ChatProvider = ({
 
     args.model = args.model || model;
     args.temperature = typeof args.temperature === 'undefined' ? 0.7 : args.temperature;
-    const result = await chat(args, callback)
+    const result = await chat(args, callback);
+    updatePoints();
     return result;
   }, [model]);
 

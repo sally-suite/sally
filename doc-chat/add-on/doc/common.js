@@ -170,7 +170,6 @@ function insertTableAtCursor(values, options = {}) {
 function getSelectedText() {
   const document = DocumentApp.getActiveDocument();
   const selection = document.getSelection();
-
   if (!selection) {
     return document.getBody().getText();
   }
@@ -179,7 +178,7 @@ function getSelectedText() {
 
   const selectedText = selectedElements
     .map((element) => {
-      return element.getElement().getText();
+      return element.getElement().asText().getText();
     })
     .join('\n');
   return selectedText;

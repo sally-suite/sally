@@ -29,6 +29,10 @@ class GptServiceMock implements IGptService {
         return result;
     };
     chat: (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
+        if (chatBody.model === 'gemini-pro' || chatBody.model === 'gemini-pro-vision') {
+            return gptService.chat(chatBody);
+        }
+
         const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
         if (!apiKey) {
             const { messages = [], temperature = 0, stream, ...rest } = chatBody;
