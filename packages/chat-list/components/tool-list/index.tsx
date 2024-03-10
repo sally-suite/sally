@@ -65,7 +65,6 @@ export default function ToolList(props: IToolListProps) {
     const onCreateAgent = () => {
         navigate("/create-agent");
     }
-    console.log(agentTools)
     return (
         <>
 

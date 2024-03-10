@@ -7,5 +7,9 @@
     "filter_by_condition": "按条件筛选",
     "calculate_by_condtion": "按条件计算",
     "code_interpreter": "代码解释器",
-    "apply_prompt_by_row": "按行构建提示词"
+    "apply_prompt_by_row": "按行构建提示词",
+    "get_selected_text": "获取选中文字",
+    "generate_content": "生成内容",
+    "translate_doc": "翻译内容",
+    "write_formula": "编写公式"
 }

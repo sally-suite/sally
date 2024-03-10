@@ -10,7 +10,7 @@ class GptServiceMock implements IGptService {
         })
         return result;
     };
-    chat: (chatBody: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
+    chat: (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
         const { messages = [], temperature = 0, stream, ...rest } = chatBody;
         if (!stream) {
             const result = await api.chat({

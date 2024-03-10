@@ -10,7 +10,7 @@ import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
 import { IconButtonProps } from 'chat-list/components/icon-button';
 // import { speechToText } from 'chat-list/service/message';
-import { Eraser, Plus, Volume2, VolumeX } from 'lucide-react';
+import { Eraser, MessageSquarePlus, Plus, Volume2, VolumeX } from 'lucide-react';
 import { ToolbarItemProps } from "./Composer/Toolbar";
 import QuickReply from 'chat-list/components/quick-reply'
 
@@ -218,8 +218,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
         },
       },
       {
-        icon: Eraser as any,
-        title: t('base:common.clean_messages'),
+        icon: MessageSquarePlus as any,
+        title: 'New chat',
         onClick: () => {
           resetList([])
           clearMemory();

@@ -123,7 +123,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
         newCountRef.current = newCount;
     }, [newCount]);
     return (
-        <div className={cn('message-list ', className)} ref={wrapper} onScroll={handleScroll} >
+        <div className={cn('message-list pb-20 ', className)} ref={wrapper} onScroll={handleScroll} >
             {messages.map((message, index) => (
                 <Message
                     key={index}
@@ -143,10 +143,9 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
                     </div>
                 )
             }
-            {
+            {/* {
                 messages.length >= 3 && (
                     <div className='float-button z-10' onClick={clearMessages}>
-                        {/* <Eraser height={16} width={16} /> */}
                         <Tooltip tip="Clean up messages and start new chat">
                             <span className='ml-1'>
                                 New chat
@@ -155,8 +154,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
                     </div>
 
                 )
-            }
-
+            } */}
         </div>
     );
 };

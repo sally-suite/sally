@@ -749,7 +749,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 tools,
                 stream
             }, async (done: boolean, res: IChatResult) => {
-                debugger;
                 isStream = true;
                 console.log(res.content)
                 if (!res.content || res.content.startsWith("{")) {

@@ -30,7 +30,7 @@ export const getModel = async (): Promise<GptModel> => {
 }
 
 
-export const chat = async (chatBody: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void): Promise<IChatResult> => {
+export const chat = async (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void): Promise<IChatResult> => {
     // if (!isProd()) {
     // console.log('chat input', chatBody.messages, chatBody.tools);
     // }
@@ -43,14 +43,14 @@ export const chat = async (chatBody: IChatBody, callback?: (done: boolean, text:
     }
 };
 //tools?: ToolFunction[], temperature = 0.5
-export const chatByPrompt = async (prompt = '', input = '', options = {}) => {
+export const chatByPrompt = async (prompt = '', input = '', options: Partial<IChatBody> = {}, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => {
     const result = await chat({
         messages: [
             { role: 'system', content: prompt },
             { role: 'user', content: input }
         ],
         ...options
-    });
+    }, callback);
     return result;
 }
 
@@ -94,7 +94,7 @@ export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
     return result
 };
 
-export const chatStream = async (chatBody: IChatBody, callback?: (done: boolean, text: string, stop: () => void) => void): Promise<IChatResult> => {
+export const chatStream = async (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void): Promise<IChatResult> => {
 
     const { model: initModel, messages = [], temperature = 0, tools, ...rest } = chatBody;
     let model = initModel; //await getModel();

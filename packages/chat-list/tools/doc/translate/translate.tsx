@@ -5,7 +5,8 @@
 import { ChatState, ITool } from 'chat-list/types/plugin';
 import docApi from '@api/doc'
 import { buildTransLateDocMessages } from 'chat-list/service/doc';
-import { IMessageBody } from 'chat-list/types/chat';
+import { IChatResult, IMessageBody } from 'chat-list/types/chat';
+import { buildChatMessage } from 'chat-list/utils';
 
 
 
@@ -18,13 +19,24 @@ export const main: ITool['func'] = async ({ target_language, tone, context }: { 
         target_language,
         tone
     ) as IMessageBody[];
-
-    const result = await context.chat({
+    const resMsg = buildChatMessage('', 'text');
+    let isAppend = false;
+    await context.chat({
+        stream: true,
         messages,
         temperature: 0,
+    }, (done: boolean, res: IChatResult) => {
+        if (!isAppend) {
+            resMsg.content = res.content;
+            context.appendMsg(resMsg);
+            isAppend = true;
+        } else {
+            resMsg.content = res.content;
+            context.updateMsg(resMsg._id, resMsg)
+        }
     });
 
-    return result.content;
+    return 'I have completed translation task. ';
 
 }
 

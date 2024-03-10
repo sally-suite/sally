@@ -57,16 +57,32 @@ class UserService implements IUserService {
         return getLocalStore(id)
     }
     getAgents = async ({ email, type }: any) => {
-        return await (getLocalStore(`${email}_${type}`) || [])
+        let list = getLocalStore(`agent-list`);
+        if (!list) {
+            list = [];
+            setLocalStore(`agent-list`, []);
+        }
+        return list.map((id: string) => {
+            return getLocalStore(id)
+        })
     }
     addAgent = async (agent: IAgent) => {
         agent.id = uuid();
         await setLocalStore(agent.id + '', agent);
+        let list = getLocalStore(`agent-list`);
+        if (!list) {
+            list = [];
+        }
+        list.push(agent.id);
+        setLocalStore(`agent-list`, list);
         return Promise.resolve();
     }
     updateAgent = async (agent: IAgent) => {
         await setLocalStore(agent.id + '', agent)
         return Promise.resolve();
+    }
+    getPoints = async () => {
+        return 99999999999;
     }
 
 }
