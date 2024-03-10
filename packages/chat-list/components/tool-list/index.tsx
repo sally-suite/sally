@@ -65,7 +65,7 @@ export default function ToolList(props: IToolListProps) {
     const onCreateAgent = () => {
         navigate("/create-agent");
     }
-
+    console.log(agentTools)
     return (
         <>
 
@@ -101,7 +101,7 @@ export default function ToolList(props: IToolListProps) {
                                                 checked={item.enable}
                                                 onCheckedChange={onToolItemCheckChange.bind(null, item.id)}
                                             >
-                                                {t(`tool:${item.id}`, '')}
+                                                {t(`tool:${item.id}`, item.name)}
                                             </DropdownMenuCheckboxItem>
                                         )
                                     })

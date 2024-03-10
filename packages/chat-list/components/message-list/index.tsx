@@ -144,7 +144,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
                 )
             }
             {
-                messages.length >= 10 && (
+                messages.length >= 3 && (
                     <div className='float-button z-10' onClick={clearMessages}>
                         {/* <Eraser height={16} width={16} /> */}
                         <Tooltip tip="Clean up messages and start new chat">
