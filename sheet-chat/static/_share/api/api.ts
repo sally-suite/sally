@@ -13,8 +13,8 @@
 const api = {
   getMessages: 'GET /message/get_messages',
   sentMessage: 'POST /message/sent_message',
-  chat: 'POST /chat_proxy',
-  chatStream: 'STREAM /chat_proxy',
+  chat: 'POST /chat',
+  chatStream: 'STREAM /chat_stream',
   embeddings: 'POST /embeddings',
   completions: 'POST /completions',
   speechToText: 'POST /speech_to_text',
