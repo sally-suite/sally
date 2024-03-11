@@ -15,6 +15,7 @@ import { SpecialComponents } from 'react-markdown/lib/ast-to-react';
 import Code from './code'
 import MathMark from './math'
 import { isImageLink } from 'chat-list/utils';
+import CodeInline from './code-inline'
 import './index.less';
 
 interface IMarkdownProps {
@@ -94,6 +95,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
               // console.log(node)
               return <MathMark {...props} />
             },
+            code: CodeInline,
             svg: ({ node, ...props }: any) => {
               // console.log(node)
               return <svg {...props}></svg>;

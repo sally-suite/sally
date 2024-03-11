@@ -20,7 +20,6 @@ const funs = [
   'getRowColNum',
   'checkUser',
   'getRangeA1Notation',
-  'updateApiLimit',
   'showModalDialog',
   'insertTable',
   'insertText',

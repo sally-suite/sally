@@ -16,7 +16,6 @@ const funs = [
   'insertImage',
   'getRowColNum',
   'getRangeA1Notation',
-  'updateApiLimit',
   'showModalDialog',
   'insertTable',
   'insertText',

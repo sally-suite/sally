@@ -6,7 +6,6 @@ const funs = [
     'setUserProperty',
     'getUserProperty',
     'checkUser',
-    'updateApiLimit',
     'sentMessage',
     'getAgents',
     'addAgent',

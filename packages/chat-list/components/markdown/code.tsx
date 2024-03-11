@@ -72,7 +72,9 @@ export const Code = ({ children }: any) => {
             }}
         >
             <pre className='bg-slate-700 p-1 rounded'>
-                {children}
+                <code>
+                    {children[0].props.children}
+                </code>
             </pre>
             <div className='flex flex-row mt-1 '>
                 {
@@ -82,7 +84,7 @@ export const Code = ({ children }: any) => {
                                 loading={running}
                                 title={`Run code`}
                                 onClick={onRun}
-                                className=' w-auto px-1 py-3 '
+                                className=' w-auto px-1 py-3 mr-1'
                                 icon={Play}
                             >
                                 {
@@ -95,7 +97,7 @@ export const Code = ({ children }: any) => {
                             <IconButton
                                 title='Edit code'
                                 onClick={onEdit}
-                                className=' w-auto ml-1 px-1 py-3 '
+                                className=' w-auto mr-1 px-1 py-3 '
                                 icon={Edit}
                             >
                                 Edit
@@ -107,7 +109,7 @@ export const Code = ({ children }: any) => {
                 <IconButton
                     title="Copy"
                     onClick={handleClick}
-                    className=' w-auto ml-1 px-1 py-3 '
+                    className=' w-auto px-1 py-3 mr-1'
                     icon={(
                         copyOk ? Check : Copy
                     )}
@@ -117,7 +119,7 @@ export const Code = ({ children }: any) => {
                 <IconButton
                     title={`Insert to ${docType === 'sheet' ? " Sheet" : "Doc"}`}
                     onClick={onInsertCell}
-                    className=' w-auto ml-1 px-1 py-3 '
+                    className=' w-auto mr-1 px-1 py-3 '
                     icon={FileOutput}
                 >
                     Insert

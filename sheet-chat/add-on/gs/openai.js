@@ -10,6 +10,10 @@ const OPENAI_CONFIG = {
       'gpt-4':
         'https://sheet-chat-gpt4.openai.azure.com/openai/deployments/gpt-4-1106-preview/chat/completions?api-version=2023-07-01-preview',
     },
+    sheet_chat: {
+      'gpt-3.5-turbo': 'https://www.sheet-chat.site/api/chat_proxy',
+      'gpt-4': 'https://www.sheet-chat.site/api/chat_proxy',
+    },
     ioii: {
       'gpt-3.5-turbo': 'https://api.ioii.cn/v1/chat/completions',
       'gpt-4': 'https://api.ioii.cn/v1/chat/completions',
@@ -32,6 +36,10 @@ const OPENAI_CONFIG = {
       'text-embedding-ada-002':
         'https://sheet-chat-whisper.openai.azure.com/openai/deployments/text-embedding-ada/embeddings?api-version=2023-05-15',
     },
+    sheet_chat: {
+      'gpt-3.5-turbo': 'https://www.sheet-chat.site/api/embeddings',
+      'gpt-4': 'https://www.sheet-chat.site/api/embeddings',
+    },
     ioii: {
       'gpt-3.5-turbo': 'https://api.ioii.cn/v1/embeddings',
       'gpt-4': 'https://api.ioii.cn/v1/embeddings',
@@ -46,6 +54,12 @@ class OpenAIApp {
     if (!api_host || api_host.indexOf('api.openai.com') > 0) {
       this.endpoint = 'openai';
       this.connect = this.buildOpenAIConnect(this.api_key, this.api_host);
+    } else if (api_host.indexOf('sheet-chat.site') > 0) {
+      this.endpoint = 'sheet_chat';
+      this.connect = this.buildSheetChatOpenAIConnect(
+        this.api_key,
+        this.api_host
+      );
     } else if (api_host.indexOf('openai.azure.com') > 0) {
       this.endpoint = 'azure';
       this.connect = this.buildAzureOpenAIConnect(this.api_key, this.api_host);
@@ -61,6 +75,32 @@ class OpenAIApp {
         method: options.method,
         headers: {
           'api-key': api_key,
+        },
+        muteHttpExceptions: true,
+        ...options,
+      };
+      if (
+        opt.method == 'POST' &&
+        opt.contentType == 'application/json' &&
+        !!opt.payload
+      ) {
+        opt.payload = JSON.stringify(opt.payload);
+      }
+      var response = UrlFetchApp.fetch(url, opt);
+      var json = JSON.parse(response);
+      if (json.error?.message != undefined) {
+        throw new Error(json['error']['message']);
+      }
+      return json;
+    };
+  }
+  buildSheetChatOpenAIConnect(api_key, api_host) {
+    return function connect(options) {
+      var { url } = options;
+      var opt = {
+        method: options.method,
+        headers: {
+          Authorization: 'Bearer ' + api_key,
         },
         muteHttpExceptions: true,
         ...options,
