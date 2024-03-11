@@ -52,18 +52,42 @@ class GptServiceMock implements IGptService {
                     });
                     return result;
                 } else {
-                    const res = { content: '' };
-                    const result = await api.chatStream({
+                    const res: any = { content: '', tool_calls: [] };
+                    const result = await api.chatStreamLine({
                         messages,
                         temperature,
                         stream,
                         ...rest
-                    }, {}, async (done, text, abort) => {
-                        res.content = text;
-                        await callback(done, res, abort);
-                    });
+                    }, {}, async (done, line, abort) => {
+                        if (done) {
+                            return callback(done, res, abort);
+                        }
+                        if (!line || line.includes('[DONE]')) {
+                            return;
+                        }
+                        const json: any = line.replace(/^data:/, '');
+                        const data = JSON.parse(json);
+                        // lines.push(json)
+                        if (data.choices && data.choices.length > 0) {
+                            const choice = data.choices[0]
+                            const content = choice.delta?.content;
+                            const toolCalls = choice.delta?.toolCalls;
+                            console.log(content)
+                            if (content !== undefined && content != null) {
+                                res.content += content;
 
-                    return result;
+                            }
+                            if (toolCalls != undefined) {
+                                res.tool_calls = openai.mergeToolCalls(res.tool_calls, toolCalls);
+                            }
+                        }
+                        if (callback && res) {
+                            await callback(done, res, () => {
+                                stop();
+                            });
+                        }
+                    });
+                    return res;
                 }
             }
         }

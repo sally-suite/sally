@@ -46,6 +46,13 @@ export const gen = (option: string) => {
                 method,
             }, callback);
         }
+        if (method === 'STREAMLINE') {
+            return http.interceptFetchByStreamLine(tarUrl, {
+                ...config,
+                body,
+                method,
+            }, callback);
+        }
         return http.interceptFetch(tarUrl, {
             ...config,
             body,

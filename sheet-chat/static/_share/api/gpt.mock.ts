@@ -36,52 +36,29 @@ class GptServiceMock implements IGptService {
                     temperature,
                     ...rest
                 });
-                console.log(result)
-                if (result.choices.length > 0) {
-                    return result.choices[0].message;
-                } else {
-                    return {
-                        content: '',
-                    };
-                }
+                return result;
             } else {
                 const res: any = { content: '', tool_calls: [] };
-                const result = await api.chatStream({
+                const result = await api.chatStreamLine({
                     messages,
                     temperature,
                     stream,
                     ...rest
-                }, {}, async (done, chunkValue, abort) => {
-                    const parts = chunkValue.split('\n');
-                    const lines = [];
-                    for (let i = 0; i < parts.length; i++) {
-                        const part = parts[i];
-                        if (!part) {
-                            continue;
-                        }
-                        const line = parts[i];
-                        // console.log('json:' + parts[i])
-                        const json = line.replace(/^data:/, '');
-                        lines.push(json)
+                }, {}, async (done, line, abort) => {
+                    if (done) {
+                        return callback(done, res, abort);
                     }
-                    const datas = lines.map((line) => {
-                        if (line.includes('[DONE]')) {
-                            return null;
-                        }
-                        if (!line.trim()) {
-                            return null
-                        }
-                        const data = JSON.parse(line);
-                        // result = data;
-                        return data;
-                    })
-
-                    const choices = datas.filter(p => !!p).map(p => p.choices[0]).filter(p => !!p);
-
-                    for (const choice of choices) {
+                    if (!line || line.includes('[DONE]')) {
+                        return;
+                    }
+                    const json: any = line.replace(/^data:/, '');
+                    const data = JSON.parse(json);
+                    // lines.push(json)
+                    if (data.choices && data.choices.length > 0) {
+                        const choice = data.choices[0]
                         const content = choice.delta?.content;
                         const toolCalls = choice.delta?.toolCalls;
-
+                        console.log(content)
                         if (content !== undefined && content != null) {
                             res.content += content;
 
@@ -90,7 +67,6 @@ class GptServiceMock implements IGptService {
                             res.tool_calls = openai.mergeToolCalls(res.tool_calls, toolCalls);
                         }
                     }
-
                     if (callback && res) {
                         await callback(done, res, () => {
                             stop();

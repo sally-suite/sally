@@ -2,6 +2,40 @@ import { IEmbeddingsBody } from 'chat-list/types/chat';
 import { getLocalStore } from 'chat-list/local/local';
 import { USER_SET_APP_ID, USER_SET_OPENAI_API_HOST, USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 
+
+async function* makeTextSteamLineIterator(reader: ReadableStreamDefaultReader) {
+    const utf8Decoder = new TextDecoder("utf-8");
+    // let response = await fetch(fileURL);
+    // let reader = response.body.getReader();
+    let { value: chunk, done: readerDone } = await reader.read();
+    chunk = chunk ? utf8Decoder.decode(chunk, { stream: true }) : "";
+
+    const re = /\r\n|\n|\r/gm;
+    let startIndex = 0;
+
+    for (; ;) {
+        // eslint-disable-next-line prefer-const
+        let result = re.exec(chunk);
+        if (!result) {
+            if (readerDone) {
+                break;
+            }
+            const remainder = chunk.substr(startIndex);
+            ({ value: chunk, done: readerDone } = await reader.read());
+            chunk =
+                remainder + (chunk ? utf8Decoder.decode(chunk, { stream: true }) : "");
+            startIndex = re.lastIndex = 0;
+            continue;
+        }
+        yield chunk.substring(startIndex, result.index);
+        startIndex = re.lastIndex;
+    }
+    if (startIndex < chunk.length) {
+        // last line didn't end in a newline char
+        yield chunk.substr(startIndex);
+    }
+}
+
 export function mergeToolCalls(toToolCalls: any[], fromToolCalls: any[]) {
     if (fromToolCalls.length <= 0) {
         return toToolCalls;
@@ -71,55 +105,25 @@ export const chatStream = async (body: any, callback: any) => {
 
     const data = response.body;
     const reader = data.getReader();
-    const decoder = new TextDecoder();
     let done = false;
     const stop = () => {
         done = true;
         controller.abort();
     }
     const res: any = { content: '', tool_calls: [] };
-
-    while (!done) {
-        const { value, done: doneReading } = await reader.read();
-        done = doneReading;
-        const chunkValue = decoder.decode(value);
-        // console.log(chunkValue)
-        //data: {"id":"","object":"","created":0,"model":"","choices":[{"delta":{"content":"."},"index":0,"finish_reason":null}]}
-        // 获取delta值
-
-        console.log(chunkValue)
-        const parts = chunkValue.split('\n');
-        // const event=parts[0].split(':')[1];
-        // const data=
-        // console.log(parts)
-        const lines = [];
-        for (let i = 0; i < parts.length; i++) {
-            const part = parts[i];
-            if (!part) {
-                continue;
-            }
-            const line = parts[i];
-            // console.log('json:' + parts[i])
-            const json = line.replace(/^data:/, '');
-            lines.push(json)
+    const lines = [];
+    for await (const line of makeTextSteamLineIterator(reader)) {
+        lines.push(line);
+        if (!line || line.includes('[DONE]')) {
+            continue;
         }
-        const datas = lines.map((line) => {
-            if (line.includes('[DONE]')) {
-                return null;
-            }
-            if (!line.trim()) {
-                return null
-            }
-            const data = JSON.parse(line);
-            // result = data;
-            return data;
-        })
-        const choices = datas.filter(p => !!p).map(p => p.choices[0]);
-
-        for (const choice of choices) {
+        const json: any = line.replace(/^data:/, '');
+        const data = JSON.parse(json);
+        // lines.push(json)
+        if (data.choices && data.choices.length > 0) {
+            const choice = data.choices[0]
             const content = choice.delta?.content;
             const toolCalls = choice.delta?.tool_calls;
-
             if (content !== undefined && content != null) {
                 res.content += content;
 
@@ -128,17 +132,18 @@ export const chatStream = async (body: any, callback: any) => {
                 res.tool_calls = mergeToolCalls(res.tool_calls, toolCalls);
             }
         }
-        // console.log(res);
-
         if (callback && res) {
             await callback(done, res, () => {
                 stop();
             });
         }
     }
-
+    if (callback) {
+        await callback(true, '', () => {
+            stop();
+        });
+    }
     return res;
-
 }
 export const embeddings = async (body: IEmbeddingsBody) => {
     const apiHost = getLocalStore(USER_SET_OPENAI_API_HOST)

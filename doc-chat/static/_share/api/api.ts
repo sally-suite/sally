@@ -15,6 +15,7 @@ const api = {
   sentMessage: 'POST /message/sent_message',
   chat: 'POST /chat',
   chatStream: 'STREAM /chat_stream',
+  chatStreamLine: 'STREAMLINE /chat_proxy',
   embeddings: 'POST /embeddings',
   completions: 'POST /completions',
   speechToText: 'POST /speech_to_text',

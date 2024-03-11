@@ -25,6 +25,40 @@ function parseJson(text: string) {
   }
 }
 
+
+async function* makeTextSteamLineIterator(reader: ReadableStreamDefaultReader) {
+  const utf8Decoder = new TextDecoder("utf-8");
+  // let response = await fetch(fileURL);
+  // let reader = response.body.getReader();
+  let { value: chunk, done: readerDone } = await reader.read();
+  chunk = chunk ? utf8Decoder.decode(chunk, { stream: true }) : "";
+
+  const re = /\r\n|\n|\r/gm;
+  let startIndex = 0;
+
+  for (; ;) {
+    // eslint-disable-next-line prefer-const
+    let result = re.exec(chunk);
+    if (!result) {
+      if (readerDone) {
+        break;
+      }
+      const remainder = chunk.substr(startIndex);
+      ({ value: chunk, done: readerDone } = await reader.read());
+      chunk =
+        remainder + (chunk ? utf8Decoder.decode(chunk, { stream: true }) : "");
+      startIndex = re.lastIndex = 0;
+      continue;
+    }
+    yield chunk.substring(startIndex, result.index);
+    startIndex = re.lastIndex;
+  }
+  if (startIndex < chunk.length) {
+    // last line didn't end in a newline char
+    yield chunk.substr(startIndex);
+  }
+}
+
 // 封装请求库
 export class Request {
   defaultConfig: RequestInit = {};
@@ -73,6 +107,69 @@ export class Request {
       throw error;
     }
   }
+  async interceptFetchByStreamLine(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
+    const mergedConfig = {
+      ...this.defaultConfig,
+      ...config,
+      headers: {
+        ...this.defaultConfig.headers,
+        ...config.headers
+      }
+    };
+    let fullUrl = url;
+    if (!url.startsWith('http')) {
+      fullUrl = this.baseUrl ? this.baseUrl + url : url;
+    }
+
+    this.token = getToken() || SHEET_CHAT_API_KEY;
+    mergedConfig.headers = {
+      Authorization: `Bearer ${this.token}`,
+      ...mergedConfig.headers,
+    };
+    try {
+      const { parseChunk, ...rest } = mergedConfig;
+      const controller = new AbortController();
+      const response = await fetch(fullUrl, {
+        ...rest,
+        method: 'POST',
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        throw new ErrorWithCode(`Request failed with status ${response.status}`, response.status);
+      }
+
+      const data = response.body;
+      const reader = data.getReader();
+      let done = false;
+      const stop = () => {
+        done = true;
+        controller.abort();
+      }
+      const lines = [];
+      for await (const line of makeTextSteamLineIterator(reader)) {
+        lines.push(line);
+        if (callback) {
+          await callback(done, line, () => {
+            stop();
+          });
+        }
+      }
+      if (callback) {
+        await callback(true, '', () => {
+          stop();
+        });
+      }
+      return lines;
+
+    } catch (error) {
+      // 可以在这里处理异常，例如上报错误，显示错误提示等
+      console.error('Request failed:', error);
+      console.log(error.stack)
+      throw error;
+    }
+  }
+
   async interceptFetchByStream(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
     const mergedConfig = {
       ...this.defaultConfig,
@@ -168,6 +265,14 @@ export class Request {
 
   stream(url: string, body = {}, config = {}, callback?: StreamCallback) {
     return this.interceptFetchByStream(url, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      ...config,
+    } as RequestConfig, callback);
+  }
+
+  streamLine(url: string, body = {}, config = {}, callback?: StreamCallback) {
+    return this.interceptFetchByStreamLine(url, {
       method: 'POST',
       body: JSON.stringify(body),
       ...config,
