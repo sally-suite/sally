@@ -123,12 +123,23 @@ export class Request {
         }
         text += chunkValue;
         if (callback) {
-          await callback(done, chunkValue, () => {
+          await callback(done, text, () => {
             stop();
           });
         }
       }
-      return text;
+      const result = parseJson(text);
+      if (typeof result === 'string') {
+        return result;
+      } else if (typeof result === 'object') {
+        if (result.code == 0) {
+          return result.data;
+        } else if (result.code == -1) {
+          throw new ErrorWithCode(result.message, result.code);
+        } else {
+          return result;
+        }
+      }
 
     } catch (error) {
       // 可以在这里处理异常，例如上报错误，显示错误提示等
