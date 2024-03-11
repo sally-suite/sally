@@ -36,20 +36,68 @@ class GptServiceMock implements IGptService {
                     temperature,
                     ...rest
                 });
-                return result;
+                console.log(result)
+                if (result.choices.length > 0) {
+                    return result.choices[0].message;
+                } else {
+                    return {
+                        content: '',
+                    };
+                }
             } else {
-                const res = { content: '' };
+                const res: any = { content: '', tool_calls: [] };
                 const result = await api.chatStream({
                     messages,
                     temperature,
                     stream,
                     ...rest
-                }, {}, async (done, text, abort) => {
-                    res.content = text;
-                    await callback(done, res, abort);
-                });
+                }, {}, async (done, chunkValue, abort) => {
+                    const parts = chunkValue.split('\n');
+                    const lines = [];
+                    for (let i = 0; i < parts.length; i++) {
+                        const part = parts[i];
+                        if (!part) {
+                            continue;
+                        }
+                        const line = parts[i];
+                        // console.log('json:' + parts[i])
+                        const json = line.replace(/^data:/, '');
+                        lines.push(json)
+                    }
+                    const datas = lines.map((line) => {
+                        if (line.includes('[DONE]')) {
+                            return null;
+                        }
+                        if (!line.trim()) {
+                            return null
+                        }
+                        const data = JSON.parse(line);
+                        // result = data;
+                        return data;
+                    })
 
-                return result;
+                    const choices = datas.filter(p => !!p).map(p => p.choices[0]).filter(p => !!p);
+
+                    for (const choice of choices) {
+                        const content = choice.delta?.content;
+                        const toolCalls = choice.delta?.toolCalls;
+
+                        if (content !== undefined && content != null) {
+                            res.content += content;
+
+                        }
+                        if (toolCalls != undefined) {
+                            res.tool_calls = openai.mergeToolCalls(res.tool_calls, toolCalls);
+                        }
+                    }
+
+                    if (callback && res) {
+                        await callback(done, res, () => {
+                            stop();
+                        });
+                    }
+                });
+                return res;
             }
         }
 

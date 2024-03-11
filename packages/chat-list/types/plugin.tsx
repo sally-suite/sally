@@ -506,7 +506,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
             return res;
         } catch (e) {
-            const result = this.buildChatMessage(<ToolMessage status='failed' content={`${displayName}`} />, 'card', '', 'assistant',)
+            const result = this.buildChatMessage(<ToolMessage status='failed' content={`${displayName}:\n ${e.message}`} />, 'card', '', 'assistant',)
             updateMsg(msg._id, result)
             return `${name} tool failed to handle your request`
         }
@@ -750,7 +750,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 stream
             }, async (done: boolean, res: IChatResult) => {
                 isStream = true;
-                console.log(res.content)
                 if (!res.content || res.content.startsWith("{")) {
                     return;
                 }

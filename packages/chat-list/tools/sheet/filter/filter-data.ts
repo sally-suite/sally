@@ -7,25 +7,20 @@ import {
     arrayToMarkdownTable,
     buildChatMessage,
     extractCodeFromMd,
+    getFunc,
 } from 'chat-list/utils';
 import { colors } from 'chat-list/data/templates/colors'
 import { getValues } from 'chat-list/service/sheet'
 import { chat } from 'chat-list/service/message';
 import instruction from './prompts/instruction.md'
 import { ITool, IToolFunction } from 'chat-list/types/plugin';
-import { publish, subscribe, unsubscribe } from 'chat-list/msb/public';
 
 const getSheetDataByFunctionMode = async (input: any, sampleData: string[][]): Promise<string[][]> => {
     const messages = (await buildFunctionModeMessages(input, sampleData)) as IMessageBody[];
     const { content } = await chat({ messages, temperature: 0 });
     const jsCode = extractCodeFromMd(content as string);
-    const initFunc = (code: string) => {
-        const fun = eval(`(function() {${code}; \n return filter_by_condition;})`);
-        return fun();
-    };
-
     const data = await getValues();
-    const fun = initFunc(jsCode);
+    const fun = getFunc(jsCode);
     const copy = JSON.parse(JSON.stringify(data));
     const result = fun(copy);
     return result;

@@ -87,11 +87,12 @@ export default function index() {
                         <GeminiSetting />
                     )
                 }
-                {
+                {/* {
                     platform == 'office' && (
                         <LicenseSetting />
                     )
-                }
+                } */}
+                <LicenseSetting />
             </div>
             <div className='flex flex-row items-center'>
                 {

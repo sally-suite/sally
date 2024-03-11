@@ -3,17 +3,12 @@ import sheet from '@api/sheet';
 // import second from 'tes'
 import instruction from './instruction.md'
 import { ITool } from 'chat-list/types/plugin';
-import { arrayToMarkdownTable } from 'chat-list/utils';
+import { arrayToMarkdownTable, getFunc } from 'chat-list/utils';
 import { getValues } from 'chat-list/service/sheet';
 
-
-const initFunc = (code: string) => {
-    const fun = eval(`(function() {${code}; \n return filterSheetData;})`);
-    return fun();
-};
 export const main = async ({ script, table_name }: { script: string, table_name?: string }) => {
     const data = await getValues();
-    const fun = initFunc(script);
+    const fun = getFunc(script);
     const funResult = fun(data);
     const name = table_name || ('sheet' + (Math.random() * 100).toFixed(0));
     await sheet.initSheet(name, [], { active: false });
@@ -30,7 +25,7 @@ export default {
         "properties": {
             "script": {
                 "type": "string",
-                "description": `The code with function name:filterSheetData  `
+                "description": `The code with function name:main  `
             },
             "table_name": {
                 "type": "string",

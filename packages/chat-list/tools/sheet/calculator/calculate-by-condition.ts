@@ -4,7 +4,7 @@ import {
 import { IMessageBody } from 'chat-list/types/chat';
 import {
     arrayToMarkdownTable,
-    extractCodeFromMd, isTwoDimensionalArray, objectToHorizontalArray,
+    extractCodeFromMd, getFunc, isTwoDimensionalArray, objectToHorizontalArray,
 } from 'chat-list/utils';
 import { getValues } from 'chat-list/service/sheet'
 import { chat } from 'chat-list/service/message';
@@ -15,13 +15,8 @@ const getSheetDataByFunctionMode = async (condtion: string, sheet_name: string, 
     const messages = await buildFunctionModeMessages(condtion) as IMessageBody[];
     const { content } = await chat({ messages, temperature: 0 });
     const jsCode = extractCodeFromMd(content as string);
-    const initFunc = (code: string) => {
-        const fun = eval(`(function() {${code}; \n return calculate_by_condtion;})`);
-        return fun();
-    };
-
+    const fun = getFunc(jsCode);
     const data = await getValues(0, sheet_name, sheet_number);
-    const fun = initFunc(jsCode);
     const copy = JSON.parse(JSON.stringify(data));
     const result = fun(copy);
     return result;
@@ -67,3 +62,4 @@ export default {
     },
     func
 } as unknown as ITool;
+
