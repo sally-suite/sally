@@ -54,10 +54,23 @@ const transDataPrompt = `You're a translation expert, I need you to translate us
   
 RULES:
 
-- input data is in json formt
-- output data is in json format
+- input data is in json formt array,
+- output data is in json formar 
 - output data should be in the same format as the original data
 - Return an object and put the translated data into translations field
+
+OUTPU EXAMPLE:
+
+\`\`\`json
+{
+    "translations": [
+        [
+            "data 1",
+            "data 2"
+        ]
+    ]
+}
+\`\`\`
 `;
 
 export function buildTransLateMessages(data: string[][], sourceLanguage: string, targetLanguage: string, style: string) {

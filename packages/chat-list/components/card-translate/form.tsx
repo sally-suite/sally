@@ -12,11 +12,30 @@ import { getValues } from 'chat-list/service/sheet';
 import sheeApi from '@api/sheet'
 import { useTranslation } from 'react-i18next'
 import { Input } from "../ui/input";
-import { buildTransLateMessages } from "chat-list/service/translate";
-import { extractJsonDataFromMd, isTwoDimensionalArray } from "chat-list/utils";
+import { extractJsonDataFromMd, isTwoDimensionalArray, template } from "chat-list/utils";
 import useChatState from "chat-list/hook/useChatState";
 import Progress from "../progress";
+import transDataPrompt from './promps/translate.md'
 
+export function buildTransLateMessages(data: string[][], sourceLanguage: string, targetLanguage: string, style: string) {
+  const tableData = JSON.stringify(data, null, 2);
+  const prompt = template(transDataPrompt, {
+    sourceLanguage,
+    targetLanguage,
+    style
+  });
+  const context = {
+    role: 'system',
+    content: prompt,
+  };
+
+  return [
+    context,
+    {
+      role: 'user',
+      content: `User input data :\n\`\`\`json\n${tableData}\n\`\`\``
+    }];
+}
 
 export interface ICardSettingProps {
   targetLanguage: string,
@@ -78,7 +97,6 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         temperature: 0.5,
       });
       const data = extractJsonDataFromMd(result.content);
-      console.log(data)
       if (!data) {
         continue;
       }
