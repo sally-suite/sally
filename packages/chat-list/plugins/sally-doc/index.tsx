@@ -109,7 +109,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['translate_doc', 'get_selected_text', 'write_formula', 'generate_content'];
+  tools: any[] = ['translate_doc', 'write_formula', 'generate_content'];
   agents: any[] = [];
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins, chat, appendMsg, updateMsg } = this.context;
@@ -163,6 +163,11 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       }
     }
 
+    const text = await docApi.getSelectedText();
+    if (text) {
+      message.content = `${message.content}\nSeleted text:\n ${text}`
+      message.text = `${message.text}\nSeleted text:\n ${text}`
+    }
     return await super.onReceive(message)
   }
 }

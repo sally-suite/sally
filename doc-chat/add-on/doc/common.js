@@ -171,7 +171,7 @@ function getSelectedText() {
   const document = DocumentApp.getActiveDocument();
   const selection = document.getSelection();
   if (!selection) {
-    return document.getBody().getText();
+    return '';
   }
 
   const selectedElements = selection.getRangeElements();

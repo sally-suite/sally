@@ -10,9 +10,11 @@ import { buildChatMessage } from 'chat-list/utils';
 
 
 
-export const main: ITool['func'] = async ({ target_language, tone, context }: { target_language: string, tone: string, context: ChatState }): Promise<any> => {
-    const text = await docApi.getSelectedText();
-
+export const main: ITool['func'] = async ({ target_language, tone, content, context }: { target_language: string, content: string, tone: string, context: ChatState }): Promise<any> => {
+    let text = content;
+    if (!content) {
+        text = await docApi.getSelectedText();
+    }
     const messages = buildTransLateDocMessages(
         text,
         '',
@@ -36,7 +38,7 @@ export const main: ITool['func'] = async ({ target_language, tone, context }: { 
         }
     });
 
-    return 'I have completed translation task. ';
+    return 'I have completed translation task. tell user check and insert result to document. ';
 
 }
 
@@ -46,6 +48,10 @@ export default {
     "parameters": {
         "type": "object",
         "properties": {
+            "content": {
+                "type": "string",
+                "description": `The content need to be translated`
+            },
             "target_language": {
                 "type": "string",
                 "description": `Target language`
@@ -56,7 +62,7 @@ export default {
             }
         },
         "required": [
-            "target_language"
+            "target_language", "content"
         ]
     },
     func: main

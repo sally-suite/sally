@@ -28,9 +28,8 @@ const transDocPrompt = `
 I need you to translate input text to {{targetLanguage}} in a {{style}} style,output new text.
 
 Input:
-\`\`\`
+
 {{text}}
-\`\`\`
 
 `;
 

@@ -210,8 +210,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
             text = content as string;
         } else if (type === 'file') {
             files = content as File[]
+            text = alt;
         } else if (type === 'card') {
-            card = content as React.ReactNode
+            card = content as React.ReactNode;
+            text = alt;
         }
         let msgContent = text;
         if (to && type === 'text') {
@@ -220,7 +222,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         return {
             _id: uuid(),
             type,
-            content: alt || msgContent,
+            content: msgContent,
             position: role == 'user' ? 'right' : 'left',
             role: role || 'assistant',
             to: to || '',
