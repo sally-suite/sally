@@ -1,19 +1,22 @@
-import { ITool } from "chat-list/types/plugin";
+import { ChatState, ITool } from "chat-list/types/plugin";
 import instruction from './promps/instruction.md';
 // import { publish } from 'chat-list/msb/public'
 import sheetApi from '@api/sheet';
+import { buildChatMessage } from "chat-list/utils";
 
 /**
  * Code generation and run it in Google Apps Script
  */
-export const func = async ({ script }: { script: string }) => {
+export const func = async ({ script, explain, context }: { script: string, explain: string, context: ChatState }) => {
     // const code = extractCodeFromMd(script);
     if (script) {
+        const resMsg = buildChatMessage(`${explain}\n\`\`\`\n${script}\n\`\`\``, 'text');
+        context.appendMsg(resMsg);
         const result = await sheetApi.runScript(script);
         if (result) {
-            return 'Script is\n```\n' + script + '\n```\n' + `and the script execution result is ${JSON.stringify(result)}.`
+            return `The script execution result is ${JSON.stringify(result)}.`
         }
-        return 'Script is\n```\n' + script + '\n```\nRun completed.';
+        return 'Script run completed.';
 
     } else {
         return `Sorry! I can't generate the script code`;
@@ -31,8 +34,12 @@ export default {
                 "type": "string",
                 "description": `The Google Apps Script code `
             },
+            'explain': {
+                "type": "string",
+                "description": `Explain the script`
+            },
         },
-        "required": ['script']
+        "required": ['script', 'explain']
     },
     func
 } as unknown as ITool;
