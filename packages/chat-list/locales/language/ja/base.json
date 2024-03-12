@@ -7,6 +7,8 @@
     "common.mute": "ミュート",
     "common.unmute": "ミュート解除",
     "common.clean_messages": "メッセージをクリア",
+    "common.new_chat": "新しいチャット",
+    "common.new_messages": "{{num}} 新しいメッセージ",
     "common.technical_support": "フィードバック",
     "common.mute.message": "わかった、みんな、話すのをやめて！",
     "common.unmute.message": "わかった、みんな、話し続けて！",

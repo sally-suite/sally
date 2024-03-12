@@ -23,12 +23,16 @@ import CustomAgent from 'chat-list/plugins/custom';
 import { IAgent } from 'chat-list/types/agent';
 import { useNavigate } from 'react-router-dom';
 import Loading from '../loading-logo';
+import { useTranslation } from 'react-i18next';
+
 interface IChatListProps {
   className?: string;
 }
 
 const App = (props: IChatListProps) => {
   const { className } = props;
+  const { t } = useTranslation('base');
+
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
   const navigate = useNavigate();
@@ -45,11 +49,13 @@ const App = (props: IChatListProps) => {
     user,
     plugin,
     updateMsg,
+    appendMsg,
     setPlugin,
     plugins,
     setPlugins,
     resetList,
-    docType
+    docType,
+    newChat
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -123,8 +129,7 @@ const App = (props: IChatListProps) => {
   }, [plugins]);
 
   const onClearMessage = () => {
-    clearMemory();
-    resetList([]);
+    newChat();
   }
 
   const gotoSetting = () => {
@@ -185,7 +190,12 @@ const App = (props: IChatListProps) => {
           <Settings onClick={gotoSetting} height={20} width={20} className="absolute top-1 right-7 text-gray-500 z-20 cursor-pointer transition-all pointer-events-auto" />
         )
       }
-      <MessageList className='flex-1 flex flex-col overflow-auto' onClear={onClearMessage} messages={messages} renderMessageContent={renderMessageContent} />
+      <MessageList
+        className='flex-1 flex flex-col overflow-auto'
+        onClear={onClearMessage}
+        messages={messages}
+        renderMessageContent={renderMessageContent}
+      />
       <div className=''>
         <Composer
 

@@ -5,7 +5,9 @@ import { IChatMessage } from 'chat-list/types/message';
 import { cn } from 'chat-list/lib/utils';
 import { ChevronsDown, Eraser } from 'lucide-react';
 import throttle from 'chat-list/utils/common';
-import Tooltip from 'chat-list/components/tooltip'
+import Tooltip from 'chat-list/components/tooltip';
+import { useTranslation } from 'react-i18next';
+
 interface MessageListProps {
     className?: string;
     messages: IChatMessage[];
@@ -32,6 +34,7 @@ function isDivNearBottom(targetDiv: HTMLElement) {
 
 const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages, renderMessageContent }) => {
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const { t } = useTranslation(['base']);
     const wrapper = useRef(null);
     const [showBackBottom, setShowBackBottom] = useState(false);
     const [newCount, setNewCount] = useState(0);
@@ -123,7 +126,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
         newCountRef.current = newCount;
     }, [newCount]);
     return (
-        <div className={cn('message-list pb-20 ', className)} ref={wrapper} onScroll={handleScroll} >
+        <div className={cn('message-list pb-14', className)} ref={wrapper} onScroll={handleScroll} >
             {messages.map((message, index) => (
                 <Message
                     key={index}
@@ -138,23 +141,24 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
                     <div className='float-button z-20' onClick={showNewMessage}>
                         <ChevronsDown height={16} width={16} />
                         <span>
-                            {newCount} new messages
+                            {t('base:common.new_messages', {
+                                num: newCount
+                            })}
                         </span>
                     </div>
                 )
             }
-            {/* {
-                messages.length >= 3 && (
-                    <div className='float-button z-10' onClick={clearMessages}>
+            {
+                messages.length >= 5 && (
+                    <div className='float-button z-10 opacity-50' onClick={clearMessages}>
                         <Tooltip tip="Clean up messages and start new chat">
                             <span className='ml-1'>
-                                New chat
+                                {t('base:common.new_chat')}
                             </span>
                         </Tooltip>
                     </div>
-
                 )
-            } */}
+            }
         </div>
     );
 };

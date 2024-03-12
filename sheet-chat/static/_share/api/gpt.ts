@@ -82,9 +82,7 @@ class GptServiceMock implements IGptService {
                             }
                         }
                         if (callback && res) {
-                            await callback(done, res, () => {
-                                stop();
-                            });
+                            await callback(done, res, abort);
                         }
                     });
                     return res;

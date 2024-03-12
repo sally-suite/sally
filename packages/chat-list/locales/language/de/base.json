@@ -7,6 +7,8 @@
     "common.mute": "Stumm schalten",
     "common.unmute": "Stummschaltung aufheben",
     "common.clean_messages": "Nachrichten löschen",
+    "common.new_chat": "Neuer Chat",
+    "common.new_messages": "{{num}} neue Nachrichten",
     "common.technical_support": "Feedback",
     "common.mute.message": "Okay, Leute, hört auf zu reden!",
     "common.unmute.message": "Okay, Leute, redet weiter.",

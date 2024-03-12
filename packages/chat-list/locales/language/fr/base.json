@@ -7,6 +7,8 @@
     "common.mute": "Muet",
     "common.unmute": "Activer le son",
     "common.clean_messages": "Effacer les messages",
+    "common.new_chat": "Nouveau chat",
+    "common.new_messages": "{{num}} nouveaux messages",
     "common.technical_support": "Retour d'information",
     "common.mute.message": "D'accord, les gars, arrêtez de parler !",
     "common.unmute.message": "D'accord, les gars, continuez à parler.",

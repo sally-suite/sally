@@ -367,3 +367,8 @@ export function formatNumber(number: number) {
         return number.toString();
     }
 }
+
+export const formatNumberWithCommas = (num: number) => {
+    // 格式化数字，按照英文习惯加逗号
+    return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}

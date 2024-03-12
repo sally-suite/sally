@@ -22,6 +22,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import prompt from 'chat-list/data/prompts'
 import i18n from 'chat-list/locales/i18n';
+import { buildChatMessage } from 'chat-list/utils';
 
 // import PluginSetting from 'chat-list/components/plugin-setting'
 // eslint-disable-next-line @typescript-eslint/ban-types
@@ -46,9 +47,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, plugins, platform, docType, mode, model, setModel, mute,
     setMute, resetList, appendMsg, setTyping, replies, quickReply,
-    colAgents,
-  } =
-    useContext(ChatContext);
+    colAgents, newChat
+  } = useContext(ChatContext);
   const navigate = useNavigate();
   const { t } = useTranslation();
 
@@ -138,13 +138,6 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   //   console.log(file);
   // }
 
-  const clearMemory = useCallback(() => {
-    plugins.forEach((plg) => {
-      plg.shortTermMemory = [];
-      plg.memory = [];
-    })
-  }, [plugins]);
-
   const onSelectContent = (value: string) => {
     setSelectContent(value);
     setShowSelectedContent(true);
@@ -207,6 +200,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
         title: mute ? t('base:common.mute') : t('base:common.mute'),
         onClick: () => {
           setTyping(false);
+          plugin.stop();
           appendMsg({
             role: 'user',
             content: mute ? t('base:common.unmute.message') : t('base:common.mute.message'),
@@ -219,15 +213,14 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
       },
       {
         icon: MessageSquarePlus as any,
-        title: 'New chat',
+        title: t('base:common.new_chat'),
         onClick: () => {
-          resetList([])
-          clearMemory();
+          newChat();
         },
       },
     ];
     return actions;
-  }, [mute]);
+  }, [mute, plugin]);
 
   useEffect(() => {
     if (colAgents) {

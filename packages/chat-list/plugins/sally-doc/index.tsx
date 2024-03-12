@@ -11,7 +11,7 @@ import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
-  name = 'Chat with GPT Gemini';
+  name = 'Sally';
   icon = "👱‍♀️";
   models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   // model = null;

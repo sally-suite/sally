@@ -7,6 +7,8 @@
   "common.mute": "禁言",
   "common.unmute": "解除禁言",
   "common.clean_messages": "清空消息",
+  "common.new_chat": "新聊天",
+  "common.new_messages": "{{num}} 条新消息",
   "common.technical_support": "提交反馈",
   "common.mute.message": "大家不要聊了，谢谢~",
   "common.unmute.message": "好啦，大家可以聊了.~",

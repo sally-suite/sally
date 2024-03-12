@@ -15,7 +15,7 @@ import i18n from 'chat-list/locales/i18n';
  * Main service, task split ,plan
  */
 export class Main extends ChatPluginBase implements IChatPlugin {
-  name = "Chat with GPT";
+  name = "Sally";
   icon = "👱‍♀️";
   models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   model = {
@@ -176,7 +176,6 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     setTyping(true);
-
     if (!message.content) {
       return;
     }
@@ -228,7 +227,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       }
     }
 
-    return await this.runChat(message)
+    return await super.onReceive(message)
   }
 }
 export default new Main();

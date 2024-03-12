@@ -30,6 +30,7 @@ import { logEvent, pageView } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
 import toolMap from 'chat-list/tools';
 import useAgentTools from 'chat-list/hook/useAgentTools';
+import { useTranslation } from 'react-i18next';
 
 const PLATFORM = platform();
 
@@ -77,6 +78,7 @@ const ChatProvider = ({
     resetList,
     deleteMsg
   } = useMessages([]);
+  const { t } = useTranslation('base');
   // const [typing, setInputTyping] = useState(false);
   // const { response, typing, streaming, submit, abort } = useChat();
   const context = useRef<ChatState>(null);
@@ -178,6 +180,20 @@ const ChatProvider = ({
     setLoading(false);
   }, [plugin, checkPrivacyState, prependMsgs]);
 
+  const newChat = () => {
+    resetList([])
+    plugins.forEach((plg) => {
+      plg.shortTermMemory = [];
+      plg.memory = [];
+      plugin.stop();
+    })
+    plugin.stop();
+    if (typeof plugin.introduce == 'string') {
+      appendMsg(buildChatMessage(plugin.introduce || t('base:common.wellcome_message'), 'text', 'assistant', { name: plugin.action, icon: plugin.icon }))
+    } else {
+      appendMsg(buildChatMessage(plugin.introduce() || t('base:common.wellcome_message'), 'card', 'assistant', { name: plugin.action, icon: plugin.icon }))
+    }
+  }
   const quickReply = useCallback((item: any) => {
     if (item.action === 'abort') {
       // if (typing) {
@@ -425,7 +441,8 @@ const ChatProvider = ({
     setAgentTools,
     setAgentTool,
     setColAgent,
-    setColAgents
+    setColAgents,
+    newChat
   };
 
   useEffect(() => {

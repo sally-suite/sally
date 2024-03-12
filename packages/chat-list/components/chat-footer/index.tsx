@@ -16,7 +16,7 @@ import GeminiSetting from 'chat-list/components/gemini-setting'
 import LicenseSetting from 'chat-list/components/license-setting'
 import LanguageSwitch from 'chat-list/components/language-switch'
 import { useTranslation } from 'react-i18next';
-import { formatNumber } from 'chat-list/utils';
+import { formatNumber, formatNumberWithCommas } from 'chat-list/utils';
 import { getLocalStore } from 'chat-list/local/local';
 import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 import { cn } from 'chat-list/lib/utils';
@@ -104,7 +104,7 @@ export default function index() {
                                         <div className='flex flex-col justify-center items-center'>
                                             <p>
                                                 {
-                                                    t('common.remaining_calls', 'Remaining:{num} points', { 'num': points })
+                                                    t('common.remaining_calls', 'Remaining:{num} points', { 'num': formatNumberWithCommas(points) })
                                                 }
                                             </p>
                                             {
