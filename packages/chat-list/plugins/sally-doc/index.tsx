@@ -163,7 +163,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       }
     }
 
-    return await this.runChat(message);
+    return await super.onReceive(message)
   }
 }
 
