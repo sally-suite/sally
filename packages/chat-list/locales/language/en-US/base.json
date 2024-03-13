@@ -64,5 +64,15 @@
   "sheet.agent.coder.short_escription": "Code generation and run it in Google Apps Script.",
   "sheet.agent.intelligent.short_escription": "Apply prompt by row to do summaries, Q&A, sentiment analysis and other tasks.",
   "sheet.agent.sally.placeholder": "Chat with me Or @ agent to help you.",
-  "doc.agent.sally.placeholder": "Please enter your question or request..."
+  "doc.agent.sally.placeholder": "Please enter your question or request...",
+  "doc.menu.chat_context": "Chat Context",
+  "doc.tip.chat_context": "Display chat context",
+  "doc.tip.translate": "Translate selected text",
+  "doc.tip.summarize": "Summarize selected text",
+  "doc.tip.optimize": "Optimize selected text",
+  "doc.tip.contine_writ": "Continue writing selected text",
+  "doc.tip.make_longer": "Make selected text longer",
+  "doc.tip.make_shorter": "Make selected text shorter",
+  "doc.tip.make_titles": "Make titles for document",
+  "doc.tip.formula": "Write LaTeX formula"
 }

@@ -62,5 +62,15 @@
   "sheet.agent.coder.short_escription": "生成代码并在Google Apps Script中运行。",
   "sheet.agent.intelligent.short_escription": "按行数据构建提示词，做摘要、问答、情感分析和其他任务。",
   "sheet.agent.sally.placeholder": "和我聊天，或者@机器人帮你解决问题。",
-  "doc.agent.sally.placeholder": "请输入您要发送的消息"
+  "doc.agent.sally.placeholder": "请输入您要发送的消息",
+  "doc.menu.chat_context": "聊天上下文",
+  "doc.tip.chat_context": "显示聊天上下文",
+  "doc.tip.translate": "翻译所选文本",
+  "doc.tip.summarize": "总结所选文本",
+  "doc.tip.optimize": "润色所选文本",
+  "doc.tip.contine_writ": "续写所选文本",
+  "doc.tip.make_longer": "扩写所选文本",
+  "doc.tip.make_shorter": "缩写使所选文本",
+  "doc.tip.make_titles": "为文档创建标题",
+  "doc.tip.formula": "编写LaTeX公式"
 }

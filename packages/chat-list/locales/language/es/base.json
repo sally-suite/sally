@@ -61,5 +61,15 @@
   "sheet.agent.coder.short_escription": "Generación de código y ejecución en Google Apps Script.",
   "sheet.agent.intelligent.short_escription": "Realizar resúmenes, preguntas y respuestas, análisis de sentimientos y otras tareas.",
   "sheet.agent.sally.placeholder": "Chatea conmigo o @ agente para ayudarte.",
-  "doc.agent.sally.placeholder": "Por favor, ingrese su pregunta o solicitud..."
+  "doc.agent.sally.placeholder": "Por favor, ingrese su pregunta o solicitud...",
+  "doc.menu.chat_context": "Contexto de chat",
+  "doc.tip.chat_context": "Mostrar contexto de chat",
+  "doc.tip.translate": "Traducir texto seleccionado",
+  "doc.tip.summarize": "Resumir texto seleccionado",
+  "doc.tip.optimize": "Optimizar texto seleccionado",
+  "doc.tip.contine_writ": "Continuar escribiendo texto seleccionado",
+  "doc.tip.make_longer": "Hacer más largo el texto seleccionado",
+  "doc.tip.make_shorter": "Hacer más corto el texto seleccionado",
+  "doc.tip.make_titles": "Crear títulos para documento",
+  "doc.tip.formula": "Escribir fórmula LaTeX"
 }

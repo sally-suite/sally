@@ -32,52 +32,74 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   quickReplies = () => {
     const quickReplies: QuickReplyItem[] = [
       {
+        code: 'chat-context',
+        name: i18n.t('doc.menu.chat_context', 'Chat Context'),
+        tip: i18n.t('doc.tip.chat_context', 'Show chat context')
+      },
+      {
         code: 'translate',
         name: i18n.t('doc.translate', 'Translate'),
+        tip: i18n.t('doc.tip.translate', 'Translate selected text'),
         icon: 'translate',
       },
       {
         code: 'summarize',
         name: i18n.t('doc.summarize', 'Summarize'),
+        tip: i18n.t('doc.tip.summarize', 'Summarize selected text'),
         icon: '',
       },
       {
         code: 'optimize',
         name: i18n.t('doc.optimize', 'Optimize'),
+        tip: i18n.t('doc.tip.optimize', 'Optimize selected text'),
         icon: '',
       },
       {
         code: 'contine_write',
         name: i18n.t('doc.contine_write', 'Contine writing'),
+        tip: i18n.t('doc.tip.contine_writ', 'Contine write selected text'),
         icon: '',
       },
       {
         code: 'make_longer',
         name: i18n.t('doc.make_longer', 'Make longer'),
+        tip: i18n.t('doc.tip.make_longer', 'Make selected text longer'),
         icon: '',
       },
       {
         code: 'make_shorter',
         name: i18n.t('doc.make_shorter', 'Make shorter'),
+        tip: i18n.t('doc.tip.make_shorter', 'Make selected text shorter'),
         icon: '',
       },
       {
         code: 'make_titles',
         name: i18n.t('doc.make_titles', 'Make titles'),
+        tip: i18n.t('doc.tip.make_titles', 'Make titles for document'),
         icon: '',
       },
       {
         code: 'formula',
         name: i18n.t('doc.agent.formula', 'Formula'),
+        tip: i18n.t('doc.tip.formula', 'Write latex formula'),
         icon: '',
       },
     ];
     return quickReplies;
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    const { plugins, setPlugin } = this.context;
-
-    if (item.code == 'translate') {
+    const { plugins, setPlugin, appendMsg } = this.context;
+    if (item.code == 'chat-context') {
+      const text = await docApi.getSelectedText();
+      let content;
+      if (text) {
+        content = `${t('doc.selected_text', 'You have selected text:')}\n${text}`
+      } else {
+        content = `${t('doc.not_selected_text', "You didn't select any text.")}`;
+      }
+      const msg = this.buildChatMessage(content, 'text', null, 'assistant')
+      appendMsg(msg);
+    } else if (item.code == 'translate') {
       this.sendMsg(this.buildChatMessage(<CardTranslate
         onTranslate={(text) => {
           this.sendMsg(
@@ -110,8 +132,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['translate_doc', 'write_formula', 'generate_content'];
+  tools: any[] = [];
   agents: any[] = [];
+  injectContext = async () => {
+    const text = await docApi.getSelectedText();
+    return `# Selected text:\n${text}`
+  }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins, chat, appendMsg, updateMsg } = this.context;
     // const text = message.content as string;
@@ -164,13 +190,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       }
     }
 
-    const text = await docApi.getSelectedText();
-    if (text) {
-      message.content = `${message.content}\nSeleted text:\n ${text}`
-      message.text = `${message.text}\nSeleted text:\n ${text}`
-      const msg = this.buildChatMessage(`${t('doc.selected_text', 'You have selected text')}\n${text}`, 'text', message.from.name, 'assistant')
-      appendMsg(msg);
-    }
+    // const text = await docApi.getSelectedText();
+    // if (text) {
+    //   message.content = `${message.content}\nSeleted text:\n ${text}`
+    //   message.text = `${message.text}\nSeleted text:\n ${text}`
+    //   const msg = this.buildChatMessage(`${t('doc.selected_text', 'You have selected text')}\n${text}`, 'text', message.from.name, 'assistant')
+    //   appendMsg(msg);
+    // }
     return await super.onReceive(message)
   }
 }

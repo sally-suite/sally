@@ -10,7 +10,7 @@ import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
 import { IconButtonProps } from 'chat-list/components/icon-button';
 // import { speechToText } from 'chat-list/service/message';
-import { Eraser, MessageSquarePlus, Plus, Volume2, VolumeX } from 'lucide-react';
+import { MessageSquarePlus, Plus, Volume2, VolumeX } from 'lucide-react';
 import { ToolbarItemProps } from "./Composer/Toolbar";
 import QuickReply from 'chat-list/components/quick-reply'
 
@@ -22,7 +22,6 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import prompt from 'chat-list/data/prompts'
 import i18n from 'chat-list/locales/i18n';
-import { buildChatMessage } from 'chat-list/utils';
 
 // import PluginSetting from 'chat-list/components/plugin-setting'
 // eslint-disable-next-line @typescript-eslint/ban-types

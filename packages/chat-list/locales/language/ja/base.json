@@ -61,5 +61,15 @@
     "sheet.agent.coder.short_escription": "コードの生成とGoogle Apps Scriptでの実行。",
     "sheet.agent.intelligent.short_escription": "要約、Q&A、感情分析などのタスクを実行します。",
     "sheet.agent.sally.placeholder": "私とチャットするか、@ エージェントに相談してください。",
-    "doc.agent.sally.placeholder": "質問またはリクエストを入力してください..."
+    "doc.agent.sally.placeholder": "質問またはリクエストを入力してください...",
+    "doc.menu.chat_context": "チャットコンテキスト",
+    "doc.tip.chat_context": "チャットコンテキストを表示する",
+    "doc.tip.translate": "選択したテキストを翻訳する",
+    "doc.tip.summarize": "選択したテキストを要約する",
+    "doc.tip.optimize": "選択したテキストを最適化する",
+    "doc.tip.contine_writ": "選択したテキストを書き続ける",
+    "doc.tip.make_longer": "選択したテキストを長くする",
+    "doc.tip.make_shorter": "選択したテキストを短くする",
+    "doc.tip.make_titles": "ドキュメントのタイトルを作成する",
+    "doc.tip.formula": "LaTeXの数式を書く"
 }
