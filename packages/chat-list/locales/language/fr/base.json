@@ -41,6 +41,7 @@
     "doc.make_shorter": "Raccourcir",
     "doc.make_titles": "Créer des titres",
     "doc.agent.formula": "Formule",
+    "doc.selected_text": "Vous avez sélectionné le texte :",
     "sheet.menu.data_context": "Contexte des données",
     "sheet.agent.analyst": "Analyste",
     "sheet.agent.function": "Formule",

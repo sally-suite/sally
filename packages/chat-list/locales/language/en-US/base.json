@@ -43,6 +43,7 @@
   "doc.make_longer": "Make longer",
   "doc.make_shorter": "Make shorter",
   "doc.make_titles": "Make titles",
+  "doc.selected_text": "You have selected text:",
   "doc.agent.formula": "Formula",
   "doc.agent.function.short_escription": "Help you write formula.",
   "sheet.menu.data_context": "Data Context",

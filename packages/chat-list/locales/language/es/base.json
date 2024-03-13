@@ -42,6 +42,7 @@
   "doc.make_titles": "Crear títulos",
   "doc.agent.formula": "Fórmula",
   "doc.agent.formula.short_escription": "Te ayuda a escribir fórmulas.",
+  "doc.selected_text": "Ha seleccionado el texto:",
   "sheet.menu.data_context": "Contexto de Datos",
   "sheet.agent.analyst": "Analista",
   "sheet.agent.function": "Función",

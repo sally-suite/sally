@@ -157,6 +157,12 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   onReceive = async (message: IChatMessage) => {
     const tool = tools.find(p => p.name == 'apply_prompt_by_row')
     const res = await chatByPrompt(instruction, message.content, {
+      tool_choice: {
+        type: 'function',
+        function: {
+          name: tool.name
+        }
+      },
       tools: [{
         type: 'function',
         function: {
@@ -166,8 +172,15 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
         },
       }]
     })
-    const toolCall = res.tool_calls[0];
-    const args = JSON.parse(toolCall.function.arguments);
+    let args
+    if (res.tool_calls.length > 0) {
+      const toolCall = res.tool_calls[0];
+      args = JSON.parse(toolCall.function.arguments);
+    } else {
+      args = {
+        requirements: message.content
+      }
+    }
     const result = await tool.func({
       ...args,
       context: this.context

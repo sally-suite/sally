@@ -45,6 +45,13 @@ export enum LlmModel {
   GEMINI_PRO_VISION = 'gemini-pro-vision'
 }
 
+export type IToolChoice = 'auto' | {
+  type: 'function',
+  function: {
+    name: string
+  }
+}
+
 /**
  * Used in GPT chat request
  */
@@ -59,6 +66,7 @@ export interface IChatBody {
   functions?: ChatCompletionFunctions[];
   tools?: ToolFunction[];
   stream?: boolean;
+  tool_choice?: IToolChoice
 }
 
 

@@ -24,10 +24,10 @@ import { getValues } from 'chat-list/service/sheet'
 
 const buildTemplate = (titles: string[]) => {
   const content = titles.filter(p => p).map((title) => {
-    return `[${title}]\n{{${title}}}`
+    return `${title}:\n{{${title}}}`
   }).join('\n\n');
 
-  const temp = `#User Requirement\n{{requirement}}\n\n# Context Information\n${content}`
+  const temp = `# User Requirement\n{{requirement}}\n\n# Context Information\n${content}`
   return temp;
 }
 
@@ -179,7 +179,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
         <Input value={fillColumn} placeholder={t('column_placeholder', "Letter column label, such as: H")} onChange={onColumnChange} />
         <h3 className='label'>{t('requirement', "Requirement:")}</h3>
         <Textarea
-          rows={8}
+          rows={4}
           value={inputValue}
           onChange={handleInputChange}
           className="border p-2 mt-2"

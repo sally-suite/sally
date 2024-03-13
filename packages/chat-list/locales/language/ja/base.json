@@ -33,6 +33,7 @@
     "common.tool_running": "処理中、お待ちください。",
     "common.tool_success": "操作は成功しました。",
     "common.tool_failed": "操作が失敗しました、もう一度お試しください。",
+    "doc.selected_text": "選択したテキスト:",
     "doc.translate": "翻訳",
     "doc.summarize": "要約",
     "doc.optimize": "最適化",

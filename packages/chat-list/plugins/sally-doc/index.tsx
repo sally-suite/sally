@@ -9,6 +9,7 @@ import docApi from '@api/doc'
 import { extractMentions, removeMentions } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
+import { t } from 'i18next';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -167,6 +168,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     if (text) {
       message.content = `${message.content}\nSeleted text:\n ${text}`
       message.text = `${message.text}\nSeleted text:\n ${text}`
+      const msg = this.buildChatMessage(`${t('doc.selected_text', 'You have selected text')}\n${text}`, 'text', message.from.name, 'assistant')
+      appendMsg(msg);
     }
     return await super.onReceive(message)
   }
