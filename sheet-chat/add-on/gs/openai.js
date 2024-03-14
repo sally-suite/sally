@@ -37,8 +37,8 @@ const OPENAI_CONFIG = {
         'https://sheet-chat-whisper.openai.azure.com/openai/deployments/text-embedding-ada/embeddings?api-version=2023-05-15',
     },
     sheet_chat: {
-      'gpt-3.5-turbo': 'https://www.sheet-chat.site/api/embeddings',
-      'gpt-4': 'https://www.sheet-chat.site/api/embeddings',
+      'text-embedding-ada-002':
+        'https://www.sheet-chat.site/api/embeddings_proxy',
     },
     ioii: {
       'gpt-3.5-turbo': 'https://api.ioii.cn/v1/embeddings',

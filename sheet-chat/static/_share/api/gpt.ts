@@ -14,8 +14,13 @@ class GptServiceMock implements IGptService {
     embeddings = async (body: IEmbeddingsBody) => {
         const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
         if (!apiKey) {
-            const result = await gptService.embeddings(body);
-            return result;
+            const token = getToken();
+            if (!token) {
+                return await gptService.embeddings(body);
+            } else {
+                return await api.embeddings(body);
+            }
+
         }
         return await openai.embeddings(body);
     };

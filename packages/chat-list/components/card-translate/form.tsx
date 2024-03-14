@@ -84,7 +84,11 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
       if (!running.current) {
         break;
       }
-      const rowData = values.slice(i, i + batch);
+      let realBatch = batch;
+      if (i + batch >= values.length) {
+        realBatch = values.length - i;
+      }
+      const rowData = values.slice(i, i + realBatch);
       console.log(rowData)
       const messages: any = buildTransLateMessages(
         rowData,
@@ -130,6 +134,8 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         setProgress(Math.floor((i + 1) / values.length * 100));
       }
     }
+
+
   }
 
   const onTranslateSet = async () => {

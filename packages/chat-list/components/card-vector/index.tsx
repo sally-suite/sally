@@ -72,6 +72,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
         setColumns(vals);
     };
     const initByFile = async () => {
+        setProgress(0);
         const titles = ['chunk', 'vector'];
         const values = [];
 
@@ -96,6 +97,9 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
         await sheetApi.setValues([titles].concat(values), sheetName);
     }
     const initByBatch = async (vectorIndex: number, colIndexs: number[], titles: string[], row: number, col: number, rowNum: number, colNum: number, batch: number) => {
+        if (batch <= 0) {
+            return;
+        }
         const values = await getValuesByRange(row, col, batch, colNum);
         // const titles = values[0];
         // const colIndexs = columns.map((column) => {
@@ -103,6 +107,9 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
         // })
         for (let i = 0; i < batch; i++) {
             const row = values[i];
+            if (row[vectorIndex]) {
+                continue;
+            }
             const text = colIndexs.map((colIndex) => {
                 return `${titles[colIndex]}:${row[colIndex]}`
             }).join('\n');
@@ -116,6 +123,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
         await sheetApi.setValuesByRange(values, row, col, batch, colNum);
     }
     const initByColumns = async () => {
+        setProgress(0);
         const { row, col, rowNum, colNum, } = await sheetApi.getRowColNum();
         if (row == 1 && rowNum == 1 && col == 1 && colNum == 1) {
             return;
@@ -134,7 +142,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
         }
 
         const batch = 5;
-        for (let i = 2; i <= rowNum + 1; i += batch) {
+        for (let i = 2; i <= rowNum; i += batch) {
             if (i + batch > rowNum + 1) {
                 const lastBatch = rowNum - i + 1;
                 console.log(vectorIndex, colIndexs, titles, i, col, rowNum, colNumber, lastBatch)
@@ -151,6 +159,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
             }
 
         }
+
 
     }
     const onCreateVector = async () => {

@@ -59,6 +59,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
   };
 
   const applyPromptByRow = async (requirements: string, column: string) => {
+    setProgress(0);
     const firtRow = await getValuesByRange('1:1');
     const values = await getValues();
     const { row, col, rowNum, colNum, } = await sheetApi.getRowColNum();
@@ -92,7 +93,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
 
     const columnNum = letter2columnNum(column) + 1;
     console.log(prompts);
-    setProgress(0);
+
     for (let m = 0; m < prompts.length; m++) {
       if (!running.current) {
         break;
