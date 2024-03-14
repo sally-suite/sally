@@ -281,21 +281,55 @@ function resetSheet(excepts = []) {
   });
 }
 
-function setCellFormat(cell, colConfig) {
+function setCellFormat(sheet, range, colConfig) {
   const { type, options } = colConfig;
   if (type === 'string') {
-    cell.setNumberFormat('@');
+    range.setNumberFormat('@');
   } else if (type === 'boolean') {
     let rule = SpreadsheetApp.newDataValidation()
       .requireCheckbox('yes', 'no')
       .build();
-    cell.setDataValidation(rule);
+    range.setDataValidation(rule);
   }
   if (options.length > 0) {
     let rule = SpreadsheetApp.newDataValidation()
       .requireValueInList(options, true)
       .build();
-    cell.setDataValidation(rule);
+    range.setDataValidation(rule);
+    // const colors = [
+    //   "#83B6E3", // 极浅蓝色
+    //   "#FFBB80", // 极浅橙色
+    //   "#80E080", // 极浅绿色
+    //   "#E08080", // 极浅红色
+    //   "#C5A8E5", // 极浅紫色
+    //   "#BAAE9D", // 极浅棕色
+    //   "#F2B6DB", // 极浅粉红色
+    //   "#BFBFBF", // 极浅灰色
+    //   "#E6F190", // 极浅黄色
+    //   "#88E5EB"  // 极浅青色
+    // ];
+    const colors = [
+      '#C6E9FF', // 更浅蓝色
+      '#FFE0B2', // 更浅橙色
+      '#B3FFB3', // 更浅绿色
+      '#FFB2B2', // 更浅红色
+      '#D9CCE5', // 更浅紫色
+      '#DAD3C3', // 更浅棕色
+      '#FFD9EB', // 更浅粉红色
+      '#DCDCDC', // 更浅灰色
+      '#F5F7B2', // 更浅黄色
+      '#B2EFFF', // 更浅青色
+    ];
+    const rules = options.map((option, i) => {
+      var rule1 = SpreadsheetApp.newConditionalFormatRule()
+        .whenTextEqualTo(option)
+        .setBackground(colors[i])
+        .setRanges([range])
+        .build();
+      return rule1;
+    });
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    sheet.setConditionalFormatRules(rules);
   }
 }
 
@@ -311,7 +345,7 @@ function setDataValidationAfterRow(row = 1, colConfigs = [], urls = []) {
   const rownNum = lastRow - row <= 0 ? 5 : lastRow - row;
   colConfigs.forEach(({ col, type, options }) => {
     let cell = sheet.getRange(row + 1, col + 1, rownNum, 1);
-    setCellFormat(cell, { type, options });
+    setCellFormat(sheet, cell, { type, options });
   });
   urls.forEach(([col, url]) => {
     addLink(col, url);
@@ -332,7 +366,7 @@ function initDataValidationByRange(range, colConfigs = [], urls = []) {
   colConfigs.forEach(([col, colConfig]) => {
     // const { type, options } = colConfig;
     let cell = sheet.getRange(row, col + 1, lastRow - row + 1, 1);
-    setCellFormat(cell, colConfig);
+    setCellFormat(sheet, cell, colConfig);
   });
 
   urls.forEach(([col, url]) => {

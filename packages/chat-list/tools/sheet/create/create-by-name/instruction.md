@@ -1,4 +1,10 @@
-Create sheet by table name, table headers and table rows.
+Create sheet by table name, table headers, table rows and table column options
+
+RULE:
+
+- generate column headers
+- generate sample rows
+- generate column options
 
 User input sample:
 

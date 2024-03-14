@@ -17,8 +17,7 @@ Output:
   "tableName": "Task List",
   "columns": ["Name", "Person in Charge", "Start Time", "End Time", "Status"],
   "options": {
-    "Status": ["To Do", "In Progress", "Done"],
-    "Name": ["Eric", "Pony"]
+    "Status": ["To Do", "In Progress", "Done"]
   }
 }
 ```
