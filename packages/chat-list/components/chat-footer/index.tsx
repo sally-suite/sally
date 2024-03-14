@@ -48,22 +48,23 @@ export default function index() {
                     content: 'Sorry~ The free trial only works with GPT3.5.'
                 })
                 return;
-            } else if (user.state == 'paid') {
-                if (user.version === 'standard' && value === 'gpt-4') {
-                    setModel('gpt-3.5-turbo');
-                    setAlert({
-                        open: true,
-                        title: 'Alert',
-                        content: (
-                            <>
-                                <p>Sorry~ The Standard version only works with GPT3.5.</p>
-                                <p>Upgrade to the Pro plan to use GPT4. <a target='_blank' rel="noreferrer" href='https://www.sheet-chat.site/#pricing' className='text-primary'>Upgrade</a></p>
-                            </>
-                        )
-                    })
-                    return;
-                }
             }
+            // else if (user.state == 'paid') {
+            //     if (user.version === 'standard' && value === 'gpt-4') {
+            //         setModel('gpt-3.5-turbo');
+            //         setAlert({
+            //             open: true,
+            //             title: 'Alert',
+            //             content: (
+            //                 <>
+            //                     <p>Sorry~ The Standard version only works with GPT3.5.</p>
+            //                     <p>Upgrade to the Pro plan to use GPT4. <a target='_blank' rel="noreferrer" href='https://www.sheet-chat.site/#pricing' className='text-primary'>Upgrade</a></p>
+            //                 </>
+            //             )
+            //         })
+            //         return;
+            //     }
+            // }
         }
 
         // console.log(value)
