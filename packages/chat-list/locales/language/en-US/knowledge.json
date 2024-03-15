@@ -9,6 +9,6 @@
     "chunk_size": "Chunk Size:",
     "initialization": "Knowledgebase initialization",
     "init_from_file": "Initialize by File",
-    "init_from_columns": "Initialize by Colunns",
+    "init_from_columns": "Initialize by Columns",
     "enter_question": "Enter your question."
 }

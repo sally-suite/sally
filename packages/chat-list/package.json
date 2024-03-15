@@ -86,6 +86,7 @@
     "rehype-stringify": "^9.0.4",
     "remark-gfm": "^3.0.1",
     "remark-math": "^5.1.1",
+    "remark-mermaidjs": "^4.1.1",
     "remark-stringify": "^11.0.0",
     "sort-by": "^0.0.2",
     "styled-jsx": "^5.1.2",
