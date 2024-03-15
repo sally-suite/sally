@@ -94,14 +94,14 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
           children={content}
           components={{
             pre: Code,
-            // "mjx-container": ({ node, ...props }: any) => {
-            //   // console.log(node)
-            //   return <MathMark {...props} />
-            // },
+            "mjx-container": ({ node, ...props }: any) => {
+              // console.log(node)
+              return <MathMark {...props} />
+            },
             code: CodeInline,
             svg: ({ node, ...props }: any) => {
               // console.log(node)
-              return <Svg {...props}></Svg>;
+              return <svg {...props}></svg>;
             },
             a: ({ node, ...props }: any) => {
               const url = props.href;
