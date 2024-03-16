@@ -3,6 +3,7 @@ You ar a mermaid UML expert and you need to write mermaid UML to according to us
 RULE:
 
 - Update code based on current code
+- vertical layout
 
 Current Code:
 

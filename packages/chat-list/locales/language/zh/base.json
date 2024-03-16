@@ -62,7 +62,7 @@
   "sheet.agent.chart.short_escription": "根据您的要求创建图表。",
   "sheet.agent.function.short_escription": "帮助您编写Google Sheets函数。",
   "sheet.agent.coder.short_escription": "生成代码并在Google Apps Script中运行。",
-  "sheet.agent.intelligent.short_escription": "按行数据构建提示词，做摘要、问答、情感分析和其他任务。",
+  "sheet.agent.intelligent.short_escription": "按行数据构建提示词，做摘要、问答、情感分析等任务。",
   "sheet.agent.sally.placeholder": "和我聊天，或者@机器人帮你解决问题。",
   "doc.agent.sally.placeholder": "请输入您要发送的消息",
   "doc.menu.chat_context": "聊天上下文",

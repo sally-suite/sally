@@ -21,6 +21,7 @@ import { IMessageBody } from 'chat-list/types/chat';
 import { letter2columnNum } from 'chat-list/utils';
 import { template } from 'chat-list/utils';
 import { getValues } from 'chat-list/service/sheet'
+import { chatByPrompt } from 'chat-list/service/message';
 
 const buildTemplate = (titles: string[]) => {
   const content = titles.filter(p => p).map((title) => {
@@ -46,7 +47,9 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
   const [loading, setLoading] = useState(true);
   const [fillColumn, setFillColumn] = useState(column)
   const [progress, setProgress] = useState(0)
-
+  const [rowData, setRowData] = useState([])
+  const [titles, setTitles] = useState([])
+  const [testResult, setTestResult] = useState('')
   const running = useRef(false);
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setInputValue(e.target.value);
@@ -58,6 +61,28 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
     setTemplate(e.target.value);
   };
 
+  const buildPrompt = (rows: string[][], titles: string[]) => {
+    const prompts = [];
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const data = titles.reduce((pre, title, n) => {
+        if (title == '') {
+          return pre;
+        }
+        // return `[${title}]\n${row[n]}\n`
+        return {
+          ...pre,
+          [title]: row[n]
+        }
+      }, {})
+      const prompt = template(promptTemplate, {
+        requirement: inputValue,
+        ...data
+      })
+      prompts.push(prompt)
+    }
+    return prompts;
+  }
   const applyPromptByRow = async (requirements: string, column: string) => {
     setProgress(0);
     const firtRow = await getValuesByRange('1:1');
@@ -92,7 +117,6 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
     }
 
     const columnNum = letter2columnNum(column) + 1;
-    console.log(prompts);
 
     for (let m = 0; m < prompts.length; m++) {
       if (!running.current) {
@@ -128,6 +152,23 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
     running.current = true;
     await applyPromptByRow(inputValue, fillColumn)
   }
+  const testPrompt = async () => {
+    setTestResult('');
+    const prompts = buildPrompt([rowData], titles);
+    const prompt = prompts[0];
+    const messages: IMessageBody[] = [{
+      role: 'user',
+      content: prompt,
+    }]
+
+    const { content } = await chat({ messages });
+    setTestResult(content);
+  }
+  const renderPreview = () => {
+
+    const prompts = buildPrompt([rowData], titles);
+    return prompts[0]
+  }
   const stop = () => {
     // TODO
     running.current = false;
@@ -135,76 +176,103 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
   const init = async () => {
     // const titles = ['chunk', 'vector'];
     setLoading(true);
-    const firtRow = await getValuesByRange('1:1');
-    const titles = firtRow[0];
+    const values = await getValuesByRange('1:2');
+    const titles = values[0];
+    const firtRow = values[1];
     const temp = buildTemplate(titles);
     setTemplate(temp)
+    setRowData(firtRow);
+    setTitles(titles);
     setLoading(false);
   }
   useEffect(() => {
     init();
   }, [])
   return (
-    <div className=" w-card">
+    <div className=" w-full flex flex-row h-full">
+      <div className=' flex-1 px-1'>
+        <div className="flex flex-col ">
+          {
+            loading && (
+              <Loading className='h-20' text={t('loading_info', 'Building prompt template information')} />
+            )
+          }
+          {
+            !loading && (
+              <>
+                <p className='pb-2'>{t('template_desc', "This is a prompt template constructed from the table's column information, and we'll generate results by row.")}</p>
+                <h3 className='input-label flex flex-row items-center justify-between'>
+                  {t('prompt_template', "Prompt template :")}
+                  <Button
+                    className=' w-20'
+                    onClick={init}
+                    loading={loading}
+                    variant='secondary'
+                    size={'sm'}
+                  >
+                    {t('refresh', 'Refresh')}
+                  </Button>
+                </h3>
+                <Textarea
+                  rows={8}
+                  value={promptTemplate}
+                  onChange={onTemplateChange}
+                  className="border p-2 mt-2"
+                />
 
-      <div className="flex flex-col ">
-        {
-          loading && (
-            <Loading className='h-20' text={t('loading_info', 'Building prompt template information')} />
-          )
-        }
-        {
-          !loading && (
-            <>
-              <p className='pb-2'>{t('template_desc', "This is a prompt template constructed from the table's column information, and we'll generate results by row.")}</p>
-              <h3 className='label'>{t('prompt_template', "Prompt template :")}</h3>
-              <Textarea
-                rows={8}
-                value={promptTemplate}
-                onChange={onTemplateChange}
-                className="border p-2 mt-2"
-              />
+              </>
 
-            </>
+            )
+          }
 
-          )
-        }
-        <Button
-          className='mt-2'
-          onClick={init}
-          loading={loading}
-        >
-          {t('refresh', 'Refresh')}
-        </Button>
-        <h3 className='label'>{t('column_label', "Populate the result into this column:")}</h3>
-        <Input value={fillColumn} placeholder={t('column_placeholder', "Letter column label, such as: H")} onChange={onColumnChange} />
-        <h3 className='label'>{t('requirement', "Requirement:")}</h3>
-        <Textarea
-          rows={4}
-          value={inputValue}
-          onChange={handleInputChange}
-          className="border p-2 mt-2"
-          placeholder={t('enter_requirement', "Enter your requirement.")}
-        />
-        {
-          progress > 0 && (
-            <Progress className="my-2" percentage={progress} />
-          )
-        }
-      </div >
-      <div className='flex flex-row items-center space-x-1'>
-        <Button
-          className='mt-2'
-          onClick={ask}
-        >
-          {t('send', 'Send')}
-        </Button>
-        <Button
-          className='mt-2'
-          onClick={stop}
-        >
-          {t('stop', 'Stop')}
-        </Button>
+          <h3 className='input-label'>{t('column_label', "Populate the result into this column:")}</h3>
+          <Input value={fillColumn} placeholder={t('column_placeholder', "Letter column label, such as: H")} onChange={onColumnChange} />
+          <h3 className='input-label'>{t('requirement', "Requirement:")}</h3>
+          <Textarea
+            rows={4}
+            value={inputValue}
+            onChange={handleInputChange}
+            className="border p-2 mt-2"
+            placeholder={t('enter_requirement', "Enter your requirement.")}
+          />
+          {
+            progress > 0 && (
+              <Progress className="my-2" percentage={progress} />
+            )
+          }
+        </div >
+        <div className='flex flex-row items-center space-x-1'>
+          <Button
+            className='mt-2'
+            onClick={ask}
+          >
+            {t('send', 'Send')}
+          </Button>
+          <Button
+            className='mt-2'
+            onClick={stop}
+          >
+            {t('stop', 'Stop')}
+          </Button>
+        </div>
+      </div>
+
+      <div className=' flex-1 px-1 hidden sm:block sm:border-l'>
+        <h3 className='input-label'>{t('prompt_preview', "Prompt Preview:")}</h3>
+        <pre className='max-h-60 overflow-auto bg-gray-200 p-1 rounded-md '>
+          {renderPreview()}
+        </pre>
+        <div className='flex flex-row items-center space-x-1'>
+          <Button
+            className='mt-2'
+            onClick={testPrompt}
+          >
+            {t('test', 'Test')}
+          </Button>
+        </div>
+        <pre className=''>
+          {testResult}
+        </pre>
       </div>
     </div>
   );

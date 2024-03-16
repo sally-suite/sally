@@ -12,8 +12,9 @@ const BundleAnalyzerPlugin =
 const package = require('./package.json');
 
 const argv = minimist(process.argv.slice(2));
+console.log(argv);
 const name = argv.name;
-const mock = argv.mock;
+const mock = true;
 const ExtConfig = {
   'sheet-chat': ['.sheet.tsx', '.sheet.ts'],
   'doc-chat': ['.doc.tsx', '.doc.ts'],

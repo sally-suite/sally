@@ -94,8 +94,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return quickReplies;
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    const { plugins, setPlugin, appendMsg } = this.context;
+    const { plugins, setPlugin, appendMsg, setTyping } = this.context;
     if (item.code == 'chat-context') {
+      setTyping(true);
       const text = await docApi.getSelectedText();
       let content;
       if (text) {

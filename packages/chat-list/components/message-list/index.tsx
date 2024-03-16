@@ -72,11 +72,17 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
     };
     const scrollToBottom = () => {
         console.log('scrollToBottom')
+        if (!messagesEndRef.current) {
+            return;
+        }
         if (messagesEndRef.current) {
             setTimeout(() => {
                 // console.log('scrollIntoView')
                 // messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
                 // wrapper.current.scrollTop = wrapper.current.scrollHeight;
+                if (!wrapper.current) {
+                    return;
+                }
                 wrapper.current.scroll({
                     top: wrapper.current.scrollHeight,
                     behavior: 'smooth'

@@ -319,6 +319,7 @@ const ChatProvider = ({
     }
     // subscribe all message from assistant
     subscribe((message) => {
+      debugger;
       appendMsg(message)
     }, {
       sender: user.email,

@@ -36,7 +36,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = ['add_chart', 'recommend_charts'];
+  tools = ['recommend_charts'];
   injectContext = async () => {
     return await getSheetInfo()
   }

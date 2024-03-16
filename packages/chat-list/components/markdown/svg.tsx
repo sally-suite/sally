@@ -23,7 +23,7 @@ export default function Svg(props: any) {
             width = rect.width;
             height = rect.height;
 
-            const { data } = await svgAsPng(svg, 2);
+            const { data } = await svgAsPng(svg, 4);
             setImageData({
                 dataUrl: data,
                 width,
@@ -43,7 +43,7 @@ export default function Svg(props: any) {
             const rect = svg.getBoundingClientRect();
             const width = rect.width;
             const height = rect.height;
-            const { data: dataUrl } = await svgAsPng(svg, 2);
+            const { data: dataUrl } = await svgAsPng(svg, 4);
             setImageData({
                 dataUrl,
                 width,

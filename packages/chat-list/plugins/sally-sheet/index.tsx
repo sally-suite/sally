@@ -200,7 +200,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
           nextMessage.content = removeMentions(nextMessage.content);
         }
         setTyping(true)
-        const msg = await agent.chatWithAgent(nextMessage);
+        const msg = await agent.onReceive(nextMessage);
         // appendMsg(msg);
         if (!msg) {
           continue;
@@ -213,10 +213,10 @@ export class Main extends ChatPluginBase implements IChatPlugin {
           role: 'assistant',
           content: allMsg
         })
-        return this.buildChatMessage(allMsg, 'text', message.from.name)
-      } else {
-        return;
+        // debugger;
+        // return this.buildChatMessage(allMsg, 'text', message.from.name)
       }
+      return;
     }
 
     if (message.type == 'parts') {

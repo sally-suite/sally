@@ -299,7 +299,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     model: this.context.model
                 })
 
-                // this.context.sendMsg(msg);
+                // this.context.appendMsg(msg);
                 return msg;
             }
             return null;
@@ -774,6 +774,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap, dataContext);
                 }
             } else if (result.content) {
+                debugger;
                 if (!isStream) {
                     this.push({ role: 'assistant', content: result.content })
                     return this.buildChatMessage(result.content);
