@@ -59,7 +59,7 @@ export default React.memo(function CardSelectChartEngine(
             currentEngine,
           })}
         />
-        <label className="label">Chart Engine:</label>
+        <label className="input-label">Chart Engine:</label>
         {/* <RadioGroup
           value={chartEngine}
           options={options}

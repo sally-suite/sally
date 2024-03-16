@@ -11,5 +11,6 @@
     "get_selected_text": "選択したテキストを取得",
     "generate_content": "コンテンツを生成",
     "translate_doc": "コンテンツを翻訳",
-    "write_formula": "数式を記入"
+    "write_formula": "数式を記入",
+    "write_uml": "UML ダイアグラムを書く"
 }

@@ -72,25 +72,3 @@ function getUserCache(key) {
 function _template(template, data) {
   return template.replace(/\{\{(.*?)\}\}/g, (_, key) => data[key.trim()] || '');
 }
-
-function _extractJsonDataFromMd(inputText) {
-  try {
-    const result = JSON.parse(inputText);
-    return result;
-  } catch (err) {
-    // Regular expression to extract JSON data
-    const regex = /```.*\n([\s\S]+?)```/;
-    const match = regex.exec(inputText);
-
-    if (match && match[1]) {
-      const jsonData = match[1];
-      try {
-        const jsonObject = JSON.parse(jsonData);
-        return jsonObject;
-      } catch (error) {
-        console.error('Error parsing JSON:', error);
-      }
-    }
-  }
-  return;
-}

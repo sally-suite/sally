@@ -11,5 +11,6 @@
     "get_selected_text": "获取选中文字",
     "generate_content": "生成内容",
     "translate_doc": "翻译内容",
-    "write_formula": "编写公式"
+    "write_formula": "编写公式",
+    "write_uml": "编写 UML 图表"
 }

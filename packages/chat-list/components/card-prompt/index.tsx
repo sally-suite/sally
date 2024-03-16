@@ -53,13 +53,13 @@ export default function CardPrompt(props: ICardPromptProps) {
       <CardTitle>{title || ""}</CardTitle>
       <CardContent className=" w-card flex flex-col  justify-center">
         <div className="markdown">
-          <label className="label">Prompt:</label>
+          <label className="input-label">Prompt:</label>
           <Textarea value={option.prompt} rows={4} onChange={onInputChange} />
           <p>
             <code>text</code> variable represents the selected text or the
             entire article.
           </p>
-          <label className="label">Temperature:</label>
+          <label className="input-label">Temperature:</label>
           <Input
             value={option.temperature}
             type="number"

@@ -42,6 +42,8 @@
     "doc.make_titles": "Überschriften erstellen",
     "doc.agent.formula": "Formel",
     "doc.agent.formula.short_escription": "Hilft Ihnen beim Schreiben von Formeln.",
+    "doc.agent.uml": "UML-Diagramm",
+    "doc.agent.uml.short_escription": "Hilft Ihnen beim Schreiben von UML-Diagrammen.",
     "doc.selected_text": "Sie haben den Text ausgewählt:",
     "sheet.menu.data_context": "Datenkontext",
     "sheet.agent.analyst": "Analyst",

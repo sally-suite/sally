@@ -355,7 +355,7 @@ function App({
             <textarea
               value={input}
               placeholder={t('input_placeholder', "Input your update requirments and press enter.")}
-              className=" flex-1 px-1  focus:outline-none resize-none"
+              className=" flex-1 p-1  focus:outline-none resize-none text-sm rounded-md"
               onChange={onInputChange}
               rows={2}
             />

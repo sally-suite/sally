@@ -3,5 +3,6 @@
 import Home from './sally-doc';
 import DocChat from './doc-chat';
 import Formula from './formula'
+import Uml from './uml'
 // import MarkToDoc from './mark-to-doc'
-export const plugins = [Home, DocChat, Formula];
+export const plugins = [Home, DocChat, Formula, Uml];

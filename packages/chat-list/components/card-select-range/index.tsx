@@ -40,7 +40,7 @@ export default function CardSelectRange(
     <Card className="w-card">
       <CardTitle>Edit Sheet</CardTitle>
       <CardContent className="markdown flex flex-col justify-center overflow-hidden">
-        <label className="label">Edit Mode:</label>
+        <label className="input-label">Edit Mode:</label>
         <div>
           <RadioGroup className="flex flex-row" defaultValue={editMode} onValueChange={handleModeChange}>
             {
@@ -143,7 +143,7 @@ export default function CardSelectRange(
             More
           </a>
         )}
-        <label className="label">Edit Range:</label>
+        <label className="input-label">Edit Range:</label>
         <code>{range || 'All Sheet'}</code>
         <div className="mt-2">
           <Button action="select-range" color="primary" onClick={onSelect}>

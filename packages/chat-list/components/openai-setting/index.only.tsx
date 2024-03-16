@@ -76,15 +76,15 @@ export default function index() {
                     !loading && (
                         <>
                             <div className="p-1">
-                                <h3 className="label">API KEY</h3>
+                                <h3 className="input-label">API KEY</h3>
                                 <Input placeholder={'API KEY'} value={setting.apiKey} onChange={onValueChange.bind(null, 'apiKey')} />
                             </div>
                             <div className="p-1">
-                                <h3 className="label">API BASE URL</h3>
+                                <h3 className="input-label">API BASE URL</h3>
                                 <Input placeholder={'API BASE URL'} value={setting.apiHost} onChange={onValueChange.bind(null, 'apiHost')} />
                             </div>
                             <div className="p-1">
-                                <h3 className="label">APP ID</h3>
+                                <h3 className="input-label">APP ID</h3>
                                 <Input placeholder={'APP ID'} value={setting.appId} onChange={onValueChange.bind(null, 'appId')} />
                             </div>
                         </>

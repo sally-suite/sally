@@ -43,6 +43,8 @@
     "doc.make_titles": "タイトルを作成",
     "doc.agent.formula": "数式",
     "doc.agent.formula.short_escription": "数式の作成をサポートします。",
+    "doc.agent.uml": "UML ダイアグラム",
+    "doc.agent.uml.short_escription": "UML ダイアグラムの作成を支援します。",
     "sheet.menu.data_context": "データコンテキスト",
     "sheet.agent.analyst": "アナリスト",
     "sheet.agent.function": "数式",

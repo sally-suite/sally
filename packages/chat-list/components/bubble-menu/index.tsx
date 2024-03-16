@@ -8,6 +8,7 @@ import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import remarkMath from 'remark-math'
 import rehypeMathjax from 'rehype-mathjax'
+import remarkMermaid from 'remark-mermaidjs'
 
 import remarkGfm from 'remark-gfm';
 import { unified } from 'unified';
@@ -17,7 +18,6 @@ import { Check, Code, Copy, FileOutput } from 'lucide-react';
 import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils'
 
-import Markdown from '../markdown/origin'
 interface IBubbleMenuProps {
   element?: HTMLElement;
   content: string;
@@ -26,54 +26,6 @@ interface IBubbleMenuProps {
   showCopyMark?: boolean;
   showInsert?: boolean;
 }
-
-
-// export async function svgToImage(svgXml: string) {
-//   const rect = svgElement.getBoundingClientRect();
-//   const width = rect.width * 4;
-//   const height = rect.height * 4;
-//   const canvas = document.createElement('canvas');
-//   // canvas.style.width = `${rect.width * 4}px`;
-//   // canvas.style.height = `${rect.height * 4}px`;
-//   const ctx = canvas.getContext('2d')
-//   // const svgXml = new XMLSerializer().serializeToString(svgElement);
-//   // console.log(svgXml)
-//   const v = await Canvg.from(ctx, svgXml)
-//   v.resize(width, height, 'xMidYMid meet')
-//   await v.render()
-
-//   const imageDataURL = canvas.toDataURL('image/png');
-//   return imageDataURL;
-// }
-
-function svgToImagePlugin() {
-  return (tree, file) => {
-    // 遍历文档树，找到包含 SVG 的节点
-    tree.children.forEach(node => {
-      console.log(node.tagName);
-      if (node.tagName === 'svg') {
-        debugger;
-        // // 将 SVG 转为图像
-        // const svgString = stringify(node);
-        // sharp(Buffer.from(svgString))
-        //   .toFormat('png') // 这里可以根据需要选择不同的图像格式
-        //   .toFile('output.png', (err, info) => {
-        //     if (err) {
-        //       console.error(err);
-        //     } else {
-        //       console.log('Image saved:', info);
-        //     }
-        //   });
-
-        // // 从文档中移除原始的 SVG 节点
-        // const index = tree.children.indexOf(node);
-        // tree.children.splice(index, 1);
-
-      }
-    });
-  };
-}
-
 
 export default React.memo(function index(props: IBubbleMenuProps) {
   const { element, content, showCopy = true, showCopyMark = true, showInsert = true, className } = props;
@@ -106,6 +58,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
       .use(remarkParse)
       .use(remarkGfm)
       .use(remarkMath)
+      .use(remarkMermaid)
       .use(remarkRehype, {
         allowDangerousHtml: true,
       })
@@ -115,7 +68,6 @@ export default React.memo(function index(props: IBubbleMenuProps) {
 
     const hastNode = await processor.process(text);
     const html = hastNode.value as string;
-    console.log(html)
     return html;
   }
   const handleClick = async () => {

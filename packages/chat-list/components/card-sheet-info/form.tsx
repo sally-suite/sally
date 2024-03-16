@@ -36,7 +36,7 @@ const InputField: React.FC<InputProps> = ({ label, value, onSetValue }) => {
     // const [waiting, setaiting] = useState(second)
     return (
         <>
-            <h3 className="label">{label}</h3>
+            <h3 className="input-label">{label}</h3>
             <div className='flex flex-row items-center'>
                 <span className='flex w-auto rounded-md border border-input bg-background px-4 py-1 text-sm ring-offset-background '>
                     {value}
@@ -153,7 +153,7 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
                 placeholder={t('sheet.context.select_data_range', 'Select data range')}
                 onSetValue={onSetDataRange}
             />
-            <h3 className="label">{t('sheet.context.is_header_in_data_range', 'Is header in data range')}</h3>
+            <h3 className="input-label">{t('sheet.context.is_header_in_data_range', 'Is header in data range')}</h3>
             <div className='flex flex-row items-center'>
                 <Select className=" h-8"
                     value={formData.headerInDataRange}

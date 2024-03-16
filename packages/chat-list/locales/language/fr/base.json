@@ -60,6 +60,8 @@
     "sheet.agent.coder.short_escription": "Génération de code et exécution dans Google Apps Script.",
     "sheet.agent.intelligent.short_escription": "Effectuer des résumés, des questions-réponses, une analyse de sentiment et d'autres tâches.",
     "sheet.agent.sally.placeholder": "Discutez avec moi ou @ agent pour vous aider.",
+    "doc.agent.uml": "Diagramme UML",
+    "doc.agent.uml.short_escription": "Vous aide à rédiger des diagrammes UML.",
     "doc.agent.sally.placeholder": "Veuillez entrer votre question ou demande...",
     "doc.menu.chat_context": "Contexte de discussion",
     "doc.tip.chat_context": "Afficher le contexte de discussion",

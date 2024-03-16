@@ -45,6 +45,8 @@
   "doc.make_titles": "Make titles",
   "doc.selected_text": "You have selected text:",
   "doc.agent.formula": "Formula",
+  "doc.agent.uml": "UML Diagram",
+  "doc.agent.uml.short_escription": "Help you write UML Diagram.",
   "doc.agent.function.short_escription": "Help you write formula.",
   "sheet.menu.data_context": "Data Context",
   "sheet.agent.analyst": "Analyst",

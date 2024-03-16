@@ -81,11 +81,11 @@ export default function index() {
                     !loading && (
                         <>
                             <div className="p-1">
-                                <h3 className="label">OPEN AI KEY</h3>
+                                <h3 className="input-label">OPEN AI KEY</h3>
                                 <Input placeholder={'OPEN AI KEY'} value={setting.apiKey} onChange={onValueChange.bind(null, 'apiKey')} />
                             </div>
                             <div className="p-1">
-                                <h3 className="label">OPEN AI BASE URL</h3>
+                                <h3 className="input-label">OPEN AI BASE URL</h3>
                                 <Input placeholder={'https://api.openai.com'} value={setting.apiHost} onChange={onValueChange.bind(null, 'apiHost')} />
                             </div>
                         </>

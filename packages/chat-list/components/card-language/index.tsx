@@ -56,7 +56,7 @@ export default React.memo(function CardTranslateSetting(props: ICardLanguageProp
           <p>
             Please select the language you want to recognize.
           </p>
-          <h3 className="label">Language:</h3>
+          <h3 className="input-label">Language:</h3>
           <LanguageList
             languages={langs}
             value={target?.value}

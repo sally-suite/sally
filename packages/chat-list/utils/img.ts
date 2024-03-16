@@ -34,6 +34,45 @@ export async function svgToImage(svgElement: SVGElement) {
     const imageDataURL = canvas.toDataURL('image/png');
     return imageDataURL;
 }
+export function svgAsPng(svgElement: SVGElement, superScaling = 1) {
+    return new Promise((resolve) => {
+        const can = document.createElement('canvas'), // Not shown on page
+            ctx = can.getContext('2d'),
+            loader = new Image(); // Not shown on page
+
+        // const vb = svgElement.getAttribute('viewBox').split(' ');
+
+        // let width = parseInt(vb[2]),
+        //     height = parseInt(vb[3]);
+        // debugger;
+        // if (!width || !height) {
+        //     debugger;
+        //     const bound = svgElement.getBoundingClientRect();
+        //     width = bound.width;
+        //     height = bound.height;
+        // }
+
+        const bound = svgElement.getBoundingClientRect();
+        const width = bound.width;
+        const height = bound.height;
+
+        svgElement.setAttribute('width', width + '');
+        svgElement.setAttribute('height', height + '');
+        loader.width = can.width = width * superScaling;
+        loader.height = can.height = height * superScaling;
+        loader.onload = function () {
+            ctx.drawImage(loader, 0, 0, loader.width, loader.height);
+            // cb(can.toDataURL(), loader.width, loader.height);
+            resolve({
+                width: loader.width,
+                height: loader.height,
+                data: can.toDataURL()
+            })
+        };
+        const svgAsXML = new XMLSerializer().serializeToString(svgElement);
+        loader.src = 'data:image/svg+xml,' + encodeURIComponent(svgAsXML);
+    })
+}
 
 export const isImageLink = (link: string) => {
     if (link.startsWith('http')) {

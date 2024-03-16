@@ -5,7 +5,7 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math'
 // import rehypeKatex from 'rehype-katex'
 import rehypeMathjax from 'rehype-mathjax/svg'
-import remarkMermaid from 'remark-mermaidjs'
+import remarkMermaid from './remark-mermaidjs/browser'
 
 import CodeCopyBtn from '../copy-button';
 import BubbleMenu from '../bubble-menu';
@@ -19,6 +19,7 @@ import MathMark from './math'
 import { isImageLink } from 'chat-list/utils';
 import CodeInline from './code-inline';
 import Svg from './svg'
+// import remarkPlantUml from '@akebifiky/remark-simple-plantuml'
 import './index.less';
 
 interface IMarkdownProps {
@@ -94,14 +95,14 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
           children={content}
           components={{
             pre: Code,
-            "mjx-container": ({ node, ...props }: any) => {
-              // console.log(node)
-              return <MathMark {...props} />
-            },
+            // "mjx-container": ({ node, ...props }: any) => {
+            //   // console.log(node)
+            //   return <MathMark {...props} />
+            // },
             code: CodeInline,
             svg: ({ node, ...props }: any) => {
               // console.log(node)
-              return <svg {...props}></svg>;
+              return <Svg {...props}></Svg>;
             },
             a: ({ node, ...props }: any) => {
               const url = props.href;

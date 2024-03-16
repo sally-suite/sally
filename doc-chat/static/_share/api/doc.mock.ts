@@ -13,11 +13,26 @@ class SheetServiceMock implements IDocService {
   insertText = async (value: string) => {
     return;
   };
-  insertImage = async (value: string) => {
+  insertImage = async (value: string, width: number, height: number, altTitle: string, altDescription: string) => {
     return;
   };
   getDocumentContent = async (value: string) => {
     return 'the Users table stores information about each user, such as their username, email, and password. The Tasks table stores information about each task, including its title, description, due date, and status.'
   };
+  getSelectedImageInfo = async () => {
+    return {
+      title: 'mermaid',
+      description: `
+stateDiagram
+[*] --> Still
+Still --> [*]
+
+Still --> Moving
+Moving --> Still
+Moving --> Crash
+Crash --> [*]
+      `
+    }
+  }
 }
 export default new SheetServiceMock();

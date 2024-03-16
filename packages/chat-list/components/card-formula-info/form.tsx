@@ -31,7 +31,7 @@ const InputField: React.FC<InputProps> = ({ label, value, placeholder, onSetValu
     // const [waiting, setaiting] = useState(second)
     return (
         <>
-            <h3 className="label">{label}</h3>
+            <h3 className="input-label">{label}</h3>
             <div className='flex flex-row items-center'>
                 <Input
                     placeholder={placeholder}
@@ -121,7 +121,7 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
             {/* <InputField label="Data range sheet name" value={formData.dataRangeSheetName} onChange={(value) => handleChange('dataRangeSheetName', value)} /> */}
             {/* <InputField label="Header in data range" value={formData.headerInDataRange} onChange={(value) => handleChange('headerInDataRange', value)} /> */}
             {/* < InputField label="Column and/or row references" value={formData.columnRowReferences} onChange={(value) => handleChange('columnRowReferences', value)} /> */}
-            <h3 className="label">Header in data range</h3>
+            <h3 className="input-label">Header in data range</h3>
             <div className='flex flex-row items-center'>
                 <Select className=" h-8"
                     value={formData.headerInDataRange}

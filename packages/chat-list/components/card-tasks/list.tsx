@@ -60,7 +60,7 @@ export default React.memo(function CardCreate(props: ICardTasksProps) {
         <Card className=" w-card">
             <CardTitle>{title || 'To-do List'}</CardTitle>
             <CardContent>
-                <h3 className="label">Tasks:</h3>
+                <h3 className="input-label">Tasks:</h3>
                 <div className="markdown">
                     <p>Hi, I created a task list. You can check and select the ones to be executed, or choose automatic execution:</p>
                     <ol style={{ padding: 0 }}>
@@ -77,7 +77,7 @@ export default React.memo(function CardCreate(props: ICardTasksProps) {
                         })}
                     </ol>
                 </div>
-                {/* <h3 className="label">Automatic Execution:</h3>
+                {/* <h3 className="input-label">Automatic Execution:</h3>
                 <RadioGroup
                     value={automatic}
                     options={AutomaticExecutionOptions}

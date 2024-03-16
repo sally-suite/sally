@@ -89,7 +89,7 @@ export default function CardTranslateSetting(props: ICardSettingProps) {
   return (
     <div className="p-2 flex flex-col mx-auto mt-2">
       <div>
-        <h3 className="label">From Language:</h3>
+        <h3 className="input-label">From Language:</h3>
         <LanguageList
           value={source?.value}
           placeholder="Auto"
@@ -99,9 +99,9 @@ export default function CardTranslateSetting(props: ICardSettingProps) {
           <ArrowUpDown className=" absolute cursor-pointer top-1 right-0" onClick={onExchange} />
 
         </div>
-        <h3 className="label">To Language:</h3>
+        <h3 className="input-label">To Language:</h3>
         <LanguageList value={target?.value} onChange={onSelectTarget} />
-        <h3 className="label">Operation Mode:</h3>
+        <h3 className="input-label">Operation Mode:</h3>
         <Select className=" h-8"
           value={mode}
           onValueChange={onModeChanage}
@@ -119,7 +119,7 @@ export default function CardTranslateSetting(props: ICardSettingProps) {
             }
           </SelectContent>
         </Select>
-        <h3 className="label">Tone:</h3>
+        <h3 className="input-label">Tone:</h3>
         <TransStyleList value={style?.value} onChange={onSelectStyle} />
       </div>
       <div className='flex flex-row items-center mt-2'>

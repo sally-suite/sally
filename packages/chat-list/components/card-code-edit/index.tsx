@@ -83,7 +83,7 @@ export function CardCodeEdit(props: ICardCodeEditProps) {
         {
           isError && (
             <>
-              <label className="label">Function:</label>
+              <label className="input-label">Function:</label>
               <Markdown >
                 {'```\n' + jsCode + '\n```'}
               </Markdown>
@@ -107,7 +107,7 @@ export function CardCodeEdit(props: ICardCodeEditProps) {
         {
           !isError && (
             <>
-              <label className="label">Preview:</label>
+              <label className="input-label">Preview:</label>
               <div className=" overflow-auto max-h-52">
                 <table>
                   {result.map((row, index) => {

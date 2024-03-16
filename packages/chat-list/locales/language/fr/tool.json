@@ -11,5 +11,6 @@
     "get_selected_text": "Obtenir le texte sélectionné",
     "generate_content": "Générer du contenu",
     "translate_doc": "Traduire le contenu",
-    "write_formula": "Écrire une formule"
+    "write_formula": "Écrire une formule",
+    "write_uml": "Écrire le diagramme UML"
 }

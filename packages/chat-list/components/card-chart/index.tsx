@@ -94,7 +94,7 @@ function CardChart(props: ICardFormatProps) {
     <Card className=" w-card">
       <CardTitle>Add Chart (Powered by Google)</CardTitle>
       <CardContent className=" flex flex-col  justify-center">
-        <h3 className="label">Chart Type:</h3>
+        <h3 className="input-label">Chart Type:</h3>
         <div className='mb-2'>
           <SelectList
             placeholder="Select Chart"
@@ -103,7 +103,7 @@ function CardChart(props: ICardFormatProps) {
             onChange={onSelectChart}
           />
         </div>
-        <h3 className="label">X-axis:</h3>
+        <h3 className="input-label">X-axis:</h3>
         <div className='mb-2'>
           {loading && <Loading className='h-8' />}
           {!loading && (
@@ -123,7 +123,7 @@ function CardChart(props: ICardFormatProps) {
             </RadioGroup>
           )}
         </div>
-        <h3 className="label">Y-axis:</h3>
+        <h3 className="input-label">Y-axis:</h3>
         <div className='mb-2'>
           {loading && <Loading className='h-8' />}
           {!loading && (
@@ -134,7 +134,7 @@ function CardChart(props: ICardFormatProps) {
             />
           )}
         </div>
-        <h3 className="label">Stacked:</h3>
+        <h3 className="input-label">Stacked:</h3>
         <div className='mb-2'>
           <RadioGroup className="flex flex-row" defaultValue={isStacked} onValueChange={onStackedChange}>
             <div className="flex items-center space-x-2">
@@ -147,7 +147,7 @@ function CardChart(props: ICardFormatProps) {
             </div>
           </RadioGroup>
         </div>
-        <h3 className="label">Title:</h3>
+        <h3 className="input-label">Title:</h3>
         <div className='mb-2'>
           <Input
             value={title}

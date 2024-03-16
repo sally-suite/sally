@@ -104,14 +104,25 @@ function insertTextAtCursor(text) {
   doc.saveAndClose();
 }
 
-function insertImageAtCursor(imageDataUrl, width, height) {
+function insertImageAtCursor(
+  imageDataUrl,
+  width,
+  height,
+  altTitle = '',
+  altDescription = ''
+) {
   const doc = DocumentApp.getActiveDocument();
+  let img;
   const cursor = doc.getCursor();
   if (cursor) {
-    cursor.insertInlineImage(imageDataUrl).setWidth(width).setHeight(height);
+    img = cursor.insertInlineImage(imageDataUrl);
   } else {
-    doc.getBody().appendImage(imageDataUrl).setWidth(width).setHeight(height);
+    img = doc.getBody().appendImage(imageDataUrl);
   }
+  img.setAltText(altTitle);
+  img.setAltDescription(altDescription);
+  img.setWidth(width);
+  img.setHeight(height);
   doc.saveAndClose();
 }
 
@@ -235,7 +246,13 @@ function insertText(text) {
   }
 }
 
-function insertImage(base64Image, width = 600, height = 400) {
+function insertImage(
+  base64Image,
+  width = 600,
+  height = 400,
+  altTitle = 'image',
+  altDescription = 'image'
+) {
   let file;
   if (base64Image.startsWith('http')) {
     file = UrlFetchApp.fetch(base64Image).getBlob();
@@ -244,9 +261,65 @@ function insertImage(base64Image, width = 600, height = 400) {
     const base64 = base64Image.split(';')[1].replace('base64,', '');
     file = base64ToFile(base64, mimeType, 'image.png');
   }
+
   const doc = DocumentApp.getActiveDocument();
-  if (doc) {
-    insertImageAtCursor(file, width, height);
-    return;
+  const cursor = doc.getCursor();
+  var selected = getSelectedImage();
+  let posImage;
+  if (selected) {
+    var parent = selected.getParent();
+    posImage = parent.insertInlineImage(
+      parent.getChildIndex(selected) + 1,
+      file
+    );
+    selected.removeFromParent();
   }
+  if (!posImage && cursor) {
+    posImage = cursor.insertInlineImage(file);
+  }
+
+  if (!posImage) {
+    var body = doc.getBody();
+    var paragraph = body.appendParagraph('');
+    posImage = paragraph.appendInlineImage(file);
+  }
+
+  posImage.setAltText(altTitle);
+  posImage.setAltDescription(altDescription);
+  posImage.setWidth(width);
+  posImage.setHeight(height);
+  doc.saveAndClose();
+}
+
+function getSelectedImage() {
+  return DocumentApp.getActiveDocument()
+    .getSelection()
+    ?.getRangeElements()
+    ?.map((rangeElement) => rangeElement.getElement())
+    .find(
+      (element) => element.getType() == DocumentApp.ElementType.INLINE_IMAGE
+    )
+    ?.asInlineImage();
+}
+
+function getSelectedImageInfo() {
+  const selected = DocumentApp.getActiveDocument()
+    .getSelection()
+    ?.getRangeElements()
+    ?.map((rangeElement) => rangeElement.getElement())
+    .find(
+      (element) => element.getType() == DocumentApp.ElementType.INLINE_IMAGE
+    )
+    ?.asInlineImage();
+
+  if (!selected) {
+    return null;
+  }
+
+  let description = selected.getAltDescription();
+  let title = selected.getAltTitle();
+  return {
+    title,
+    description,
+  };
 }

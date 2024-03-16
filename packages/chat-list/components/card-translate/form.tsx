@@ -186,13 +186,13 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
   return (
     <div className="flex flex-col mx-auto w-full">
       <div>
-        <h3 className="label">{t('to_language_label', 'To Language:')}</h3>
+        <h3 className="input-label">{t('to_language_label', 'To Language:')}</h3>
         <div className="flex flex-row space-x-1">
           <Input className="flex-2" value={target} onChange={onTargetChange}></Input>
           <LanguageList className="flex-1" value={target} onChange={onSelectTarget} />
         </div>
 
-        <h3 className="label">{t('operation_mode_label', 'Operation Mode:')}</h3>
+        <h3 className="input-label">{t('operation_mode_label', 'Operation Mode:')}</h3>
         <Select className=" h-8"
           value={mode}
           onValueChange={onModeChanage}
@@ -215,13 +215,13 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
             }
           </SelectContent>
         </Select>
-        <h3 className="label">{t('tone_label', 'Tone:')}</h3>
+        <h3 className="input-label">{t('tone_label', 'Tone:')}</h3>
         <div className="flex flex-row space-x-1">
           <Input className="flex-2" value={style} onChange={onStyleChange}></Input>
           <TransStyleList value={style} onChange={onSelectStyle} />
         </div>
 
-        <h3 className="label">{t('translate_rows_per_batch', 'Translate rows per batch:')}</h3>
+        <h3 className="input-label">{t('translate_rows_per_batch', 'Translate rows per batch:')}</h3>
         <Input type="number" value={rows} onChange={onRowsChange}></Input>
       </div>
       {

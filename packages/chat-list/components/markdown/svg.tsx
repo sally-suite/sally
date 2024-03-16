@@ -2,13 +2,14 @@
 // @ts-nocheck
 import React, { useEffect, useRef, useState } from 'react'
 import IconButton from '../icon-button';
-import { svgToImage } from 'chat-list/utils'
+import { svgAsPng, svgToImage } from 'chat-list/utils'
 import useChatState from 'chat-list/hook/useChatState';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import { Plus } from 'lucide-react';
 
-export default function MathMark(props: any) {
+export default function Svg(props: any) {
+    const { title = '', description = '' } = props;
     const { docType } = useChatState();
     const container = useRef<HTMLElement>(null);
     const [imageData, setImageData] = useState({});
@@ -21,26 +22,30 @@ export default function MathMark(props: any) {
             const rect = svg.getBoundingClientRect();
             width = rect.width;
             height = rect.height;
-            dataUrl = await svgToImage(svg)
-        }
 
+            const { data } = await svgAsPng(svg, 2);
+            setImageData({
+                dataUrl: data,
+                width,
+                height
+            })
+            dataUrl = data;
+        }
         if (docType === 'sheet') {
-            await sheetApi.insertImage(dataUrl, width, height)
+            await sheetApi.insertImage(dataUrl, width, height, title, description)
         } else {
-            await docApi.insertImage(dataUrl, width, height)
+            await docApi.insertImage(dataUrl, width, height, title, description)
         }
     };
     const initImage = async () => {
         try {
             const svg = container.current as SVGElement;
-            debugger;
             const rect = svg.getBoundingClientRect();
             const width = rect.width;
             const height = rect.height;
-
-            const imageData = await svgToImage(svg)
+            const { data: dataUrl } = await svgAsPng(svg, 2);
             setImageData({
-                dataUrl: imageData,
+                dataUrl,
                 width,
                 height
             })
@@ -53,7 +58,7 @@ export default function MathMark(props: any) {
     }, [])
     return (
 
-        <div className='flex flex-row items-center'>
+        <div className='flex flex-row items-start justify-center'>
             {
                 !imageData.dataUrl && (
                     <svg ref={container} {...props} >

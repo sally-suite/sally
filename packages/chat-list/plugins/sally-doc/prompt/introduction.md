@@ -8,10 +8,15 @@ flowchart LR
 ```
 
 ```mermaid
----
-title: Simple sample
----
-stateDiagram-v2
+sequenceDiagram
+    Alice->>John: Hello John, how are you?
+    John-->>Alice: Great!
+    Alice-)John: See you later!
+
+```
+
+```mermaid
+stateDiagram
     [*] --> Still
     Still --> [*]
 

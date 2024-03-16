@@ -10,6 +10,7 @@ import { extractMentions, removeMentions } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import { t } from 'i18next';
+// import introduction from './prompt/introduction.md'
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -83,6 +84,11 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         name: i18n.t('doc.agent.formula', 'Formula'),
         tip: i18n.t('doc.tip.formula', 'Write latex formula'),
         icon: '',
+      }, {
+        code: 'uml',
+        name: i18n.t('doc.agent.uml', 'UML Diagram'),
+        tip: i18n.t('doc.tip.uml', 'Write UML Diagrams'),
+        icon: '',
       },
     ];
     return quickReplies;
@@ -107,7 +113,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           );
         }}
       />, 'card'));
-    } else if (item.code == 'formula') {
+    } else if (item.code == 'formula' || item.code == 'uml') {
       const plg = plugins.find(p => p.action == item.code);
       setPlugin(plg)
     } else {
@@ -132,7 +138,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = [];
+  tools: any[] = ['write_formula', 'write_uml'];
   agents: any[] = [];
   injectContext = async () => {
     const text = await docApi.getSelectedText();
