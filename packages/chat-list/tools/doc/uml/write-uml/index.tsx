@@ -11,8 +11,8 @@ export const main: ITool['func'] = async ({ uml_code, context }: { uml_code: str
     // const result = await chatByPrompt(description, requirement)
     // return result.content;
     const { appendMsg } = context;
-    appendMsg(buildChatMessage("```plantuml\n" + uml_code + "\n```", 'text'))
-    return "```plantuml\n" + uml_code + "\n```";
+    appendMsg(buildChatMessage("```mermaid\n" + uml_code + "\n```", 'text'))
+    return "```mermaid\n" + uml_code + "\n```";
 }
 
 export default {
@@ -23,7 +23,7 @@ export default {
         "properties": {
             "uml_code": {
                 "type": "string",
-                "description": `UML Diagrams code using PlantUML`
+                "description": `UML Diagrams code using mermaid UML`
             }
         },
         "required": [

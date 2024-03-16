@@ -3,7 +3,7 @@ import React, { useContext, useEffect, useState } from 'react'
 import CodeEditor from 'chat-list/components/code-editor/mark';
 import { getValues } from 'chat-list/service/sheet';
 import Markdown from 'chat-list/components/markdown'
-import uml from './prompts/uml.md'
+// import uml from './prompts/uml.md'
 import { editFunction } from './edit';
 import docApi from '@api/doc'
 import Loading from '../loading';
