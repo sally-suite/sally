@@ -20,7 +20,7 @@ import {
 import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
-import { platform, sleep, uuid } from 'chat-list/utils';
+import { extractMentions, platform, removeMentions, sleep, uuid } from 'chat-list/utils';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
@@ -31,6 +31,7 @@ import useModel from 'chat-list/hook/useModel';
 import toolMap from 'chat-list/tools';
 import useAgentTools from 'chat-list/hook/useAgentTools';
 import { useTranslation } from 'react-i18next';
+import CardMute from 'chat-list/components/card-mute';
 
 const PLATFORM = platform();
 
@@ -319,7 +320,7 @@ const ChatProvider = ({
     }
     // subscribe all message from assistant
     subscribe((message) => {
-      debugger;
+
       appendMsg(message)
     }, {
       sender: user.email,
@@ -329,12 +330,36 @@ const ChatProvider = ({
     // current plugin subscribe message from user,no mention
     subscribe(async (message) => {
 
-      // if (message?.mentions?.length > 0 && message?.mentions[0] != plugin.action) {
-      //   return;
-      // }
+      console.log(message)
       try {
         setTyping(true);
-        await plugin.chatWithAgent(message);
+        // const { appendMsg } = this.context;
+        if (mute) {
+          appendMsg(buildChatMessage(<CardMute message={message} onContinue={() => {
+            setMute(false);
+            sendMsg(message)
+          }} />, 'card'))
+          return;
+        }
+        debugger;
+        if (typeof message.text === 'string' && message.content.startsWith('@')) {
+          message.mentions = extractMentions(message.content);
+          message.content = removeMentions(message.content);
+          message.text = message.content;
+        }
+
+        if (message.content == 'hello' || message.content == 'hi') {
+          await sleep(1000);
+          appendMsg(buildChatMessage('Hello! How can I assist you today?', 'text'));
+          return;
+        }
+
+        if (message.content == '你好' || message.content == '你好呀') {
+          await sleep(1000);
+          appendMsg(buildChatMessage('你好！有什么我可以帮助你的吗？', 'text',));
+          return;
+        }
+        await plugin.onReceive(message);
       } catch (e) {
         console.error(e)
         logEvent('exception', {

@@ -147,6 +147,7 @@ export class Request {
         controller.abort();
       }
       const lines = [];
+
       for await (const line of makeTextSteamLineIterator(reader)) {
         lines.push(line);
         if (callback) {

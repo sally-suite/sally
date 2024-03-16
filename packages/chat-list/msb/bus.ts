@@ -5,6 +5,7 @@ import { ChatMessageType, IChatMessage, Sender } from '../types/message'
 import { Role } from '../types/chat';
 export class MentionedMessage implements IChatMessage {
     content: string;
+    text?: string;
     type: ChatMessageType;
     from: Sender;
     to?: string;
@@ -71,7 +72,7 @@ class MentionedMessageBus {
         const { _id, type, content, from, role, mentions: m, ...rest } = messageBody;
         let message: MentionedMessage = messageBody as MentionedMessage;
         let mentions: string[] = [];
-
+        debugger;
         if (type === 'text') {
             mentions = extractMentions(content).filter(x => this.senders.has(x)).map(x => x.toLowerCase());
             message = new MentionedMessage(_id || uuid(), content, type, from, role, mentions, rest);

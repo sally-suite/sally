@@ -179,9 +179,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     if (!message.content) {
       return;
     }
-
     if (message.mentions && message.mentions.length > 0) {
       // let other agent do this work
+
       const mentions = message.mentions;
       let allMsg = '';
       let lastReply = null;

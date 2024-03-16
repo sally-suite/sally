@@ -36,6 +36,9 @@ class GptServiceMock implements IGptService {
                     temperature,
                     ...rest
                 });
+                if (callback && result) {
+                    await callback(true, result, null);
+                }
                 return result;
             } else {
                 const res: any = { content: '', tool_calls: [] };

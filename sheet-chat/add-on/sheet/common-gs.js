@@ -296,18 +296,7 @@ function setCellFormat(sheet, range, colConfig) {
       .requireValueInList(options, true)
       .build();
     range.setDataValidation(rule);
-    // const colors = [
-    //   "#83B6E3", // 极浅蓝色
-    //   "#FFBB80", // 极浅橙色
-    //   "#80E080", // 极浅绿色
-    //   "#E08080", // 极浅红色
-    //   "#C5A8E5", // 极浅紫色
-    //   "#BAAE9D", // 极浅棕色
-    //   "#F2B6DB", // 极浅粉红色
-    //   "#BFBFBF", // 极浅灰色
-    //   "#E6F190", // 极浅黄色
-    //   "#88E5EB"  // 极浅青色
-    // ];
+
     const colors = [
       '#C6E9FF', // 更浅蓝色
       '#FFE0B2', // 更浅橙色
@@ -320,15 +309,15 @@ function setCellFormat(sheet, range, colConfig) {
       '#F5F7B2', // 更浅黄色
       '#B2EFFF', // 更浅青色
     ];
-    const rules = options.map((option, i) => {
-      var rule1 = SpreadsheetApp.newConditionalFormatRule()
+    const rules = sheet.getConditionalFormatRules();
+    options.map((option, i) => {
+      let ru = SpreadsheetApp.newConditionalFormatRule()
         .whenTextEqualTo(option)
         .setBackground(colors[i])
         .setRanges([range])
         .build();
-      return rule1;
+      rules.push(ru);
     });
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
     sheet.setConditionalFormatRules(rules);
   }
 }

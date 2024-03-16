@@ -187,7 +187,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           nextMessage.mentions = extractMentions(nextMessage.content);
           nextMessage.content = removeMentions(nextMessage.content);
         }
-        const msg = await agent.chatWithAgent(nextMessage);
+        const msg = await agent.onReceive(nextMessage);
         // appendMsg(msg);
         if (!msg) {
           continue;

@@ -14,8 +14,13 @@ class GptServiceMock implements IGptService {
     embeddings = async (body: IEmbeddingsBody) => {
         const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
         if (!apiKey) {
-            const result = await gptService.embeddings(body);
-            return result;
+            const token = getToken();
+            if (!token) {
+                return await gptService.embeddings(body);
+            } else {
+                return await api.embeddings(body);
+            }
+
         }
         return await openai.embeddings(body);
     };
@@ -30,7 +35,11 @@ class GptServiceMock implements IGptService {
     };
     chat: (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
         if (chatBody.model === 'gemini-pro' || chatBody.model === 'gemini-pro-vision') {
-            return gptService.chat(chatBody);
+            const result = await gptService.chat(chatBody);
+            if (callback && result) {
+                await callback(true, result, null);
+            }
+            return result;
         }
 
         const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
@@ -42,6 +51,9 @@ class GptServiceMock implements IGptService {
                     ...chatBody,
                     stream: false
                 });
+                if (callback && result) {
+                    await callback(true, result, null);
+                }
                 return result;
             } else {
                 if (!stream) {
@@ -50,6 +62,9 @@ class GptServiceMock implements IGptService {
                         temperature,
                         ...rest
                     });
+                    if (callback && result) {
+                        await callback(true, result, null);
+                    }
                     return result;
                 } else {
                     const res: any = { content: '', tool_calls: [] };
@@ -92,17 +107,21 @@ class GptServiceMock implements IGptService {
 
         const { messages = [], temperature = 0, stream = false, ...rest } = chatBody;
         if (!stream) {
-            const result = await openai.chat({
+            const res = await openai.chat({
                 messages,
                 temperature,
                 ...rest
             });
-            if (result.choices.length > 0) {
-                return result.choices[0].message;
+            let result;
+            if (res.choices.length > 0) {
+                result = res.choices[0].message;
             } else {
-                return {
+                result = {
                     content: '',
                 };
+            }
+            if (callback && result) {
+                await callback(true, result, null);
             }
         } else {
             return await openai.chatStream({

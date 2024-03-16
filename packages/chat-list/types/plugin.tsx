@@ -129,7 +129,7 @@ export interface IChatPlugin {
      * @param message 
      * @returns 
      */
-    onReceive?: (message: IChatMessage) => Promise<IChatMessage | null>;
+    onReceive?: (message: IChatMessage) => Promise<any>;
     /**
      * Excute on Plugin is loaded first
      * @returns 
@@ -138,7 +138,6 @@ export interface IChatPlugin {
     shortTermMemory: IMessageBody[];
     memory: IMessageBody[];
     sendTaskSuccessMsg: (result: string, from: IChatMessage['from']) => void;
-    chatWithAgent: (message: IChatMessage) => Promise<IChatMessage>;
     /**
      * Set file  agent can accept
      */
@@ -253,60 +252,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
         return this.buildChatMessage(`Task executed failed, reason: ${reason}`, 'text', to?.name);
     }
     modelConfig: IModelConfig = null;
-    async chatWithAgent(message: IChatMessage) {
-        if (this.context.mute) {
-            return (this.buildChatMessage(<CardMute message={message} onContinue={() => {
-                this.context.setMute(false);
-                this.context.sendMsg(message)
-            }} />, 'card'))
-        }
-
-        if (typeof message.text === 'string' && message.content.startsWith('@')) {
-            message.mentions = extractMentions(message.content);
-            message.content = removeMentions(message.content);
-            message.text = message.content;
-        }
-
-        if (message.content == 'hello' || message.content == 'hi') {
-            await sleep(1000);
-            return this.buildChatMessage('Hello! How can I assist you today?', 'text');
-        }
-
-        if (message.content == '你好' || message.content == '你好呀') {
-            await sleep(1000);
-            return this.buildChatMessage('你好！有什么我可以帮助你的吗？', 'text',);
-        }
-        try {
-
-            userApi.sentMessage({
-                conversationId: this.conversationId,
-                senderId: message.from?.name,
-                receiverId: this.action,
-                content: message.content,
-                agent: this.action,
-                model: this.context.model
-            })
-
-            const msg = await this.onReceive(message);
-
-            if (msg) {
-                userApi.sentMessage({
-                    conversationId: this.conversationId,
-                    senderId: this.action,
-                    receiverId: message.from?.name,
-                    content: msg.content,
-                    agent: this.action,
-                    model: this.context.model
-                })
-
-                // this.context.appendMsg(msg);
-                return msg;
-            }
-            return null;
-        } finally {
-            this.context.setTyping(false)
-        }
-    }
     /**
      * use this function to send context message and system message to LLM
      * @param instrunction system message, if not set use plugin model config
@@ -532,8 +477,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
         if (message.type == 'parts') {
             nextMessage = this.buildChatMessage({ text: content, fileList: message.files } as any, 'parts', agent.action, 'assistant',)
         }
-        const agentReply: any = await agent.chatWithAgent(nextMessage)
-        debugger;
+        const agentReply: any = await agent.onReceive(nextMessage)
+        // debugger;
         // console.log(agent.action, agentReply)
         if (agentReply) {
             // appendMsg(agentReply);
@@ -567,6 +512,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (typeof toolMap[name] === 'function') {
                     res = await this.handleTools(tool_call, toolMap, dataContext)
                 }
+                debugger;
                 if (!res) {
                     this.push({
                         "tool_call_id": tool_call.id,
@@ -669,6 +615,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //     }
     // }
     async onReceive(message: IChatMessage) {
+        debugger;
         const { setTyping, plugin, plugins, mute, chat, appendMsg, updateMsg, messages, dataAsContext } = this.context;
         setTyping(true)
         let instruction = this.instruction;
@@ -745,6 +692,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
                             role: 'assistant',
                             content: res.content
                         })
+                        resMsg.content = res.content;
+                        updateMsg(resMsg._id, resMsg)
                     }
                     isAppend = false;
                     resMsg = this.buildChatMessage('', 'text');
@@ -774,7 +723,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap, dataContext);
                 }
             } else if (result.content) {
-                debugger;
                 if (!isStream) {
                     this.push({ role: 'assistant', content: result.content })
                     return this.buildChatMessage(result.content);

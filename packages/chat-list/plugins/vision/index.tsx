@@ -61,19 +61,20 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   text: string;
   images: File[];
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, chat } = this.context;
+    const { setTyping, chat, appendMsg } = this.context;
     const { type, text, files } = message;
     setTyping(true);
     if (type == 'file') {
       this.images = files;
       if (!this.text) {
-        return this.buildChatMessage('Could you provide more details about your requirements or questions related to this image?');
+        appendMsg(this.buildChatMessage('Could you provide more details about your requirements or questions related to this image?'));
+        return;
       }
     }
     if (type === 'text') {
       this.text = text;
       if (!this.images) {
-        return this.buildChatMessage('Could you please upload the image?');
+        return appendMsg(this.buildChatMessage('Could you please upload the image?'));
       }
     }
     if (type == 'parts') {
@@ -90,7 +91,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
 
       this.text = '';
       this.images = null;
-      return this.buildChatMessage(reuslt.content, 'text', message?.from?.name);
+      return appendMsg(this.buildChatMessage(reuslt.content, 'text', message?.from?.name));
     }
   };
   sourceImages: string[];
