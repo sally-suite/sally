@@ -11,7 +11,6 @@ export const main: ITool['func'] = async ({ uml_code, context }: { uml_code: str
     // const result = await chatByPrompt(description, requirement)
     // return result.content;
     const { appendMsg } = context;
-    console.log(uml_code)
     appendMsg(buildChatMessage("```plantuml\n" + uml_code + "\n```", 'text'))
     return "```plantuml\n" + uml_code + "\n```";
 }

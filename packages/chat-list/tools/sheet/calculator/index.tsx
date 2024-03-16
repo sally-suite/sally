@@ -8,6 +8,8 @@
 // import coder from './coder'
 import { ITool } from 'chat-list/types/plugin';
 import caclulateByCondition from './calculate-by-condition';
+// import caclulateByRequirement from './calculate-by-requirement';
+
 export const tools: ITool[] = [
   caclulateByCondition
 ];

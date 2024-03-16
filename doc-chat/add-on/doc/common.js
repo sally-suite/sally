@@ -119,7 +119,7 @@ function insertImageAtCursor(
   } else {
     img = doc.getBody().appendImage(imageDataUrl);
   }
-  img.setAltText(altTitle);
+  img.setAltTitle(altTitle);
   img.setAltDescription(altDescription);
   img.setWidth(width);
   img.setHeight(height);
@@ -284,7 +284,7 @@ function insertImage(
     posImage = paragraph.appendInlineImage(file);
   }
 
-  posImage.setAltText(altTitle);
+  posImage.setAltTitle(altTitle);
   posImage.setAltDescription(altDescription);
   posImage.setWidth(width);
   posImage.setHeight(height);

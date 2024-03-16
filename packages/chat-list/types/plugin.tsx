@@ -468,16 +468,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
     })
     buildAllTools = () => {
         const agentTools: IAgentToolItem[] = this.getTools();
-        const colAgents: IAgentToolItem[] = this.getAgents();
+        // const colAgents: IAgentToolItem[] = this.getAgents();
         // const { agentTools, colAgents } = this.context;
         // debugger;
         const { toolMap = {}, tools = [] } = this.buildTools(agentTools);
-        const { agentMap = {}, agents = [] } = this.buildAgentTools(colAgents);
+        // const { agentMap = {}, agents = [] } = this.buildAgentTools(colAgents);
         return {
-            tools: tools.concat(agents),
+            tools: tools,
             toolMap: {
                 ...toolMap,
-                ...agentMap
             }
         }
     }

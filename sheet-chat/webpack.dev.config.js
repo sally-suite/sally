@@ -13,13 +13,14 @@ const package = require('./package.json');
 
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
+const mock = argv.mock;
 const ExtConfig = {
   'sheet-chat': ['.sheet.tsx', '.sheet.ts'],
   'doc-chat': ['.doc.tsx', '.doc.ts'],
 };
 
 const ExtArray = ExtConfig[name] || [];
-
+const MockArray = mock ? ['.mock.ts', '.mock.tsx'] : [];
 console.log(`Start up ${name}`);
 
 function buildMock() {
@@ -41,7 +42,7 @@ module.exports = {
   output: {
     path: path.resolve(__dirname, `static/${name}/dist`),
     filename: 'index.js',
-    publicPath: '',
+    publicPath: `http://localhost:9000`,
     // library: {
     //   name: "JiraVersion2",
     //   type: "umd",
@@ -49,12 +50,16 @@ module.exports = {
     // },
   },
   devServer: {
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+    },
     static: {
       directory: path.join(__dirname, 'static'),
     },
     historyApiFallback: true,
     // compress: true,
     port: 9000,
+    hot: true,
   },
   devtool: 'eval-source-map',
   module: {
@@ -167,7 +172,7 @@ module.exports = {
   },
   resolve: {
     mainFields: ['main', 'module'],
-    extensions: ['.mock.ts', '.mock.tsx', ...ExtArray, '.tsx', '.ts', '.js'],
+    extensions: [...MockArray, ...ExtArray, '.tsx', '.ts', '.js'],
     fallback: {
       os: require.resolve('os-browserify/browser'),
       buffer: false,

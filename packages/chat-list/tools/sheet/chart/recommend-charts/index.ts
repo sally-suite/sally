@@ -2,6 +2,7 @@ import { ChartTypes } from 'chat-list/types/chart';
 import { ChatState, ITool } from 'chat-list/types/plugin';
 import description from './description.md';
 import { addChart } from '../add-chart'
+import { buildChatMessage } from 'chat-list/utils';
 // import { buildChatMessage } from 'chat-list/utils';
 export async function main({ charts_params = [], context, from }: { charts_params: any[], from: any, context: ChatState }) {
     console.log(JSON.stringify(charts_params));
@@ -13,8 +14,8 @@ export async function main({ charts_params = [], context, from }: { charts_param
         results.push(result);
     }
     const msg = results.join('\n');
-    // context.appendMsg(buildChatMessage(msg, 'text', 'assistant', from));
-    return msg;
+    context.appendMsg(buildChatMessage(msg, 'text', 'assistant', from));
+    return `Here are all charts: \n${msg}`;
 }
 
 export default {

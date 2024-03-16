@@ -67,16 +67,28 @@ export default function CoderRender() {
     }
 
     const initCode = async () => {
-        setLoading(true)
-        const info = await docApi.getSelectedImageInfo();
-        if (!info) {
-            return;
+        try {
+            setLoading(true)
+            const info = await docApi.getSelectedImageInfo();
+            if (info) {
+                const { title, description } = info;
+                if (title.includes('mermaid')) {
+                    setEditorCode("```mermaid\n" + description + "\n```");
+                }
+                return;
+            }
+
+            const text = await docApi.getSelectedText();
+            if (!text) {
+                return;
+            }
+            const result = await editFunction('', text);
+            setEditorCode(result);
+            setLoading(false)
+        } finally {
+            setLoading(false)
         }
-        const { title, description } = info;
-        if (title.includes('mermaid')) {
-            setEditorCode("```mermaid\n" + description + "\n```");
-        }
-        setLoading(false)
+
     }
 
     useEffect(() => {
