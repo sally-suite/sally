@@ -19,8 +19,18 @@ export const TooltipComponent = (props: ITooltipProps) => {
             <TooltipTrigger className={className} onClick={onClick}>
                 {children}
             </TooltipTrigger>
-            <TooltipContent>
-                {tip}
+            <TooltipContent >
+                {
+                    typeof tip === 'string' && (
+                        <div className='max-w-[260px] flex-wrap' dangerouslySetInnerHTML={{
+                            __html: tip
+                        }} >
+                        </div>
+                    )
+                }
+                {
+                    typeof tip === 'object' && tip
+                }
             </TooltipContent>
         </Tooltip>
     );

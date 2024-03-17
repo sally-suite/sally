@@ -295,7 +295,7 @@ function App({
   return (
     <div className={cn(["flex flex-row items-stretch h-screen border border-gray-300", className])}>
       <div className="flex flex-col  flex-1 overflow-auto border-r border-gray-300 ">
-        <div className="section">
+        <div className="flex flex-col flex-[2] overflow-auto">
           <div className="toolbar">
             <div className="title">
               <span className={cn(['mr-2 cursor-pointer', mode === 'code' ? " font-bold" : ""])} onClick={toggleMode}>
@@ -357,7 +357,7 @@ function App({
 
 
         </div>
-        <div className="section ">
+        <div className="flex flex-col flex-1 overflow-auto">
           <div className="toolbar overflow-hidden w-full">
             <div className="title">
               {t('console', 'Console')}

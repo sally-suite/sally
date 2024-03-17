@@ -44,6 +44,7 @@
   "doc.agent.formula.short_escription": "Te ayuda a escribir fórmulas.",
   "doc.selected_text": "Ha seleccionado el texto:",
   "sheet.menu.data_context": "Contexto de Datos",
+  "sheet.menu.data_context_tip": "Mostrar el contexto de datos del chat actual",
   "sheet.agent.analyst": "Analista",
   "sheet.agent.function": "Función",
   "sheet.agent.chart": "Gráfico",

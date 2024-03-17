@@ -52,13 +52,15 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       return {
         code: agent.id,
         name: capitalizeFirstLetter(i18n.t(`sheet.agent.${agent.id}` as any)),
+        tip: i18n.t(`sheet.agent.${agent.id}.short_escription`, '')
       }
     });
 
     return [
       {
         code: 'setting',
-        name: i18n.t('sheet.menu.data_context', 'Data Context')
+        name: i18n.t('sheet.menu.data_context', 'Data Context'),
+        tip: i18n.t('sheet.menu.data_context_tip', 'Show the data context of the current chat')
       },
       ...agents
     ]

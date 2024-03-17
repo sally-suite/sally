@@ -46,6 +46,7 @@
     "doc.agent.uml": "UML ダイアグラム",
     "doc.agent.uml.short_escription": "UML ダイアグラムの作成を支援します。",
     "sheet.menu.data_context": "データコンテキスト",
+    "sheet.menu.data_context_tip": "現在のチャットのデータコンテキストを表示する",
     "sheet.agent.analyst": "アナリスト",
     "sheet.agent.function": "数式",
     "sheet.agent.chart": "チャート",

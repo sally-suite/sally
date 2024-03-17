@@ -46,6 +46,7 @@
     "doc.agent.uml.short_escription": "Hilft Ihnen beim Schreiben von UML-Diagrammen.",
     "doc.selected_text": "Sie haben den Text ausgewählt:",
     "sheet.menu.data_context": "Datenkontext",
+    "sheet.menu.data_context_tip": "Zeigen Sie den Datenkontext des aktuellen Chats an",
     "sheet.agent.analyst": "Analyst",
     "sheet.agent.function": "Formel",
     "sheet.agent.chart": "Diagramm",

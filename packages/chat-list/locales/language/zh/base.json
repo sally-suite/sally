@@ -47,6 +47,7 @@
   "doc.agent.uml": "UML 图表",
   "doc.agent.uml.short_escription": "帮助您编写 UML 图表。",
   "sheet.menu.data_context": "数据上下文",
+  "sheet.menu.data_context_tip": "显示当前聊天的数据上下文",
   "sheet.agent.analyst": "分析师",
   "sheet.agent.function": "函数",
   "sheet.agent.chart": "图表",

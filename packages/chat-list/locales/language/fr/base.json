@@ -43,6 +43,7 @@
     "doc.agent.formula": "Formule",
     "doc.selected_text": "Vous avez sélectionné le texte :",
     "sheet.menu.data_context": "Contexte des données",
+    "sheet.menu.data_context_tip": "Afficher le contexte de données du chat actuel",
     "sheet.agent.analyst": "Analyste",
     "sheet.agent.function": "Formule",
     "sheet.agent.chart": "Graphique",

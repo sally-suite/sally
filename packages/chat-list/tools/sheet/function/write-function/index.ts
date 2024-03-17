@@ -3,7 +3,7 @@ import { chat } from 'chat-list/service/message';
 import instruction from './instruction.md'
 import { ChatState, ITool, IToolFunction } from 'chat-list/types/plugin';
 import genExp from './prompts/function-prompt.md'
-import { template } from 'chat-list/utils';
+import { buildChatMessage, template } from 'chat-list/utils';
 
 export const func: IToolFunction = async ({ function_code, explain, dataContext, context }: { function_code: string, explain: string, dataContext: string, context: ChatState }) => {
     // const promp = template(genExp, {
@@ -18,7 +18,10 @@ export const func: IToolFunction = async ({ function_code, explain, dataContext,
     // }]
     // const { content } = await context.chat({ messages, temperature: 0 });
     console.log(function_code, explain)
-    return explain + "```\n" + function_code + "\n```";
+    const { appendMsg } = context;
+    const msg = "```\n" + function_code + "\n```\n" + explain;
+    appendMsg(buildChatMessage(msg))
+    return msg;
 }
 
 export default {

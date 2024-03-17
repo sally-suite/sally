@@ -13,7 +13,7 @@ const package = require('./package.json');
 
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
-const mock = argv.mock;
+const mock = new Boolean(process.env.MOCK);
 const ExtConfig = {
   'sheet-chat': ['.sheet.tsx', '.sheet.ts'],
   'doc-chat': ['.doc.tsx', '.doc.ts'],
