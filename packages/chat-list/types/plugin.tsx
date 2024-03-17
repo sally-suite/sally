@@ -176,7 +176,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     config: IModelConfig = {
         temperature: 0.7
     };
-    quickReplies = (input: string) => [] as QuickReplyItem[];
+    quickReplies = () => [] as QuickReplyItem[];
     onQuickReply: (quickReply: QuickReplyItem) => void;
     onSend?: (input: IChatMessage) => void;
     onLoad?: () => void;
@@ -504,6 +504,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string) => {
         const { tool_calls } = response;
         this.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })
+
         for (let i = 0; i < tool_calls.length; i++) {
             const tool_call = tool_calls[i];
             const name = tool_call.function.name;
@@ -512,7 +513,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (typeof toolMap[name] === 'function') {
                     res = await this.handleTools(tool_call, toolMap, dataContext)
                 }
-                debugger;
                 if (!res) {
                     this.push({
                         "tool_call_id": tool_call.id,
@@ -523,14 +523,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     continue;
                 }
                 if (typeof res === 'string') {
-
                     this.push({
                         "tool_call_id": tool_call.id,
                         "role": "tool",
                         "name": name,
                         "content": res,
                     })
-                } else if (typeof res == 'object' && typeof res.type === 'string') {
+                } else if (typeof res == 'object' && typeof res.content === 'string') {
                     this.push({
                         "tool_call_id": tool_call.id,
                         "role": "tool",
@@ -557,7 +556,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         }
     }
-    handleAgentCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string): Promise<any> => {
+    handleAgentCall = async (message: IChatMessage, response: IChatResult, toolMap: any): Promise<any> => {
         const { tool_calls } = response;
         // this.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })
         for (let i = 0; i < tool_calls.length; i++) {
@@ -615,9 +614,41 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //     }
     // }
     async onReceive(message: IChatMessage) {
-        debugger;
-        const { setTyping, plugin, plugins, mute, chat, appendMsg, updateMsg, messages, dataAsContext } = this.context;
+        const { setTyping, plugin, plugins, chat, appendMsg, updateMsg } = this.context;
         setTyping(true)
+
+        if (message.mentions && message.mentions.length > 0) {
+            // let other agent do this work
+            const mentions = message.mentions;
+            let allMsg = '';
+            for (let i = 0; i < mentions.length; i++) {
+                const agentName = mentions[i];
+                if (agentName === plugin.action) {
+                    continue;
+                }
+                const agent = plugins.find(p => p.action.toLowerCase() === agentName.toLowerCase());
+                if (!agent) {
+                    continue;
+                }
+                const msg = await agent.onReceive({
+                    ...message,
+                    mentions: []
+                });
+                // appendMsg(msg);
+                if (!msg) {
+                    continue;
+                }
+                allMsg += removeMentions(msg.content) + '\n';
+            }
+            if (allMsg) {
+                this.push({
+                    role: 'assistant',
+                    content: allMsg
+                })
+            }
+            return;
+        }
+
         let instruction = this.instruction;
         let dataContext = this.context.dataContext;
         if (dataContext) {
@@ -720,7 +751,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
                 const agentCalls = result.tool_calls.filter(p => this.agents.includes(p.function.name));
                 if (agentCalls && agentCalls.length > 0) {
-                    return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap, dataContext);
+                    return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap);
                 }
             } else if (result.content) {
                 if (!isStream) {
@@ -736,7 +767,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
                 const agentCalls = result.tool_calls.filter(p => this.agents.includes(p.function.name));
                 if (agentCalls && agentCalls.length > 0) {
-                    return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap, dataContext);
+                    return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap);
                 }
             } else {
                 break;

@@ -146,47 +146,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return `# Selected text:\n${text}`
   }
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, plugins, chat, appendMsg, updateMsg } = this.context;
+    const { setTyping, plugins } = this.context;
     // const text = message.content as string;
     // no plugin ,chat with GPT
     setTyping(true);
 
     if (!message.content) {
       return;
-    }
-    if (message.mentions && message.mentions.length > 0) {
-      // let other agent do this work
-      const mentions = message.mentions;
-      let allMsg = '';
-      let lastReply = null;
-      for (let i = 0; i < mentions.length; i++) {
-        const agentName = mentions[i];
-        const agent = plugins.find(p => p.action.toLowerCase() === agentName.toLowerCase());
-        let nextMessage = message;
-        if (lastReply) {
-          nextMessage = lastReply ? lastReply.content + '\n' + message.content : message.content;
-        }
-        if (typeof nextMessage.content === 'string' && nextMessage.content.includes('@')) {
-          nextMessage.mentions = extractMentions(nextMessage.content);
-          nextMessage.content = removeMentions(nextMessage.content);
-        }
-        const msg = await agent.onReceive(nextMessage);
-        // appendMsg(msg);
-        if (!msg) {
-          continue;
-        }
-        lastReply = msg;
-        allMsg += removeMentions(msg.content) + '\n';
-      }
-      if (allMsg) {
-        this.push({
-          role: 'assistant',
-          content: allMsg
-        })
-        return this.buildChatMessage(allMsg, 'text', message.from.name)
-      } else {
-        return;
-      }
     }
 
     if (message.type == 'parts') {
@@ -196,14 +162,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         return msg;
       }
     }
-
-    // const text = await docApi.getSelectedText();
-    // if (text) {
-    //   message.content = `${message.content}\nSeleted text:\n ${text}`
-    //   message.text = `${message.text}\nSeleted text:\n ${text}`
-    //   const msg = this.buildChatMessage(`${t('doc.selected_text', 'You have selected text')}\n${text}`, 'text', message.from.name, 'assistant')
-    //   appendMsg(msg);
-    // }
     return await super.onReceive(message)
   }
 }

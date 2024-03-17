@@ -179,45 +179,6 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     if (!message.content) {
       return;
     }
-    if (message.mentions && message.mentions.length > 0) {
-      // let other agent do this work
-
-      const mentions = message.mentions;
-      let allMsg = '';
-      let lastReply = null;
-      for (let i = 0; i < mentions.length; i++) {
-        const agentName = mentions[i];
-        const agent = plugins.find(p => p.action.toLowerCase() === agentName.toLowerCase());
-        if (!agent) {
-          continue;
-        }
-        let nextMessage = message;
-        if (lastReply) {
-          nextMessage = lastReply ? lastReply.content + '\n' + message.content : message.content;
-        }
-        if (typeof nextMessage.content === 'string' && nextMessage.content.includes('@')) {
-          nextMessage.mentions = extractMentions(nextMessage.content);
-          nextMessage.content = removeMentions(nextMessage.content);
-        }
-        setTyping(true)
-        const msg = await agent.onReceive(nextMessage);
-        // appendMsg(msg);
-        if (!msg) {
-          continue;
-        }
-        lastReply = msg;
-        allMsg += removeMentions(msg.content) + '\n';
-      }
-      if (allMsg) {
-        this.push({
-          role: 'assistant',
-          content: allMsg
-        })
-        // debugger;
-        // return this.buildChatMessage(allMsg, 'text', message.from.name)
-      }
-      return;
-    }
 
     if (message.type == 'parts') {
       if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
