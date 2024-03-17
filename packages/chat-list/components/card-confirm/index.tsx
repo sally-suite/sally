@@ -10,28 +10,39 @@ import Button from '../button';
 
 interface ICardConfirmProps {
   title?: string;
-  content: string;
-  onOk: () => void;
-  onCancel: () => void;
+  content: string | React.ReactNode;
+  okText?: string;
+  cancelText?: string;
+  hideCancel?: boolean;
+  onOk?: () => void;
+  onCancel?: () => void;
 }
 
 
 export function CardConfirm(props: ICardConfirmProps) {
-  const { title, content, onOk = () => void 0, onCancel = () => void 0 } = props;
+  const { title, content, okText, cancelText, hideCancel = false, onOk = () => void 0, onCancel = () => void 0 } = props;
 
   return (
     <Card className=" w-card">
-      <CardTitle>{title}</CardTitle>
+      {
+        title && (
+          <CardTitle>{title}</CardTitle>
+        )
+      }
       <CardContent>
         {content}
       </CardContent>
-      <CardActions>
-        <Button action="create" className='mx-1' color="primary" onClick={onOk}>
-          Ok
+      <CardActions className='space-x-1'>
+        <Button action="create" variant="default" onClick={onOk}>
+          {okText || 'Ok'}
         </Button>
-        <Button action="create" className='mx-1' color="primary" onClick={onCancel}>
-          Cancel
-        </Button>
+        {
+          !hideCancel && (
+            <Button action="create" variant='secondary' onClick={onCancel}>
+              Cancel
+            </Button>
+          )
+        }
       </CardActions>
     </Card>
   );

@@ -29,9 +29,9 @@ module.exports = {
   output: {
     path: path.resolve(__dirname, `static/${name}/dist`),
     // filename: 'index.js',
-    filename: '[name].js?v=[contenthash]',
+    filename: '[name].[contenthash].js',
     publicPath: `https://www.sheet-chat.site/${package.name}/${name}`,
-    chunkFilename: '[id].js?v=[contenthash]',
+    chunkFilename: '[id].[contenthash].js',
     assetModuleFilename: 'images/[hash][ext][query]', // 输出的图片文件名
     clean: true,
   },

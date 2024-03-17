@@ -24,7 +24,7 @@ import { IAgent } from 'chat-list/types/agent';
 import { useNavigate } from 'react-router-dom';
 import Loading from '../loading-logo';
 import { useTranslation } from 'react-i18next';
-
+import ErrorBoundary from 'chat-list/components/error-boundary'
 interface IChatListProps {
   className?: string;
 }
@@ -167,9 +167,11 @@ const App = (props: IChatListProps) => {
           setPlugin(plugins.find(p => p.action === 'sally'))
         }} />
         <div className='flex-1 overflow-auto'>
-          {
-            plugin.render()
-          }
+          <ErrorBoundary>
+            {
+              plugin.render()
+            }
+          </ErrorBoundary>
         </div>
       </div>
 

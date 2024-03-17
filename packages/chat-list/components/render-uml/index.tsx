@@ -7,6 +7,8 @@ import Markdown from 'chat-list/components/markdown'
 import { editFunction } from './edit';
 import docApi from '@api/doc'
 import Loading from '../loading';
+import ErrorBoundary from 'chat-list/components/error-boundary';
+
 export default function CoderRender() {
     const { plugin, chat } = useContext(ChatContext);
     const [editorCode, setEditorCode] = useState(''); // 初始化代码
@@ -60,15 +62,22 @@ export default function CoderRender() {
     }
     const renderPerview = (code: string) => {
         return (
-            <Markdown copyContentBtn={false}>
-                {code}
-            </Markdown>
+            <ErrorBoundary>
+                <Markdown copyContentBtn={false}>
+                    {code}
+                </Markdown>
+            </ErrorBoundary>
         )
     }
 
     const initCode = async () => {
         try {
             setLoading(true)
+            if (plugin.code) {
+                setEditorCode(plugin.code);
+                plugin.code = '';
+                return
+            }
             const info = await docApi.getSelectedImageInfo();
             if (info) {
                 const { title, description } = info;

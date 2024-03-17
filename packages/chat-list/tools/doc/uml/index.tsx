@@ -1,7 +1,7 @@
 import { ITool } from 'chat-list/types/plugin';
 import wirteUml from './write-uml';
-import RecommendUml from './recommend-uml'
+// import RecommendUml from './recommend-uml'
 
 export const tools: ITool[] = [
-  RecommendUml
+  wirteUml
 ];
