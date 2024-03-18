@@ -40,10 +40,10 @@ export default function index(props: ILogButton) {
       {...rest}
     >
       {
-        waiting && <Loader2 height={16} width={16} className='rotate mr-1' />
+        waiting && <Loader2 height={16} width={16} className='rotate mr-1 shrink-0 ' />
       }
       {
-        !waiting && Icon && <Icon height={16} width={16} className='mr-1' />
+        !waiting && Icon && <Icon height={16} width={16} className='mr-1 shrink-0' />
       }
       {children}
     </Button>

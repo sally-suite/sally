@@ -6,7 +6,7 @@ import CardTranslate from 'chat-list/components/card-translate-doc';
 import React from 'react';
 import promptSetting from './prompt'
 import docApi from '@api/doc'
-import { extractMentions, removeMentions } from 'chat-list/utils';
+import { capitalizeFirstLetter, extractMentions, removeMentions } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import { t } from 'i18next';
@@ -31,6 +31,27 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   quickReplies = () => {
+    const { colAgents = [], plugins } = this.context;
+    console.log(plugins)
+    const agents = (colAgents || []).filter(agent => {
+      if (!agent.enable) {
+        return false;
+      }
+      const plg = plugins.find(p => p.action == agent.id);
+      if (plg) {
+        return plg.render
+      }
+      return true;
+    }).map((agent) => {
+      return {
+        code: agent.id,
+        name: capitalizeFirstLetter(i18n.t(`doc.agent.${agent.id}` as any)),
+        tip: i18n.t(`doc.agent.${agent.id}.short_escription`, '')
+      }
+    });
+
+    console.log(agents)
+
     const quickReplies: QuickReplyItem[] = [
       {
         code: 'chat-context',
@@ -79,22 +100,30 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         tip: i18n.t('doc.tip.make_titles', 'Make titles for document'),
         icon: '',
       },
-      {
-        code: 'formula',
-        name: i18n.t('doc.agent.formula', 'Formula'),
-        tip: i18n.t('doc.tip.formula', 'Write latex formula'),
-        icon: '',
-      }, {
-        code: 'uml',
-        name: i18n.t('doc.agent.uml', 'UML Diagram'),
-        tip: i18n.t('doc.tip.uml', 'Write UML Diagrams'),
-        icon: '',
-      },
+      // {
+      //   code: 'formula',
+      //   name: i18n.t('doc.agent.formula', 'Formula'),
+      //   tip: i18n.t('doc.tip.formula', 'Write latex formula'),
+      //   icon: '',
+      // }
+      // , {
+      //   code: 'uml',
+      //   name: i18n.t('doc.agent.uml', 'UML Diagram'),
+      //   tip: i18n.t('doc.tip.uml', 'Write UML Diagrams'),
+      //   icon: '',
+      // },
+      ...agents
     ];
     return quickReplies;
   };
   onQuickReply = async (item: QuickReplyItem) => {
     const { plugins, setPlugin, appendMsg, setTyping } = this.context;
+    const plg = plugins.find(p => p.action == item.code);
+    if (plg) {
+      setPlugin(plg);
+      return;
+    }
+
     if (item.code == 'chat-context') {
       setTyping(true);
       const text = await docApi.getSelectedText();
@@ -106,7 +135,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       }
       const msg = this.buildChatMessage(content, 'text', null, 'assistant')
       appendMsg(msg);
-    } else if (item.code == 'translate') {
+    }
+    else if (item.code == 'translate') {
       this.sendMsg(this.buildChatMessage(<CardTranslate
         onTranslate={(text) => {
           this.sendMsg(
@@ -114,10 +144,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           );
         }}
       />, 'card'));
-    } else if (item.code == 'formula' || item.code == 'uml') {
-      const plg = plugins.find(p => p.action == item.code);
-      setPlugin(plg)
-    } else {
+    }
+    else {
       this.context.setTyping(true)
       const prompt = promptSetting[item.code];
       const text = await docApi.getSelectedText();
@@ -140,7 +168,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools: any[] = ['write_formula', 'write_uml'];
-  agents: any[] = [];
+  agents: any[] = ['vision', 'uml', 'formula'];
   injectContext = async () => {
     const text = await docApi.getSelectedText();
     return `# Selected text:\n${text}`

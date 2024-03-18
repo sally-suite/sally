@@ -4,5 +4,9 @@
     "upload_images": "Télécharger des images",
     "please_upload_images": "Veuillez télécharger des images et saisir votre question ou extraire une table à partir de l'image.",
     "ask": "Demander",
-    "extract_table": "Extraire une table"
+    "vision_model": "Modèle de vision :",
+    "extract_table": "Extraire une table",
+    "extract_formula": "Extraire la formule",
+    "extract_diagram": "Extraire le diagramme",
+    "analyze_chart": "Analyser le graphique"
 }

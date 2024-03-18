@@ -4,5 +4,9 @@
     "upload_images": "画像をアップロード",
     "please_upload_images": "画像をアップロードして質問を入力するか、画像からテーブルを抽出してください。",
     "ask": "質問する",
-    "extract_table": "テーブルを抽出"
+    "vision_model": "ビジョンモデル：",
+    "extract_table": "テーブルを抽出",
+    "extract_formula": "式を抽出する",
+    "extract_diagram": "図を抽出する",
+    "analyze_chart": "チャートを分析する"
 }

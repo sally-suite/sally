@@ -49,17 +49,17 @@ export default function Image(props: any) {
         }
     };
     const onAnalyze = async () => {
-        // const plg = plugins.find(p => p.action === 'vision');
-        // if (plg) {
-        //     plg['sourceImages'] = [props.src];
-        //     setPlugin(plg)
-        // }
-        const file = await base64ToFile(props.src, 'chart.png');
-        const text = `@Vision You're a professional data analyst,can you suggest three questions for me with answers?`
+        const plg = plugins.find(p => p.action === 'vision');
+        if (plg) {
+            plg['sourceImages'] = [props.src];
+            setPlugin(plg)
+        }
+        // const file = await base64ToFile(props.src, 'chart.png');
+        // const text = `@Vision You're a professional data analyst,can you suggest three questions for me with answers?`
 
-        sendMsg(buildChatMessage({ text, fileList: [file] }, 'parts', 'user', {
-            name: user.username
-        }))
+        // sendMsg(buildChatMessage({ text, fileList: [file] }, 'parts', 'user', {
+        //     name: user.username
+        // }))
     }
 
     const onMouseEnter = () => {

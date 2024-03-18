@@ -6,23 +6,26 @@ import {
     SelectValue,
 } from "chat-list/components/ui/select"
 import React, { useState } from "react"
-import { MODEL_LIST } from 'chat-list/config/llm'
+import { MODEL_LIST, MODEL_VISION_LIST } from 'chat-list/config/llm'
 import { GptModel } from "chat-list/types/chat";
 import { USER_SET_GEMINI_API_KEY } from 'chat-list/config/openai';
 import userApi from '@api/user'
 import Modal from 'chat-list/components/modal'
 import useLocalStore from "chat-list/hook/useLocalStore";
+import { cn } from "chat-list/lib/utils";
 
 interface IModelSelectProps {
+    className?: string;
     list?: GptModel[];
     value: GptModel;
-    onChange: (value: GptModel) => void
+    onChange: (value: GptModel) => void;
+    type?: 'chat' | 'vision'
 }
 
 export const ModelSelect = (props: IModelSelectProps) => {
-    const { value, onChange } = props;
+    const { type = 'chat', className, value, onChange } = props;
     const [open, setOpen] = useState(false)
-    const [models, setModels] = useState<{ value: string, name: string }[]>(MODEL_LIST);
+    const [models, setModels] = useState<{ value: string, name: string }[]>(type === 'chat' ? MODEL_LIST : MODEL_VISION_LIST);
     const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
     const checkApiKey = async () => {
         if (isAlert) {
@@ -58,12 +61,12 @@ export const ModelSelect = (props: IModelSelectProps) => {
     return (
         <>
             <Select
-                className=" h-9"
+                // className={cn('h-9', className)}
                 value={value}
                 defaultValue={'gpt-3.5-turbo'}
                 onValueChange={onValueChange}
             >
-                <SelectTrigger className="h-6 min-w-[90px] rounded-full">
+                <SelectTrigger className={cn("h-6 min-w-[90px] rounded-full", className)}>
                     <SelectValue placeholder="Theme" />
                 </SelectTrigger>
                 <SelectContent side="top" className="-left-2 ">

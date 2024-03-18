@@ -56,17 +56,34 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
             setAgentTools(newList)
         }
         const agents = plugin.agents;
-        const colAgents = getLocalStore(colAgentKey)
+        const colAgents: IAgentToolItem[] = getLocalStore(colAgentKey)
         if (!colAgents) {
-            setColAgents(agents.map((name) => {
-                const plg = plugins.find(p => p.action == name);
+            setColAgents(agents
+                .filter(name => {
+                    return plugins.find(p => p.action == name)
+                })
+                .map((name) => {
+                    const plg = plugins.find(p => p.action == name);
+                    return {
+                        id: plg.action,
+                        icon: plg.icon,
+                        name: plg.name,
+                        enable: true
+                    }
+                }));
+        } else {
+            const newList = colAgents.filter(p => {
+                return agents.find(name => p.id === name)
+            }).concat(agents.filter(p => {
+                return !colAgents.find(item => item.id === p)
+            }).map((name) => {
                 return {
-                    id: plg.action,
-                    icon: plg.icon,
-                    name: plg.name,
+                    id: name,
+                    name: snakeToWords(name),
                     enable: true
                 }
-            }));
+            }))
+            setColAgents(newList)
         }
     }
     const reset = () => {

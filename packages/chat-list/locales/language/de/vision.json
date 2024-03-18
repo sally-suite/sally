@@ -4,5 +4,9 @@
     "upload_images": "Bilder hochladen",
     "please_upload_images": "Bitte laden Sie Bilder hoch und geben Sie Ihre Frage ein oder extrahieren Sie eine Tabelle aus dem Bild.",
     "ask": "Fragen",
-    "extract_table": "Tabelle extrahieren"
+    "vision_model": "Bildmodell:",
+    "extract_table": "Tabelle extrahieren",
+    "extract_formula": "Formel extrahieren",
+    "extract_diagram": "Diagramm extrahieren",
+    "analyze_chart": "Diagramm analysieren"
 }

@@ -13,6 +13,7 @@ import coder from './language/en-US/knowledge.json';
 import agent from './language/en-US/agent.json';
 import tool from './language/en-US/tool.json';
 import intelligent from './language/en-US/intelligent.json';
+import prompt from './language/en-US/prompt';
 
 // import { languages } from './i18n'
 // import enDoc from './language/en/doc.json'
@@ -31,7 +32,8 @@ const languageModules = {
   coder,
   agent,
   tool,
-  formula
+  formula,
+  prompt
 };
 
 declare module 'i18next' {

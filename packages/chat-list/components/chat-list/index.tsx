@@ -18,13 +18,12 @@ import MessageList from 'chat-list/components/message-list';
 import ChatFooter from 'chat-list/components/chat-footer';
 import ToolList from 'chat-list/components/tool-list';
 import { cn } from 'chat-list/lib/utils';
-import userApi from '@api/user';
-import CustomAgent from 'chat-list/plugins/custom';
-import { IAgent } from 'chat-list/types/agent';
+
 import { useNavigate } from 'react-router-dom';
 import Loading from '../loading-logo';
 import { useTranslation } from 'react-i18next';
 import ErrorBoundary from 'chat-list/components/error-boundary'
+import { pageView } from 'chat-list/service/log';
 interface IChatListProps {
   className?: string;
 }
@@ -40,20 +39,15 @@ const App = (props: IChatListProps) => {
   const {
     messages,
     loading,
-    replies,
     typing,
     sendMsg,
-    quickReply,
     text,
     setText,
     user,
     plugin,
-    updateMsg,
-    appendMsg,
     setPlugin,
     plugins,
     setPlugins,
-    resetList,
     docType,
     newChat
   } = context;
@@ -121,12 +115,6 @@ const App = (props: IChatListProps) => {
     await sendMsg(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }))
   }, [sendMsg])
 
-  const clearMemory = useCallback(() => {
-    plugins.forEach((plg) => {
-      plg.shortTermMemory = [];
-      plg.memory = [];
-    })
-  }, [plugins]);
 
   const onClearMessage = () => {
     newChat();
@@ -136,20 +124,7 @@ const App = (props: IChatListProps) => {
     navigate(`/setting/${plugin.id}`)
   }
 
-  const loadAgents = async () => {
-    const list = await userApi.getAgents({
-      email: user.email,
-      type: docType,
-    });
-    const customAgents = list.map((agent: IAgent) => {
-      return new CustomAgent(agent)
-    });
-    setPlugins(plugins.filter(p => !p.isCustom).concat(customAgents));
-  }
 
-  useEffect(() => {
-    loadAgents();
-  }, [])
 
   useEffect(() => {
     if (!loading) {
@@ -161,6 +136,7 @@ const App = (props: IChatListProps) => {
   }, [loading]);
 
   if (plugin.render) {
+    pageView(plugin.action);
     return (
       <div className='flex flex-col h-screen bg-white'>
         <Header title={plugin.name} onBack={() => {
@@ -168,13 +144,10 @@ const App = (props: IChatListProps) => {
         }} />
         <div className='flex-1 overflow-auto'>
           <ErrorBoundary>
-            {
-              plugin.render()
-            }
+            {plugin.render()}
           </ErrorBoundary>
         </div>
       </div>
-
     );
   }
 

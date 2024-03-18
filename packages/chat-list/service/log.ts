@@ -1,7 +1,17 @@
 import posthog from 'posthog-js';
 import { getEmailWithCache } from './sheet';
 
-export const logEvent = async (event: string, properties = {}) => {
+type EventType = 'exception' | 'action' | '$pageview';
+// logEvent('exception', {
+//     'agent': plugin.action,
+//     'message': e.message,
+//   })'
+type EventProperty = {
+    message?: string;
+    [x: string]: string;
+};
+
+export const logEvent = async (event: EventType, properties: EventProperty = { message: '' }) => {
     const email = await getEmailWithCache();
     posthog.capture(event, {
         $set: {

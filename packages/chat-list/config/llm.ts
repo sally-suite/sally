@@ -20,3 +20,22 @@ export const MODEL_LIST = [
     //     name: 'GEMINI VISION'
     // },
 ]
+
+export const MODEL_VISION_LIST = [
+    {
+        value: 'gemini-pro-vision',
+        name: 'GEMINI PRO VISION'
+    },
+    {
+        value: 'gpt-4-vision-preview',
+        name: 'GPT-4 VISION'
+    },
+    // {
+    //     value: 'gemini-pro',
+    //     name: 'GEMINI'
+    // },
+    // {
+    //     value: 'gemini-pro-vision',
+    //     name: 'GEMINI VISION'
+    // },
+]

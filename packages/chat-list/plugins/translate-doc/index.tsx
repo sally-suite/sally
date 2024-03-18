@@ -5,124 +5,27 @@ import { IChatMessage } from 'chat-list/types/message';
 import CardTranslate from 'chat-list/components/card-translate-doc';
 import CardTranslateSet from 'chat-list/components/card-translate-doc/setting';
 
-import { getLocalStore } from 'chat-list/local/local';
-import sheetApi from '@api/sheet';
 import toast from 'chat-list/components/ui/use-toast';
-import {
-  SHEET_CHAT_FROM_LANG,
-  SHEET_CHAT_TO_LANG,
-  SHEET_CHAT_TRANSLATE_ENGINE,
-} from 'chat-list/config/translate';
-import { buildTranslateMessages } from './translate-messages';
 import introduce from './prompts/introduce.md';
 import { Languages } from 'lucide-react';
-import instruction from './prompts/instruction.md'
+import instruction from './prompts/instruction.md';
+import CardTranslateDoc from 'chat-list/components/render-translate-doc'
+import i18n from 'chat-list/locales/i18n';
 export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   name = 'Translate Doc';
   icon = Languages;
   action = 'translate';
-  placeholder = 'Translate your input';
-  description = 'Translate document or user input';
+  placeholder = 'Input target language and tone';
+  description = 'Translate selected text';
+  shortDescription = i18n.t('doc.agent.translate.short_escription', "Translate selected text or user inpu to another language.");
   instruction = instruction;
   introduce = introduce;
-  quickReplies = (input: string) => {
-    return [
-      {
-        action: '/translate',
-        code: '/translate',
-        name: 'Translate'
-      },
-      {
-        action: '/translate',
-        code: '/setting',
-        name: 'Setting'
-      },
-    ] as unknown as QuickReplyItem[];
-  };
-  onQuickReply = (item: QuickReplyItem) => {
-    if (item.code == '/translate') {
-      this.sendMsg(this.buildChatMessage(<CardTranslate
-        onTranslate={(text) => {
-          this.sendMsg(
-            this.buildChatMessage(text, 'text')
-          );
-        }}
-      />, 'card'));
-    }
-    if (item.code === '/setting') {
-      this.sendMsg(this.buildChatMessage(<CardTranslateSet
-        title="Setting"
-        onChange={() => {
-          toast.show('Set successfully!', 'success');
-        }}
-      />, 'card'));
-    }
-  };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return;
   };
-  onReceive = async (message: IChatMessage) => {
-    // 接收到GPT消息，解析消息，给回复
-    // console.log(message.content);
-
-    const target = getLocalStore(SHEET_CHAT_TO_LANG) || { value: '' };
-    const source = getLocalStore(SHEET_CHAT_FROM_LANG) || { value: '' };
-    // const engine = getLocalStore(SHEET_CHAT_TRANSLATE_ENGINE);
-
-    if (!target?.value) {
-      this.sendMsg(
-        this.buildChatMessage('Please set your target language', 'text')
-      );
-      this.sendMsg(
-        this.buildChatMessage(
-          <CardTranslateSet
-            title="Language setting"
-            onChange={async ({ source, target }) => {
-              const result = await this.translateText(
-                message.content as string,
-                source,
-                target
-              );
-
-              this.sendMsg(
-                this.buildChatMessage(result, 'text')
-              );
-            }}
-          />,
-          'card'
-        )
-      );
-      return;
-    }
-    const result = await this.translateText(message.content as string, source, target);
-
-    this.sendMsg(this.buildChatMessage(result, 'text'));
-
-    return;
-  };
-  async translateText(content: string, from: any, to: any) {
-    const engine = getLocalStore(SHEET_CHAT_TRANSLATE_ENGINE);
-    if (
-      this.context.platform === 'google' &&
-      (!engine || engine === 'google')
-    ) {
-      return this.translateTextByGoogle(content, from, to);
-    }
-    return this.translateTextByGpt(content, from, to);
-  }
-  async translateTextByGoogle(content: string, from: any, to: any) {
-    const res = await sheetApi.translateText(content, from?.value, to?.value);
-    return res;
-  }
-  async translateTextByGpt(content: string, from: any, to: any) {
-    const messages = buildTranslateMessages(to?.text, content);
-    const result = await this.context.chat({
-      messages,
-      temperature: 0,
-      model: '',
-    });
-    return result.content;
+  render = () => {
+    return <CardTranslateDoc />
   }
 }
 

@@ -1,58 +1,10 @@
-// import en from './language/en/base.json'
-// import zh from './language/zh/base.json'
-// import es from './language/es/base.json'
-// import ja from './language/ja/base.json'
-// import de from './language/de/base.json'
-// import fr from './language/fr/base.json'
-
-// import func from './language/en/function.json'
 
 import language from './language'
-// import func from './language/zh/function.json'
-
-// import enDoc from './language/en/doc.json'
-// import zhDoc from './language/en/doc.json'
-// import enSheet from './language/en/sheet.json'
-// import zhSheet from './language/en/sheet.json'
-
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
-
-// console.log(JSON.stringify(language, null, 2))
-// the translations
-// (tip move them in a JSON file and import them,
-// or even better, manage them separated from your code: https://react.i18next.com/guides/multiple-translation-files)
-// export const languages = {
-//   en_US: {
-//     name: 'English',
-//     base: en,
-//     function: func
-//   },
-//   es: {
-//     name: 'Español',
-//     base: es,
-//   },
-//   zh_CN: {
-//     name: '汉语',
-//     base: zh,
-//   },
-//   ja: {
-//     name: '日本語',
-//     base: ja,
-//   },
-//   de: {
-//     name: 'Deutsch',
-//     base: de,
-//   },
-//   fr: {
-//     name: 'Français',
-//     base: fr,
-//   },
-// }
-
 export const languages = language;
-
+console.log(language)
 i18n
   .use(LanguageDetector)
   .use(initReactI18next) // passes i18n down to react-i18next
@@ -63,7 +15,7 @@ i18n
     // if you're using a language detector, do not define the lng option
     // lng: 'en',
     ns: Object.keys(language['en-US']),
-    defaultNS: 'base',
+    defaultNS: ['base'],
     fallbackLng: 'en-US',
     preload: ['en-US', 'zh', 'es'],
     interpolation: {

@@ -3,7 +3,7 @@ import { Textarea } from 'chat-list/components/ui/textarea';
 import Button from 'chat-list/components/button';
 import Markdown from 'chat-list/components/markdown';
 import FileSelector from 'chat-list/components/file-selector'
-import { IMessageBody } from 'chat-list/types/chat';
+import { GptModel, IMessageBody } from 'chat-list/types/chat';
 import { blobToBase64Image } from 'chat-list/utils';
 import { chat } from 'chat-list/service/message';
 import { ShieldAlert, XCircle } from 'lucide-react';
@@ -13,7 +13,8 @@ import useLocalStore from 'chat-list/hook/useLocalStore';
 import { Alert, AlertDescription, AlertTitle } from "chat-list/components/ui/alert"
 import toast from 'chat-list/components/ui/use-toast';
 import { useTranslation } from 'react-i18next';
-
+import ModelSelect from 'chat-list/components/model-select'
+import { Input } from '../ui/input';
 export interface IVisionRenderProps {
     images: string[];
 }
@@ -26,7 +27,9 @@ export default function VisionRender(props: IVisionRenderProps) {
     const [inputValue, setInputValue] = useState('');
     const [result, setResult] = useState('');
     const [images, setImages] = useState(sourceImages);
+    const { value: model, setValue: setModel } = useLocalStore('vision-model', 'gemini-pro-vision');
     const { value: tipVisible, setValue: setTipVisible } = useLocalStore('sheet-chat-vison-tip', true)
+    const [maxTokens, setMaxTokens] = useState(500);
     const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         setInputValue(e.target.value);
     };
@@ -48,29 +51,69 @@ export default function VisionRender(props: IVisionRenderProps) {
         }
     }
     const ask = async () => {
-        const msg = convertMessage(inputValue, images);
-        const reuslt = await chat({
-            model: 'gemini-pro-vision',
-            messages: [msg]
-        });
-        setResult(reuslt.content);
-    }
-    const extractTable = async () => {
+        setResult('')
         if (images.length === 0) {
             toast.fail('Please select an image.')
             return;
         }
-        const prompt = 'Please help extract table info from image,return markdown format table.';
-        const msg = convertMessage(prompt, images);
-        const result = await chat({
-            model: 'gemini-pro-vision',
-            messages: [msg]
+        const msg = convertMessage(inputValue, images);
+        await chat({
+            stream: true,
+            model,
+            messages: [msg],
+            max_tokens: maxTokens
+        }, (done, result) => {
+            if (!result || !result.content) {
+                return;
+            }
+            // console.log(result.content)
+            setResult(result.content);
         });
-        if (!result || !result.content) {
+
+    }
+    const chatWithImage = async (prompt: string, async = true) => {
+        setResult('')
+        if (images.length === 0) {
+            toast.fail('Please select an image.')
             return;
         }
-        setResult(result.content);
-
+        const msg = convertMessage(prompt, images);
+        const res = await chat({
+            stream: true,
+            model,
+            messages: [msg],
+            max_tokens: maxTokens
+        }, (done, result) => {
+            if (!result || !result.content) {
+                return;
+            }
+            if (async) {
+                setResult(result.content);
+            }
+        });
+        if (!async) {
+            setResult(res.content);
+        }
+    }
+    const extractTable = async () => {
+        const prompt = 'Please extracts table information and returns the Markdown table form.';
+        setInputValue(prompt);
+        await chatWithImage(prompt);
+    }
+    const analyzeChart = async () => {
+        const prompt = 'You are a data analysis expert, help me analyze this chart for key findings and output your analysis.';
+        setInputValue(prompt);
+        await chatWithImage(prompt);
+    }
+    const extractDiagram = async () => {
+        const prompt = 'Help me extract the diagram from the image and return the UML Diagram in mermaid format.output format:\nDiagram:\n\n<diagram>';
+        setInputValue(prompt);
+        await chatWithImage(prompt, false);
+    }
+    const extractFormula = async () => {
+        const prompt = 'Help me extract the Formula from the image and return the Formula in Latex format,output format:\nLaTex:\n```<formula>```\n\n$<formula>$';
+        setInputValue(prompt);
+        await chatWithImage(prompt);
     }
     const onFileSelect = async (files: File[]) => {
         const imgs = await Promise.all(files.map(file => blobToBase64Image(file)));
@@ -85,15 +128,23 @@ export default function VisionRender(props: IVisionRenderProps) {
         const prompt = `You're a data analytics expert,can you recommend three questions about this image?`;
         const msg = convertMessage(prompt, images);
         const reuslt = await chat({
-            model: 'gemini-pro-vision',
+            model,
             messages: [msg]
         });
+        console.log(result)
         setInputValue('Preparing questions...');
         setInputValue(reuslt.content);
         // setResult(reuslt.content);
     }
     const closeTip = () => {
         setTipVisible(false);
+    }
+    const onModelChange = (model: string) => {
+        console.log(model)
+        setModel(model)
+    }
+    const onMaxTokensChange = (e: any) => {
+        setMaxTokens(e.target.value)
     }
     useEffect(() => {
         if (sourceImages.length > 0) {
@@ -103,7 +154,7 @@ export default function VisionRender(props: IVisionRenderProps) {
     return (
         <div className="flex flex-col p-2">
             {
-                tipVisible && (
+                tipVisible && model == 'gemini-pro-vision' && (
                     <Alert className=' relative'>
                         <ShieldAlert className="h-4 w-4" />
                         <AlertTitle></AlertTitle>
@@ -133,15 +184,22 @@ export default function VisionRender(props: IVisionRenderProps) {
                     </Alert>
                 )
             }
+            <h3 className='input-label'>
+                {t('vision_model', 'Vision Model')}
+            </h3>
+            <ModelSelect className='h-8' type='vision' value={model} onChange={onModelChange} />
+            <h3 className='input-label'>
+                MAX TOKENS:
+            </h3>
+            <Input type='number' value={maxTokens} onChange={onMaxTokensChange} />
 
-
-            <div className={cn(['grid grid-cols-3 sm:grid-cols-6 gap-1'])}>
+            <div className={cn(['grid grid-cols-2 sm:grid-cols-4 gap-1 mt-2'])}>
                 {
                     images.map((img, i) => {
                         return (
                             <div key={i} className=' relative' >
-                                <img className=' rounded border' src={img} alt="" />
-                                <XCircle onClick={removeImage.bind(null, i)} className=" absolute top-1 w-4 h-4 right-1  cursor-pointer" />
+                                <img className=' rounded border max-h-[100px]' src={img} alt="" />
+                                <XCircle onClick={removeImage.bind(null, i)} className=" absolute top-1 w-4 h-4 right-1 text-gray-500 cursor-pointer" />
 
                             </div>
                         )
@@ -162,21 +220,44 @@ export default function VisionRender(props: IVisionRenderProps) {
                 placeholder={t("please_upload_images", '')} />
             <div className='flex flex-row items-center'>
                 <Button
-                    className='mt-2 mx-2 sm:w-auto'
+                    className='mt-2 sm:w-auto'
                     onClick={ask}
                 >
                     {t("ask", '')}
                 </Button>
+            </div>
+            {/**帮我实现四宫格布局，使用tailwindcss */}
+            <div className='grid grid-cols-2 gap-1 mt-2 sm:grid-cols-4'>
                 <Button
-                    className='mt-2 mx-2 sm:w-auto'
+                    variant='secondary'
+                    className='sm:w-auto'
                     onClick={extractTable}
                 >
-                    {t("extract_table", '')}
+                    {t("extract_table", 'Extract Table')}
+                </Button>
+                <Button
+                    variant='secondary'
+                    className=' sm:w-auto'
+                    onClick={extractFormula}
+                >
+                    {t("extract_formula", 'Extract Formula')}
+                </Button>
+                <Button
+                    variant='secondary'
+                    className='sm:w-auto'
+                    onClick={extractDiagram}
+                >
+                    {t("extract_diagram", 'Extract Diagram')}
+                </Button>
+                <Button
+                    variant='secondary'
+                    className='sm:w-auto'
+                    onClick={analyzeChart}
+                >
+                    {t("analyze_chart", 'Analyze Chart')}
                 </Button>
             </div>
-
-
-            <Markdown className='mt-2'>
+            <Markdown className='mt-2 p-2'>
                 {result}
             </Markdown>
         </div>

@@ -18,6 +18,7 @@ import Code from './code'
 import MathMark from './math'
 import { isImageLink } from 'chat-list/utils';
 import CodeInline from './code-inline';
+import ErrorBoundary from 'chat-list/components/error-boundary'
 import Svg from './svg'
 // import remarkPlantUml from '@akebifiky/remark-simple-plantuml'
 import './index.less';
@@ -33,8 +34,10 @@ interface IMarkdownProps {
 
 
 function replaceImageLinks(markdownText: string,) {
+  if (!markdownText) {
+    return markdownText;
+  }
   const regex = /!{0,1}\[(.*?)\]\((.*?)\)/g;
-
   // 使用replace方法替换匹配到的图片链接
   const replacedText = markdownText.replace(regex, function (match, altText, imageUrl) {
     // match是整个匹配到的字符串，altText是第一个捕获组，即alt文本，imageUrl是第二个捕获组，即图片链接部分
@@ -90,43 +93,46 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   return (
     <div className={`relative group w-full ${className}`}>
       <div ref={container}>
-        <ReactMarkdown
-          className={`markdown`}
-          children={content}
-          components={{
-            pre: Code,
-            // "mjx-container": ({ node, ...props }: any) => {
-            //   // console.log(node)
-            //   return <MathMark {...props} />
-            // },
-            code: CodeInline,
-            svg: ({ node, ...props }: any) => {
-              // console.log(node)
-              return <Svg {...props}></Svg>;
-            },
-            a: ({ node, ...props }: any) => {
-              const url = props.href;
-              if (isImageLink(url)) {
-                return <Image src={url} />;
-              }
-              return <a {...props}></a>;
-            },
-            img: ({ node, ...props }: any) => {
-              console.log(props)
-              return <Image {...props}></Image>;
-            },
-            table: ({ node, ...props }: any) => {
-              return <Table showMenu={showTableMenu} {...props}></Table>;
-            },
-            ...components
-          }}
-          remarkPlugins={[remarkGfm, remarkMath, remarkMermaid]}
-          rehypePlugins={[rehypeMathjax]}
-        />
+        <ErrorBoundary fallback={content}>
+          <ReactMarkdown
+            className={`markdown`}
+            children={content}
+            components={{
+              pre: Code,
+              // "mjx-container": ({ node, ...props }: any) => {
+              //   // console.log(node)
+              //   return <MathMark {...props} />
+              // },
+              code: CodeInline,
+              svg: ({ node, ...props }: any) => {
+                // console.log(node)
+                return <Svg {...props}></Svg>;
+              },
+              a: ({ node, ...props }: any) => {
+                const url = props.href;
+                if (isImageLink(url)) {
+                  return <Image src={url} />;
+                }
+                return <a {...props}></a>;
+              },
+              img: ({ node, ...props }: any) => {
+                console.log(props)
+                return <Image {...props}></Image>;
+              },
+              table: ({ node, ...props }: any) => {
+                return <Table showMenu={showTableMenu} {...props}></Table>;
+              },
+              ...components
+            }}
+            remarkPlugins={[remarkGfm, remarkMath, remarkMermaid]}
+            rehypePlugins={[rehypeMathjax]}
+          />
+        </ErrorBoundary>
+
       </div>
       {copyContentBtn && (
         <BubbleMenu className="absolute bottom-1 right-1 hidden group-hover:flex" element={root} content={content} />
       )}
-    </div >
+    </div>
   );
 })

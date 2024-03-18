@@ -13,7 +13,7 @@ import React from 'react';
 import i18n from 'chat-list/locales/i18n';
 
 export class Vision extends ChatPluginBase implements IChatPlugin {
-  name = i18n.t('sheet.agent.function', 'Vision')
+  name = i18n.t('sheet.agent.vision', 'Vision')
   icon = ScanEye;
   models = [LlmModel.GEMINI_PRO]
   fileConfig = {

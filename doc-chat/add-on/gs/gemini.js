@@ -80,7 +80,12 @@ class Gemini {
     ];
   }
   convertChatParams(params) {
-    const { messages = [], tools } = params;
+    const {
+      messages = [],
+      tools,
+      max_tokens = 500,
+      temperature = 0.7,
+    } = params;
     const contents = messages.map(this.convertMessages).reduce((pre, msg) => {
       if (pre.length == 0) {
         return [msg];
@@ -112,18 +117,29 @@ class Gemini {
     if (contents[contents.length - 1].role === 'model') {
       contents.pop();
     }
-    Logger.log(contents);
+    const { generationConfig, ...rest } = this.chatConfig;
     if (tools) {
       const tols = this.convertTools(tools);
       return {
         contents,
         tools: tols,
-        ...this.chatConfig,
+        ...rest,
+        generationConfig: {
+          ...generationConfig,
+          maxOutputTokens: max_tokens,
+          temperature,
+        },
       };
     }
+
     return {
       contents,
-      ...this.chatConfig,
+      ...rest,
+      generationConfig: {
+        ...generationConfig,
+        maxOutputTokens: max_tokens,
+        temperature,
+      },
     };
   }
   convertVisionParams(params) {

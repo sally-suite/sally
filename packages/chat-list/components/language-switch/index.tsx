@@ -33,7 +33,6 @@ export default function index() {
             window.location.reload();
         }
     }
-
     return (
         <>
             <DropdownMenu>

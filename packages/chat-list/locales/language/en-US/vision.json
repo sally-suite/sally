@@ -4,5 +4,9 @@
     "upload_images": "Upload Images",
     "please_upload_images": "Please upload images and enter your question or extract table from image.",
     "ask": "Ask",
-    "extract_table": "Extract Table"
+    "vision_model": "Vision Model:",
+    "extract_table": "Extract Table",
+    "extract_formula": "Extract Formula",
+    "extract_diagram": "Extract Diagram",
+    "analyze_chart": "Analyze Chart"
 }

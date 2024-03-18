@@ -28,7 +28,7 @@ export type ComposerProps = {
   wideBreakpoint?: string;
   text?: string;
   textOnce?: string;
-  inputOptions?: InputProps;
+  inputOptions?: InputProps & { autoSize: boolean };
   placeholder?: string;
   inputType?: InputType;
   onInputTypeChange?: (inputType: InputType) => void;

@@ -4,5 +4,9 @@
     "upload_images": "上传图片",
     "please_upload_images": "请上传图片并输入您的问题或从图像中提取表格。",
     "ask": "询问",
-    "extract_table": "提取表格"
+    "vision_model": "视觉模型：",
+    "extract_table": "提取表格",
+    "extract_formula": "提取公式",
+    "extract_diagram": "提取图表",
+    "analyze_chart": "分析图表"
 }

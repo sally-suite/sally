@@ -32,7 +32,9 @@ import toolMap from 'chat-list/tools';
 import useAgentTools from 'chat-list/hook/useAgentTools';
 import { useTranslation } from 'react-i18next';
 import CardMute from 'chat-list/components/card-mute';
-
+import userApi from '@api/user';
+import CustomAgent from 'chat-list/plugins/custom';
+import { IAgent } from 'chat-list/types/agent';
 const PLATFORM = platform();
 
 const ChatContext = createContext<Partial<ChatState>>({
@@ -79,14 +81,8 @@ const ChatProvider = ({
     resetList,
     deleteMsg
   } = useMessages([]);
-  const { t } = useTranslation('base');
-  // const [typing, setInputTyping] = useState(false);
-  // const { response, typing, streaming, submit, abort } = useChat();
+  const { t } = useTranslation(['base']);
   const context = useRef<ChatState>(null);
-  // const { value: mode, setValue: setMode } = useLocalStore(
-  //   'sheet-chat-mode-',
-  //   'plugin'
-  // );
   const [mode, setMode] = useState<"plugin" | "chat">('plugin')
   const [mute, setMute] = useState(false);
   const { model, setModel } = useModel(plugin);
@@ -94,14 +90,7 @@ const ChatProvider = ({
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore('sheet-chat-data-context', true);
   const [dataContext, setDataContext] = useState('');
   const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins, docType);
-  // const { replies, updateReplies } = useQuickReplies(plugin, text, []);
   const [replies, setReplies] = useState([]);
-
-  // const setTyping = useCallback((typeing: boolean) => {
-  //   setBotTyping(typeing);
-  //   setInputTyping(typeing);
-  // }, [setBotTyping, setInputTyping])
-
 
   const handleAt = useCallback(
     (text: string, messages: any) => {
@@ -205,7 +194,7 @@ const ChatProvider = ({
         content: mute ? 'Okay, you guys keep talking.' : 'Okay, you guys, stop talking!',
         type: 'text',
         position: 'right'
-      })
+      });
       // }
 
       // abort();
@@ -423,6 +412,17 @@ const ChatProvider = ({
     return result;
   }, [model]);
 
+  const loadAgents = async () => {
+    const list = await userApi.getAgents({
+      email: user.email,
+      type: docType,
+    });
+    const customAgents = list.map((agent: IAgent) => {
+      return new CustomAgent(agent)
+    });
+    setPlugins(plugins.filter(p => !p.isCustom).concat(customAgents));
+  }
+
   context.current = {
     platform: PLATFORM,
     plugins,
@@ -486,6 +486,7 @@ const ChatProvider = ({
     plugin.context = context.current;
     if (plugin.onLoad) {
       plugin.onLoad();
+
     }
 
   }, [plugin]);
@@ -498,10 +499,6 @@ const ChatProvider = ({
     }
   }, [context.current]);
 
-  // useEffect(() => {
-  //   checkUserState();
-  // }, []);
-
   useEffect(() => {
     subscribeMessage()
     return () => {
@@ -512,6 +509,10 @@ const ChatProvider = ({
   useEffect(() => {
     setConversationId(uuid())
   }, [plugin, model])
+
+  useEffect(() => {
+    loadAgents();
+  }, [])
 
   return (
     <ChatContext.Provider value={context.current}>

@@ -65,11 +65,7 @@ export default React.memo(function CardTranslate({ onTranslate }: ICardTranslate
   return (
     <Setting
       title="Translate Doc"
-      description={
-        <span className="markdown">
-          Translate <code>selected text</code> or <code>entire documents</code>{' '}
-        </span>
-      }
+      description=""
       onChange={onTransSet}
     />
   );
