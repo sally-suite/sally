@@ -79,5 +79,7 @@
   "sheet.agent.function.short_escription": "Help you write Google Sheets function.",
   "sheet.agent.coder.short_escription": "Generate code and run it in Google Apps Script.",
   "sheet.agent.intelligent.short_escription": "Build prompt with row data to generate content, do summaries, Q&A, sentiment analysis and other tasks.",
-  "sheet.agent.sally.placeholder": "Chat with me Or @ agent to help you."
+  "sheet.agent.sally.placeholder": "Chat with me Or @ agent to help you.",
+  "sheet.agent.vision": "Vision",
+  "sheet.agent.vision.short_escription": "Extract information from images."
 }

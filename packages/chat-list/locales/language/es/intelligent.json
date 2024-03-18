@@ -1,5 +1,5 @@
 {
-    "template_desc": "Esta es una plantilla de sugerencia construida a partir de la información de las columnas de la tabla, y generaremos resultados por fila.",
+    "template_desc": "Esta es una plantilla de indicaciones construida a partir de la información de la columna de la tabla, donde generaremos resultados por fila y poblaremos la columna objetivo con los resultados.",
     "enter_requirement": "Ingrese su requisito",
     "prompt_template": "Plantilla de indicaciones:",
     "column_label": "Rellenar el resultado en esta columna:",
