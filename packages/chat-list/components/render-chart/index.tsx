@@ -21,36 +21,57 @@ export default function ChartRender() {
         setInputValue(e.target.value);
     };
 
+    const checkHeader = async () => {
+        const heads = await getHeaderList();
+        if (!heads || heads.length == 0 || heads.every(h => h == '' || h == undefined)) {
+            const msg = "I'm sorry, I can't detect the table header, you need to select the data range first.";
+            setResult(msg)
+            return null;
+        }
+        return heads;
+    }
+
     const generate = async () => {
         // const context = await buildContext();
         setResult('');
+        const heads = await checkHeader();
+        if (!heads) {
+            return;
+        }
         plugin.memory = [];
         const result = await plugin.onReceive(buildChatMessage(inputValue, 'text', 'user'), { stream: false })
         setResult(result.content);
     };
     const recommend = async () => {
         setResult('');
+        const heads = await checkHeader();
+        if (!heads) {
+            return;
+        }
         plugin.memory = [];
         const result = await plugin.onReceive(buildChatMessage('Help me recommend charts based on data from the current table', 'text', 'user'), { stream: false })
         setResult(result.content);
     }
+
     const init = async () => {
-        setLoading(true);
-        const heads = await getHeaderList();
-        if (!heads || heads.length == 0 || heads.every(h => h == '' || h == undefined)) {
-            setResult('Nof find header info in current sheet.')
-            return;
+        try {
+            setLoading(true);
+            const heads = await checkHeader();
+            if (!heads) {
+                return;
+            }
+            const dataRangeCells = await sheetApi.getRangeA1Notation();
+            setFormValue({
+                header: {
+                    names: heads,
+                    range: dataRangeCells
+                },
+                dataRangeCells,
+                headerInDataRange: 'Yes'
+            })
+        } finally {
+            setLoading(false);
         }
-        const dataRangeCells = await sheetApi.getRangeA1Notation();
-        setFormValue({
-            header: {
-                names: heads,
-                range: dataRangeCells
-            },
-            dataRangeCells,
-            headerInDataRange: 'Yes'
-        })
-        setLoading(false);
     }
     useEffect(() => {
         init();

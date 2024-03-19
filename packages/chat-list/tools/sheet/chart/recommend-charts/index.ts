@@ -3,13 +3,16 @@ import { ChatState, ITool } from 'chat-list/types/plugin';
 import description from './description.md';
 import { addChart } from '../add-chart'
 import { getHeaderList } from 'chat-list/service/sheet';
+import { buildChatMessage } from 'chat-list/utils';
 // import { buildChatMessage } from 'chat-list/utils';
 // import { buildChatMessage } from 'chat-list/utils';
 export async function main({ charts_params = [], context, from }: { charts_params: any[], from: any, context: ChatState }) {
     // console.log(JSON.stringify(charts_params));
     const headers = await getHeaderList();
     if (!headers || headers.length === 0 || headers.every((item) => item === '' || item === undefined)) {
-        return `I'm sorry, I can't detect the table header, you need to select data range first.`
+        const msg = "I'm sorry, I can't detect the table header, you need to select the data range first.";
+        context.appendMsg(buildChatMessage(msg, 'text', 'assistant', from));
+        return msg;
     }
 
     const results = []
