@@ -14,7 +14,7 @@ for (let i = 0; i < x; i++) {
     }
 }
 
-const options = { "type": "Pie", "title": "Sales Distribution", "x_axis_title": "City", "y_axis_titles": ["Sales"] };
+// const options = { "type": "Pie", "title": "Sales Distribution", "x_axis_title": "City", "y_axis_titles": ["Sales"] };
 
 export const transferGoogleChart = (options: any): any => {
     try {
@@ -36,6 +36,7 @@ export async function addChart(agrs: any = {}) {
         y_axis_title = '',
         y_axis_titles = [],
         position = undefined,
+        explanation = ''
     } = agrs;
 
     let tarPosition = position;
@@ -46,9 +47,10 @@ export async function addChart(agrs: any = {}) {
             current = 0;
         }
     }
+
     const chartImageUrl = await sheetApi.AddChart(type, title, x_axis_title, y_axis_title, y_axis_titles, 'false', tarPosition);
     const url = image.set(chartImageUrl)
-    return `Here is ${title} chart image: [${title}]\n![${title}](${url})`;
+    return `Here is ${title} chart image: [${title}]\n![${title}](${url})\n${explanation}`;
 }
 
 export default {
@@ -76,6 +78,10 @@ export default {
                 "items": {
                     "type": "string"
                 }
+            },
+            "explanation": {
+                "type": "string",
+                "description": "Explanation about this chart."
             }
         },
         "required": [

@@ -116,7 +116,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
                 return <a {...props}></a>;
               },
               img: ({ node, ...props }: any) => {
-                console.log(props)
+                // console.log(props)
                 return <Image {...props}></Image>;
               },
               table: ({ node, ...props }: any) => {

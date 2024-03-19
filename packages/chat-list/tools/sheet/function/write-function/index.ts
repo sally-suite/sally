@@ -17,7 +17,7 @@ export const func: IToolFunction = async ({ function_code, explain, dataContext,
     //     content: 'User requirements: ' + requirements
     // }]
     // const { content } = await context.chat({ messages, temperature: 0 });
-    console.log(function_code, explain)
+    // console.log(function_code, explain)
     const { appendMsg } = context;
     const msg = "```\n" + function_code + "\n```\n" + explain;
     appendMsg(buildChatMessage(msg))

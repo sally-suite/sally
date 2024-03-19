@@ -33,7 +33,7 @@ export function getColConfig(fields: FieldConfig[]): DataValidationColConfig[] {
     return titles as unknown as DataValidationColConfig[];
 }
 export const func = async ({ table_name, table_headers, table_rows, table_column_options = [], context, from }: ICreateByNameParams) => {
-    console.log(table_column_options)
+    // console.log(table_column_options)
     await sheet.initSheet(table_name);
     const values = [table_headers].concat(table_rows);
     await sheet.setValues(values, table_name);

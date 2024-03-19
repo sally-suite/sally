@@ -33,7 +33,7 @@ const applyPromptByRow = async (requirements: string, column: string, context: a
   const values = await getValues();
   const { row, col, rowNum, colNum, } = await sheetApi.getRowColNum();
   const titles = firtRow[0];
-  console.log('titles', titles);
+  // console.log('titles', titles);
 
   const includeTitle = titles[0] == values[0][0];
   let rows = values;

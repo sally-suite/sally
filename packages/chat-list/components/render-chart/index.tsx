@@ -23,18 +23,24 @@ export default function ChartRender() {
 
     const generate = async () => {
         // const context = await buildContext();
+        setResult('');
         plugin.memory = [];
-        const result = await plugin.onReceive(buildChatMessage(inputValue, 'text', 'user'))
+        const result = await plugin.onReceive(buildChatMessage(inputValue, 'text', 'user'), { stream: false })
         setResult(result.content);
     };
     const recommend = async () => {
+        setResult('');
         plugin.memory = [];
-        const result = await plugin.onReceive(buildChatMessage('Help me recommend charts based on data from the current table', 'text', 'user'))
+        const result = await plugin.onReceive(buildChatMessage('Help me recommend charts based on data from the current table', 'text', 'user'), { stream: false })
         setResult(result.content);
     }
     const init = async () => {
         setLoading(true);
         const heads = await getHeaderList();
+        if (!heads || heads.length == 0 || heads.every(h => h == '' || h == undefined)) {
+            setResult('Nof find header info in current sheet.')
+            return;
+        }
         const dataRangeCells = await sheetApi.getRangeA1Notation();
         setFormValue({
             header: {
@@ -52,6 +58,9 @@ export default function ChartRender() {
 
     return (
         <div className=" p-2 flex flex-col mx-auto mt-2">
+            <p>
+
+            </p>
             <Textarea
                 rows={3}
                 value={inputValue}

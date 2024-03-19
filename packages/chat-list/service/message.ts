@@ -132,7 +132,7 @@ export const chatStream = async (chatBody: IChatBody, callback?: (done: boolean,
 
 export const completions = async (completionBody: ICompletionsBody) => {
     const { prompt = '', temperature = 0, ...rest } = completionBody;
-    console.log('completions input', prompt);
+    // console.log('completions input', prompt);
 
     const result = await gptApi.completions({
         prompt,
@@ -140,7 +140,7 @@ export const completions = async (completionBody: ICompletionsBody) => {
         model: '',
         ...rest
     });
-    console.log('completions output', result);
+    // console.log('completions output', result);
 
     return result;
 }

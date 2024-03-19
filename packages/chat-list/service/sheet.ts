@@ -58,8 +58,8 @@ export const getEmailWithCache = memoize(async () => {
 export const getSheetInfo = async () => {
     const sheet = await sheetApi.getSheetInfo();
     const heads = await getHeaderList();
-    if (heads.length <= 0) {
-        return null;
+    if (heads.length <= 0 || heads.every(p => !p)) {
+        return `Not find any header in active sheet ${sheet.current}`;
     }
     // const sampleData = await getValues(2, sheet.current);
     const dataRangeCells = await sheetApi.getRangeA1Notation();

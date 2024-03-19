@@ -42,6 +42,12 @@ export interface IChatMessage {
   card?: React.ReactNode;
 }
 
+
+export interface IChatOptions {
+  stream: boolean;
+}
+
+
 export type IChatMessages = IChatMessage[];
 
 export type ChatMessageWithoutId = Omit<IChatMessage, '_id'> & {

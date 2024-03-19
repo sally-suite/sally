@@ -2,14 +2,20 @@ import { ChartTypes } from 'chat-list/types/chart';
 import { ChatState, ITool } from 'chat-list/types/plugin';
 import description from './description.md';
 import { addChart } from '../add-chart'
+import { getHeaderList } from 'chat-list/service/sheet';
 // import { buildChatMessage } from 'chat-list/utils';
 // import { buildChatMessage } from 'chat-list/utils';
 export async function main({ charts_params = [], context, from }: { charts_params: any[], from: any, context: ChatState }) {
-    console.log(JSON.stringify(charts_params));
-    const results = []
+    // console.log(JSON.stringify(charts_params));
+    const headers = await getHeaderList();
+    if (!headers || headers.length === 0 || headers.every((item) => item === '' || item === undefined)) {
+        return `I'm sorry, I can't detect the table header, you need to select data range first.`
+    }
 
+    const results = []
     for (let i = 0; i < charts_params.length; i++) {
         const param = charts_params[i];
+
         const result = await addChart(param)
         results.push(result);
     }
@@ -49,13 +55,18 @@ export default {
                             "items": {
                                 "type": "string"
                             }
+                        },
+                        "explanation": {
+                            "type": "string",
+                            "description": "Explanation about this chart."
                         }
                     },
                     "required": [
                         "type",
                         "title",
                         "x_axis_title",
-                        "y_axis_titles"
+                        "y_axis_titles",
+                        "explanation"
                     ]
                 }
             }

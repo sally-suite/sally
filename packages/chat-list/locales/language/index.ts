@@ -11,7 +11,6 @@ function loadLanguageAsync() {
 
   const languageFiles = keys.reduce((pre, key: string) => {
     const content = context(key);
-    console.log(key, content)
     if (key.endsWith('.md')) {
       const names = key.replace('./', '').replace('.md', '').split('/');
       const lng = names[0];

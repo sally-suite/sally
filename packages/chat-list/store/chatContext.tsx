@@ -318,8 +318,6 @@ const ChatProvider = ({
     })
     // current plugin subscribe message from user,no mention
     subscribe(async (message) => {
-
-      console.log(message)
       try {
         setTyping(true);
         // const { appendMsg } = this.context;

@@ -1,4 +1,4 @@
-import { ChatMessageType, ChatMessageWithoutId, IChatMessage, QuickReplyItem, Sender } from "chat-list/types/message";
+import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, QuickReplyItem, Sender } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
 import { extractMentions, memoize, removeMentions, sleep, snakeToWords, uuid } from "chat-list/utils";
@@ -129,7 +129,7 @@ export interface IChatPlugin {
      * @param message 
      * @returns 
      */
-    onReceive?: (message: IChatMessage) => Promise<any>;
+    onReceive?: (message: IChatMessage, options?: IChatOptions) => Promise<any>;
     /**
      * Excute on Plugin is loaded first
      * @returns 
@@ -427,7 +427,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     handleTools = async (tool_call: ToolFunctinCall, toolMap: any, dataContext: any) => {
         const { appendMsg, updateMsg, deleteMsg } = this.context;
-        console.log('tool_call.function.arguments', tool_call.function.arguments)
+        // console.log('tool_call.function.arguments', tool_call.function.arguments)
         const args = JSON.parse(tool_call.function.arguments);
         const name = tool_call.function.name;
         const displayName = i18n.t(name, snakeToWords(name), {
@@ -613,7 +613,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //         return await this.handleAgentCall(message, result, toolMap, dataContext);
     //     }
     // }
-    async onReceive(message: IChatMessage) {
+    async onReceive(message: IChatMessage, options = { stream: true }) {
         const { setTyping, plugin, plugins, chat, appendMsg, updateMsg } = this.context;
         setTyping(true)
 
@@ -686,7 +686,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { tools, toolMap } = this.buildAllTools();
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
-        const stream = true;
+        const stream = options.stream;
         let loopCount = 20;
         let isStream = false;
         // if api dos not support stream,use this var to know if it is stream

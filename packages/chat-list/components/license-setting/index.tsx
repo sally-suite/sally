@@ -18,7 +18,7 @@ export default function LicenseSetting() {
     }
     const onConfirm = async () => {
         const token = await userApi.login(licenseKey);
-        console.log(token)
+        // console.log(token)
         setToken(token);
         await setLicenseConfig(licenseKey || '')
         setUserState({
