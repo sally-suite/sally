@@ -12,7 +12,7 @@ export async function main({ charts_params = [], context, from }: { charts_param
     if (!headers || headers.length === 0 || headers.every((item) => item === '' || item === undefined)) {
         const msg = "I'm sorry, I can't detect the table header, you need to select the data range first.";
         context.appendMsg(buildChatMessage(msg, 'text', 'assistant', from));
-        return msg;
+        throw new Error(msg);
     }
 
     const results = []

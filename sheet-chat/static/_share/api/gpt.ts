@@ -68,7 +68,7 @@ class GptServiceMock implements IGptService {
                     return result;
                 } else {
                     const res: any = { content: '', tool_calls: [] };
-                    const result = await api.chatStreamLine({
+                    await api.chatStreamLine({
                         messages,
                         temperature,
                         stream,
@@ -123,13 +123,27 @@ class GptServiceMock implements IGptService {
             if (callback && result) {
                 await callback(true, result, null);
             }
+            return result;
         } else {
-            return await openai.chatStream({
+            let res: any = { content: '', tool_calls: [] };
+            await openai.chatStream({
                 messages,
                 temperature,
                 stream,
                 ...rest
-            }, callback);
+            }, async (done: boolean, result: IChatResult, stop: any) => {
+                if (!result) {
+                    return;
+                }
+                res = result
+                if (callback && result) {
+                    await callback(done, result, stop);
+                }
+            });
+            if (callback && res) {
+                await callback(true, res, stop);
+            }
+            return res;
         }
     };
 

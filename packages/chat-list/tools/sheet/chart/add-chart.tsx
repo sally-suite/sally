@@ -88,7 +88,8 @@ export default {
             "type",
             "title",
             "x_axis_title",
-            "y_axis_titles"
+            "y_axis_titles",
+            "explanation"
         ]
     },
     func: addChart

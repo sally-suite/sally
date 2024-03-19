@@ -458,7 +458,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         } catch (e) {
             const result = this.buildChatMessage(<ToolMessage status='failed' content={`${displayName}:\n ${e.message}`} />, 'card', '', 'assistant',)
             updateMsg(msg._id, result)
-            return `${name} tool failed to handle your request`
+            return `${name} tool failed to handle your request:` + e.message;
         }
     }
     handleAgents = async (message: IChatMessage, tool_call: ToolFunctinCall, agentMap: any,) => {
@@ -550,7 +550,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     "tool_call_id": tool_call.id,
                     "role": "tool",
                     "name": name,
-                    "content": 'Task execution failure',
+                    "content": 'Task execution failure:' + e.message,
                 })
             }
 

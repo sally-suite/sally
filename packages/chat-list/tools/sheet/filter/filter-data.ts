@@ -54,11 +54,11 @@ const buildMarkdownTable = async (rows: { row: number, data: any[] }[], sampleDa
 export const main: IToolFunction = async ({ condtion, sheet_name = '', sheet_number, context, from }) => {
     const sampleData = await getValues(2, sheet_name as any, sheet_number as any);
     if (!sampleData || sampleData.length <= 0) {
-        return 'Not find data in current sheet.'
+        throw new Error('Not find data in current sheet.')
     }
     const heads = sampleData[0];
     if (!heads || heads.length <= 0 || heads.every(p => !p)) {
-        return 'Not find header info in current sheet.'
+        throw new Error('Not find header info in current sheet.');
     }
     const bodyData: any[][] = sampleData.slice(1);
     // const tableInfo = await getSheetInfo();

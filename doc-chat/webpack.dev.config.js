@@ -13,7 +13,7 @@ const package = require('./package.json');
 
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
-const mock = new Boolean(process.env.MOCK);
+const mock = process.env.MOCK === 'true';
 const ExtConfig = {
   'sheet-chat': ['.sheet.tsx', '.sheet.ts'],
   'doc-chat': ['.doc.tsx', '.doc.ts'],
@@ -22,15 +22,6 @@ const ExtConfig = {
 const ExtArray = ExtConfig[name] || [];
 const MockArray = mock ? ['.mock.ts', '.mock.tsx'] : [];
 console.log(`Start up ${name}`);
-
-function buildMock() {
-  const mockFile = `./static/_share/mock/${name}.js`;
-  const exist = fs.existsSync(mockFile);
-  if (exist) {
-    return [mockFile];
-  }
-  return [];
-}
 
 function getCssLoaders() {
   return ['style-loader', 'css-loader', 'postcss-loader'];

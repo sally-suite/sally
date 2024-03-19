@@ -31,7 +31,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
   injectContext = async () => {
     return await getSheetInfo()
   }
-  tools = ['calculate_by_condtion', 'add_chart', 'recommend_charts'];
+  tools = ['calculate_by_condtion', 'add_chart', 'code_interpreter'];
 }
 
 export default new Analyst();
