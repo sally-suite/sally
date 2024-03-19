@@ -41,16 +41,16 @@ export default function CoderRender() {
             const letter = columnNum2letter(headRange.column + i + 1)
             return `${h}<${letter}${headRange.row}>`
         }).join(' , ')
-        console.log('headers', headers)
-        let sampleData;
+        // console.log('headers', headers)
+        // let sampleData;
 
-        if (formValue.headerInDataRange === 'Yes') {
-            const values = await getValuesByRange(formValue.dataRangeCells);
-            sampleData = values.slice(0, 3);
-        } else {
-            const values = await getValuesByRange(formValue.dataRangeCells);
-            sampleData = [formValue.header.names].concat(values.slice(0, 3));
-        }
+        // if (formValue.headerInDataRange === 'Yes') {
+        //     const values = await getValuesByRange(formValue.dataRangeCells);
+        //     sampleData = values.slice(0, 3);
+        // } else {
+        //     const values = await getValuesByRange(formValue.dataRangeCells);
+        //     sampleData = [formValue.header.names].concat(values.slice(0, 3));
+        // }
         const context = `
 Here is the information about sheet:
 
@@ -62,9 +62,6 @@ Information about data range:
 1. Header names: ${headers}
 2. Data range : ${formValue.dataRangeCells}
 3. Is header in data range: ${formValue.headerInDataRange}
-
-Sample data:
-${arrayToMarkdownTable(sampleData)}
 `;
         return context;
     }

@@ -71,15 +71,15 @@ export const getSheetInfo = async () => {
         return `${h}<${letter}${row}>`
     }).join(' , ');
 
-    let sampleData;
+    // let sampleData;
 
-    if (headerInDataRange === 'Yes') {
-        const values = await getValuesByRange(dataRangeCells);
-        sampleData = values.slice(0, 3);
-    } else {
-        const values = await getValuesByRange(dataRangeCells);
-        sampleData = [heads].concat(values.slice(0, 3));
-    }
+    // if (headerInDataRange === 'Yes') {
+    //     const values = await getValuesByRange(dataRangeCells);
+    //     sampleData = values.slice(0, 3);
+    // } else {
+    //     const values = await getValuesByRange(dataRangeCells);
+    //     sampleData = [heads].concat(values.slice(0, 3));
+    // }
 
     const content = `
 Spreadsheet include sheets :${sheet.sheets.join(' , ')}
@@ -91,11 +91,6 @@ Here is the information about data range in active sheet:
 1. Data range cells: ${dataRangeCells}
 2. Header names: ${headers}
 3. Header in data range: ${headerInDataRange}
-
-Sample data:
-
-${arrayToMarkdownTable(sampleData)}
-
 `;
 
 

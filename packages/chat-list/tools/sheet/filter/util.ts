@@ -4,10 +4,10 @@ import { IMessageBody, ToolFunction } from 'chat-list/types/chat';
 import getFunctions from './prompts/functions'
 
 
-export const buildFunctionModeMessages = async (requirements: string, data: string[][]) => {
+export const buildFunctionModeMessages = async (requirements: string, tableData: string[][]) => {
   const prompt = template(systemFunction, {
     requirements,
-    tableData: JSON.stringify(data)
+    tableData: JSON.stringify(tableData, null, 2)
   })
   const context = {
     role: 'system',

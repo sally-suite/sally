@@ -10,14 +10,14 @@ import {
     getFunc,
 } from 'chat-list/utils';
 import { colors } from 'chat-list/data/templates/colors'
-import { getValues } from 'chat-list/service/sheet'
+import { getSheetInfo, getValues } from 'chat-list/service/sheet'
 import { chat } from 'chat-list/service/message';
 import instruction from './prompts/instruction.md'
 import { ITool, IToolFunction } from 'chat-list/types/plugin';
 
 const getSheetDataByFunctionMode = async (input: any, sampleData: string[][]): Promise<string[][]> => {
     const messages = (await buildFunctionModeMessages(input, sampleData)) as IMessageBody[];
-    const { content } = await chat({ messages, temperature: 0 });
+    const { content } = await chat({ messages, temperature: 0, stream: false });
     const jsCode = extractCodeFromMd(content as string);
     const data = await getValues();
     const fun = getFunc(jsCode);
@@ -52,8 +52,28 @@ const buildMarkdownTable = async (rows: { row: number, data: any[] }[], sampleDa
 }
 
 export const main: IToolFunction = async ({ condtion, sheet_name = '', sheet_number, context, from }) => {
-    const sampleData = await getValues(3, sheet_name as any, sheet_number as any);
-    const data = await getSheetDataByFunctionMode(condtion, sampleData);
+    const sampleData = await getValues(2, sheet_name as any, sheet_number as any);
+    if (!sampleData || sampleData.length <= 0) {
+        return 'Not find data in current sheet.'
+    }
+    const heads = sampleData[0];
+    if (!heads || heads.length <= 0 || heads.every(p => !p)) {
+        return 'Not find header info in current sheet.'
+    }
+    const bodyData: any[][] = sampleData.slice(1);
+    // const tableInfo = await getSheetInfo();
+    const tableData = bodyData.map(p => {
+        return p.map(p => {
+            if (typeof p == 'string') {
+                return 'sample'
+            } else if (typeof p == 'number') {
+                return 1;
+            }
+            return p;
+        })
+    })
+    const allSampleData = [heads].concat(tableData);
+    const data = await getSheetDataByFunctionMode(condtion, allSampleData);
     if (data.length <= 0) {
         return 'Filter result is empty.';
     }
