@@ -78,9 +78,9 @@
     "doc.tip.make_shorter": "Rendre le texte sélectionné plus court",
     "doc.tip.make_titles": "Créer des titres pour le document",
     "doc.tip.formula": "Écrire une formule LaTeX",
-    "context.check_context": "Vérifier le contexte",
-    "context.checking_context": "Vérification du contexte",
+    "context.check_context": "Vérifier les données",
+    "context.checking_context": "Vérification des données",
     "context.suggestions": "Suggestions",
-    "context.no_header_alert": "Pour trouver l'en-tête du tableau, je suggère :\n\n1. Supprimez les cellules vides en haut et à gauche.\n2. Assurez-vous que l'en-tête ne comporte qu'une seule ligne.\n3. Ne sélectionnez pas de plage de données vide.\n\nEffectuez les vérifications ci-dessus et cliquez sur le bouton « Vérifier le contexte » pour re-vérifier.",
-    "context.check_is_fine": "La vérification du contexte est correcte, voici trois suggestions pour vous :"
+    "context.no_header_alert": "Pour trouver l'en-tête du tableau, je suggère :\n\n1. Supprimez les cellules vides en haut et à gauche.\n2. Assurez-vous que l'en-tête ne comporte qu'une seule ligne.\n3. Ne sélectionnez pas de plage de données vide.\n\nTerminez les points de contrôle ci-dessus et cliquez sur le bouton Vérifier les données pour re-vérifier.",
+    "context.check_is_fine": "La vérification des données est correcte, voici trois suggestions d'analyse des données pour vous :"
 }

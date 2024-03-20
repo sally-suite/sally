@@ -79,9 +79,9 @@
   "doc.tip.make_shorter": "Hacer más corto el texto seleccionado",
   "doc.tip.make_titles": "Crear títulos para documento",
   "doc.tip.formula": "Escribir fórmula LaTeX",
-  "context.check_context": "Verificar contexto",
-  "context.checking_context": "Verificación de contexto",
+  "context.check_context": "Verificar Datos",
+  "context.checking_context": "Verificación de Datos",
   "context.suggestions": "Sugerencias",
-  "context.no_header_alert": "Para encontrar el encabezado de la tabla, sugiero:\n\n1. Eliminar las celdas en blanco en la parte superior e izquierda.\n2. Asegurarse de que el encabezado tenga solo una fila.\n3. No seleccionar un rango de datos vacío.\n\nComplete los puntos de control anteriores y haga clic en el botón 'Verificar contexto' para volver a verificar.",
-  "context.check_is_fine": "La verificación de contexto está bien, aquí hay tres sugerencias para usted:"
+  "context.no_header_alert": "Para encontrar el encabezado de la tabla, sugiero:\n\n1. Eliminar las celdas en blanco en la parte superior y en el lado izquierdo.\n2. Asegúrese de que el encabezado tenga solo una fila.\n3. No seleccione un rango de datos vacío.\n\nComplete los puntos de control anteriores y haga clic en el botón Verificar Datos para volver a verificar.",
+  "context.check_is_fine": "La verificación de datos está bien, aquí tienes tres sugerencias de análisis de datos para ti:"
 }

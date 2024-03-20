@@ -82,9 +82,9 @@
   "sheet.agent.sally.placeholder": "Chat with me Or @ agent to help you.",
   "sheet.agent.vision": "Vision",
   "sheet.agent.vision.short_escription": "Extract information from images.",
-  "context.check_context": "Check Context",
-  "context.checking_context": "Context Checking",
+  "context.check_context": "Check Data",
+  "context.checking_context": "Data Checking",
   "context.suggestions": "Suggestions",
-  "context.no_header_alert": "To find the header of the table, I suggest:\n\n1. Remove the blank cells on the top and left side.\n2. Make sure the header has only one row.\n3. Do not select empty data range.\n\nComplete the above checkpoints and click on Check Context button to recheck.",
-  "context.check_is_fine": "Context checking is fine, here are three suggestions for you:"
+  "context.no_header_alert": "To find the header of the table, I suggest:\n\n1. Remove the blank cells on the top and left side.\n2. Make sure the header has only one row.\n3. Do not select empty data range.\n\nComplete the above checkpoints and click on Check Data button to recheck.",
+  "context.check_is_fine": "Data checking is fine, here are three data analysis suggestions for you:"
 }

@@ -79,9 +79,9 @@
     "doc.tip.make_shorter": "Ausgewählten Text kürzen",
     "doc.tip.make_titles": "Titel für Dokument erstellen",
     "doc.tip.formula": "LaTeX-Formel schreiben",
-    "context.check_context": "Kontext überprüfen",
-    "context.checking_context": "Kontextüberprüfung",
+    "context.check_context": "Daten überprüfen",
+    "context.checking_context": "Datenüberprüfung",
     "context.suggestions": "Vorschläge",
-    "context.no_header_alert": "Um den Header der Tabelle zu finden, schlage ich vor:\n\n1. Entfernen Sie die leeren Zellen oben und links.\n2. Stellen Sie sicher, dass der Header nur eine Zeile hat.\n3. Wählen Sie keinen leeren Datenbereich aus.\n\nFühren Sie die obigen Kontrollpunkte aus und klicken Sie auf die Schaltfläche „Kontext überprüfen“, um erneut zu überprüfen.",
-    "context.check_is_fine": "Die Kontextüberprüfung ist in Ordnung, hier sind drei Vorschläge für Sie:"
+    "context.no_header_alert": "Um den Kopfzeilen der Tabelle zu finden, schlage ich vor:\n\n1. Entfernen Sie die leeren Zellen oben und links.\n2. Stellen Sie sicher, dass die Kopfzeile nur eine Zeile hat.\n3. Wählen Sie keinen leeren Datenbereich aus.\n\nFühren Sie die oben genannten Überprüfungspunkte aus und klicken Sie auf die Schaltfläche Daten überprüfen, um erneut zu überprüfen.",
+    "context.check_is_fine": "Die Datenüberprüfung ist in Ordnung, hier sind drei Datenanalysevorschläge für Sie:"
 }

@@ -19,6 +19,7 @@ import useUserState from 'chat-list/hook/useUserState';
 import contextTempl from './temps/context-temp.md'
 import i18n from 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
+import './index.less';
 
 const memStore = {
     init: false,
@@ -141,7 +142,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                         )}>
                             {
                                 status === 'uncheck' && (
-                                    <Button className='h-6 px-1 w-auto m-1 bg-white border justify-start' variant='ghost'
+                                    <Button className='context-button' variant='ghost'
                                         onClick={checkContext}
                                     >
                                         {t('context.check_context')}
@@ -150,7 +151,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                             }
                             {
                                 status === 'running' && (
-                                    <Button loading={true} className='h-6 px-1 w-auto m-1 bg-white border justify-start' variant='ghost'>
+                                    <Button loading={true} className='context-button' variant='ghost'>
                                         {t('context.checking_context')}
                                     </Button>
                                 )
@@ -158,17 +159,14 @@ export default function CheckContext({ className = '' }: { className?: string })
                             {
                                 status === 'success' && (
                                     <Button icon={CheckCircle2}
-                                        iconClassName='text-primary' className='group h-6 px-1 w-auto m-1 bg-white border justify-start'
+                                        iconClassName='text-primary' className='group context-button'
                                         variant='ghost'
                                         onClick={checkContext}
                                         onMouseEnter={onShowPop}
                                     >
-                                        <span className='w-full text-left group-hover:hidden'>
-                                            {message}
-                                        </span>
-                                        <span className='w-full text-left hidden group-hover:block'>
-                                            {t('context.check_context')}
-                                        </span>
+                                        {
+                                            open ? t('context.check_context') : message
+                                        }
                                     </Button>
 
                                 )
@@ -176,21 +174,18 @@ export default function CheckContext({ className = '' }: { className?: string })
                             {
                                 status === 'failed' && (
                                     <Button icon={AlertCircle}
-                                        className='h-6 px-1 group w-auto m-1 bg-white border  text-red-500 justify-start' variant='ghost'
+                                        className='context-button text-red-500 ' variant='ghost'
                                         onClick={checkContext}
                                     >
-                                        <span className='w-full group-hover:hidden text-left'>
-                                            {message}
-                                        </span>
-                                        <span className='w-full hidden text-left group-hover:block'>
-                                            {t('context.check_context')}
-                                        </span>
+                                        {
+                                            open ? t('context.check_context') : message
+                                        }
                                     </Button>
                                 )
                             }
                         </div>
                     </HoverCardTrigger>
-                    <HoverCardContent side='top' className='ml-1 p-1'>
+                    <HoverCardContent side='top' className='ml-1 p-1 sm:w-80'>
 
                         {
                             status === 'success' && questions && questions.length > 0 && (
@@ -205,7 +200,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                         questions.map((item, i) => {
                                             return (
                                                 <div key={i}
-                                                    className='rounded-sm cursor-pointer border text-sm hover:bg-gray-100 border-gray-100  mt-1 p-1 w-full'
+                                                    className='rounded-sm cursor-pointer border text-sm hover:bg-gray-100 border-gray-200  mt-1 p-1 w-full'
                                                     onClick={onSendQuest.bind(null, item)}
                                                 >
                                                     {i + 1}.{' '}{item}
