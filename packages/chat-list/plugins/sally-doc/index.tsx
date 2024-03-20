@@ -1,12 +1,12 @@
 import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { IChatResult, IMessageBody, LlmModel, } from 'chat-list/types/chat';
+import { LlmModel, } from 'chat-list/types/chat';
 import CardTranslate from 'chat-list/components/card-translate-doc';
 import React from 'react';
 import promptSetting from './prompt'
 import docApi from '@api/doc'
-import { capitalizeFirstLetter, extractMentions, removeMentions } from 'chat-list/utils';
+import { capitalizeFirstLetter } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import { t } from 'i18next';

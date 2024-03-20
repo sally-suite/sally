@@ -20,15 +20,23 @@ import contextTempl from './temps/context-temp.md'
 import i18n from 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 
+const memStore = {
+    init: false,
+    status: 'uncheck',
+    message: '',
+    questions: []
+}
+
 export default function CheckContext({ className = '' }: { className?: string }) {
-    const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed'>('success');
+    const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed'>(memStore.status);
     const [sheetInfo, setSheetInfo] = useState<{ currentSheet: string, heads: string[], dataRangeCells: string, headerInDataRange: string }>({});
-    const [message, setMessage] = useState('');
-    const [questions, setQuestions] = useState([]);
+    const [message, setMessage] = useState(memStore.message);
+    const [questions, setQuestions] = useState(memStore.questions);
     const { sendMsg, setDataContext } = useChatState();
     const { user } = useUserState();
     const { t } = useTranslation(['base']);
-    const [open, setOpen] = useState(false)
+    const [open, setOpen] = useState(false);
+
     const recommendInput = async (heads: string[]) => {
         const headStr = heads.join(',')
         const templ = template(recoQuestionsPrompt, {
@@ -43,7 +51,7 @@ export default function CheckContext({ className = '' }: { className?: string })
         try {
             setStatus('running')
             setOpen(false);
-            const sheetInfo = await sheetApi.getSheetInfo();
+            const sheet = await sheetApi.getSheetInfo();
             const dataRangeCells = await sheetApi.getRangeA1Notation();
             if (!dataRangeCells || (dataRangeCells && dataRangeCells.indexOf(':') < 0)) {
                 setStatus('success');
@@ -60,9 +68,9 @@ export default function CheckContext({ className = '' }: { className?: string })
                 return
             }
             setSheetInfo({
-                currentSheet: sheetInfo.current,
+                currentSheet: sheet.current,
                 heads,
-                dataRangeCells: `${sheetInfo.current}!${dataRangeCells}`,
+                dataRangeCells: `${sheet.current}!${dataRangeCells}`,
                 headerInDataRange: 'Yes'
             })
             await recommendInput(heads);
@@ -75,12 +83,12 @@ export default function CheckContext({ className = '' }: { className?: string })
             }).join(' , ');
 
             const content = template(contextTempl, {
-                sheets: sheetInfo.sheets.join(' , '),
-                currentSheet: sheetInfo.current,
+                sheets: sheet.sheets.join(' , '),
+                currentSheet: sheet.current,
                 dataRangeCells: dataRangeCells,
                 headers
             })
-            setMessage(`${sheetInfo.current}!${dataRangeCells}`);
+            setMessage(`${sheet.current}!${dataRangeCells}`);
             setDataContext(content)
             setStatus('success')
             setOpen(true);
@@ -109,8 +117,15 @@ export default function CheckContext({ className = '' }: { className?: string })
         }
     }
     useEffect(() => {
-        checkContext();
+        if (!memStore.init) {
+            memStore.init = true;
+            checkContext();
+        }
+
     }, [])
+    memStore.status = status;
+    memStore.message = message;
+    memStore.questions = questions;
     return (
         <div className={cn('flex flex-col items-start p-0 relative', className)}>
             {
@@ -183,14 +198,14 @@ export default function CheckContext({ className = '' }: { className?: string })
                                     <div className='p-1 text-base font-bold'>
                                         {t('context.suggestions')}
                                     </div>
-                                    <p className='p-1 text-base'>
+                                    <p className='p-1 text-sm'>
                                         {t('context.check_is_fine')}
                                     </p>
                                     {
                                         questions.map((item, i) => {
                                             return (
                                                 <div key={i}
-                                                    className='rounded-sm cursor-pointer border text-sm hover:bg-gray-100 mt-1 p-1 w-full'
+                                                    className='rounded-sm cursor-pointer border text-sm hover:bg-gray-100 border-gray-100  mt-1 p-1 w-full'
                                                     onClick={onSendQuest.bind(null, item)}
                                                 >
                                                     {i + 1}.{' '}{item}

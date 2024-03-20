@@ -1,17 +1,14 @@
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, QuickReplyItem, Sender } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
-import { extractMentions, memoize, removeMentions, sleep, snakeToWords, uuid } from "chat-list/utils";
+import { memoize, removeMentions, sleep, snakeToWords, uuid } from "chat-list/utils";
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
-import CardMute from 'chat-list/components/card-mute'
 import React from "react";
 import { IUserState } from "./user";
 import { AGENT_AGENT, AGENT_TOOL, getLocalStore } from "chat-list/local/local";
 import ToolMessage from "chat-list/components/tool-message";
 import i18n from 'chat-list/locales/i18n';
 import userApi from '@api/user';
-import { IUsage } from "./usage";
-
 export interface IModelConfig {
     model?: GptModel;
     temperature?: number;
@@ -658,6 +655,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             instruction = `${this.instruction}\n\n${additionalContext}`;
             dataContext = additionalContext;
         }
+
         const context: IMessageBody[] = [{
             role: 'system',
             content: instruction
