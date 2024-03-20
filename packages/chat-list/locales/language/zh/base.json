@@ -79,5 +79,10 @@
   "doc.tip.make_longer": "扩写所选文本",
   "doc.tip.make_shorter": "缩写使所选文本",
   "doc.tip.make_titles": "为文档推荐5个标题",
-  "doc.tip.formula": "编写LaTeX公式"
+  "doc.tip.formula": "编写LaTeX公式",
+  "context.check_context": "检查上下文",
+  "context.checking_context": "检查上下文",
+  "context.suggestions": "建议",
+  "context.no_header_alert": "未找到表格的标题，我建议：\n\n1. 删除顶部和左侧的空白单元格。\n2. 确保标题只有一行。\n3. 不要选择空数据范围。\n\n完成以上检查，然后单击“检查上下文”按钮重新检查。",
+  "context.check_is_fine": "上下文检查正常，这里有三条建议："
 }

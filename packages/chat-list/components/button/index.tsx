@@ -1,13 +1,15 @@
 
 import React, { useEffect, useState } from 'react';
-import { Button } from 'chat-list/components/ui/button'
+import { Button, ButtonProps } from 'chat-list/components/ui/button'
 import { Loader2, LucideIcon } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
-interface ILogButton {
+
+interface ILogButton extends ButtonProps {
   type?: "button" | "submit" | "reset";
   loading?: boolean;
   onClick?: (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
   icon?: LucideIcon;
+  iconClassName?: string;
   action?: string;
   children: React.ReactNode;
   variant?: "secondary" | "default" | "destructive" | "outline" | "ghost" | "link";
@@ -15,7 +17,7 @@ interface ILogButton {
 }
 
 export default function index(props: ILogButton) {
-  const { type = 'button', action = '', loading, icon, variant = 'default', onClick, children, className = '', ...rest } = props;
+  const { type = 'button', action = '', iconClassName = '', loading, icon, variant = 'default', onClick, children, className = '', ...rest } = props;
   const [waiting, setWaiting] = useState(loading);
   const onBtnClick: React.MouseEventHandler<HTMLButtonElement> = async (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
     try {
@@ -40,10 +42,10 @@ export default function index(props: ILogButton) {
       {...rest}
     >
       {
-        waiting && <Loader2 height={16} width={16} className='rotate mr-1 shrink-0 ' />
+        waiting && <Loader2 height={16} width={16} className={cn('rotate mr-1 shrink-0 ', iconClassName)} />
       }
       {
-        !waiting && Icon && <Icon height={16} width={16} className='mr-1 shrink-0' />
+        !waiting && Icon && <Icon height={16} width={16} className={cn('mr-1 shrink-0', iconClassName)} />
       }
       {children}
     </Button>

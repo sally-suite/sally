@@ -89,8 +89,10 @@ ${arrayToMarkdownTable(sampleData)}
     <Card className="w-full">
       <CardTitle> {t('sheet.context.card_title', 'Confirm Context information')}</CardTitle>
       <CardContent className=" flex flex-row flex-wrap justify-center">
-        <p>
-          {t('sheet.context.description', '')}
+        <p dangerouslySetInnerHTML={{
+          __html: t('sheet.context.description', '')
+        }}>
+
         </p>
         {
           loading && <Loading className=' h-28' />
@@ -98,12 +100,10 @@ ${arrayToMarkdownTable(sampleData)}
         {
           !loading && <Form value={formValue} onChange={onFormChange} />
         }
-
       </CardContent>
       <CardActions>
         <Button
           action="set-sheet-info"
-          color="primary"
           className='mt-2'
           onClick={onSubmitForm}
         >

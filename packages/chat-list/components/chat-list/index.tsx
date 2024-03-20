@@ -24,6 +24,7 @@ import Loading from '../loading-logo';
 import { useTranslation } from 'react-i18next';
 import ErrorBoundary from 'chat-list/components/error-boundary'
 import { pageView } from 'chat-list/service/log';
+import CheckContext from 'chat-list/components/check-context'
 interface IChatListProps {
   className?: string;
 }
@@ -171,9 +172,9 @@ const App = (props: IChatListProps) => {
         messages={messages}
         renderMessageContent={renderMessageContent}
       />
-      <div className=''>
+      <CheckContext />
+      <div>
         <Composer
-
           canRecord={true}
           text={text}
           placeholder={'Chat with me Or type @ to let agent help you.'}

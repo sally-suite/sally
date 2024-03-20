@@ -78,5 +78,10 @@
     "doc.tip.make_longer": "選択したテキストを長くする",
     "doc.tip.make_shorter": "選択したテキストを短くする",
     "doc.tip.make_titles": "ドキュメントのタイトルを作成する",
-    "doc.tip.formula": "LaTeXの数式を書く"
+    "doc.tip.formula": "LaTeXの数式を書く",
+    "context.check_context": "コンテキストを確認する",
+    "context.checking_context": "コンテキストの確認",
+    "context.suggestions": "提案",
+    "context.no_header_alert": "テーブルのヘッダーを見つけるには、次の手順をお勧めします:\n\n1. 上部と左側の空白セルを削除します。\n2. ヘッダーが1行だけであることを確認します。\n3. 空のデータ範囲を選択しないでください。\n\n上記のチェックポイントを完了し、[コンテキストを確認]ボタンをクリックして再度確認してください。",
+    "context.check_is_fine": "コンテキストの確認が正常です。以下は3つの提案です:"
 }

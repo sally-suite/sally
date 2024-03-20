@@ -57,11 +57,11 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     });
 
     return [
-      {
-        code: 'setting',
-        name: i18n.t('sheet.menu.data_context', 'Data Context'),
-        tip: i18n.t('sheet.menu.data_context_tip', 'Show the data context of the current chat')
-      },
+      // {
+      //   code: 'setting',
+      //   name: i18n.t('sheet.menu.data_context', 'Data Context'),
+      //   tip: i18n.t('sheet.menu.data_context_tip', 'Show the data context of the current chat')
+      // },
       ...agents
     ]
   };
@@ -120,7 +120,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   injectContext = async () => {
     return await getSheetInfo();
   }
-  tools = ['create_by_name', 'write_function', 'filter_by_condition', 'recommend_charts', 'code_interpreter'];
+  tools = ['write_function', 'recommend_charts', 'filter_by_condition', 'create_by_name', 'code_interpreter'];
   agents = ['function', 'chart', 'intelligent', 'translate', 'analyst', 'vision', 'knowledge', 'coder'];
   onLoad = () => {
     // this.agents = this.context.plugins.filter(p => p.action != this.action).map(p => p.action);

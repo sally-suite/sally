@@ -240,20 +240,12 @@ function _formatTable(row, col, rowNum, colNum, options = {}) {
 
 function _getActiveRange(activeSheet) {
   const sheet = activeSheet || _getActiveSheet();
-  const selection = SpreadsheetApp.getActiveRange();
 
+  const selection = SpreadsheetApp.getActiveRange();
   if (selection.getNumRows() > 1 || selection.getNumColumns() > 1) {
     return selection;
   } else {
-    let lastRow = sheet.getLastRow();
-    let lastCol = sheet.getLastColumn();
-    if (lastRow <= 0) {
-      lastRow = 1;
-    }
-    if (lastCol <= 0) {
-      lastCol = 1;
-    }
-    return sheet.getRange(1, 1, lastRow, lastCol);
+    return sheet.getDataRange();
   }
 }
 

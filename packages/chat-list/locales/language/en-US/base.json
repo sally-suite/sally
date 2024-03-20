@@ -81,5 +81,10 @@
   "sheet.agent.intelligent.short_escription": "Build prompt with row data to generate content, do summaries, Q&A, sentiment analysis and other tasks.",
   "sheet.agent.sally.placeholder": "Chat with me Or @ agent to help you.",
   "sheet.agent.vision": "Vision",
-  "sheet.agent.vision.short_escription": "Extract information from images."
+  "sheet.agent.vision.short_escription": "Extract information from images.",
+  "context.check_context": "Check Context",
+  "context.checking_context": "Context Checking",
+  "context.suggestions": "Suggestions",
+  "context.no_header_alert": "To find the header of the table, I suggest:\n\n1. Remove the blank cells on the top and left side.\n2. Make sure the header has only one row.\n3. Do not select empty data range.\n\nComplete the above checkpoints and click on Check Context button to recheck.",
+  "context.check_is_fine": "Context checking is fine, here are three suggestions for you:"
 }
