@@ -80,9 +80,10 @@
   "doc.tip.make_shorter": "缩写使所选文本",
   "doc.tip.make_titles": "为文档推荐5个标题",
   "doc.tip.formula": "编写LaTeX公式",
-  "context.check_context": "检查数据",
-  "context.checking_context": "正在检查数据",
-  "context.suggestions": "建议",
-  "context.no_header_alert": "为了找到表头，我建议您：\n\n1. 删除顶部和左侧的空单元格。\n2. 确保表头只有一行。\n3. 不要选择空数据范围。\n\n完成上述检查，并单击“检查数据”按钮重新检查。",
-  "context.check_is_fine": "数据检查正常，以下是三条数据分析建议："
+  "sheet.context.check_data": "检查数据",
+  "sheet.context.checking_data": "正在检查数据",
+  "sheet.context.suggestions": "分析建议",
+  "sheet.context.no_header_alert": "为了找到表的标题，我建议：\n\n1. 删除顶部和左侧的空白单元格。\n2. 确保标题只有一行。\n3. 不要选择空数据范围。\n\n完成以上检查点，然后单击“检查数据”按钮重新检查。",
+  "sheet.context.check_is_fine": "数据检查正常，以下是三个数据分析建议：",
+  "sheet.context.check_data_tip": "帮助您检查当前数据范围是否正确，并生成三个数据分析建议。"
 }

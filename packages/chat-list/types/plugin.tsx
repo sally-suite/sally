@@ -182,9 +182,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
     memory: IMessageBody[] = [];
     push = (message: IMessageBody) => {
         this.memory.push(message);
+        const { user } = this.context;
         userApi.sentMessage({
             conversationId: this.conversationId,
-            senderId: message.role,
+            senderId: message.role == 'user' ? user.email : message.role,
             receiverId: this.action,
             content: JSON.stringify(message),
             agent: this.action,

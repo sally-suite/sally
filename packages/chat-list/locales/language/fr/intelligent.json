@@ -9,5 +9,6 @@
     "loading_info": "Construction des informations de modèle de consigne",
     "stop": "Arrêter",
     "send": "Envoyer",
-    "refresh": "Actualiser"
+    "refresh": "Actualiser",
+    "test_prompt": "Prompt de test"
 }

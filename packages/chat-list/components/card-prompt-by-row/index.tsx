@@ -21,16 +21,10 @@ import { IMessageBody } from 'chat-list/types/chat';
 import { letter2columnNum } from 'chat-list/utils';
 import { template } from 'chat-list/utils';
 import { getValues } from 'chat-list/service/sheet'
-import { chatByPrompt } from 'chat-list/service/message';
+// import { chatByPrompt } from 'chat-list/service/message';
+import ColumnSelect from 'chat-list/components/column-select'
+import Markdown from 'chat-list/components/markdown';
 
-const buildTemplate = (titles: string[]) => {
-  const content = titles.filter(p => p).map((title) => {
-    return `${title}:\n{{${title}}}`
-  }).join('\n\n');
-
-  const temp = `# User Requirement\n{{requirement}}\n\n# Context Information\n${content}`
-  return temp;
-}
 
 interface ICardPrompByRowProps {
   requirements: string;
@@ -51,11 +45,19 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
   const [titles, setTitles] = useState([])
   const [testResult, setTestResult] = useState('')
   const running = useRef(false);
+  const buildTemplate = (titles: string[]) => {
+    const content = titles.filter(p => p).map((title) => {
+      return `${title}:\n{{${title}}}`
+    }).join('\n\n');
+
+    const temp = `# User Requirement\n${t('enter_requirement', "Enter your requirement.")}\n\n# Context Information\n${content}`
+    return temp;
+  }
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setInputValue(e.target.value);
   };
-  const onColumnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFillColumn(e.target.value);
+  const onColumnChange = (value: string) => {
+    setFillColumn(value);
   };
   const onTemplateChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setTemplate(e.target.value);
@@ -76,7 +78,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
         }
       }, {})
       const prompt = template(promptTemplate, {
-        requirement: inputValue,
+        requirement: inputValue || t('enter_requirement', "Enter your requirement."),
         ...data
       })
       prompts.push(prompt)
@@ -161,7 +163,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
       content: prompt,
     }]
 
-    const { content } = await chat({ messages });
+    const { content } = await chat({ messages, stream: false });
     setTestResult(content);
   }
   const renderPreview = () => {
@@ -189,8 +191,8 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
     init();
   }, [])
   return (
-    <div className=" w-full flex flex-row h-full">
-      <div className=' flex-1 px-1'>
+    <div className=" w-full flex flex-col sm:flex-row h-full">
+      <div className=' flex-1 p-1'>
         <div className="flex flex-col ">
           {
             loading && (
@@ -226,15 +228,17 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
           }
 
           <h3 className='input-label'>{t('column_label', "Populate the result into this column:")}</h3>
-          <Input value={fillColumn} placeholder={t('column_placeholder', "Letter column label, such as: H")} onChange={onColumnChange} />
-          <h3 className='input-label'>{t('requirement', "Requirement:")}</h3>
+          {/* <Input value={fillColumn} placeholder={t('column_placeholder', "Letter column label, such as: H")} onChange={onColumnChange} /> */}
+          <ColumnSelect value={fillColumn} placeholder={t('column_placeholder', "Letter column label, such as: H")} onChange={onColumnChange} />
+
+          {/* <h3 className='input-label'>{t('requirement', "Requirement:")}</h3>
           <Textarea
             rows={4}
             value={inputValue}
             onChange={handleInputChange}
             className="border p-2 mt-2"
             placeholder={t('enter_requirement', "Enter your requirement.")}
-          />
+          /> */}
           {
             progress > 0 && (
               <Progress className="my-2" percentage={progress} />
@@ -250,16 +254,16 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
           </Button>
           <Button
             className='mt-2'
+            variant='secondary'
             onClick={stop}
           >
             {t('stop', 'Stop')}
           </Button>
         </div>
       </div>
-
-      <div className=' flex-1 px-1 hidden sm:block sm:border-l'>
+      <div className=' flex-1 p-1 sm:border-l'>
         <h3 className='input-label'>{t('prompt_preview', "Prompt Preview:")}</h3>
-        <pre className='max-h-60 overflow-auto bg-gray-200 p-1 rounded-md '>
+        <pre className='max-h-60 overflow-auto bg-gray-100 p-2 rounded-md text-sm whitespace-pre-wrap'>
           {renderPreview()}
         </pre>
         <div className='flex flex-row items-center space-x-1'>
@@ -267,12 +271,12 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
             className='mt-2'
             onClick={testPrompt}
           >
-            {t('test', 'Test')}
+            {t('test_prompt', 'Test Prompt')}
           </Button>
         </div>
-        <pre className=''>
+        <Markdown>
           {testResult}
-        </pre>
+        </Markdown>
       </div>
     </div>
   );

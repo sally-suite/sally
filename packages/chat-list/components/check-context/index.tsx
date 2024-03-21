@@ -1,12 +1,12 @@
 
 import React, { useEffect, useState } from 'react'
-import { AlertCircle, Check, CheckCircle2, ChevronRight, Loader2, PlusCircle, XCircle } from 'lucide-react';
+import { AlertCircle, Signpost } from 'lucide-react';
 import Button from '../button'
 import { getHeaderList } from 'chat-list/service/sheet';
 import sheetApi from '@api/sheet'
-import { chatByPrompt, getModel } from 'chat-list/service/message';
+import { chatByPrompt } from 'chat-list/service/message';
 import recoQuestionsPrompt from './temps/recommend-questions.md'
-import { buildChatMessage, columnNum2letter, extractJsonDataFromMd, parseCellAddress, template } from 'chat-list/utils';
+import { buildChatMessage, extractJsonDataFromMd, template } from 'chat-list/utils';
 import {
     HoverCard,
     HoverCardContent,
@@ -16,12 +16,11 @@ import {
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import useUserState from 'chat-list/hook/useUserState';
-import contextTempl from './temps/context-temp.md'
 import i18n from 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 import './index.less';
 
-const memStore = {
+const memStore: any = {
     init: false,
     status: 'uncheck',
     message: '',
@@ -32,22 +31,34 @@ export default function CheckContext({ className = '' }: { className?: string })
     const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed'>(memStore.status);
     const [sheetInfo, setSheetInfo] = useState<{ currentSheet: string, heads: string[], dataRangeCells: string, headerInDataRange: string }>({});
     const [message, setMessage] = useState(memStore.message);
-    const [questions, setQuestions] = useState(memStore.questions);
-    const { sendMsg, setDataContext } = useChatState();
+    const [questions, setQuestions] = useState<string[]>(memStore.questions);
+    const { sendMsg } = useChatState();
     const { user } = useUserState();
     const { t } = useTranslation(['base']);
     const [open, setOpen] = useState(false);
 
-    const recommendInput = async (heads: string[]) => {
+    const recommendQuestion = async (heads: string[]): Promise<string[]> => {
         const headStr = heads.join(',')
         const templ = template(recoQuestionsPrompt, {
             lang: i18n.resolvedLanguage
         })
         const result = await chatByPrompt(templ, `Table headers:${headStr}`);
         const data = extractJsonDataFromMd(result.content);
-        setQuestions(data.questions)
-        setMessage(result.content)
+        return data?.questio || []
+        // return memStore.questions;
     }
+    // const checkDataRange = async () => {
+    //     const sheet = await sheetApi.getSheetInfo();
+    //     const dataRangeCells = await sheetApi.getRangeA1Notation();
+    //     if (sheet.current === sheetInfo.currentSheet && sheetInfo.dataRangeCells === dataRangeCells) {
+    //         return;
+    //     }
+    //     setSheetInfo({
+    //         ...sheetInfo,
+    //         currentSheet: sheet.current,
+    //         dataRangeCells: dataRangeCells
+    //     })
+    // }
     const checkContext = async () => {
         try {
             setStatus('running')
@@ -57,7 +68,6 @@ export default function CheckContext({ className = '' }: { className?: string })
             if (!dataRangeCells || (dataRangeCells && dataRangeCells.indexOf(':') < 0)) {
                 setStatus('success');
                 setMessage('No data');
-                setDataContext('No data')
                 return;
             }
 
@@ -71,28 +81,29 @@ export default function CheckContext({ className = '' }: { className?: string })
             setSheetInfo({
                 currentSheet: sheet.current,
                 heads,
-                dataRangeCells: `${sheet.current}!${dataRangeCells}`,
+                dataRangeCells: dataRangeCells,
                 headerInDataRange: 'Yes'
             })
-            await recommendInput(heads);
 
-            const start = dataRangeCells.split(':')[0];
-            const { column, row } = parseCellAddress(start);
-            const headers = heads.map((h, i) => {
-                const letter = columnNum2letter(column + i + 1)
-                return `${h}<${letter}${row}>`
-            }).join(' , ');
+            // const start = dataRangeCells.split(':')[0];
+            // const { column, row } = parseCellAddress(start);
+            // const headers = heads.map((h, i) => {
+            //     const letter = columnNum2letter(column + i + 1)
+            //     return `${h}<${letter}${row}>`
+            // }).join(' , ');
 
-            const content = template(contextTempl, {
-                sheets: sheet.sheets.join(' , '),
-                currentSheet: sheet.current,
-                dataRangeCells: dataRangeCells,
-                headers
-            })
-            setMessage(`${sheet.current}!${dataRangeCells}`);
-            setDataContext(content)
-            setStatus('success')
-            setOpen(true);
+            // const content = template(contextTempl, {
+            //     sheets: sheet.sheets.join(' , '),
+            //     currentSheet: sheet.current,
+            //     dataRangeCells: dataRangeCells,
+            //     headers
+            // })
+            const quests = await recommendQuestion(heads);
+            if (quests && quests.length > 0) {
+                setStatus('success')
+                setQuestions(quests);
+                setOpen(true);
+            }
         } catch (e) {
             setStatus('failed');
             setMessage('Please retry');
@@ -115,15 +126,17 @@ export default function CheckContext({ className = '' }: { className?: string })
             }
         } else if (status === 'failed') {
             setOpen(true)
+        } else if (status === 'uncheck') {
+            setOpen(true)
         }
     }
     useEffect(() => {
-        if (!memStore.init) {
-            memStore.init = true;
-            checkContext();
-        }
-
+        // if (!memStore.init) {
+        //     memStore.init = true;
+        //     checkContext();
+        // }
     }, [])
+
     memStore.status = status;
     memStore.message = message;
     memStore.questions = questions;
@@ -135,7 +148,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                 )
             }
             <div className=' absolute left-0 bottom-0 z-20'>
-                <HoverCard open={open} >
+                <HoverCard open={open}  >
                     <HoverCardTrigger>
                         <div className={cn(
                             'text-gray-500 z-20 cursor-pointer transition-all pointer-events-auto',
@@ -143,29 +156,31 @@ export default function CheckContext({ className = '' }: { className?: string })
                             {
                                 status === 'uncheck' && (
                                     <Button className='context-button' variant='ghost'
+                                        icon={Signpost}
                                         onClick={checkContext}
+                                        onMouseEnter={onShowPop}
                                     >
-                                        {t('context.check_context')}
+                                        {t('sheet.context.check_data')}
                                     </Button>
                                 )
                             }
                             {
                                 status === 'running' && (
                                     <Button loading={true} className='context-button' variant='ghost'>
-                                        {t('context.checking_context')}
+                                        {t('sheet.context.checking_data')}
                                     </Button>
                                 )
                             }
                             {
                                 status === 'success' && (
-                                    <Button icon={CheckCircle2}
-                                        iconClassName='text-primary' className='group context-button'
+                                    <Button icon={Signpost}
+                                        className='group context-button'
                                         variant='ghost'
                                         onClick={checkContext}
                                         onMouseEnter={onShowPop}
                                     >
                                         {
-                                            open ? t('context.check_context') : message
+                                            message || t('sheet.context.check_data')
                                         }
                                     </Button>
 
@@ -176,9 +191,10 @@ export default function CheckContext({ className = '' }: { className?: string })
                                     <Button icon={AlertCircle}
                                         className='context-button text-red-500 ' variant='ghost'
                                         onClick={checkContext}
+                                        onMouseEnter={onShowPop}
                                     >
                                         {
-                                            open ? t('context.check_context') : message
+                                            open ? t('sheet.context.check_data') : message
                                         }
                                     </Button>
                                 )
@@ -191,10 +207,10 @@ export default function CheckContext({ className = '' }: { className?: string })
                             status === 'success' && questions && questions.length > 0 && (
                                 <>
                                     <div className='p-1 text-base font-bold'>
-                                        {t('context.suggestions')}
+                                        {t('sheet.context.suggestions')}
                                     </div>
                                     <p className='p-1 text-sm'>
-                                        {t('context.check_is_fine')}
+                                        {t('sheet.context.check_is_fine')}
                                     </p>
                                     {
                                         questions.map((item, i) => {
@@ -214,7 +230,15 @@ export default function CheckContext({ className = '' }: { className?: string })
                         {
                             status == 'failed' && (
                                 <p className='p-1 text-sm whitespace-pre-wrap'>
-                                    {t('context.no_header_alert')}
+                                    {t('sheet.context.no_header_alert')}
+                                </p>
+                            )
+                        }
+                        {
+                            status === 'uncheck' && (
+                                <p className='p-1 text-sm whitespace-pre-wrap'>
+                                    {t('sheet.context.check_data_tip')}
+
                                 </p>
                             )
                         }

@@ -9,5 +9,6 @@
     "loading_info": "Erstellen von Informationen zur Promptvorlage",
     "stop": "Stop",
     "send": "Senden",
-    "refresh": "Aktualisieren"
+    "refresh": "Aktualisieren",
+    "test_prompt": "Test-Prompt"
 }

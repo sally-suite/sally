@@ -9,5 +9,6 @@
     "loading_info": "构建提示词模板",
     "stop": "停止",
     "send": "发送",
-    "refresh": "刷新"
+    "refresh": "刷新",
+    "test_prompt": "测试提示词"
 }

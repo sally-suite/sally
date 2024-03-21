@@ -9,5 +9,6 @@
     "loading_info": "Construcción de información de plantilla de indicaciones",
     "stop": "Detener",
     "send": "Enviar",
-    "refresh": "Actualizar"
+    "refresh": "Actualizar",
+    "test_prompt": "Indicación de prueba"
 }

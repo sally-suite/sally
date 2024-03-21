@@ -9,5 +9,6 @@
     "loading_info": "Building prompt template information",
     "stop": "Stop",
     "send": "Send",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "test_prompt": "Test Prompt"
 }

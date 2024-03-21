@@ -9,5 +9,6 @@
     "loading_info": "プロンプトテンプレート情報の構築",
     "stop": "停止",
     "send": "送信する",
-    "refresh": "リフレッシュ"
+    "refresh": "リフレッシュ",
+    "test_prompt": "テストプロンプト"
 }
