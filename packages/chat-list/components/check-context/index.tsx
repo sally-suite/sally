@@ -44,7 +44,7 @@ export default function CheckContext({ className = '' }: { className?: string })
         })
         const result = await chatByPrompt(templ, `Table headers:${headStr}`);
         const data = extractJsonDataFromMd(result.content);
-        return data?.questio || []
+        return data?.questions || []
         // return memStore.questions;
     }
     // const checkDataRange = async () => {
@@ -62,6 +62,7 @@ export default function CheckContext({ className = '' }: { className?: string })
     const checkContext = async () => {
         try {
             setStatus('running')
+            setMessage('');
             setOpen(false);
             const sheet = await sheetApi.getSheetInfo();
             const dataRangeCells = await sheetApi.getRangeA1Notation();
@@ -103,6 +104,8 @@ export default function CheckContext({ className = '' }: { className?: string })
                 setStatus('success')
                 setQuestions(quests);
                 setOpen(true);
+            } else {
+                setStatus('success');
             }
         } catch (e) {
             setStatus('failed');
