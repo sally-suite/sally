@@ -26,6 +26,7 @@ import Knowledge from './knowledge'
 export const plugins = [
   Sally,
   Function,
+  Filter,
   Chart,
   Translate,
   Intelligent,

@@ -82,6 +82,8 @@
   "sheet.agent.sally.placeholder": "Chat with me Or @ agent to help you.",
   "sheet.agent.vision": "Vision",
   "sheet.agent.vision.short_escription": "Extract information from images.",
+  "sheet.agent.filter": "Filter",
+  "sheet.agent.filter.short_escription": "Help you filter data by conditions, store data to other sheets.",
   "sheet.context.check_data": "Check Data",
   "sheet.context.checking_data": "Data checking",
   "sheet.context.suggestions": "Suggestions",

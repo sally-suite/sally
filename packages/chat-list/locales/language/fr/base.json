@@ -65,6 +65,8 @@
     "sheet.agent.coder.short_escription": "Génération de code et exécution dans Google Apps Script.",
     "sheet.agent.intelligent.short_escription": "Effectuer des résumés, des questions-réponses, une analyse de sentiment et d'autres tâches.",
     "sheet.agent.sally.placeholder": "Discutez avec moi ou @ agent pour vous aider.",
+    "sheet.agent.filter": "Filtrer",
+    "sheet.agent.filter.short_escription": "Vous aide à filtrer les données par conditions, à stocker les données dans d'autres feuilles.",
     "doc.agent.uml": "Diagramme UML",
     "doc.agent.uml.short_escription": "Vous aide à rédiger des diagrammes UML.",
     "doc.agent.sally.placeholder": "Veuillez entrer votre question ou demande...",

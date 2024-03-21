@@ -5,19 +5,18 @@ import sheetApi from '@api/sheet';
 import { Filter } from 'lucide-react';
 import instruction from './prompts/instruction.md'
 import description from './prompts/description.md'
-
-import { tools } from 'chat-list/tools/sheet/filter'
 import { getSheetInfo } from 'chat-list/service/sheet';
+import i18n from 'chat-list/locales/i18n';
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
-  name = 'Filter';
+  name = i18n.t('sheet.agent.filter', 'Filter');
   icon = Filter;
   action = 'filter';
-  shortDescription = "Filter the current dataset by condition and highlight them.";
+  shortDescription = i18n.t('sheet.agent.filter.short_escription', "Help you filter data by conditions, store data to other sheets.");
   description = description;
   instruction = instruction;
   placeholder = 'Filter data by conditions in sheet name or current sheet';
   fromLeader = false;
-  introduce = `Hi, I can help you filter the current dataset by condition and highlight them, or Clean up filtered results and highlighting.`;
+  introduce = `Hi, I can help you filter the current dataset by condition and store data to other sheets.`;
   quickReplies = (input: string) => {
     return [
       {
@@ -38,7 +37,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   injectContext = async () => {
     return await getSheetInfo()
   }
-  tools = ['filter'];
+  tools = ['filter_by_condition'];
   // onReceive = async (message: IChatMessage) => {
   //   const { setTyping } = this.context;
   //   setTyping(true)

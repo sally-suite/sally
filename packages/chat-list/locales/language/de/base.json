@@ -68,6 +68,8 @@
     "sheet.agent.coder.short_escription": "Code generieren und in Google Apps Script ausführen.",
     "sheet.agent.intelligent.short_escription": "Zusammenfassungen, Q&A, Stimmungsanalyse und andere Aufgaben durchführen.",
     "sheet.agent.sally.placeholder": "Chatten Sie mit mir oder @ Agent, um Ihnen zu helfen.",
+    "sheet.agent.filter": "Filter",
+    "sheet.agent.filter.short_escription": "Hilft Ihnen beim Filtern von Daten nach Bedingungen und Speichern von Daten in anderen Tabellen.",
     "doc.agent.sally.placeholder": "Bitte geben Sie Ihre Frage oder Anfrage ein...",
     "doc.menu.chat_context": "Chat-Kontext",
     "doc.tip.chat_context": "Chat-Kontext anzeigen",
