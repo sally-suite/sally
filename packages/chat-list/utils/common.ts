@@ -102,14 +102,14 @@ export const isProd = () => {
 //     };
 // }
 
-export const memoize = (func: any) => {
-    const cache = new Map<string, any>();
+export const memoize = <T extends (...args: any[]) => any>(func: T) => {
+    const cache = new Map<string, ReturnType<T>>();
 
-    return function (...args: any[]) {
+    return function (...args: Parameters<T>): ReturnType<T> {
         const key = JSON.stringify(args);
 
         if (cache.has(key)) {
-            return cache.get(key);
+            return cache.get(key)!;
         } else {
             const result = func(...args);
             cache.set(key, result);
@@ -118,7 +118,37 @@ export const memoize = (func: any) => {
     };
 };
 
+/**
+ * cache function result in time
+ * @param fn 
+ * @param time 
+ * @returns 
+ */
+export const cacheInTime = (fn: (...arg: any[]) => void, time: number) => {
+    const lastResult: { time: number, result: any } = {
+        time: 0,
+        result: null
+    };
+    return function (...args: any[]) {
+        // 加入对时间的判断
+        if (Date.now() - lastResult.time < time) {
+            return lastResult.result;
+        }
+        lastResult.time = Date.now();
+        lastResult.result = fn(...args);
+        return lastResult.result;
+    };
+}
 
+
+
+
+/**
+ *  throttle function
+ * @param fn 
+ * @param delay 
+ * @returns 
+ */
 export default function throttle(fn: (arg: any) => void, delay = 300) {
     let ready = true;
 
@@ -371,4 +401,9 @@ export function formatNumber(number: number) {
 export const formatNumberWithCommas = (num: number) => {
     // 格式化数字，按照英文习惯加逗号
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+export function isBase64(str: string) {
+    const base64Regex = /^(?:[A-Za-z0-9+/]{4})*?(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+    return base64Regex.test(str);
 }

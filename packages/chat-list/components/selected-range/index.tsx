@@ -22,14 +22,15 @@ export default function index(props: ISelectedRangeProps) {
         //         }
         //     });
         // });
-        sheetApi.registSelectEvent((text: string[][]) => {
-            if (text.length == 1 && text[0].length == 1) {
-                setText([]);
-                onSelect?.([]);
-                return;
-            }
-            setText(text);
-            onSelect?.(text);
+        sheetApi.registSelectEvent((address: string, text: string[][]) => {
+            console.log(address, text)
+            // if (text.length == 1 && text[0].length == 1) {
+            //     setText([]);
+            //     onSelect?.([]);
+            //     return;
+            // }
+            // setText(text);
+            // onSelect?.(text);
         })
     }
     useEffect(() => {
@@ -40,7 +41,7 @@ export default function index(props: ISelectedRangeProps) {
     }
     return (
         <div className='markdown p-1 pt-0 mb-1 max-h-36 overflow-auto'>
-            <DataTable data={text} />
+            {/* <DataTable data={text} /> */}
         </div>
     )
 }

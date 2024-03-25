@@ -17,7 +17,7 @@ export const Code = ({ children }: any) => {
     const [copyOk, setCopyOk] = React.useState(false);
     const [running, setRunning] = useState(false);
     const isFunction = useMemo(() => {
-        return script.includes('function');;
+        return script.includes('function') || script.includes('def');
     }, [script]);
     const onRun = async () => {
         try {

@@ -2,6 +2,7 @@ import sheetApi from '@api/sheet'
 import userApi from '@api/user'
 
 import { arrayToMarkdownTable, columnNum2letter, memoize, parseCellAddress } from 'chat-list/utils';
+import { cacheInTime } from 'chat-list/utils';
 
 export const getHeaderList = async () => {
     const values = await getValues(1);
@@ -55,7 +56,7 @@ export const getEmailWithCache = memoize(async () => {
     return await userApi.getEmail();
 });
 
-export const getSheetInfo = async () => {
+export const getSheetInfo = cacheInTime(async () => {
     const sheet = await sheetApi.getSheetInfo();
     const heads = await getHeaderList();
     if (heads.length <= 0 || heads.every(p => !p)) {
@@ -71,15 +72,22 @@ export const getSheetInfo = async () => {
         return `${h}<${letter}${row}>`
     }).join(' , ');
 
-    // let sampleData;
+    let sampleData;
 
-    // if (headerInDataRange === 'Yes') {
-    //     const values = await getValuesByRange(dataRangeCells);
-    //     sampleData = values.slice(0, 3);
-    // } else {
-    //     const values = await getValuesByRange(dataRangeCells);
-    //     sampleData = [heads].concat(values.slice(0, 3));
-    // }
+    if (headerInDataRange === 'Yes') {
+        const values = await getValuesByRange(dataRangeCells);
+        sampleData = values.slice(0, 3);
+    } else {
+        const values = await getValuesByRange(dataRangeCells);
+        sampleData = [heads].concat(values.slice(0, 2));
+    }
+    sampleData = sampleData.map(p => p.map((q) => {
+        if (typeof q === 'string') {
+            return q.substring(0, 10)
+        } else {
+            return q;
+        }
+    }));
 
     const content = `
 Spreadsheet include sheets :${sheet.sheets.join(' , ')}
@@ -91,9 +99,12 @@ Here is the information about data range in active sheet:
 1. Data range cells: ${dataRangeCells}
 2. Header names: ${headers}
 3. Header in data range: ${headerInDataRange}
+
+SAMPLE SHEET DATA:
+
+${JSON.stringify(sampleData, null, 2)}
+
 `;
-
-
     return content;
-}
+}, 2000);
 

@@ -14,13 +14,20 @@ const api = {
   login: 'POST /auth/login', //token
   getMessages: 'GET /message/get_messages',
   sentMessage: 'POST /message/sent_message',
-  getConversation: 'GET /get_conversation',
   chat: 'POST /chat',
   chatStream: 'STREAM /chat_stream',
+  chatStreamLine: 'STREAMLINE /chat_proxy',
+  embeddings: 'POST /embeddings',
   completions: 'POST /completions',
   speechToText: 'POST /speech_to_text',
+  setUserProperty: 'POST /user/set_property',
+  getUserProperty: 'POST /user/get_property',
   checkUser: 'POST /user/check_state',
-  apiLimit: 'POST /user/api_limit',
+  getAgent: 'POST /agent/get_agent',
+  getAgents: 'POST /agent/get_agents',
+  addAgent: 'POST /agent/add_agent',
+  updateAgent: 'POST /agent/update_agent',
+  getPoints: "POST /user/get_points"
 };
 
 export default api;

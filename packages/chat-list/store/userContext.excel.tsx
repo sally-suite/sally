@@ -12,18 +12,8 @@ const timestampKey = 'SHEET_CHAT_TIMESTAMP';
 // const gpt3key = `gpt3-limit-num`
 const UserProvider = ({ children }: any) => {
   const [user, setUser] = useState<IUserState>(null);
-  // const [limit, setLimit] = useState(0);
-  //  time stamp , log user use start time
+  const [points, setPoints] = useState(0);
   const [loading, setLoading] = useState(true);
-  const { loading: timestampLoading, value: timestamp, setValue: setTimestamp } = useUserProperty(timestampKey, Date.now());
-  const { loading: gptFreelimitLoading, value: gptFreelimit, setValue: setGptFreelimit } = useUserProperty(GPT_API_LIMIT_KEY, 0);
-  // const { loading: gpt4limitLoading, value: gpt4limit, setValue: setGpt4limit } = useUserProperty(gpt4key, 0);
-  // const { loading: gpt3limitLoading, value: gpt3limit, setValue: setGpt3limit } = useUserProperty(gpt3key, 0);
-
-  // const registUser = async () => {
-  //   const user = await regist();
-  //   setUser(user);
-  // };
 
   const checkToken = (token: string) => {
     if (!token) {
@@ -123,26 +113,20 @@ const UserProvider = ({ children }: any) => {
   //   }
   // }
 
-  const loadApiLimit = async () => {
-    try {
-      const result = await userApi.apiLimit();
-      // setGpt3limit(result.gpt3Count);
-      // setGpt4limit(result.gpt4Count);
-      setGptFreelimit(result.freeCount);
-      setTimestamp(result.lastResetTimestamp);
-    } catch (e) {
-      console.log(e)
-    }
+
+  const updatePoints = async () => {
+    const points = await userApi.getPoints();
+    setPoints(points)
   }
 
   useLayoutEffect(() => {
     checkUserState();
-    loadApiLimit();
+    // loadApiLimit();
   }, []);
 
-  // useEffect(() => {
-  //   checkLimit();
-  // }, [gptFreelimitLoading, gpt4limitLoading, gpt3limitLoading, timestampLoading]);
+  useEffect(() => {
+    updatePoints();
+  }, [])
 
   if (!user) {
     return null;
@@ -155,6 +139,8 @@ const UserProvider = ({ children }: any) => {
       // gptFreelimit: Number(gptFreelimit),
       setUserState,
       // setGptFreelimit
+      points,
+      updatePoints
     }}>
       {children}
     </UserContext.Provider>

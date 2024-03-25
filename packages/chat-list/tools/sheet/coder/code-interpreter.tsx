@@ -1,5 +1,6 @@
 import { ChatState, ITool } from "chat-list/types/plugin";
 import instruction from './promps/instruction.md';
+import scriptDescription from './promps/script-description.md'
 // import { publish } from 'chat-list/msb/public'
 import sheetApi from '@api/sheet';
 import { buildChatMessage } from "chat-list/utils";
@@ -32,7 +33,7 @@ export default {
         "properties": {
             "script": {
                 "type": "string",
-                "description": `The Google Apps Script code `
+                "description": scriptDescription
             },
             'explain': {
                 "type": "string",

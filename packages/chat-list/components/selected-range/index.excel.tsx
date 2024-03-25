@@ -22,14 +22,14 @@ export default function index(props: ISelectedRangeProps) {
         //         }
         //     });
         // });
-        sheetApi.registSelectEvent((text: string[][]) => {
-            if (text.length == 1 && text[0].length == 1) {
+        sheetApi.registSelectEvent(({ address, values }: { address: string, values: string[][] }) => {
+            if (values.length == 1 && values[0].length == 1) {
                 setText([]);
                 onSelect?.([]);
                 return;
             }
-            setText(text);
-            onSelect?.(text);
+            setText(values);
+            onSelect?.(values);
         })
     }
     useEffect(() => {

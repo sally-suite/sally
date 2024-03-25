@@ -89,7 +89,7 @@ function AddChart(
   chart = chart
     .setOption('height', 270)
     .setOption('width', 400)
-    .setPosition(...position, 0, 0)
+    .setPosition(1, 1, ...position)
     .build();
   sheet.insertChart(chart);
   const blob = chart.getAs('image/jpeg');

@@ -103,6 +103,7 @@ export class Request {
       }
     } catch (error) {
       // 可以在这里处理异常，例如上报错误，显示错误提示等
+      console.log(url, error);
       console.error('Request failed:', error.message);
       throw error;
     }

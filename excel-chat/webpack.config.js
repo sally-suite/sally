@@ -30,9 +30,9 @@ module.exports = async (env, options) => {
     entry: {
       // vendor: [],
       sheetchat: ["./src/sheet-chat/index.tsx"],
-      docchat: ["./src/doc-chat/index.tsx"],
-      codeedit: ["./src/code-edit/index.tsx"],
-      chartedit: ["./src/chart-edit/index.tsx"],
+      // docchat: ["./src/doc-chat/index.tsx"],
+      // codeedit: ["./src/code-edit/index.tsx"],
+      // chartedit: ["./src/chart-edit/index.tsx"],
       profile: ["./src/profile/index.tsx"],
       commands: "./src/commands/index.tsx",
     },
@@ -99,6 +99,7 @@ module.exports = async (env, options) => {
         "@api": path.resolve(__dirname, "src/_share/api"),
         // '@share': path.resolve(__dirname, 'static/_share'),
         // 'chat-list': path.resolve(__dirname, '../packages/chat-list'),
+        "@codemirror/state": "chat-list/node_modules/@codemirror/state",
       },
     },
     module: {
@@ -196,18 +197,18 @@ module.exports = async (env, options) => {
           },
         ],
       }),
-      new HtmlWebpackPlugin({
-        filename: "html/code-edit.html",
-        template: "./src/code-edit/index.html",
-        chunks: ["codeedit"],
-        inject: "body",
-      }),
-      new HtmlWebpackPlugin({
-        filename: "html/chart-edit.html",
-        template: "./src/chart-edit/index.html",
-        chunks: ["chartedit"],
-        inject: "body",
-      }),
+      // new HtmlWebpackPlugin({
+      //   filename: "html/code-edit.html",
+      //   template: "./src/code-edit/index.html",
+      //   chunks: ["codeedit"],
+      //   inject: "body",
+      // }),
+      // new HtmlWebpackPlugin({
+      //   filename: "html/chart-edit.html",
+      //   template: "./src/chart-edit/index.html",
+      //   chunks: ["chartedit"],
+      //   inject: "body",
+      // }),
       new HtmlWebpackPlugin({
         filename: "sheetchat.html",
         template: "./src/sheet-chat/index.html",

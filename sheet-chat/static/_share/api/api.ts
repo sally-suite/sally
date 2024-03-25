@@ -14,7 +14,7 @@ const api = {
   getMessages: 'GET /message/get_messages',
   sentMessage: 'POST /message/sent_message',
   chat: 'POST /chat',
-  chatStream: '/chat_stream',
+  chatStream: 'STREAM /chat_stream',
   chatStreamLine: 'STREAMLINE /chat_proxy',
   embeddings: 'POST /embeddings',
   completions: 'POST /completions',

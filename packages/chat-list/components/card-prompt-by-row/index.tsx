@@ -87,10 +87,10 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
   }
   const applyPromptByRow = async (requirements: string, column: string) => {
     setProgress(0);
-    const firtRow = await getValuesByRange('1:1');
+    // const firtRow = await getValuesByRange('1:1');
     const values = await getValues();
     const { row, col, rowNum, colNum, } = await sheetApi.getRowColNum();
-    const titles = firtRow[0];
+    const titles = values[0];
     const includeTitle = titles[0] == values[0][0];
     let rows = values;
     let startRow = row;
@@ -178,7 +178,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
   const init = async () => {
     // const titles = ['chunk', 'vector'];
     setLoading(true);
-    const values = await getValuesByRange('1:2');
+    const values = await getValues(2)
     const titles = values[0];
     const firtRow = values[1];
     const temp = buildTemplate(titles);

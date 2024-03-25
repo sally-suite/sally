@@ -18,6 +18,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import useUserState from 'chat-list/hook/useUserState';
 import i18n from 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
+
 import './index.less';
 
 const memStore: any = {
@@ -65,17 +66,20 @@ export default function CheckContext({ className = '' }: { className?: string })
             setMessage('');
             setOpen(false);
             const sheet = await sheetApi.getSheetInfo();
+            console.log(sheet)
             const dataRangeCells = await sheetApi.getRangeA1Notation();
+            console.log(dataRangeCells)
             if (!dataRangeCells || (dataRangeCells && dataRangeCells.indexOf(':') < 0)) {
                 setStatus('success');
-                setMessage('No data');
+                setMessage(t('sheet.context.no_data'));
                 return;
             }
 
             const heads = await getHeaderList();
+            console.log(heads)
             if (!heads || heads.length <= 0 || heads.every(p => !p)) {
                 setStatus('failed');
-                setMessage('No header found');
+                setMessage(t('sheet.context.no_header_found'));
                 setOpen(true)
                 return
             }
@@ -109,7 +113,7 @@ export default function CheckContext({ className = '' }: { className?: string })
             }
         } catch (e) {
             setStatus('failed');
-            setMessage('Please retry');
+            setMessage(t('sheet.context.retry', 'Please retry'));
         }
     }
     const onToggle = () => {
@@ -133,6 +137,7 @@ export default function CheckContext({ className = '' }: { className?: string })
             setOpen(true)
         }
     }
+
     useEffect(() => {
         // if (!memStore.init) {
         //     memStore.init = true;
@@ -232,9 +237,15 @@ export default function CheckContext({ className = '' }: { className?: string })
                         }
                         {
                             status == 'failed' && (
-                                <p className='p-1 text-sm whitespace-pre-wrap'>
-                                    {t('sheet.context.no_header_alert')}
-                                </p>
+                                <>
+                                    <div className='p-1 text-base font-bold'>
+                                        {t('sheet.context.no_header_found')}
+                                    </div>
+                                    <p className='p-1 text-sm whitespace-pre-wrap'>
+                                        {t('sheet.context.no_header_alert')}
+                                    </p>
+                                </>
+
                             )
                         }
                         {

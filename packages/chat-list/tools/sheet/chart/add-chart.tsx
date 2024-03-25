@@ -6,11 +6,17 @@ import { buildChatMessage } from 'chat-list/utils';
 import CardChart from 'chat-list/components/card-chart'
 import React from 'react';
 let current = 0;
+
+const width = 400;
+const height = 270;
+const gap = 20;
+
 const positions: number[][] = [];
-const x = 5, y = 3;
-for (let i = 0; i < x; i++) {
-    for (let j = 0; j < y; j++) {
-        positions.push([i * 14 + 2, j * 5 + 2]);
+// 5 row and 3 column charts layout
+const rows = 5, cols = 3;
+for (let i = 0; i < rows; i++) {
+    for (let j = 0; j < cols; j++) {
+        positions.push([j * (width + gap) + 50, i * (height + gap) + 50]);
     }
 }
 

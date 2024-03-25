@@ -35,6 +35,7 @@ import CardMute from 'chat-list/components/card-mute';
 import userApi from '@api/user';
 import CustomAgent from 'chat-list/plugins/custom';
 import { IAgent } from 'chat-list/types/agent';
+
 const PLATFORM = platform();
 
 const ChatContext = createContext<Partial<ChatState>>({
@@ -235,7 +236,6 @@ const ChatProvider = ({
   }
 
   const sendMsg = useCallback(async (message: IChatMessage) => {
-
     if (!message.role || message.role === 'user') {
       // role is null or role is user
       const privacyState = await checkPrivacyState();

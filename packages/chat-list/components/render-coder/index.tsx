@@ -4,9 +4,10 @@ import CodeEditor from 'chat-list/components/code-editor';
 import sheetApi from '@api/sheet'
 import { getSheetInfo, getValues } from 'chat-list/service/sheet';
 
-import { extractCodeFromMd } from 'chat-list/utils'
-import functionEditPrompt from './prompts/v1.md'
-import { IMessageBody } from 'chat-list/types/chat'
+// import { extractCodeFromMd } from 'chat-list/utils'
+// import functionEditPrompt from './prompts/v1.md'
+// import { IMessageBody } from 'chat-list/types/chat'
+import { editFunction } from './edit';
 
 export default function CoderRender() {
     const { plugin, chat } = useContext(ChatContext);
@@ -15,23 +16,23 @@ export default function CoderRender() {
     const onCodeChange = (code: string) => {
         setEditorCode(code);
     };
-    const editFunction = async (sheetInfo: string, input: string) => {
-        const context: IMessageBody = {
-            role: 'system',
-            content: functionEditPrompt + '\n' + sheetInfo
-        }
-        const result = await chat({
-            messages: [
-                context,
-                {
-                    role: 'user',
-                    content: `User requirement:${input}`
-                }
-            ],
-            temperature: 0.5
-        })
-        return extractCodeFromMd(result.content)
-    }
+    // const editFunction = async (sheetInfo: string, input: string) => {
+    //     const context: IMessageBody = {
+    //         role: 'system',
+    //         content: functionEditPrompt + '\n' + sheetInfo
+    //     }
+    //     const result = await chat({
+    //         messages: [
+    //             context,
+    //             {
+    //                 role: 'user',
+    //                 content: `User requirement:${input}`
+    //             }
+    //         ],
+    //         temperature: 0.5
+    //     })
+    //     return extractCodeFromMd(result.content)
+    // }
 
     const onRun = async (code: string) => {
         await pushHistory();

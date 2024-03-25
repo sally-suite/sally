@@ -1,0 +1,14 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+
+def main():
+    file_path = '/input/data.xlsx'
+    df = pd.read_excel(file_path)
+    orders_data = df['Orders']
+    plt.figure(figsize=(8, 8))
+    plt.pie(orders_data, labels=df['City'], autopct='%1.1f%%', startangle=140)
+    plt.axis('equal')
+    plt.title('Distribution of Orders by City')
+    output_file = '/output/orders_pie_chart.png'
+    plt.savefig(output_file)
+

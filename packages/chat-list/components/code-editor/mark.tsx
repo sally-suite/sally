@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import CodeEditor from '@uiw/react-codemirror';
 
-// import { javascript } from '@codemirror/lang-javascript';
+import { javascript } from '@codemirror/lang-javascript';
 import { githubLight, githubDark } from '@uiw/codemirror-theme-github';
 
 import Console from './Console';
@@ -347,7 +347,7 @@ function App({
                 <CodeEditor
                   lang="javascript"
                   value={editorCode}
-                  extensions={[]}
+                  extensions={[javascript()]}
                   theme={githubLight}
                   onChange={onCodeChange}
                 />

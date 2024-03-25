@@ -27,3 +27,8 @@ export function transposeArray(array: string[][]): string[][] {
     }
     return newArray;
 }
+
+export function pixelsToPoints(pixels: number) {
+    const dpi = 96
+    return pixels / (dpi / 72);
+}

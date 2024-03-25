@@ -1,0 +1,168 @@
+import { memoize } from "chat-list/utils";
+import { PyodideInterface } from 'pyodide'
+import XLSX from 'xlsx';
+import sheetApi from '@api/sheet'
+import { getValues } from 'chat-list/service/sheet';
+
+export const createXlsxFile = async () => {
+    const sheetInfo = await sheetApi.getSheetInfo();
+    const ps = sheetInfo.sheets.map(async (name) => {
+        const values = await getValues(0, name);
+        return {
+            name,
+            values
+        }
+    });
+    const sheetValues = await Promise.all(ps)
+    console.log(sheetValues)
+    // 创建新的 Workbook 对象
+    const wb = XLSX.utils.book_new();
+    // 创建新的工作表对象
+    sheetValues.forEach(({ name, values }) => {
+        const ws = XLSX.utils.aoa_to_sheet(values);
+        // ws['!ref'] = `A1:${XLSX.utils.encode_cell({ c: values[0].length - 1, r: values.length - 1 })}`;
+        XLSX.utils.book_append_sheet(wb, ws, name);
+    });
+    const wboutArrayBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' });
+    return wboutArrayBuffer;
+}
+
+export const readXlsxFileToJson = async (path: string) => {
+    const pyodide = await initEnv();
+    const modifiedFileData = pyodide.FS.readFile(path, { encoding: "binary" });
+    const workbook = XLSX.read(modifiedFileData, { type: "array" });
+    // 遍历 workbook.SheetNames，获取二维数组数据 
+    const results = [];
+    for (let i = 0; i < workbook.SheetNames.length; i++) {
+        const name = workbook.SheetNames[i];
+        const worksheet = workbook.Sheets[name];
+        const jsonData: string[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        results.push(jsonData);
+    }
+
+    return results;
+}
+
+export async function getPngBase64(fileArrayBuffer: Buffer) {
+    const fileBlob = new Blob([new Uint8Array(fileArrayBuffer)], { type: 'image/png' });
+    const fileReader = new FileReader();
+    return new Promise((resolve, reject) => {
+        fileReader.onload = function (event: ProgressEvent<FileReader>) {
+            resolve(event.target.result.split(',')[1]);
+        };
+        fileReader.onerror = function (error) {
+            reject(error);
+        };
+        fileReader.readAsDataURL(fileBlob);
+    });
+}
+
+export const readFileToBase64Image = async (path: string) => {
+    const pyodide = await initEnv();
+    const fileArrayBuffer = await pyodide.FS.readFile(path);
+    const base64 = await getPngBase64(fileArrayBuffer);
+    const ext = path.split('.').pop();
+    const base64Image = `data:image/${ext};base64,${base64}`;
+    return base64Image;
+}
+
+export const initEnv = memoize<() => Promise<PyodideInterface>>(async (): Promise<PyodideInterface> => {
+    const pyodide = await loadPyodide();
+    await pyodide.loadPackage("micropip");
+    const micropip = pyodide.pyimport("micropip");
+    await micropip.install(['pandas', 'matplotlib', 'numpy', 'openpyxl']);
+    return pyodide;
+});
+
+export const pipInstall = async (packages: string[] = []) => {
+    if (!packages || packages.length <= 0) {
+        return;
+    }
+    const env = await initEnv();
+    await env.loadPackage("micropip");
+    const micropip = env.pyimport("micropip");
+    await micropip.install(packages);
+    return env;
+}
+
+export async function checkDirectoryExists(directoryPath: string) {
+    try {
+        const pyodide = await initEnv();
+        const stats = await pyodide.FS.stat(directoryPath);
+        return pyodide.FS.isDir(stats.mode);
+    } catch (error) {
+        // 如果发生错误，则说明文件夹不存在
+        return false;
+    }
+}
+
+export async function emptyDirectory(folder: string, fs: any) {
+    const contents = fs.readdir(folder);
+    for (let i = 0; i < contents.length; i++) {
+        const dir = contents[i];
+        if (dir !== "." && dir !== "..") {
+            const itemPath = `${folder}/${dir}`;
+            const exist = await checkDirectoryExists(itemPath)
+            if (exist) {
+                await emptyDirectory(itemPath, fs); // 递归删除子目录
+                fs.rmdir(itemPath); // 删除空子目录
+            } else {
+                fs.unlink(itemPath); // 删除文件
+            }
+        }
+
+    }
+}
+
+export const prepareFolder = async (folders: string[]) => {
+    const env = await initEnv();
+    // 使用 pyodide 初始化 input 文件夹，判断文件夹是否存在，如果存在，先删除，再创建,使用pyodide的FS API
+    const fs = env.FS;
+    for (let i = 0; i < folders.length; i++) {
+        const folder = folders[i];
+        const exist = await checkDirectoryExists(folder);
+        if (exist) {
+            await emptyDirectory(folder, fs);
+            fs.rmdir(folder);
+        }
+        fs.mkdir(folder);
+    }
+    return env;
+}
+
+export const writeFile = async (path: string, dataArrayBuffer: ArrayBuffer) => {
+    const pyodide = await initEnv();
+    pyodide.FS.writeFile(path, dataArrayBuffer, { encoding: "binary" });
+}
+
+export const listFolders = async (directoryPath: string) => {
+    const pyodide = await initEnv();
+    const fileNames = [];
+    const dirs = await pyodide.FS.readdir(directoryPath);
+    for (let i = 0; i < dirs.length; i++) {
+        const dir = dirs[i];
+        if (dir !== "." && dir !== "..") {
+            const filePath = pyodide.PATH.join(directoryPath, dir);
+            const mode = pyodide.FS.lookupPath(filePath);
+            if (!pyodide.FS.isDir(mode)) {
+                // 如果是文件，则将文件路径添加到列表中
+                fileNames.push(filePath);
+            }
+        }
+    }
+    return fileNames;
+}
+
+export const runFunction = async (code: string, functionName = 'main') => {
+    const pyodide = await initEnv();
+    const res = pyodide.runPython(code);
+
+    const func = pyodide.globals.get(functionName);
+    if (!func) {
+        return res;
+    }
+
+    const result = func();
+    console.log(result)
+    return result;
+}

@@ -149,7 +149,7 @@ module.exports = {
         ],
       },
       {
-        test: /\.(md|html|text)$/,
+        test: /\.(md|html|text|txt)$/,
         loader: 'raw-loader',
         options: {},
       },
@@ -170,6 +170,7 @@ module.exports = {
     pdfjsLib: 'pdfjsLib',
     Tesseract: 'Tesseract',
     lunr: 'lunr',
+    xlsx: 'XLSX',
   },
   resolve: {
     mainFields: ['main', 'module'],
@@ -201,6 +202,7 @@ module.exports = {
       '@api': path.resolve(__dirname, 'static/_share/api'),
       // '@share': path.resolve(__dirname, 'static/_share'),
       // 'chat-list': path.resolve(__dirname, '../packages/chat-list'),
+      '@codemirror/state': 'chat-list/node_modules/@codemirror/state',
     },
   },
   plugins: [

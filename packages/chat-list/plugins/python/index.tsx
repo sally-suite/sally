@@ -1,0 +1,45 @@
+import { QuickReplyItem } from "chat-list/types/message";
+import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
+import { IChatMessage } from "chat-list/types/message";
+import { Code2, Rocket } from "lucide-react";
+import introduce from './promps/introduce.md'
+import React from "react";
+import instruction from './promps/instruction.md';
+import PythonRender from 'chat-list/components/render-python';
+// import { tools } from 'chat-list/tools/sheet/coder';
+import { getSheetInfo } from "chat-list/service/sheet";
+import description from './promps/description.md';
+import i18n from 'chat-list/locales/i18n';
+
+/**
+ * Code generation and run it in Google Apps Script
+ */
+export class Code extends ChatPluginBase implements IChatPlugin {
+  name = i18n.t('sheet.agent.python', 'Python')
+  icon = Rocket;
+  // model = null;
+  action = "python";
+  placeholder = "Tell me your tasks";
+  shortDescription = i18n.t('sheet.agent.python.short_escription', "Generate python code and run it to edit data or generate charts.");
+  description = description;
+  instruction = instruction;
+  introduce = introduce;
+  quickReplies = (input: string) => {
+    return [] as QuickReplyItem[];
+  };
+  onSend = (input: IChatMessage) => {
+    // 用户发送的消息，拦截，自定义一些操作
+    return input;
+  };
+  tools = ['python_interpreter', 'pip_install'];
+  injectContext = async () => {
+    return await getSheetInfo()
+  }
+  render = () => {
+    return (
+      <PythonRender />
+    )
+  }
+}
+
+export default new Code();

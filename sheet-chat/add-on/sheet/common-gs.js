@@ -282,7 +282,7 @@ function resetSheet(excepts = []) {
 }
 
 function setCellFormat(sheet, range, colConfig) {
-  const { type, options } = colConfig;
+  const { type, options = [] } = colConfig;
   if (type === 'string') {
     range.setNumberFormat('@');
   } else if (type === 'boolean') {

@@ -22,6 +22,7 @@ import Vision from './vision'
 import Coder from './coder'
 import ChatSheet from './chat-sheet'
 import Knowledge from './knowledge'
+import Python from './python'
 
 export const plugins = [
   Sally,
@@ -33,7 +34,8 @@ export const plugins = [
   Analyst,
   Vision,
   Coder,
-  Knowledge
+  Knowledge,
+  Python
 ];
 
 export const homeQuickReplies = (): any[] => {

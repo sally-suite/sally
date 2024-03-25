@@ -5,6 +5,7 @@ import api from '@api/index';
 import { login } from 'chat-list/service/auth'
 import { getLocalStore, setLocalStore } from 'chat-list/local/local'
 import { IApiLimit, IUserMessage } from 'chat-list/types/user';
+import { IAgent } from 'chat-list/types/agent';
 
 class UserService implements IUserService {
     login: (license: string) => Promise<string> = async (licenseKey: string) => {
@@ -45,14 +46,30 @@ class UserService implements IUserService {
         // } as unknown as IUserOrderState)
     };
     apiLimit?: () => Promise<IApiLimit> = async () => {
-        const result = await api.apiLimit(null);
-        // debugger;
-        return result;
+        // const result = await api.apiLimit(null);
+        // // debugger;
+        // return result;
     };
     sentMessage? = async (message: IUserMessage) => {
         await api.sentMessage(message);
     };
-
+    getAgent = async (id: string) => {
+        return await api.getAgent({ id });
+    }
+    getAgents = async ({ email, type }: any) => {
+        return await api.getAgents({ email, type });
+    }
+    addAgent = async (agent: IAgent) => {
+        await api.addAgent(agent);
+        return Promise.resolve();
+    }
+    updateAgent = async (agent: IAgent) => {
+        await api.updateAgent(agent)
+        return Promise.resolve();
+    }
+    getPoints = async () => {
+        return await api.getPoints({});
+    }
 }
 
 export default new UserService();

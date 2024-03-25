@@ -4,15 +4,26 @@ import {
     SelectItem,
     SelectTrigger,
     SelectValue,
-} from "chat-list/components/ui/select"
-import React, { useState } from "react"
-import { MODEL_LIST, MODEL_VISION_LIST } from 'chat-list/config/llm'
+} from "chat-list/components/ui/select";
+import React, { useState } from "react";
+import { MODEL_LIST } from 'chat-list/config/llm';
 import { GptModel } from "chat-list/types/chat";
 import { USER_SET_GEMINI_API_KEY } from 'chat-list/config/openai';
 import userApi from '@api/user'
 import Modal from 'chat-list/components/modal'
 import useLocalStore from "chat-list/hook/useLocalStore";
 import { cn } from "chat-list/lib/utils";
+
+export const VISION_MODEL_LIST = [
+    {
+        value: 'gemini-pro-vision',
+        name: 'GEMINI PRO VISION'
+    },
+    {
+        value: 'gpt-4-vision-preview',
+        name: 'GPT-4 VISION'
+    }
+];
 
 interface IModelSelectProps {
     className?: string;
@@ -25,7 +36,7 @@ interface IModelSelectProps {
 export const ModelSelect = (props: IModelSelectProps) => {
     const { type = 'chat', className, value, onChange } = props;
     const [open, setOpen] = useState(false)
-    const [models, setModels] = useState<{ value: string, name: string }[]>(type === 'chat' ? MODEL_LIST : MODEL_VISION_LIST);
+    const [models, setModels] = useState<{ value: string, name: string }[]>(type === 'chat' ? MODEL_LIST : VISION_MODEL_LIST);
     const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
     const checkApiKey = async () => {
         if (isAlert) {

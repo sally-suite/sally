@@ -50,13 +50,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   } = useContext(ChatContext);
   const navigate = useNavigate();
   const { t } = useTranslation();
-
-
-  const [mentions, setMentions] = useState([])
-
+  const [mentions, setMentions] = useState([]);
   const [toolbars, setToolbars] = useState([]);
-  const [showSelectedContent, setShowSelectedContent] = useState(true);
-  const [selectContent, setSelectContent] = useState('');
   const inputPanelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef(null);
   const placeholder = plugin
@@ -74,14 +69,10 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   const onSendMessage = async (type: string, content: string) => {
     setText('');
     if (type === 'text') {
-      if (selectContent) {
-        await onSend(type, selectContent + '\n' + content);
-        setShowSelectedContent(false);
-        return;
-      }
+      await onSend(type, content);
+      return;
     }
     await onSend(type, content);
-    setShowSelectedContent(false);
 
     setTimeout(() => {
       const input: HTMLInputElement = document.querySelector('.composer-input');
@@ -137,16 +128,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   //   console.log(file);
   // }
 
-  const onSelectContent = (value: string) => {
-    setSelectContent(value);
-    setShowSelectedContent(true);
-  }
-  const onSelectRange = () => {
-    setShowSelectedContent(true);
-  }
+
   const onQuickReply = (item: QuickReplyItem, index: number) => {
     quickReply(item, index);
-    setShowSelectedContent(false);
   }
   const leftActions: IconButtonProps[] = useMemo(() => {
     let leftActions: IconButtonProps[] = [];
@@ -258,16 +242,6 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
         />
       )} */}
 
-      {
-        platform === 'office' && docType === 'doc' && showSelectedContent && (
-          <SelectedText onSelect={onSelectContent} />
-        )
-      }
-      {
-        platform === 'office' && docType === 'sheet' && showSelectedContent && (
-          <SelectedRange onSelect={onSelectRange} />
-        )
-      }
       {/* <PluginSetting onChange={() => void 0} /> */}
       <div className='px-1 relative'>
         <QuickReply items={replies} quickReply={onQuickReply} />

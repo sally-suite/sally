@@ -1,8 +1,11 @@
 import { DataValidationColConfig, ITableOption } from "chat-list/types/api/sheet";
-import { columnNum2letter, letter2columnNum, transposeArray } from './utils'
+import { columnNum2letter, letter2columnNum, pixelsToPoints, transposeArray } from './utils'
 import jwt_decode from "jwt-decode";
 import { DOMAIN_NAME } from './constants'
 import { cache } from "webpack";
+import { runCode } from './code'
+// import { ExcelScript } from '@microsoft/office-scripts-excel';
+
 export const getEmail = async (): Promise<string> => {
     try {
         debugger;
@@ -97,13 +100,14 @@ export const formatTableByRange = async (row: number, col: number, rowNum: numbe
     });
 }
 
-export const initSheet = async (name: string, titles?: string[], options: ITableOption | {} = {}): Promise<void> => {
-    await Excel.run(async (context) => {
+export const initSheet = async (name: string, titles?: string[], options: ITableOption | {} = {}): Promise<string> => {
+    return await Excel.run(async (context) => {
         let sheets = context.workbook.worksheets;
         if (!name) {
-            sheets.add().activate();
+            const sheet = sheets.add();
+            sheet.activate();
             await context.sync();
-            return;
+            return sheet.name;
         }
         // let tarSheet: Excel.Worksheet = worksheet.getActiveWorksheet();//worksheet.getItem(name);
         var tarSheet = sheets.getItemOrNullObject(name);
@@ -114,6 +118,7 @@ export const initSheet = async (name: string, titles?: string[], options: ITable
         if (tarSheet.isNullObject) {
             // Sheet不存在，创建新的Sheet
             tarSheet = sheets.add(name);
+            tarSheet.load("name");
             await context.sync();
         }
         tarSheet.activate();
@@ -121,10 +126,10 @@ export const initSheet = async (name: string, titles?: string[], options: ITable
             const col = columnNum2letter(titles.length)
             const targetRange = tarSheet.getRange(`A1:${col}1`);
             targetRange.values = [titles]
+            await context.sync();
+            await formatTableByRange(1, 1, 5, titles.length, options as any);
         }
-        await context.sync();
-        debugger;
-        await formatTableByRange(1, 1, 5, titles.length, options as any);
+        return tarSheet.name;
     });
 }
 
@@ -132,36 +137,74 @@ export const setDataValidationAfterRow = async (row: number, colConfigs: DataVal
     await Excel.run(async (context) => {
         const sheet = context.workbook.worksheets.getActiveWorksheet();
         const range = sheet.getUsedRange();
-        // range.load("rowIndex");
         const lastRowRange = range.getLastRow();
         lastRowRange.load("rowIndex");
         await context.sync();
+
         const lastRow = lastRowRange.rowIndex;
-        const rownNum = lastRow - row <= 0 ? 5 : lastRow - row;
-        colConfigs.forEach(async ({ col, type, options }) => {
-            let cell = getRange(sheet, row + 1, col + 1, lastRow - row + 1, 1)
-            if (type == 'string') {
-                cell.numberFormat = [["@"]];
+        const rowNum = Math.max(lastRow - row, 5);
+
+        // 创建一个数组来存储需要进行 context.trackedObjects.add() 的范围对象
+        const trackedRanges: (Excel.Range | Excel.ConditionalFormat)[] = [];
+        const colorMap = [
+            '#C6E9FF', // 更浅蓝色
+            '#FFE0B2', // 更浅橙色
+            '#B3FFB3', // 更浅绿色
+            '#FFB2B2', // 更浅红色
+            '#D9CCE5', // 更浅紫色
+            '#DAD3C3', // 更浅棕色
+            '#FFD9EB', // 更浅粉红色
+            '#DCDCDC', // 更浅灰色
+            '#F5F7B2', // 更浅黄色
+            '#B2EFFF', // 更浅青色
+        ];
+        for (const { col, type, options } of colConfigs) {
+            let cellRange = getRange(sheet, row + 1, col + 1, rowNum, 1);
+            trackedRanges.push(cellRange);
+            cellRange.load('address');
+
+            if (type === 'string') {
+                cellRange.numberFormat = [["@"]];
                 if (options.length > 0) {
-                    cell.dataValidation.rule = {
+                    cellRange.dataValidation.rule = {
                         list: {
                             inCellDropDown: true,
                             source: options.join(',')
                         }
                     }
                 }
-
-            } else if (type == 'boolean') {
-                cell.dataValidation.rule = {
+            } else if (type === 'boolean') {
+                cellRange.dataValidation.rule = {
                     list: {
                         inCellDropDown: true,
                         source: 'Yes,No'
                     }
                 }
             }
-        });
+
+            for (let i = 0; i < options.length; i++) {
+                if (colorMap[i]) {
+                    const conditionalFormat = cellRange.conditionalFormats.add(Excel.ConditionalFormatType.cellValue);
+                    conditionalFormat.cellValue.format.fill.color = colorMap[i];
+                    conditionalFormat.cellValue.rule = {
+                        formula1: `="${options[i]}"`,
+                        operator: "EqualTo"
+                    };
+                    // 添加到trackedRanges，以便在所有操作完成后移除
+                    trackedRanges.push(conditionalFormat);
+                }
+            }
+        }
+
+        // 确保一次性加载和同步所有已跟踪的对象
         await context.sync();
-    })
+
+        // 在所有操作完成之后，从上下文跟踪列表中移除对象
+        trackedRanges.forEach(range => context.trackedObjects.remove(range));
+
+        // 最后再次同步以确保所有更改生效
+        await context.sync();
+    });
 }
 
 export const getValues = async (limit?: number): Promise<string> => {
@@ -267,20 +310,27 @@ export const setFormula = async (formula: string) => {
     })
 }
 
-export const getRowColNum = async (): Promise<{ rowNum: number; colNum: number; }> => {
+export const getRowColNum = async (): Promise<{ row: number, col: number, rowNum: number; colNum: number; }> => {
     return Excel.run(async function (context) {
         const sheet = context.workbook.worksheets.getActiveWorksheet();
         const range = sheet.getUsedRange(true);
         range.load(['rowIndex', 'rowCount', 'columnIndex', 'columnCount', 'address'])
         await context.sync();
         if (range.rowCount > 1 || range.columnCount > 1) {
+            console.log('range.rowIndex', range.rowIndex)
+            console.log('range.columnIndex', range.columnIndex)
             return {
+                row: range.rowIndex + 1,
+                col: range.columnIndex + 1,
                 rowNum: range.rowCount,
                 colNum: range.columnCount
             }
         }
         return {
-            rowNum: 1, colNum: 1
+            col: 1,
+            row: 1,
+            rowNum: 1,
+            colNum: 1
         }
     })
 }
@@ -343,7 +393,7 @@ export const showModalDialog = async (file: string, title: string, width?: numbe
 }
 
 
-export const AddChart = async (type: string, title: string, xAxisTitle: string, yAxisTitle: string, yAxisTitles: string[]) => {
+export const AddChart = async (type: string, title: string, xAxisTitle: string, yAxisTitle: string, yAxisTitles: string[], isStack: boolean, position = [0, 0]) => {
     const chartMap: { [x: string]: Excel.ChartType } = {
         // Timeline: Excel.ChartType.,
         Area: Excel.ChartType.area,
@@ -404,11 +454,12 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
         chart.title.text = title;
         chart.legend.position = Excel.ChartLegendPosition.right;
         chart.legend.format.fill.setSolidColor("white");
-        // chart.dataLabels.format.font.size = 15;
-        // chart.dataLabels.format.font.color = "black";
-        chart.left = 200;
-        chart.top = 100;
 
+        chart.left = pixelsToPoints(position?.[0] || 100)
+        chart.top = pixelsToPoints(position?.[1] || 100)
+        chart.width = pixelsToPoints(400)
+        chart.height = pixelsToPoints(270)
+        await context.sync();
         while (true) {
             chart.series.load(['count', 'items', 'name']);
             try {
@@ -424,7 +475,7 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
             }
         }
         await context.sync();
-        const base64 = await chart.getImage(400, 600, 'FitAndCenter')
+        const base64 = await chart.getImage(600, 400, 'FitAndCenter')
         await context.sync();
         return `data:image/jpeg;base64,${base64.value}`;
     });
@@ -527,40 +578,131 @@ export async function clearHighlightRows() {
 
 
 // 处理选择更改事件
-async function handleSelectionChanged(): Promise<string[][]> {
+async function handleSelectionChanged(): Promise<{ address: string, values: string[][] }> {
     const context = await Excel.run(async (context) => context);
 
     // 获取选择范围
     var selectedRange = context.workbook.getSelectedRange();
 
     // 加载范围中的值
-    selectedRange.load("values");
+    selectedRange.load(["address", "values"]);
 
     // 执行操作
     await context.sync();
     // 获取选择的文本
-    var selectedText = selectedRange.values;
+    // var selectedText = selectedRange.values;
 
     // 处理选择事件，可以输出到控制台或执行其他操作
-    console.log("Selected text: " + selectedText);
-    return selectedText;
+    // console.log("Selected text: " + selectedText);
+    return {
+        address: selectedRange.address,
+        values: selectedRange.values
+    };
 }
-export const registSelectEvent = async (callback: (text: string[][]) => void): Promise<void> => {
+
+
+export const registSelectEvent = async (callback: (agrs: { address: string, values: string[][] }) => void): Promise<void> => {
     const context = await Excel.run(async (context) => context);
 
-    // 获取工作表
-    var sheet = context.workbook.worksheets.getActiveWorksheet();
+    context.workbook.onSelectionChanged.add(async (args) => {
 
-    // 注册选择更改事件
-    sheet.onSelectionChanged.add(async () => {
-        const text = await handleSelectionChanged()
-        callback(text)
+        let currentWorkbook: Excel.Workbook;
+        let currentSheet: Excel.Worksheet;
+
+        currentWorkbook = args.workbook;
+
+        currentSheet = currentWorkbook.worksheets.getActiveWorksheet();
+        currentSheet.load(['name', 'address'])
+        await context.sync();
+        const { values, address } = await handleSelectionChanged()
+        callback({ address: address, values })
     });
-
+    // context.workbook.onActivated.add(async (args) => {
+    //     console.log('onActivated')
+    //     console.log(args)
+    //     if (currentSheet) {
+    //         currentSheet.onSelectionChanged.remove(onSelectionRange)
+    //     }
+    //     currentSheet = context.workbook.worksheets.getActiveWorksheet();
+    //     currentSheet.onSelectionChanged.add(onSelectionRange);
+    // });
+    // 注册选择更改事件
+    // currentSheet.onSelectionChanged.add(onSelectionRange);
+    // currentSheet.onSelectionChanged.remove(onSelectionRange)
     // 执行操作
     return context.sync();
 }
 
-export function runScript(code: string) {
-    eval(`(${code})()`);
+
+export const runScript = runCode;
+
+/**
+ * 获取当前工作表和所有工作表
+ * @returns
+ *
+ */
+export const getSheetInfo = (): Promise<{ current: string, sheets: string[] }> => {
+    return Excel.run(async (context) => {
+        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        sheet.load('name');
+        const sheets = context.workbook.worksheets;
+        sheets.load('items/name');
+        return context.sync().then(() => {
+            const sheetNames = sheets.items.map((item) => item.name);
+            return {
+                current: sheet.name,
+                sheets: sheetNames
+            }
+        });
+    });
+};
+/**
+ *  获取指定范围的值
+ * @param rowOrA1Notation 行号或A1表示法
+ * @param column        列号
+ * @param numRows       行数
+ * @param numColumns    列数
+ * @returns 
+ */
+export const getValuesByRange = async (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number): Promise<string> => {
+    return Excel.run(async (context) => {
+        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        if (typeof rowOrA1Notation == 'string') {
+            const range = sheet.getRange(rowOrA1Notation);
+            range.load('values');
+            await context.sync();
+            const result = range.values;
+            return JSON.stringify(result);
+        } else if (typeof rowOrA1Notation == 'number') {
+            const range = sheet.getRangeByIndexes(rowOrA1Notation - 1, column - 1, numRows, numColumns);
+            range.load('values');
+            await context.sync();
+            const result = range.values;
+            return JSON.stringify(result);
+        }
+        return '';
+    });
 }
+/**
+ *  设置指定范围的值
+ * @param values          值
+ * @param rowOrA1Notation   行号或A1表示法 
+ * @param column            列号   
+ * @param numRows           行数  
+ * @param numColumns        列数
+ * @returns 
+ */
+export const setValuesByRange = (values: string[][], rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number): Promise<void> => {
+    return Excel.run(async (context) => {
+        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        if (typeof rowOrA1Notation == 'string') {
+            const range = sheet.getRange(rowOrA1Notation);
+            range.values = values;
+            return context.sync();
+        } else if (typeof rowOrA1Notation == 'number') {
+            const range = sheet.getRangeByIndexes(rowOrA1Notation - 1, column - 1, numRows, numColumns);
+            range.values = values;
+            return context.sync();
+        }
+    });
+};

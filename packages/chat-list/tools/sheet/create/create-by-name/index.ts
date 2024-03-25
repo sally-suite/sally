@@ -13,8 +13,8 @@ interface ICreateByNameParams {
     table_name: string,
     table_headers: string[],
     table_rows: string[][],
-    context: ChatState,
-    from: Sender,
+    // context: ChatState,
+    // from: Sender,
     table_column_options: FieldConfig[]
 }
 export function getColConfig(fields: FieldConfig[]): DataValidationColConfig[] {
@@ -32,7 +32,7 @@ export function getColConfig(fields: FieldConfig[]): DataValidationColConfig[] {
         .filter((p) => !!p);
     return titles as unknown as DataValidationColConfig[];
 }
-export const func = async ({ table_name, table_headers, table_rows, table_column_options = [], context, from }: ICreateByNameParams) => {
+export const func = async ({ table_name, table_headers, table_rows, table_column_options = [] }: ICreateByNameParams) => {
     // console.log(table_column_options)
     await sheet.initSheet(table_name);
     const values = [table_headers].concat(table_rows);
@@ -41,16 +41,18 @@ export const func = async ({ table_name, table_headers, table_rows, table_column
     if (table_column_options.length > 0) {
         const colConfig = table_headers.map((name, index) => {
             const field = table_column_options.find(p => p.name == name);
-            if (!field) {
+            if (!field || !field.options || field.options.length <= 0) {
                 return null;
             }
             return {
                 col: index,
                 type: typeof table_rows[0][index],
-                options: field.options
+                options: field.options || []
             };
         }).filter((p) => !!p) as unknown as DataValidationColConfig[];
-        await sheet.setDataValidationAfterRow(1, colConfig, []);
+        if (colConfig.length > 0) {
+            await sheet.setDataValidationAfterRow(1, colConfig, []);
+        }
     }
 
 

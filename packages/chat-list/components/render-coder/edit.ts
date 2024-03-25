@@ -1,5 +1,5 @@
 import { extractCodeFromMd, template } from 'chat-list/utils'
-import functionEditPrompt from './prompts/v1.md'
+import functionEditPrompt from './prompts/gs.md'
 import { chat } from 'chat-list/service/message'
 import { IMessageBody } from 'chat-list/types/chat'
 

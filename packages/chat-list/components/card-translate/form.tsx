@@ -89,7 +89,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         realBatch = values.length - i;
       }
       const rowData = values.slice(i, i + realBatch);
-      console.log(rowData)
+
       const messages: any = buildTransLateMessages(
         rowData,
         sourceLanguage,
@@ -114,6 +114,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
           throw new Error(`I'm sorry, I can't deal with your request.`);
         }
       }
+      console.log(value)
 
       if (isTwoDimensionalArray(value)) {
         if (!mode || mode == 'overwrite') {
@@ -239,7 +240,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         </Button>
         <Button
           action="translate-text"
-          variant="default"
+          variant="secondary"
           onClick={onStop}
         >
           {t('stop', 'Stop')}

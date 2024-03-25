@@ -1,11 +1,9 @@
 import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { IChatResult, IMessageBody, LlmModel, ToolFunctinCall } from "chat-list/types/chat";
-import introduce from './promps/introduce.md'
+import { IMessageBody, LlmModel } from "chat-list/types/chat";
 import instruction from './promps/instruction.md'
-// import { tools, toolMap } from 'chat-list/tools/sheet'
-import { buildChatMessage, capitalizeFirstLetter, extractMentions, removeMentions } from "chat-list/utils";
+import { buildChatMessage, capitalizeFirstLetter } from "chat-list/utils";
 import { getSheetInfo } from "chat-list/service/sheet";
 import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
@@ -121,60 +119,60 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     return await getSheetInfo();
   }
   tools = ['write_function', 'recommend_charts', 'create_by_name', 'code_interpreter'];
-  agents = ['function', 'chart', 'filter', 'intelligent', 'translate', 'analyst', 'vision', 'knowledge', 'coder'];
+  agents = ['function', 'chart', 'filter', 'intelligent', 'translate', 'analyst', 'vision', 'knowledge', 'coder', 'python'];
   onLoad = () => {
     // this.agents = this.context.plugins.filter(p => p.action != this.action).map(p => p.action);
   }
-  handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string) => {
-    const { tool_calls } = response;
-    this.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })
-    for (let i = 0; i < tool_calls.length; i++) {
-      const tool_call = tool_calls[i];
-      const name = tool_call.function.name;
-      try {
-        let res;
-        if (typeof toolMap[name] === 'function') {
-          res = await this.handleTools(tool_call, toolMap, dataContext)
-        }
-        if (typeof toolMap[name] === 'object') {
-          res = await this.handleAgents(message, tool_call, toolMap)
-        }
+  // handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string) => {
+  //   const { tool_calls } = response;
+  //   this.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })
+  //   for (let i = 0; i < tool_calls.length; i++) {
+  //     const tool_call = tool_calls[i];
+  //     const name = tool_call.function.name;
+  //     try {
+  //       let res;
+  //       if (typeof toolMap[name] === 'function') {
+  //         res = await this.handleTools(tool_call, toolMap, dataContext)
+  //       }
+  //       if (typeof toolMap[name] === 'object') {
+  //         res = await this.handleAgents(message, tool_call, toolMap)
+  //       }
 
-        if (typeof res === 'string') {
+  //       if (typeof res === 'string') {
 
-          this.push({
-            "tool_call_id": tool_call.id,
-            "role": "tool",
-            "name": name,
-            "content": res,
-          })
-        } else if (typeof res == 'object' && typeof res.type === 'string') {
-          this.push({
-            "tool_call_id": tool_call.id,
-            "role": "tool",
-            "name": name,
-            "content": res.content
-          })
-        } else {
-          this.push({
-            "tool_call_id": tool_call.id,
-            "role": "tool",
-            "name": name,
-            "content": JSON.stringify(res),
-          })
-        }
+  //         this.push({
+  //           "tool_call_id": tool_call.id,
+  //           "role": "tool",
+  //           "name": name,
+  //           "content": res,
+  //         })
+  //       } else if (typeof res == 'object' && typeof res.type === 'string') {
+  //         this.push({
+  //           "tool_call_id": tool_call.id,
+  //           "role": "tool",
+  //           "name": name,
+  //           "content": res.content
+  //         })
+  //       } else {
+  //         this.push({
+  //           "tool_call_id": tool_call.id,
+  //           "role": "tool",
+  //           "name": name,
+  //           "content": JSON.stringify(res),
+  //         })
+  //       }
 
-      } catch (e) {
-        this.push({
-          "tool_call_id": tool_call.id,
-          "role": "tool",
-          "name": name,
-          "content": 'Task execution failure',
-        })
-      }
+  //     } catch (e) {
+  //       this.push({
+  //         "tool_call_id": tool_call.id,
+  //         "role": "tool",
+  //         "name": name,
+  //         "content": 'Task execution failure',
+  //       })
+  //     }
 
-    }
-  }
+  //   }
+  // }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     setTyping(true);

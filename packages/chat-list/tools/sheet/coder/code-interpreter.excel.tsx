@@ -1,5 +1,7 @@
 import { ITool } from "chat-list/types/plugin";
 import instruction from './promps/instruction.excel.md';
+import scriptDescription from './promps/script-description.excel.md'
+
 // import { publish } from 'chat-list/msb/public'
 import sheetApi from '@api/sheet';
 
@@ -29,7 +31,7 @@ export default {
         "properties": {
             "script": {
                 "type": "string",
-                "description": `Office add-in javascript code `
+                "description": scriptDescription
             },
         },
         "required": ['script']

@@ -16,6 +16,8 @@ import { cn } from 'chat-list/lib/utils';
 import { Recorder } from 'chat-list/components/composer/Composer/Recorder';
 import { useTranslation } from 'react-i18next';
 import IconSvg from 'chat-list/components/icon';
+import { javascript } from '@codemirror/lang-javascript';
+import { python } from '@codemirror/lang-python';
 
 // import { editFunction } from '../service/edit';
 // import return1 from '../data/return1.md';
@@ -320,9 +322,9 @@ function App({
             style={{ height: editorHeight }}
           >
             <CodeEditor
-              lang="javascript"
+              // lang="javascript"
               value={editorCode}
-              extensions={[]}
+              extensions={[javascript()]}
               theme={githubLight}
               onChange={onCodeChange}
             />
