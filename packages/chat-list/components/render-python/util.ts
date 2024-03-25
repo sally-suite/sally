@@ -4,7 +4,7 @@ import createPrompt from './prompts/create.md'
 
 import { chat } from 'chat-list/service/message'
 import { IMessageBody } from 'chat-list/types/chat'
-import { initEnv, writeFile, createXlsxFile, prepareFolder, runFunction, listFolders, readXlsxFileToJson, readFileToBase64Image } from 'chat-list/tools/sheet/python/util'
+import { initEnv, writeFile, createXlsxFile, prepareFolder, runFunction, listFiles, readXlsxFileToJson, readFileToBase64Image } from 'chat-list/tools/sheet/python/util'
 import image from 'chat-list/service/image'
 
 export const editFunction = async (sheetInfo: string, input: string) => {
@@ -57,7 +57,7 @@ export const runScript = async (script: string) => {
         await prepareFolder(['/input', '/output'])
         await writeFile('/input/data.xlsx', wboutArrayBuffer);
         const result = await runFunction(script, 'main');
-        const fileNames = await listFolders('/output');
+        const fileNames = await listFiles('/output');
         if (!fileNames || fileNames.length <= 0) {
             return `Script run completed,here is execution result:${result}`;
         }

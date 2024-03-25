@@ -247,9 +247,9 @@ function App({
     setInput(input + text);
   }
 
-  const onClearInput = () => [
+  const onClearInput = () => {
     setInput('')
-  ]
+  }
 
   useEffect(() => {
     // console.log(editorCode);

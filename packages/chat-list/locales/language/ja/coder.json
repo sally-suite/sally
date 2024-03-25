@@ -9,5 +9,7 @@
     "log.actions": "アクション",
     "log.all": "すべて",
     "log.error": "エラー",
-    "input_placeholder": "更新要件を入力してください"
+    "input_placeholder": "更新要件を入力してください",
+    "output": "出力",
+    "folder_is_empty": "フォルダーは空です"
 }

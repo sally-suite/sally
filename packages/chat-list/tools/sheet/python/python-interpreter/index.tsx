@@ -1,9 +1,8 @@
 /* eslint-disable no-inner-declarations */
 import { ChatState, ITool } from "chat-list/types/plugin";
 import instruction from './instruction.md';
-import { arrayToMarkdownTable, buildChatMessage } from "chat-list/utils";
-import image from 'chat-list/service/image';
-import { initEnv, createXlsxFile, listFolders, prepareFolder, readFileToBase64Image, readXlsxFileToJson, writeFile, runFunction } from '../util';
+import { buildChatMessage } from "chat-list/utils";
+import { createXlsxFile, prepareFolder, writeFile, runFunction, renderFilesToMarkdown } from '../util';
 
 /**
  * Code generation and run it in Python
@@ -16,12 +15,20 @@ export const func = async ({ script, explain, context }: { script: string, expla
     try {
         const resMsg = buildChatMessage(`${explain}\n\`\`\`\n${script}\n\`\`\``, 'text');
         context?.appendMsg(resMsg);
-        const pyodide = await initEnv();
         const wboutArrayBuffer = await createXlsxFile();
         await prepareFolder(['/input', '/output'])
         await writeFile('/input/data.xlsx', wboutArrayBuffer);
         const result = await runFunction(script, 'main');
-        const fileNames = await listFolders('/output');
+        const fileContents = await renderFilesToMarkdown('/output');
+        if (!fileContents || fileContents.length <= 0) {
+            return `Script run completed,here is execution result:${result}`;
+        }
+        fileContents.forEach(({ content }) => {
+            const resMsg = buildChatMessage(`${content}\n${explain}`, 'text');
+            context?.appendMsg(resMsg);
+        })
+        /*
+        const fileNames = await listFiles('/output');
         if (fileNames && fileNames.length > 0) {
             // JavaScript 从文件系统中读取修改后的文件
             for (let i = 0; i < fileNames.length; i++) {
@@ -36,7 +43,7 @@ export const func = async ({ script, explain, context }: { script: string, expla
                         return `${arrayToMarkdownTable(data)}`
                     }).join('\n');
 
-                    const resMsg = buildChatMessage(`Here is new data:\n${markTable}`, 'text');
+                    const resMsg = buildChatMessage(`Here is new data:\n${markTable}\n${explain}`, 'text');
                     context?.appendMsg(resMsg);
                     // render table
                 } else if (ext === 'png' || ext == 'jpeg') {
@@ -49,18 +56,17 @@ export const func = async ({ script, explain, context }: { script: string, expla
                     context?.appendMsg(resMsg);
 
                 } else if (ext === 'txt') {
-                    const modifiedFileData = pyodide.FS.readFile(path, { encoding: "binary" });
-                    const text = new TextDecoder("utf-8").decode(modifiedFileData);
+                    const text = await readFileToText(path)
                     console.log(text)
-                    const resMsg = buildChatMessage(`Here is execution result:\n${text}`, 'text');
+                    const resMsg = buildChatMessage(`Here is execution result:\n${text}\n${explain}`, 'text');
                     context?.appendMsg(resMsg);
                 }
             }
         } else {
-            const resMsg = buildChatMessage(`Here is execution result:\n${result}`, 'text');
+            const resMsg = buildChatMessage(`Here is execution result:\n${result}\n${explain}`, 'text');
             context?.appendMsg(resMsg);
-        }
-        return `Script run completed,here is execution result:${result}`;
+        }*/
+
     } catch (e) {
         console.error(e);
         return `Script run failed, Exception:${e.message}`;

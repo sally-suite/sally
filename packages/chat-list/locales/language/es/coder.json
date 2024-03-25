@@ -9,5 +9,7 @@
     "log.actions": "Acciones",
     "log.all": "Todos",
     "log.error": "Errores",
-    "input_placeholder": "Ingrese sus requisitos de actualización"
+    "input_placeholder": "Ingrese sus requisitos de actualización",
+    "output": "Salida",
+    "folder_is_empty": "La carpeta está vacía"
 }

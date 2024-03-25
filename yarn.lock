@@ -2440,6 +2440,13 @@
     "@codemirror/state" "^6.0.0"
     "@codemirror/view" "^6.0.0"
 
+"@uiw/codemirror-theme-basic@^4.21.25":
+  version "4.21.25"
+  resolved "https://registry.yarnpkg.com/@uiw/codemirror-theme-basic/-/codemirror-theme-basic-4.21.25.tgz#07b7ab20af29529f903bf1702b68630085ecdf2b"
+  integrity sha512-fA9xOT6hz9nI/krdWJHuCtIGc/ZyBVVDAjhhhHI7bOs9HrTCbL5nLb7vpMBGumbdaPyYTa2vTZ0RDv1wFUdWRA==
+  dependencies:
+    "@uiw/codemirror-themes" "4.21.25"
+
 "@uiw/codemirror-theme-github@^4.21.18":
   version "4.21.25"
   resolved "https://registry.yarnpkg.com/@uiw/codemirror-theme-github/-/codemirror-theme-github-4.21.25.tgz#0e1d24d807b4f8bd26c047bba5ee2a1c062ed279"

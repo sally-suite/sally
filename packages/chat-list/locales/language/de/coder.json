@@ -9,5 +9,7 @@
     "log.actions": "Aktionen",
     "log.all": "Alle",
     "log.error": "Fehler",
-    "input_placeholder": "Geben Sie Ihre Aktualisierungsanforderungen ein"
+    "input_placeholder": "Geben Sie Ihre Aktualisierungsanforderungen ein",
+    "output": "Ausgabe",
+    "folder_is_empty": "Ordner ist leer"
 }

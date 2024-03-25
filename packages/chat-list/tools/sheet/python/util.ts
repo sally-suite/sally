@@ -1,8 +1,9 @@
-import { memoize } from "chat-list/utils";
+import { arrayToMarkdownTable, memoize } from "chat-list/utils";
 import { PyodideInterface } from 'pyodide'
 import XLSX from 'xlsx';
 import sheetApi from '@api/sheet'
 import { getValues } from 'chat-list/service/sheet';
+import image from 'chat-list/service/image';
 
 export const createXlsxFile = async () => {
     const sheetInfo = await sheetApi.getSheetInfo();
@@ -65,6 +66,14 @@ export const readFileToBase64Image = async (path: string) => {
     const base64Image = `data:image/${ext};base64,${base64}`;
     return base64Image;
 }
+
+export const readFileToText = async (path: string) => {
+    const pyodide = await initEnv();
+    const modifiedFileData = pyodide.FS.readFile(path, { encoding: "binary" });
+    const text = new TextDecoder("utf-8").decode(modifiedFileData);
+    return text;
+}
+
 
 export const initEnv = memoize<() => Promise<PyodideInterface>>(async (): Promise<PyodideInterface> => {
     const pyodide = await loadPyodide();
@@ -135,9 +144,13 @@ export const writeFile = async (path: string, dataArrayBuffer: ArrayBuffer) => {
     pyodide.FS.writeFile(path, dataArrayBuffer, { encoding: "binary" });
 }
 
-export const listFolders = async (directoryPath: string) => {
+export const listFiles = async (directoryPath: string) => {
     const pyodide = await initEnv();
     const fileNames = [];
+    const exist = await checkDirectoryExists(directoryPath);
+    if (!exist) {
+        return [];
+    }
     const dirs = await pyodide.FS.readdir(directoryPath);
     for (let i = 0; i < dirs.length; i++) {
         const dir = dirs[i];
@@ -165,4 +178,46 @@ export const runFunction = async (code: string, functionName = 'main') => {
     const result = func();
     console.log(result)
     return result;
+}
+
+export const renderFilesToMarkdown = async (folder: string): Promise<{ name: string, content: string }[]> => {
+    const files = await listFiles(folder);
+    if (!files || files.length <= 0) {
+        return []
+    }
+    const results: { name: string, content: string }[] = [];
+    // JavaScript 从文件系统中读取修改后的文件
+    for (let i = 0; i < files.length; i++) {
+        const path = files[i];
+        const matchResult = /\/?([^/]+)(?=\.\w+$)/.exec(path);
+        const fileName = matchResult ? matchResult[1] : path;
+        const ext = path.split('.').pop();
+
+        if (ext === 'xlsx') {
+            const datas = await readXlsxFileToJson(path);
+            const markTable = datas.map((data) => {
+                return `${arrayToMarkdownTable(data)}`
+            }).join('\n');
+            results.push({
+                name: path,
+                content: markTable
+            });
+        } else if (ext === 'png' || ext == 'jpeg') {
+            // render image
+            const base64Image = await readFileToBase64Image(path)
+            const url = image.set(base64Image)
+            const msg = `${fileName}\n![${fileName}](${url})`;
+            results.push({
+                name: path,
+                content: msg
+            });
+        } else if (ext === 'txt') {
+            const text = await readFileToText(path)
+            results.push({
+                name: path,
+                content: text
+            });
+        }
+    }
+    return results;
 }

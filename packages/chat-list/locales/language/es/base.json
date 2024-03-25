@@ -68,6 +68,8 @@
   "sheet.agent.sally.placeholder": "Chatea conmigo o @ agente para ayudarte.",
   "sheet.agent.filter": "Filtrar",
   "sheet.agent.filter.short_escription": "Le ayuda a filtrar datos por condiciones, almacenar datos en otras hojas.",
+  "sheet.agent.python": "Python",
+  "sheet.agent.python.short_escription": "Generar código Python y ejecutarlo para editar datos o generar gráficos.",
   "doc.agent.uml": "Diagrama UML",
   "doc.agent.uml.short_escription": "Te ayuda a escribir diagramas UML.",
   "doc.agent.sally.placeholder": "Por favor, ingrese su pregunta o solicitud...",

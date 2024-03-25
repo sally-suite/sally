@@ -36,7 +36,12 @@ export default function ActionRender(props: IActionProps) {
       if (actionState[log.id].status === "running") {
         return <Loading />;
       } else if (actionState[log.id].status === "success") {
-        return renderUndo();
+        return (
+          <>
+            <Check color="green" size={16} />
+            {renderUndo()}
+          </>
+        )
       } else if (actionState[log.id].status === "error") {
         return "";
       }

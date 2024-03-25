@@ -70,6 +70,8 @@
     "sheet.agent.sally.placeholder": "私とチャットするか、@ エージェントに相談してください。",
     "sheet.agent.filter": "フィルター",
     "sheet.agent.filter.short_escription": "条件によるデータのフィルタリングと他のシートへのデータの保存を支援します。",
+    "sheet.agent.python": "Python",
+    "sheet.agent.python.short_escription": "Pythonコードを生成し、データの編集やグラフの生成に実行します。",
     "doc.agent.sally.placeholder": "質問またはリクエストを入力してください...",
     "doc.menu.chat_context": "チャットコンテキスト",
     "doc.tip.chat_context": "チャットコンテキストを表示する",

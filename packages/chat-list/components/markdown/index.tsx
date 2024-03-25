@@ -24,7 +24,6 @@ import Svg from './svg'
 import './index.less';
 
 interface IMarkdownProps {
-  copyCodeBtn?: boolean;
   copyContentBtn?: boolean;
   children: string;
   className?: string;
@@ -53,7 +52,6 @@ function replaceImageLinks(markdownText: string,) {
 }
 export default React.memo(function Markdown(props: IMarkdownProps) {
   const {
-    copyCodeBtn = true,
     copyContentBtn = true,
     children,
     className,
@@ -62,30 +60,6 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   } = props;
   const [root, setRoot] = useState(null)
   const container = useRef();
-  // const Pre = ({ children }: any) => {
-  //   if (!copyCodeBtn) {
-  //     return <pre className='bg-slate-700 p-1'>{children}</pre>;
-  //   }
-  //   const content = children[0].props.children[0];
-  //   return (
-  //     <div
-  //       className="relative py-2 rounded"
-  //       style={{
-  //         width: 'auto',
-  //         backgroundColor: '#ededed',
-  //       }}
-  //     >
-  //       <div className="flex justify-center items-center  h-5 absolute right-1 top-3 cursor-pointer z-10">
-  //         {/* <CodeCopyBtn content={content}></CodeCopyBtn> */}
-  //         <BubbleMenu content={content} showCopyMark={false} />
-  //       </div>
-  //       <pre className='bg-slate-700 p-1 rounded'>
-  //         {children}
-  //       </pre>
-
-  //     </div>
-  //   );
-  // };
   useEffect(() => {
     setRoot(container.current)
   }, []);

@@ -68,7 +68,10 @@ const Console = ({
             >
               [<span className={`log-${log.type}`}>{log.type}</span>]
               <span className="log-time">{log.time.toLocaleTimeString()}</span>
-              <span>{log.content}</span>
+              <span className="whitespace-nowrap overflow-hidden text-ellipsis" title={log.content}>
+                {typeof log.content === 'string' && log.content}
+                {typeof log.content === 'object' && JSON.stringify(log.content)}
+              </span>
             </div>
           );
         })}

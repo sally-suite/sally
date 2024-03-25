@@ -4,11 +4,13 @@ import CodeEditor from 'chat-list/components/code-editor/python';
 import sheetApi from '@api/sheet'
 import { getSheetInfo, getValues } from 'chat-list/service/sheet';
 import { editFunction, createFunction, runScript } from './util';
-import sample from './prompts/sample.text'
+// import sample from './prompts/sample.text'
+import ErrorBoundary from '../error-boundary';
+import Output from './Output'
 
 export default function CoderRender() {
     const { plugin, chat } = useContext(ChatContext);
-    const [editorCode, setEditorCode] = useState(plugin.code || sample); // 初始化代码
+    const [editorCode, setEditorCode] = useState(plugin.code); // 初始化代码
     const [history, setHistory] = useState<any[]>([]);
     const onCodeChange = (code: string) => {
         setEditorCode(code);
@@ -61,6 +63,13 @@ export default function CoderRender() {
         const values = await getValues();
         setHistory(history.concat([values]));
     }
+    const renderPerview = () => {
+        return (
+            <ErrorBoundary>
+                <Output folder='/output' />
+            </ErrorBoundary>
+        )
+    }
 
     return (
         <CodeEditor
@@ -70,6 +79,7 @@ export default function CoderRender() {
             codeCompletion={codeCompletion}
             className='h-full'
             onUndo={onUndo}
+            renderPerview={renderPerview}
         ></CodeEditor>
     );
 }

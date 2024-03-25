@@ -1,15 +1,15 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import CodeEditor from '@uiw/react-codemirror';
 
-import { javascript } from '@codemirror/lang-javascript';
-import { githubLight, githubDark } from '@uiw/codemirror-theme-github';
+// import { javascript } from '@codemirror/lang-javascript';
+import { githubLight } from '@uiw/codemirror-theme-github';
 
 import Console from './Console';
 import IconButton from './IconButton';
 import CopyButton from './CopyButton';
 import LogTabs from './LogTabs';
 
-import { Terminal, XCircle } from 'lucide-react';
+import { XCircle } from 'lucide-react';
 import { IActionState, ILog, LogType } from 'chat-list/types/log';
 import { isCtrlPlus, uuid } from 'chat-list/utils';
 import { cn } from 'chat-list/lib/utils';
@@ -345,9 +345,9 @@ function App({
                 style={{ height: editorHeight }}
               >
                 <CodeEditor
-                  lang="javascript"
+                  // lang="javascript"
                   value={editorCode}
-                  extensions={[javascript()]}
+                  extensions={[]}
                   theme={githubLight}
                   onChange={onCodeChange}
                 />

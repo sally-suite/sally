@@ -3,7 +3,7 @@ import CodeEditor from '@uiw/react-codemirror';
 
 // import { javascript } from '@codemirror/lang-javascript';
 import { githubLight, githubDark } from '@uiw/codemirror-theme-github';
-
+import { basicLight } from '@uiw/codemirror-theme-basic'
 import Console from './Console';
 import IconButton from './IconButton';
 import CopyButton from './CopyButton';
@@ -58,6 +58,8 @@ function App({
   const [undoActions, setUndoActions] = useState([]);
   const [actionState, setActionState] = useState<IActionState>(null);
   const [waitting, setWaitting] = useState(false);
+  const [mode, setMode] = useState<'output' | 'code'>('code');
+  const [status, setStatus] = useState<'running' | 'stop'>('stop')
   const onCodeChange = (value: string) => {
     setEditorCode(value);
   };
@@ -215,6 +217,7 @@ function App({
   // 执行代码的函数
   const executeCode = async (editorCode: string) => {
     try {
+      setStatus('running')
       const result = await onRun?.(editorCode);
       // const fun = buildFunc(editorCode); // 在浏览器中执行JavaScript代码
       // const copy = JSON.parse(JSON.stringify(jsonData));
@@ -224,10 +227,13 @@ function App({
       } else {
         appendLog(`Script run finished.`, LogType.info);
       }
+      setStatus('stop')
     } catch (error) {
       appendLog(error.message, LogType.error);
       // setExecutionResult([]);
       // throw error;
+    } finally {
+      setStatus('stop')
     }
   };
 
@@ -245,10 +251,12 @@ function App({
     setInput(input + text);
   }
 
-  const onClearInput = () => [
+  const onClearInput = () => {
     setInput('')
-  ]
-
+  }
+  const toggleMode = () => {
+    setMode(mode === 'code' ? 'output' : 'code');
+  }
   useEffect(() => {
     // console.log(editorCode);
     if (autoRun && editorCode) {
@@ -261,22 +269,36 @@ function App({
   //   onChange?.(editorCode);
   // }, [editorCode]);
 
-  // useEffect(() => {
-  //   const log = console.log;
-  //   const error = console.error;
-  //   console.log = (...args) => {
-  //     appendLog(args.join(' '), LogType.info);
-  //     log(...args);
-  //   };
-  //   console.error = (...args) => {
-  //     appendLog(args.join(' '), LogType.error);
-  //     error(...args);
-  //   };
-  //   return () => {
-  //     console.log = log;
-  //     console.error = error;
-  //   };
-  // }, []);
+  useEffect(() => {
+    const log = console.log;
+    const error = console.error;
+    console.log = (...args) => {
+      const texts = args.map((arg) => {
+        if (typeof arg === 'object') {
+          return JSON.stringify(arg, null, 2);
+        } else {
+          return arg;
+        }
+      }).filter(p => !!p)
+      appendLog(texts.join(' '), LogType.info);
+      // log(...args);
+    };
+    console.error = (...args) => {
+      const texts = args.map((arg) => {
+        if (typeof arg === 'object') {
+          return JSON.stringify(arg, null, 2);
+        } else {
+          return arg;
+        }
+      })
+      appendLog(texts.join(' '), LogType.error);
+      // error(...args);
+    };
+    return () => {
+      console.log = log;
+      console.error = error;
+    };
+  }, []);
   useEffect(() => {
     document.addEventListener('keydown', onKeyDown);
     return () => {
@@ -285,12 +307,21 @@ function App({
   }, [onKeyDown]);
 
   return (
-    <div className={cn(["flex flex-row items-stretch h-screen border border-gray-300", className])}>
+    <div className={cn([
+      "flex flex-row items-stretch h-screen border border-gray-300",
+      className,
+      status === 'running' ? "pointer-events-none" : ""
+    ])}>
       <div className="flex flex-col  flex-1 overflow-auto border-r border-gray-300 ">
-        <div className="section">
+        <div className="flex flex-col flex-[3] overflow-auto">
           <div className="toolbar">
             <div className="title">
-              {t('code', 'Code')}
+              <span className={cn(['mr-2 cursor-pointer', mode === 'code' ? " font-bold" : ""])} onClick={toggleMode}>
+                {t('code', 'Code')}
+              </span>
+              <span className={cn(['mr-2 cursor-pointer', mode === 'output' ? " font-bold" : ""])} onClick={toggleMode}>
+                {t('output', 'Output')}
+              </span>
             </div>
             <div className="action">
               <IconButton
@@ -305,30 +336,41 @@ function App({
               <CopyButton text={t('copy', 'Copy')} className="mx-2" content={editorCode} />
             </div>
           </div>
-          <div
-            className="panel overflow-auto"
-            onKeyDown={(e) => {
-              if (
-                e.key === 'Enter' ||
-                isCtrlPlus(e, 'z') ||
-                isCtrlPlus(e, 'y')
-              ) {
-                e.preventDefault();
-                e.stopPropagation();
-              }
-            }}
-            style={{ height: editorHeight }}
-          >
-            <CodeEditor
-              // lang="javascript"
-              value={editorCode}
-              extensions={[python()]}
-              theme={githubLight}
-              onChange={onCodeChange}
-            />
-          </div>
+          {
+            mode === 'output' && (
+              <div className="panel flex-1 overflow-auto">
+                {renderPerview && renderPerview()}
+              </div>
+            )
+          }
+          {
+            mode === 'code' && (
+              <div
+                className="panel overflow-auto"
+                onKeyDown={(e) => {
+                  if (
+                    e.key === 'Enter' ||
+                    isCtrlPlus(e, 'z') ||
+                    isCtrlPlus(e, 'y')
+                  ) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }
+                }}
+                style={{ height: editorHeight }}
+              >
+                <CodeEditor
+                  lang="python"
+                  value={editorCode}
+                  extensions={[python()]}
+                  theme={githubLight}
+                  onChange={onCodeChange}
+                />
+              </div>
+            )
+          }
         </div>
-        <div className="section ">
+        <div className="flex flex-col flex-[2] overflow-auto">
           <div className="toolbar overflow-hidden w-full">
             <div className="title">
               {t('console', 'Console')}
@@ -353,8 +395,11 @@ function App({
           </div>
           <div className="flex flex-col relative border border-primary rounded-md m-1 overflow-hidden">
             <textarea
+              disabled={status === 'running'}
               value={input}
-              placeholder={t('input_placeholder', "Input your update requirments and press enter.")}
+              placeholder={
+                status === 'running' ? "Code is running" : t('input_placeholder', "Input your update requirments and press enter.")
+              }
               className=" flex-1 p-1  focus:outline-none resize-none text-sm rounded-md"
               onChange={onInputChange}
               rows={2}
@@ -388,7 +433,7 @@ function App({
       </div>
 
       {/* 右侧列 */}
-      {
+      {/* {
         renderPerview && (
           <div className="flex flex-col flex-1">
             <div className="toolbar">
@@ -411,7 +456,7 @@ function App({
             </div>
           </div>
         )
-      }
+      } */}
 
     </div>
   );
