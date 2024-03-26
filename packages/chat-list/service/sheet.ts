@@ -56,7 +56,7 @@ export const getEmailWithCache = memoize(async () => {
     return await userApi.getEmail();
 });
 
-export const getSheetInfo = cacheInTime(async () => {
+export const getSheetInfo = async () => {
     const sheet = await sheetApi.getSheetInfo();
     const heads = await getHeaderList();
     if (heads.length <= 0 || heads.every(p => !p)) {
@@ -106,5 +106,4 @@ ${JSON.stringify(sampleData, null, 2)}
 
 `;
     return content;
-}, 2000);
-
+}
