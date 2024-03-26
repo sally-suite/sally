@@ -113,6 +113,7 @@ export default function CoderRender() {
     }
     return (
         <CodeEditor
+            autoRun={false}
             code={editorCode}
             onChange={onCodeChange}
             onRun={onRun}

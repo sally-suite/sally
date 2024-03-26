@@ -4,6 +4,7 @@ import Tooltip from 'chat-list/components/tooltip';
 import { cn } from 'chat-list/lib/utils';
 
 export interface IconButtonProps {
+    disabled?: boolean;
     loading?: boolean;
     title: string;
     icon: LucideIcon;
@@ -14,10 +15,13 @@ export interface IconButtonProps {
 }
 
 export default function IconButton(props: IconButtonProps) {
-    const { icon, loading, title, onClick, className = '', children, ...rest } = props;
+    const { disabled, icon, loading, title, onClick, className = '', children, ...rest } = props;
     const [waiting, setWaiting] = useState(loading);
     const onBtnClick = async (e: any) => {
         try {
+            if (disabled) {
+                return;
+            }
             e.preventDefault();
             setWaiting(true);
             //   logEvent(action);
@@ -30,10 +34,15 @@ export default function IconButton(props: IconButtonProps) {
         setWaiting(loading)
     }, [loading])
     const Icon = icon;
+
     return (
         <Tooltip tip={title}>
             <span
-                className={cn([`flex justify-center items-center w-5 h-5 flex-shrink-0 border cursor-pointer bg-white rounded`, className])}
+                className={cn([
+                    `flex justify-center items-center w-5 h-5 flex-shrink-0 border bg-white rounded`,
+                    className,
+                    disabled ? "cursor-not-allowed" : "cursor-pointer"
+                ])}
                 onClick={onBtnClick}
                 {...rest}
             >

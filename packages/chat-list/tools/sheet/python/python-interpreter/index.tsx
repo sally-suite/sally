@@ -1,7 +1,7 @@
 /* eslint-disable no-inner-declarations */
 import { ChatState, ITool } from "chat-list/types/plugin";
 import instruction from './instruction.md';
-import { buildChatMessage } from "chat-list/utils";
+import { buildChatMessage, extractCodeFromMd } from "chat-list/utils";
 import { createXlsxFile, prepareFolder, writeFile, runFunction, renderFilesToMarkdown } from '../util';
 
 /**
@@ -12,21 +12,32 @@ export const func = async ({ script, explain, context }: { script: string, expla
     if (!script) {
         return `Sorry! I can't generate the script code`;
     }
+    const code = extractCodeFromMd(script);
+    const resMsg = buildChatMessage(`${explain}\n\`\`\`python\n${code}\n\`\`\``, 'text');
+    const { appendMsg } = context;
+    appendMsg(resMsg);
     try {
-        const resMsg = buildChatMessage(`${explain}\n\`\`\`\n${script}\n\`\`\``, 'text');
-        context?.appendMsg(resMsg);
         const wboutArrayBuffer = await createXlsxFile();
         await prepareFolder(['/input', '/output'])
         await writeFile('/input/data.xlsx', wboutArrayBuffer);
-        const result = await runFunction(script, 'main');
+        const result = await runFunction(code, 'main');
         const fileContents = await renderFilesToMarkdown('/output');
         if (!fileContents || fileContents.length <= 0) {
-            return `Script run completed,here is execution result:${result}`;
+            return `Script run completed, here is execution result:${result}`;
         }
-        fileContents.forEach(({ content }) => {
-            const resMsg = buildChatMessage(`${content}\n${explain}`, 'text');
+        let summary = '';
+        for (let i = 0; i < fileContents.length; i++) {
+            const { name, content } = fileContents[i];
+            const resMsg = buildChatMessage(`${content}`, 'text');
             context?.appendMsg(resMsg);
-        })
+
+            if (name.endsWith('xlsx')) {
+                summary += `Task completed, let user check result and update data to sheet.`;
+            } else {
+                summary += `Task completed, here is execution result:\n${content}`;
+            }
+        }
+        return summary;
         /*
         const fileNames = await listFiles('/output');
         if (fileNames && fileNames.length > 0) {

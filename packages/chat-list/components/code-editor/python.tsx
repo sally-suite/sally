@@ -398,7 +398,7 @@ function App({
               disabled={status === 'running'}
               value={input}
               placeholder={
-                status === 'running' ? "Code is running" : t('input_placeholder', "Input your update requirments and press enter.")
+                status === 'running' ? t('running', "Script running, please wait...") : t('input_placeholder', "Input your update requirments and press enter.")
               }
               className=" flex-1 p-1  focus:outline-none resize-none text-sm rounded-md"
               onChange={onInputChange}

@@ -15,7 +15,6 @@ export const createXlsxFile = async () => {
         }
     });
     const sheetValues = await Promise.all(ps)
-    console.log(sheetValues)
     // 创建新的 Workbook 对象
     const wb = XLSX.utils.book_new();
     // 创建新的工作表对象

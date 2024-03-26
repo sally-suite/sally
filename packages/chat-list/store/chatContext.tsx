@@ -3,6 +3,7 @@ import {
   ChatState,
   DocType,
   IChatPlugin,
+  IChatStatus,
 } from 'chat-list/types/plugin';
 import { ChatMessageWithoutId, IChatMessage } from 'chat-list/types/message';
 import React, {
@@ -35,7 +36,6 @@ import CardMute from 'chat-list/components/card-mute';
 import userApi from '@api/user';
 import CustomAgent from 'chat-list/plugins/custom';
 import { IAgent } from 'chat-list/types/agent';
-
 const PLATFORM = platform();
 
 const ChatContext = createContext<Partial<ChatState>>({
@@ -43,6 +43,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   text: '',
   loading: false,
   typing: false,
+  status: 'done',
   plugins: [],
   messages: [],
   plugin: null,
@@ -88,11 +89,11 @@ const ChatProvider = ({
   const [mute, setMute] = useState(false);
   const { model, setModel } = useModel(plugin);
   const [conversationId, setConversationId] = useState(uuid());
-  const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore('sheet-chat-data-context', true);
+  const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore<boolean>('sheet-chat-data-context', true);
   const [dataContext, setDataContext] = useState('');
   const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins, docType);
   const [replies, setReplies] = useState([]);
-
+  const [status, setStatus] = useState<IChatStatus>('done');
   const handleAt = useCallback(
     (text: string, messages: any) => {
       const input = text.trimEnd().replace(/^[@/]/g, '');
@@ -462,7 +463,9 @@ const ChatProvider = ({
     setAgentTool,
     setColAgent,
     setColAgents,
-    newChat
+    newChat,
+    status,
+    setStatus
   };
 
   useEffect(() => {

@@ -11,7 +11,7 @@ import { buildChatMessage } from "chat-list/utils";
 export const func = async ({ script, explain, context }: { script: string, explain: string, context: ChatState }) => {
     // const code = extractCodeFromMd(script);
     if (script) {
-        const resMsg = buildChatMessage(`${explain}\n\`\`\`\n${script}\n\`\`\``, 'text');
+        const resMsg = buildChatMessage(`${explain}\n\`\`\`javascript\n${script}\n\`\`\``, 'text');
         context.appendMsg(resMsg);
         const result = await sheetApi.runScript(script);
         if (result) {

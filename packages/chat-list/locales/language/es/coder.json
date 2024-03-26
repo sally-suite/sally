@@ -11,5 +11,6 @@
     "log.error": "Errores",
     "input_placeholder": "Ingrese sus requisitos de actualización",
     "output": "Salida",
-    "folder_is_empty": "La carpeta está vacía"
+    "folder_is_empty": "La carpeta está vacía",
+    "running": "Ejecutando script, por favor espere..."
 }

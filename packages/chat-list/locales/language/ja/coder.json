@@ -11,5 +11,6 @@
     "log.error": "エラー",
     "input_placeholder": "更新要件を入力してください",
     "output": "出力",
-    "folder_is_empty": "フォルダーは空です"
+    "folder_is_empty": "フォルダーは空です",
+    "running": "スクリプト実行中、しばらくお待ちください..."
 }

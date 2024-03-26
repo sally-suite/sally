@@ -612,8 +612,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //     }
     // }
     async onReceive(message: IChatMessage, options = { stream: true }) {
-        const { setTyping, plugin, plugins, chat, appendMsg, updateMsg } = this.context;
+        const { setTyping, setStatus, plugin, plugins, chat, appendMsg, updateMsg } = this.context;
         setTyping(true)
+        setStatus('typing');
 
         if (message.mentions && message.mentions.length > 0) {
             // let other agent do this work
@@ -689,89 +690,96 @@ export abstract class ChatPluginBase implements IChatPlugin {
         let loopCount = 20;
         let isStream = false;
         // if api dos not support stream,use this var to know if it is stream
-        while (--loopCount > 0) {
-            if (this.context.mute) {
-                break;
-            }
-            setTyping(true)
-            const result = await chat({
-                messages: context.concat(this.memory),
-                temperature: 0.7,
-                // functions,
-                tools,
-                stream
-            }, async (done: boolean, res: IChatResult, abort) => {
-                this.abort = abort;
-                isStream = true;
-                if (!res.content) {
-                    return;
+        try {
+            while (--loopCount > 0) {
+                if (this.context.mute) {
+                    break;
                 }
-                if (res.content) {
-                    if (!isAppend) {
-                        resMsg.content = res.content;
-                        appendMsg(resMsg);
-                        isAppend = true;
-                    } else {
-                        resMsg.content = res.content;
-                        updateMsg(resMsg._id, resMsg)
+                setTyping(true)
+                setStatus('typing');
+                const result = await chat({
+                    messages: context.concat(this.memory),
+                    temperature: 0.7,
+                    // functions,
+                    tools,
+                    stream
+                }, async (done: boolean, res: IChatResult, abort) => {
+                    this.abort = abort;
+                    isStream = true;
+                    if (!res.content) {
+                        return;
                     }
-                }
-                if (done) {
                     if (res.content) {
-                        this.push({
-                            role: 'assistant',
-                            content: res.content
-                        })
-                        resMsg.content = res.content;
-                        updateMsg(resMsg._id, resMsg)
+                        if (!isAppend) {
+                            setStatus('processing');
+                            resMsg.content = res.content;
+                            appendMsg(resMsg);
+                            isAppend = true;
+                        } else {
+                            resMsg.content = res.content;
+                            updateMsg(resMsg._id, resMsg)
+                        }
                     }
-                    isAppend = false;
-                    resMsg = this.buildChatMessage('', 'text');
+                    if (done) {
+                        setStatus('done');
+                        if (res.content) {
+                            this.push({
+                                role: 'assistant',
+                                content: res.content
+                            })
+                            resMsg.content = res.content;
+                            updateMsg(resMsg._id, resMsg)
+                        }
+                        isAppend = false;
+                        resMsg = this.buildChatMessage('', 'text');
+                    }
+                });
+                setStatus('processing');
+                if (!result) {
+                    break;
+                } else if (typeof result === 'string') {
+                    if ((result as string).startsWith("{")) {
+                        this.push({ role: 'assistant', content: result })
+                        return this.buildChatMessage(result);
+                    }
+                    break;
                 }
-            });
-            if (!result) {
-                break;
-            } else if (typeof result === 'string') {
-                if ((result as string).startsWith("{")) {
-                    this.push({ role: 'assistant', content: result })
-                    return this.buildChatMessage(result);
-                }
-                break;
-            }
 
-            if (result.content && (result.tool_calls && result.tool_calls.length > 0)) {
-                if (!isStream) {
-                    this.push({ role: 'assistant', content: result.content })
-                    appendMsg(this.buildChatMessage(result.content));
-                }
-                const toolCalls = result.tool_calls.filter(p => this.tools.includes(p.function.name));
-                if (toolCalls && toolCalls.length > 0) {
-                    await this.handleToolCall(message, { ...result, tool_calls: toolCalls }, toolMap, dataContext);
-                }
-                const agentCalls = result.tool_calls.filter(p => this.agents.includes(p.function.name));
-                if (agentCalls && agentCalls.length > 0) {
-                    return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap);
-                }
-            } else if (result.content) {
-                if (!isStream) {
-                    this.push({ role: 'assistant', content: result.content })
-                    return this.buildChatMessage(result.content);
+                if (result.content && (result.tool_calls && result.tool_calls.length > 0)) {
+                    if (!isStream) {
+                        this.push({ role: 'assistant', content: result.content })
+                        appendMsg(this.buildChatMessage(result.content));
+                    }
+                    const toolCalls = result.tool_calls.filter(p => this.tools.includes(p.function.name));
+                    if (toolCalls && toolCalls.length > 0) {
+                        await this.handleToolCall(message, { ...result, tool_calls: toolCalls }, toolMap, dataContext);
+                    }
+                    const agentCalls = result.tool_calls.filter(p => this.agents.includes(p.function.name));
+                    if (agentCalls && agentCalls.length > 0) {
+                        return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap);
+                    }
+                } else if (result.content) {
+                    if (!isStream) {
+                        this.push({ role: 'assistant', content: result.content })
+                        return this.buildChatMessage(result.content);
+                    } else {
+                        return this.buildChatMessage(result.content);
+                    }
+                } else if (result.tool_calls && result.tool_calls.length > 0) {
+                    const toolCalls = result.tool_calls.filter(p => this.tools.includes(p.function.name));
+                    if (toolCalls && toolCalls.length > 0) {
+                        await this.handleToolCall(message, { ...result, tool_calls: toolCalls }, toolMap, dataContext);
+                    }
+                    const agentCalls = result.tool_calls.filter(p => this.agents.includes(p.function.name));
+                    if (agentCalls && agentCalls.length > 0) {
+                        return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap);
+                    }
                 } else {
-                    return this.buildChatMessage(result.content);
+                    break;
                 }
-            } else if (result.tool_calls && result.tool_calls.length > 0) {
-                const toolCalls = result.tool_calls.filter(p => this.tools.includes(p.function.name));
-                if (toolCalls && toolCalls.length > 0) {
-                    await this.handleToolCall(message, { ...result, tool_calls: toolCalls }, toolMap, dataContext);
-                }
-                const agentCalls = result.tool_calls.filter(p => this.agents.includes(p.function.name));
-                if (agentCalls && agentCalls.length > 0) {
-                    return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap);
-                }
-            } else {
-                break;
             }
-
+        } finally {
+            setStatus('done');
         }
     }
 }
@@ -787,6 +795,8 @@ export interface IAgentTools {
     setColAgents: (list: IAgentToolItem[]) => void;
     reset: () => void;
 }
+
+export type IChatStatus = 'typing' | 'processing' | 'done';
 
 export type ChatState = {
     platform: Platform;
@@ -830,5 +840,7 @@ export type ChatState = {
     setAgentTools: (list: IAgentToolItem[]) => void;
     setColAgents: (list: IAgentToolItem[]) => void;
     newChat?: () => void;
+    status?: IChatStatus;
+    setStatus?: (status: IChatStatus) => void;
 };
 

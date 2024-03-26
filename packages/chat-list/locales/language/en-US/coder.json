@@ -11,5 +11,6 @@
     "log.error": "Errors",
     "input_placeholder": "Input your update requirments",
     "output": "Output",
-    "folder_is_empty": "Folder is empty"
+    "folder_is_empty": "Folder is empty",
+    "running": "Script running, please wait..."
 }

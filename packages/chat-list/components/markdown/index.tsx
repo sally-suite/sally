@@ -50,7 +50,7 @@ function replaceImageLinks(markdownText: string,) {
 
   return replacedText;
 }
-export default React.memo(function Markdown(props: IMarkdownProps) {
+export default function Markdown(props: IMarkdownProps) {
   const {
     copyContentBtn = true,
     children,
@@ -109,4 +109,4 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
       )}
     </div>
   );
-})
+}

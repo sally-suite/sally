@@ -1,4 +1,4 @@
-import React, { useContext, useMemo, useState } from 'react'
+import React, { useContext, useEffect, useMemo, useState } from 'react'
 import { Check, Copy, Edit, FileOutput, Play } from 'lucide-react';
 import sheetApi from '@api/sheet';
 import IconButton from 'chat-list/components/icon-button'
@@ -11,11 +11,18 @@ import docApi from '@api/doc';
 // import rehypeSanitize from 'rehype-sanitize'
 
 
-export const Code = ({ children }: any) => {
-    const script: string = children[0].props.children[0];
-    const { setPlugin, plugins, docType, appendMsg } = useContext(ChatContext)
+export const Code = (props: any) => {
+    const { children, } = props;
+    const codeProps = children[0].props;
+    const script: string = codeProps.children[0];
+    // const codeClass = codeProps.className;
+    // const match = /language-(\w+)/.exec(codeClass || '')
+    // const language = match ? match[1] : '';
+
+    const { setPlugin, plugins, docType, appendMsg, status } = useContext(ChatContext)
     const [copyOk, setCopyOk] = React.useState(false);
     const [running, setRunning] = useState(false);
+    const [language, setLanguage] = useState('javascript')
     const isFunction = useMemo(() => {
         return script.includes('function') || script.includes('def');
     }, [script]);
@@ -38,9 +45,19 @@ export const Code = ({ children }: any) => {
     }
     const onEdit = () => {
         // setValue(script);
-        const plg = plugins.find(p => p.action == 'coder');
+        //通过正则，判断script的语言类型,是JavaScript，还是python
+        // const language = script.match(/^#!.*?\s(.*?)$/m);
+        // const languageType = language ? language[1] : 'javascript';
+        let target = '';
+        if (!language || language === 'javascript') {
+            target = 'coder';
+        } else if (language === 'python') {
+            target = 'python'
+        }
+        const plg = plugins.find(p => p.action == target);
         plg.code = script;
         setPlugin(plg)
+
     }
     const onInsertCell = async () => {
         if (docType === 'sheet') {
@@ -62,7 +79,17 @@ export const Code = ({ children }: any) => {
     // if (!copyCodeBtn) {
     //     return <pre className='bg-slate-700 p-1'>{children}</pre>;
     // }
-
+    const init = () => {
+        const { children, } = props;
+        const codeProps = children[0].props;
+        const codeClass = codeProps.className;
+        const match = /language-(\w+)/.exec(codeClass || '')
+        const language = match ? match[1] : '';
+        setLanguage(language);
+    }
+    useEffect(() => {
+        init();
+    }, [])
     return (
         <div
             className="relative py-2 rounded"
@@ -81,8 +108,9 @@ export const Code = ({ children }: any) => {
                     isFunction && (
                         <>
                             <IconButton
+                                disabled={status === 'processing'}
                                 loading={running}
-                                title={`Run code`}
+                                title={status === 'processing' ? "Processing" : `Run code`}
                                 onClick={onRun}
                                 className=' w-auto px-1 py-3 mr-1'
                                 icon={Play}

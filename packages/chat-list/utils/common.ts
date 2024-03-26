@@ -6,7 +6,12 @@ export function template(template: string, data: any) {
 }
 
 export const extractCodeFromMd = (inputText: string) => {
-
+    if (!inputText) {
+        return '';
+    }
+    if (!inputText.includes('```')) {
+        return inputText;
+    }
     // Regular expression to extract JSON data
     const regex = /```.*\n*([\s\S]+?)```/;
     const match = regex.exec(inputText);

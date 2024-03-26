@@ -12,3 +12,17 @@ Or,you can use custom function **SALLY_ASK** in **Cell**, such as
 
 1. `=SALLY_ASK("What's your name?")`
 1. `=SALLY_ASK(A1,B1,"Your question")`
+
+```python
+# import pacakages
+
+def main():
+    file_path = '/input/data.xlsx'
+    # read data from data.xlsx
+
+    # other code
+
+    output_file = '/output/<name>.<xlsx/png/json/text>'
+    # write execute result to output_file
+
+```

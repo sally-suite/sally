@@ -8,7 +8,7 @@ import { getSheetInfo } from "chat-list/service/sheet";
 import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
-
+// import introduce from './promps/introduce.md'
 /**
  * Main service, task split ,plan
  */

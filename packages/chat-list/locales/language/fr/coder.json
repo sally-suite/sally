@@ -11,5 +11,6 @@
     "log.error": "Erreurs",
     "input_placeholder": "Saisissez vos exigences de mise à jour",
     "output": "Sortie",
-    "folder_is_empty": "Le dossier est vide"
+    "folder_is_empty": "Le dossier est vide",
+    "running": "Script en cours d'exécution, veuillez patienter..."
 }
