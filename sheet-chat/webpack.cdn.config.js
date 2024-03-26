@@ -151,6 +151,7 @@ module.exports = {
     pdfjsLib: 'pdfjsLib',
     Tesseract: 'Tesseract',
     lunr: 'lunr',
+    xlsx: 'XLSX',
   },
   resolve: {
     mainFields: ['module', 'main'],
@@ -180,6 +181,7 @@ module.exports = {
     },
     alias: {
       '@api': path.resolve(__dirname, 'static/_share/api'),
+      '@codemirror/state': 'chat-list/node_modules/@codemirror/state',
     },
   },
   plugins: [

@@ -57,6 +57,7 @@ module.exports = async (env, options) => {
       pdfjsLib: "pdfjsLib",
       Tesseract: "Tesseract",
       lunr: "lunr",
+      xlsx: "XLSX",
     },
     resolve: {
       mainFields: ["main", "module"],
