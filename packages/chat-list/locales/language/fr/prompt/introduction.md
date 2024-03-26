@@ -8,7 +8,7 @@ Bonjour! Je suis Sally, votre assistant IA. N'hésitez pas à discuter avec moi 
 6. **@Analyste** Générer un rapport d'analyse de données.
 7. **@Autre agent** vous aider avec <question>.
 
-Ou vous pouvez utiliser la fonction personnalisée **SALLY_ASK** dans **Cellule**, comme:
+Ou vous pouvez utiliser la fonction personnalisée dans **Cellule**, comme:
 
-1. `=SALLY_ASK("Quel est votre nom?")`
-2. `=SALLY_ASK(A1,B1,"Votre question")`
+1. `=SALLY_GPT("Quel est votre nom?")`
+2. `=SALLY_GEMINI(A1,B1,"Votre question")`

@@ -8,7 +8,7 @@ Hallo! Ich bin Sally, dein KI-Assistent. Fühlen Sie sich frei, mit mir zu chatt
 6. **@Analyst** Generieren Sie einen Datenanalysebericht.
 7. **@Other Agent** hilft Ihnen bei <Frage>.
 
-Oder Sie können die benutzerdefinierte Funktion **SALLY_ASK** in **Zellen** verwenden, wie zum Beispiel:
+Oder Sie können die benutzerdefinierte Funktion in **Zellen** verwenden, wie zum Beispiel:
 
-1. `=SALLY_ASK("Wie ist Ihr Name?")`
-2. `=SALLY_ASK(A1,B1,"Ihre Frage")`
+1. `=SALLY_GPT("Wie ist Ihr Name?")`
+2. `=SALLY_GEMINI(A1,B1,"Ihre Frage")`

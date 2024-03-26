@@ -39,9 +39,18 @@ function AddChart(
   const values = range.getValues()[0];
 
   const yCols = yAxisTitles.map((title) => {
-    return values.indexOf(title) + col;
-  });
+    const idx = values.findIndex((val) => {
+      if (!val) {
+        return null;
+      }
+      return (
+        val.replace(/[\r\n\s]+/g, '').toLowerCase() ==
+        title.replace(/[\r\n\s]+/g, '').toLowerCase()
+      );
+    });
 
+    return idx + col;
+  });
   const yRanges = yCols.map((col) => {
     return sheet.getRange(row, col, numRows, 1);
   });
@@ -52,7 +61,17 @@ function AddChart(
 
   const titles = [xAxisTitle];
   const titleCols = titles.concat(yAxisTitles).map((title) => {
-    return values.indexOf(title) + col;
+    const idx = values.findIndex((val) => {
+      if (!val) {
+        return null;
+      }
+      return (
+        val.replace(/[\r\n\s]+/g, '').toLowerCase() ==
+        title.replace(/[\r\n\s]+/g, '').toLowerCase()
+      );
+    });
+
+    return idx + col;
   });
 
   const ranges = titleCols.map((col) => {

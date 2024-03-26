@@ -8,7 +8,7 @@
 6. **@Analista** Generar un informe de análisis de datos.
 7. **@Otro Agente** te ayuda con <pregunta>.
 
-O puedes usar la función personalizada **SALLY_ASK** en **Celda**, como:
+O puedes usar la función personalizada en **Celda**, como:
 
-1. `=SALLY_ASK("¿Cuál es tu nombre?")`
-2. `=SALLY_ASK(A1,B1,"Tu pregunta")`
+1. `=SALLY_GPT("¿Cuál es tu nombre?")`
+2. `=SALLY_GEMINI(A1,B1,"Tu pregunta")`

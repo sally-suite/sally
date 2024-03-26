@@ -8,7 +8,7 @@ Hello! I'm Sally, your AI assistant. Feel free to chat with me or let me assist 
 1. **@Analyst** Generate a data analysis report
 1. **@Other Agent** help you with <question>
 
-Or,you can use custom function **SALLY_ASK** in **Cell**, such as
+Or,you can use custom function in **Cell**, such as
 
-1. `=SALLY_ASK("What's your name?")`
-1. `=SALLY_ASK(A1,B1,"Your question")`
+1. `=SALLY_GPT("What's your name?")`
+1. `=SALLY_GEMINI(A1,B1,"Your question")`
