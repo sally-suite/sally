@@ -27,7 +27,8 @@
     "test:e2e": "mocha -r ts-node/register test/end-to-end/*.ts",
     "test:unit": "mocha -r ts-node/register test/unit/*.test.ts",
     "validate": "office-addin-manifest validate manifest.xml",
-    "watch": "webpack --mode development --watch"
+    "watch": "webpack --mode development --watch",
+    "testexcel": "npm run start:web -- --document 'https://onedrive.live.com/edit?action=editnew&id=48695F80D0CA7475!1816&resid=48695F80D0CA7475!1816&ithint=file%2cxlsx&ct=1711615535190&wdNewAndOpenCt=1711615533909&wdOrigin=OFFICECOM-WEB.MAIN.NEW&wdPreviousSessionSrc=HarmonyWeb&wdPreviousSession=11fb09b9-c616-4917-b847-422cb152b302&wdo=2&cid=48695f80d0ca7475'"
   },
   "dependencies": {
     "core-js": "^3.9.1",

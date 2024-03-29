@@ -6,11 +6,9 @@ import sheetApi from '@api/sheet';
 import { Sigma } from 'lucide-react';
 import instruction from './prompts/instruction.md'
 import description from './prompts/description.md'
-
-import FormulaRender from 'chat-list/components/render-formula';
 import i18n from 'chat-list/locales/i18n';
 import RenderUml from 'chat-list/components/render-uml'
-export class EditFunction extends ChatPluginBase implements IChatPlugin {
+export class UML extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('doc.agent.uml', 'UML Diagram')
   icon = Sigma;
   action = 'uml';
@@ -19,15 +17,6 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
   placeholder = 'Help me write UML Diagram.';
   instruction = instruction;
   introduce = introduce;
-  quickReplies = (input: string) => {
-    return [
-      {
-        action: '/function',
-        name: 'Rotate Tale',
-        code: 'rotate-table'
-      },
-    ];
-  };
   onQuickReply = async (item: QuickReplyItem) => {
     if (item.code === 'rotate-table') {
       await sheetApi.transposeTable();
@@ -53,4 +42,4 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
   }
 }
 
-export default new EditFunction();
+export default new UML();

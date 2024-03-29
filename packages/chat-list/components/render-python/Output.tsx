@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react'
 import Markdown from '../markdown';
 import Loading from '../loading';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface IOutputProps {
     folder: string;
@@ -13,6 +14,7 @@ export default function Output(props: IOutputProps) {
     const [marks, setMarks] = useState<{ name: string, content: string }[]>([]);
     const [fileStatus, setFileStatus] = useState<{ [x: string]: boolean }>({})
     const [loading, setLoading] = useState(true)
+    const { t } = useTranslation('coder');
     const init = async () => {
         try {
             setLoading(true)
@@ -41,7 +43,7 @@ export default function Output(props: IOutputProps) {
     if (marks.length == 0) {
         return (
             <div className=' text-sm py-4 text-gray-500 text-center'>
-                Folder is empty
+                {t("folder_is_empty")}
             </div>
         )
     }

@@ -5,6 +5,8 @@ const CopyWebpackPlugin = require("copy-webpack-plugin");
 const FileManagerPlugin = require("filemanager-webpack-plugin");
 const package = require("./package.json");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
+const CustomFunctionsMetadataPlugin = require("custom-functions-metadata-plugin");
+
 const webpack = require("webpack");
 const path = require("path");
 const fs = require("fs");
@@ -35,6 +37,7 @@ module.exports = async (env, options) => {
       // chartedit: ["./src/chart-edit/index.tsx"],
       profile: ["./src/profile/index.tsx"],
       commands: "./src/commands/index.tsx",
+      functions: "./src/functions/functions.ts",
     },
     output: {
       path: path.resolve(__dirname, `dist`),
@@ -179,6 +182,10 @@ module.exports = async (env, options) => {
       ],
     },
     plugins: [
+      new CustomFunctionsMetadataPlugin({
+        output: "functions.json",
+        input: "./src/functions/functions.ts",
+      }),
       new CopyWebpackPlugin({
         patterns: [
           {

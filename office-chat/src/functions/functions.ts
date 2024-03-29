@@ -8,6 +8,7 @@
  * @returns The sum of the two numbers.
  */
 export function add(first: number, second: number): number {
+  debugger;
   return first + second;
 }
 

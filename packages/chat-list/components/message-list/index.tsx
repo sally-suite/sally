@@ -71,7 +71,6 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
         // }
     };
     const scrollToBottom = () => {
-        console.log('scrollToBottom')
         if (!messagesEndRef.current) {
             return;
         }

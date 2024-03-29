@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react'
-import { Check, Copy, Edit, FileOutput, Play } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Copy, Edit, FileOutput, Play, } from 'lucide-react';
 import sheetApi from '@api/sheet';
 import IconButton from 'chat-list/components/icon-button'
 // import docApi from '@api/doc';
@@ -7,6 +7,7 @@ import { ChatContext } from 'chat-list/store/chatContext';
 import sheetService from '@api/sheet';
 import { buildChatMessage, copyByClipboard } from 'chat-list/utils';
 import docApi from '@api/doc';
+import { cn } from 'chat-list/lib/utils';
 
 // import rehypeSanitize from 'rehype-sanitize'
 
@@ -22,7 +23,8 @@ export const Code = (props: any) => {
     const { setPlugin, plugins, docType, appendMsg, status } = useContext(ChatContext)
     const [copyOk, setCopyOk] = React.useState(false);
     const [running, setRunning] = useState(false);
-    const [language, setLanguage] = useState('javascript')
+    const [language, setLanguage] = useState('javascript');
+    const [expand, setExpand] = useState(false);
     const isFunction = useMemo(() => {
         return script.includes('function') || script.includes('def');
     }, [script]);
@@ -75,7 +77,10 @@ export const Code = (props: any) => {
             setCopyOk(false);
         }, 1000);
     };
+    const toogleExpand = () => {
+        setExpand(!expand);
 
+    }
     // if (!copyCodeBtn) {
     //     return <pre className='bg-slate-700 p-1'>{children}</pre>;
     // }
@@ -87,22 +92,48 @@ export const Code = (props: any) => {
         const language = match ? match[1] : '';
         setLanguage(language);
     }
-    useEffect(() => {
-        init();
-    }, [])
-    return (
-        <div
-            className="relative py-2 rounded"
-            style={{
-                width: 'auto',
-                backgroundColor: '#ededed',
-            }}
-        >
-            <pre className='bg-slate-700 p-1 rounded'>
-                <code>
-                    {children[0].props.children}
-                </code>
-            </pre>
+    const renderTopbar = () => {
+        return (
+            <div className='flex flex-row '>
+                {
+                    isFunction && (
+                        <>
+                            <IconButton
+                                disabled={status === 'processing'}
+                                loading={running}
+                                title={status === 'processing' ? "Processing" : `Run code`}
+                                onClick={onRun}
+                                className={cn('h-5 w-5 bg-transparent text-slate-200 text-[10px]', running ? "w-auto px-1" : "")}
+                                icon={Play}
+                            >
+                                {
+                                    running && 'Running'
+                                }
+                            </IconButton>
+                            <IconButton
+                                title='Edit code'
+                                onClick={onEdit}
+                                className='h-5 w-5 ml-1 bg-transparent text-slate-200'
+                                icon={Edit}
+                            >
+                            </IconButton>
+                        </>
+                    )
+                }
+                <IconButton
+                    title="Copy"
+                    onClick={handleClick}
+                    className='h-5 w-5 ml-1 bg-transparent text-slate-200'
+                    icon={(
+                        copyOk ? Check : Copy
+                    )}
+                >
+                </IconButton>
+            </div>
+        )
+    }
+    const renderToolbar = () => {
+        return (
             <div className='flex flex-row mt-1 '>
                 {
                     isFunction && (
@@ -112,7 +143,7 @@ export const Code = (props: any) => {
                                 loading={running}
                                 title={status === 'processing' ? "Processing" : `Run code`}
                                 onClick={onRun}
-                                className=' w-auto px-1 py-3 mr-1'
+                                className={' w-auto px-1 py-3 mr-1'}
                                 icon={Play}
                             >
                                 {
@@ -153,6 +184,55 @@ export const Code = (props: any) => {
                     Insert
                 </IconButton>
             </div>
+        )
+    }
+    useEffect(() => {
+        init();
+    }, [])
+
+    return (
+        <div
+            className="relative py-2 rounded"
+            style={{
+                width: 'auto',
+                backgroundColor: '#ededed',
+            }}
+        >
+            <pre className='bg-slate-700 p-1 rounded'>
+                <div className='flex flex-row justify-between'>
+                    <div className='flex flex-row items-center flex-1 cursor-pointer ' onClick={toogleExpand}>
+                        <span className=' h-5 w-5 border border-slate-200 rounded-[4px] flex justify-center items-center ' >
+                            {
+                                <ChevronUp className={cn('text-slate-200 transition-transform ', expand ? "rotate-180" : "")} />
+                            }
+                        </span>
+                        <span className='text-slate-200 ml-1'>
+                            Code
+                        </span>
+                    </div>
+                    {
+                        !expand && renderTopbar()
+                    }
+                </div>
+                {/* {
+                    expand && (
+                        <code>
+                            {children[0].props.children}
+                        </code>
+                    )
+                } */}
+                <div className=' transition-all overflow-hidden ' style={{
+                    height: expand ? 'auto' : '0px'
+                }}>
+                    <code>
+                        {children[0].props.children}
+                    </code>
+                </div>
+
+            </pre>
+            {
+                expand && renderToolbar()
+            }
         </div>
     );
 };

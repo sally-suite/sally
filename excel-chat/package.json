@@ -70,6 +70,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.16.5",
+    "@types/custom-functions-runtime": "^1.6.8",
     "@babel/plugin-transform-runtime": "^7.16.5",
     "@babel/preset-env": "^7.16.5",
     "@babel/preset-react": "^7.16.5",
@@ -86,6 +87,7 @@
     "babel-loader": "^8.2.3",
     "copy-webpack-plugin": "^9.0.1",
     "css-loader": "^6.5.1",
+    "custom-functions-metadata-plugin": "^1.5.7",
     "eslint": "^8.36.0",
     "eslint-config-prettier": "^8.8.0",
     "eslint-plugin-office-addins": "^2.1.5",

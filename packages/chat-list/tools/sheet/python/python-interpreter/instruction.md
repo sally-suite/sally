@@ -17,6 +17,7 @@ OUTPUT SAMPLE:
 # import pacakages
 
 def main():
+    # data is in data.xlsx
     file_path = '/input/data.xlsx'
     # read data from data.xlsx
 

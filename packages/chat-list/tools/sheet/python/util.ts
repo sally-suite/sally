@@ -4,6 +4,7 @@ import XLSX from 'xlsx';
 import sheetApi from '@api/sheet'
 import { getValues } from 'chat-list/service/sheet';
 import image from 'chat-list/service/image';
+import { getLocalStore, setLocalStore } from "chat-list/local/local";
 
 export const createXlsxFile = async () => {
     const sheetInfo = await sheetApi.getSheetInfo();
@@ -73,12 +74,24 @@ export const readFileToText = async (path: string) => {
     return text;
 }
 
+export const getPackages = (): string[] => {
+    const pkgs = getLocalStore('python_packages');
+    return pkgs || ['pandas', 'matplotlib', 'numpy', 'openpyxl'];
+}
+
+export const addPackages = (packages: string[] = []) => {
+    const existingPackages = new Set(getPackages());
+    const uniqueNewPackages = packages.filter((packageItem) => !existingPackages.has(packageItem));
+    const mergedPackages = [...existingPackages, ...uniqueNewPackages];
+    setLocalStore('python_packages', mergedPackages)
+}
 
 export const initEnv = memoize<() => Promise<PyodideInterface>>(async (): Promise<PyodideInterface> => {
     const pyodide = await loadPyodide();
     await pyodide.loadPackage("micropip");
     const micropip = pyodide.pyimport("micropip");
-    await micropip.install(['pandas', 'matplotlib', 'numpy', 'openpyxl']);
+    const pkgs = getPackages();
+    await micropip.install(pkgs);
     return pyodide;
 });
 
@@ -90,6 +103,7 @@ export const pipInstall = async (packages: string[] = []) => {
     await env.loadPackage("micropip");
     const micropip = env.pyimport("micropip");
     await micropip.install(packages);
+    addPackages(packages)
     return env;
 }
 

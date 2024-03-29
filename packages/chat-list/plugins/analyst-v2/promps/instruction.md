@@ -7,6 +7,7 @@ RULES:
 - Include key findings and recommendations
 - Analyze from multiple dimensions
 - Use tool when possible
+- If the user's question is not detailed enough, add details and give the user three recommended questions
 
 OUTPU BY STEPS:
 
