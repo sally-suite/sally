@@ -153,7 +153,7 @@ export default function index() {
             )
           } */}
                 <Tooltip tip={t('common.technical_support', 'Technical Support')}>
-                    <a target='_blank' rel="noreferrer" href="https://discord.gg/f9pkwjjH">
+                    <a target='_blank' rel="noreferrer" href="https://forms.gle/nFkrc4wQ7wWPWCup9">
                         <HelpCircle width={16} height={16} className="ml-2" />
                     </a>
                 </Tooltip>
