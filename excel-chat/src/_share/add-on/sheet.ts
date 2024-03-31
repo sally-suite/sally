@@ -283,7 +283,7 @@ export const getRangeA1Notation = async () => {
     });
 }
 
-export const getActiveRange = async (context?: Excel.RequestContext) => {
+export const getDataRange = async (context?: Excel.RequestContext) => {
     let ctx = context;
     if (!ctx) {
         ctx = await Excel.run(async (context) => context);
@@ -419,7 +419,7 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
 
     return await Excel.run(async (context) => {
         let sheet = context.workbook.worksheets.getActiveWorksheet()
-        let activeRange = await getActiveRange(context);
+        let activeRange = await getDataRange(context);
         activeRange.load("values");
         await context.sync();
 
@@ -706,3 +706,20 @@ export const setValuesByRange = (values: string[][], rowOrA1Notation: number | s
         }
     });
 };
+
+export const getActiveRange = async () => {
+    return Excel.run(async (context) => {
+        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        let range = context.workbook.getSelectedRange();
+        range.load(['rowIndex', 'columnIndex', 'rowCount', 'columnCount', 'address', 'values'])
+        await context.sync();
+        return {
+            address: range.address,
+            values: range.values,
+            row: range.rowIndex + 1,
+            col: range.columnIndex + 1,
+            rowNum: range.rowCount,
+            colNum: range.columnCount,
+        }
+    });
+}

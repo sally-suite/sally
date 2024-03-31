@@ -194,8 +194,7 @@ export const Code = (props: any) => {
         <div
             className="relative py-2 rounded"
             style={{
-                width: 'auto',
-                backgroundColor: '#ededed',
+                width: 'auto'
             }}
         >
             <pre className='bg-slate-700 p-1 rounded'>
@@ -221,7 +220,7 @@ export const Code = (props: any) => {
                         </code>
                     )
                 } */}
-                <div className=' transition-all overflow-hidden ' style={{
+                <div className=' transition-all overflow-auto' style={{
                     height: expand ? 'auto' : '0px'
                 }}>
                     <code>

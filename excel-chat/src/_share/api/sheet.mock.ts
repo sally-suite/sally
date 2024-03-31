@@ -4,7 +4,7 @@ import {
   setDataValidationAfterRow, getValues, getRangeA1Notation,
   setValues, transposeTable, insertImage, showModalDialog, AddChart,
   insertText, insertTable, appendRows, highlightRowsWithColor, clearHighlightRows,
-  registSelectEvent, getSheetInfo, runScript, getValuesByRange, setValuesByRange
+  registSelectEvent, getSheetInfo, runScript, getValuesByRange, setValuesByRange, getActiveRange
 } from '../add-on/sheet'
 
 import {
@@ -44,6 +44,7 @@ class SheetServiceMock implements ISheetService {
   getValuesByRange = getValuesByRange;
   setValuesByRange = setValuesByRange;
   showSidePanel: (name: string, type: string) => Promise<void>;
+  getActiveRange = getActiveRange;
 }
 
 export default new SheetServiceMock();

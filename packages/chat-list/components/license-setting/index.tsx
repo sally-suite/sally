@@ -7,11 +7,14 @@ import { getLicenseConfig, setLicenseConfig, setToken } from 'chat-list/local/lo
 // import userApi from '@api/user'
 import userApi from '@api/user';
 import { UserContext } from 'chat-list/store/userContext';
+import { useTranslation } from 'react-i18next'
+
 export default function LicenseSetting() {
     const { user, setUserState } = useContext(UserContext);
     const [open, setOpen] = useState(false);
     const [licenseKey, setLicenseKey] = useState('');
     const [loading, setLoading] = useState(false);
+    const { t } = useTranslation('base');
     const onOpen = async () => {
         setOpen(true);
         await loadKey();
@@ -45,12 +48,13 @@ export default function LicenseSetting() {
     }, [user.isAuthenticated])
     return (
         <>
-            <Tooltip tip='Set Access Key'>
+            <Tooltip tip={t('common.license.title')}>
                 <KeyRound name='openai' className="ml-1" width={16} height={16} onClick={onOpen} />
             </Tooltip>
-            <Modal title='Set Access Key' open={open} showConfirm={true}
+            <Modal title={t('common.license.title')} open={open} showConfirm={true}
                 showClose={false}
                 onConfirm={onConfirm}
+                confirmText={t('common.license.confirm')}
                 onClose={() => {
                     setUserState({
                         isAuthenticated: true
@@ -73,18 +77,17 @@ export default function LicenseSetting() {
                     )
                 }
 
-                <p className="px-1">
-                    You can sign up on our website for a <b>Access Key</b> . Check it out!{" "}
+                <p className="px-1" dangerouslySetInnerHTML={{
+                    __html: t('common.license.desc')
+                }}>
+                    {/* You can sign up on our website for a <b>Access Key</b> . Check it out!{" "}
                     <a
                         className=" text-blue-700"
                         target="_blank"
                         href="https://www.sheet-chat.site" rel="noreferrer"
                     >
-                        Sally Chat
-                    </a> 🚀.
-                </p>
-                <p className="px-1">
-                    Thanks a bunch! 😊
+                        Sally Suite 🚀.
+                    </a> */}
                 </p>
             </Modal>
         </>

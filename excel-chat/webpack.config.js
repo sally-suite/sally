@@ -28,7 +28,7 @@ module.exports = async (env, options) => {
   const dev = options.mode === "development";
   const config = {
     devtool: "source-map",
-    mode: "development",
+    mode: isProd ? "production" : "development",
     entry: {
       // vendor: [],
       sheetchat: ["./src/sheet-chat/index.tsx"],
@@ -37,7 +37,7 @@ module.exports = async (env, options) => {
       // chartedit: ["./src/chart-edit/index.tsx"],
       profile: ["./src/profile/index.tsx"],
       commands: "./src/commands/index.tsx",
-      functions: "./src/functions/functions.ts",
+      // functions: "./src/functions/functions.ts",
     },
     output: {
       path: path.resolve(__dirname, `dist`),
@@ -229,12 +229,12 @@ module.exports = async (env, options) => {
         chunks: ["docchat"],
         inject: "body",
       }),
-      new HtmlWebpackPlugin({
-        filename: "profile.html",
-        template: "./src/profile/index.html",
-        chunks: ["profile"],
-        inject: "body",
-      }),
+      // new HtmlWebpackPlugin({
+      //   filename: "profile.html",
+      //   template: "./src/profile/index.html",
+      //   chunks: ["profile"],
+      //   inject: "body",
+      // }),
       new HtmlWebpackPlugin({
         filename: "commands.html",
         template: "./src/commands/index.html",

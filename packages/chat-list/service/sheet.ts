@@ -57,6 +57,14 @@ export const getEmailWithCache = memoize(async () => {
 });
 
 export const getSheetInfo = async () => {
+    const range = await sheetApi.getActiveRange();
+    if (range.colNum > 1 || range.rowNum > 1) {
+        return `
+SELECTED RANGE:${range.address}.
+SELECTED DATA:
+${JSON.stringify(range.values)}`
+    }
+
     const sheet = await sheetApi.getSheetInfo();
     const heads = await getHeaderList();
     if (heads.length <= 0 || heads.every(p => !p)) {
@@ -100,10 +108,11 @@ Here is the information about data range in active sheet:
 2. Header names: ${headers}
 3. Header in data range: ${headerInDataRange}
 
-SAMPLE SHEET DATA:
+SHEET DATA SAMPLE:
 
 ${JSON.stringify(sampleData, null, 2)}
 
+SELECTED DATA:none
 `;
     return content;
 }

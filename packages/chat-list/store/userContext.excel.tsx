@@ -67,6 +67,7 @@ const UserProvider = ({ children }: any) => {
         username: email.split('@')[0],
         isAuthenticated: true
       });
+      updatePoints();
       setLoading(false);
     } catch (e) {
       if (e.code == 401) {
@@ -124,9 +125,9 @@ const UserProvider = ({ children }: any) => {
     // loadApiLimit();
   }, []);
 
-  useEffect(() => {
-    updatePoints();
-  }, [])
+  // useEffect(() => {
+  //   updatePoints();
+  // }, [])
 
   if (!user) {
     return null;

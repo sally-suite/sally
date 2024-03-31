@@ -257,6 +257,53 @@ class SheetServiceMock implements ISheetService {
     console.log(values, row, col, numRows, numCols)
     return Promise.resolve();
   }
+  getActiveRange = async () => {
+    return Promise.resolve({
+      address: 'A1:D12',
+      col: 1,
+      row: 1,
+      rowNum: 12,
+      colNum: 4,
+      values: [
+        [
+          "City",
+          "Sales",
+          "Orders",
+          "Revenue"
+        ],
+        [
+          "Denver",
+          "$6,600",
+          33,
+          1800
+        ],
+        [
+          "Dallas",
+          "$5,500",
+          34,
+          1900
+        ],
+        [
+          "Houston",
+          "$4,200",
+          35,
+          1800
+        ],
+        [
+          "Phoenix",
+          "$3,000",
+          32,
+          1700
+        ],
+        [
+          "Huntsville",
+          "$2,800",
+          31,
+          1600
+        ]
+      ]
+    })
+  }
 }
 
 export default new SheetServiceMock();

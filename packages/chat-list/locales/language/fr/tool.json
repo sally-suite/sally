@@ -7,10 +7,13 @@
     "filter_by_condition": "Filtrer par condition",
     "calculate_by_condtion": "Calculer par condition",
     "code_interpreter": "Interprète de code",
+    "python_interpreter": "Interpréteur Python",
+    "pip_install": "Installer le package",
     "apply_prompt_by_row": "Appliquer le prompt par ligne",
     "get_selected_text": "Obtenir le texte sélectionné",
     "generate_content": "Générer du contenu",
     "translate_doc": "Traduire le contenu",
     "write_formula": "Écrire une formule",
-    "write_uml": "Écrire le diagramme UML"
+    "write_uml": "Écrire le diagramme UML",
+    "chat_with_selected_data": "Discuter avec les données"
 }

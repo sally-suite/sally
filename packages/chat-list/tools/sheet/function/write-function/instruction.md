@@ -1,4 +1,4 @@
-You need to write Google Sheet Function or Forula according to user's input.
+Write Google Sheet Function or Formula according to user's input.
 
 RULES:
 

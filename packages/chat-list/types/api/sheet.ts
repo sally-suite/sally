@@ -33,7 +33,6 @@ export interface ISheetService {
         position?: number[]
     ) => Promise<string>;
     setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void>
-    translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string>;
     setFormula: (formula: string) => void;
     transposeTable: () => Promise<void>;
     getValues: (limit?: number, sheetName?: string, sheetNumber?: number) => Promise<string>;
@@ -53,8 +52,17 @@ export interface ISheetService {
     getValuesByRange: (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number) => Promise<string>;
     setValuesByRange: (values: string[][], rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number) => Promise<void>;
     showSidePanel: (name: string, type: string) => Promise<void>;
+    getActiveRange: () => Promise<IRangeValue>;
 }
 
+export interface IRangeValue {
+    address: string;
+    row: number;
+    col: number;
+    rowNum: number;
+    colNum: number;
+    values: (string | number)[][];
+}
 
 export interface IRange {
     row: number;

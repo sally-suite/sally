@@ -69,8 +69,7 @@ export const Code = ({ children }: any) => {
         <div
             className="flex flex-row items-start relative py-2 rounded"
             style={{
-                width: 'auto',
-                backgroundColor: '#ededed',
+                width: 'auto'
             }}
         >
             <code className='bg-slate-700 p-1 rounded'>

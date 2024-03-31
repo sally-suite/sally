@@ -13,9 +13,6 @@ import { IconButtonProps } from 'chat-list/components/icon-button';
 import { MessageSquarePlus, Plus, Volume2, VolumeX } from 'lucide-react';
 import { ToolbarItemProps } from "./Composer/Toolbar";
 import QuickReply from 'chat-list/components/quick-reply'
-
-import SelectedText from 'chat-list/components/selected-text';
-import SelectedRange from 'chat-list/components/selected-range';
 // import Icon from '../icon';
 import { QuickReplyItem } from 'chat-list/types/message';
 import { useNavigate } from 'react-router-dom';

@@ -5,10 +5,10 @@
   xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
   <Id>76C0E0A1-3445-4F1F-8DC9-9D37917FEC4F</Id>
   <Version>1.0.0.0</Version>
-  <ProviderName>Sally Chat</ProviderName>
+  <ProviderName>Sally Suite</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
-  <DisplayName DefaultValue="Sally Chat"/>
-  <Description DefaultValue="Sally Chat is an artificial intelligence assistant."/>
+  <DisplayName DefaultValue="Sally Suite"/>
+  <Description DefaultValue="Sally Suite is an artificial intelligence assistant."/>
   <IconUrl DefaultValue="https://localhost:3001/assets/logo-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3001/assets/logo-64.png"/>
   <SupportUrl DefaultValue="https://www.sheet-chat.site/#contact"/>
@@ -26,20 +26,6 @@
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
     <Hosts>
       <Host xsi:type="Workbook">
-        <AllFormFactors>
-          <ExtensionPoint xsi:type="CustomFunctions">
-            <Script>
-              <SourceLocation resid="Functions.Script.Url"/>
-            </Script>
-            <Page>
-              <SourceLocation resid="SheetChat.Url"/>
-            </Page>
-            <Metadata>
-              <SourceLocation resid="Functions.Metadata.Url"/>
-            </Metadata>
-            <Namespace resid="Functions.Namespace"/>
-          </ExtensionPoint>
-        </AllFormFactors>
         <DesktopFormFactor>
           <GetStarted>
             <Title resid="GetStarted.Title"/>
@@ -133,20 +119,17 @@
         <bt:Image id="Profile.80" DefaultValue="https://localhost:3001/assets/icons/profile-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="Functions.Script.Url" DefaultValue="https://localhost:3001/functions.js"/>
-        <bt:Url id="Functions.Metadata.Url" DefaultValue="https://localhost:3001/functions.json"/>
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://go.microsoft.com/fwlink/?LinkId=276812"/>
         <bt:Url id="Commands.Url" DefaultValue="https://localhost:3001/commands.html"/>
         <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheetchat.html"/>
         <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3001/docchat.html"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="Functions.Namespace" DefaultValue="CONTOSO"/>
         <bt:String id="GetStarted.Title" DefaultValue="Get started with your sample add-in!"/>
         <bt:String id="SheetCommandsGroup" DefaultValue="ChatGPT for Excel"/>
         <bt:String id="WordCommandsGroup" DefaultValue="ChatGPT for Word"/>
-        <bt:String id="SheetChatButton.Label" DefaultValue="Sally Chat"/>
-        <bt:String id="WordChatButton.Label" DefaultValue="Sally Chat"/>
+        <bt:String id="SheetChatButton.Label" DefaultValue="Sally Suite"/>
+        <bt:String id="WordChatButton.Label" DefaultValue="Sally Suite"/>
         <bt:String id="Setting.Label" DefaultValue="Setting"/>
         <bt:String id="UserProfile.Label" DefaultValue="My Profile"/>
 

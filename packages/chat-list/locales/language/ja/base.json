@@ -33,6 +33,9 @@
     "common.tool_running": "処理中、お待ちください。",
     "common.tool_success": "操作は成功しました。",
     "common.tool_failed": "操作が失敗しました、もう一度お試しください。",
+    "common.license.title": "アクセスキーを設定する",
+    "common.license.desc": "Webサイトで<b>アクセスキー</b>にサインアップすることができます。詳細はこちら！ <a class='text-blue-700 underline' target='_blank' href='https://www.sheet-chat.site' rel='noreferrer'>Sally Suite 🚀.</a> ありがとうございます！ 😊",
+    "common.license.confirm": "確認",
     "doc.selected_text": "選択したテキスト:",
     "doc.translate": "翻訳",
     "doc.summarize": "要約",
@@ -88,5 +91,8 @@
     "sheet.context.suggestions": "提案",
     "sheet.context.no_header_alert": "テーブルのヘッダーを見つけるために、次の手順をお勧めします：\n\n1. 上部と左側の空白セルを削除してください。\n2. ヘッダーが1行しかないことを確認してください。\n3. 空のデータ範囲を選択しないでください。\n\n上記のチェックポイントを完了し、[データの確認] ボタンをクリックして再度確認してください。",
     "sheet.context.check_is_fine": "データの確認は問題ありません。以下は3つのデータ解析の提案です：",
-    "sheet.context.check_data_tip": "現在のデータ範囲が正しいかどうかを確認し、3つのデータ解析の提案を生成します。"
+    "sheet.context.check_data_tip": "現在のデータ範囲が正しいかどうかを確認し、3つのデータ解析の提案を生成します。",
+    "sheet.context.no_header_found": "表のヘッダーが見つかりません",
+    "sheet.context.no_data": "データがありません",
+    "sheet.context.retry": "もう一度やり直してください"
 }

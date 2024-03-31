@@ -9,6 +9,7 @@ import { AGENT_AGENT, AGENT_TOOL, getLocalStore } from "chat-list/local/local";
 import ToolMessage from "chat-list/components/tool-message";
 import i18n from 'chat-list/locales/i18n';
 import userApi from '@api/user';
+import CardContext from "chat-list/components/card-context";
 export interface IModelConfig {
     model?: GptModel;
     temperature?: number;
@@ -33,6 +34,7 @@ export type IToolFunction = (args: {
     from?: Sender,
     dataContext?: string,
     context?: ChatState,
+    message?: IChatMessage,
     [x: string]: unknown
 }) => Promise<string>;
 
@@ -423,7 +425,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }
         }
     }
-    handleTools = async (tool_call: ToolFunctinCall, toolMap: any, dataContext: any) => {
+    handleTools = async (tool_call: ToolFunctinCall, toolMap: any, message: any, dataContext: any) => {
         const { appendMsg, updateMsg, deleteMsg } = this.context;
         // console.log('tool_call.function.arguments', tool_call.function.arguments)
         const args = JSON.parse(tool_call.function.arguments);
@@ -441,6 +443,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     name: this.action,
                     icon: this.icon
                 },
+                message,
                 context: this.context,
                 dataContext
             });
@@ -509,7 +512,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             try {
                 let res;
                 if (typeof toolMap[name] === 'function') {
-                    res = await this.handleTools(tool_call, toolMap, dataContext)
+                    res = await this.handleTools(tool_call, toolMap, message, dataContext)
                 }
                 if (!res) {
                     this.push({

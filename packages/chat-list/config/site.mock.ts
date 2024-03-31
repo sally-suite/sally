@@ -1,2 +1,2 @@
 export const SHEET_CHAT_SITE = 'http://localhost:3000';
-export const SHEET_CHAT_API_KEY = 'eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0.._vd3RCGVIuVJk6zb.IHTa06qQPqjy3HvyC0qPBeuHNnn34LlBfOcvJRqP_vIx3VnqwdWkidGPwYMYjcYNCASqdr91w5igZjaX8LBeHKHVT-dpTtVjZCDG_NdEtDXkYSy8sSsuugHaqvuJ-nX8OHPxODGkVP1AeLcg3939_XOoqmps5qWCKrjg00nzz9pRqg.b5teHBM02hsaD2Bclf2Y9A';
+export const SHEET_CHAT_API_KEY = '';

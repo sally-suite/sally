@@ -324,7 +324,7 @@ export function existMentions(text: string) {
     return mentionRegex.test(text);
 }
 
-export function arrayToMarkdownTable(dataArray: string[][], showHeader = true) {
+export function arrayToMarkdownTable(dataArray: (string | number)[][], showHeader = true) {
     if (!Array.isArray(dataArray) || dataArray.length === 0 || !Array.isArray(dataArray[0])) {
         return 'Invalid input. Please provide a non-empty 2D array.';
     }
@@ -344,10 +344,11 @@ export function arrayToMarkdownTable(dataArray: string[][], showHeader = true) {
 
     // return markdownTable;
     const headers = dataArray[0];
-    const headerRow = showHeader ? '| ' + headers.map(header => header.toString()).join(' | ') + ' |' : '';
-    const separatorRow = showHeader ? '| ' + Array.from({ length: headers.length }, () => ' --- ').join(' | ') + ' |' : '';
+    const headerRow = showHeader ? '| ' + headers.map(header => header.toString()).join(' | ') + ' |' : '| ' + headers.map(header => " ").join(' | ') + ' |';
+    const separatorRow = '| ' + Array.from({ length: headers.length }, () => ' --- ').join(' | ') + ' |';
     const dataRows = dataArray.slice(1).map(row => '| ' + row.map(item => item.toString()).join(' | ') + ' |');
     const markdownTable = [headerRow, separatorRow, ...dataRows];
+    console.log(markdownTable)
     return markdownTable.join('\n');
 }
 

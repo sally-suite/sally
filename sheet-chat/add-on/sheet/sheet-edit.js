@@ -93,3 +93,17 @@ function setValuesByRange(values, row, column, numRows, numColumns) {
     range.setValues(values);
   }
 }
+
+function getActiveRange() {
+  const range = SpreadsheetApp.getActiveSpreadsheet()
+    .getActiveSheet()
+    .getActiveRange();
+  return {
+    address: range.getA1Notation(),
+    row: range.getRow(),
+    col: range.getColumn(),
+    rowNum: range.getNumRows(),
+    colNum: range.getNumColumns(),
+    values: range.getValues(),
+  };
+}

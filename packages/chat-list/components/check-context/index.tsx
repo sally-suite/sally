@@ -20,6 +20,7 @@ import i18n from 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 
 import './index.less';
+import Markdown from '../markdown';
 
 const memStore: any = {
     init: false,
@@ -45,6 +46,9 @@ export default function CheckContext({ className = '' }: { className?: string })
         })
         const result = await chatByPrompt(templ, `Table headers:${headStr}`);
         const data = extractJsonDataFromMd(result.content);
+        if (data?.questions && data?.questions.length > 2) {
+            data.questions[2] = `@Analyst ${data?.questions[2]}`
+        }
         return data?.questions || []
         // return memStore.questions;
     }
@@ -65,6 +69,17 @@ export default function CheckContext({ className = '' }: { className?: string })
             setStatus('running')
             setMessage('');
             setOpen(false);
+            setQuestions([])
+
+            const range = await sheetApi.getActiveRange();
+            if (range.colNum > 1 && range.rowNum > 1) {
+                setMessage(`You selected data range:**${range.address}**\n Then you ask questions about this range data.`);
+                setStatus('success');
+                setOpen(true);
+                return;
+            }
+
+
             const sheet = await sheetApi.getSheetInfo();
             console.log(sheet)
             const dataRangeCells = await sheetApi.getRangeA1Notation();
@@ -156,7 +171,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                 )
             }
             <div className=' absolute left-0 bottom-0 z-20'>
-                <HoverCard open={open}  >
+                <HoverCard open={open} >
                     <HoverCardTrigger>
                         <div className={cn(
                             'text-gray-500 z-20 cursor-pointer transition-all pointer-events-auto',
@@ -167,6 +182,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                         icon={Signpost}
                                         onClick={checkContext}
                                         onMouseEnter={onShowPop}
+                                        onMouseLeave={onToggle}
                                     >
                                         {t('sheet.context.check_data')}
                                     </Button>
@@ -188,7 +204,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                         onMouseEnter={onShowPop}
                                     >
                                         {
-                                            message || t('sheet.context.check_data')
+                                            t('sheet.context.check_data')
                                         }
                                     </Button>
 
@@ -200,6 +216,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                         className='context-button text-red-500 ' variant='ghost'
                                         onClick={checkContext}
                                         onMouseEnter={onShowPop}
+                                        onMouseLeave={onToggle}
                                     >
                                         {
                                             open ? t('sheet.context.check_data') : message
@@ -210,7 +227,13 @@ export default function CheckContext({ className = '' }: { className?: string })
                         </div>
                     </HoverCardTrigger>
                     <HoverCardContent side='top' className='ml-1 p-1 sm:w-80'>
-
+                        {
+                            status === 'success' && message && (
+                                <Markdown className='p-1 text-sm'>
+                                    {message}
+                                </Markdown>
+                            )
+                        }
                         {
                             status === 'success' && questions && questions.length > 0 && (
                                 <>

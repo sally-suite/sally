@@ -6,7 +6,7 @@ import {
     SelectValue,
 } from "chat-list/components/ui/select";
 import React, { useState } from "react";
-import { MODEL_LIST } from 'chat-list/config/llm';
+import { MODEL_LIST, VISION_MODEL_LIST } from 'chat-list/config/llm';
 import { GptModel } from "chat-list/types/chat";
 import { USER_SET_GEMINI_API_KEY } from 'chat-list/config/openai';
 import userApi from '@api/user'
@@ -14,16 +14,16 @@ import Modal from 'chat-list/components/modal'
 import useLocalStore from "chat-list/hook/useLocalStore";
 import { cn } from "chat-list/lib/utils";
 
-export const VISION_MODEL_LIST = [
-    {
-        value: 'gemini-pro-vision',
-        name: 'GEMINI PRO VISION'
-    },
-    {
-        value: 'gpt-4-vision-preview',
-        name: 'GPT-4 VISION'
-    }
-];
+// export const VISION_MODEL_LIST = [
+//     {
+//         value: 'gemini-pro-vision',
+//         name: 'GEMINI PRO VISION'
+//     },
+//     {
+//         value: 'gpt-4-vision-preview',
+//         name: 'GPT-4 VISION'
+//     }
+// ];
 
 interface IModelSelectProps {
     className?: string;

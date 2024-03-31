@@ -33,6 +33,9 @@
   "common.tool_running": "procesando, por favor espere.",
   "common.tool_success": "operación exitosa.",
   "common.tool_failed": "operación fallida, por favor intente nuevamente.",
+  "common.license.title": "Establecer clave de acceso",
+  "common.license.desc": "Puede registrarse en nuestro sitio web para obtener una <b>clave de acceso</b>. ¡Échale un vistazo! <a class='text-blue-700 underline' target='_blank' href='https://www.sheet-chat.site' rel='noreferrer'>Sally Suite 🚀.</a> ¡Muchas gracias! 😊",
+  "common.license.confirm": "Confirmar",
   "doc.translate": "Traducir",
   "doc.summarize": "Resumir",
   "doc.optimize": "Optimizar",
@@ -88,5 +91,8 @@
   "sheet.context.suggestions": "Sugerencias",
   "sheet.context.no_header_alert": "Para encontrar el encabezado de la tabla, sugiero lo siguiente:\n\n1. Eliminar las celdas en blanco en la parte superior y a la izquierda.\n2. Asegúrese de que el encabezado tenga solo una fila.\n3. No seleccione un rango de datos vacío.\n\nComplete las verificaciones anteriores y haga clic en el botón Verificar datos para volver a verificar.",
   "sheet.context.check_is_fine": "La verificación de datos está bien, aquí tiene tres sugerencias de análisis de datos para usted:",
-  "sheet.context.check_data_tip": "Le ayuda a verificar si el rango de datos actual es correcto y generará tres sugerencias de análisis de datos."
+  "sheet.context.check_data_tip": "Le ayuda a verificar si el rango de datos actual es correcto y generará tres sugerencias de análisis de datos.",
+  "sheet.context.no_header_found": "No se encontró encabezado de tabla",
+  "sheet.context.no_data": "No hay datos",
+  "sheet.context.retry": "Por favor, vuelva a intentarlo"
 }

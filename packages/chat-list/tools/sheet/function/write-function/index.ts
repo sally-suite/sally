@@ -1,9 +1,6 @@
-import { IMessageBody } from 'chat-list/types/chat';
-import { chat } from 'chat-list/service/message';
 import instruction from './instruction.md'
 import { ChatState, ITool, IToolFunction } from 'chat-list/types/plugin';
-import genExp from './prompts/function-prompt.md'
-import { buildChatMessage, template } from 'chat-list/utils';
+import { buildChatMessage } from 'chat-list/utils';
 
 export const func: IToolFunction = async ({ function_code, explain, dataContext, context }: { function_code: string, explain: string, dataContext: string, context: ChatState }) => {
     // const promp = template(genExp, {
@@ -19,7 +16,7 @@ export const func: IToolFunction = async ({ function_code, explain, dataContext,
     // const { content } = await context.chat({ messages, temperature: 0 });
     // console.log(function_code, explain)
     const { appendMsg } = context;
-    const msg = "```\n" + function_code + "\n```\n" + explain;
+    const msg = "`" + function_code + "`\n" + explain;
     appendMsg(buildChatMessage(msg))
     return msg;
 }
@@ -33,11 +30,11 @@ export default {
         "properties": {
             "function_code": {
                 "type": "string",
-                "description": `Google function or formula expression code.`
+                "description": `Google sheets function or formula expression code.`
             },
             "explain": {
                 "type": "string",
-                "description": `Google function or formula expression explain.`
+                "description": `Google sheets function or formula expression explain.`
             }
         },
         "required": ['function_code', 'explain']

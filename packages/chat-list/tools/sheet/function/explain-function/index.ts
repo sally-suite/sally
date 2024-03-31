@@ -1,8 +1,6 @@
 import { IMessageBody } from 'chat-list/types/chat';
-import { chat } from 'chat-list/service/message';
-import instruction from './prompts/instruction.md'
 import { ITool, IToolFunction } from 'chat-list/types/plugin';
-import explainPrompt from './prompts/function-explain.md'
+import explainPrompt from './function-explain.md'
 import { template } from 'chat-list/utils';
 
 export const func: IToolFunction = async ({ expression, dataContext, context }) => {
@@ -23,7 +21,7 @@ export const func: IToolFunction = async ({ expression, dataContext, context }) 
 export default {
     type: 'function',
     name: 'explain_function',
-    description: instruction,
+    description: "Explain spreadsheet formula",
     parameters: {
         "type": "object",
         "properties": {

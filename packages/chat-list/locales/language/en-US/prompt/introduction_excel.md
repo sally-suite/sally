@@ -1,0 +1,9 @@
+Hello! I'm Sally, your AI assistant. Feel free to chat with me or let me assist you with tasks like:
+
+1. Help me create a task list
+1. Write a function to compute the sum of <column>
+1. Create charts for me
+1. Filter out rows where the <column> is greater than 50
+1. Add 100 to B2:B10 cell value
+1. **@Analyst** Generate a data analysis report
+1. **@Other Agent** help you with <question>

@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+  xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
+  <Id>76C0E0A1-3445-4F1F-8DC9-9D37917FEC4F</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Sally Chat</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="Sally Chat"/>
+  <Description DefaultValue="Sally Chat is an artificial intelligence assistant."/>
+  <IconUrl DefaultValue="https://localhost:3001/assets/logo-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://localhost:3001/assets/logo-64.png"/>
+  <SupportUrl DefaultValue="https://www.sheet-chat.site/#contact"/>
+  <AppDomains>
+    <AppDomain>https://www.sheet-chat.site</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Workbook"/>
+    <Host Name="Document"/>
+  </Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://localhost:3001/sheetchat.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Workbook">
+        <AllFormFactors>
+          <ExtensionPoint xsi:type="CustomFunctions">
+            <Script>
+              <SourceLocation resid="Functions.Script.Url"/>
+            </Script>
+            <Page>
+              <SourceLocation resid="SheetChat.Url"/>
+            </Page>
+            <Metadata>
+              <SourceLocation resid="Functions.Metadata.Url"/>
+            </Metadata>
+            <Namespace resid="Functions.Namespace"/>
+          </ExtensionPoint>
+        </AllFormFactors>
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="GetStarted.Title"/>
+            <Description resid="GetStarted.Description"/>
+            <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
+          </GetStarted>
+          <FunctionFile resid="Commands.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="CommandsGroup">
+                <Label resid="SheetCommandsGroup"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16x16"/>
+                  <bt:Image size="32" resid="Icon.32x32"/>
+                  <bt:Image size="80" resid="Icon.80x80"/>
+                </Icon>
+                <Control xsi:type="Button" id="TaskpaneButton">
+                  <Label resid="SheetChatButton.Label"/>
+                  <Supertip>
+                    <Title resid="SheetChatButton.Label"/>
+                    <Description resid="SheetChatButton.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16x16"/>
+                    <bt:Image size="32" resid="Icon.32x32"/>
+                    <bt:Image size="80" resid="Icon.80x80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>ButtonId1</TaskpaneId>
+                    <SourceLocation resid="SheetChat.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+      <Host xsi:type="Document">
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="GetStarted.Title"/>
+            <Description resid="GetStarted.Description"/>
+            <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
+          </GetStarted>
+          <FunctionFile resid="Commands.Url" />
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="CommandsGroup">
+                <Label resid="WordCommandsGroup" />
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16x16" />
+                  <bt:Image size="32" resid="Icon.32x32" />
+                  <bt:Image size="80" resid="Icon.80x80" />
+                </Icon>
+                <Control xsi:type="Button" id="TaskpaneButton">
+                  <Label resid="WordChatButton.Label" />
+                  <Supertip>
+                    <Title resid="WordChatButton.Label" />
+                    <Description resid="WordChatButton.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16x16" />
+                    <bt:Image size="32" resid="Icon.32x32" />
+                    <bt:Image size="80" resid="Icon.80x80" />
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>ButtonId1</TaskpaneId>
+                    <SourceLocation resid="WordChat.Url" />
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16x16" DefaultValue="https://localhost:3001/assets/logo-16.png"/>
+        <bt:Image id="Icon.32x32" DefaultValue="https://localhost:3001/assets/logo-32.png"/>
+        <bt:Image id="Icon.80x80" DefaultValue="https://localhost:3001/assets/logo-80.png"/>
+        <bt:Image id="Setting.16" DefaultValue="https://localhost:3001/assets/icons/setting-16.png"/>
+        <bt:Image id="Setting.32" DefaultValue="https://localhost:3001/assets/icons/setting-32.png"/>
+        <bt:Image id="Setting.80" DefaultValue="https://localhost:3001/assets/icons/setting-80.png"/>
+        <bt:Image id="Openai.16" DefaultValue="https://localhost:3001/assets/icons/openai-16.png"/>
+        <bt:Image id="Openai.32" DefaultValue="https://localhost:3001/assets/icons/openai-32.png"/>
+        <bt:Image id="Openai.80" DefaultValue="https://localhost:3001/assets/icons/openai-80.png"/>
+        <bt:Image id="Profile.16" DefaultValue="https://localhost:3001/assets/icons/profile-16.png"/>
+        <bt:Image id="Profile.32" DefaultValue="https://localhost:3001/assets/icons/profile-32.png"/>
+        <bt:Image id="Profile.80" DefaultValue="https://localhost:3001/assets/icons/profile-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="Functions.Script.Url" DefaultValue="https://localhost:3001/functions.js"/>
+        <bt:Url id="Functions.Metadata.Url" DefaultValue="https://localhost:3001/functions.json"/>
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://go.microsoft.com/fwlink/?LinkId=276812"/>
+        <bt:Url id="Commands.Url" DefaultValue="https://localhost:3001/commands.html"/>
+        <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheetchat.html"/>
+        <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3001/docchat.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="Functions.Namespace" DefaultValue="CONTOSO"/>
+        <bt:String id="GetStarted.Title" DefaultValue="Get started with your sample add-in!"/>
+        <bt:String id="SheetCommandsGroup" DefaultValue="ChatGPT for Excel"/>
+        <bt:String id="WordCommandsGroup" DefaultValue="ChatGPT for Word"/>
+        <bt:String id="SheetChatButton.Label" DefaultValue="Sally Chat"/>
+        <bt:String id="WordChatButton.Label" DefaultValue="Sally Chat"/>
+        <bt:String id="Setting.Label" DefaultValue="Setting"/>
+        <bt:String id="UserProfile.Label" DefaultValue="My Profile"/>
+
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="GetStarted.Description" DefaultValue="Your sample add-in loaded succesfully. Go to the HOME tab and click the 'Show Taskpane' button to get started."/>
+        <bt:String id="SheetChatButton.Tooltip" DefaultValue="Click to Show Sheet Chat"/>
+        <bt:String id="WordChatButton.Tooltip" DefaultValue="Click to Show Word Chat"/>
+        <bt:String id="Setting.Tooltip" DefaultValue="Click to Show Open AI setting and user state"/>
+        <bt:String id="UserProfile.Tooltip" DefaultValue="Click to show your profile"/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

@@ -56,6 +56,7 @@ export default React.memo(function Table({
     const tb = table.current;
     const thead = tb.tHead;
     if (thead) {
+      let haveHeader = false;
       for (let i = 0; i < thead.rows.length; i++) {
         const row = thead.rows[i];
 
@@ -65,7 +66,13 @@ export default React.memo(function Table({
           cell.style.fontWeight = 'bold';
           cell.style.backgroundColor = headerRowColor;
           cell.style.color = headerFontColor;
+          if (cell.innerText) {
+            haveHeader = true;
+          }
         }
+      }
+      if (!haveHeader) {
+        thead.style.display = 'none';
       }
     }
     const tbody = tb.tBodies[0];

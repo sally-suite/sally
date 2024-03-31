@@ -7,10 +7,13 @@
     "filter_by_condition": "条件でフィルタリング",
     "calculate_by_condtion": "条件で計算",
     "code_interpreter": "コードインタープリター",
+    "python_interpreter": "Python インタプリタ",
+    "pip_install": "パッケージをインストール",
     "apply_prompt_by_row": "行ごとにプロンプトを適用する",
     "get_selected_text": "選択したテキストを取得",
     "generate_content": "コンテンツを生成",
     "translate_doc": "コンテンツを翻訳",
     "write_formula": "数式を記入",
-    "write_uml": "UML ダイアグラムを書く"
+    "write_uml": "UML ダイアグラムを書く",
+    "chat_with_selected_data": "データとチャット"
 }

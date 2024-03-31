@@ -7,7 +7,7 @@
   "common.mute": "Mute",
   "common.unmute": "Unmute",
   "common.clean_messages": "Clean messages",
-  "common.new_chat": "New chart",
+  "common.new_chat": "New chat",
   "common.new_messages": "{{num}} new messages",
   "common.technical_support": "Feedback",
   "common.mute.message": "Okay, you guys, stop talking!",
@@ -36,6 +36,9 @@
   "common.tool_running": "processing.",
   "common.tool_success": "operation successful.",
   "common.tool_failed": "operation failed.",
+  "common.license.title": "Set Access Key",
+  "common.license.desc": "You can sign up on our website for a <b>Access Key</b> . Check it out!  <a class='text-blue-700 underline' target='_blank' href='https://www.sheet-chat.site' rel='noreferrer'>Sally Suite 🚀.</a> Thanks a bunch! 😊",
+  "common.license.confirm": "Confirm",
   "doc.translate": "Translate",
   "doc.summarize": "Summarize",
   "doc.optimize": "Optimize",
@@ -93,7 +96,7 @@
   "sheet.context.no_header_alert": "To find the header of the table, I suggest:\n\n1. Remove the blank cells on the top and left side.\n2. Make sure the header has only one row.\n3. Do not select empty data range.\n\nComplete the above checkpoints and click on Check Data button to recheck.",
   "sheet.context.check_is_fine": "Data checking is fine, here are three data analysis suggestions for you:",
   "sheet.context.check_data_tip": "Help you check if the current data range is correct and will generate three data analysis suggestions.",
-  "sheet.context.no_header_found": "No header found",
+  "sheet.context.no_header_found": "No table header found",
   "sheet.context.no_data": "No data",
   "sheet.context.retry": "Please retry"
 }

@@ -1,4 +1,4 @@
-import { GptModel, IChatBody, IChatResult, ICompletionsBody, ToolFunction } from "chat-list/types/chat";
+import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, ToolFunction } from "chat-list/types/chat";
 import gptApi from '@api/gpt';
 
 import { USER_SET_AI_MODEL } from "chat-list/config/openai";
@@ -44,11 +44,14 @@ export const chat = async (chatBody: IChatBody, callback?: (done: boolean, resul
 };
 //tools?: ToolFunction[], temperature = 0.5
 export const chatByPrompt = async (prompt = '', input = '', options: Partial<IChatBody> = {}, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => {
+    const messages: IMessageBody[] = [
+        { role: 'system', content: prompt }
+    ];
+    if (input) {
+        messages.push({ role: 'user', content: input });
+    }
     const result = await chat({
-        messages: [
-            { role: 'system', content: prompt },
-            { role: 'user', content: input }
-        ],
+        messages,
         ...options
     }, callback);
     return result;

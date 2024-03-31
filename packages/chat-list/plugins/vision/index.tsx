@@ -61,7 +61,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   text: string;
   images: File[];
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, chat, appendMsg } = this.context;
+    const { setTyping, chat, appendMsg, model } = this.context;
     const { type, text, files } = message;
     setTyping(true);
     if (type == 'file') {
@@ -85,7 +85,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     if (this.text && this.images) {
       const msg = await this.convertMessage({ text: this.text, files: this.images, type: 'parts' } as any);
       const reuslt = await chat({
-        model: 'gemini-pro-vision',
+        model: model.startsWith('gpt') ? "gpt-4-vision-preview" : 'gemini-pro-vision',
         messages: [msg]
       });
 

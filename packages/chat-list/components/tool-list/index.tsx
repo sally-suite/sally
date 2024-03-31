@@ -23,7 +23,7 @@ import { Switch } from 'chat-list/components/ui/switch'
 import { cn } from 'chat-list/lib/utils';
 import { snakeToWords } from 'chat-list/utils';
 import { useTranslation } from 'react-i18next'
-
+import Tooltip from 'chat-list/components/tooltip'
 interface IToolListProps {
     className?: string;
 }

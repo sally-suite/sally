@@ -24,7 +24,8 @@ const funs = [
   'getSheetInfo',
   'getValuesByRange',
   'setValuesByRange',
-  'showSidePanel'
+  'showSidePanel',
+  'getActiveRange'
 ];
 
 const obj = funs.reduce((pre, cur) => {

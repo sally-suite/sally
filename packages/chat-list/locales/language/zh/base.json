@@ -7,7 +7,7 @@
   "common.mute": "禁言",
   "common.unmute": "解除禁言",
   "common.clean_messages": "清空消息",
-  "common.new_chat": "新聊天",
+  "common.new_chat": "新会话",
   "common.new_messages": "{{num}} 条新消息",
   "common.technical_support": "提交反馈",
   "common.mute.message": "大家不要聊了，谢谢~",
@@ -34,6 +34,9 @@
   "common.tool_running": "处理中...",
   "common.tool_success": "操作成功。",
   "common.tool_failed": "操作失败。",
+  "common.license.title": "设置密钥",
+  "common.license.desc": "您可以在我们的网站上注册获取一个<b>密钥</b>，<a class='text-blue-700 underline' target='_blank' href='https://www.sheet-chat.site' rel='noreferrer'>Sally Suite 🚀。</a> 非常感谢！😊",
+  "common.license.confirm": "确认",
   "doc.summarize": "总结",
   "doc.translate": "翻译",
   "doc.optimize": "润色",
@@ -89,5 +92,8 @@
   "sheet.context.suggestions": "分析建议",
   "sheet.context.no_header_alert": "为了找到表的标题，我建议：\n\n1. 删除顶部和左侧的空白单元格。\n2. 确保标题只有一行。\n3. 不要选择空数据范围。\n\n完成以上检查点，然后单击“检查数据”按钮重新检查。",
   "sheet.context.check_is_fine": "数据检查正常，以下是三个数据分析建议：",
-  "sheet.context.check_data_tip": "帮助您检查当前数据范围是否正确，并生成三个数据分析建议。"
+  "sheet.context.check_data_tip": "帮助您检查当前数据范围是否正确，并生成三个数据分析建议。",
+  "sheet.context.no_header_found": "未找到表头",
+  "sheet.context.no_data": "无数据",
+  "sheet.context.retry": "请重试"
 }

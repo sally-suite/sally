@@ -8,7 +8,6 @@ function loadLanguageAsync() {
 
   // 获取所有匹配的文件路径
   const keys = context.keys();
-
   const languageFiles = keys.reduce((pre, key: string) => {
     const content = context(key);
     if (key.endsWith('.md')) {
@@ -18,6 +17,18 @@ function loadLanguageAsync() {
       const k = names[2];
       const obj = pre[lng];
       if (obj) {
+        if (obj[ns]) {
+          return {
+            ...pre,
+            [lng]: {
+              ...obj,
+              [ns]: {
+                ...obj[ns],
+                [k]: content.default,
+              },
+            },
+          };
+        }
         return {
           ...pre,
           [lng]: {

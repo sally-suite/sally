@@ -50,7 +50,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
       return `${title}:\n{{${title}}}`
     }).join('\n\n');
 
-    const temp = `# User Requirement\n${t('enter_requirement', "Enter your requirement.")}\n\n# Context Information\n${content}`
+    const temp = `# User Requirement\n${inputValue || t('enter_requirement', "Enter your requirement.")}\n\n# Context Information\n${content}`
     return temp;
   }
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {

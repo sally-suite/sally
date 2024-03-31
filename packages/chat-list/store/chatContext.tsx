@@ -21,7 +21,7 @@ import {
 import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
-import { extractMentions, platform, removeMentions, sleep, uuid } from 'chat-list/utils';
+import { arrayToMarkdownTable, extractMentions, platform, removeMentions, sleep, uuid } from 'chat-list/utils';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
@@ -36,6 +36,9 @@ import CardMute from 'chat-list/components/card-mute';
 import userApi from '@api/user';
 import CustomAgent from 'chat-list/plugins/custom';
 import { IAgent } from 'chat-list/types/agent';
+// import sheetApi from '@api/sheet';
+// import docApi from '@api/doc';
+// import { getValues } from 'chat-list/service/sheet';
 const PLATFORM = platform();
 
 const ChatContext = createContext<Partial<ChatState>>({
@@ -260,6 +263,20 @@ const ChatProvider = ({
             return;
           }
         }
+        // check select range or text append to message
+        // let appendContent = '';
+        // if (docType === 'sheet') {
+        //   const range = await sheetApi.getActiveRange();
+        //   if (range.colNum > 1 || range.colNum > 1) {
+        //     appendContent = arrayToMarkdownTable(range.values, false);
+        //   }
+        // } else if (docType == 'doc') {
+        //   appendContent = await docApi.getSelectedText();
+        // }
+        // if (appendContent) {
+        //   message.content = message.content + '\n' + appendContent;
+        //   message.text = message.text + '\n' + appendContent;
+        // }
         appendMsg(message);
 
       } else if (type === 'file') {
@@ -412,6 +429,9 @@ const ChatProvider = ({
   }, [model]);
 
   const loadAgents = async () => {
+    if (!user.isAuthenticated) {
+      return;
+    }
     const list = await userApi.getAgents({
       email: user.email,
       type: docType,
