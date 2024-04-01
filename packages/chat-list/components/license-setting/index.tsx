@@ -41,11 +41,6 @@ export default function LicenseSetting() {
         setLicenseKey(e.target.value);
     }
 
-    useEffect(() => {
-        if (!user.isAuthenticated) {
-            setOpen(true);
-        }
-    }, [user.isAuthenticated])
     return (
         <>
             <Tooltip tip={t('common.license.title')}>
