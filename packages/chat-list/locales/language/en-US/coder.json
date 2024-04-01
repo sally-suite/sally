@@ -10,7 +10,8 @@
     "log.all": "All",
     "log.error": "Errors",
     "input_placeholder": "Input your update requirments",
-    "output": "Output",
+    "input": "Input Folder",
+    "output": "Output Folder",
     "folder_is_empty": "Folder is empty",
     "running": "Script running, please wait..."
 }

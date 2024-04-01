@@ -10,7 +10,8 @@
     "log.all": "すべて",
     "log.error": "エラー",
     "input_placeholder": "更新要件を入力してください",
-    "output": "出力",
+    "input": "入力フォルダ",
+    "output": "出力フォルダ",
     "folder_is_empty": "フォルダーは空です",
     "running": "スクリプト実行中、しばらくお待ちください..."
 }

@@ -192,6 +192,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                         icon={Signpost}
                                         onClick={checkContext}
                                         onMouseEnter={onShowPop}
+                                        onMouseLeave={onToggle}
                                     >
                                         {
                                             open ? t('sheet.context.check_data') : (address || t('sheet.context.check_data'))
@@ -227,6 +228,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                         className='context-button text-red-500 ' variant='ghost'
                                         onClick={checkContext}
                                         onMouseEnter={onShowPop}
+                                        onMouseLeave={onToggle}
                                     >
                                         {
                                             open ? t('sheet.context.check_data') : message

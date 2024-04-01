@@ -195,6 +195,17 @@ export const blobToBase64 = async (blob: Blob): Promise<string> => {
     });
 }
 
+export const blobToArrayBuffer = async (blob: Blob): Promise<ArrayBuffer> => {
+    return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const result = e.target.result as ArrayBuffer;
+            resolve(result);
+        };
+        reader.readAsArrayBuffer(blob);
+    });
+}
+
 export const blobToBase64Image = async (file: Blob) => {
     const base64 = await blobToBase64(file);
     return `data:${file.type};base64,${base64}`;

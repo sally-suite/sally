@@ -9,8 +9,9 @@ interface IFileSelectorProps {
         maxFiles?: number;
         multiple?: boolean;
         accept?: {
-            image: boolean;
-            text: boolean;
+            image?: boolean;
+            text?: boolean;
+            xlsx?: boolean;
         };
     };
     children?: React.ReactNode;
@@ -30,6 +31,13 @@ function buildFileAccept(accept: any) {
             'text/pdf': ['.pdf'],
             'text/plain': ['.txt', '.csv', '.md'],
             'application/msword': ['.doc', '.docx'],
+        })
+    }
+    if (accept?.xlsx) {
+        config = Object.assign(config, {
+            'text/plain': ['.csv'],
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+            'application/vnd.ms-excel': ['.xls']
         })
     }
     return config;

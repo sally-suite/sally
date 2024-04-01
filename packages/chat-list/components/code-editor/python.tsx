@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CodeEditor from '@uiw/react-codemirror';
 
 // import { javascript } from '@codemirror/lang-javascript';
@@ -8,14 +8,17 @@ import Console from './Console';
 import IconButton from './IconButton';
 import CopyButton from './CopyButton';
 import LogTabs from './LogTabs';
-import { Terminal, XCircle } from 'lucide-react';
+import { Terminal, Upload, XCircle } from 'lucide-react';
 import { IActionState, ILog, LogType } from 'chat-list/types/log';
-import { isCtrlPlus, uuid } from 'chat-list/utils';
+import { blobToArrayBuffer, isCtrlPlus, uuid } from 'chat-list/utils';
 import { cn } from 'chat-list/lib/utils';
 import { Recorder } from 'chat-list/components/composer/Composer/Recorder';
 import { useTranslation } from 'react-i18next';
 import IconSvg from 'chat-list/components/icon';
 import { python } from '@codemirror/lang-python';
+import Folder from './Folder'
+import FileSelector from 'chat-list/components/file-selector'
+import { prepareFolder, writeFile } from 'chat-list/tools/sheet/python/util';
 
 // import { editFunction } from '../service/edit';
 // import return1 from '../data/return1.md';
@@ -49,7 +52,7 @@ function App({
 }: ICodeEditorProps) {
   const { t } = useTranslation(['coder']);
   const [editorHeight, setEditorHeight] = useState('50%'); // 初始化编辑器高度
-  const [consoleHeight, setConsoleHeight] = useState('50%'); // 初始化控制台高度
+  const [consoleHeight, setConsoleHeight] = useState(100); // 初始化控制台高度
   const [editorCode, setEditorCode] = useState(code || ''); // 初始化代码
   const [input, setInput] = useState('');
   const [logs, setLogs] = useState<ILog[]>([]);
@@ -58,8 +61,40 @@ function App({
   const [undoActions, setUndoActions] = useState([]);
   const [actionState, setActionState] = useState<IActionState>(null);
   const [waitting, setWaitting] = useState(false);
-  const [mode, setMode] = useState<'output' | 'code'>('code');
+  const [mode, setMode] = useState<'input' | 'output' | 'code'>('code');
   const [status, setStatus] = useState<'running' | 'stop'>('stop')
+  const inputFolder = useRef(null);
+  const outputFolder = useRef(null);
+  const editorRef = useRef(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [startY, setStartY] = useState(0);
+  const [startHeight, setStartHeight] = useState(0);
+  const [minHeight] = useState(200); // 最小高度限制
+
+  const handleMouseDown = (e) => {
+    setIsDragging(true);
+    setStartY(e.pageY);
+    setStartHeight(editorRef.current.offsetHeight);
+  };
+
+  const handleMouseMove = (e) => {
+    if (!isDragging) return;
+    const newHeight = startHeight + e.pageY - startY;
+    if (newHeight > minHeight) {
+      editorRef.current.style.height = newHeight + 'px';
+    }
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  // 当鼠标离开编辑器区域时，也停止拖动
+  const handleMouseLeave = () => {
+    setIsDragging(false);
+  };
+
+
   const onCodeChange = (value: string) => {
     setEditorCode(value);
   };
@@ -254,9 +289,24 @@ function App({
   const onClearInput = () => {
     setInput('')
   }
-  const toggleMode = () => {
-    setMode(mode === 'code' ? 'output' : 'code');
+  // const toggleMode = (mode) => {
+  //   setMode(mode === 'code' ? 'output' : 'code');
+  // }
+
+  const onSelectFile = async (files: File[]) => {
+    await prepareFolder(['/input'], false);
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const buffer = await blobToArrayBuffer(file)
+      const uint8View = new Uint8Array(buffer);
+      await writeFile(`/input/${file.name}`, uint8View)
+    }
+    if (inputFolder.current) {
+      await inputFolder.current.refresh();
+    }
   }
+
+
   useEffect(() => {
     // console.log(editorCode);
     if (autoRun && editorCode) {
@@ -269,42 +319,60 @@ function App({
   //   onChange?.(editorCode);
   // }, [editorCode]);
 
-  useEffect(() => {
-    const log = console.log;
-    const error = console.error;
-    console.log = (...args) => {
-      const texts = args.map((arg) => {
-        if (typeof arg === 'object') {
-          return JSON.stringify(arg, null, 2);
-        } else {
-          return arg;
-        }
-      }).filter(p => !!p)
-      appendLog(texts.join(' '), LogType.info);
-      // log(...args);
-    };
-    console.error = (...args) => {
-      const texts = args.map((arg) => {
-        if (typeof arg === 'object') {
-          return JSON.stringify(arg, null, 2);
-        } else {
-          return arg;
-        }
-      })
-      appendLog(texts.join(' '), LogType.error);
-      // error(...args);
-    };
-    return () => {
-      console.log = log;
-      console.error = error;
-    };
-  }, []);
+  // useEffect(() => {
+  //   const log = console.log;
+  //   const error = console.error;
+  //   console.log = (...args) => {
+  //     const texts = args.map((arg) => {
+  //       if (typeof arg === 'object') {
+  //         return JSON.stringify(arg, null, 2);
+  //       } else {
+  //         return arg;
+  //       }
+  //     }).filter(p => !!p)
+  //     appendLog(texts.join(' '), LogType.info);
+  //     // log(...args);
+  //   };
+  //   console.error = (...args) => {
+  //     const texts = args.map((arg) => {
+  //       if (typeof arg === 'object') {
+  //         return JSON.stringify(arg, null, 2);
+  //       } else {
+  //         return arg;
+  //       }
+  //     })
+  //     appendLog(texts.join(' '), LogType.error);
+  //     // error(...args);
+  //   };
+  //   return () => {
+  //     console.log = log;
+  //     console.error = error;
+  //   };
+  // }, []);
   useEffect(() => {
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [onKeyDown]);
+
+  React.useEffect(() => {
+    if (isDragging) {
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+      document.addEventListener('mouseleave', handleMouseLeave);
+    } else {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener('mouseleave', handleMouseLeave);
+    }
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener('mouseleave', handleMouseLeave);
+    };
+  }, [isDragging]);
+
 
   return (
     <div className={cn([
@@ -313,33 +381,72 @@ function App({
       status === 'running' ? "pointer-events-none" : ""
     ])}>
       <div className="flex flex-col  flex-1 overflow-auto border-r border-gray-300 ">
-        <div className="flex flex-col flex-[3] overflow-auto">
+        <div className="flex flex-col  overflow-auto relative" ref={editorRef} style={{
+          height: 300
+        }}>
           <div className="toolbar">
-            <div className="title">
-              <span className={cn(['mr-2 cursor-pointer', mode === 'code' ? " font-bold" : ""])} onClick={toggleMode}>
+            <div className="title text-sm ">
+              <button className={cn([
+                'px-2 mr-2 cursor-pointer border-b-2',
+                mode === 'code' ? " border-b-gray-700" : " border-b-white"
+              ])} onClick={setMode.bind(null, 'code')}>
                 {t('code', 'Code')}
-              </span>
-              <span className={cn(['mr-2 cursor-pointer', mode === 'output' ? " font-bold" : ""])} onClick={toggleMode}>
+              </button>
+              <button className={cn([
+                'px-2  mr-2 cursor-pointer border-b-2',
+                mode === 'input' ? " border-b-gray-700" : " border-b-white"
+              ])} onClick={setMode.bind(null, 'input')}>
+                {t('input', 'Input')}
+              </button>
+              <button className={cn([
+                'px-2  mr-2 cursor-pointer border-b-2',
+                mode === 'output' ? " border-b-gray-700" : " border-b-white"
+              ])} onClick={setMode.bind(null, 'output')}>
                 {t('output', 'Output')}
-              </span>
+              </button>
             </div>
             <div className="action">
-              <IconButton
-                name="Play"
-                className="mx-2"
-                onClick={async () => {
-                  await executeCode(editorCode);
-                }}
-              >
-                {t('run', 'Run')}
-              </IconButton>
-              <CopyButton text={t('copy', 'Copy')} className="mx-2" content={editorCode} />
+              {
+                mode == 'input' && (
+                  <FileSelector
+                    icon={Upload}
+                    onSelect={onSelectFile} config={{
+                      accept: {
+                        xlsx: true
+                      }
+                    }}>Upload File</FileSelector>
+                )
+              }
+              {
+                mode === 'code' && (
+                  <>
+                    <IconButton
+                      name="Play"
+                      className="mx-2"
+                      onClick={async () => {
+                        await executeCode(editorCode);
+                      }}
+                    >
+                      {t('run', 'Run')}
+                    </IconButton>
+                    <CopyButton text={t('copy', 'Copy')} className="mx-2" content={editorCode} />
+                  </>
+                )
+              }
+
             </div>
           </div>
           {
+            mode === 'input' && (
+              <div className="panel flex-1 overflow-auto">
+                <Folder ref={inputFolder} folder='/input' />
+              </div>
+            )
+          }
+          {
             mode === 'output' && (
               <div className="panel flex-1 overflow-auto">
-                {renderPerview && renderPerview()}
+                <Folder ref={outputFolder} folder='/output' />
               </div>
             )
           }
@@ -369,8 +476,9 @@ function App({
               </div>
             )
           }
+          <div className="h-1 w-full absolute left-0 bottom-0 bg-gray-100 cursor-row-resize " onMouseDown={handleMouseDown}></div>
         </div>
-        <div className="flex flex-col flex-[2] overflow-auto">
+        <div className="flex flex-col flex-1 overflow-auto" >
           <div className="toolbar overflow-hidden w-full">
             <div className="title">
               {t('console', 'Console')}

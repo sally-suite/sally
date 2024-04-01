@@ -64,11 +64,11 @@ const Console = ({
           return (
             <div
               key={log.id}
-              className={`text-${log.type} flex flex-row even:bg-gray-100 hover:bg-gray-200 `}
+              className={`text-${log.type} flex flex-row items-start even:bg-gray-100 hover:bg-gray-200 `}
             >
               [<span className={`log-${log.type}`}>{log.type}</span>]
               <span className="log-time">{log.time.toLocaleTimeString()}</span>
-              <span className="whitespace-nowrap overflow-hidden text-ellipsis" title={log.content}>
+              <span className="" title={log.content}>
                 {typeof log.content === 'string' && log.content}
                 {typeof log.content === 'object' && JSON.stringify(log.content)}
               </span>

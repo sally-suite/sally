@@ -28,17 +28,41 @@ export const createXlsxFile = async () => {
     return wboutArrayBuffer;
 }
 
-export const readXlsxFileToJson = async (path: string) => {
+export const readXlsxFileToJson = async (path: string): Promise<{ name: string, data: any[][] }[]> => {
     const pyodide = await initEnv();
+
     const modifiedFileData = pyodide.FS.readFile(path, { encoding: "binary" });
     const workbook = XLSX.read(modifiedFileData, { type: "array" });
     // 遍历 workbook.SheetNames，获取二维数组数据 
-    const results = [];
+    const results: { name: string, data: any[][] }[] = [];
     for (let i = 0; i < workbook.SheetNames.length; i++) {
         const name = workbook.SheetNames[i];
         const worksheet = workbook.Sheets[name];
         const jsonData: string[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-        results.push(jsonData);
+        results.push({
+            name,
+            data: jsonData
+        });
+    }
+
+    return results;
+}
+
+export const readCsvFileToJson = async (path: string): Promise<{ name: string, data: any[][] }[]> => {
+    const pyodide = await initEnv();
+    const modifiedFileData = pyodide.FS.readFile(path, { encoding: "binary" });
+    const arrayBuffer = new Uint8Array(modifiedFileData).buffer;
+    const workbook = XLSX.read(arrayBuffer, { type: "array" });
+    // 遍历 workbook.SheetNames，获取二维数组数据 
+    const results: { name: string, data: any[][] }[] = [];
+    for (let i = 0; i < workbook.SheetNames.length; i++) {
+        const name = workbook.SheetNames[i];
+        const worksheet = workbook.Sheets[name];
+        const jsonData: string[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        results.push({
+            name,
+            data: jsonData
+        });
     }
 
     return results;
@@ -136,7 +160,7 @@ export async function emptyDirectory(folder: string, fs: any) {
     }
 }
 
-export const prepareFolder = async (folders: string[]) => {
+export const prepareFolder = async (folders: string[], clear = true) => {
     const env = await initEnv();
     // 使用 pyodide 初始化 input 文件夹，判断文件夹是否存在，如果存在，先删除，再创建,使用pyodide的FS API
     const fs = env.FS;
@@ -144,10 +168,13 @@ export const prepareFolder = async (folders: string[]) => {
         const folder = folders[i];
         const exist = await checkDirectoryExists(folder);
         if (exist) {
-            await emptyDirectory(folder, fs);
-            fs.rmdir(folder);
+            if (clear) {
+                await emptyDirectory(folder, fs);
+                fs.rmdir(folder);
+            }
+        } else {
+            fs.mkdir(folder);
         }
-        fs.mkdir(folder);
     }
     return env;
 }
@@ -198,7 +225,63 @@ export const renderFilesToMarkdown = async (folder: string): Promise<{ name: str
     if (!files || files.length <= 0) {
         return []
     }
-    const results: { name: string, content: string }[] = [];
+    const results: { type: string, name: string, content: string }[] = [];
+    // JavaScript 从文件系统中读取修改后的文件
+    for (let i = 0; i < files.length; i++) {
+        const path = files[i];
+        const matchResult = /\/?([^/]+)(?=\.\w+$)/.exec(path);
+        const fileName = matchResult ? matchResult[1] : path;
+        const ext = path.split('.').pop();
+
+        if (ext === 'xlsx' || ext === 'xls') {
+            const datas = await readXlsxFileToJson(path);
+            const markTable = datas.map(({ data }) => {
+                return `${arrayToMarkdownTable(data)}`
+            }).join('\n');
+            results.push({
+                type: ext,
+                name: path,
+                content: markTable
+            });
+        }
+        else if (ext === 'csv') {
+            const datas = await readCsvFileToJson(path);
+            const markTable = datas.map(({ data }) => {
+                return `${arrayToMarkdownTable(data)}`
+            }).join('\n');
+            results.push({
+                type: ext,
+                name: path,
+                content: markTable
+            });
+        }
+        else if (ext === 'png' || ext == 'jpeg') {
+            // render image
+            const base64Image = await readFileToBase64Image(path)
+            const url = image.set(base64Image, 'python.chart')
+            const msg = `${fileName}\n![${fileName}](${url})`;
+            results.push({
+                type: ext,
+                name: path,
+                content: msg
+            });
+        } else if (ext === 'txt') {
+            const text = await readFileToText(path)
+            results.push({
+                type: ext,
+                name: path,
+                content: text
+            });
+        }
+    }
+    return results;
+}
+export const renderFilesToData = async (folder: string): Promise<{ type: string, name: string, data: string | (string[][]) }[]> => {
+    const files = await listFiles(folder);
+    if (!files || files.length <= 0) {
+        return []
+    }
+    const results: { type: string, name: string, data: any }[] = [];
     // JavaScript 从文件系统中读取修改后的文件
     for (let i = 0; i < files.length; i++) {
         const path = files[i];
@@ -208,27 +291,39 @@ export const renderFilesToMarkdown = async (folder: string): Promise<{ name: str
 
         if (ext === 'xlsx') {
             const datas = await readXlsxFileToJson(path);
-            const markTable = datas.map((data) => {
-                return `${arrayToMarkdownTable(data)}`
-            }).join('\n');
+            // const markTable = datas.map(({ data }) => {
+            //     return `${arrayToMarkdownTable(data)}`
+            // }).join('\n');
             results.push({
+                type: ext,
                 name: path,
-                content: markTable
+                data: datas
             });
-        } else if (ext === 'png' || ext == 'jpeg') {
+        }
+        else if (ext === 'csv') {
+            const datas = await readCsvFileToJson(path);
+            results.push({
+                type: ext,
+                name: path,
+                data: datas
+            });
+        }
+        else if (ext === 'png' || ext == 'jpeg') {
             // render image
             const base64Image = await readFileToBase64Image(path)
-            const url = image.set(base64Image)
+            const url = image.set(base64Image, 'python.chart')
             const msg = `${fileName}\n![${fileName}](${url})`;
             results.push({
+                type: ext,
                 name: path,
-                content: msg
+                data: msg
             });
         } else if (ext === 'txt') {
             const text = await readFileToText(path)
             results.push({
+                type: ext,
                 name: path,
-                content: text
+                data: text
             });
         }
     }

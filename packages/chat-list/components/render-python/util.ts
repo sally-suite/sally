@@ -70,7 +70,7 @@ export const runScript = async (script: string) => {
 
             if (ext === 'xlsx') {
                 const datas = await readXlsxFileToJson(path);
-                const markTable = datas.map((data) => {
+                const markTable = datas.map(({ data }) => {
                     return `${arrayToMarkdownTable(data)}`
                 }).join('\n');
 

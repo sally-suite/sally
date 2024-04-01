@@ -10,7 +10,8 @@
     "log.all": "Tous",
     "log.error": "Erreurs",
     "input_placeholder": "Saisissez vos exigences de mise à jour",
-    "output": "Sortie",
+    "input": "Dossier d'entrée",
+    "output": "Dossier de sortie",
     "folder_is_empty": "Le dossier est vide",
     "running": "Script en cours d'exécution, veuillez patienter..."
 }

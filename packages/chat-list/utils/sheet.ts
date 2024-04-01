@@ -52,3 +52,17 @@ export function parseCellAddress(address: string): { row: number, column: number
   // 匹配失败时返回null
   return null;
 }
+
+export function numberToLetter(i: number) {
+  if (i - 1 < 0) {
+    return "";
+  }
+  const m = (i - 1) % 26; //1
+  const v = (i - 1) / 26; //1.11
+  let pre = "";
+  if (v >= 1) {
+    pre = numberToLetter(Number(v.toFixed(0)));
+  }
+  const char = columnNum2letter(m);
+  return pre + char;
+}

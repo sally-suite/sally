@@ -10,7 +10,8 @@
     "log.all": "Alle",
     "log.error": "Fehler",
     "input_placeholder": "Geben Sie Ihre Aktualisierungsanforderungen ein",
-    "output": "Ausgabe",
+    "input": "Eingabeverzeichnis",
+    "output": "Ausgabeverzeichnis",
     "folder_is_empty": "Ordner ist leer",
     "running": "Skript wird ausgeführt, bitte warten..."
 }
