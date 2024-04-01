@@ -8,10 +8,9 @@ export default function Preview(props: IPreviewProps) {
   const { data } = props;
   const [current, setCurrent] = useState(0)
   if (!data || data.length == 0) return null;
-  console.log(data)
   return (
     <div>
-      <div className='flex flex-row mb-1'>
+      <div className='flex flex-row items-center mb-1 h-8 w-full overflow-auto'>
         {
           data.map((item, index) => {
             return (

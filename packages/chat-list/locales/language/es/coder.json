@@ -10,8 +10,9 @@
     "log.all": "Todos",
     "log.error": "Errores",
     "input_placeholder": "Ingrese sus requisitos de actualización",
-    "input": "Carpeta de entrada",
-    "output": "Carpeta de salida",
+    "input": "Entrada",
+    "output": "Salida",
+    "upload": "Subir",
     "folder_is_empty": "La carpeta está vacía",
     "running": "Ejecutando script, por favor espere..."
 }

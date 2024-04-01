@@ -382,24 +382,24 @@ function App({
     ])}>
       <div className="flex flex-col  flex-1 overflow-auto border-r border-gray-300 ">
         <div className="flex flex-col  overflow-auto relative" ref={editorRef} style={{
-          height: 300
+          height: 500
         }}>
           <div className="toolbar">
             <div className="title text-sm ">
               <button className={cn([
-                'px-2 mr-2 cursor-pointer border-b-2',
+                'px-1 mr-2 cursor-pointer border-b-2',
                 mode === 'code' ? " border-b-gray-700" : " border-b-white"
               ])} onClick={setMode.bind(null, 'code')}>
                 {t('code', 'Code')}
               </button>
               <button className={cn([
-                'px-2  mr-2 cursor-pointer border-b-2',
+                'px-1  mr-2 cursor-pointer border-b-2',
                 mode === 'input' ? " border-b-gray-700" : " border-b-white"
               ])} onClick={setMode.bind(null, 'input')}>
                 {t('input', 'Input')}
               </button>
               <button className={cn([
-                'px-2  mr-2 cursor-pointer border-b-2',
+                'px-1  mr-2 cursor-pointer border-b-2',
                 mode === 'output' ? " border-b-gray-700" : " border-b-white"
               ])} onClick={setMode.bind(null, 'output')}>
                 {t('output', 'Output')}
@@ -414,7 +414,11 @@ function App({
                       accept: {
                         xlsx: true
                       }
-                    }}>Upload File</FileSelector>
+                    }}>
+                    <span className=' hidden sm:inline-block'>
+                      {t('upload', 'Upload')}
+                    </span>
+                  </FileSelector>
                 )
               }
               {
@@ -427,9 +431,15 @@ function App({
                         await executeCode(editorCode);
                       }}
                     >
-                      {t('run', 'Run')}
+                      <span className=' hidden sm:inline-block'>
+                        {t('run', 'Run')}
+                      </span>
                     </IconButton>
-                    <CopyButton text={t('copy', 'Copy')} className="mx-2" content={editorCode} />
+                    <CopyButton className="mx-2" content={editorCode} >
+                      <span className=' hidden sm:inline-block'>
+                        {t('copy', 'Copy')}
+                      </span>
+                    </CopyButton>
                   </>
                 )
               }
