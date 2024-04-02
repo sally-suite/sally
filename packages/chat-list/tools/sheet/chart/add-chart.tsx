@@ -7,16 +7,16 @@ import CardChart from 'chat-list/components/card-chart'
 import React from 'react';
 let current = 0;
 
-const width = 400;
-const height = 270;
-const gap = 20;
+const width = 360;
+const height = 240;
+const gap = 10;
 
 const positions: number[][] = [];
 // 5 row and 3 column charts layout
 const rows = 5, cols = 3;
 for (let i = 0; i < rows; i++) {
     for (let j = 0; j < cols; j++) {
-        positions.push([j * (width + gap) + 50, i * (height + gap) + 50]);
+        positions.push([j * (width + gap) + 30, i * (height + gap) + 30]);
     }
 }
 
@@ -53,10 +53,15 @@ export async function addChart(agrs: any = {}) {
             current = 0;
         }
     }
+    try {
+        const chartImageUrl = await sheetApi.AddChart(type, title, x_axis_title, y_axis_title, y_axis_titles, 'false', tarPosition);
+        const url = image.set(chartImageUrl, 'google.chart')
+        return `Here is ${title} chart image: [${title}]\n![${title}](${url})\n${explanation}`;
+    } catch (e) {
+        debugger;
+        console.error(e)
+    }
 
-    const chartImageUrl = await sheetApi.AddChart(type, title, x_axis_title, y_axis_title, y_axis_titles, 'false', tarPosition);
-    const url = image.set(chartImageUrl, 'google.chart')
-    return `Here is ${title} chart image: [${title}]\n![${title}](${url})\n${explanation}`;
 }
 
 export default {

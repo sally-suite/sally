@@ -258,7 +258,7 @@ export const renderFilesToMarkdown = async (folder: string): Promise<{ name: str
         else if (ext === 'png' || ext == 'jpeg') {
             // render image
             const base64Image = await readFileToBase64Image(path)
-            const url = image.set(base64Image, 'python.chart')
+            const url = image.set(base64Image, `sandbox:${path}`)
             const msg = `${fileName}\n![${fileName}](${url})`;
             results.push({
                 type: ext,

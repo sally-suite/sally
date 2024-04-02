@@ -430,13 +430,22 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
         const numCols = activeRange.columnCount;
         const titles: any = [xAxisTitle];
         // const ytitles=
-        const titleCols: { col: number, title: string }[] = titles.concat(yAxisTitles).map((tit: string) => {
+        const titleCols: { col: number, title: string }[] = titles.concat(yAxisTitles).map((title: string) => {
+            const idx = values.findIndex((val) => {
+                if (!val) {
+                    return null;
+                }
+                return (
+                    val.replace(/[\r\n\s]+/g, '').toLowerCase() ==
+                    title.replace(/[\r\n\s]+/g, '').toLowerCase()
+                );
+            });
             return {
-                title: tit,
-                col: values.indexOf(tit) + col
+                title: title,
+                col: idx + col
             }
         });
-
+        console.log(titleCols)
         const ranges = titleCols.map(({ col, title }) => {
             return {
                 title,
@@ -450,16 +459,18 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
             rg,
             Excel.ChartSeriesBy.auto);
 
-        chart.axes.categoryAxis.setCategoryNames(ranges[0].range)
+        // chart.axes.categoryAxis.setCategoryNames(ranges[0].range)
         chart.title.text = title;
-        chart.legend.position = Excel.ChartLegendPosition.right;
+        // chart.legend.position = Excel.ChartLegendPosition.right;
         chart.legend.format.fill.setSolidColor("white");
 
-        chart.left = pixelsToPoints(position?.[0] || 100)
-        chart.top = pixelsToPoints(position?.[1] || 100)
-        chart.width = pixelsToPoints(400)
-        chart.height = pixelsToPoints(270)
+        chart.left = pixelsToPoints(position?.[0] || 50)
+        chart.top = pixelsToPoints(position?.[1] || 50)
+        chart.width = pixelsToPoints(360)
+        chart.height = pixelsToPoints(240)
+        console.log('1')
         await context.sync();
+        console.log('2')
         while (true) {
             chart.series.load(['count', 'items', 'name']);
             try {
@@ -474,9 +485,12 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
                 break;
             }
         }
+        console.log('3')
         await context.sync();
         const base64 = await chart.getImage(600, 400, 'FitAndCenter')
+        console.log('4')
         await context.sync();
+        console.log('5')
         return `data:image/jpeg;base64,${base64.value}`;
     });
 }

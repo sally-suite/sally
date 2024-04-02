@@ -33,7 +33,7 @@ export default function CheckContext({ className = '' }: { className?: string })
     const [sheetInfo, setSheetInfo] = useState<{ currentSheet: string, heads: string[], dataRangeCells: string, headerInDataRange: string }>({});
     const [message, setMessage] = useState(memStore.message);
     const [questions, setQuestions] = useState<string[]>(memStore.questions);
-    const { sendMsg } = useChatState();
+    const { sendMsg, docType } = useChatState();
     const { user } = useUserState();
     const { t } = useTranslation(['base']);
     const [open, setOpen] = useState(false);
@@ -139,28 +139,23 @@ export default function CheckContext({ className = '' }: { className?: string })
         }
     }
     const initEvent = () => {
-        sheetApi.registSelectEvent(async ({ address, values }) => {
-            // console.log(address, text)
-            // if (text.length == 1 && text[0].length == 1) {
-            //     setText([]);
-            //     onSelect?.([]);
-            //     return;
-            // }
-            // setText(text);
-            // onSelect?.(text);
-            const [sheet, addr] = address.split('!');
-            if (addr.indexOf(':') < 0) {
-                // setAddress(address)
-                const sheet = await sheetApi.getSheetInfo();
-                console.log(sheet)
-                const dataRangeCells = await sheetApi.getRangeA1Notation();
-                console.log(dataRangeCells)
-                setAddress(`${sheet.current}!${dataRangeCells}`)
-            } else {
-                setAddress(address)
-            }
+        if (docType === 'sheet') {
+            sheetApi.registSelectEvent(async ({ address, values }) => {
+                const [sheet, addr] = address.split('!');
+                if (addr.indexOf(':') < 0) {
+                    // setAddress(address)
+                    const sheet = await sheetApi.getSheetInfo();
+                    console.log(sheet)
+                    const dataRangeCells = await sheetApi.getRangeA1Notation();
+                    console.log(dataRangeCells)
+                    setAddress(`${sheet.current}!${dataRangeCells}`)
+                } else {
+                    setAddress(address)
+                }
 
-        })
+            })
+        }
+
     }
     useEffect(() => {
         // if (!memStore.init) {

@@ -172,7 +172,11 @@ const App = (props: IChatListProps) => {
         messages={messages}
         renderMessageContent={renderMessageContent}
       />
-      <CheckContext />
+      {
+        docType === 'sheet' && (
+          <CheckContext />
+        )
+      }
       <div>
         <Composer
           canRecord={true}

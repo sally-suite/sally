@@ -29,7 +29,7 @@
         <DesktopFormFactor>
           <GetStarted>
             <Title resid="GetStarted.Title"/>
-            <Description resid="GetStarted.Description"/>
+            <Description resid="Sheet.GetStarted.Description"/>
             <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
           </GetStarted>
           <FunctionFile resid="Commands.Url"/>
@@ -67,7 +67,7 @@
         <DesktopFormFactor>
           <GetStarted>
             <Title resid="GetStarted.Title"/>
-            <Description resid="GetStarted.Description"/>
+            <Description resid="Word.GetStarted.Description"/>
             <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
           </GetStarted>
           <FunctionFile resid="Commands.Url" />
@@ -119,27 +119,23 @@
         <bt:Image id="Profile.80" DefaultValue="https://localhost:3001/assets/icons/profile-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://go.microsoft.com/fwlink/?LinkId=276812"/>
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://localhost:3001"/>
         <bt:Url id="Commands.Url" DefaultValue="https://localhost:3001/commands.html"/>
         <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheetchat.html"/>
         <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3001/docchat.html"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="GetStarted.Title" DefaultValue="Get started with your sample add-in!"/>
-        <bt:String id="SheetCommandsGroup" DefaultValue="ChatGPT for Excel"/>
-        <bt:String id="WordCommandsGroup" DefaultValue="ChatGPT for Word"/>
-        <bt:String id="SheetChatButton.Label" DefaultValue="Sally Suite"/>
-        <bt:String id="WordChatButton.Label" DefaultValue="Sally Suite"/>
-        <bt:String id="Setting.Label" DefaultValue="Setting"/>
-        <bt:String id="UserProfile.Label" DefaultValue="My Profile"/>
-
+        <bt:String id="GetStarted.Title" DefaultValue="Get started with your Sally Suite!"/>
+        <bt:String id="SheetCommandsGroup" DefaultValue="Sally Suite"/>
+        <bt:String id="WordCommandsGroup" DefaultValue="Sally Suite"/>
+        <bt:String id="SheetChatButton.Label" DefaultValue="Sheet Chat"/>
+        <bt:String id="WordChatButton.Label" DefaultValue="Word Chat"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Description" DefaultValue="Your sample add-in loaded succesfully. Go to the HOME tab and click the 'Show Taskpane' button to get started."/>
+        <bt:String id="Sheet.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the HOME tab and click the 'Sheet Chat' button to get started."/>
+        <bt:String id="Word.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the HOME tab and click the 'Word Chat' button to get started."/>
         <bt:String id="SheetChatButton.Tooltip" DefaultValue="Click to Show Sheet Chat"/>
         <bt:String id="WordChatButton.Tooltip" DefaultValue="Click to Show Word Chat"/>
-        <bt:String id="Setting.Tooltip" DefaultValue="Click to Show Open AI setting and user state"/>
-        <bt:String id="UserProfile.Tooltip" DefaultValue="Click to show your profile"/>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

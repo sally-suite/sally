@@ -171,7 +171,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   agents: any[] = ['vision', 'uml', 'formula'];
   injectContext = async () => {
     const text = await docApi.getSelectedText();
-    return `# Selected text:\n${text}`
+    if (text) {
+      return `# Selected text:\n${text}`
+    }
+    return 'Not selected text.';
   }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;

@@ -12,14 +12,16 @@ export const insertImage = async (base64: string, width?: number, height?: numbe
     return await Word.run(async function (context) {
         // 获取当前选定的范围
         var range = context.document.getSelection();
-
         // 在选定范围中插入图片
-        const picture = range.insertInlinePictureFromBase64(base64, Word.InsertLocation.replace);
-        picture.altTextTitle == altTitle;
+        const img = base64.split(',')[1];
+        const picture = range.insertInlinePictureFromBase64(img, Word.InsertLocation.replace);
+        picture.load(['altTextTitle', 'altTextDescription']);
+        await context.sync();
+        picture.altTextTitle = altTitle;
         picture.altTextDescription = altDescription;
         picture.width = width;
         picture.height = height;
-        // 执行 Word API 请求以应用更改
+
         await context.sync();
         return;
     });
@@ -101,20 +103,25 @@ export const getSelectedText = async (): Promise<string> => {
     selection.load(['isEmpty', 'text'])
     await context.sync()
     if (selection.isEmpty) {
-        body.load(['text'])
-        await context.sync()
-        return body.text;
+        return "";
     } else {
         return selection.text;
     }
 }
 
+export const getDocumentContent = async () => {
+    return Word.run(async (context) => {
+        const body = context.document.body;
+        body.load(['text', 'styleBuiltIn']);
+        await context.sync();
+        return body.text;
+    })
+}
+
 export const registSelectEvent = async (callback: (text: string) => void) => {
-    debugger;
     Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, function (eventArgs) {
         // 处理文档选择文本事件
         Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
-            debugger;
             if (result.status === Office.AsyncResultStatus.Succeeded) {
                 console.log("Selected text: " + result.value);
                 callback(result.value);
@@ -122,6 +129,28 @@ export const registSelectEvent = async (callback: (text: string) => void) => {
                 console.error("Error getting selected text: " + result.error.message);
             }
         });
+    });
+}
+
+export const getSelectedImageInfo = (): Promise<{ title: string, description: string }> => {
+    return Word.run(async (context) => {
+        const range = context.document.getSelection();
+        await context.sync();
+
+        const images = range.inlinePictures;
+        await context.load(images);
+
+        await context.sync();
+        if (images.items.length > 0) {
+            const image = images.items[0];
+            image.load(['altTextTitle', 'altTextDescription']);
+            await context.sync();
+            return {
+                title: image.altTextTitle,
+                description: image.altTextDescription
+            }
+        }
+        return null;
     });
 }
 

@@ -1,13 +1,12 @@
 
+// @ts-nocheck
 import React, { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math'
 // import rehypeKatex from 'rehype-katex'
 import rehypeMathjax from 'rehype-mathjax/svg'
-import remarkMermaid from 'remark-mermaidjs'
-
-import CodeCopyBtn from '../copy-button';
+import remarkMermaid from './remark-mermaidjs/browser'
 import BubbleMenu from '../bubble-menu';
 import Table from './table';
 import image from 'chat-list/service/image';
@@ -15,7 +14,6 @@ import Image from './image'
 import { NormalComponents } from 'react-markdown/lib/complex-types';
 import { SpecialComponents } from 'react-markdown/lib/ast-to-react';
 import Code from './code'
-import MathMark from './math'
 import { isImageLink } from 'chat-list/utils';
 import CodeInline from './code-inline';
 import ErrorBoundary from 'chat-list/components/error-boundary'

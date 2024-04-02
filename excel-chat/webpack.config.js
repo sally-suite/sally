@@ -32,7 +32,7 @@ module.exports = async (env, options) => {
     entry: {
       // vendor: [],
       sheetchat: ["./src/sheet-chat/index.tsx"],
-      // docchat: ["./src/doc-chat/index.tsx"],
+      docchat: ["./src/doc-chat/index.tsx"],
       // codeedit: ["./src/code-edit/index.tsx"],
       // chartedit: ["./src/chart-edit/index.tsx"],
       profile: ["./src/profile/index.tsx"],

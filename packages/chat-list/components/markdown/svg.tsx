@@ -31,6 +31,7 @@ export default function Svg(props: any) {
             })
             dataUrl = data;
         }
+        console.log(docType, title, description)
         if (docType === 'sheet') {
             await sheetApi.insertImage(dataUrl, width, height, title, description)
         } else {
