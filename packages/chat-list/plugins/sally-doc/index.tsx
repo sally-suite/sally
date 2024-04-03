@@ -32,7 +32,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   quickReplies = () => {
     const { colAgents = [], plugins } = this.context;
-    console.log(plugins)
     const agents = (colAgents || []).filter(agent => {
       if (!agent.enable) {
         return false;
@@ -49,8 +48,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         tip: i18n.t(`doc.agent.${agent.id}.short_escription`, '')
       }
     });
-
-    console.log(agents)
 
     const quickReplies: QuickReplyItem[] = [
       {

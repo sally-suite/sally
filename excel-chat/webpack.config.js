@@ -37,7 +37,7 @@ module.exports = async (env, options) => {
       // chartedit: ["./src/chart-edit/index.tsx"],
       profile: ["./src/profile/index.tsx"],
       commands: "./src/commands/index.tsx",
-      // functions: "./src/functions/functions.ts",
+      functions: "./src/functions/functions.ts",
     },
     output: {
       path: path.resolve(__dirname, `dist`),
@@ -253,7 +253,6 @@ module.exports = async (env, options) => {
         },
       }),
     ],
-
     devServer: {
       static: {
         directory: path.join(__dirname, "dist"),
