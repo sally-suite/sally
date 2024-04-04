@@ -20,6 +20,7 @@ import i18n from 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 
 import './index.less';
+import Markdown from '../markdown';
 
 const memStore: any = {
     init: false,
@@ -46,6 +47,9 @@ export default function CheckContext({ className = '' }: { className?: string })
         })
         const result = await chatByPrompt(templ, `Table headers:${headStr}`);
         const data = extractJsonDataFromMd(result.content);
+        if (data?.questions && data?.questions.length > 2) {
+            data.questions[2] = `@Analyst ${data?.questions[2]}`
+        }
         return data?.questions || []
         // return memStore.questions;
     }
@@ -66,10 +70,23 @@ export default function CheckContext({ className = '' }: { className?: string })
             setStatus('running')
             setMessage('');
             setOpen(false);
+            setQuestions([])
+
+            const range = await sheetApi.getActiveRange();
+            if (range.colNum > 1 && range.rowNum > 1) {
+                // setMessage(`You selected data range:**${range.address}**\n Then you can ask questions to this data now.`);
+                setMessage(t('sheet.context.ask_selected_range', '', {
+                    ns: 'base',
+                    address: range.address
+                }))
+                setStatus('success');
+                setOpen(true);
+                return;
+            }
+
+
             const sheet = await sheetApi.getSheetInfo();
-            console.log(sheet)
             const dataRangeCells = await sheetApi.getRangeA1Notation();
-            console.log(dataRangeCells)
             if (!dataRangeCells || (dataRangeCells && dataRangeCells.indexOf(':') < 0)) {
                 setStatus('success');
                 setMessage(t('sheet.context.no_data'));
@@ -148,6 +165,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                     console.log(sheet)
                     const dataRangeCells = await sheetApi.getRangeA1Notation();
                     console.log(dataRangeCells)
+                    setMessage('');
                     setAddress(`${sheet.current}!${dataRangeCells}`)
                 } else {
                     setAddress(address)
@@ -211,7 +229,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                         onMouseEnter={onShowPop}
                                     >
                                         {
-                                            message || address || t('sheet.context.check_data')
+                                            address || t('sheet.context.check_data')
                                         }
                                     </Button>
 
@@ -234,7 +252,13 @@ export default function CheckContext({ className = '' }: { className?: string })
                         </div>
                     </HoverCardTrigger>
                     <HoverCardContent side='top' className='ml-1 p-1 sm:w-80'>
-
+                        {
+                            status === 'success' && message && (
+                                <Markdown className='p-1 text-sm'>
+                                    {message}
+                                </Markdown>
+                            )
+                        }
                         {
                             status === 'success' && questions && questions.length > 0 && (
                                 <>

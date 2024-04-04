@@ -94,5 +94,6 @@
     "sheet.context.check_data_tip": "Hilft Ihnen zu überprüfen, ob der aktuelle Datenbereich korrekt ist, und wird drei Datenanalysevorschläge generieren.",
     "sheet.context.no_header_found": "Keine Tabellenüberschrift gefunden",
     "sheet.context.no_data": "Keine Daten",
-    "sheet.context.retry": "Bitte versuchen Sie es erneut"
+    "sheet.context.retry": "Bitte versuchen Sie es erneut",
+    "sheet.context.ask_selected_range": "Sie haben den Datenbereich ausgewählt: **{{address}}**\nDann können Sie jetzt Fragen zu diesen Daten stellen."
 }

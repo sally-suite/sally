@@ -254,19 +254,14 @@ function App({
     try {
       setStatus('running')
       const result = await onRun?.(editorCode);
-      // const fun = buildFunc(editorCode); // 在浏览器中执行JavaScript代码
-      // const copy = JSON.parse(JSON.stringify(jsonData));
-      // const result = fun(copy);
       if (result) {
-        appendLog(`Script run result:${JSON.stringify(result)}.`, LogType.info);
+        appendLog(`Script run result:\n${typeof result == 'object' ? JSON.stringify(result) : result}.`, LogType.info);
       } else {
         appendLog(`Script run finished.`, LogType.info);
       }
       setStatus('stop')
     } catch (error) {
       appendLog(error.message, LogType.error);
-      // setExecutionResult([]);
-      // throw error;
     } finally {
       setStatus('stop')
     }
@@ -382,7 +377,7 @@ function App({
     ])}>
       <div className="flex flex-col  flex-1 overflow-auto border-r border-gray-300 ">
         <div className="flex flex-col  overflow-auto relative" ref={editorRef} style={{
-          height: 500
+          height: 450
         }}>
           <div className="toolbar">
             <div className="title text-sm ">

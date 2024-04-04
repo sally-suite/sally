@@ -73,7 +73,11 @@ export default function CheckContext({ className = '' }: { className?: string })
 
             const range = await sheetApi.getActiveRange();
             if (range.colNum > 1 && range.rowNum > 1) {
-                setMessage(`You selected data range:**${range.address}**\n Then you ask questions about this range data.`);
+                // setMessage(`You selected data range:**${range.address}**\n Then you ask questions about this range data.`);
+                setMessage(t('sheet.context.ask_selected_range', '', {
+                    ns: 'base',
+                    address: range.address
+                }))
                 setStatus('success');
                 setOpen(true);
                 return;

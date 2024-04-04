@@ -94,5 +94,6 @@
     "sheet.context.check_data_tip": "現在のデータ範囲が正しいかどうかを確認し、3つのデータ解析の提案を生成します。",
     "sheet.context.no_header_found": "表のヘッダーが見つかりません",
     "sheet.context.no_data": "データがありません",
-    "sheet.context.retry": "もう一度やり直してください"
+    "sheet.context.retry": "もう一度やり直してください",
+    "sheet.context.ask_selected_range": "選択したデータ範囲: **{{address}}**\nこのデータに対して質問することができます。"
 }

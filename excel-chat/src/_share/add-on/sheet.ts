@@ -207,11 +207,34 @@ export const setDataValidationAfterRow = async (row: number, colConfigs: DataVal
     });
 }
 
-export const getValues = async (limit?: number): Promise<string> => {
+export const getValues = async (limit?: number, sheetName?: string, sheetIndex?: number): Promise<string> => {
     return await Excel.run(async (context) => {
-        const sheet = context.workbook.worksheets.getActiveWorksheet();
-        const addr = await getRangeA1Notation();
-        const range = sheet.getRange(addr);
+        // 根据sheetName获取sheet
+        let sheet = context.workbook.worksheets.getActiveWorksheet();
+        if (sheetName) {
+            sheet = context.workbook.worksheets.getItem(sheetName);
+        }
+        if (sheetIndex) {
+            sheet = context.workbook.worksheets.items[sheetIndex];
+        }
+        // 获取sheet中选的区域，如果没有，获取sheet的使用的区域
+        let selectedRange = context.workbook.getSelectedRange();
+        selectedRange.load(['rowCount', 'columnCount', 'address'])
+        await context.sync();
+        let address = '';
+        if (selectedRange.rowCount > 1 || selectedRange.columnCount > 1) {
+            const [name, addr] = selectedRange.address.split('!');
+            if (name == sheetName) {
+                address = addr;
+            }
+        }
+        if (!address) {
+            selectedRange = sheet.getUsedRange();
+            selectedRange.load('address')
+            await context.sync();
+            address = selectedRange.address
+        }
+        const range = sheet.getRange(address);
         range.load('values');
         await context.sync();
         if (!limit) {

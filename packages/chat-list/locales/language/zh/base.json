@@ -95,5 +95,6 @@
   "sheet.context.check_data_tip": "帮助您检查当前数据范围是否正确，并生成三个数据分析建议。",
   "sheet.context.no_header_found": "未找到表头",
   "sheet.context.no_data": "无数据",
-  "sheet.context.retry": "请重试"
+  "sheet.context.retry": "请重试",
+  "sheet.context.ask_selected_range": "您选择了数据范围：**{{address}}**\n现在您可以对这些数据提问。"
 }

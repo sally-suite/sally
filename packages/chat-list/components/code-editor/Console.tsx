@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from "react";
 import ActionRender from "./ActionRender";
 import { IActionState, ILog, LogType } from "chat-list/types/log";
+import Markdown from "../markdown";
 interface IConsoleProps {
   logs: ILog[];
   logType: LogType | "all";
@@ -69,7 +70,11 @@ const Console = ({
               [<span className={`log-${log.type}`}>{log.type}</span>]
               <span className="log-time">{log.time.toLocaleTimeString()}</span>
               <span className="" title={log.content}>
-                {typeof log.content === 'string' && log.content}
+                {typeof log.content === 'string' && (
+                  <Markdown>
+                    {log.content}
+                  </Markdown>
+                )}
                 {typeof log.content === 'object' && JSON.stringify(log.content)}
               </span>
             </div>

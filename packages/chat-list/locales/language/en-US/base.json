@@ -39,6 +39,12 @@
   "common.license.title": "Set Access Key",
   "common.license.desc": "You can sign up on our website for a <b>Access Key</b> . Check it out!  <a class='text-blue-700 underline' target='_blank' href='https://www.sheet-chat.site' rel='noreferrer'>Sally Suite 🚀.</a> Thanks a bunch! 😊",
   "common.license.confirm": "Confirm",
+  "common.table.set_style": "Set Style",
+  "common.table.insert": "Set Style",
+  "common.table.append": "Set Style",
+  "common.table.set_style_tip": "Set table style",
+  "common.table.insert_tip": "Insert with headers",
+  "common.table.append_tip": "Append rows to sheet",
   "doc.translate": "Translate",
   "doc.summarize": "Summarize",
   "doc.optimize": "Optimize",
@@ -98,5 +104,6 @@
   "sheet.context.check_data_tip": "Help you check if the current data range is correct and will generate three data analysis suggestions.",
   "sheet.context.no_header_found": "No table header found",
   "sheet.context.no_data": "No data",
-  "sheet.context.retry": "Please retry"
+  "sheet.context.retry": "Please retry",
+  "sheet.context.ask_selected_range": "You selected data range:**{{address}}**\nThen you can ask questions to this data now."
 }

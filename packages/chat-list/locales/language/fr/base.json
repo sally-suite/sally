@@ -93,5 +93,6 @@
     "sheet.context.check_data_tip": "Vous aide à vérifier si la plage de données actuelle est correcte et générera trois suggestions d'analyse des données.",
     "sheet.context.no_header_found": "Aucun en-tête de tableau trouvé",
     "sheet.context.no_data": "Aucune donnée",
-    "sheet.context.retry": "Veuillez réessayer"
+    "sheet.context.retry": "Veuillez réessayer",
+    "sheet.context.ask_selected_range": "Vous avez sélectionné la plage de données : **{{address}}**\nVous pouvez maintenant poser des questions sur ces données."
 }

@@ -8,6 +8,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import { ListEnd, Palette, Sheet } from 'lucide-react';
 import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils';
+import { useTranslation } from 'react-i18next'
 
 interface ITableProps {
   className?: string;
@@ -25,6 +26,8 @@ export default React.memo(function Table({
   const [open, setOpen] = useState(false);
   const table = useRef<HTMLTableElement>(null);
   const chatState = useChatState();
+  const { t } = useTranslation();
+
   const convertToArray = (withHeader = true) => {
     const tb = table.current;
     const data = [];
@@ -153,7 +156,7 @@ export default React.memo(function Table({
 
       <div className="flex flex-row mb-2 w-full text-sm justify-start">
         <IconButton
-          title='Set table style'
+          title={t('common.table.set_style_tip')}
           className={cn([
             ` w-auto px-1 py-3 text-[${colors[colorIndex].headerRowColor}] `,
           ])}
@@ -163,23 +166,23 @@ export default React.memo(function Table({
           onClick={() => setOpen(true)}
           icon={<Palette size={14} style={{ color: colors[colorIndex].headerRowColor }} />}
         >
-          Set Style
+          {t('common.table.set_style')}
         </IconButton>
         <IconButton
-          title='Insert with headers'
+          title={t('common.table.insert_tip')}
           className=' w-auto ml-1 px-1 py-3 '
           onClick={onInsert}
           icon={Sheet}
         >
-          Insert
+          {t('common.table.insert')}
         </IconButton>
         <IconButton
-          title='Append rows to sheet'
+          title={t('common.table.append_tip')}
           className=' w-auto ml-1 px-1 py-3 '
           onClick={onAppend}
           icon={ListEnd}
         >
-          Append
+          {t('common.table.append')}
         </IconButton>
       </div>
 

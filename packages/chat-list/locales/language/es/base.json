@@ -94,5 +94,6 @@
   "sheet.context.check_data_tip": "Le ayuda a verificar si el rango de datos actual es correcto y generará tres sugerencias de análisis de datos.",
   "sheet.context.no_header_found": "No se encontró encabezado de tabla",
   "sheet.context.no_data": "No hay datos",
-  "sheet.context.retry": "Por favor, vuelva a intentarlo"
+  "sheet.context.retry": "Por favor, vuelva a intentarlo",
+  "sheet.context.ask_selected_range": "Ha seleccionado el rango de datos: **{{address}}**\nAhora puede hacer preguntas sobre estos datos."
 }
