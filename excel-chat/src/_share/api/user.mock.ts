@@ -45,11 +45,6 @@ class UserService implements IUserService {
         //     noApiKey: true,
         // } as unknown as IUserOrderState)
     };
-    apiLimit?: () => Promise<IApiLimit> = async () => {
-        // const result = await api.apiLimit(null);
-        // // debugger;
-        // return result;
-    };
     sentMessage? = async (message: IUserMessage) => {
         await api.sentMessage(message);
     };

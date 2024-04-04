@@ -9,7 +9,6 @@ export interface IUserService {
     setUserProperty: (key: string, value: string) => Promise<void>;
     getUserProperty: (key: string) => Promise<string>;
     checkUser: () => Promise<IUserOrderState>;
-    apiLimit?: () => Promise<IApiLimit>;
     getPoints?: () => Promise<number>;
     sentMessage?: (message: IUserMessage) => Promise<void>;
     deductPoints?: (message: IUserMessage) => Promise<void>;

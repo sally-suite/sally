@@ -19,8 +19,7 @@ const api = {
   chatStream: 'STREAM https://kn.hiswi.cn/api/v1/chat/completions',
   completions: 'POST /completions',
   speechToText: 'POST /speech_to_text',
-  checkUser: 'POST /user/check_state',
-  apiLimit: 'POST /user/api_limit',
+  checkUser: 'POST /user/check_state'
 };
 
 export default api;

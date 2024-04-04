@@ -36,7 +36,6 @@ class UserServiceMock implements IUserService {
             noApiKey: true,
         } as unknown as IUserOrderState)
     };
-    apiLimit?: () => Promise<IApiLimit>;
     sentMessage = async (message: IUserMessage) => {
         console.log(message)
         return
