@@ -359,7 +359,6 @@ export function arrayToMarkdownTable(dataArray: (string | number)[][], showHeade
     const separatorRow = '| ' + Array.from({ length: headers.length }, () => ' --- ').join(' | ') + ' |';
     const dataRows = dataArray.slice(1).map(row => '| ' + row.map(item => item.toString()).join(' | ') + ' |');
     const markdownTable = [headerRow, separatorRow, ...dataRows];
-    console.log(markdownTable)
     return markdownTable.join('\n');
 }
 
@@ -423,4 +422,33 @@ export const formatNumberWithCommas = (num: number) => {
 export function isBase64(str: string) {
     const base64Regex = /^(?:[A-Za-z0-9+/]{4})*?(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
     return base64Regex.test(str);
+}
+
+/**
+ * convert zhipu tool arguments to OpenAI arguments
+ * @param response 
+ * @returns 
+ */
+export function adaptToolArguments(response: any) {
+    function convertItems(obj: any): any {
+        if (Array.isArray(obj)) {
+            return obj.map((item: any) => Array.isArray(item) ? item : convertItems(item));
+        } else if (obj instanceof Object && Object.prototype.hasOwnProperty.call(obj, 'Items')) {
+            if (obj.Items) {
+                return convertItems(obj.Items);
+            } else {
+                return [];
+            }
+        } else if (obj instanceof Object) {
+            return adaptToolArguments(obj);
+        }
+        return obj;
+    }
+
+    for (const key in response) {
+        if (Object.prototype.hasOwnProperty.call(response, key) && response[key] instanceof Object) {
+            response[key] = convertItems(response[key]);
+        }
+    }
+    return response;
 }

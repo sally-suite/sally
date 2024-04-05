@@ -1,7 +1,7 @@
 import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { IMessageBody, LlmModel } from 'chat-list/types/chat';
+import { GptModel, IMessageBody, LlmModel } from 'chat-list/types/chat';
 import { ScanEye } from 'lucide-react';
 import introduce from './prompts/introduce.md'
 import instruction from './prompts/instruction.md'
@@ -84,8 +84,16 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
 
     if (this.text && this.images) {
       const msg = await this.convertMessage({ text: this.text, files: this.images, type: 'parts' } as any);
+      let vm: GptModel = "gpt-4-vision-preview";
+      if (model.startsWith('gpt')) {
+        vm = "gpt-4-vision-preview";
+      } else if (model.startsWith('glm')) {
+        vm = "glm-4v";
+      } else if (model.startsWith('gemini')) {
+        vm = "gemini-pro-vision";
+      }
       const reuslt = await chat({
-        model: model.startsWith('gpt') ? "gpt-4-vision-preview" : 'gemini-pro-vision',
+        model: vm,
         messages: [msg]
       });
 

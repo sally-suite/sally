@@ -1,16 +1,12 @@
 import { ChatState, ITool } from "chat-list/types/plugin";
 import description from './description.md';
-import scriptDescription from './script-description.md'
 // import { publish } from 'chat-list/msb/public'
 import sheetApi from '@api/sheet';
 import { arrayToMarkdownTable, buildChatMessage, extractJsonDataFromMd, template } from "chat-list/utils";
 import { chatByPrompt } from "chat-list/service/message";
 import answerDataTmp from './answer-data.md'
-import paramAnswer from './parameter-answer.md'
 import { IChatMessage } from "chat-list/types/message";
 import { getValues } from "chat-list/service/sheet";
-import CardPromptByRow from 'chat-list/components/card-prompt-by-row'
-import React from "react";
 
 /**
  * Code generation and run it in Google Apps Script
@@ -36,8 +32,9 @@ export const func = async ({ message, context }: { message: IChatMessage, contex
             tableData: JSON.stringify(values),
             requirement: message.content
         })
+        const input = `USER REQUIREMENT:\n${message.content}`;
         let content = '';
-        await chatByPrompt(prompt, null, { stream: true, temperature: 0.7 }, (done, result) => {
+        await chatByPrompt(prompt, input, { stream: true, temperature: 0.7 }, (done, result) => {
             if (result.content) {
                 content = result.content;
             }

@@ -67,8 +67,8 @@ ${JSON.stringify(range.values)}`
 
     const sheet = await sheetApi.getSheetInfo();
     const heads = await getHeaderList();
-    if (heads.length <= 0 || heads.every(p => !p)) {
-        return `Not find any header in active sheet ${sheet.current}`;
+    if (heads.length <= 0 || (heads.filter(p => !p).length / heads.length) > 0.5) {
+        return (`Not find any header in active sheet ${sheet.current},please check your sheet, remove empty columns or rows on the left or top of the sheet.`);
     }
     // const sampleData = await getValues(2, sheet.current);
     const dataRangeCells = await sheetApi.getRangeA1Notation();

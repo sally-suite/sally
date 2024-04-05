@@ -6,9 +6,6 @@ import { getLocalStore, getToken } from 'chat-list/local/local';
 import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 import gptService from './gpt-sheet'
 import * as openai from 'chat-list/service/open-ai'
-// const api_key = 'fastgpt-RNChA0nnzCWdjeUSvUB9zra165Mq6vw5rtu-65d2b6c4a06865cd2372d57b'
-//https://kn.hiswi.cn/api
-
 
 class GptServiceMock implements IGptService {
     embeddings = async (body: IEmbeddingsBody) => {
@@ -20,7 +17,6 @@ class GptServiceMock implements IGptService {
             } else {
                 return await api.embeddings(body);
             }
-
         }
         return await openai.embeddings(body);
     };
@@ -57,11 +53,19 @@ class GptServiceMock implements IGptService {
                 return result;
             } else {
                 if (!stream) {
-                    const result = await api.chat({
+                    const res = await api.chat({
                         messages,
                         temperature,
                         ...rest
                     });
+                    let result;
+                    if (res.choices.length > 0) {
+                        result = res.choices[0].message;
+                    } else {
+                        result = {
+                            content: '',
+                        };
+                    }
                     if (callback && result) {
                         await callback(true, result, null);
                     }
@@ -86,7 +90,7 @@ class GptServiceMock implements IGptService {
                         if (data.choices && data.choices.length > 0) {
                             const choice = data.choices[0]
                             const content = choice.delta?.content;
-                            const toolCalls = choice.delta?.toolCalls;
+                            const toolCalls = choice.delta?.toolCalls || choice.delta?.tool_calls;
                             // console.log(content)
                             if (content !== undefined && content != null) {
                                 res.content += content;

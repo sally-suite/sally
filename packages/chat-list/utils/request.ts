@@ -32,7 +32,6 @@ async function* makeTextSteamLineIterator(reader: ReadableStreamDefaultReader) {
   // let reader = response.body.getReader();
   let { value: chunk, done: readerDone } = await reader.read();
   chunk = chunk ? utf8Decoder.decode(chunk, { stream: true }) : "";
-
   const re = /\r\n|\n|\r/gm;
   let startIndex = 0;
 
@@ -67,9 +66,7 @@ export class Request {
   constructor(defaultConfig = {}) {
     this.defaultConfig = defaultConfig;
   }
-
-  // 拦截请求，统一处理异常
-  async interceptFetch(url: string, config: RequestConfig) {
+  prepareConfig(url: string, config: RequestInit) {
     const mergedConfig = {
       ...this.defaultConfig,
       ...config,
@@ -88,19 +85,30 @@ export class Request {
       Authorization: `Bearer ${this.token}`,
       ...mergedConfig.headers,
     };
+    return {
+      url: fullUrl,
+      config: mergedConfig
+    }
+  }
+  // 拦截请求，统一处理异常
+  async interceptFetch(url: string, config: RequestConfig) {
     try {
+      const { url: fullUrl, config: mergedConfig } = this.prepareConfig(url, config)
       const response = await fetch(fullUrl, mergedConfig);
-
       if (!response.ok) {
         throw new ErrorWithCode(`Request failed with status ${response.status}`, response.status);
       }
 
       const res = await response.json();
-      if (res.code == 0) {
-        return res.data;
-      } else {
-        throw new ErrorWithCode(res.message, res.code);
+      // 判断是否有code属性，使用Object API
+      if (Object.prototype.hasOwnProperty.call(res, 'code')) {
+        if (res.code == 0) {
+          return res.data;
+        } else {
+          throw new ErrorWithCode(res.message, res.code);
+        }
       }
+      return res;
     } catch (error) {
       // 可以在这里处理异常，例如上报错误，显示错误提示等
       console.log(url, error);
@@ -109,26 +117,9 @@ export class Request {
     }
   }
   async interceptFetchByStreamLine(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
-    const mergedConfig = {
-      ...this.defaultConfig,
-      ...config,
-      headers: {
-        ...this.defaultConfig.headers,
-        ...config.headers
-      }
-    };
-    let fullUrl = url;
-    if (!url.startsWith('http')) {
-      fullUrl = this.baseUrl ? this.baseUrl + url : url;
-    }
-
-    this.token = getToken() || SHEET_CHAT_API_KEY;
-    mergedConfig.headers = {
-      Authorization: `Bearer ${this.token}`,
-      ...mergedConfig.headers,
-    };
+    const { url: fullUrl, config: mergedConfig } = this.prepareConfig(url, config)
     try {
-      const { parseChunk, ...rest } = mergedConfig;
+      const { parseChunk, ...rest } = mergedConfig as any;
       const controller = new AbortController();
       const response = await fetch(fullUrl, {
         ...rest,
@@ -173,26 +164,10 @@ export class Request {
   }
 
   async interceptFetchByStream(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
-    const mergedConfig = {
-      ...this.defaultConfig,
-      ...config,
-      headers: {
-        ...this.defaultConfig.headers,
-        ...config.headers
-      }
-    };
-    let fullUrl = url;
-    if (!url.startsWith('http')) {
-      fullUrl = this.baseUrl ? this.baseUrl + url : url;
-    }
+    const { url: fullUrl, config: mergedConfig } = this.prepareConfig(url, config)
 
-    this.token = getToken() || SHEET_CHAT_API_KEY;
-    mergedConfig.headers = {
-      Authorization: `Bearer ${this.token}`,
-      ...mergedConfig.headers,
-    };
     try {
-      const { parseChunk, ...rest } = mergedConfig;
+      const { parseChunk, ...rest } = mergedConfig as any;
       const controller = new AbortController();
       const response = await fetch(fullUrl, {
         ...rest,

@@ -36,7 +36,7 @@ export interface IMessageBody {
 
 export type Role = 'assistant' | 'user' | 'system' | 'tool';
 
-export type GptModel = 'gpt-3.5-turbo' | 'gpt-4' | 'gemini-pro' | 'gemini-pro-vision' | 'gpt-4-vision-preview';//LlmModel[keyof LlmModel];//
+export type GptModel = 'gpt-3.5-turbo' | 'gpt-4' | 'glm-4v' | 'gemini-pro' | 'gemini-pro-vision' | 'gpt-4-vision-preview' | 'glm-4';//LlmModel[keyof LlmModel];//
 
 export enum LlmModel {
   GPT3_5_TURBO = 'gpt-3.5-turbo',
@@ -56,6 +56,7 @@ export type IToolChoice = 'auto' | {
  * Used in GPT chat request
  */
 export interface IChatBody {
+  agent?: string;
   model?: GptModel;
   messages: IMessageBody[];
   temperature?: number;

@@ -170,10 +170,12 @@ const ChatProvider = ({
         name: plugin.action
       }
     );
-    resetList([message]);
+    if (messages.length == 0) {
+      appendMsg(message);
+    }
     await checkPrivacyState();
     setLoading(false);
-  }, [plugin, checkPrivacyState, prependMsgs]);
+  }, [plugin, checkPrivacyState, appendMsg]);
 
   const newChat = () => {
     resetList([])

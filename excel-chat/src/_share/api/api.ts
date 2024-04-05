@@ -14,8 +14,7 @@ const api = {
   login: 'POST /auth/login', //token
   getMessages: 'GET /message/get_messages',
   sentMessage: 'POST /message/sent_message',
-  chat: 'POST /chat',
-  chatStream: 'STREAM /chat_stream',
+  chat: 'POST /chat_proxy',
   chatStreamLine: 'STREAMLINE /chat_proxy',
   embeddings: 'POST /embeddings',
   completions: 'POST /completions',

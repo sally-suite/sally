@@ -10,6 +10,3 @@ RULES:
 
 - Do not overwrite the original data.
 - Output new data in JSON format with same structure as the original data.
-
-USER REQUIREMENT:
-{{requirement}}

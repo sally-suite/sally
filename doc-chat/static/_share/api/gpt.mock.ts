@@ -31,15 +31,26 @@ class GptServiceMock implements IGptService {
         if (!apiKey) {
             const { messages = [], temperature = 0, stream, ...rest } = chatBody;
             if (!stream) {
-                const result = await api.chat({
+                const res = await api.chat({
                     messages,
                     temperature,
                     ...rest
                 });
+                let result;
+                if (res.choices.length > 0) {
+                    result = res.choices[0].message;
+                } else {
+                    result = {
+                        content: '',
+                    };
+                }
+                if (callback && result) {
+                    await callback(true, result, null);
+                }
                 return result;
             } else {
                 const res: any = { content: '', tool_calls: [] };
-                const result = await api.chatStreamLine({
+                await api.chatStreamLine({
                     messages,
                     temperature,
                     stream,
@@ -57,7 +68,7 @@ class GptServiceMock implements IGptService {
                     if (data.choices && data.choices.length > 0) {
                         const choice = data.choices[0]
                         const content = choice.delta?.content;
-                        const toolCalls = choice.delta?.toolCalls;
+                        const toolCalls = choice.delta?.toolCalls || choice.delta?.tool_calls;
                         console.log(content)
                         if (content !== undefined && content != null) {
                             res.content += content;
@@ -77,25 +88,43 @@ class GptServiceMock implements IGptService {
 
         const { messages = [], temperature = 0, stream, ...rest } = chatBody;
         if (!stream) {
-            const result = await openai.chat({
+            const res = await openai.chat({
                 messages,
                 temperature,
                 ...rest
             });
-            if (result.choices.length > 0) {
-                return result.choices[0].message;
+            let result;
+            if (res.choices.length > 0) {
+                result = res.choices[0].message;
             } else {
-                return {
+                result = {
                     content: '',
                 };
             }
+            if (callback && result) {
+                await callback(true, result, null);
+            }
+            return result;
         } else {
-            return await openai.chatStream({
+            let res: any = { content: '', tool_calls: [] };
+            await openai.chatStream({
                 messages,
                 temperature,
                 stream,
                 ...rest
-            }, callback);
+            }, async (done: boolean, result: IChatResult, stop: any) => {
+                if (!result) {
+                    return;
+                }
+                res = result
+                if (callback && result) {
+                    await callback(done, result, stop);
+                }
+            });
+            if (callback && res) {
+                await callback(true, res, stop);
+            }
+            return res;
         }
     };
 }

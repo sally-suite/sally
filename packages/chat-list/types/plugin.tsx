@@ -1,7 +1,7 @@
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, QuickReplyItem, Sender } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
-import { memoize, removeMentions, sleep, snakeToWords, uuid } from "chat-list/utils";
+import { adaptToolArguments, memoize, removeMentions, sleep, snakeToWords, uuid } from "chat-list/utils";
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
 import React from "react";
 import { IUserState } from "./user";
@@ -426,9 +426,14 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
     }
     handleTools = async (tool_call: ToolFunctinCall, toolMap: any, message: any, dataContext: any) => {
-        const { appendMsg, updateMsg, deleteMsg } = this.context;
+        const { appendMsg, updateMsg, deleteMsg, model } = this.context;
         // console.log('tool_call.function.arguments', tool_call.function.arguments)
-        const args = JSON.parse(tool_call.function.arguments);
+        let args = JSON.parse(tool_call.function.arguments);
+        if (model === 'glm-4') {
+            console.log(JSON.stringify(args, null, 2))
+            args = adaptToolArguments(args)
+            console.log(JSON.stringify(args, null, 2))
+        }
         const name = tool_call.function.name;
         const displayName = i18n.t(name, snakeToWords(name), {
             ns: 'tool'
@@ -614,7 +619,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //         return await this.handleAgentCall(message, result, toolMap, dataContext);
     //     }
     // }
-    async onReceive(message: IChatMessage, options = { stream: true }) {
+    async onReceive(message: IChatMessage, options = { stream: false }) {
         const { setTyping, setStatus, plugin, plugins, chat, appendMsg, updateMsg } = this.context;
         setTyping(true)
         setStatus('typing');
@@ -701,6 +706,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 setTyping(true)
                 setStatus('typing');
                 const result = await chat({
+                    agent: this.action,
                     messages: context.concat(this.memory),
                     temperature: 0.7,
                     // functions,
@@ -763,8 +769,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     }
                 } else if (result.content) {
                     if (!isStream) {
-                        this.push({ role: 'assistant', content: result.content })
-                        return this.buildChatMessage(result.content);
+                        this.push({ role: 'assistant', content: result.content });
+                        const msg = this.buildChatMessage(result.content);
+                        appendMsg(msg);
+                        return msg;
                     } else {
                         return this.buildChatMessage(result.content);
                     }
@@ -781,7 +789,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     break;
                 }
             }
-        } finally {
+        }
+        finally {
             setStatus('done');
         }
     }

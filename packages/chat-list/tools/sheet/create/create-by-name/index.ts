@@ -3,7 +3,7 @@ import sheet from '@api/sheet';
 // import second from 'tes'
 import instruction from './instruction.md'
 import { ChatState, ITool } from 'chat-list/types/plugin';
-import { arrayToMarkdownTable } from 'chat-list/utils';
+import { arrayToMarkdownTable, buildChatMessage } from 'chat-list/utils';
 import { Sender } from 'chat-list/types/message';
 import { FieldConfig } from 'chat-list/types/field';
 import { DataValidationColConfig } from 'chat-list/types/api/sheet';
@@ -13,7 +13,7 @@ interface ICreateByNameParams {
     table_name: string,
     table_headers: string[],
     table_rows: string[][],
-    // context: ChatState,
+    context: ChatState,
     // from: Sender,
     table_column_options: FieldConfig[]
 }
@@ -32,7 +32,7 @@ export function getColConfig(fields: FieldConfig[]): DataValidationColConfig[] {
         .filter((p) => !!p);
     return titles as unknown as DataValidationColConfig[];
 }
-export const func = async ({ table_name, table_headers, table_rows, table_column_options = [] }: ICreateByNameParams) => {
+export const func = async ({ table_name, table_headers, table_rows, table_column_options = [], context }: ICreateByNameParams) => {
     // console.log(table_column_options)
     await sheet.initSheet(table_name);
     const values = [table_headers].concat(table_rows);
@@ -56,10 +56,12 @@ export const func = async ({ table_name, table_headers, table_rows, table_column
     }
 
 
-    const result = `Table name: ${table_name}\nTable data:\n${arrayToMarkdownTable(values)}`;
-    // context.appendMsg(buildChatMessage(result, 'text', 'assistant', from))
+    const result = `${table_name}\n${arrayToMarkdownTable(values)}`;
+    context.appendMsg(buildChatMessage(result, 'text', 'assistant'))
 
-    return `The table ${table_name} has been created.\n${result}`
+    // return `The table ${table_name} has been created.\n${result}`
+    return `The table ${table_name} has been created.`
+
 }
 
 export default {

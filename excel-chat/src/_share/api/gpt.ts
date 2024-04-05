@@ -37,11 +37,19 @@ class GptServiceMock implements IGptService {
             const token = getToken();
             if (token) {
                 if (!stream) {
-                    const result = await api.chat({
+                    const res = await api.chat({
                         messages,
                         temperature,
                         ...rest
                     });
+                    let result;
+                    if (res.choices.length > 0) {
+                        result = res.choices[0].message;
+                    } else {
+                        result = {
+                            content: '',
+                        };
+                    }
                     if (callback && result) {
                         await callback(true, result, null);
                     }
@@ -66,7 +74,7 @@ class GptServiceMock implements IGptService {
                         if (data.choices && data.choices.length > 0) {
                             const choice = data.choices[0]
                             const content = choice.delta?.content;
-                            const toolCalls = choice.delta?.toolCalls;
+                            const toolCalls = choice.delta?.toolCalls || choice.delta?.tool_calls;
                             // console.log(content)
                             if (content !== undefined && content != null) {
                                 res.content += content;

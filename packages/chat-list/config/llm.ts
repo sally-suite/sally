@@ -9,6 +9,10 @@ export const MODEL_LIST = [
         name: 'GPT-4'
     },
     {
+        value: 'glm-4',
+        name: 'GLM-4'
+    },
+    {
         value: 'gemini-pro',
         name: 'GEMINI'
     },
@@ -26,6 +30,10 @@ export const VISION_MODEL_LIST = [
     {
         value: 'gpt-4-vision-preview',
         name: 'GPT-4 VISION'
+    },
+    {
+        value: 'glm-4v',
+        name: 'GLM-4V'
     }
 ];
 
