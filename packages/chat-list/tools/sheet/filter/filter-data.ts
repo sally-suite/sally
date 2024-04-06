@@ -51,8 +51,8 @@ const buildMarkdownTable = async (rows: { row: number, data: any[] }[], sampleDa
   `;
 }
 
-export const main: IToolFunction = async ({ condtion, sheet_name = '', sheet_number, context, from }) => {
-    const sampleData = await getValues(2, sheet_name as any, sheet_number as any);
+export const main: IToolFunction = async ({ condtion, sheet_name = '', context, from }) => {
+    const sampleData = await getValues(2, sheet_name as any);
     if (!sampleData || sampleData.length <= 0) {
         throw new Error('Not find data in current sheet.')
     }
@@ -100,11 +100,7 @@ export default {
             "sheet_name": {
                 "type": "string",
                 "description": `Sheet name`
-            },
-            "sheet_number": {
-                "type": "string",
-                "description": `Sheet number`
-            },
+            }
         },
         "required": ['condtion']
     },

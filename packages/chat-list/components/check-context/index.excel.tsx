@@ -181,6 +181,9 @@ export default function CheckContext({ className = '' }: { className?: string })
         //     checkContext();
         // }
         initEvent();
+        return () => {
+
+        }
     }, [])
 
     memStore.status = status;

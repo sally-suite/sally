@@ -7,3 +7,8 @@ Hallo! Ich bin Sally, dein KI-Assistent. Fühlen Sie sich frei, mit mir zu chatt
 5. Fügen Sie den Zellenwert von B2:B10 100 hinzu.
 6. **@Analyst** Generieren Sie einen Datenanalysebericht.
 7. **@Other Agent** hilft Ihnen bei <Frage>.
+
+Oder Sie können eine benutzerdefinierte Funktion in **Zelle** verwenden, wie zum Beispiel:
+
+1. `=SALLY.GPT3("Wie ist dein Name?")`
+1. `=SALLY.GPT4(A1,B1,"Ihre Frage")`

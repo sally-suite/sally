@@ -7,3 +7,8 @@
 5. Agregar 100 al valor de la celda B2:B10.
 6. **@Analista** Generar un informe de análisis de datos.
 7. **@Otro Agente** te ayuda con <pregunta>.
+
+O puedes usar una función personalizada en **Celda**, como:
+
+1. `=SALLY.GPT3("¿Cuál es tu nombre?")`
+1. `=SALLY.GPT4(A1,B1,"Tu pregunta")`

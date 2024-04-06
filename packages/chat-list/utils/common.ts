@@ -256,25 +256,35 @@ export const platform = (): Platform => {
     return 'other'
 }
 
+
+export const copyTextByCommand = (type: 'text' | 'html', html: string) => {
+    let textarea;
+    if (type == 'html') {
+        textarea = document.createElement('div');
+        textarea.innerHTML = html;
+    } else {
+        textarea = document.createElement('textarea');
+        textarea.value = html;
+    }
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'absolute';
+    textarea.style.left = '-99999px';
+
+    document.body.appendChild(textarea);
+    const range = document.createRange();
+    range.selectNode(textarea);
+    const selection = document.getSelection();
+    selection.empty();
+    selection.addRange(range);
+    document.execCommand('copy');
+    document.body.removeChild(textarea);
+}
+
 export const copyByClipboard = async (content: string, html?: string) => {
     if (html) {
-        if (typeof document.execCommand !== 'undefined') {
-            const textarea = document.createElement('div');
-            // textarea.className = "markdown";
-            textarea.innerHTML = html;
-            textarea.setAttribute('readonly', '');
-            textarea.style.position = 'absolute';
-            textarea.style.left = '-99999px';
-
-            document.body.appendChild(textarea);
-            const range = document.createRange();
-            range.selectNode(textarea);
-            const selection = document.getSelection();
-            selection.empty();
-            selection.addRange(range);
-            document.execCommand('copy');
-            document.body.removeChild(textarea);
-        } else {
+        try {
+            copyTextByCommand('html', html)
+        } catch (e) {
             const htmlBlob = new Blob([html], {
                 type: 'text/html',
             });
@@ -289,17 +299,19 @@ export const copyByClipboard = async (content: string, html?: string) => {
             ]);
         }
     } else {
-        const textBlob = new Blob([content], {
-            type: 'text/plain',
-        });
-        await navigator.clipboard.write([
-            new ClipboardItem({
-                [textBlob.type]: textBlob,
-            }),
-        ]);
+        try {
+            copyTextByCommand('text', content)
+        } catch (e) {
+            const textBlob = new Blob([content], {
+                type: 'text/plain',
+            });
+            await navigator.clipboard.write([
+                new ClipboardItem({
+                    [textBlob.type]: textBlob,
+                }),
+            ]);
+        }
     }
-
-
 }
 
 export function extractMentions(text: string) {

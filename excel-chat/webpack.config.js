@@ -35,7 +35,7 @@ module.exports = async (env, options) => {
       docchat: ["./src/doc-chat/index.tsx"],
       // codeedit: ["./src/code-edit/index.tsx"],
       // chartedit: ["./src/chart-edit/index.tsx"],
-      profile: ["./src/profile/index.tsx"],
+      // profile: ["./src/profile/index.tsx"],
       commands: "./src/commands/index.tsx",
       functions: "./src/functions/functions.ts",
     },
@@ -220,7 +220,7 @@ module.exports = async (env, options) => {
       new HtmlWebpackPlugin({
         filename: "sheetchat.html",
         template: "./src/sheet-chat/index.html",
-        chunks: ["sheetchat"],
+        chunks: ["sheetchat", "functions"],
         inject: "body",
       }),
       new HtmlWebpackPlugin({

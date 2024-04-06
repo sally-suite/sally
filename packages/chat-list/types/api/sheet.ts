@@ -35,7 +35,7 @@ export interface ISheetService {
     setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void>
     setFormula: (formula: string) => void;
     transposeTable: () => Promise<void>;
-    getValues: (limit?: number, sheetName?: string, sheetNumber?: number) => Promise<string>;
+    getValues: (limit?: number, sheetName?: string, options?: { range: 'all' | 'default' }) => Promise<string>;
     setValues: (values: string[][], sheetName?: string) => Promise<void>;
     insertImage: (dataUrl: string, width?: number, height?: number) => Promise<void>;
     getRowColNum: () => Promise<{ row: number; col: number; rowNum: number, colNum: number }>;

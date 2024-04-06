@@ -13,6 +13,7 @@
     "input": "Input",
     "output": "Output",
     "upload": "Upload",
+    "insert": "Insert",
     "folder_is_empty": "Folder is empty",
     "running": "Script running, please wait..."
 }

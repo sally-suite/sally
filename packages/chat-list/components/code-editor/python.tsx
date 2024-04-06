@@ -18,8 +18,8 @@ import IconSvg from 'chat-list/components/icon';
 import { python } from '@codemirror/lang-python';
 import Folder from './Folder'
 import FileSelector from 'chat-list/components/file-selector'
-import { prepareFolder, writeFile } from 'chat-list/tools/sheet/python/util';
-
+import { clearFolder, prepareFolder, writeFile } from 'chat-list/tools/sheet/python/util';
+import sheetApi from '@api/sheet'
 // import { editFunction } from '../service/edit';
 // import return1 from '../data/return1.md';
 
@@ -238,6 +238,11 @@ function App({
     //   event.preventDefault();
     //   await onEnter();
     // }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      e.stopPropagation();
+      // 在这里执行你的自定义操作，比如缩进文本等
+    }
 
     if (isCtrlPlus(e, 'z')) {
       event.preventDefault();
@@ -301,6 +306,16 @@ function App({
     }
   }
 
+  const clearOutput = async () => {
+    await clearFolder('/output');
+    if (outputFolder.current) {
+      outputFolder.current.refresh();
+    }
+  }
+
+  const insertToCell = async () => {
+    await sheetApi.setFormula(`SALLY.PY("${editorCode}")`)
+  }
 
   useEffect(() => {
     // console.log(editorCode);
@@ -400,7 +415,7 @@ function App({
                 {t('output', 'Output')}
               </button>
             </div>
-            <div className="action">
+            <div className="action  space-x-1">
               {
                 mode == 'input' && (
                   <FileSelector
@@ -417,11 +432,22 @@ function App({
                 )
               }
               {
+                mode == 'output' && (
+                  <IconButton
+                    name="Trash2"
+                    onClick={clearOutput}
+                  >
+                    <span className=' hidden sm:inline-block'>
+                      {t('clear', 'Clear')}
+                    </span>
+                  </IconButton>
+                )
+              }
+              {
                 mode === 'code' && (
                   <>
                     <IconButton
                       name="Play"
-                      className="mx-2"
                       onClick={async () => {
                         await executeCode(editorCode);
                       }}
@@ -430,11 +456,19 @@ function App({
                         {t('run', 'Run')}
                       </span>
                     </IconButton>
-                    <CopyButton className="mx-2" content={editorCode} >
+                    <CopyButton type='text' content={editorCode} >
                       <span className=' hidden sm:inline-block'>
                         {t('copy', 'Copy')}
                       </span>
                     </CopyButton>
+                    <IconButton
+                      name="SquareEqual"
+                      onClick={insertToCell}
+                    >
+                      <span className=' hidden sm:inline-block'>
+                        {t('insert', 'Insert')}
+                      </span>
+                    </IconButton>
                   </>
                 )
               }

@@ -7,3 +7,8 @@ Hello! I'm Sally, your AI assistant. Feel free to chat with me or let me assist 
 1. Add 100 to B2:B10 cell value
 1. **@Analyst** Generate a data analysis report
 1. **@Other Agent** help you with <question>
+
+Or,you can use custom function in **Cell**, such as:
+
+1. `=SALLY.GPT3("What's your name?")`
+1. `=SALLY.GPT4(A1,B1,"Your question")`

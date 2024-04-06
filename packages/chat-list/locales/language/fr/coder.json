@@ -14,5 +14,6 @@
     "output": "Sortie",
     "upload": "Télécharger",
     "folder_is_empty": "Le dossier est vide",
-    "running": "Script en cours d'exécution, veuillez patienter..."
+    "running": "Script en cours d'exécution, veuillez patienter...",
+    "insert": "Insérer"
 }

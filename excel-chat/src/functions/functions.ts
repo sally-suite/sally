@@ -1,67 +1,88 @@
 /* global clearInterval, console, CustomFunctions, setInterval */
 
+import { runFunction } from "chat-list/tools/sheet/python/util";
+import { flattenArray } from "./util";
+import { chat } from 'chat-list/service/message';
+
+
 /**
- * Adds two numbers.
- * @customfunction
- * @param first First number
- * @param second Second number
- * @returns The sum of the two numbers.
+ * Call llm model,first parameter is model name,including:gpt-3.5-turbo,gpt-4,glm-4
+ * @customfunction ASK
+ * @param model model to use,include:gpt-3.5-turbo,gpt-4,glm-4
+ * @param a value or cell address
+ * @param b value or cell address
+ * @param others value or cell address
+ * @returns content from llm model
  */
-export function add(first: number, second: number): number {
-    debugger;
-    return first + second;
+export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
+
+    // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
+    let cells = flattenArray(args[0]);
+    const message = cells.join('\n');
+    const result = await chat({
+        stream: false,
+        model: model || 'gpt-3.5-turbo',
+        messages: [
+            {
+                role: 'user',
+                content: message,
+            },
+        ],
+        temperature: 0.7,
+    });
+    return result?.content;
 }
 
 /**
- * Displays the current time once a second.
- * @customfunction
- * @param invocation Custom function handler
+ * Call GPT3.5 model
+ * @customfunction GPT3
+ * @param a value or cell address
+ * @param b value or cell address
+ * @param c value or cell address
+ * @returns content from llm model
  */
-export function clock(invocation: CustomFunctions.StreamingInvocation<string>): void {
-    const timer = setInterval(() => {
-        const time = currentTime();
-        invocation.setResult(time);
-    }, 1000);
+export function gpt3(...args: any[]) {
+    // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
 
-    invocation.onCanceled = () => {
-        clearInterval(timer);
-    };
+    return ask('gpt-3.5-turbo', ...args)
 }
 
 /**
- * Returns the current time.
- * @returns String with the current time formatted for the current locale.
+ * call GPT4 model
+ * @customfunction GPT4
+ * @param a value or cell address
+ * @param b value or cell address
+ * @param c value or cell address
+ * @returns content from llm model
  */
-export function currentTime(): string {
-    return new Date().toLocaleTimeString();
+export function gpt4(...args: any[]) {
+    // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
+    return ask('gpt-4', ...args)
+}
+
+
+/**
+ * call GLM model
+ * @customfunction GLM
+ * @param a value or cell address
+ * @param b value or cell address
+ * @param c value or cell address
+ * @returns content from llm model
+ */
+export function glm(...args: any[]) {
+    // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
+    return ask('glm-4', ...args)
 }
 
 /**
- * Increments a value once a second.
- * @customfunction
- * @param incrementBy Amount to increment
- * @param invocation Custom function handler
+ * Run main function with arguments
+ * @customfunction PY
+ * @param code python code with main function
+ * @param args values or cell address
+ * @returns result
  */
-export function increment(incrementBy: number, invocation: CustomFunctions.StreamingInvocation<number>): void {
-    let result = 0;
-    const timer = setInterval(() => {
-        result += incrementBy;
-        invocation.setResult(result);
-    }, 1000);
-
-    invocation.onCanceled = () => {
-        clearInterval(timer);
-    };
+export async function py(code: string, ...args: any[]) {
+    const result = await runFunction(code, "main", ...args[0])
+    return result;
 }
 
-/**
- * Writes a message to console.log().
- * @customfunction LOG
- * @param message String to write.
- * @returns String to write.
- */
-export function logMessage(message: string): string {
-    console.log(message);
-
-    return message;
-}

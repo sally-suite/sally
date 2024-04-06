@@ -1,19 +1,28 @@
 import React from 'react';
 import IconButton from './IconButton';
+import { copyByClipboard } from 'chat-list/utils';
 
 interface ICopyBtnProps {
+
   text?: string;
   className?: string;
   content: string;
+  type?: 'html' | 'text';
   children?: React.ReactNode;
 }
 
 export default function CodeCopyBtn(props: ICopyBtnProps) {
-  const { text, content, className = '', children } = props;
+  const { text, type = 'html', content, className = '', children } = props;
   const [copyOk, setCopyOk] = React.useState(false);
-  const handleClick = () => {
+  const handleClick = async () => {
     // navigator.clipboard.writeText(children[0].props.children[0]);
-    navigator.clipboard.writeText(content);
+    // navigator.clipboard.writeText(content);
+    if (type === 'html') {
+      await copyByClipboard(content, content)
+    } else {
+      await copyByClipboard(content)
+    }
+
     setCopyOk(true);
     setTimeout(() => {
       setCopyOk(false);

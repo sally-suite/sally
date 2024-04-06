@@ -54,7 +54,7 @@ export const runScript = async (script: string) => {
     try {
         const pyodide = await initEnv();
         const wboutArrayBuffer = await createXlsxFile();
-        await prepareFolder(['/input', '/output'])
+        await prepareFolder(['/input', '/output'], false)
         await writeFile('/input/data.xlsx', wboutArrayBuffer);
         const result = await runFunction(script, 'main');
         const fileNames = await listFiles('/output');

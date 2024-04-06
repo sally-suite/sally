@@ -14,5 +14,6 @@
     "output": "输出",
     "upload": "上传",
     "folder_is_empty": "文件夹为空",
-    "running": "脚本运行中，请稍候..."
+    "running": "脚本运行中，请稍候...",
+    "insert": "插入"
 }

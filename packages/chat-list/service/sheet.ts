@@ -42,8 +42,8 @@ export const getSheetDataInMarkdown = (data: string[][]) => {
     return markdown;
 }
 
-export const getValues = async (limit?: number, sheetName?: string, sheetNumber?: number): Promise<string[][]> => {
-    const result = await sheetApi.getValues(limit, sheetName, sheetNumber);
+export const getValues = async (limit?: number, sheetName?: string, options: { range: 'all' | 'default' } = { range: 'default' }): Promise<string[][]> => {
+    const result = await sheetApi.getValues(limit, sheetName, options || { range: 'default' });
     return JSON.parse(result);
 }
 
@@ -57,12 +57,15 @@ export const getEmailWithCache = memoize(async () => {
 });
 
 export const getSheetInfo = async () => {
+    let selectedRange;
     const range = await sheetApi.getActiveRange();
     if (range.colNum > 1 || range.rowNum > 1) {
-        return `
+        selectedRange = `
 SELECTED RANGE:${range.address}.
 SELECTED DATA:
 ${JSON.stringify(range.values)}`
+    } else {
+        selectedRange = `SELECTED DATA: NONE`;
     }
 
     const sheet = await sheetApi.getSheetInfo();
@@ -112,7 +115,7 @@ SHEET DATA SAMPLE:
 
 ${JSON.stringify(sampleData, null, 2)}
 
-SELECTED DATA:none
+${selectedRange}
 `;
     return content;
 }

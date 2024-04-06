@@ -1,4 +1,4 @@
-import { renderFilesToData, renderFilesToMarkdown } from 'chat-list/tools/sheet/python/util'
+import { clearFolder, removeFile, renderFilesToData, renderFilesToMarkdown } from 'chat-list/tools/sheet/python/util'
 import React, { useEffect, useImperativeHandle, useState } from 'react'
 import Markdown from '../markdown';
 import Loading from '../loading';
@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
 import DataSheet from '../data-sheet';
+import IconButton from './IconButton';
 
 interface IFolderProps {
     folder: string;
@@ -54,7 +55,12 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
             )
         }
     }
-
+    const removeFileByPath = async (path: string, e: Event) => {
+        e.stopPropagation();
+        e.preventDefault();
+        await removeFile(path)
+        await refresh();
+    }
     useEffect(() => {
         init();
     }, [])
@@ -88,7 +94,7 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
                                     {name}
                                 </div>
                                 <div>
-
+                                    <IconButton name="Trash" onClick={removeFileByPath.bind(null, name)} />
                                 </div>
                             </div>
                             {

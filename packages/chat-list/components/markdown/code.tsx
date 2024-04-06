@@ -25,9 +25,7 @@ export const Code = (props: any) => {
     const [running, setRunning] = useState(false);
     const [language, setLanguage] = useState('javascript');
     const [expand, setExpand] = useState(false);
-    const isFunction = useMemo(() => {
-        return script.includes('function') || script.includes('def');
-    }, [script]);
+    const isFunction = language === 'javascript' || language === 'python';
     const onRun = async () => {
         try {
             setRunning(true);

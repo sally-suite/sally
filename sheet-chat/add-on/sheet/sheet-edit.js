@@ -1,4 +1,4 @@
-function getValues(limit, sheetName, sheetIndex) {
+function getValues(limit, sheetName, options = { range: 'default' }) {
   const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   let sheet;
   if (sheetName) {
@@ -10,7 +10,13 @@ function getValues(limit, sheetName, sheetIndex) {
   if (!sheet) {
     sheet = activeSpreadsheet.getActiveSheet();
   }
-  let range = _getActiveRange(sheet);
+  let range;
+  if (options.range === 'default') {
+    range = _getActiveRange(sheet);
+  } else if (range === 'all') {
+    range = sheet.getDataRange();
+  }
+
   if (!limit) {
     return JSON.stringify(range.getValues());
   }

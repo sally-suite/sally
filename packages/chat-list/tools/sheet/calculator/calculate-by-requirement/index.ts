@@ -7,11 +7,11 @@ import description from './description.md';
 import { ITool } from 'chat-list/types/plugin';
 
 
-export const func = async ({ javascript_code, sheet_name, sheet_number }: { javascript_code: string, sheet_name: string, sheet_number: number }) => {
+export const func = async ({ javascript_code, sheet_name }: { javascript_code: string, sheet_name: string }) => {
     // const value = await getSheetDataByFunctionMode(condtion, sheet_name, sheet_number);
     console.log(javascript_code)
     const fun = getFunc(javascript_code);
-    const data = await getValues(0, sheet_name, sheet_number);
+    const data = await getValues(0, sheet_name);
     const copy = JSON.parse(JSON.stringify(data));
     const value = fun(copy);
     let result;
@@ -42,11 +42,7 @@ export default {
             "sheet_name": {
                 "type": "string",
                 "description": `Sheet name`
-            },
-            "sheet_number": {
-                "type": "string",
-                "description": `Sheet number`
-            },
+            }
         },
         "required": ['javascript_code']
     },

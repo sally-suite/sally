@@ -207,33 +207,38 @@ export const setDataValidationAfterRow = async (row: number, colConfigs: DataVal
     });
 }
 
-export const getValues = async (limit?: number, sheetName?: string, sheetIndex?: number): Promise<string> => {
+export const getValues = async (limit?: number, sheetName = '', options = { range: 'default' }): Promise<string> => {
     return await Excel.run(async (context) => {
         // 根据sheetName获取sheet
         let sheet = context.workbook.worksheets.getActiveWorksheet();
         if (sheetName) {
             sheet = context.workbook.worksheets.getItem(sheetName);
         }
-        if (sheetIndex) {
-            sheet = context.workbook.worksheets.items[sheetIndex];
-        }
-        // 获取sheet中选的区域，如果没有，获取sheet的使用的区域
-        let selectedRange = context.workbook.getSelectedRange();
-        selectedRange.load(['rowCount', 'columnCount', 'address'])
-        await context.sync();
         let address = '';
-        if (selectedRange.rowCount > 1 || selectedRange.columnCount > 1) {
-            const [name, addr] = selectedRange.address.split('!');
-            if (name == sheetName) {
-                address = addr;
+        if (options.range === 'default') {
+            // 获取sheet中选的区域，如果没有，获取sheet的使用的区域
+            let selectedRange = context.workbook.getSelectedRange();
+            selectedRange.load(['rowCount', 'columnCount', 'address'])
+            await context.sync();
+            if (selectedRange.rowCount > 1 || selectedRange.columnCount > 1) {
+                const [name, addr] = selectedRange.address.split('!');
+                if (name == sheetName) {
+                    address = addr;
+                }
             }
-        }
-        if (!address) {
-            selectedRange = sheet.getUsedRange();
+            if (!address) {
+                selectedRange = sheet.getUsedRange();
+                selectedRange.load('address')
+                await context.sync();
+                address = selectedRange.address
+            }
+        } else if (options.range === 'all') {
+            const selectedRange = sheet.getUsedRange();
             selectedRange.load('address')
             await context.sync();
             address = selectedRange.address
         }
+
         const range = sheet.getRange(address);
         range.load('values');
         await context.sync();
@@ -637,11 +642,13 @@ async function handleSelectionChanged(): Promise<{ address: string, values: stri
     };
 }
 
-
+let registedCallbck: any;
 export const registSelectEvent = async (callback: (agrs: { address: string, values: string[][] }) => void): Promise<void> => {
     const context = await Excel.run(async (context) => context);
-
-    context.workbook.onSelectionChanged.add(async (args) => {
+    if (registedCallbck) {
+        context.workbook.onSelectionChanged.remove(registedCallbck);
+    }
+    registedCallbck = async (args: any) => {
 
         let currentWorkbook: Excel.Workbook;
         let currentSheet: Excel.Worksheet;
@@ -653,7 +660,8 @@ export const registSelectEvent = async (callback: (agrs: { address: string, valu
         await context.sync();
         const { values, address } = await handleSelectionChanged()
         callback({ address: address, values })
-    });
+    };
+    context.workbook.onSelectionChanged.add(registedCallbck);
     // context.workbook.onActivated.add(async (args) => {
     //     console.log('onActivated')
     //     console.log(args)

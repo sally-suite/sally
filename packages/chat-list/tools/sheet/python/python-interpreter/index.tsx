@@ -18,8 +18,8 @@ export const func = async ({ script, explain, context }: { script: string, expla
     appendMsg(resMsg);
     try {
         const wboutArrayBuffer = await createXlsxFile();
-        console.log(wboutArrayBuffer)
-        await prepareFolder(['/input', '/output'])
+        await prepareFolder(['/input'], false)
+        await prepareFolder(['/output'], true)
         await writeFile('/input/data.xlsx', wboutArrayBuffer);
         const result = await runFunction(code, 'main');
         const fileContents = await renderFilesToMarkdown('/output');

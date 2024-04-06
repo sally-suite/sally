@@ -9,7 +9,9 @@ import { getLocalStore, setLocalStore } from "chat-list/local/local";
 export const createXlsxFile = async () => {
     const sheetInfo = await sheetApi.getSheetInfo();
     const ps = sheetInfo.sheets.map(async (name) => {
-        const values = await getValues(0, name);
+        const values = await getValues(0, name, {
+            range: 'all'
+        });
         return {
             name,
             values
@@ -142,12 +144,24 @@ export async function checkDirectoryExists(directoryPath: string) {
     }
 }
 
+export async function checkFileExists(directoryPath: string) {
+    try {
+        const pyodide = await initEnv();
+        const stats = await pyodide.FS.stat(directoryPath);
+        return pyodide.FS.isFile(stats.mode);
+    } catch (error) {
+        // 如果发生错误，则说明文件夹不存在
+        return false;
+    }
+}
+
 export async function emptyDirectory(folder: string, fs: any) {
     const contents = fs.readdir(folder);
     for (let i = 0; i < contents.length; i++) {
         const dir = contents[i];
         if (dir !== "." && dir !== "..") {
             const itemPath = `${folder}/${dir}`;
+            console.log(itemPath)
             const exist = await checkDirectoryExists(itemPath)
             if (exist) {
                 await emptyDirectory(itemPath, fs); // 递归删除子目录
@@ -160,9 +174,24 @@ export async function emptyDirectory(folder: string, fs: any) {
     }
 }
 
+export const clearFolder = async (folder: string) => {
+    const env = await initEnv();
+    // 使用 pyodide 初始化 input 文件夹，判断文件夹是否存在，如果存在，先删除，再创建,使用pyodide的FS API
+    const fs = env.FS;
+    await emptyDirectory(folder, fs)
+}
+
+export const removeFile = async (filePath: string) => {
+    const env = await initEnv();
+    // 使用 pyodide 初始化 input 文件夹，判断文件夹是否存在，如果存在，先删除，再创建,使用pyodide的FS API
+    const fs = env.FS;
+    fs.unlink(filePath); // 删除文件
+}
+
 export const prepareFolder = async (folders: string[], clear = true) => {
     const env = await initEnv();
     // 使用 pyodide 初始化 input 文件夹，判断文件夹是否存在，如果存在，先删除，再创建,使用pyodide的FS API
+
     const fs = env.FS;
     for (let i = 0; i < folders.length; i++) {
         const folder = folders[i];
@@ -170,7 +199,7 @@ export const prepareFolder = async (folders: string[], clear = true) => {
         if (exist) {
             if (clear) {
                 await emptyDirectory(folder, fs);
-                fs.rmdir(folder);
+                // fs.rmdir(folder);
             }
         } else {
             fs.mkdir(folder);
@@ -182,6 +211,7 @@ export const prepareFolder = async (folders: string[], clear = true) => {
 export const writeFile = async (path: string, dataArrayBuffer: ArrayBuffer) => {
     const pyodide = await initEnv();
     pyodide.FS.writeFile(path, dataArrayBuffer, { encoding: "binary" });
+
 }
 
 export const listFiles = async (directoryPath: string) => {
@@ -206,18 +236,17 @@ export const listFiles = async (directoryPath: string) => {
     return fileNames;
 }
 
-export const runFunction = async (code: string, functionName = 'main') => {
+export const runFunction = async (code: string, functionName = 'main', ...args: any[]) => {
     const pyodide = await initEnv();
     const res = pyodide.runPython(code);
-
     const func = pyodide.globals.get(functionName);
     if (!func) {
         return res;
     }
-
-    const result = func();
-    console.log(result)
-    return result;
+    if (args) {
+        return func(...args);
+    }
+    return func();
 }
 
 export const renderFilesToMarkdown = async (folder: string): Promise<{ name: string, content: string }[]> => {

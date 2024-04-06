@@ -24,7 +24,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   instruction = instruction;
   fileConfig = {
     accept: {
-      text: true
+      text: false,
+      image: true
     },
     maxSize: 2 * 1014 * 1024,
     maxFiles: 1,

@@ -9,9 +9,9 @@ import description from './description.md'
 import { ITool } from 'chat-list/types/plugin';
 import systemFunction from './system-function.md';
 
-export const func = async ({ condtion, sheet_name, sheet_number }: { condtion: string, sheet_name: string, sheet_number: number }) => {
+export const func = async ({ condtion, sheet_name }: { condtion: string, sheet_name: string }) => {
 
-    const sampleData = await getValues(2, sheet_name as any, sheet_number as any);
+    const sampleData = await getValues(2, sheet_name as any);
     if (!sampleData || sampleData.length <= 0) {
         throw new Error('Not find data in current sheet.')
     }
@@ -39,7 +39,7 @@ export const func = async ({ condtion, sheet_name, sheet_number }: { condtion: s
     const { content } = res;
     const jsCode = extractCodeFromMd(content as string);
     const fun = getFunc(jsCode);
-    const data = await getValues(0, sheet_name, sheet_number);
+    const data = await getValues(0, sheet_name);
     const copy = JSON.parse(JSON.stringify(data));
     const value = fun(copy);
     let result: any = value;
@@ -70,11 +70,7 @@ export default {
             "sheet_name": {
                 "type": "string",
                 "description": `Sheet name`
-            },
-            "sheet_number": {
-                "type": "string",
-                "description": `Sheet number`
-            },
+            }
         },
         "required": ['condtion']
     },

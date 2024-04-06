@@ -206,6 +206,11 @@ function App({
     //   await onEnter();
     // }
 
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      // 在这里执行你的自定义操作，比如缩进文本等
+    }
+
     if (isCtrlPlus(e, 'z')) {
       event.preventDefault();
       await undoAction();

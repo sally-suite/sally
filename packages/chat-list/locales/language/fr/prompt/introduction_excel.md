@@ -7,3 +7,8 @@ Bonjour! Je suis Sally, votre assistant IA. N'hésitez pas à discuter avec moi 
 5. Ajouter 100 à la valeur de la cellule B2:B10.
 6. **@Analyste** Générer un rapport d'analyse de données.
 7. **@Autre agent** vous aider avec <question>.
+
+Ou vous pouvez utiliser une fonction personnalisée dans **Cellule**, telle que:
+
+1. `=SALLY.GPT3("Comment vous appelez-vous?")`
+1. `=SALLY.GPT4(A1,B1,"Votre question")`

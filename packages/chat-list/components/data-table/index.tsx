@@ -24,7 +24,6 @@ export default function Preview(props: IPreviewProps) {
     showMenu = true,
   } = props;
   if (!data || data.length == 0) return null;
-  console.log(data)
   const [colorIndex, setColor] = useState(0);
   const [open, setOpen] = useState(false);
   const table = useRef<HTMLTableElement>(null);

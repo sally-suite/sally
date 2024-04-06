@@ -10,9 +10,8 @@ RULES:
 - If the user's question is not detailed enough, add details and give the user three recommended questions
 - Do not use SAMPLE DATA to analyze
 
-OUTPU BY STEPS:
+OUTPUT BY STEPS:
 
 - output your thinking and structure of your report
 - output tools you want to use and why
 - call the tools you want to use and generate the report
-- output your final report including your thinking,data analysis,chart,findings and recommendations

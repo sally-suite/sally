@@ -28,7 +28,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   introduce = i18n.t('prompt:introduction_excel', "Hi! I'm Sally,How can I assist you today?");
   fileConfig = {
     accept: {
-      text: true,
+      text: false,
       image: true
     },
     maxSize: 2 * 1014 * 1024,
