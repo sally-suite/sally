@@ -275,8 +275,8 @@ export const renderFilesToMarkdown = async (folder: string): Promise<{ name: str
         }
         else if (ext === 'csv') {
             const datas = await readCsvFileToJson(path);
-            const markTable = datas.map(({ data }) => {
-                return `${arrayToMarkdownTable(data)}`
+            const markTable = datas.map(({ name, data }) => {
+                return `**${name}**\n${arrayToMarkdownTable(data)}\n`
             }).join('\n');
             results.push({
                 type: ext,

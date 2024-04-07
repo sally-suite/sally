@@ -1,9 +1,9 @@
 import { ITableOption } from "chat-list/types/api/sheet";
 
-export const insertText = async (text: string): Promise<void> => {
+export const insertText = async (text: string, position: Word.InsertLocation = Word.InsertLocation.after): Promise<void> => {
     const context = await Word.run(async (context) => context);
     const selection = context.document.getSelection();
-    const range = selection.insertText(text, Word.InsertLocation.after);
+    const range = selection.insertText(text, position);
     range.font.bold = false;
     return context.sync();
 }

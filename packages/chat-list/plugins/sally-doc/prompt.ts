@@ -4,6 +4,7 @@ import summarize from './prompt/summarize.md'
 import make_longer from './prompt/make_longer.md'
 import make_shorter from './prompt/make_shorter.md'
 import make_titles from './prompt/make_titles.md'
+
 export default {
     summarize,
     optimize,
@@ -11,4 +12,4 @@ export default {
     make_longer,
     make_shorter,
     make_titles
-} as { [x: string]: string }
+} 

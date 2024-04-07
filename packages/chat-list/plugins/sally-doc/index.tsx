@@ -145,7 +145,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     }
     else {
       this.context.setTyping(true)
-      const prompt = promptSetting[item.code];
+      const prompt = (promptSetting as any)[item.code];
       const text = await docApi.getSelectedText();
       const result = await this.context.chat({
         messages: [

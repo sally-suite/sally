@@ -12,6 +12,10 @@ export const MODEL_LIST = [
         name: 'GPT-4'
     },
     {
+        value: 'glm-3-turbo',
+        name: 'GLM-3'
+    },
+    {
         value: 'glm-4',
         name: 'GLM-4'
     },

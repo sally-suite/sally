@@ -37,6 +37,7 @@ module.exports = async (env, options) => {
       // chartedit: ["./src/chart-edit/index.tsx"],
       // profile: ["./src/profile/index.tsx"],
       commands: "./src/commands/index.tsx",
+      doc_commands: "./src/doc-commands/index.tsx",
       functions: "./src/functions/functions.ts",
     },
     output: {
@@ -235,6 +236,11 @@ module.exports = async (env, options) => {
       //   chunks: ["profile"],
       //   inject: "body",
       // }),
+      new HtmlWebpackPlugin({
+        filename: "doc-commands.html",
+        template: "./src/doc-commands/index.html",
+        chunks: ["doc_commands"],
+      }),
       new HtmlWebpackPlugin({
         filename: "commands.html",
         template: "./src/commands/index.html",
