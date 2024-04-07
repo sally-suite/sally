@@ -8,3 +8,7 @@ TASK INCLUDES:
 - sumarize text
 - generate content
 - extract information
+
+RULES:
+
+- Do not perform data calculation tasks

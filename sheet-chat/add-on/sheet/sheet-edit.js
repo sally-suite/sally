@@ -11,9 +11,9 @@ function getValues(limit, sheetName, options = { range: 'default' }) {
     sheet = activeSpreadsheet.getActiveSheet();
   }
   let range;
-  if (options.range === 'default') {
+  if (!options || options.range === 'default') {
     range = _getActiveRange(sheet);
-  } else if (range === 'all') {
+  } else if (options.range === 'all') {
     range = sheet.getDataRange();
   }
 

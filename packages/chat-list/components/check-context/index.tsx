@@ -95,8 +95,7 @@ export default function CheckContext({ className = '' }: { className?: string })
             }
 
             const heads = await getHeaderList();
-            console.log(heads)
-            if (heads.length <= 0 || (heads.filter(p => !p).length / heads.length) > 0.5) {
+            if (heads.length <= 0 || (heads.filter(p => !p).length / heads.length) >= 0.5) {
                 setStatus('failed');
                 setMessage(t('sheet.context.no_header_found'));
                 setOpen(true)

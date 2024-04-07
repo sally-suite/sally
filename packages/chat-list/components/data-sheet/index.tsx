@@ -14,7 +14,7 @@ export default function Preview(props: IPreviewProps) {
         {
           data.map((item, index) => {
             return (
-              <div className={cn('text-center py-1 px-2 border cursor-pointer',
+              <div className={cn('text-center py-1 px-2 border cursor-pointer whitespace-nowrap',
                 index == current ? 'bg-primary text-white' : 'bg-white text-gray-500'
               )} key={index} onClick={() => setCurrent(index)}>
                 {item.name}

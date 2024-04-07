@@ -20,6 +20,7 @@ import Folder from './Folder'
 import FileSelector from 'chat-list/components/file-selector'
 import { clearFolder, prepareFolder, writeFile } from 'chat-list/tools/sheet/python/util';
 import sheetApi from '@api/sheet'
+import useChatState from 'chat-list/hook/useChatState';
 // import { editFunction } from '../service/edit';
 // import return1 from '../data/return1.md';
 
@@ -70,7 +71,7 @@ function App({
   const [startY, setStartY] = useState(0);
   const [startHeight, setStartHeight] = useState(0);
   const [minHeight] = useState(200); // 最小高度限制
-
+  const { platform } = useChatState();
   const handleMouseDown = (e) => {
     setIsDragging(true);
     setStartY(e.pageY);
@@ -461,14 +462,18 @@ function App({
                         {t('copy', 'Copy')}
                       </span>
                     </CopyButton>
-                    <IconButton
-                      name="SquareEqual"
-                      onClick={insertToCell}
-                    >
-                      <span className=' hidden sm:inline-block'>
-                        {t('insert', 'Insert')}
-                      </span>
-                    </IconButton>
+                    {
+                      platform === 'office' && (
+                        <IconButton
+                          name="SquareEqual"
+                          onClick={insertToCell}
+                        >
+                          <span className=' hidden sm:inline-block'>
+                            {t('insert', 'Insert')}
+                          </span>
+                        </IconButton>
+                      )
+                    }
                   </>
                 )
               }
