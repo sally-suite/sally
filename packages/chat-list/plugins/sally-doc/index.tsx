@@ -32,7 +32,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   quickReplies = () => {
-    const { colAgents = [], plugins } = this.context;
+    const { colAgents = [], plugins, platform } = this.context;
     const agents = (colAgents || []).filter(agent => {
       if (!agent.enable) {
         return false;
@@ -51,11 +51,11 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     });
 
     const quickReplies: QuickReplyItem[] = [
-      {
-        code: 'chat-context',
-        name: i18n.t('doc.menu.chat_context', 'Chat Context'),
-        tip: i18n.t('doc.tip.chat_context', 'Show chat context')
-      },
+      // platform === 'google' ? {
+      //   code: 'chat-context',
+      //   name: i18n.t('doc.menu.chat_context', 'Chat Context'),
+      //   tip: i18n.t('doc.tip.chat_context', 'Show chat context')
+      // } : null,
       {
         code: 'translate',
         name: i18n.t('doc.translate', 'Translate'),
@@ -165,7 +165,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['write_formula', 'write_uml'];
+  tools: any[] = [];
   agents: any[] = ['vision', 'uml', 'formula'];
   injectContext = async () => {
     const text = await docApi.getSelectedText();

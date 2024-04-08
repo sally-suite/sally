@@ -72,6 +72,7 @@ class GptServiceMock implements IGptService {
                     return result;
                 } else {
                     const res: any = { content: '', tool_calls: [] };
+                    let lastLine = '';
                     await api.chatStreamLine({
                         messages,
                         temperature,
@@ -85,7 +86,14 @@ class GptServiceMock implements IGptService {
                             return;
                         }
                         const json: any = line.replace(/^data:/, '');
-                        const data = JSON.parse(json);
+                        let data;
+                        try {
+                            data = JSON.parse(lastLine + json);
+                            lastLine = '';
+                        } catch (e) {
+                            lastLine = json;
+                            return;
+                        }
                         // lines.push(json)
                         if (data.choices && data.choices.length > 0) {
                             const choice = data.choices[0]

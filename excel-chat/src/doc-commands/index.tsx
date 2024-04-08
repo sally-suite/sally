@@ -1,15 +1,13 @@
 import docApi from '@api/doc'
 import { callPrompt } from 'chat-list/plugins/sally-doc/util'
-
 /* global global, Office, self, window */
 
-Office.onReady(() => {
+Office.onReady(async () => {
 
 });
 
 async function makeLonger(event: any) {
   try {
-    await Office.addin.showAsTaskpane();
     const content = await callPrompt('make_longer')
     if (content) {
       await docApi.insertText(content);

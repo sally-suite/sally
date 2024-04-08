@@ -11,6 +11,7 @@ export const callPrompt = async (code: PromptType): Promise<string> => {
         throw new Error('Please select text')
     }
     const result = await chat({
+        temperature: 0.8,
         messages: [
             {
                 role: 'system',

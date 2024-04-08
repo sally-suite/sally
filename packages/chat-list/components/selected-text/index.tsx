@@ -21,7 +21,7 @@ export default function index(props: ISelectedTextProps) {
     }
 
     return (
-        <div className='text-xs p-2 max-h-16 overflow-auto text-gray-400'>
+        <div className='text-sm p-1 overflow-hidden text-gray-400 text-ellipsis whitespace-nowrap'>
             {text}
         </div>
     )

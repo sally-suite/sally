@@ -37,7 +37,7 @@ async function* makeTextSteamLineIterator(reader: ReadableStreamDefaultReader) {
 
   for (; ;) {
     // eslint-disable-next-line prefer-const
-    let result = re.exec(chunk);
+    const result = re.exec(chunk);
     if (!result) {
       if (readerDone) {
         break;

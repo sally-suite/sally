@@ -47,7 +47,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
       if (platform === 'only') {
         await docApi.insertText(html);
       } else {
-        await docApi.insertText(result);
+        await docApi.insertText(html);
       }
     }
     setWaiting(false);
@@ -108,7 +108,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
           />
         )
       }
-      {
+      {/* {
         showCopyMark && (
           <IconButton
             title="Copy Markdown"
@@ -119,7 +119,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
             )}
           />
         )
-      }
+      } */}
       {
         showInsert && (
           <IconButton

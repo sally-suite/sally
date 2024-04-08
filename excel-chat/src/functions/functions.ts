@@ -13,6 +13,7 @@ import { chat } from 'chat-list/service/message';
  * @param b value or cell address
  * @param others value or cell address
  * @returns content from llm model
+ * @helpUrl https://www.sheet-chat.site/guide/custom-functions#sallyask
  */
 export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
 
@@ -40,6 +41,7 @@ export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
  * @param b value or cell address
  * @param c value or cell address
  * @returns content from llm model
+ * @helpUrl https://www.sheet-chat.site/guide/custom-functions#sallygpt3
  */
 export function gpt3(...args: any[]) {
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
@@ -54,6 +56,7 @@ export function gpt3(...args: any[]) {
  * @param b value or cell address
  * @param c value or cell address
  * @returns content from llm model
+ * @helpUrl https://www.sheet-chat.site/guide/custom-functions#sallygpt4
  */
 export function gpt4(...args: any[]) {
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
@@ -68,6 +71,7 @@ export function gpt4(...args: any[]) {
  * @param b value or cell address
  * @param c value or cell address
  * @returns content from llm model
+ * @helpUrl https://www.sheet-chat.site/guide/custom-functions#sallyglm
  */
 export function glm(...args: any[]) {
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
@@ -75,11 +79,12 @@ export function glm(...args: any[]) {
 }
 
 /**
- * Run main function with arguments
+ * Run Python code in Cell 
  * @customfunction PY
  * @param code python code with main function
  * @param args values or cell address
  * @returns result
+ * @helpUrl https://www.sheet-chat.site/guide/custom-functions#sallypy
  */
 export async function py(code: string, ...args: any[]) {
     const result = await runFunction(code, "main", ...args[0])

@@ -619,7 +619,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //         return await this.handleAgentCall(message, result, toolMap, dataContext);
     //     }
     // }
-    async onReceive(message: IChatMessage, options = { stream: false }) {
+    async onReceive(message: IChatMessage, options = { stream: true }) {
         const { setTyping, setStatus, plugin, plugins, chat, appendMsg, updateMsg } = this.context;
         setTyping(true)
         setStatus('typing');

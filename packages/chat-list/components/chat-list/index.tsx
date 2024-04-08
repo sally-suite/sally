@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 import ErrorBoundary from 'chat-list/components/error-boundary'
 import { pageView } from 'chat-list/service/log';
 import CheckContext from 'chat-list/components/check-context'
+import SelectText from 'chat-list/components/selected-text'
 interface IChatListProps {
   className?: string;
 }
@@ -50,6 +51,7 @@ const App = (props: IChatListProps) => {
     plugins,
     setPlugins,
     docType,
+    platform,
     newChat
   } = context;
 
@@ -175,6 +177,11 @@ const App = (props: IChatListProps) => {
       {
         docType === 'sheet' && (
           <CheckContext />
+        )
+      }
+      {
+        docType === 'doc' && platform == 'office' && (
+          <SelectText />
         )
       }
       <div>

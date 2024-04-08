@@ -40,7 +40,7 @@
               <SourceLocation resid="Functions.Script.Url"/>
             </Script>
             <Page>
-              <SourceLocation resid="SheetChat.Url"/>
+              <SourceLocation resid="Functions.LearnMore.Url"/>
             </Page>
             <Metadata>
               <SourceLocation resid="Functions.Metadata.Url"/>
@@ -92,34 +92,8 @@
             <Description resid="Word.GetStarted.Description"/>
             <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
           </GetStarted>
-          <FunctionFile resid="DocCommands.Url" />
+          <FunctionFile resid="SheetChat.Url" />
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
-            <OfficeTab id="TabHome">
-              <Group id="CommandsGroup">
-                <Label resid="SheetCommandsGroup"/>
-                <Icon>
-                  <bt:Image size="16" resid="Icon.16x16"/>
-                  <bt:Image size="32" resid="Icon.32x32"/>
-                  <bt:Image size="80" resid="Icon.80x80"/>
-                </Icon>
-                <Control xsi:type="Button" id="TaskpaneButton">
-                  <Label resid="SheetChatButton.Label"/>
-                  <Supertip>
-                    <Title resid="SheetChatButton.Label"/>
-                    <Description resid="SheetChatButton.Tooltip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="Icon.16x16"/>
-                    <bt:Image size="32" resid="Icon.32x32"/>
-                    <bt:Image size="80" resid="Icon.80x80"/>
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>WordChatPanel</TaskpaneId>
-                    <SourceLocation resid="SheetChat.Url"/>
-                  </Action>
-                </Control>
-              </Group>
-            </OfficeTab>
             <CustomTab id="SallyTab">
               <Label resid="SallySuiteButton.Label" />
               <Group id="SallyChat">
@@ -302,6 +276,7 @@
       <bt:Urls>
         <bt:Url id="Functions.Script.Url" DefaultValue="https://localhost:3001/functions.js"/>
         <bt:Url id="Functions.Metadata.Url" DefaultValue="https://localhost:3001/functions.json"/>
+        <bt:Url id="Functions.LearnMore.Url" DefaultValue="https://localhost:3001/guide/custom-functions"/>
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://localhost:3001"/>
         <bt:Url id="Commands.Url" DefaultValue="https://localhost:3001/commands.html"/>
         <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheetchat.html"/>

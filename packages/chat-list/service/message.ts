@@ -99,7 +99,7 @@ export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
 
 export const chatStream = async (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void): Promise<IChatResult> => {
 
-    const { model: initModel, messages = [], temperature = 0, tools, ...rest } = chatBody;
+    const { model: initModel, messages = [], temperature = 0.5, tools, ...rest } = chatBody;
     let model = initModel; //await getModel();
     if (!model) {
         model = await getModel();
