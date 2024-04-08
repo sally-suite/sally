@@ -95,7 +95,6 @@
           <FunctionFile resid="SheetChat.Url" />
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
             <CustomTab id="SallyTab">
-              <Label resid="SallySuiteButton.Label" />
               <Group id="SallyChat">
                 <Label resid="WordChatGroup" />
                 <Icon>
