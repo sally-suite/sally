@@ -4,7 +4,7 @@
   xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
   xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
   <Id>76C0E0A1-3445-4F1F-8DC9-9D37917FEC4F</Id>
-  <Version>1.0.0.2</Version>
+  <Version>1.0.0.3</Version>
   <ProviderName>Shenzhen Shitu Management Consulting Co., Ltd</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Sally Suite"/>
@@ -92,20 +92,19 @@
             <Description resid="Word.GetStarted.Description"/>
             <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
           </GetStarted>
-          <FunctionFile resid="DocCommands.Url" />
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
-            <CustomTab id="SallyTab">
-              <Group id="SallyChat">
-                <Label resid="WordChatGroup" />
+            <OfficeTab id="TabHome">
+              <Group id="CommandsGroup">
+                <Label resid="WordCommandsGroup" />
                 <Icon>
                   <bt:Image size="16" resid="Icon.16x16" />
                   <bt:Image size="32" resid="Icon.32x32" />
                   <bt:Image size="80" resid="Icon.80x80" />
                 </Icon>
                 <Control xsi:type="Button" id="TaskpaneButton">
-                  <Label resid="WordChatLaunchButton.Label" />
+                  <Label resid="WordChatButton.Label" />
                   <Supertip>
-                    <Title resid="WordChatLaunchButton.Label" />
+                    <Title resid="WordChatButton.Label" />
                     <Description resid="WordChatButton.Tooltip" />
                   </Supertip>
                   <Icon>
@@ -119,129 +118,7 @@
                   </Action>
                 </Control>
               </Group>
-              <Group id="SallyWriting">
-                <Label resid="WordWritingGroup" />
-                <Icon>
-                  <bt:Image size="16" resid="Icon.16x16" />
-                  <bt:Image size="32" resid="Icon.32x32" />
-                  <bt:Image size="80" resid="Icon.80x80" />
-                </Icon>
-                <Control xsi:type="Button" id="MakeLonger">
-                  <Label resid="Writing.Makelonger.Label" />
-                  <Supertip>
-                    <Title resid="Writing.Makelonger.Label" />
-                    <Description resid="Writing.Makelonger.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="make-longer-16" />
-                    <bt:Image size="32" resid="make-longer-32" />
-                    <bt:Image size="80" resid="make-longer-80" />
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>makeLonger</FunctionName>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="MakerShorter">
-                  <Label resid="Writing.MakeShorter.Label" />
-                  <Supertip>
-                    <Title resid="Writing.MakeShorter.Label" />
-                    <Description resid="Writing.MakeShorter.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="make-shorter-16" />
-                    <bt:Image size="32" resid="make-shorter-32" />
-                    <bt:Image size="80" resid="make-shorter-80" />
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>makeShorter</FunctionName>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="ContineWriting">
-                  <Label resid="Writing.ContineWriting.Label" />
-                  <Supertip>
-                    <Title resid="Writing.ContineWriting.Label" />
-                    <Description resid="Writing.ContineWriting.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="contine-writing-16" />
-                    <bt:Image size="32" resid="contine-writing-32" />
-                    <bt:Image size="80" resid="contine-writing-80" />
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>contineWriting</FunctionName>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="Optimize">
-                  <Label resid="Writing.Optimize.Label" />
-                  <Supertip>
-                    <Title resid="Writing.Optimize.Label" />
-                    <Description resid="Writing.Optimize.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="optimize-16" />
-                    <bt:Image size="32" resid="optimize-32" />
-                    <bt:Image size="80" resid="optimize-80" />
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>embilish</FunctionName>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="Summarize">
-                  <Label resid="Writing.Summarize.Label" />
-                  <Supertip>
-                    <Title resid="Writing.Summarize.Label" />
-                    <Description resid="Writing.Summarize.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="summary-16" />
-                    <bt:Image size="32" resid="summary-32" />
-                    <bt:Image size="80" resid="summary-80" />
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>summrize</FunctionName>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="MakeTitles">
-                  <Label resid="Writing.MakeTitles.Label" />
-                  <Supertip>
-                    <Title resid="Writing.MakeTitles.Label" />
-                    <Description resid="Writing.MakeTitles.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="make-titles-16" />
-                    <bt:Image size="32" resid="make-titles-32" />
-                    <bt:Image size="80" resid="make-titles-80" />
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>makeTitles</FunctionName>
-                  </Action>
-                </Control>
-              </Group>
-              <Group id="Help">
-                <Label resid="Help.Label" />
-                <Icon>
-                  <bt:Image size="16" resid="Icon.16x16" />
-                  <bt:Image size="32" resid="Icon.32x32" />
-                  <bt:Image size="80" resid="Icon.80x80" />
-                </Icon>
-                <Control xsi:type="Button" id="HelpButton">
-                  <Label resid="Help.Label" />
-                  <Supertip>
-                    <Title resid="Help.Label" />
-                    <Description resid="Help.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="support-16" />
-                    <bt:Image size="32" resid="support-32" />
-                    <bt:Image size="80" resid="support-80" />
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>help</FunctionName>
-                  </Action>
-                </Control>
-              </Group>
-              <Label resid="SallySuiteButton.Label" />
-            </CustomTab>
+            </OfficeTab>
           </ExtensionPoint>
         </DesktopFormFactor>
       </Host>
@@ -282,12 +159,12 @@
         <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheetchat.html"/>
         <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3001/docchat.html"/>
         <bt:Url id="DocCommands.Url" DefaultValue="https://localhost:3001/doc-commands.html"/>
-
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Functions.Namespace" DefaultValue="SALLY"/>
         <bt:String id="GetStarted.Title" DefaultValue="Get started with your Sally Suite!"/>
         <bt:String id="SheetCommandsGroup" DefaultValue="Sally Suite"/>
+        <bt:String id="WordCommandsGroup" DefaultValue="Sally Suite"/>
         <bt:String id="SheetChatButton.Label" DefaultValue="Sheet Chat"/>
         <bt:String id="WordChatGroup" DefaultValue="Word Chat"/>
         <bt:String id="WordWritingGroup" DefaultValue="Writing"/>
