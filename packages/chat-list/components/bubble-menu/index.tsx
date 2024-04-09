@@ -44,10 +44,10 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     if (docType === 'sheet') {
       await sheetApi.insertText(result);
     } else {
-      if (platform === 'only') {
+      if (platform === 'only' || platform == 'office') {
         await docApi.insertText(html);
       } else {
-        await docApi.insertText(html);
+        await docApi.insertText(result);
       }
     }
     setWaiting(false);
