@@ -36,7 +36,7 @@ export interface IMessageBody {
 
 export type Role = 'assistant' | 'user' | 'system' | 'tool';
 
-export type GptModel = 'gpt-3.5-turbo' | 'gpt-4' | 'glm-4v' | 'gemini-pro' | 'gemini-pro-vision' | 'gpt-4-vision-preview' | 'glm-4' | 'string';//LlmModel[keyof LlmModel];//
+export type GptModel = 'gpt-3.5-turbo' | 'glm-3-turbo' | 'gpt-4' | 'glm-4v' | 'gemini-pro' | 'gemini-pro-vision' | 'gpt-4-vision-preview' | 'glm-4' | 'string';//LlmModel[keyof LlmModel];//
 
 export enum LlmModel {
   GPT3_5_TURBO = 'gpt-3.5-turbo',
@@ -76,7 +76,10 @@ export interface IChatResult {
   content?: string;
   function_call?: FunctionCall;
   tool_calls?: ToolFunctinCall[];
-  usage?: IUsage
+  usage?: IUsage;
+  delta?: {
+    content: string
+  }
 }
 
 

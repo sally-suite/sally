@@ -456,68 +456,68 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
         const numRows = activeRange.rowCount;
         const numCols = activeRange.columnCount;
         const titles: any = [xAxisTitle];
+        const columns: string[] = titles.concat(yAxisTitles);
         // const ytitles=
-        const titleCols: { col: number, title: string }[] = titles.concat(yAxisTitles).map((title: string) => {
+        const titleCols: { col: number, title: string }[] = columns.map((title: string) => {
             const idx = values.findIndex((val) => {
                 if (!val) {
-                    return null;
+                    return false;
                 }
                 return (
                     val.replace(/[\r\n\s]+/g, '').toLowerCase() ==
                     title.replace(/[\r\n\s]+/g, '').toLowerCase()
                 );
             });
+            if (idx == -1) {
+                return null;
+            }
             return {
                 title: title,
                 col: idx + col
             }
-        });
-        console.log(titleCols)
+        }).filter(p => !!p);
+
+        if (titleCols.length <= 0) {
+            throw new Error("No title column,please check the title you input.");
+        }
+        if (titleCols.length <= 1) {
+            throw new Error("Plese input right title.");
+        }
         const ranges = titleCols.map(({ col, title }) => {
             return {
                 title,
-                range: getRange(sheet, row + 1, col, numRows - 1, 1)
+                range: getRange(sheet, row, col, numRows, 1)
             }
         });
 
-        let rg = sheet.getUsedRange();
         let chart = sheet.charts.add(
             chartMap[type] || 'Line',
-            rg,
+            ranges[0].range,
             Excel.ChartSeriesBy.auto);
+        chart.series.load(['count', 'items', 'name']);
+        await context.sync();
 
-        // chart.axes.categoryAxis.setCategoryNames(ranges[0].range)
+        if (chart.series.count > 0) {
+            const first = chart.series.items[0];
+            first.delete();
+        }
+
+        for (let i = 1; i < ranges.length; i++) {
+            let s = chart.series.add(ranges[i].title, i - 1);
+            s.setXAxisValues(ranges[0].range);
+            s.chartType = chartMap[type] || 'Line';
+            s.setValues(ranges[i].range)
+        }
+
         chart.title.text = title;
-        // chart.legend.position = Excel.ChartLegendPosition.right;
         chart.legend.format.fill.setSolidColor("white");
-
         chart.left = pixelsToPoints(position?.[0] || 50)
         chart.top = pixelsToPoints(position?.[1] || 50)
         chart.width = pixelsToPoints(360)
         chart.height = pixelsToPoints(240)
-        console.log('1')
-        await context.sync();
-        console.log('2')
-        while (true) {
-            chart.series.load(['count', 'items', 'name']);
-            try {
-                await context.sync();
-            } catch (err) {
-                break;
-            }
-            let s = chart.series.items.find(p => !yAxisTitles.includes(p.name));
-            if (s) {
-                s.delete();
-            } else {
-                break;
-            }
-        }
-        console.log('3')
         await context.sync();
         const base64 = await chart.getImage(600, 400, 'FitAndCenter')
-        console.log('4')
         await context.sync();
-        console.log('5')
         return `data:image/jpeg;base64,${base64.value}`;
     });
 }

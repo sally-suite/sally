@@ -227,7 +227,7 @@ module.exports = async (env, options) => {
       new HtmlWebpackPlugin({
         filename: "docchat.html",
         template: "./src/doc-chat/index.html",
-        chunks: ["docchat", "doc_commands"],
+        chunks: ["docchat"],
         inject: "body",
       }),
       // new HtmlWebpackPlugin({
@@ -236,11 +236,11 @@ module.exports = async (env, options) => {
       //   chunks: ["profile"],
       //   inject: "body",
       // }),
-      // new HtmlWebpackPlugin({
-      //   filename: "doc-commands.html",
-      //   template: "./src/doc-commands/index.html",
-      //   chunks: ["doc_commands"],
-      // }),
+      new HtmlWebpackPlugin({
+        filename: "doc-commands.html",
+        template: "./src/doc-commands/index.html",
+        chunks: ["doc_commands"],
+      }),
       // new HtmlWebpackPlugin({
       //   filename: "commands.html",
       //   template: "./src/commands/index.html",

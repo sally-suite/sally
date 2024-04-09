@@ -1,10 +1,11 @@
 import { chat } from 'chat-list/service/message';
 import promptSetting from './prompt'
 import docApi from '@api/doc'
+import { IChatBody, IChatResult } from 'chat-list/types/chat';
 
-type PromptType = keyof typeof promptSetting;
+export type PromptType = keyof typeof promptSetting;
 
-export const callPrompt = async (code: PromptType): Promise<string> => {
+export const callPrompt = async (code: PromptType, options: Partial<IChatBody> = { temperature: 0.8, stream: true }, callback?: (done: boolean, result: IChatResult, stop: () => void) => void): Promise<string> => {
     const prompt = promptSetting[code];
     const text = await docApi.getSelectedText();
     if (!text) {
@@ -20,7 +21,8 @@ export const callPrompt = async (code: PromptType): Promise<string> => {
             {
                 role: 'user',
                 content: text,
-            }]
-    });
+            }],
+        ...options
+    }, callback);
     return result?.content;
 }

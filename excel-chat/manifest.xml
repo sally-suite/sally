@@ -92,7 +92,7 @@
             <Description resid="Word.GetStarted.Description"/>
             <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
           </GetStarted>
-          <FunctionFile resid="SheetChat.Url" />
+          <FunctionFile resid="DocCommands.Url" />
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
             <CustomTab id="SallyTab">
               <Group id="SallyChat">
@@ -240,6 +240,7 @@
                   </Action>
                 </Control>
               </Group>
+              <Label resid="SallySuiteButton.Label" />
             </CustomTab>
           </ExtensionPoint>
         </DesktopFormFactor>

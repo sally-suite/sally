@@ -49,7 +49,7 @@ class GptServiceMock implements IGptService {
                 }
                 return result;
             } else {
-                const res: any = { content: '', tool_calls: [] };
+                const res: any = { content: '', delta: { content: '' }, tool_calls: [] };
                 let lastLine = '';
                 await api.chatStreamLine({
                     messages,
@@ -81,6 +81,7 @@ class GptServiceMock implements IGptService {
                         console.log(content)
                         if (content !== undefined && content != null) {
                             res.content += content;
+                            res.delta.content = content;
 
                         }
                         if (toolCalls != undefined) {

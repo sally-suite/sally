@@ -43,6 +43,8 @@ export default function ChartRender() {
         setResult(result.content);
     };
     const recommend = async () => {
+        // await sheetApi.AddChart('Pie', 'Orders', 'City', 'Orders', ['Orders', 'Sales'], "false", [0, 0])
+        // return;
         setResult('');
         const heads = await checkHeader();
         if (!heads) {

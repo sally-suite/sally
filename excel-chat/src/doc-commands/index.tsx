@@ -1,84 +1,51 @@
 import docApi from '@api/doc'
-import { callPrompt } from 'chat-list/plugins/sally-doc/util'
+import { PromptType, callPrompt } from 'chat-list/plugins/sally-doc/util'
 /* global global, Office, self, window */
 
 Office.onReady(async () => {
 
 });
 
-async function makeLonger(event: any) {
+
+async function generate(name: PromptType, event: any, position?: Word.InsertLocation) {
   try {
-    const content = await callPrompt('make_longer')
-    if (content) {
-      await docApi.insertText(content);
-    }
+    await docApi.insertText('\n', { type: 'html' });
+    await callPrompt(name, { stream: true, temperature: 0.8 }, async (done, result) => {
+      if (done) {
+        return;
+      }
+      if (result.delta?.content) {
+        await docApi.insertText(result.delta?.content, { type: 'html' });
+      }
+    })
   } catch (error) {
     console.error(error);
   }
   event.completed();
+}
+
+async function makeLonger(event: any) {
+  return await generate('make_longer', event)
 }
 
 async function makeShorter(event: any) {
-  try {
-    const content = await callPrompt('make_shorter')
-    if (content) {
-      await docApi.insertText(content);
-    }
-  } catch (error) {
-    console.error(error);
-  }
-  event.completed();
+  return await generate('make_shorter', event)
 }
 
 async function summrize(event: any) {
-  try {
-    const content = await callPrompt('summarize')
-    if (content) {
-      await docApi.insertText(content);
-    }
-  } catch (error) {
-    console.error(error);
-  }
-  event.completed();
+  return await generate('summarize', event)
 }
 
 async function contineWriting(event: any) {
-  try {
-    const content = await callPrompt('contine_write')
-    if (content) {
-      await docApi.insertText(content);
-    }
-  } catch (error) {
-    // Note: In a production add-in, notify the user through your add-in's UI.
-    console.error(error);
-  }
-  event.completed();
+  return await generate('contine_write', event)
 }
 
 async function embilish(event: any) {
-  try {
-    const content = await callPrompt('optimize')
-    if (content) {
-      await docApi.insertText(content);
-    }
-  } catch (error) {
-    // Note: In a production add-in, notify the user through your add-in's UI.
-    console.error(error);
-  }
-  event.completed();
+  return await generate('optimize', event)
 }
 
 async function makeTitles(event: any) {
-  try {
-    const content = await callPrompt('make_titles')
-    if (content) {
-      await docApi.insertText(content);
-    }
-  } catch (error) {
-    // Note: In a production add-in, notify the user through your add-in's UI.
-    console.error(error);
-  }
-  event.completed();
+  return await generate('make_titles', event)
 }
 
 async function help() {
