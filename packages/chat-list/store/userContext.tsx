@@ -21,6 +21,7 @@ const UserProvider = ({ children }: any) => {
 
   const checkUserState = async () => {
     try {
+      setLoading(true);
       const userState = await userApi.checkUser();
       const { state, email, version, gpt, exp, gptLimit, noApiKey, interval } = userState;
       // debugger;
@@ -35,6 +36,7 @@ const UserProvider = ({ children }: any) => {
         noApiKey,
         interval,
         username: email.split('@')[0],
+        isAuthenticated: true,
       });
       if (userState.key) {
         setToken(userState.key);
@@ -78,8 +80,10 @@ const UserProvider = ({ children }: any) => {
   // }
 
   const updatePoints = async () => {
-    const points = await userApi.getPoints();
-    setPoints(points)
+    if (!loading && user?.isAuthenticated) {
+      const points = await userApi.getPoints();
+      setPoints(points)
+    }
   }
 
   useLayoutEffect(() => {
@@ -92,7 +96,7 @@ const UserProvider = ({ children }: any) => {
 
   useEffect(() => {
     updatePoints();
-  }, [])
+  }, [loading, user?.isAuthenticated])
 
   if (!user) {
     return null;

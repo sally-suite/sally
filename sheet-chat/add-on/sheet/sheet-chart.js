@@ -106,8 +106,8 @@ function AddChart(
   }
 
   chart = chart
-    .setOption('height', 270)
-    .setOption('width', 400)
+    .setOption('height', 240)
+    .setOption('width', 360)
     .setPosition(1, 1, ...position)
     .build();
   sheet.insertChart(chart);

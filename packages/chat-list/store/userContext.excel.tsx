@@ -116,8 +116,10 @@ const UserProvider = ({ children }: any) => {
 
 
   const updatePoints = async () => {
-    const points = await userApi.getPoints();
-    setPoints(points)
+    if (!loading && user?.isAuthenticated) {
+      const points = await userApi.getPoints();
+      setPoints(points)
+    }
   }
 
   useLayoutEffect(() => {
@@ -125,9 +127,10 @@ const UserProvider = ({ children }: any) => {
     // loadApiLimit();
   }, []);
 
-  // useEffect(() => {
-  //   updatePoints();
-  // }, [])
+  useEffect(() => {
+    updatePoints();
+  }, [loading, user?.isAuthenticated])
+
 
   if (!user) {
     return null;

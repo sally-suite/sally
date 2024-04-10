@@ -10,24 +10,31 @@ import { UserContext } from 'chat-list/store/userContext';
 import { useTranslation } from 'react-i18next'
 
 export default function LicenseSetting() {
-    const { user, setUserState } = useContext(UserContext);
+    const { user, setUserState, loading: authLoading, updatePoints } = useContext(UserContext);
     const [open, setOpen] = useState(false);
     const [licenseKey, setLicenseKey] = useState('');
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
     const { t } = useTranslation('base');
     const onOpen = async () => {
         setOpen(true);
         await loadKey();
     }
     const onConfirm = async () => {
-        const token = await userApi.login(licenseKey);
-        // console.log(token)
-        setToken(token);
-        await setLicenseConfig(licenseKey || '')
-        setUserState({
-            isAuthenticated: true
-        })
-        setOpen(false);
+        try {
+            setError('')
+            const token = await userApi.login(licenseKey);
+            // console.log(token)
+            setToken(token);
+            await setLicenseConfig(licenseKey || '')
+            setUserState({
+                isAuthenticated: true
+            })
+            setOpen(false);
+        } catch (e) {
+            setError(e.message);
+        }
+
     }
 
     const loadKey = async () => {
@@ -41,6 +48,19 @@ export default function LicenseSetting() {
         setLicenseKey(e.target.value);
     }
 
+    const checkKey = async () => {
+        const LicenseKey = await getLicenseConfig();
+        if (!LicenseKey) {
+            setOpen(true);
+        }
+    }
+
+
+    useEffect(() => {
+        if (!authLoading) {
+            checkKey();
+        }
+    }, [authLoading])
     return (
         <>
             <Tooltip tip={t('common.license.title')}>
@@ -68,6 +88,14 @@ export default function LicenseSetting() {
                     !loading && (
                         <div className="p-1">
                             <Input placeholder='Input your License' value={licenseKey} onChange={onValueChange} />
+                            {
+                                error && (
+                                    <p className='p-1 text-red-500'>
+                                        {error}
+                                    </p>
+                                )
+                            }
+
                         </div>
                     )
                 }
