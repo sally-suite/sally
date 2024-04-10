@@ -10,5 +10,5 @@ Bonjour! Je suis Sally, votre assistant IA. N'hésitez pas à discuter avec moi 
 
 Ou vous pouvez utiliser une fonction personnalisée dans **Cellule**, telle que:
 
-1. `=SALLY.GPT3("Comment vous appelez-vous?")`
-1. `=SALLY.GPT4(A1,B1,"Votre question")`
+1. `=SL.GPT3("Comment vous appelez-vous?")`
+1. `=SL.GPT4(A1,B1,"Votre question")`

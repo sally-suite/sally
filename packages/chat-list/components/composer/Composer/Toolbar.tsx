@@ -36,7 +36,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ items, onClick }) => {
                                         fontSize: '20px',
                                     }} />
                                 )}
-                                {item.icon && typeof item.icon == 'object' && (
+                                {item.icon && (typeof item.icon == 'object' || typeof item.icon == 'function') && (
                                     <ItemIcon />
                                 )}
                                 {item.img && (

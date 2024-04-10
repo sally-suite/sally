@@ -315,7 +315,7 @@ function App({
   }
 
   const insertToCell = async () => {
-    await sheetApi.setFormula(`SALLY.PY("${editorCode}")`)
+    await sheetApi.setFormula(`SL.PY("${editorCode}")`)
   }
 
   useEffect(() => {

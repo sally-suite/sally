@@ -76,80 +76,87 @@ export default function ToolList(props: IToolListProps) {
             <DropdownMenu open={open} mask={true} onOpenChange={() => onToggle} >
                 <DropdownMenuTrigger asChild onClick={onToggle}>
                     <PlusCircle height={20} width={20} className={cn(
-                        'text-gray-500 absolute top-1 right-1 z-20 cursor-pointer transition-all pointer-events-auto',
+                        'text-gray-500 cursor-pointer transition-all pointer-events-auto',
                         open ? 'rotate-45' : ''
                     )}
                         onClick={onToggle}
                     />
                 </DropdownMenuTrigger>
 
-                <DropdownMenuContent className="w-56  right-1 mr-1">
-                    {
-                        agentTools && agentTools.length > 0 && (
-                            <>
-                                <DropdownMenuLabel className="flex flex-row justify-between">
-                                    {t('common.tools', 'Tools')}
-                                    <Switch checked={agentTools && agentTools.some(p => p.enable)} onCheckedChange={onToolCheckChange} />
-                                </DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                {
-                                    agentTools?.map((item, index) => {
-                                        return (
-                                            <DropdownMenuCheckboxItem
-                                                key={item.name}
-                                                checked={item.enable}
-                                                onCheckedChange={onToolItemCheckChange.bind(null, item.id)}
-                                            >
-                                                {t(`tool:${item.id}`, item.name)}
-                                            </DropdownMenuCheckboxItem>
-                                        )
-                                    })
-                                }
-                            </>
-                        )
-                    }
-                    {/* <DropdownMenuSeparator /> */}
-                    {/* <DropdownMenuItem >
+                <DropdownMenuContent className="ml-1 mr-1">
+                    <div className='flex flex-col sm:flow-row'>
+                        {
+                            agentTools && agentTools.length > 0 && (
+                                <div>
+                                    <DropdownMenuLabel className="flex flex-row justify-between">
+                                        {t('common.tools', 'Tools')}
+                                        <Switch checked={agentTools && agentTools.some(p => p.enable)} onCheckedChange={onToolCheckChange} />
+                                    </DropdownMenuLabel>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuGroup className='grid grid-cols-2 sm:grid-cols-3 gap-1'>
+
+                                        {
+                                            agentTools?.map((item, index) => {
+                                                return (
+                                                    <DropdownMenuCheckboxItem
+                                                        key={item.name}
+                                                        checked={item.enable}
+                                                        onCheckedChange={onToolItemCheckChange.bind(null, item.id)}
+                                                    >
+                                                        {t(`tool:${item.id}`, item.name)}
+                                                    </DropdownMenuCheckboxItem>
+                                                )
+                                            })
+                                        }
+                                    </DropdownMenuGroup>
+                                </div>
+                            )
+                        }
+
+                        {/* <DropdownMenuSeparator /> */}
+                        {/* <DropdownMenuItem >
                         <Wrench className="mr-2 h-4 w-4" />
                         <a href='https://forms.gle/RZjHvJrqE2SsANHz9' target='_blank' className='cursor-pointer' rel="noreferrer">New Tool Request</a>
                     </DropdownMenuItem> */}
 
-                    {
-                        colAgents && colAgents.length > 0 && (
-                            <>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuLabel className="flex flex-row justify-between">
-                                    {t('common.agents', 'Agents')}
-                                    <Switch checked={colAgents && colAgents.some(p => p.enable)} onCheckedChange={onAgentCheckChange} />
-                                </DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuGroup>
-                                    {
-                                        colAgents.map((item, index) => {
-                                            // const PluginIcon = item.icon;
-                                            return (
-                                                <DropdownMenuCheckboxItem
-                                                    checked={item.enable}
-                                                    key={item.id}
-                                                    onCheckedChange={onAgentItemCheckChange.bind(null, item.id)}
-                                                >
-                                                    {/* {
+                        {
+                            colAgents && colAgents.length > 0 && (
+                                <div>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuLabel className="flex flex-row justify-between">
+                                        {t('common.agents', 'Agents')}
+                                        <Switch checked={colAgents && colAgents.some(p => p.enable)} onCheckedChange={onAgentCheckChange} />
+                                    </DropdownMenuLabel>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuGroup className='grid grid-cols-2 sm:grid-cols-3 gap-1'>
+                                        {
+                                            colAgents.map((item, index) => {
+                                                // const PluginIcon = item.icon;
+                                                return (
+                                                    <DropdownMenuCheckboxItem
+                                                        checked={item.enable}
+                                                        key={item.id}
+                                                        onCheckedChange={onAgentItemCheckChange.bind(null, item.id)}
+                                                    >
+                                                        {/* {
                                             typeof PluginIcon === 'string' ? <span className='mr-2 h-4 w-4'>{PluginIcon}</span> : <PluginIcon className="mr-2 h-4 w-4" />
                                         } */}
-                                                    {/* <span>{item.name}</span> */}
-                                                    <span>
-                                                        {
-                                                            t(`base:${docType}.agent.${item.id}` as any)
-                                                        }
-                                                    </span>
-                                                </DropdownMenuCheckboxItem>
-                                            )
-                                        })
-                                    }
-                                </DropdownMenuGroup>
-                            </>
-                        )
-                    }
+                                                        {/* <span>{item.name}</span> */}
+                                                        <span>
+                                                            {
+                                                                t(`base:${docType}.agent.${item.id}` as any)
+                                                            }
+                                                        </span>
+                                                    </DropdownMenuCheckboxItem>
+                                                )
+                                            })
+                                        }
+                                    </DropdownMenuGroup>
+                                </div>
+                            )
+                        }
+                    </div>
+
                     <DropdownMenuItem >
                         <Bot className="mr-2 h-4 w-4" />
                         <span className='cursor-pointer' onClick={onCreateAgent}>

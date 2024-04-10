@@ -11,8 +11,8 @@ const webpack = require("webpack");
 const path = require("path");
 const fs = require("fs");
 
-const urlDev = "https://localhost:3001";
-const urlProd = `https://www.sheet-chat.site/${package.name}`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const urlDev = "https://localhost:3001/";
+const urlProd = `https://www.sheet-chat.site/${package.name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();
@@ -27,9 +27,10 @@ const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];
 module.exports = async (env, options) => {
   const dev = options.mode === "development";
   const config = {
-    devtool: "source-map",
+    devtool: isProd ? false : "source-map",
     mode: isProd ? "production" : "development",
     entry: {
+      polyfill: ["core-js/stable", "regenerator-runtime/runtime"],
       // vendor: [],
       sheetchat: ["./src/sheet-chat/index.tsx"],
       docchat: ["./src/doc-chat/index.tsx"],
@@ -42,9 +43,9 @@ module.exports = async (env, options) => {
     },
     output: {
       path: path.resolve(__dirname, `dist`),
-      filename: "js/[name]-[hash:5].js",
+      filename: "[name].js",
       publicPath: isProd ? urlProd : urlDev,
-      chunkFilename: "[id]-[contenthash].js",
+      chunkFilename: "[name].[contenthash].js",
       assetModuleFilename: "images/[hash][ext][query]", // 输出的图片文件名
       clean: true,
     },
@@ -221,13 +222,15 @@ module.exports = async (env, options) => {
       new HtmlWebpackPlugin({
         filename: "sheetchat.html",
         template: "./src/sheet-chat/index.html",
-        chunks: ["sheetchat", "functions"],
+        chunks: ["polyfill", "sheetchat", "functions"],
+        hash: true,
         inject: "body",
       }),
       new HtmlWebpackPlugin({
         filename: "docchat.html",
         template: "./src/doc-chat/index.html",
-        chunks: ["docchat"],
+        chunks: ["polyfill", "docchat"],
+        hash: true,
         inject: "body",
       }),
       // new HtmlWebpackPlugin({
@@ -237,15 +240,21 @@ module.exports = async (env, options) => {
       //   inject: "body",
       // }),
       new HtmlWebpackPlugin({
+        filename: "functions.html",
+        template: "./src/functions/functions.html",
+        chunks: ["polyfill", "functions"],
+        hash: true,
+      }),
+      new HtmlWebpackPlugin({
         filename: "doc-commands.html",
         template: "./src/doc-commands/index.html",
         chunks: ["doc_commands"],
       }),
-      // new HtmlWebpackPlugin({
-      //   filename: "commands.html",
-      //   template: "./src/commands/index.html",
-      //   chunks: ["commands"],
-      // }),
+      new HtmlWebpackPlugin({
+        filename: "commands.html",
+        template: "./src/commands/index.html",
+        chunks: ["commands"],
+      }),
       new FileManagerPlugin({
         events: {
           onEnd: {

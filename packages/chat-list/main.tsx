@@ -36,10 +36,10 @@ const router = createMemoryRouter(
       path: '/setting/:id',
       element: <CreateAgent />,
     },
-    {
-      path: '/agent-store',
-      element: <AgentStore />,
-    }
+    // {
+    //   path: '/agent-store',
+    //   element: <AgentStore />,
+    // }
   ],
   {
     basename: '/',

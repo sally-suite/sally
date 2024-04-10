@@ -1,6 +1,7 @@
 import { QuickReplyItem } from 'chat-list/types/message'
 import React from 'react'
 import Tolltip from 'chat-list/components/tooltip'
+import ToolList from 'chat-list/components/tool-list';
 
 interface IQuickReplyProps {
     items: QuickReplyItem[];
@@ -12,11 +13,14 @@ export default function QuickReply(props: IQuickReplyProps) {
     const onClickItem = (item: QuickReplyItem, index: number) => {
         quickReply(item, index)
     }
-    if (items.length == 0) {
-        return null;
-    }
+    // if (items.length == 0) {
+    //     return null;
+    // }
     return (
-        <div className='flex flex-row text-xs mt-1 w-full flex-wrap '>
+        <div className='flex flex-row text-xs w-full flex-wrap '>
+            <div className="mr-1 mb-1">
+                <ToolList />
+            </div>
             {
                 items.map((item, i) => {
                     if (item.tip) {

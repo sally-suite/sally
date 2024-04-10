@@ -10,5 +10,5 @@ Hallo! Ich bin Sally, dein KI-Assistent. Fühlen Sie sich frei, mit mir zu chatt
 
 Oder Sie können eine benutzerdefinierte Funktion in **Zelle** verwenden, wie zum Beispiel:
 
-1. `=SALLY.GPT3("Wie ist dein Name?")`
-1. `=SALLY.GPT4(A1,B1,"Ihre Frage")`
+1. `=SL.GPT3("Wie ist dein Name?")`
+1. `=SL.GPT4(A1,B1,"Ihre Frage")`

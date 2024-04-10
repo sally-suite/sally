@@ -25,7 +25,9 @@ import { useTranslation } from 'react-i18next';
 import ErrorBoundary from 'chat-list/components/error-boundary'
 import { pageView } from 'chat-list/service/log';
 import CheckContext from 'chat-list/components/check-context'
-import SelectText from 'chat-list/components/selected-text'
+import SelectText from 'chat-list/components/selected-text';
+import SallyAvatar from 'chat-list/components/avatars/sally'
+
 interface IChatListProps {
   className?: string;
 }
@@ -98,11 +100,12 @@ const App = (props: IChatListProps) => {
         )
       }
       const ItemIcon = msg?.from?.icon as unknown as LucideIcon;
+      console.log(ItemIcon)
       return (
         <div className=' w-full overflow-hidden'>
           <div className='flex flex-row'>
             <span className='text-slate-400'>
-              {msg?.from?.icon && typeof msg?.from?.icon == 'object' && (
+              {msg?.from?.icon && (typeof msg?.from?.icon == 'object' || typeof msg?.from?.icon == 'function') && (
                 <ItemIcon height={24} width={24} className='py-1' color='#000' />
               )}
             </span>
@@ -162,7 +165,7 @@ const App = (props: IChatListProps) => {
 
   return (
     <div className={cn('flex flex-col h-screen relative bg-white', className)}>
-      <ToolList className="" />
+      {/* <ToolList className="" /> */}
       {
         plugin.id && (
           <Settings onClick={gotoSetting} height={20} width={20} className="absolute top-1 right-7 text-gray-500 z-20 cursor-pointer transition-all pointer-events-auto" />
