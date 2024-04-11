@@ -50,8 +50,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     }).map((agent) => {
       return {
         code: agent.id,
-        name: capitalizeFirstLetter(i18n.t(`sheet.agent.${agent.id}` as any)),
-        tip: i18n.t(`sheet.agent.${agent.id}.short_escription`, '')
+        name: capitalizeFirstLetter(i18n.t(`sheet.agent.${agent.id}` as any, agent.name)),
+        tip: i18n.t(`sheet.agent.${agent.id}.short_escription`, agent.name)
       }
     });
 
@@ -83,7 +83,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     return await getSheetInfo();
   }
   tools = ['write_function', 'recommend_charts', 'create_by_name', 'chat_with_selected_data', 'python_interpreter'];
-  agents = ['function', 'chart', 'filter', 'intelligent', 'translate', 'analyst', 'vision', 'knowledge', 'python'];
+  agents = ['function', 'chart', 'filter', 'intelligent', 'translate', 'analyst', 'vision', 'knowledge', 'python', 'vba'];
   onLoad = () => {
     // this.agents = this.context.plugins.filter(p => p.action != this.action).map(p => p.action);
   }

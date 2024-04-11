@@ -22,7 +22,7 @@ import prompt from './language/en-US/prompt';
 
 const languageModules = {
   base,
-  func,
+  function: func,
   sheet,
   chart,
   translate,

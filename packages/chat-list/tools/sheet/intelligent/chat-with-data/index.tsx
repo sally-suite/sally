@@ -13,6 +13,7 @@ import { getValues } from "chat-list/service/sheet";
  */
 export const func = async ({ message, context }: { message: IChatMessage, context: ChatState }) => {
     // const code = extractCodeFromMd(script);
+    const { platform, model } = context;
     if (message.content) {
         let values;
         const range = await sheetApi.getActiveRange();
@@ -25,7 +26,18 @@ export const func = async ({ message, context }: { message: IChatMessage, contex
         if (values.length > 20) {
             const address = await sheetApi.getRangeA1Notation();
             const lt = address.split(':')[0];
-            const formula = context.model.startsWith('gpt') ? "SALLY_GPT" : "SALLY_GEMINI";
+            let formula;
+            if (platform === 'google') {
+                formula = model.startsWith('gpt') ? "SALLY_GPT" : "SALLY_GEMINI";
+            } else if (platform === 'office') {
+                if (model.startsWith('gpt')) {
+                    formula = "SL.GPT3";
+                } else if (model.startsWith('glm')) {
+                    formula = "SL.GLM4";
+                } else {
+                    formula = "SL.GPT3";
+                }
+            }
             return `There are too many rows of data, so we recommend using the function mode, you can input function like this \`=${formula}("${message.content}",${lt})\``
         }
         const prompt = template(answerDataTmp, {

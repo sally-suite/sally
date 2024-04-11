@@ -1,23 +1,20 @@
-import { ChatContext } from 'chat-list/store/chatContext'
-import React, { useContext, useEffect, useRef, useState } from 'react'
-import CodeEditor from 'chat-list/components/code-editor';
-import { editFunction } from './edit';
+import React, { useEffect, useState } from 'react'
 import sheetApi from '@api/sheet'
-import { getHeaderList, getSheetInfo, getValues, getValuesByRange } from 'chat-list/service/sheet';
+import { getHeaderList } from 'chat-list/service/sheet';
 import { Textarea } from 'chat-list/components/ui/textarea';
 import Button from 'chat-list/components/button';
 import Markdown from 'chat-list/components/markdown';
 import CardSheetInfo, { FormulaInfo } from 'chat-list/components/card-sheet-info/form';
-import { func as writeFunction } from 'chat-list/tools/sheet/function/write-function'
 import { func as explainFunction } from 'chat-list/tools/sheet/function/explain-function'
 
-import { arrayToMarkdownTable, columnNum2letter, parseCellAddress } from 'chat-list/utils';
+import { columnNum2letter, parseCellAddress } from 'chat-list/utils';
 import Loading from '../loading';
 import { useTranslation } from 'react-i18next'
+import { chatByPrompt } from 'chat-list/service/message';
+import writeFunctionPrompt from './prompts/function'
 
 export default function CoderRender() {
-    const { t } = useTranslation(['base', 'function']);
-    const context = useContext(ChatContext);
+    const { t } = useTranslation(['function']);
     const [inputValue, setInputValue] = useState('');
     const [formValue, setFormValue] = useState<FormulaInfo>({});
     const [loading, setLoading] = useState(true)
@@ -41,16 +38,7 @@ export default function CoderRender() {
             const letter = columnNum2letter(headRange.column + i + 1)
             return `${h}<${letter}${headRange.row}>`
         }).join(' , ')
-        // console.log('headers', headers)
-        // let sampleData;
 
-        // if (formValue.headerInDataRange === 'Yes') {
-        //     const values = await getValuesByRange(formValue.dataRangeCells);
-        //     sampleData = values.slice(0, 3);
-        // } else {
-        //     const values = await getValuesByRange(formValue.dataRangeCells);
-        //     sampleData = [formValue.header.names].concat(values.slice(0, 3));
-        // }
         const context = `
 Here is the information about sheet:
 
@@ -68,12 +56,15 @@ Information about data range:
 
     const generate = async () => {
         const dataContext = await buildContext();
-        const result = await writeFunction({
-            requirements: inputValue,
-            dataContext,
-            context,
-        } as any)
-        setResult(result);
+        const prompt = `${writeFunctionPrompt}\n${dataContext}`;
+        await chatByPrompt(prompt, `My requirement:${inputValue}`, { stream: true }, (done, result) => {
+            if (done) {
+                return;
+            }
+            if (result.content) {
+                setResult(result.content);
+            }
+        });
     };
     const explain = async () => {
         const context = await buildContext();
