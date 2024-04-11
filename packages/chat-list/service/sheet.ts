@@ -80,7 +80,7 @@ ${JSON.stringify(range.values)}`
     const start = dataRangeCells.split(':')[0];
     const { column, row } = parseCellAddress(start);
     const headers = heads.map((h, i) => {
-        const letter = numberToLetter(column + i + 1)
+        const letter = numberToLetter(column + i)
         return `${h}<${letter}${row}>`
     }).join(' , ');
 

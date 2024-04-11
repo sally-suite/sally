@@ -46,7 +46,7 @@ export function parseCellAddress(address: string): { row: number, column: number
     }, 0);
 
     // 返回结果
-    return { row: rowNumber, column: column - 1 }; // 减1因为数组索引从0开始
+    return { row: rowNumber, column: column + 1 };
   }
 
   // 匹配失败时返回null

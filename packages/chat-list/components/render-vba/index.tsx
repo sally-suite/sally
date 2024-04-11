@@ -5,7 +5,7 @@ import { Textarea } from 'chat-list/components/ui/textarea';
 import Button from 'chat-list/components/button';
 import Markdown from 'chat-list/components/markdown';
 import CardSheetInfo, { FormulaInfo } from 'chat-list/components/card-sheet-info/form';
-import { columnNum2letter, parseCellAddress } from 'chat-list/utils';
+import { columnNum2letter, numberToLetter, parseCellAddress } from 'chat-list/utils';
 import Loading from '../loading';
 import { useTranslation } from 'react-i18next'
 import { chatByPrompt } from 'chat-list/service/message';
@@ -33,7 +33,7 @@ export default function CoderRender() {
         const headStart = (formValue.header.range || formValue.dataRangeCells).split(':')[0];
         const headRange = parseCellAddress(headStart);
         const headers = formValue.header.names.map((h, i) => {
-            const letter = columnNum2letter(headRange.column + i + 1)
+            const letter = numberToLetter(headRange.column + i)
             return `${h}<${letter}${headRange.row}>`
         }).join(' , ')
 

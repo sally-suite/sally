@@ -10,7 +10,7 @@ import Form, { FormulaInfo } from './form'
 import sheetApi from '@api/sheet'
 import { getHeaderList, getValues, getValuesByRange } from 'chat-list/service/sheet';
 import Loading from '../loading';
-import { arrayToMarkdownTable, columnNum2letter, parseCellAddress } from 'chat-list/utils';
+import { arrayToMarkdownTable, columnNum2letter, numberToLetter, parseCellAddress } from 'chat-list/utils';
 import Button from '../button';
 import { useTranslation } from 'react-i18next'
 
@@ -51,10 +51,10 @@ export default function CardFormulaInfo(props: ICardFormulaInfoProps) {
     const headStart = (formValue.header.range || formValue.dataRangeCells).split(':')[0];
     const headRange = parseCellAddress(headStart);
     const headers = formValue.header.names.map((h, i) => {
-      const letter = columnNum2letter(headRange.column + i + 1)
+      const letter = numberToLetter(headRange.column + i)
       return `${h}<${letter}${headRange.row}>`
-    }).join(' , ')
-    console.log('headers', headers)
+    }).join(' , ');
+
     let sampleData;
 
     if (formValue.headerInDataRange === 'Yes') {

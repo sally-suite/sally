@@ -10,7 +10,7 @@ import Form, { FormulaInfo } from './form'
 import sheetApi from '@api/sheet'
 import { getHeaderList } from 'chat-list/service/sheet';
 import Loading from '../loading';
-import { columnNum2letter, parseCellAddress } from 'chat-list/utils';
+import { columnNum2letter, numberToLetter, parseCellAddress } from 'chat-list/utils';
 interface ICardFormulaInfoProps {
   onSubmit: (value: string) => void;
 }
@@ -34,7 +34,7 @@ export default function CardFormulaInfo(props: ICardFormulaInfoProps) {
     const start = formValue.dataRangeCells.split(':')[0];
     const { column, row } = parseCellAddress(start);
     const headers = formValue.headers.split(',').map((h, i) => {
-      const letter = columnNum2letter(column + i + 1)
+      const letter = numberToLetter(column + i)
       return `${h}<${letter}${row}>`
     }).join(' , ')
     const content = `

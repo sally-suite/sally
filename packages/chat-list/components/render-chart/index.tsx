@@ -1,13 +1,13 @@
 import { ChatContext } from 'chat-list/store/chatContext'
 import React, { useContext, useEffect, useState } from 'react'
 import sheetApi from '@api/sheet'
-import { getHeaderList, getValuesByRange } from 'chat-list/service/sheet';
+import { getHeaderList } from 'chat-list/service/sheet';
 import { Textarea } from 'chat-list/components/ui/textarea';
 import Button from 'chat-list/components/button';
 import Markdown from 'chat-list/components/markdown';
 import { FormulaInfo } from 'chat-list/components/card-sheet-info/form';
 
-import { arrayToMarkdownTable, buildChatMessage, columnNum2letter, parseCellAddress } from 'chat-list/utils';
+import { buildChatMessage } from 'chat-list/utils';
 import { useTranslation } from 'react-i18next'
 export default function ChartRender() {
     const { t } = useTranslation('chart');

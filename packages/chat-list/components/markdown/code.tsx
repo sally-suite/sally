@@ -90,6 +90,9 @@ export const Code = (props: any) => {
         const match = /language-(\w+)/.exec(codeClass || '')
         const language = match ? match[1] : '';
         setLanguage(language);
+        if (!language || language == 'bash') {
+            setExpand(true);
+        }
     }
 
     const renderTopbar = () => {
@@ -191,20 +194,20 @@ export const Code = (props: any) => {
     }, [])
 
 
-    if (!language || language === 'bash') {
-        return (
-            <div
-                className="relative py-2 rounded"
-                style={{
-                    width: 'auto'
-                }}
-            >
-                <code className='bg-slate-700 p-1 rounded'>
-                    {children[0].props.children}
-                </code>
-            </div>
-        )
-    }
+    // if (!language || language === 'bash') {
+    //     return (
+    //         <div
+    //             className="relative py-2 rounded"
+    //             style={{
+    //                 width: 'auto'
+    //             }}
+    //         >
+    //             <code className='bg-slate-700 p-1 rounded'>
+    //                 {children[0].props.children}
+    //             </code>
+    //         </div>
+    //     )
+    // }
     return (
         <div
             className="relative py-2 rounded"
@@ -236,13 +239,12 @@ export const Code = (props: any) => {
                     )
                 } */}
                 <div className=' transition-all overflow-auto' style={{
-                    height: expand ? 'auto' : '0px'
+                    height: expand ? 'auto' : '0'
                 }}>
                     <code>
                         {children[0].props.children}
                     </code>
                 </div>
-
             </pre>
             {
                 expand && renderToolbar()

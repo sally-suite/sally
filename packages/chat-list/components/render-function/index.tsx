@@ -32,7 +32,7 @@ export default function CoderRender() {
         const headStart = (formValue.header.range || formValue.dataRangeCells).split(':')[0];
         const headRange = parseCellAddress(headStart);
         const headers = formValue.header.names.map((h, i) => {
-            const letter = numberToLetter(headRange.column + i + 1)
+            const letter = numberToLetter(headRange.column + i)
             return `${h}<${letter}${headRange.row}>`
         }).join(' , ');
 
