@@ -1,7 +1,7 @@
 import sheetApi from '@api/sheet'
 import userApi from '@api/user'
 
-import { arrayToMarkdownTable, columnNum2letter, memoize, parseCellAddress } from 'chat-list/utils';
+import { arrayToMarkdownTable, columnNum2letter, memoize, numberToLetter, parseCellAddress } from 'chat-list/utils';
 import { cacheInTime } from 'chat-list/utils';
 
 export const getHeaderList = async () => {
@@ -62,6 +62,7 @@ export const getSheetInfo = async () => {
     if (range.colNum > 1 || range.rowNum > 1) {
         selectedRange = `
 SELECTED RANGE:${range.address}.
+
 SELECTED DATA:
 ${JSON.stringify(range.values)}`
     } else {
@@ -79,7 +80,7 @@ ${JSON.stringify(range.values)}`
     const start = dataRangeCells.split(':')[0];
     const { column, row } = parseCellAddress(start);
     const headers = heads.map((h, i) => {
-        const letter = columnNum2letter(column + i + 1)
+        const letter = numberToLetter(column + i + 1)
         return `${h}<${letter}${row}>`
     }).join(' , ');
 

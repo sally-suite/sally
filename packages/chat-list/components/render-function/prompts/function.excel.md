@@ -4,5 +4,6 @@ RULES:
 
 - Using column letters instead of column names
 - Add an equal sign at the beginning of the formula
-- Return formula expression and explanation in markdown format
+- Return formula expression in single backticks
+- Return formula explanation
 - Defaults to the active sheet

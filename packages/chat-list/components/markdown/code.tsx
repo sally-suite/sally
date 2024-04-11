@@ -16,6 +16,7 @@ export const Code = (props: any) => {
     const { children, } = props;
     const codeProps = children[0].props;
     const script: string = codeProps.children[0];
+
     // const codeClass = codeProps.className;
     // const match = /language-(\w+)/.exec(codeClass || '')
     // const language = match ? match[1] : '';
@@ -90,6 +91,7 @@ export const Code = (props: any) => {
         const language = match ? match[1] : '';
         setLanguage(language);
     }
+
     const renderTopbar = () => {
         return (
             <div className='flex flex-row '>
@@ -188,6 +190,21 @@ export const Code = (props: any) => {
         init();
     }, [])
 
+
+    if (!language || language === 'bash') {
+        return (
+            <div
+                className="relative py-2 rounded"
+                style={{
+                    width: 'auto'
+                }}
+            >
+                <code className='bg-slate-700 p-1 rounded'>
+                    {children[0].props.children}
+                </code>
+            </div>
+        )
+    }
     return (
         <div
             className="relative py-2 rounded"

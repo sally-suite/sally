@@ -43,7 +43,7 @@ module.exports = {
   output: {
     path: path.resolve(__dirname, `static/${name}/dist`),
     filename: 'index.js',
-    publicPath: `http://localhost:9000`,
+    publicPath: `http://localhost:9000/`,
     // library: {
     //   name: "JiraVersion2",
     //   type: "umd",

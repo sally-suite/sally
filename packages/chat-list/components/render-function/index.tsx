@@ -7,7 +7,7 @@ import Markdown from 'chat-list/components/markdown';
 import CardSheetInfo, { FormulaInfo } from 'chat-list/components/card-sheet-info/form';
 import { func as explainFunction } from 'chat-list/tools/sheet/function/explain-function'
 
-import { columnNum2letter, parseCellAddress } from 'chat-list/utils';
+import { columnNum2letter, numberToLetter, parseCellAddress } from 'chat-list/utils';
 import Loading from '../loading';
 import { useTranslation } from 'react-i18next'
 import { chatByPrompt } from 'chat-list/service/message';
@@ -29,15 +29,12 @@ export default function CoderRender() {
 
     const buildContext = async () => {
         const sheet = await sheetApi.getSheetInfo();
-        const start = formValue.dataRangeCells.split(':')[0];
-        console.log('start', start);
-        // const { column, row } = parseCellAddress(start);
         const headStart = (formValue.header.range || formValue.dataRangeCells).split(':')[0];
         const headRange = parseCellAddress(headStart);
         const headers = formValue.header.names.map((h, i) => {
-            const letter = columnNum2letter(headRange.column + i + 1)
+            const letter = numberToLetter(headRange.column + i + 1)
             return `${h}<${letter}${headRange.row}>`
-        }).join(' , ')
+        }).join(' , ');
 
         const context = `
 Here is the information about sheet:

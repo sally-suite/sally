@@ -38,9 +38,8 @@ const InputField: React.FC<InputProps> = ({ label, value, onSetValue }) => {
         <>
             <h3 className="input-label">{label}</h3>
             <div className='flex flex-row items-center'>
-                <span className='flex w-auto rounded-md border border-input bg-background px-4 py-1 text-sm ring-offset-background '>
-                    {value}
-                </span>
+                <Input value={value} className='flex w-full rounded-md border border-input bg-background px-4 py-1 text-sm ring-offset-background '>
+                </Input>
                 <Icondbutton title={t('sheet.context.select_data_and_click', 'Select data range and click')} className=' bg-transparent border-0 ml-2 ' icon={MousePointerSquare} onClick={onSetValue}></Icondbutton>
             </div>
             <p className=' text-slate-500 text-sm py-1 mb-2'>
@@ -147,7 +146,7 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
     // }, [formData])
 
     return (
-        <form className="w-full max-w-md mx-auto">
+        <form className="w-full mx-auto">
             <InputField label={t('sheet.context.data_range', 'Data Range')}
                 value={formData.dataRangeCells}
                 placeholder={t('sheet.context.select_data_range', 'Select data range')}
