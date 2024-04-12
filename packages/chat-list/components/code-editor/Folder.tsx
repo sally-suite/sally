@@ -22,7 +22,6 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
         try {
             setLoading(true)
             const marks = await renderFilesToData(folder);
-            console.log(marks)
             setMarks(marks);
             setLoading(false)
         } finally {

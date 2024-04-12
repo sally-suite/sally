@@ -430,9 +430,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         // console.log('tool_call.function.arguments', tool_call.function.arguments)
         let args = JSON.parse(tool_call.function.arguments);
         if (model === 'glm-4' || model === 'glm-3-turbo') {
-            console.log(JSON.stringify(args, null, 2))
             args = adaptToolArguments(args)
-            console.log(JSON.stringify(args, null, 2))
         }
         const name = tool_call.function.name;
         const displayName = i18n.t(name, snakeToWords(name), {

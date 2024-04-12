@@ -85,9 +85,7 @@ export default function CheckContext({ className = '' }: { className?: string })
 
 
             const sheet = await sheetApi.getSheetInfo();
-            console.log(sheet)
             const dataRangeCells = await sheetApi.getRangeA1Notation();
-            console.log(dataRangeCells)
             if (!dataRangeCells || (dataRangeCells && dataRangeCells.indexOf(':') < 0)) {
                 setStatus('success');
                 setMessage(t('sheet.context.no_data'));

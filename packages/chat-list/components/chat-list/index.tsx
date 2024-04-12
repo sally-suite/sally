@@ -100,7 +100,6 @@ const App = (props: IChatListProps) => {
         )
       }
       const ItemIcon = msg?.from?.icon as unknown as LucideIcon;
-      console.log(ItemIcon)
       return (
         <div className=' w-full overflow-hidden'>
           <div className='flex flex-row'>

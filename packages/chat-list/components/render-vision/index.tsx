@@ -132,7 +132,7 @@ export default function VisionRender(props: IVisionRenderProps) {
             model,
             messages: [msg]
         });
-        console.log(result)
+        // console.log(result)
         setInputValue('Preparing questions...');
         setInputValue(reuslt.content);
         // setResult(reuslt.content);
@@ -141,7 +141,7 @@ export default function VisionRender(props: IVisionRenderProps) {
         setTipVisible(false);
     }
     const onModelChange = (model: string) => {
-        console.log(model)
+        // console.log(model)
         setModel(model)
     }
     const onMaxTokensChange = (e: any) => {

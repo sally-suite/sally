@@ -105,7 +105,6 @@ async function main() {
     // fs.writeFile("/hello.xlsx", new TextEncoder().encode(wbout), { encoding: "binary" });
     const wboutArrayBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' });
     pyodide.FS.writeFile("/input/hello.xlsx", wboutArrayBuffer, { encoding: "binary" });
-    console.log('===========')
     await pyodide.loadPackage("micropip");
     const micropip = pyodide.pyimport("micropip");
     await micropip.install(['pandas', 'matplotlib', 'numpy', 'openpyxl']);
@@ -139,6 +138,5 @@ async function main() {
         }
     }
     pyodide.FS.closedir(directory);
-    console.log(fileNames);
 }
 main()

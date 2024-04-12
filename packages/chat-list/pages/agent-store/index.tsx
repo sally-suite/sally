@@ -52,7 +52,7 @@ const AgentStore = () => {
     useEffect(() => {
         init()
     }, [])
-    console.log(showState)
+    // console.log(showState)
     return (
         <div className="container mx-auto p-4 h-screen overflow-auto">
             <div className="flex flex-row justify-between mb-4 space-x-1">

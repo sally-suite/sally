@@ -94,7 +94,6 @@ export default function CheckContext({ className = '' }: { className?: string })
             }
 
             const heads = await getHeaderList();
-            console.log(heads)
             if (!heads || heads.length <= 0 || heads.every(p => !p)) {
                 setStatus('failed');
                 setMessage(t('sheet.context.no_header_found'));
@@ -162,9 +161,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                 if (addr.indexOf(':') < 0) {
                     // setAddress(address)
                     const sheet = await sheetApi.getSheetInfo();
-                    console.log(sheet)
                     const dataRangeCells = await sheetApi.getRangeA1Notation();
-                    console.log(dataRangeCells)
                     setMessage('');
                     setAddress(`${sheet.current}!${dataRangeCells}`)
                 } else {

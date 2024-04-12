@@ -113,11 +113,13 @@ export const addPackages = (packages: string[] = []) => {
 }
 
 export const initEnv = memoize<() => Promise<PyodideInterface>>(async (): Promise<PyodideInterface> => {
+    console.log('Initializing Python environment, please wait for a moment...')
     const pyodide = await loadPyodide();
     await pyodide.loadPackage("micropip");
     const micropip = pyodide.pyimport("micropip");
     const pkgs = getPackages();
     await micropip.install(pkgs);
+    console.log('Initializing Python environment ends.')
     return pyodide;
 });
 

@@ -1,5 +1,5 @@
 import { ChatContext } from 'chat-list/store/chatContext'
-import React, { useContext, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import CodeEditor from 'chat-list/components/code-editor/python';
 import sheetApi from '@api/sheet'
 import { getSheetInfo, getValues } from 'chat-list/service/sheet';
@@ -7,6 +7,7 @@ import { editFunction, createFunction, runScript } from './util';
 // import sample from './prompts/sample.text'
 import ErrorBoundary from '../error-boundary';
 import Output from './Output'
+import { initEnv } from 'chat-list/tools/sheet/python/util';
 
 export default function CoderRender() {
     const { plugin, chat } = useContext(ChatContext);
@@ -40,7 +41,7 @@ export default function CoderRender() {
         // setExecutionResult(result);
     };
     const codeCompletion = async (code: string, input: string) => {
-        console.log(code, input)
+        // console.log(code, input)
         const sheetInfo = await getSheetInfo();
         if (!code) {
             return await createFunction(sheetInfo, input, code);
@@ -70,7 +71,9 @@ export default function CoderRender() {
             </ErrorBoundary>
         )
     }
-
+    useEffect(() => {
+        initEnv()
+    }, [])
     return (
         <CodeEditor
             autoRun={false}

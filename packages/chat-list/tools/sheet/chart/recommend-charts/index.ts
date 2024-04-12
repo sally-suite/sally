@@ -15,10 +15,16 @@ export async function main({ charts_params = [], context, from }: { charts_param
         throw new Error(msg);
     }
 
+    let chartDefine = "Here is the chart creation information, please check if it is correct, if not, please adjust the table or change the selected range.\n\n";
+    for (let i = 0; i < charts_params.length; i++) {
+        const { type, title = '', x_axis_title = '', y_axis_titles = [] } = charts_params[i];
+        chartDefine += `**${title}**\n- Chart type: ${type}\n- X axis title: ${x_axis_title}\n- Y axis titles: ${y_axis_titles?.join(',')}\n\n`
+    }
+    context.appendMsg(buildChatMessage(chartDefine, 'text', 'assistant', from));
+
     const results = []
     for (let i = 0; i < charts_params.length; i++) {
         const param = charts_params[i];
-
         const result = await addChart(param)
         results.push(result);
     }

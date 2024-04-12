@@ -23,10 +23,10 @@ export default function index() {
 
         if (platform === 'google') {
             if (docType === 'sheet') {
-                console.log('showSidePanel', docType)
+                // console.log('showSidePanel', docType)
                 await sheetApi.showSidePanel('sheet-chat', 'sheet')
             } else if (docType === 'doc') {
-                console.log('showSidePanel', docType)
+                // console.log('showSidePanel', docType)
                 await docApi.showSidePanel('doc-chat', 'doc')
             }
         } else {
