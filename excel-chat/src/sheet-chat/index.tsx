@@ -1,5 +1,11 @@
 import { render } from "chat-list/sheet";
 
-Office.onReady(() => {
+if (process.env.NODE_ENV === 'development') {
   render();
-});
+}
+if (process.env.NODE_ENV === 'production') {
+  Office.onReady(() => {
+    render();
+  });
+
+}

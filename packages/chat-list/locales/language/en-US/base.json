@@ -96,6 +96,8 @@
   "sheet.agent.coder_excel.short_escription": "Generate code and run it in Excel.",
   "sheet.agent.python": "Python",
   "sheet.agent.python.short_escription": "Generate python code and run it to edit data or generate charts.",
+  "sheet.agent.vba": "VBA",
+  "sheet.agent.vba.short_escription": "Generate VBA code for you.",
   "sheet.context.check_data": "Check Data",
   "sheet.context.checking_data": "Data checking",
   "sheet.context.suggestions": "Suggestions",

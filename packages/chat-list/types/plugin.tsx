@@ -426,7 +426,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
     }
     handleTools = async (tool_call: ToolFunctinCall, toolMap: any, message: any, dataContext: any) => {
-        const { appendMsg, updateMsg, deleteMsg, model } = this.context;
+        const { appendMsg, updateMsg, deleteMsg, model, showMessage } = this.context;
         // console.log('tool_call.function.arguments', tool_call.function.arguments)
         let args = JSON.parse(tool_call.function.arguments);
         if (model === 'glm-4' || model === 'glm-3-turbo') {
@@ -436,8 +436,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const displayName = i18n.t(name, snakeToWords(name), {
             ns: 'tool'
         });
-        const msg = this.buildChatMessage(<ToolMessage status='running' content={`${displayName}`} />, 'card', '', 'assistant',)
-        appendMsg(msg);
+
+        const toolMsg = showMessage(displayName);
         await sleep(100)
         try {
             const res = await toolMap[name]({
@@ -454,14 +454,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 appendMsg(res);
                 deleteMsg(msg._id);
             } else {
-                const result = this.buildChatMessage(<ToolMessage status='success' content={`${displayName}`} />, 'card', '', 'assistant',)
-                updateMsg(msg._id, result);
+                toolMsg.succeeded(displayName);
             }
 
             return res;
         } catch (e) {
-            const result = this.buildChatMessage(<ToolMessage status='failed' content={`${displayName}:\n ${e.message}`} />, 'card', '', 'assistant',)
-            updateMsg(msg._id, result)
+            toolMsg.failed(`${displayName}:\n ${e.message}`)
             return `${name} tool failed to handle your request:` + e.message;
         }
     }
@@ -852,5 +850,11 @@ export type ChatState = {
     newChat?: () => void;
     status?: IChatStatus;
     setStatus?: (status: IChatStatus) => void;
+    showMessage?: (message: string) => ({
+        delete: () => void,
+        update: (message: string) => void,
+        succeeded: (message: string) => void,
+        failed: (error: string) => void
+    });
 };
 

@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState'
 import {
     Bot,
-    LogOut,
     PlusCircle,
-    Wrench,
-    Code2
+    Code2,
+    HelpCircle
 } from "lucide-react"
 import { useNavigate } from "react-router-dom";
 
@@ -21,9 +20,9 @@ import {
 } from "chat-list/components/ui/dropdown-menu";
 import { Switch } from 'chat-list/components/ui/switch'
 import { cn } from 'chat-list/lib/utils';
-import { snakeToWords } from 'chat-list/utils';
 import { useTranslation } from 'react-i18next'
-import Tooltip from 'chat-list/components/tooltip'
+import Tooltip from '../tooltip';
+import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 interface IToolListProps {
     className?: string;
 }
@@ -65,6 +64,12 @@ export default function ToolList(props: IToolListProps) {
     const onCreateAgent = () => {
         navigate("/create-agent");
     }
+    const showTools = () => {
+        window.open(`${SHEET_CHAT_SITE}/guide/tools`, '_blank')
+    }
+    const showAgents = () => {
+        window.open(`${SHEET_CHAT_SITE}/guide/agents`, '_blank')
+    }
     return (
         <>
 
@@ -89,7 +94,12 @@ export default function ToolList(props: IToolListProps) {
                             agentTools && agentTools.length > 0 && (
                                 <div>
                                     <DropdownMenuLabel className="flex flex-row justify-between">
-                                        {t('common.tools', 'Tools')}
+                                        <div className='flex flex-row items-center'>
+                                            {t('common.tools', 'Tools')}
+                                            <Tooltip className='' tip={t('common.tools_tip', 'The tools Sally can use, you can enable or disable them.')}>
+                                                <HelpCircle className='text-gray-500 ml-1' onClick={showTools} height={16} width={16} />
+                                            </Tooltip>
+                                        </div>
                                         <Switch checked={agentTools && agentTools.some(p => p.enable)} onCheckedChange={onToolCheckChange} />
                                     </DropdownMenuLabel>
                                     <DropdownMenuSeparator />
@@ -99,6 +109,7 @@ export default function ToolList(props: IToolListProps) {
                                             agentTools?.map((item, index) => {
                                                 return (
                                                     <DropdownMenuCheckboxItem
+                                                        className=' max-w-[140px] overflow-hidden sm:max-w-none'
                                                         key={item.name}
                                                         checked={item.enable}
                                                         onCheckedChange={onToolItemCheckChange.bind(null, item.id)}
@@ -124,7 +135,12 @@ export default function ToolList(props: IToolListProps) {
                                 <div>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuLabel className="flex flex-row justify-between">
-                                        {t('common.agents', 'Agents')}
+                                        <div className='flex flex-row items-center'>
+                                            {t('common.agents', 'Agents')}
+                                            <Tooltip className='' tip={t('common.agents_tip', 'The agents you can use,you can enable or disable them.')}>
+                                                <HelpCircle className='text-gray-500 ml-1' onClick={showAgents} height={16} width={16} />
+                                            </Tooltip>
+                                        </div>
                                         <Switch checked={colAgents && colAgents.some(p => p.enable)} onCheckedChange={onAgentCheckChange} />
                                     </DropdownMenuLabel>
                                     <DropdownMenuSeparator />
@@ -134,6 +150,7 @@ export default function ToolList(props: IToolListProps) {
                                                 // const PluginIcon = item.icon;
                                                 return (
                                                     <DropdownMenuCheckboxItem
+                                                        className=' max-w-[140px] overflow-hidden sm:max-w-none'
                                                         checked={item.enable}
                                                         key={item.id}
                                                         onCheckedChange={onAgentItemCheckChange.bind(null, item.id)}

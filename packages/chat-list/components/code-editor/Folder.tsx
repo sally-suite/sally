@@ -1,4 +1,4 @@
-import { clearFolder, removeFile, renderFilesToData, renderFilesToMarkdown } from 'chat-list/tools/sheet/python/util'
+import { clearFolder, removeFile, readFilesToData } from 'chat-list/tools/sheet/python/util'
 import React, { useEffect, useImperativeHandle, useState } from 'react'
 import Markdown from '../markdown';
 import Loading from '../loading';
@@ -14,14 +14,14 @@ interface IFolderProps {
 
 export default React.forwardRef(function Folder(props: IFolderProps, ref) {
     const { folder } = props;
-    const [marks, setMarks] = useState<{ type: string, name: string, data: string | (string[][]) }[]>([]);
+    const [marks, setMarks] = useState<{ type: string, name: string, data: string | { name: string, data: string[][] }[] }[]>([]);
     const [fileStatus, setFileStatus] = useState<{ [x: string]: boolean }>({})
     const [loading, setLoading] = useState(true)
     const { t } = useTranslation('coder');
     const init = async () => {
         try {
             setLoading(true)
-            const marks = await renderFilesToData(folder);
+            const marks = await readFilesToData(folder);
             setMarks(marks);
             setLoading(false)
         } finally {

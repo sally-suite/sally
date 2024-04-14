@@ -4,9 +4,7 @@ import CodeEditor from 'chat-list/components/code-editor/python';
 import sheetApi from '@api/sheet'
 import { getSheetInfo, getValues } from 'chat-list/service/sheet';
 import { editFunction, createFunction, runScript } from './util';
-// import sample from './prompts/sample.text'
-import ErrorBoundary from '../error-boundary';
-import Output from './Output'
+
 import { initEnv } from 'chat-list/tools/sheet/python/util';
 
 export default function CoderRender() {
@@ -64,13 +62,7 @@ export default function CoderRender() {
         const values = await getValues();
         setHistory(history.concat([values]));
     }
-    const renderPerview = () => {
-        return (
-            <ErrorBoundary>
-                <Output folder='/output' />
-            </ErrorBoundary>
-        )
-    }
+
     useEffect(() => {
         initEnv()
     }, [])
@@ -83,7 +75,6 @@ export default function CoderRender() {
             codeCompletion={codeCompletion}
             className='h-full'
             onUndo={onUndo}
-            renderPerview={renderPerview}
         ></CodeEditor>
     );
 }

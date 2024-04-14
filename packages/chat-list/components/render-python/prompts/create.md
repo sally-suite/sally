@@ -17,16 +17,50 @@ RULE:
 
 OUTPUT SAMPLE:
 
+[EDIT DATA]
+
 ```python
 # import pacakages
 
 def main():
     file_path = '/input/data.xlsx'
-    # read data from data.xlsx
+    df = pd.read_excel(file_path,sheet_name="<sheet_name>")
 
     # other code
 
     output_file = '/output/<name>.<xlsx/png/json/text>'
-    # write execute result to output_file
+    df.to_excel(output_file, index=False,sheet_name="<sheet_name>")
+
+```
+
+[CREATE CHART]
+
+```python
+# import pacakages
+
+def main():
+    file_path = '/input/data.xlsx'
+    df = pd.read_excel(file_path,sheet_name="<sheet_name>")
+
+    # other code
+
+    output_file = '/output/<chart name>.png'
+    plt.savefig(output_file)
+
+```
+
+[CACULATION]
+
+```python
+# import pacakages
+
+def main():
+    file_path = '/input/data.xlsx'
+    df = pd.read_excel(file_path,sheet_name="<sheet_name>")
+
+    # other code
+
+    output_file = '/output/<name>.txt'
+    plt.savefig(output_file)
 
 ```

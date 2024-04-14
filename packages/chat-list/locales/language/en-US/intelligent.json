@@ -2,7 +2,7 @@
     "template_desc": "This is a prompt template built from table column information, where we will generate results by row and populate the target column with the results.",
     "enter_requirement": "Enter your requirement",
     "prompt_template": "Prompt template:",
-    "column_label": "Populate the result into this column:",
+    "column_label": "Write result into this column:",
     "column_placeholder": "Letter column label, such as: H",
     "requirement": "Requirement:",
     "card_title": "Generate by Row",

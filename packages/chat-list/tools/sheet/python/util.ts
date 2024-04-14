@@ -6,9 +6,15 @@ import { getValues } from 'chat-list/service/sheet';
 import image from 'chat-list/service/image';
 import { getLocalStore, setLocalStore } from "chat-list/local/local";
 
-export const createXlsxFile = async () => {
+export const createXlsxFile = async (sheetName?: string) => {
     const sheetInfo = await sheetApi.getSheetInfo();
-    const ps = sheetInfo.sheets.map(async (name) => {
+    let sheets = sheetInfo.sheets;
+    if (sheetName) {
+        if (sheets.includes(sheetName)) {
+            sheets = [sheetName];
+        }
+    }
+    const ps = sheets.map(async (name) => {
         const values = await getValues(0, name, {
             range: 'all'
         });
@@ -112,7 +118,7 @@ export const addPackages = (packages: string[] = []) => {
     setLocalStore('python_packages', mergedPackages)
 }
 
-export const initEnv = memoize<() => Promise<PyodideInterface>>(async (): Promise<PyodideInterface> => {
+export const initEnv = memoize<(onComplete?: () => void) => Promise<PyodideInterface>>(async (onComplete): Promise<PyodideInterface> => {
     console.log('Initializing Python environment, please wait for a moment...')
     const pyodide = await loadPyodide();
     await pyodide.loadPackage("micropip");
@@ -120,6 +126,9 @@ export const initEnv = memoize<() => Promise<PyodideInterface>>(async (): Promis
     const pkgs = getPackages();
     await micropip.install(pkgs);
     console.log('Initializing Python environment ends.')
+    if (onComplete) {
+        onComplete();
+    }
     return pyodide;
 });
 
@@ -251,63 +260,12 @@ export const runFunction = async (code: string, functionName = 'main', ...args: 
     return func();
 }
 
-export const renderFilesToMarkdown = async (folder: string): Promise<{ name: string, content: string }[]> => {
-    const files = await listFiles(folder);
-    if (!files || files.length <= 0) {
-        return []
-    }
-    const results: { type: string, name: string, content: string }[] = [];
-    // JavaScript 从文件系统中读取修改后的文件
-    for (let i = 0; i < files.length; i++) {
-        const path = files[i];
-        const matchResult = /\/?([^/]+)(?=\.\w+$)/.exec(path);
-        const fileName = matchResult ? matchResult[1] : path;
-        const ext = path.split('.').pop();
-
-        if (ext === 'xlsx' || ext === 'xls') {
-            const datas = await readXlsxFileToJson(path);
-            const markTable = datas.map(({ data }) => {
-                return `${arrayToMarkdownTable(data)}`
-            }).join('\n');
-            results.push({
-                type: ext,
-                name: path,
-                content: markTable
-            });
-        }
-        else if (ext === 'csv') {
-            const datas = await readCsvFileToJson(path);
-            const markTable = datas.map(({ name, data }) => {
-                return `**${name}**\n${arrayToMarkdownTable(data)}\n`
-            }).join('\n');
-            results.push({
-                type: ext,
-                name: path,
-                content: markTable
-            });
-        }
-        else if (ext === 'png' || ext == 'jpeg') {
-            // render image
-            const base64Image = await readFileToBase64Image(path)
-            const url = image.set(base64Image, `sandbox:${path}`)
-            const msg = `${fileName}\n![${fileName}](${url})`;
-            results.push({
-                type: ext,
-                name: path,
-                content: msg
-            });
-        } else if (ext === 'txt') {
-            const text = await readFileToText(path)
-            results.push({
-                type: ext,
-                name: path,
-                content: text
-            });
-        }
-    }
-    return results;
-}
-export const renderFilesToData = async (folder: string): Promise<{ type: string, name: string, data: string | (string[][]) }[]> => {
+export const readFilesToData = async (folder: string): Promise<{
+    type: string, name: string, data: string | ({
+        name: string;
+        data: any[][];
+    }[])
+}[]> => {
     const files = await listFiles(folder);
     if (!files || files.length <= 0) {
         return []
@@ -327,7 +285,7 @@ export const renderFilesToData = async (folder: string): Promise<{ type: string,
             // }).join('\n');
             results.push({
                 type: ext,
-                name: path,
+                name: fileName || path,
                 data: datas
             });
         }
@@ -335,28 +293,112 @@ export const renderFilesToData = async (folder: string): Promise<{ type: string,
             const datas = await readCsvFileToJson(path);
             results.push({
                 type: ext,
-                name: path,
+                name: fileName || path,
                 data: datas
             });
         }
         else if (ext === 'png' || ext == 'jpeg') {
             // render image
             const base64Image = await readFileToBase64Image(path)
-            const url = image.set(base64Image, 'python.chart')
-            const msg = `${fileName}\n![${fileName}](${url})`;
+            // const url = image.set(base64Image, 'python.chart')
+            // const msg = `${fileName}\n![${fileName}](${url})`;
             results.push({
                 type: ext,
-                name: path,
-                data: msg
+                name: fileName || path,
+                data: base64Image
             });
         } else if (ext === 'txt') {
             const text = await readFileToText(path)
             results.push({
                 type: ext,
-                name: path,
+                name: fileName || path,
                 data: text
             });
         }
     }
     return results;
+}
+
+export const convertFileToMark = (files: {
+    type: string;
+    name: string;
+    data: string | ({
+        name: string;
+        data: any[][];
+    }[]);
+}[]): { type: string, name: string, content: string }[] => {
+    // const files: {
+    //     type: string;
+    //     name: string;
+    //     data: string | ({
+    //         name: string;
+    //         data: any[][];
+    //     }[]);
+    // }[] = await readFilesToData(folder);
+    const results = [];
+    for (let i = 0; i < files.length; i++) {
+        const { type, name, data } = files[i];
+        if (type === 'xlsx' || type === 'xls') {
+            const datas = data as { name: string; data: any[][]; }[]
+            const content = datas.map(({ name, data }) => {
+                return `**${name}**\n\n${arrayToMarkdownTable(data)}`
+            }).join('\n\n');
+            results.push({
+                type,
+                name,
+                content
+            });
+        }
+        else if (type === 'csv') {
+            const datas = data as { name: string; data: any[][]; }[]
+            const markTable = datas.map(({ name, data }) => {
+                return `**${name}**\n${arrayToMarkdownTable(data)}\n`
+            }).join('\n');
+            results.push({
+                type,
+                name,
+                content: markTable
+            });
+        }
+        else if (type === 'png' || type == 'jpeg') {
+            // render image
+            const url = image.set(data as string, `sandbox:${name}`)
+            const msg = `**${name}**\n![${name}](${url})`;
+            results.push({
+                type,
+                name,
+                content: msg
+            });
+        } else if (type === 'txt') {
+            results.push({
+                type,
+                name,
+                content: data as string
+            });
+        }
+    }
+    return results;
+}
+
+
+export async function updateFileToSheet(activeSheet: string, fileDatas: {
+    type: string;
+    name: string;
+    data: string | ({ name: string; data: any[][]; }[]);
+}[]) {
+    for (let i = 0; i < fileDatas.length; i++) {
+        const file = fileDatas[i];
+        if (file.type === 'xlsx' || file.type == 'xls') {
+            const sheets = (file.data as { name: string; data: any[][]; }[]);
+            const sheet = sheets.find(p => p.name == activeSheet);
+            if (sheet) {
+                await sheetApi.setValues(sheet.data, activeSheet)
+            } else {
+                const values = sheets[0].data;
+                await sheetApi.setValues(values)
+            }
+        } else if (file.type === 'png' || file.type == 'jpg' || file.type == 'jpeg') {
+            await sheetApi.insertImage(file.data as string)
+        }
+    }
 }

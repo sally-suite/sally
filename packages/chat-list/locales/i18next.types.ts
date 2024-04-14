@@ -14,6 +14,8 @@ import agent from './language/en-US/agent.json';
 import tool from './language/en-US/tool.json';
 import intelligent from './language/en-US/intelligent.json';
 import prompt from './language/en-US/prompt';
+import vba from './language/en-US/vba.json'
+import python from './language/en-US/python.json'
 
 // import { languages } from './i18n'
 // import enDoc from './language/en/doc.json'
@@ -33,7 +35,9 @@ const languageModules = {
   agent,
   tool,
   formula,
-  prompt
+  prompt,
+  vba,
+  python
 };
 
 declare module 'i18next' {

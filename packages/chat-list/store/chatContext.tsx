@@ -36,6 +36,7 @@ import CardMute from 'chat-list/components/card-mute';
 import userApi from '@api/user';
 import CustomAgent from 'chat-list/plugins/custom';
 import { IAgent } from 'chat-list/types/agent';
+import ToolMessage from 'chat-list/components/tool-message';
 // import sheetApi from '@api/sheet';
 // import docApi from '@api/doc';
 // import { getValues } from 'chat-list/service/sheet';
@@ -444,6 +445,28 @@ const ChatProvider = ({
     setPlugins(plugins.filter(p => !p.isCustom).concat(customAgents));
   }
 
+  const showMessage = (message: string) => {
+    const msg = buildChatMessage(<ToolMessage status='running' content={`${message}`} />, 'card', 'assistant')
+    appendMsg(msg);
+    return {
+      delete() {
+        deleteMsg(msg._id);
+      },
+      update(message: string) {
+        const result = buildChatMessage(<ToolMessage status='running' content={`${message}`} />, 'card', 'assistant',)
+        updateMsg(msg._id, result);
+      },
+      succeeded(message: string) {
+        const result = buildChatMessage(<ToolMessage status='success' content={`${message}`} />, 'card', 'assistant',)
+        updateMsg(msg._id, result);
+      },
+      failed(error: string) {
+        const result = buildChatMessage(<ToolMessage status='failed' content={`${error}`} />, 'card', 'assistant',)
+        updateMsg(msg._id, result);
+      }
+    }
+  }
+
   context.current = {
     platform: PLATFORM,
     plugins,
@@ -487,7 +510,8 @@ const ChatProvider = ({
     setColAgents,
     newChat,
     status,
-    setStatus
+    setStatus,
+    showMessage
   };
 
   useEffect(() => {

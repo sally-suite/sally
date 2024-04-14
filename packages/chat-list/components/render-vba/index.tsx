@@ -5,14 +5,14 @@ import { Textarea } from 'chat-list/components/ui/textarea';
 import Button from 'chat-list/components/button';
 import Markdown from 'chat-list/components/markdown';
 import CardSheetInfo, { FormulaInfo } from 'chat-list/components/card-sheet-info/form';
-import { columnNum2letter, numberToLetter, parseCellAddress } from 'chat-list/utils';
+import { numberToLetter, parseCellAddress } from 'chat-list/utils';
 import Loading from '../loading';
 import { useTranslation } from 'react-i18next'
 import { chatByPrompt } from 'chat-list/service/message';
 import writeFunctionPrompt from './prompts/function'
 
 export default function CoderRender() {
-    const { t } = useTranslation(['function']);
+    const { t } = useTranslation(['vba']);
     const [inputValue, setInputValue] = useState('');
     const [formValue, setFormValue] = useState<FormulaInfo>({});
     const [loading, setLoading] = useState(true)
@@ -87,7 +87,7 @@ Information about data range:
         <div className="p-2 flex flex-col mx-auto mt-2">
             {
                 loading && (
-                    <Loading className=' h-40' text={t('function:load_sheet_info', 'Loading Sheet Info')} />
+                    <Loading className=' h-40' text={t('vba:load_sheet_info', 'Loading Sheet Info')} />
                 )
             }
             {
@@ -100,14 +100,14 @@ Information about data range:
                 value={inputValue}
                 onChange={handleInputChange}
                 className="border p-2 mt-2"
-                placeholder={t('function:placeholder')}
+                placeholder={t('vba:placeholder')}
             />
             <div className='flex flex-row items-center mt-2'>
                 <Button
                     className=' mx-2'
                     onClick={generate}
                 >
-                    {t('function:generate')}
+                    {t('vba:generate')}
                 </Button>
             </div>
 

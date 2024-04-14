@@ -60,13 +60,9 @@ export const getSheetInfo = async () => {
     let selectedRange;
     const range = await sheetApi.getActiveRange();
     if (range.colNum > 1 || range.rowNum > 1) {
-        selectedRange = `
-SELECTED RANGE:${range.address}.
-
-SELECTED DATA:
-${JSON.stringify(range.values)}`
+        selectedRange = `SELECTED RANGE:${range.address}.`
     } else {
-        selectedRange = `SELECTED DATA: NONE`;
+        selectedRange = `SELECTED RANGE: NONE`;
     }
 
     const sheet = await sheetApi.getSheetInfo();

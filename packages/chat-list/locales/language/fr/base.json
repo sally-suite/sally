@@ -78,6 +78,8 @@
     "sheet.agent.filter.short_escription": "Vous aide à filtrer les données par conditions, à stocker les données dans d'autres feuilles.",
     "sheet.agent.python": "Python",
     "sheet.agent.python.short_escription": "Générer du code Python et l'exécuter pour modifier des données ou générer des graphiques.",
+    "sheet.agent.vba": "VBA",
+    "sheet.agent.vba.short_escription": "Génère du code VBA pour vous.",
     "doc.agent.uml": "Diagramme UML",
     "doc.agent.uml.short_escription": "Vous aide à rédiger des diagrammes UML.",
     "doc.agent.sally.placeholder": "Veuillez entrer votre question ou demande...",

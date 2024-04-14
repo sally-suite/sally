@@ -15,7 +15,7 @@ import i18n from 'chat-list/locales/i18n';
  * Code generation and run it in Google Apps Script
  */
 export class Code extends ChatPluginBase implements IChatPlugin {
-  name = 'VBA'
+  name = i18n.t('sheet.agent.vba', "VBA");
   icon = Code2;
   // model = null;
   action = "vba";

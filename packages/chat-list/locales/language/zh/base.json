@@ -82,6 +82,8 @@
   "sheet.agent.filter.short_escription": "帮助您按条件筛选数据，将数据存储到其他工作表中。",
   "sheet.agent.python": "Python",
   "sheet.agent.python.short_escription": "生成 Python 代码编辑数据或生成图表。",
+  "sheet.agent.vba": "VBA",
+  "sheet.agent.vba.short_escription": "为您生成 VBA 代码。",
   "doc.agent.sally.placeholder": "请输入您要发送的消息",
   "doc.menu.chat_context": "聊天上下文",
   "doc.tip.chat_context": "显示聊天上下文",

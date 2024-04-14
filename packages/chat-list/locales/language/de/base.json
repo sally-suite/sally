@@ -81,6 +81,8 @@
     "sheet.agent.filter.short_escription": "Hilft Ihnen beim Filtern von Daten nach Bedingungen und Speichern von Daten in anderen Tabellen.",
     "sheet.agent.python": "Python",
     "sheet.agent.python.short_escription": "Generieren Sie Python-Code und führen Sie ihn aus, um Daten zu bearbeiten oder Diagramme zu erstellen.",
+    "sheet.agent.vba": "VBA",
+    "sheet.agent.vba.short_escription": "Generiert VBA-Code für Sie.",
     "doc.agent.sally.placeholder": "Bitte geben Sie Ihre Frage oder Anfrage ein...",
     "doc.menu.chat_context": "Chat-Kontext",
     "doc.tip.chat_context": "Chat-Kontext anzeigen",

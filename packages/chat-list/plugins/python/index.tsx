@@ -10,6 +10,7 @@ import PythonRender from 'chat-list/components/render-python';
 import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
+import { initEnv } from "chat-list/tools/sheet/python/util";
 
 /**
  * Code generation and run it in Google Apps Script
@@ -31,9 +32,21 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = ['python_interpreter', 'pip_install'];
+  tools = ['pip_install', 'python_edit_data', 'python_create_chart', 'python_caculator'];
   injectContext = async () => {
     return await getSheetInfo()
+  }
+  initialize = false
+  async onReceive(message: IChatMessage, options?: { stream: boolean; }): Promise<any> {
+    const { showMessage } = this.context;
+    if (!this.initialize) {
+      const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
+      await initEnv();
+      toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
+      this.initialize = true;
+    }
+
+    return await super.onReceive(message, options)
   }
   render = () => {
     return (
