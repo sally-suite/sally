@@ -70,7 +70,7 @@ export const chat = async (body: any) => {
     const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
     const appId = getLocalStore(USER_SET_APP_ID)
     const key = appId ? `${apiKey}-${appId}` : apiKey;
-    const response = await fetch(`${apiHost}/v1/chat/completions`, {
+    const response = await fetch(`${apiHost}/chat/completions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -90,7 +90,7 @@ export const chatStream = async (body: any, callback: any) => {
 
     const controller = new AbortController();
     const key = appId ? `${apiKey}-${appId}` : apiKey;
-    const response = await fetch(`${apiHost}/v1/chat/completions`, {
+    const response = await fetch(`${apiHost}/chat/completions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -150,7 +150,7 @@ export const embeddings = async (body: IEmbeddingsBody) => {
     const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
     const appId = getLocalStore(USER_SET_APP_ID)
     const key = appId ? `${apiKey}-${appId}` : apiKey;
-    const response = await fetch(`${apiHost}/v1/embeddings`, {
+    const response = await fetch(`${apiHost}/embeddings`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',

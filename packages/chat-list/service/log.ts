@@ -1,5 +1,8 @@
 import posthog from 'posthog-js';
 import { getEmailWithCache } from './sheet';
+import { platform } from 'chat-list/utils';
+
+const PLATFORM = platform();
 
 type EventType = 'exception' | 'action' | '$pageview';
 // logEvent('exception', {
@@ -15,6 +18,7 @@ export const logEvent = async (event: EventType, properties: EventProperty = { m
     const email = await getEmailWithCache();
     posthog.capture(event, {
         $set: {
+            platform: PLATFORM,
             email
         },
         ...properties,
@@ -48,5 +52,6 @@ export const pageView = (pageName: string) => {
     logEvent('$pageview', {
         $current_url: pageName,
         $pathname: pageName,
+        $platform: PLATFORM
     });
 };

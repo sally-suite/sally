@@ -42,6 +42,8 @@
     "common.table.set_style_tip": "Définir le style de la table",
     "common.table.insert_tip": "Insérer avec les en-têtes",
     "common.table.append_tip": "Ajouter des lignes à la feuille",
+    "common.days": "jours",
+    "common.months": "mois",
     "doc.translate": "Traduire",
     "doc.summarize": "Résumer",
     "doc.optimize": "Optimiser",

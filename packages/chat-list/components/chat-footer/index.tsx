@@ -17,14 +17,13 @@ import LicenseSetting from 'chat-list/components/license-setting'
 import LanguageSwitch from 'chat-list/components/language-switch'
 import { useTranslation } from 'react-i18next';
 import { formatNumber, formatNumberWithCommas } from 'chat-list/utils';
-import { getLocalStore } from 'chat-list/local/local';
 import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 import { cn } from 'chat-list/lib/utils';
 import useLocalStore from 'chat-list/hook/useLocalStore';
-
+import PriceCard from 'chat-list/components/price-card'
 // import Icon from '../icon';
 export default function index() {
-    const { t } = useTranslation('base');
+    const { t, i18n } = useTranslation('base');
 
     // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
     const { plugin, platform, model, setModel } = useContext(ChatContext);
@@ -95,35 +94,11 @@ export default function index() {
                 }
             </div>
             <div className='flex flex-row items-center'>
+
                 {
                     !userInfoLoading && (
                         <>
-                            {
-                                !haveSetOpenAIKey && (
-                                    <Tooltip tip={
-                                        <div className='flex flex-col justify-center items-center'>
-                                            <p>
-                                                {
-                                                    t('common.remaining_calls', 'Remaining:{num} points', { 'num': formatNumberWithCommas(points) })
-                                                }
-                                            </p>
-                                            {
-                                                points < 1000 && (
-                                                    <a className='link' target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/#pricing" >
-                                                        {
-                                                            t('common.plans_pricing', 'Plans & Pricing')
-                                                        }
-                                                    </a>
-                                                )
-                                            }
-
-                                        </div>}>
-                                        <span className={cn('block text-xs mr-2 rounded-full border px-2', points <= 1000 ? 'border-red-500' : 'border-primary')}>
-                                            {formatNumber(points)}
-                                        </span>
-                                    </Tooltip>
-                                )
-                            }
+                            <PriceCard />
                             {
                                 user.state == 'free' && (
                                     <Tooltip tip={t('common.sponsor', '')}>
@@ -152,21 +127,28 @@ export default function index() {
               </Tooltip>
             )
           } */}
-                <Tooltip tip={t('common.technical_support', 'Technical Support')}>
-                    <a target='_blank' rel="noreferrer" href="https://forms.gle/nFkrc4wQ7wWPWCup9">
-                        <HelpCircle width={16} height={16} className="ml-2" />
-                    </a>
-                </Tooltip>
-                <Tooltip tip={t('common.video_tutorials', 'Video Tutorials')}>
-                    <a target='_blank' rel="noreferrer" href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">
-                        <Youtube width={16} height={16} className="ml-2" />
-                    </a>
-                </Tooltip>
-                <Tooltip tip={t('common.follow_sheet_chat', 'Follow Sheet Chat')}>
-                    <a target='_blank' rel="noreferrer" href="https://twitter.com/sheetchat_x">
-                        <Twitter width={16} height={16} className="ml-2" />
-                    </a>
-                </Tooltip>
+                {
+                    i18n.resolvedLanguage !== 'zh' && (
+                        <>
+                            <Tooltip tip={t('common.technical_support', 'Technical Support')}>
+                                <a target='_blank' rel="noreferrer" href="https://forms.gle/nFkrc4wQ7wWPWCup9">
+                                    <HelpCircle width={16} height={16} className="ml-2" />
+                                </a>
+                            </Tooltip>
+                            <Tooltip tip={t('common.video_tutorials', 'Video Tutorials')}>
+                                <a target='_blank' rel="noreferrer" href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">
+                                    <Youtube width={16} height={16} className="ml-2" />
+                                </a>
+                            </Tooltip>
+                            <Tooltip tip={t('common.follow_sheet_chat', 'Follow Sheet Chat')}>
+                                <a target='_blank' rel="noreferrer" href="https://twitter.com/sheetchat_x">
+                                    <Twitter width={16} height={16} className="ml-2" />
+                                </a>
+                            </Tooltip>
+                        </>
+                    )
+                }
+
                 <Tooltip tip={t('common.change_language', 'Change Language')}>
                     <LanguageSwitch />
                 </Tooltip>

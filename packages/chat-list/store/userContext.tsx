@@ -80,7 +80,7 @@ const UserProvider = ({ children }: any) => {
   // }
 
   const updatePoints = async () => {
-    if (!loading && user?.isAuthenticated) {
+    if (user?.isAuthenticated) {
       const points = await userApi.getPoints();
       setPoints(points)
     }
@@ -96,7 +96,7 @@ const UserProvider = ({ children }: any) => {
 
   useEffect(() => {
     updatePoints();
-  }, [loading, user?.isAuthenticated])
+  }, [user?.isAuthenticated])
 
   if (!user) {
     return null;

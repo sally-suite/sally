@@ -42,6 +42,8 @@
     "common.table.set_style_tip": "Tabellenstil festlegen",
     "common.table.insert_tip": "Mit Überschriften einfügen",
     "common.table.append_tip": "Zeilen an Tabelle anhängen",
+    "common.days": "Tage",
+    "common.months": "Monate",
     "doc.translate": "Übersetzen",
     "doc.summarize": "Zusammenfassen",
     "doc.optimize": "Optimieren",

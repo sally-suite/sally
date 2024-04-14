@@ -42,6 +42,8 @@
   "common.table.set_style_tip": "Establecer estilo de tabla",
   "common.table.insert_tip": "Insertar con encabezados",
   "common.table.append_tip": "Agregar filas a la hoja",
+  "common.days": "días",
+  "common.months": "meses",
   "doc.translate": "Traducir",
   "doc.summarize": "Resumir",
   "doc.optimize": "Optimizar",

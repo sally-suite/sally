@@ -27,9 +27,9 @@ export default function index() {
     }
     const onConfirm = async () => {
         setLocalStore(USER_SET_OPENAI_API_KEY, setting.apiKey || '');
-        setLocalStore(USER_SET_OPENAI_API_HOST, setting.apiHost || 'https://api.openai.com');
+        setLocalStore(USER_SET_OPENAI_API_HOST, setting.apiHost || 'https://api.openai.com/v1');
         await userApi.setUserProperty(USER_SET_OPENAI_API_KEY, setting.apiKey || '');
-        await userApi.setUserProperty(USER_SET_OPENAI_API_HOST, setting.apiHost || 'https://api.openai.com');
+        await userApi.setUserProperty(USER_SET_OPENAI_API_HOST, setting.apiHost || 'https://api.openai.com/v1');
         setOpen(false);
     }
 
@@ -47,7 +47,7 @@ export default function index() {
         const apiKey = await userApi.getUserProperty(USER_SET_OPENAI_API_KEY);
         const apiHost = await userApi.getUserProperty(USER_SET_OPENAI_API_HOST);
         setLocalStore(USER_SET_OPENAI_API_KEY, apiKey || '');
-        setLocalStore(USER_SET_OPENAI_API_HOST, apiHost || 'https://api.openai.com');
+        setLocalStore(USER_SET_OPENAI_API_HOST, apiHost || 'https://api.openai.com/v1');
         setSetting({ ...setting, apiKey, apiHost });
         setLoading(false);
     }
@@ -86,7 +86,7 @@ export default function index() {
                             </div>
                             <div className="p-1">
                                 <h3 className="input-label">OPEN AI BASE URL</h3>
-                                <Input placeholder={'https://api.openai.com'} value={setting.apiHost} onChange={onValueChange.bind(null, 'apiHost')} />
+                                <Input placeholder={'https://api.openai.com/v1'} value={setting.apiHost} onChange={onValueChange.bind(null, 'apiHost')} />
                             </div>
                         </>
 
