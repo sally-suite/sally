@@ -26,7 +26,7 @@ export const gen = (option: string) => {
 
     return function (params: { [x: string]: any }, config: RequestConfig | StreamRequestConfig = {}, callback?: StreamCallback) {
         let tarUrl = url;
-        let body = '';
+        let body;
         if (method === 'GET') {
             if (params) {
                 const queryString = objectToQueryString(params);

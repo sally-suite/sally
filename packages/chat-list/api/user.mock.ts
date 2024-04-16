@@ -4,6 +4,7 @@ import { sleep } from 'chat-list/utils';
 import { login } from 'chat-list/service/auth'
 import { IApiLimit, IUserMessage } from 'chat-list/types/user';
 import { IAgent } from 'chat-list/types/agent';
+import { IConversation } from 'chat-list/types/conversation';
 
 class UserServiceMock implements IUserService {
     login: (license: string) => Promise<string> = async (licenseKey: string) => {
@@ -59,6 +60,10 @@ class UserServiceMock implements IUserService {
     getPoints = () => {
         return Promise.resolve(30000);
     }
+    getConversation = async (): Promise<IConversation[]> => {
+        return []
+    }
+
 }
 
 export default new UserServiceMock();

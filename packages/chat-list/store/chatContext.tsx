@@ -152,6 +152,7 @@ const ChatProvider = ({
     }
     return privacyState;
   }, []);
+
   const loadMessages = useCallback(async () => {
     setLoading(true);
     let content: string | React.ReactNode =
@@ -527,9 +528,9 @@ const ChatProvider = ({
   }, [plugin, colAgents]);
 
   useEffect(() => {
-    if (!plugin.render) {
-      loadMessages();
-    }
+    // if (!plugin.render) {
+    loadMessages();
+    // }
     plugin.context = context.current;
     if (plugin.onLoad) {
       plugin.onLoad();

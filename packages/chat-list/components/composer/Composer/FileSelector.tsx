@@ -11,6 +11,7 @@ interface IFileSelectorProps {
         accept?: {
             image: boolean;
             text: boolean;
+            xlsx: boolean;
         };
     };
     onSelect?: (files: File[]) => void;
@@ -29,6 +30,12 @@ function buildFileAccept(accept: any) {
             'text/pdf': ['.pdf'],
             'text/plain': ['.txt', '.csv', '.md'],
             'application/msword': ['.doc', '.docx'],
+        })
+    }
+    if (accept?.xlsx) {
+        config = Object.assign(config, {
+            'pplication/vnd.ms-excel': ['.xls'],
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
         })
     }
     return config;

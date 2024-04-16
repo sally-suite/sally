@@ -18,12 +18,17 @@ import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { Toaster } from "chat-list/components/ui/toaster";
 import CreateAgent from 'chat-list/pages/create-agent';
 import AgentStore from 'chat-list/pages/agent-store';
+import Chat from 'chat-list/pages/chat'
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 
-const router = createMemoryRouter(
+const router = createHashRouter(
   [
+    {
+      path: '/chat',
+      element: <Chat />
+    },
     {
       path: '/',
       element: <ChatList />,

@@ -1,5 +1,5 @@
 import { QuickReplyItem } from "chat-list/types/message";
-import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
+import { ChatPluginBase, FileAccept, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 // import CardProgress from 'chat-list/components/card-tasks/progress'
 import { Glasses } from "lucide-react";
@@ -21,6 +21,14 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
   description = instruction;
   instruction = instruction;
   introduce = introduce;
+  fileConfig = {
+    accept: {
+      xlsx: true
+    },
+    maxSize: 9999,
+    maxFiles: 1,
+    multiple: false
+  };
   quickReplies = (input: string) => {
     return [] as QuickReplyItem[];
   };

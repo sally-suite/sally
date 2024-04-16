@@ -15,7 +15,7 @@ const api = {
   regist: 'POST /regist',
   getMessages: 'GET /message/get_messages',
   sentMessage: 'POST /message/sent_message',
-  getConversation: 'GET /get_conversation',
+  getConversation: 'GET /message/get_conversation',
   chat: 'POST /chat',
   embeddings: 'POST /embeddings',
   chatStream: 'STREAM /chat_stream',
@@ -28,7 +28,8 @@ const api = {
   getAgents: 'POST /agent/get_agents',
   addAgent: 'POST /agent/add_agent',
   updateAgent: 'POST /agent/update_agent',
-  getPoints: "POST /user/get_points"
+  getPoints: "POST /user/get_points",
+  search: 'POST /search',
 };
 
 export default api;

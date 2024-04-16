@@ -82,20 +82,6 @@ export interface IChatResult {
   }
 }
 
-
-/**
- * Used in GPT chat request
- */
-export interface IConversation {
-  id: string;
-  name: string;
-  messages: IMessageBody[];
-  model: OpenAIModel;
-  prompt: string;
-  temperature: number;
-  folderId: string | null;
-}
-
 export interface ICompletionsBody {
   model?: string;
   prompt: string;

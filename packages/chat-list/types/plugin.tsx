@@ -16,12 +16,13 @@ export interface IModelConfig {
     prompt?: string;
 }
 
-export type DocType = 'sheet' | 'doc' | 'slide';
+export type DocType = 'sheet' | 'doc' | 'slide' | 'main';
 
 export type Platform = 'google' | 'office' | 'only' | 'other';
 
 export interface FileAccept {
     image?: boolean;
+    xlsx?: boolean;
     text?: boolean;
     video?: boolean;
     audio?: boolean;
@@ -51,6 +52,9 @@ export interface IChatPlugin {
      * id
      */
     id?: string;
+    /**
+     * chat context
+     */
     context: ChatState;
     /**
      * suport models value include :'gpt-3.5-turbo' | 'gpt-4' | 'gemini-pro' | 'gemini-pro-vision';
