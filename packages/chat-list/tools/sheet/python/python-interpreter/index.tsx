@@ -38,7 +38,7 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
         if (name.endsWith('xlsx')) {
             summary += `Task completed, let user check result and update data to sheet.`;
         } else {
-            summary += `Task completed, here is execution result:\n${content}`;
+            summary += `Task completed`;
         }
     }
     return summary;
