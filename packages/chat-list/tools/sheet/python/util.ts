@@ -362,7 +362,7 @@ export const convertFileToMark = (files: {
         }
         else if (type === 'png' || type == 'jpeg') {
             // render image
-            const url = image.set(data as string, `sandbox:${name}`)
+            const url = image.set(data as string, `python.chart/${name}`)
             const msg = `**${name}**\n![${name}](${url})`;
             results.push({
                 type,

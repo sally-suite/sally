@@ -55,7 +55,7 @@ export async function addChart(agrs: any = {}) {
     }
     try {
         const chartImageUrl = await sheetApi.AddChart(type, title, x_axis_title, y_axis_title, y_axis_titles, 'false', tarPosition);
-        const url = image.set(chartImageUrl, 'chart')
+        const url = image.set(chartImageUrl, `google.chart/${title}`)
         return `Here is ${title} chart image: [${title}]\n![${title}](${url})\n${explanation}`;
     } catch (e) {
         throw new Error(`There are some errors when adding chart,errors:${e.message}`);

@@ -44,6 +44,12 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
                     <DataSheet data={data as { name: string, data: string[][] }[]} />
                 </div>
             )
+        } else if (type === 'png' || type === 'jpg' || type === 'jpeg') {
+            return (
+                <div className='p-2'>
+                    <img src={data as string} alt="" />
+                </div>
+            )
         } else {
             return (
                 <div className='p-2'>
