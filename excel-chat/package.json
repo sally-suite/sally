@@ -26,7 +26,7 @@
     "validate": "office-addin-manifest validate manifest.xml",
     "watch": "NODE_ENV=development webpack --mode development --watch",
     "build-prod": "node ./script/build-prod.mjs",
-    "testexcel": "npm run start:web -- --document 'https://onedrive.live.com/edit?id=A9404808F9508531!1921&resid=A9404808F9508531!1921&ithint=file%2cxlsx&wdo=2&cid=a9404808f9508531'",
+    "testexcel": "npm run start:web -- --document 'https://onedrive.live.com/edit.aspx?resid=A9404808F9508531!1871&cid=a9404808f9508531&CT=1713273941543&OR=ItemsView'",
     "testword": "npm run start:web -- --document 'https://onedrive.live.com/edit?id=48695F80D0CA7475!1743&resid=48695F80D0CA7475!1743&ithint=file%2cdocx&wdo=2&cid=48695f80d0ca7475'"
   },
   "dependencies": {

@@ -1,9 +1,11 @@
 /* global clearInterval, console, CustomFunctions, setInterval */
 
 import { runFunction } from "chat-list/tools/sheet/python/util";
-import { flattenArray } from "./util";
+// import { flattenArray } from "./util";
+import { flattenArray, Mutex } from 'chat-list/utils'
 import { chat } from 'chat-list/service/message';
 
+const mutex = new Mutex(3000);
 
 /**
  * Call llm model,first parameter is model name,including:gpt-3.5-turbo,gpt-4,glm-4
@@ -18,20 +20,26 @@ import { chat } from 'chat-list/service/message';
 export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
 
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
-    let cells = flattenArray(args[0]);
-    const message = cells.join('\n');
-    const result = await chat({
-        stream: false,
-        model: model || 'gpt-3.5-turbo',
-        messages: [
-            {
-                role: 'user',
-                content: message,
-            },
-        ],
-        temperature: 0.7,
-    });
-    return result?.content;
+    try {
+
+        await mutex.lock();
+        let cells = flattenArray(args[0]);
+        const message = cells.join('\n');
+        const result = await chat({
+            stream: false,
+            model: model || 'gpt-3.5-turbo',
+            messages: [
+                {
+                    role: 'user',
+                    content: message,
+                },
+            ],
+            temperature: 0.7,
+        });
+        return result?.content;
+    } finally {
+        mutex.unlock();
+    }
 }
 
 /**
