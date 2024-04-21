@@ -80,22 +80,22 @@ export const getSheetInfo = async () => {
         return `${h}<${letter}${row}>`
     }).join(' , ');
 
-    let sampleData;
+    // let sampleData;
 
-    if (headerInDataRange === 'Yes') {
-        const values = await getValuesByRange(dataRangeCells);
-        sampleData = values.slice(0, 3);
-    } else {
-        const values = await getValuesByRange(dataRangeCells);
-        sampleData = [heads].concat(values.slice(0, 2));
-    }
-    sampleData = sampleData.map(p => p.map((q) => {
-        if (typeof q === 'string') {
-            return q.substring(0, 10)
-        } else {
-            return q;
-        }
-    }));
+    // if (headerInDataRange === 'Yes') {
+    //     const values = await getValuesByRange(dataRangeCells);
+    //     sampleData = values.slice(0, 3);
+    // } else {
+    //     const values = await getValuesByRange(dataRangeCells);
+    //     sampleData = [heads].concat(values.slice(0, 2));
+    // }
+    // sampleData = sampleData.map(p => p.map((q) => {
+    //     if (typeof q === 'string') {
+    //         return q.substring(0, 10)
+    //     } else {
+    //         return q;
+    //     }
+    // }));
 
     const content = `
 [SHEET INFO]
@@ -108,10 +108,6 @@ Here is the information about data range in active sheet:
 1. Data range cells: ${dataRangeCells}
 2. Header names: ${headers}
 3. Header in data range: ${headerInDataRange}
-
-SHEET DATA SAMPLE:
-
-${JSON.stringify(sampleData, null, 2)}
 
 ${selectedRange}
 `;
