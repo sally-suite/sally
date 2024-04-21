@@ -738,10 +738,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     if (done) {
                         setStatus('done');
                         if (res.content) {
-                            this.push({
-                                role: 'assistant',
-                                content: res.content
-                            })
+                            // this.push({
+                            //     role: 'assistant',
+                            //     content: res.content
+                            // })
                             resMsg.content = res.content;
                             updateMsg(resMsg._id, resMsg)
                         }
