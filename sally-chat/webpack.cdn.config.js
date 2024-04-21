@@ -9,12 +9,16 @@ const HtmlInlineScriptPlugin = require('html-inline-script-webpack-plugin');
 const BundleAnalyzerPlugin =
   require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
 const package = require('./package.json');
-
+const isProd = process.env.NODE_ENV === 'production';
+const publicPath = isProd
+  ? `https://www.sheet-chat.site`
+  : `http://localhost:3000`;
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 const ExtConfig = {
   'sheet-chat': ['.sheet.tsx', '.sheet.ts'],
   'doc-chat': ['.doc.tsx', '.doc.ts'],
+  'sally-chat': ['.chat.tsx', '.chat.ts'],
 };
 
 const ExtArray = ExtConfig[name] || [];
@@ -24,13 +28,13 @@ function getCssLoaders() {
 }
 
 module.exports = {
-  mode: 'production',
+  mode: process.env.NODE_ENV,
   entry: `./static/${name}/index.tsx`,
   output: {
     path: path.resolve(__dirname, `static/${name}/dist`),
     // filename: 'index.js',
     filename: '[name].[contenthash].js',
-    publicPath: `https://www.sheet-chat.site/${package.name}/${name}/`,
+    publicPath: `${publicPath}/${package.name}/${name}/`,
     chunkFilename: '[id].[contenthash].js',
     assetModuleFilename: 'images/[hash][ext][query]', // 输出的图片文件名
     clean: true,
@@ -206,7 +210,7 @@ module.exports = {
                 __dirname,
                 `../web-chat/public/${package.name}/${name}/`
               ),
-            }
+            },
           ],
         },
       },

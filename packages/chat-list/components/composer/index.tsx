@@ -41,7 +41,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     ...rest
   } = props;
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
-  const { plugin, setText, plugins, platform, docType, mode, model, setModel, mute,
+  const { plugin, setText, plugins, docType, mute,
     setMute, resetList, appendMsg, setTyping, replies, quickReply,
     colAgents, newChat
   } = useContext(ChatContext);
@@ -85,37 +85,10 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     }
     onSend('text', item.type);
   };
-  const onAccessoryToggle = (isAccessoryOpen: boolean) => {
+  const onAccessoryToggle = () => {
     // setIsAccessoryOpen(isAccessoryOpen);
   };
 
-  // const transToText = async (audioBlob: Blob) => {
-  //   const base64 = await blobToBase64(audioBlob);
-
-  //   try {
-  //     const pre = text;
-  //     if (pre == '') {
-  //       inputRef.current.setPlaceholder('Wait a moment, please.');
-  //     }
-  //     const result = await speechToText(base64);
-  //     setText(pre + ' ' + result);
-  //   } finally {
-  //     inputRef.current.setPlaceholder(placeholder);
-  //   }
-  // };
-
-  // const onRecorderEnd = ({
-  //   data,
-  //   // duration,
-  // }: {
-  //   data: Blob;
-  //   duration: number;
-  // }) => {
-  // const val = inputRef.current.getText();
-  // if (!val) {
-  //   transToText(data);
-  // }
-  // };
 
   const onRecorderOutput = useCallback((input: string) => {
     setText(text + input);
@@ -144,33 +117,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
       ]);
       return leftActions;
     }
-    // if (!plugin || plugin.action == 'sally') {
-    //   leftActions = leftActions.concat([
-    //     {
-    //       icon: 'lamp',
-    //       style: {
-    //         color: mode === 'plugin' ? 'var(--brand-1)' : 'var(--gray-1)',
-    //         // fontSize: '1rem',
-    //       },
-    //       title: `${mode == 'plugin' ? 'disable' : 'enable'} plugin mode`,
-    //       onClick: () => {
-    //         setMode(mode === 'plugin' ? 'chat' : 'plugin');
-    //         appendMsg(
-    //           buildChatMessage(
-    //             `${mode == 'plugin'
-    //               ? 'Close plugin mode.'
-    //               : 'Open plugin mode, Your request may be handled by the plugin.'
-    //             } `,
-    //             'text',
-    //             'system'
-    //           )
-    //         );
-    //       },
-    //     },
-    //   ]);
-    // }
+
     return leftActions;
-  }, [mode, plugin]);
+  }, [plugin]);
 
 
   const rightActions: IconButtonProps[] = useMemo(() => {

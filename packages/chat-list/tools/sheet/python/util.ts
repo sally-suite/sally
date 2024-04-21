@@ -199,6 +199,46 @@ export const removeFile = async (filePath: string) => {
     fs.unlink(filePath); // 删除文件
 }
 
+function s2ab(s: string) {
+    const buf = new ArrayBuffer(s.length);
+    const view = new Uint8Array(buf);
+    for (let i = 0; i < s.length; i++) {
+        view[i] = s.charCodeAt(i) & 0xFF;
+    }
+    return buf;
+}
+
+export const downloadFile = async (filePath: string) => {
+    const pyodide = await initEnv();
+    const fileData = pyodide.FS.readFile(filePath, { encoding: 'binary' });
+
+    let mimeType;
+    if (filePath.endsWith('.xlsx')) {
+        mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    } else if (filePath.endsWith('.txt')) {
+        mimeType = 'plain/text';
+    } else if (filePath.endsWith('.png')) {
+        mimeType = 'image/png';
+    } else if (filePath.endsWith('.jpeg') || filePath.endsWith('.jpg')) {
+        mimeType = 'image/jpeg';
+    } else {
+        throw new Error('Unsupported file format');
+    }
+
+    const blob = new Blob([fileData], { type: mimeType });
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const filename = filePath.split('/').pop(); // 获取文件名
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+}
+
 export const prepareFolder = async (folders: string[], clear = true) => {
     const env = await initEnv();
     // 使用 pyodide 初始化 input 文件夹，判断文件夹是否存在，如果存在，先删除，再创建,使用pyodide的FS API
@@ -225,7 +265,7 @@ export const writeFile = async (path: string, dataArrayBuffer: ArrayBuffer) => {
 
 }
 
-export const listFiles = async (directoryPath: string) => {
+export const listFiles = async (directoryPath: string): Promise<string[]> => {
     const pyodide = await initEnv();
     const fileNames = [];
     const exist = await checkDirectoryExists(directoryPath);
@@ -261,8 +301,12 @@ export const runFunction = async (code: string, functionName = 'main', ...args: 
 }
 
 export const readFilesToData = async (folder: string): Promise<{
-    type: string, name: string, data: string | ({
+    type: string,
+    name: string,
+    path: string;
+    data: string | ({
         name: string;
+
         data: any[][];
     }[])
 }[]> => {
@@ -270,7 +314,7 @@ export const readFilesToData = async (folder: string): Promise<{
     if (!files || files.length <= 0) {
         return []
     }
-    const results: { type: string, name: string, data: any }[] = [];
+    const results: { type: string, name: string, path: string; data: any }[] = [];
     // JavaScript 从文件系统中读取修改后的文件
     for (let i = 0; i < files.length; i++) {
         const path = files[i];
@@ -286,6 +330,7 @@ export const readFilesToData = async (folder: string): Promise<{
             results.push({
                 type: ext,
                 name: fileName || path,
+                path,
                 data: datas
             });
         }
@@ -294,6 +339,7 @@ export const readFilesToData = async (folder: string): Promise<{
             results.push({
                 type: ext,
                 name: fileName || path,
+                path,
                 data: datas
             });
         }
@@ -305,6 +351,7 @@ export const readFilesToData = async (folder: string): Promise<{
             results.push({
                 type: ext,
                 name: fileName || path,
+                path,
                 data: base64Image
             });
         } else if (ext === 'txt') {
@@ -312,6 +359,7 @@ export const readFilesToData = async (folder: string): Promise<{
             results.push({
                 type: ext,
                 name: fileName || path,
+                path,
                 data: text
             });
         }

@@ -159,7 +159,6 @@ export default React.memo(function Commands(props: ICommandsProps) {
                                             </div>
                                         </div>
                                     </div>
-
                                 </div>
                             );
                         })}

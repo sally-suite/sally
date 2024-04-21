@@ -26,16 +26,16 @@ export const ComposerInput = ({
     }
   }, [inputRef]);
   return (
-    <div >
-      <Input
-        className="composer-input overflow-auto"
-        rows={2}
-        autoSize
-        enterKeyHint="send"
-        ref={inputRef}
-        value={value}
-        {...rest}
-      />
-    </div>
+    // <div >
+    <Input
+      className="composer-input overflow-auto"
+      rows={2}
+      autoSize
+      enterKeyHint="send"
+      ref={inputRef}
+      value={value}
+      {...rest}
+    />
+    // </div>
   );
 };

@@ -1,30 +1,15 @@
 import React from 'react';
 import LeftNavigation from 'chat-list/components/nav-left';
-
 import ChatRender from 'chat-list/components/chat-render'
-import useChatState from 'chat-list/hook/useChatState';
-import Header from 'chat-list/components/header';
+import { cn } from 'chat-list/lib/utils';
 const App = () => {
-    const { plugin } = useChatState();
     return (
-        <div className="flex flex-row h-screen">
-            {/* Left Navigation */}
-            <div className='flex-shrink-0 overflow-x-hidden bg-token-sidebar-surface-primary'>
+        <div className="flex flex-row h-screen w-full">
+            <div className='flex-shrink-0 overflow-x-hidden bg-token-sidebar-surface-primary border-r'>
                 <LeftNavigation />
             </div>
-            <div className="flex-1 flex flex-col h-full">
-                <div className='w-full'>
-                    <Header className=' justify-center ' title={plugin.name} />
-                </div>
-                <div className='flex-1 flex flex-row  h-full items-stretch'>
-                    <ChatRender className='flex-1 shrink-0 border-r' mode='chat-list' />
-                    {
-                        plugin.render && (
-                            <ChatRender className='flex-1 shrink-0' mode="tool" />
-                        )
-                    }
-                </div>
-
+            <div className="flex-1 flex h-full flex-col overflow-auto">
+                <ChatRender className={cn('border-r h-full w-full')} />
             </div>
         </div>
     );

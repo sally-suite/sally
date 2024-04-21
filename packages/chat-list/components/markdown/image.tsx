@@ -52,6 +52,7 @@ export default function Image(props: any) {
         const plg = plugins.find(p => p.action === 'vision');
         if (plg) {
             plg['sourceImages'] = [props.src];
+
             setPlugin(plg)
         }
         // const file = await base64ToFile(props.src, 'chart.png');
@@ -68,6 +69,11 @@ export default function Image(props: any) {
     const onMouseLeave = () => {
         setHover(false)
     }
+
+    if (docType === 'chat') {
+        return <img ref={image} className='rounded' {...props} />
+    }
+
     if (docType === 'doc') {
 
         return (

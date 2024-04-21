@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect } from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 // import '@chatui/core/es/styles/index.less';
 // // 引入组件
 // import '@chatui/core/dist/index.css';
@@ -13,30 +13,25 @@ import Bubble from 'chat-list/components/bubble';
 import { buildChatMessage } from 'chat-list/utils'
 import { LucideIcon, Settings } from 'lucide-react';
 import FilesCard from 'chat-list/components/card-files'
-import Header from 'chat-list/components/header';
 import MessageList from 'chat-list/components/message-list';
 import ChatFooter from 'chat-list/components/chat-footer';
 import { cn } from 'chat-list/lib/utils';
 
 import { useNavigate } from 'react-router-dom';
 import Loading from '../loading-logo';
-import { useTranslation } from 'react-i18next';
 import ErrorBoundary from 'chat-list/components/error-boundary'
 import { pageView } from 'chat-list/service/log';
 import CheckContext from 'chat-list/components/check-context'
 import SelectText from 'chat-list/components/selected-text';
+import Header from '../header';
 
 interface IChatListProps {
-  mode?: 'chat-list' | 'tool' | 'chat-box',
   className?: string;
 }
 
 const App = (props: IChatListProps) => {
-  const { className, mode = 'chat-list' } = props;
-  const { t } = useTranslation('base');
-
-  // const [loading, setLoading] = useState(true);
-  // const { user } = useContext(UserContext);
+  const { className } = props;
+  // const [mode, setMode] = useState<ModeType>('chat-list')
   const navigate = useNavigate();
   const context = useContext(ChatContext);
   const {
@@ -53,7 +48,9 @@ const App = (props: IChatListProps) => {
     setPlugins,
     docType,
     platform,
-    newChat
+    newChat,
+    mode,
+    setMode
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -128,8 +125,6 @@ const App = (props: IChatListProps) => {
     navigate(`/setting/${plugin.id}`)
   }
 
-
-
   useEffect(() => {
     if (!loading) {
       const loading = document.getElementById('loading');
@@ -145,14 +140,15 @@ const App = (props: IChatListProps) => {
     );
   }
 
-  if (mode == 'tool' && plugin.render) {
+  if (mode == 'custom' && plugin.render) {
     if (plugin.render) {
       pageView(plugin.action);
       return (
         <div className={cn('flex flex-col h-screen bg-white', className)}>
-          {/* <Header title={plugin.name} onBack={() => {
-            setPlugin(plugins.find(p => p.action === 'sally'))
-          }} /> */}
+          <Header title={plugin.name} onBack={() => {
+            // setPlugin(plugins.find(p => p.action === 'sally'))
+            setMode('chat')
+          }} />
           <div className='flex-1 overflow-auto'>
             <ErrorBoundary>
               {plugin.render()}

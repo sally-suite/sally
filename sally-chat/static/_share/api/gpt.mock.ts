@@ -7,7 +7,7 @@ import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 import * as openai from 'chat-list/service/open-ai'
 
 
-class GptServiceMock implements IGptService {
+class GptService implements IGptService {
     embeddings = async (body: IEmbeddingsBody) => {
         const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
         if (!apiKey) {
@@ -50,6 +50,7 @@ class GptServiceMock implements IGptService {
                 return result;
             } else {
                 const res: any = { content: '', tool_calls: [] };
+                let lastLine = '';
                 await api.chatStreamLine({
                     messages,
                     temperature,
@@ -63,7 +64,14 @@ class GptServiceMock implements IGptService {
                         return;
                     }
                     const json: any = line.replace(/^data:/, '');
-                    const data = JSON.parse(json);
+                    let data;
+                    try {
+                        data = JSON.parse(lastLine + json);
+                        lastLine = '';
+                    } catch (e) {
+                        lastLine = json;
+                        return;
+                    }
                     // lines.push(json)
                     if (data.choices && data.choices.length > 0) {
                         const choice = data.choices[0]
@@ -129,4 +137,4 @@ class GptServiceMock implements IGptService {
     };
 }
 
-export default new GptServiceMock();
+export default new GptService();

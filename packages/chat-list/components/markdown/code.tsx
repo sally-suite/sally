@@ -21,7 +21,7 @@ export const Code = (props: any) => {
     // const match = /language-(\w+)/.exec(codeClass || '')
     // const language = match ? match[1] : '';
 
-    const { setPlugin, plugins, docType, appendMsg, status } = useContext(ChatContext)
+    const { setPlugin, plugins, docType, appendMsg, status, setMode } = useContext(ChatContext)
     const [copyOk, setCopyOk] = React.useState(false);
     const [running, setRunning] = useState(false);
     const [language, setLanguage] = useState('javascript');
@@ -57,6 +57,7 @@ export const Code = (props: any) => {
         }
         const plg = plugins.find(p => p.action == target);
         plg.code = script;
+        setMode('custom');
         setPlugin(plg)
 
     }
@@ -178,14 +179,19 @@ export const Code = (props: any) => {
                 >
                     Copy
                 </IconButton>
-                <IconButton
-                    title={`Insert to ${docType === 'sheet' ? " Sheet" : "Doc"}`}
-                    onClick={onInsertCell}
-                    className=' w-auto mr-1 px-1 py-3 '
-                    icon={FileOutput}
-                >
-                    Insert
-                </IconButton>
+                {
+                    docType !== 'chat' && (
+                        <IconButton
+                            title={`Insert to ${docType === 'sheet' ? " Sheet" : "Doc"}`}
+                            onClick={onInsertCell}
+                            className=' w-auto mr-1 px-1 py-3 '
+                            icon={FileOutput}
+                        >
+                            Insert
+                        </IconButton>
+                    )
+                }
+
             </div>
         )
     }

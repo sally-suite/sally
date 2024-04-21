@@ -3,6 +3,7 @@
   "common.press_and_talk": "长按语音输入",
   "common.show_agents": "智能体",
   "common.uppload_file_tip": "上传 pdf/doc/txt",
+  "common.uppload_excel_tip": "上传 xlsx/xls/csv",
   "common.uppload_image": "上传图片",
   "common.mute": "禁言",
   "common.unmute": "解除禁言",

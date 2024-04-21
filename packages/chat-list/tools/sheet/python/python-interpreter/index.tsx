@@ -10,6 +10,7 @@ import { createXlsxFile, prepareFolder, writeFile, runFunction, readFilesToData,
  */
 export const func = async ({ active_sheet, script, explain, context }: { active_sheet: string, script: string, explain: string, context: ChatState }) => {
     // const code = extractCodeFromMd(script);
+
     if (!script) {
         return `Sorry! I can't generate the script code`;
     }
@@ -38,7 +39,7 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
         if (name.endsWith('xlsx')) {
             summary += `Task completed, let user check result and update data to sheet.`;
         } else {
-            summary += `Task completed`;
+            summary += `Task completed, result is ${content}`;
         }
     }
     return summary;

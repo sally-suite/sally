@@ -236,18 +236,18 @@ export default function AgenForm(props: IAgentFormProps) {
                                             <CheckboxGroup
                                                 className='grid grid-cols-1 sm:grid-cols-2 gap-2'
                                                 value={value || []} {...rest}
-                                                options={tools.map((tool) => {
+                                                options={tools?.map((tool) => {
                                                     // const toolName = snakeToWords(tool.name);
                                                     return {
                                                         value: tool.name,
                                                         text: tool.displayName,
                                                     }
-                                                })}
+                                                }) || []}
                                             />
                                         </FormControl>
                                         <FormDescription className=' whitespace-normal break-all'>
-                                            {tools.length > 0 && t('tools.description', '')}
-                                            {tools.length === 0 && t('tools.description.not_available', '')}
+                                            {tools?.length > 0 && t('tools.description', '')}
+                                            {tools?.length === 0 && t('tools.description.not_available', '')}
                                             <a href='https://forms.gle/RZjHvJrqE2SsANHz9' target='_blank' className='cursor-pointer text-blue-500' rel="noreferrer">{t('tools.new_tool_rquest', '')}</a>
                                         </FormDescription>
                                     </FormItem>

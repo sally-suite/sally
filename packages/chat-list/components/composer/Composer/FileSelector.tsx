@@ -34,6 +34,7 @@ function buildFileAccept(accept: any) {
     }
     if (accept?.xlsx) {
         config = Object.assign(config, {
+            'text/plain': ['.csv'],
             'pplication/vnd.ms-excel': ['.xls'],
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
         })

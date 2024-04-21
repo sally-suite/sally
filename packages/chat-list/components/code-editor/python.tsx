@@ -424,7 +424,7 @@ function App({
               </button>
             </div>
             <div className="action  space-x-1">
-              {
+              {/* {
                 mode == 'input' && (
                   <FileSelector
                     icon={Upload}
@@ -438,7 +438,7 @@ function App({
                     </span>
                   </FileSelector>
                 )
-              }
+              } */}
               {
                 mode == 'output' && (
                   <IconButton

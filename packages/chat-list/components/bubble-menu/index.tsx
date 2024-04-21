@@ -121,7 +121,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
         )
       } */}
       {
-        showInsert && (
+        showInsert && docType !== 'chat' && (
           <IconButton
             title={`Insert to ${docType === 'sheet' ? " Sheet" : "Doc"}`}
             onClick={onInsertCell}

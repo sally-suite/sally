@@ -11,11 +11,15 @@ const LeftNavigation = () => {
         setIsOpen(!isOpen);
     };
 
+    const back = () => {
+        window.location.href = "/";
+    }
+
     return (
-        <div className="flex flex-col h-full w-64 border-r shadow-lg overflow-y-auto transition-transform duration-300 ease-in-out transform -translate-x-full md:translate-x-0 z-50">
+        <div className="flex flex-col h-full w-64 overflow-y-auto ">
             {/* Logo and New Chat button */}
             <div className="flex justify-between items-center px-4 py-2 ">
-                <div className=" flex flex-row items-center">
+                <div className=" flex flex-row items-center cursor-pointer" onClick={back}>
                     <Icon
                         name="logo"
                         style={{
@@ -34,9 +38,9 @@ const LeftNavigation = () => {
             <div className="p-0 flex-1">
                 <AgentList />
             </div>
-            <div className="flex items-center p-4 border-t">
-                <img className="h-8 w-8 rounded-full" src={user.image} alt="User Avatar" />
-                <div className="ml-2">
+            <div className="flex items-center p-4 border-t whitespace-nowrap overflow-hidden text-ellipsis ">
+                {/* <img className="h-8 w-8 rounded-full" src={user.image} alt="User Avatar" /> */}
+                <div className="ml-2 whitespace-nowrap overflow-hidden text-ellipsis text-gray-500">
                     {user.email}
                 </div>
             </div>

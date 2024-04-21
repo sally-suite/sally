@@ -39,7 +39,7 @@ export interface ISheetService {
     setValues: (values: string[][], sheetName?: string) => Promise<void>;
     insertImage: (dataUrl: string, width?: number, height?: number) => Promise<void>;
     getRowColNum: () => Promise<{ row: number; col: number; rowNum: number, colNum: number }>;
-    getRangeA1Notation: () => Promise<string>;
+    getRangeA1Notation: (sheetName?: string) => Promise<string>;
     showModalDialog: (file: string, title: string, width?: number, height?: number, callback?: (args: any) => void) => Promise<void>;
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
     appendRows: (value: string[][]) => Promise<void>;

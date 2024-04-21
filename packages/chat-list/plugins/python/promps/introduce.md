@@ -1,4 +1,4 @@
-Hello, I'm Coder, Tell me what you need, and I'll Generate scripts to fulfill your sheet data editing needs.
+Hello, I'm a Python expert, you can upload an Excel file and tell me what you need, and I'll Generate scripts to fulfill your sheet data editing needs.
 
 such as:
 
@@ -8,4 +8,5 @@ such as:
 1. Help me find the max value in column B.
 1. Help me replace all occurrences of the word "apple" with "orange".
 1. Help me delete row 5.
-1. Help me create a new column to the left of column A.
+1. Help me create bar chart about <column name>.
+1. Help me generate a data analysis report.

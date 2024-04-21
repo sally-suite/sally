@@ -16,7 +16,13 @@ export interface IModelConfig {
     prompt?: string;
 }
 
-export type DocType = 'sheet' | 'doc' | 'slide' | 'main';
+export type DocType = 'sheet' | 'doc' | 'slide' | 'chat';
+/**
+ * Render mode
+ * - chat: Chat list
+ * - custom: Use render function to custom UI.
+ */
+export type ModeType = 'chat' | 'custom'
 
 export type Platform = 'google' | 'office' | 'only' | 'other';
 
@@ -834,8 +840,8 @@ export type ChatState = {
     completions?: (body: ICompletionsBody) => Promise<string>;
     user: IUserState;
     docType?: DocType;
-    mode: 'plugin' | 'chat';
-    setMode?: (mode: 'plugin' | 'chat') => void;
+    mode: ModeType;
+    setMode?: (mode: ModeType) => void;
     mute?: boolean;
     setMute?: (mute?: boolean) => void;
     model?: GptModel,

@@ -10,7 +10,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import { IAgent } from 'chat-list/types/agent';
 import Loading from 'chat-list/components/loading-logo'
 export default function index() {
-    const { setPlugins, plugin, setPlugin, plugins, docType } = useChatState();
+    const { setPlugins, plugin, setPlugin, plugins, docType, resetList } = useChatState();
     const [loading, setLoading] = useState(true)
     const [agent, setAgent] = useState<IAgent>()
     const pluginList = useRef(plugins);
@@ -39,6 +39,7 @@ export default function index() {
         if (!values.name) {
             return;
         }
+        resetList([])
         const plg = new CustomePlugin(values);
         setPlugin(plg);
         const plgs = pluginList.current;

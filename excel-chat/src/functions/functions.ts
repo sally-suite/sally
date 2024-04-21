@@ -1,11 +1,12 @@
 /* global clearInterval, console, CustomFunctions, setInterval */
 
 import { runFunction } from "chat-list/tools/sheet/python/util";
-// import { flattenArray } from "./util";
 import { flattenArray, Mutex } from 'chat-list/utils'
 import { chat } from 'chat-list/service/message';
 
-const mutex = new Mutex(3000);
+// function call interval
+const INTERVAL = 3000;
+const mutex = new Mutex(INTERVAL);
 
 /**
  * Call llm model,first parameter is model name,including:gpt-3.5-turbo,gpt-4,glm-4

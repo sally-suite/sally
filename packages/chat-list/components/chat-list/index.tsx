@@ -18,9 +18,8 @@ import MessageList from 'chat-list/components/message-list';
 import ChatFooter from 'chat-list/components/chat-footer';
 import { cn } from 'chat-list/lib/utils';
 
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import Loading from '../loading-logo';
-import { useTranslation } from 'react-i18next';
 import ErrorBoundary from 'chat-list/components/error-boundary'
 import { pageView } from 'chat-list/service/log';
 import CheckContext from 'chat-list/components/check-context'
@@ -32,11 +31,11 @@ interface IChatListProps {
 
 const App = (props: IChatListProps) => {
   const { className } = props;
-  const { t } = useTranslation('base');
 
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
   const navigate = useNavigate();
+
   const context = useContext(ChatContext);
   const {
     messages,

@@ -81,10 +81,13 @@ export class Request {
     }
 
     this.token = getToken() || SHEET_CHAT_API_KEY;
-    mergedConfig.headers = {
-      Authorization: `Bearer ${this.token}`,
-      ...mergedConfig.headers,
-    };
+    if (this.token) {
+      mergedConfig.headers = {
+        Authorization: `Bearer ${this.token}`,
+        ...mergedConfig.headers,
+      };
+    }
+
     return {
       url: fullUrl,
       config: mergedConfig

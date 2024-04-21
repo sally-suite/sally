@@ -1,14 +1,15 @@
 
 
 
-import * as search from './search';
 
 import { ITool } from 'chat-list/types/plugin';
 import i18n from 'chat-list/locales/i18n'
 import { snakeToWords } from 'chat-list/utils';
+import * as search from './search';
+import * as pythonInterpreter from 'chat-list/tools/sheet/python';
 
 export const toolList: any[] = [
-    search
+    search, pythonInterpreter
 ].reduce((pre, cur) => {
     return pre.concat(cur.tools)
 }, []).map((tool) => {

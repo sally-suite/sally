@@ -9,10 +9,10 @@
   "private": true,
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "MOCK=false webpack serve --config webpack.dev.config.js --name main",
-    "mock": "MOCK=true webpack serve --config webpack.dev.config.js --name main",
+    "dev": "MOCK=false webpack serve --config webpack.dev.config.js --name sally-chat",
+    "mock": "MOCK=true webpack serve --config webpack.dev.config.js --name sally-chat",
     "build": "NODE_ENV=production node ./script/build-cdn.mjs",
-    "build:dev": "NODE_ENV=development node ./script/build-prod.mjs",
+    "build:dev": "NODE_ENV=development node ./script/build-cdn.mjs",
     "cdn": "NODE_ENV=production node ./script/build-cdn.mjs",
     "push": "NODE_ENV=production npm run build && git commit -am release && git push",
     "push:dev": "NODE_ENV=production npm run build:dev && git commit -am 'release test' && git push",

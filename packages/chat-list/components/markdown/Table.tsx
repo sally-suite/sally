@@ -25,7 +25,7 @@ export default React.memo(function Table({
   const [colorIndex, setColor] = useState(0);
   const [open, setOpen] = useState(false);
   const table = useRef<HTMLTableElement>(null);
-  const chatState = useChatState();
+  const { docType } = useChatState();
   const { t } = useTranslation();
 
   const convertToArray = (withHeader = true) => {
@@ -112,7 +112,7 @@ export default React.memo(function Table({
   const onInsert = async () => {
     const theme = themes[colorIndex];
     let api: any = sheetApi;
-    if (chatState.docType === 'doc') {
+    if (docType === 'doc') {
       api = docApi;
     }
     await api.insertTable(convertToArray(), {
@@ -153,38 +153,43 @@ export default React.memo(function Table({
           {children}
         </table>
       </div>
+      {
+        docType !== 'chat' && (
+          <div className="flex flex-row mb-2 w-full text-sm justify-start">
+            <IconButton
+              title={t('common.table.set_style_tip')}
+              className={cn([
+                ` w-auto px-1 py-3 text-[${colors[colorIndex].headerRowColor}] `,
+              ])}
+              style={{
+                color: colors[colorIndex].headerRowColor
+              }}
+              onClick={() => setOpen(true)}
+              icon={<Palette size={14} style={{ color: colors[colorIndex].headerRowColor }} />}
+            >
+              {t('common.table.set_style')}
+            </IconButton>
+            <IconButton
+              title={t('common.table.insert_tip')}
+              className=' w-auto ml-1 px-1 py-3 '
+              onClick={onInsert}
+              icon={Sheet}
+            >
+              {t('common.table.insert')}
+            </IconButton>
+            <IconButton
+              title={t('common.table.append_tip')}
+              className=' w-auto ml-1 px-1 py-3 '
+              onClick={onAppend}
+              icon={ListEnd}
+            >
+              {t('common.table.append')}
+            </IconButton>
+          </div>
+        )
+      }
 
-      <div className="flex flex-row mb-2 w-full text-sm justify-start">
-        <IconButton
-          title={t('common.table.set_style_tip')}
-          className={cn([
-            ` w-auto px-1 py-3 text-[${colors[colorIndex].headerRowColor}] `,
-          ])}
-          style={{
-            color: colors[colorIndex].headerRowColor
-          }}
-          onClick={() => setOpen(true)}
-          icon={<Palette size={14} style={{ color: colors[colorIndex].headerRowColor }} />}
-        >
-          {t('common.table.set_style')}
-        </IconButton>
-        <IconButton
-          title={t('common.table.insert_tip')}
-          className=' w-auto ml-1 px-1 py-3 '
-          onClick={onInsert}
-          icon={Sheet}
-        >
-          {t('common.table.insert')}
-        </IconButton>
-        <IconButton
-          title={t('common.table.append_tip')}
-          className=' w-auto ml-1 px-1 py-3 '
-          onClick={onAppend}
-          icon={ListEnd}
-        >
-          {t('common.table.append')}
-        </IconButton>
-      </div>
+
 
       <Modal
         open={open}

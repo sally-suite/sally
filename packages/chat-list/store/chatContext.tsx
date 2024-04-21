@@ -4,6 +4,7 @@ import {
   DocType,
   IChatPlugin,
   IChatStatus,
+  ModeType,
 } from 'chat-list/types/plugin';
 import { ChatMessageWithoutId, IChatMessage } from 'chat-list/types/message';
 import React, {
@@ -52,7 +53,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   messages: [],
   plugin: null,
   replies: [],
-  mode: 'plugin',
+  mode: 'chat',
   mute: false,
   model: 'gpt-3.5-turbo',
   dataAsContext: false,
@@ -74,9 +75,11 @@ const ChatProvider = ({
   const { user, setUserState, updatePoints } = useContext(UserContext);
   const [plugins, setPlugins] = useState(insidePlugins)
   const tools = toolMap[docType];
+
   const [plugin, setPlugin] = useState<IChatPlugin>(
-    plugins.find((p) => p.action === 'sally')
+    plugins.find((p) => p.action === ('sally'))
   );
+
   const {
     typing,
     messages,
@@ -89,7 +92,7 @@ const ChatProvider = ({
   } = useMessages([]);
   const { t } = useTranslation(['base']);
   const context = useRef<ChatState>(null);
-  const [mode, setMode] = useState<"plugin" | "chat">('plugin')
+  const [mode, setMode] = useState<ModeType>('chat')
   const [mute, setMute] = useState(false);
   const { model, setModel } = useModel(plugin);
   const [conversationId, setConversationId] = useState(uuid());

@@ -88,7 +88,7 @@ export default function ToolList(props: IToolListProps) {
                     />
                 </DropdownMenuTrigger>
 
-                <DropdownMenuContent className="ml-1 mr-1">
+                <DropdownMenuContent className="ml-1 mr-1" side='top' align='start'>
                     <div className='flex flex-col sm:flow-row'>
                         {
                             agentTools && agentTools.length > 0 && (

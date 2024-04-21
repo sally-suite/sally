@@ -67,18 +67,18 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
         'text-sm',
         {
             'border-gray-300': variant === InputVariant.Default,
-            // 添加其他变体的类名...
         },
         className
     );
-
-    // 根据属性动态计算行数
-
     useEffect(() => {
         if (!autoSize) {
             return;
         }
         if (!inputRef.current) {
+            return;
+        }
+        if (!inputValue) {
+            inputRef.current.style.height = 'auto';
             return;
         }
         inputRef.current.style.height = 'auto';

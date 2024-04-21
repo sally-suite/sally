@@ -1,4 +1,4 @@
-import { clearFolder, removeFile, readFilesToData } from 'chat-list/tools/sheet/python/util'
+import { clearFolder, removeFile, readFilesToData, downloadFile } from 'chat-list/tools/sheet/python/util'
 import React, { useEffect, useImperativeHandle, useState } from 'react'
 import Markdown from '../markdown';
 import Loading from '../loading';
@@ -14,7 +14,7 @@ interface IFolderProps {
 
 export default React.forwardRef(function Folder(props: IFolderProps, ref) {
     const { folder } = props;
-    const [marks, setMarks] = useState<{ type: string, name: string, data: string | { name: string, data: string[][] }[] }[]>([]);
+    const [marks, setMarks] = useState<{ type: string, name: string, path: string, data: string | { name: string, data: string[][] }[] }[]>([]);
     const [fileStatus, setFileStatus] = useState<{ [x: string]: boolean }>({})
     const [loading, setLoading] = useState(true)
     const { t } = useTranslation('coder');
@@ -66,6 +66,12 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
         await removeFile(path)
         await refresh();
     }
+    const downloadFileByPath = async (path: string, e: Event) => {
+        e.stopPropagation();
+        e.preventDefault();
+        await downloadFile(path)
+        await refresh();
+    }
     useEffect(() => {
         init();
     }, [])
@@ -90,16 +96,17 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
                 )
             }
             {
-                marks.map(({ name, data, type }, i) => {
+                marks.map(({ name, path, data, type }, i) => {
                     return (
                         <div key={i} className='border-b'>
                             <div className='flex flex-row items-center justify-between p-1 cursor-pointer hover:bg-gray-100' onClick={onExpand.bind(null, name)} >
                                 <div className='flex flex-row items-center'>
                                     <ChevronRight className={cn(' text-gray-500 transition-transform', !fileStatus[name] ? 'rotate-90' : '')} height={18} width={18} />
-                                    {name}
+                                    {name}.{type}
                                 </div>
-                                <div>
-                                    <IconButton name="Trash" onClick={removeFileByPath.bind(null, name)} />
+                                <div className='flex flex-row items-center'>
+                                    <IconButton name="Download" onClick={downloadFileByPath.bind(null, path)} />
+                                    <IconButton name="Trash" onClick={removeFileByPath.bind(null, path)} />
                                 </div>
                             </div>
                             {

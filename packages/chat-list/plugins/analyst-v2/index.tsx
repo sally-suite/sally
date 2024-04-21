@@ -23,13 +23,14 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
   introduce = introduce;
   fileConfig = {
     accept: {
-      xlsx: true
+      text: false,
+      xlsx: false
     },
     maxSize: 9999,
     maxFiles: 1,
     multiple: false
   };
-  quickReplies = (input: string) => {
+  quickReplies = () => {
     return [] as QuickReplyItem[];
   };
   onSend = (input: IChatMessage) => {

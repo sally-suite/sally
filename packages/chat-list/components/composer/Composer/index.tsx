@@ -17,7 +17,7 @@ import { Action } from "./Action";
 export const CLASS_NAME_FOCUSING = "S--focusing";
 import Mentions, { completeTextWithMetion, completeTextWithSelectedMetion, IMention } from './Mentions';
 import Prompts, { IPrompts, completeTextWithPrompt, completeTextWithSelectedPrompt } from './Prompts';
-import { Trash2, XCircle, File, Image, AtSign, Bot, Wand2 } from "lucide-react";
+import { Trash2, XCircle, File, FileSpreadsheet, Image, AtSign, Bot, Wand2 } from "lucide-react";
 import FileSelector from './FileSelector'
 import ActionSheet from 'chat-list/components/action-sheet'
 import { toggleClass } from "chat-list/utils";
@@ -356,14 +356,15 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
         return null;
       }
       const { accept, ...rest } = fileConfig;
+      const actions = [];
       if (accept?.text) {
         const config = {
           accept: {
-            text: true,
+            text: accept?.text
           },
           ...rest
         };
-        return (
+        actions.push(
           <Action
             // className=" ml-1"
             title={t('base:common.uppload_file_tip')}
@@ -372,7 +373,24 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
           </Action>
         )
       }
-      return null;
+
+      if (accept?.xlsx) {
+        const config = {
+          accept: {
+            xlsx: accept?.xlsx
+          },
+          ...rest
+        };
+        actions.push(
+          <Action
+            // className=" ml-1"
+            title={t('base:common.uppload_excel_tip')}
+          >
+            <FileSelector icon={FileSpreadsheet} config={config} onSelect={onFileSelect} />
+          </Action>
+        )
+      }
+      return actions;
     }
 
     const hasToolbar = toolbar.length > 0;

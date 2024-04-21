@@ -18,7 +18,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   instruction = instruction;
   fileConfig = {
     accept: {
-      text: true,
+      text: false,
       image: true
     },
     maxSize: 2 * 1014 * 1024,
@@ -60,7 +60,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools: any[] = ['search'];
-  agents: any[] = ['analyst', 'vision'];
+  agents: any[] = [];
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     // const text = message.content as string;

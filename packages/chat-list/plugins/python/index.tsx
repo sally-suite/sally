@@ -25,6 +25,15 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   description = description;
   instruction = instruction;
   introduce = introduce;
+  fileConfig = {
+    accept: {
+      text: false,
+      xlsx: true
+    },
+    maxSize: 9999,
+    maxFiles: 1,
+    multiple: false
+  };
   quickReplies = (input: string) => {
     return [] as QuickReplyItem[];
   };

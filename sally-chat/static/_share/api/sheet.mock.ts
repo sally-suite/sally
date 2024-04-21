@@ -1,6 +1,8 @@
 import { IUserOrderState } from 'chat-list/types/license';
 import { ISheetService, DataValidationColConfig, ITableOption, } from 'chat-list/types/api/sheet';
 import { setLocalStore, getLocalStore } from 'chat-list/local/local'
+import XLSX from 'xlsx';
+import { blobToArrayBuffer, numberToLetter } from 'chat-list/utils';
 
 class SheetServiceMock implements ISheetService {
   appendRows = async (value: string[][]) => {
@@ -28,110 +30,20 @@ class SheetServiceMock implements ISheetService {
   translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string> = () => void 0;
   setFormula: (formula: string) => void = () => void 0;
   transposeTable: () => Promise<void> = () => void 0;
-  getValues: () => Promise<string> = () => {
-    // return Promise.resolve([
-    //   [
-    //     '指标',
-    //     '居民消费价格指数(上年=100)',
-    //     '城市居民消费价格指数(上年=100)',
-    //     '农村居民消费价格指数(上年=100)',
-    //     '商品零售价格指数(上年=100)',
-    //     '工业生产者出厂价格指数(上年=100)',
-    //     '工业生产者购进价格指数(上年=100)',
-    //   ],
-    //   ['2022年', 102, 102, 102, 102.7, 104.1, 106.1],
-    //   ['2021年', 100.9, 101, 100.7, 101.6, 108.1, 111],
-    //   ['2020年', 102.5, 102.3, 103, 101.4, 98.2, 97.7],
-    //   ['2019年', 102.9, 102.8, 103.2, 102, 99.7, 99.3],
-    //   ['2018年', 102.1, 102.1, 102.1, 101.9, 103.5, 104.1],
-    //   ['2017年', 101.6, 101.7, 101.3, 101.1, 106.3, 108.1],
-    //   ['2016年', 102, 102.1, 101.9, 100.7, 98.6, 98],
-    //   ['2015年', 101.4, 101.5, 101.3, 100.1, 94.8, 93.9],
-    //   ['2014年', 102, 102.1, 101.8, 101, 98.1, 97.8],
-    //   ['2013年', 102.6, 102.6, 102.8, 101.4, 98.1, 98],
-    // ] as unknown as string[][]);
-    debugger;
-    return Promise.resolve(JSON.stringify([
-      [
-        "City",
-        "Sales",
-        "Orders",
-        "Revenue"
-      ],
-      [
-        "Denver",
-        "$6,600",
-        33,
-        1800
-      ],
-      [
-        "Dallas",
-        "$5,500",
-        34,
-        1900
-      ],
-      [
-        "Houston",
-        "$4,200",
-        35,
-        1800
-      ],
-      [
-        "Phoenix",
-        "$3,000",
-        32,
-        1700
-      ],
-      [
-        "Huntsville",
-        "$2,800",
-        31,
-        1600
-      ]
-    ]) as unknown as string);
-    // return Promise.resolve(JSON.stringify([
-    //   [
-    //     "Questioin",
-    //     "Answer",
-    //   ],
-    //   [
-    //     "如何解释黑洞内部的奇点对于我们对宇宙本质的理解有何重要性？",
-    //     ""
-    //   ],
-    //   [
-    //     "在生物多样性丧失的背景下，生态系统功能的稳定性如何受到影响，以及这对人类的生存和发展有何潜在影响？",
-    //     ""
-    //   ]
-    // ]) as unknown as string);
-
-    // return Promise.resolve(JSON.stringify(
-    //   [
-    //     ["中药名", "功效"],
-    //     ["苦地丁", "清热解毒。治温病高热烦躁，流感，传染性肝炎，肾炎，瘰疬，腮腺炎，疔疮及其他化脓性感染。"],
-    //     ["甜地丁", "清热利湿，解毒消肿。治疔疮，痈肿，瘰疬，黄疸，痢疾，腹泻，目赤，喉痹，毒蛇咬伤。（体质虚寒者忌服）"],
-    //     ["紫花地丁", "清热解毒，凉血消肿。用于疔疮肿毒，痈疽发背，丹毒，毒蛇咬伤。"],
-    //     ["石见穿", "治噎膈，痰喘，肝炎，赤白带，痈肿，瘰疬。"],
-    //     ["寻骨风", "治风湿关节痛，腹痛，疟疾，痈肿。（阴虚内热者忌用）"],
-    //     ["积雪草", "清热利湿，消肿解毒。治痧气腹痛，暑泻，痢疾，湿热黄疸，砂淋，血淋，吐、衄、咳血，目赤，喉肿，风疹，疥癣，疔痈肿毒，跌打损伤。（虚寒者不宜）"],
-    //     ["泽兰", "活血，行水。治经闭，癥瘕，产后瘀滞腹痛，身面浮肿，跌扑损伤，金疮，痈肿。（无瘀血者慎服）"],
-    //     ["佩兰", "清暑，辟秽，化湿，调经。治感受暑湿，寒热头痛，湿邪内蕴，脘痞不饥，口甘苔腻，月经不调。（阴虚、气虚者忌服）"],
-    //     ["千里光", "清热，解毒，杀虫，明目。治各种急性炎症性疾病，风火赤眼，目翳，伤寒，菌痢，大叶肺炎，扁桃体炎，肠炎，黄疸，流行性感冒，毒血症，败血症，痈肿疖毒，干湿癣疮，丹毒，湿疹，烫伤，滴虫性阴道炎。用于风热感冒、目赤肿痛、泄泻痢疾、皮肤湿疹疮疖。（中寒泄泻者勿服）"],
-    //     ["农吉利", "清热，利湿，解毒。治痢疾，疮疖，小儿疳积。近试用于治疗癌症。"],
-    //     ["瞿麦", "清热利水，破血通经。治小便不通，淋病，水肿，经闭，痈肿，目赤障翳，浸淫疮毒。（脾、肾气虚及孕妇忌服）"]
-    //   ]
-    // ));
+  getValues = async (limit = 0, sheetName = '') => {
+    const file: File = window.INPUT_EXCEL_FILE;
+    const buffer = await blobToArrayBuffer(file);
+    const workbook = XLSX.read(buffer, { type: 'array' });
+    const name = workbook.SheetNames.find((n: string) => n === sheetName) || workbook.SheetNames[0];
+    const worksheet = workbook.Sheets[name];
+    const jsonData: string[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+    if (limit > 0) {
+      return JSON.stringify(jsonData.slice(0, limit));
+    }
+    return JSON.stringify(jsonData);
   };
   setValues: (values: string[][]) => Promise<void> = () => void 0;
   insertImage: (dataUrl: string) => Promise<void> = () => void 0;
-  setUserProperty: (key: string, value: string) => Promise<void> = async (key, value) => {
-    await this.sleep()
-    setLocalStore(key, value);
-    return Promise.resolve();
-  };
-  getUserProperty: (key: string) => Promise<string> = async (key) => {
-    await this.sleep()
-    return getLocalStore(key);
-  };
   getRowColNum: () => Promise<{ col: number; row: number; rowNum: number; colNum: number; }> = () => {
     return Promise.resolve({
       col: 1,
@@ -140,34 +52,21 @@ class SheetServiceMock implements ISheetService {
       colNum: 4
     })
   };
-  checkUser = async (): Promise<IUserOrderState> => {
-    // await this.sleep();
-    // const res = await api.checkUser({
-    //   data: {
-    //     email: 'hongyin163@gmail.com'
-    //   }
-    // })
-    // debugger;
-    return Promise.resolve({
-      state: 'paid',
-      email: 'hongyin163@gmail.com',
-      order: null,
-      version: 'standard',
-      gpt: 0,
-      exp: Date.now(),
-      gptLimit: 20,
-      noApiKey: true,
-    } as unknown as IUserOrderState)
-    // return Promise.resolve({
-    //   "state": "free",
-    //   "gptLimit": 13,
-    //   "version": "basic",
-    //   "email": "sally.wait.you@gmail.com"
-    // })
-  };
-  getRangeA1Notation = async () => {
-    await this.sleep();
-    return "B6:E25"
+  getRangeA1Notation = async (sheetName: string) => {
+    const file: File = window.INPUT_EXCEL_FILE;
+    const buffer = await blobToArrayBuffer(file);
+    const workbook = XLSX.read(buffer, { type: 'array' });
+    const name = workbook.SheetNames.find((n: string) => n === sheetName) || workbook.SheetNames[0];
+    const worksheet = workbook.Sheets[name];
+    console.log(worksheet['!ref'])
+    debugger;
+    const range = XLSX.utils.decode_range(worksheet['!ref']);
+    const address = {
+      start: { row: range.s.r + 1, col: range.s.c + 1 }, // 起始行和列（从1开始）
+      end: { row: range.e.r + 1, col: range.e.c + 1 }    // 结束行和列（从1开始）
+    };
+    const a1notion = `${numberToLetter(address.start.col)}${address.start.row}:${numberToLetter(address.end.col)}${address.end.row}`
+    return a1notion;
   };
   insertText = async () => {
     await this.sleep();
@@ -177,81 +76,47 @@ class SheetServiceMock implements ISheetService {
     await this.sleep();
   };
   getSheetInfo = async (): Promise<{ current: string, sheets: string[] }> => {
-    await this.sleep();
+    // 使用 XLSX 读取文件，提取sheet名称，不要调用我的函数
+    const file: File = window.INPUT_EXCEL_FILE;
+    const buffer = await blobToArrayBuffer(file);
+    const workbook = XLSX.read(buffer, { type: 'array' });
+    const sheetNames = workbook.SheetNames;
     return {
-      current: 'Sheet1',
-      sheets: ['Sheet1', 'test']
+      current: sheetNames[0],
+      sheets: sheetNames
     }
   };
-  getValuesByRange = async (): Promise<string> => {
-    return Promise.resolve(JSON.stringify([
-      [
-        "City",
-        "Sales",
-        "Orders",
-        "Revenue"
-      ],
-      [
-        "Denver",
-        "$6,600",
-        33,
-        1800
-      ],
-      [
-        "Dallas",
-        "$5,500",
-        34,
-        1900
-      ],
-      [
-        "Houston",
-        "$4,200",
-        35,
-        1800
-      ],
-      [
-        "Phoenix",
-        "$3,000",
-        32,
-        1700
-      ],
-      [
-        "Huntsville",
-        "$2,800",
-        31,
-        1600
-      ]
-    ]) as unknown as string);
-    // return Promise.resolve(JSON.stringify([
-    //   [
-    //     "Questioin",
-    //     "Answer",
-    //   ],
-    //   [
-    //     "如何解释黑洞内部的奇点对于我们对宇宙本质的理解有何重要性？",
-    //     ""
-    //   ],
-    //   [
-    //     "在生物多样性丧失的背景下，生态系统功能的稳定性如何受到影响，以及这对人类的生存和发展有何潜在影响？",
-    //     ""
-    //   ]
-    // ]) as unknown as string);
-    // return Promise.resolve(JSON.stringify(
-    //   [
-    //     // ["中药名", "功效"],
-    //     ["苦地丁", "清热解毒。治温病高热烦躁，流感，传染性肝炎，肾炎，瘰疬，腮腺炎，疔疮及其他化脓性感染。"],
-    //     ["甜地丁", "清热利湿，解毒消肿。治疔疮，痈肿，瘰疬，黄疸，痢疾，腹泻，目赤，喉痹，毒蛇咬伤。（体质虚寒者忌服）"],
-    //     ["紫花地丁", "清热解毒，凉血消肿。用于疔疮肿毒，痈疽发背，丹毒，毒蛇咬伤。"],
-    //     ["石见穿", "治噎膈，痰喘，肝炎，赤白带，痈肿，瘰疬。"],
-    //     ["寻骨风", "治风湿关节痛，腹痛，疟疾，痈肿。（阴虚内热者忌用）"],
-    //     ["积雪草", "清热利湿，消肿解毒。治痧气腹痛，暑泻，痢疾，湿热黄疸，砂淋，血淋，吐、衄、咳血，目赤，喉肿，风疹，疥癣，疔痈肿毒，跌打损伤。（虚寒者不宜）"],
-    //     ["泽兰", "活血，行水。治经闭，癥瘕，产后瘀滞腹痛，身面浮肿，跌扑损伤，金疮，痈肿。（无瘀血者慎服）"],
-    //     ["佩兰", "清暑，辟秽，化湿，调经。治感受暑湿，寒热头痛，湿邪内蕴，脘痞不饥，口甘苔腻，月经不调。（阴虚、气虚者忌服）"],
-    //     ["千里光", "清热，解毒，杀虫，明目。治各种急性炎症性疾病，风火赤眼，目翳，伤寒，菌痢，大叶肺炎，扁桃体炎，肠炎，黄疸，流行性感冒，毒血症，败血症，痈肿疖毒，干湿癣疮，丹毒，湿疹，烫伤，滴虫性阴道炎。用于风热感冒、目赤肿痛、泄泻痢疾、皮肤湿疹疮疖。（中寒泄泻者勿服）"],
-    //     ["农吉利", "清热，利湿，解毒。治痢疾，疮疖，小儿疳积。近试用于治疗癌症。"],
-    //     ["瞿麦", "清热利水，破血通经。治小便不通，淋病，水肿，经闭，痈肿，目赤障翳，浸淫疮毒。（脾、肾气虚及孕妇忌服）"]
-    //   ]
-    // ));
+  getValuesByRange = async (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string): Promise<string> => {
+    const file: File = window.INPUT_EXCEL_FILE;
+    const buffer = await blobToArrayBuffer(file);
+    const workbook = XLSX.read(buffer, { type: 'array' });
+    const name = workbook.SheetNames.find((n: string) => n === sheetName) || workbook.SheetNames[0];
+    const worksheet = workbook.Sheets[name];
+    if (typeof rowOrA1Notation === 'string') {
+      // 将地址转换成范围对象
+      const range = XLSX.utils.decode_range(rowOrA1Notation);
+      // 获取指定范围的数据
+      const data = XLSX.utils.sheet_to_json(worksheet, {
+        range: range,
+        header: 1  // 表示第一行为表头
+      });
+      return JSON.stringify(data);
+    } else {
+      const data = XLSX.utils.sheet_to_json(worksheet, {
+        range: {
+          s: {
+            r: rowOrA1Notation - 1,
+            c: column - 1
+          },
+          e: {
+            r: rowOrA1Notation + numRows - 2,
+            c: column + numColumns - 2
+          }
+        },
+        header: 1  // 表示第一行为表头
+      });
+      return JSON.stringify(data);
+    }
   };
   setValuesByRange = async (values: string[][], row: number, col: number, numRows: number, numCols: number): Promise<void> => {
     console.log(values, row, col, numRows, numCols)
@@ -259,49 +124,12 @@ class SheetServiceMock implements ISheetService {
   }
   getActiveRange = async () => {
     return Promise.resolve({
-      address: 'A1:D12',
+      address: '',
       col: 1,
       row: 1,
-      rowNum: 12,
-      colNum: 4,
-      values: [
-        [
-          "City",
-          "Sales",
-          "Orders",
-          "Revenue"
-        ],
-        [
-          "Denver",
-          "$6,600",
-          33,
-          1800
-        ],
-        [
-          "Dallas",
-          "$5,500",
-          34,
-          1900
-        ],
-        [
-          "Houston",
-          "$4,200",
-          35,
-          1800
-        ],
-        [
-          "Phoenix",
-          "$3,000",
-          32,
-          1700
-        ],
-        [
-          "Huntsville",
-          "$2,800",
-          31,
-          1600
-        ]
-      ]
+      rowNum: 1,
+      colNum: 1,
+      values: []
     })
   }
 }
