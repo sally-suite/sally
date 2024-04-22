@@ -43,7 +43,11 @@ function replaceImageLinks(markdownText: string,) {
     if (newImageUrl) {
       return `![${altText}](${newImageUrl})`;
     }
-    return `![${altText}](${imageUrl})`;
+    // 判断链接是否为图片链接
+    if (imageUrl.match(/\.(jpg|jpeg|png|gif|bmp)$/i)) {
+      return `![${altText}](${imageUrl})`;
+    }
+    return `[${altText}](${imageUrl})`;
   });
 
   return replacedText;

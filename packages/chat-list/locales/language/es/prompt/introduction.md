@@ -10,5 +10,5 @@
 
 O puedes usar la función personalizada en **Celda**, como:
 
-1. `=SALLY_GPT("¿Cuál es tu nombre?")`
+1. `=SALLY_GPT3("¿Cuál es tu nombre?")`
 2. `=SALLY_GEMINI(A1,B1,"Tu pregunta")`

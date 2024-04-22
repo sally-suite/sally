@@ -4,13 +4,13 @@ import * as translate from './translate';
 import * as writer from './writer';
 import * as formula from './formula';
 import * as uml from './uml';
-
+import * as search from 'chat-list/tools/chat/search'
 import { ITool } from 'chat-list/types/plugin';
 import i18n from 'chat-list/locales/i18n'
 import { snakeToWords } from 'chat-list/utils';
 
 export const toolList: any[] = [
-    translate, writer, formula, uml
+    translate, writer, formula, uml, search
 ].reduce((pre, cur) => {
     return pre.concat(cur.tools)
 }, []).map((tool) => {
