@@ -48,6 +48,7 @@
   "common.table.append_tip": "Append rows to sheet",
   "common.days": "days",
   "common.months": "months",
+  "common.reference": "Reference",
   "doc.translate": "Translate",
   "doc.summarize": "Summarize",
   "doc.optimize": "Optimize",

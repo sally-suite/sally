@@ -6,6 +6,7 @@ import {
     // RadioGroup,
 } from "chat-list/components/ui/card";
 import { SearchResult } from 'chat-list/types/search';
+import { useTranslation } from 'react-i18next'
 
 interface ICardFormulaInfoProps {
     results: SearchResult[]
@@ -13,10 +14,10 @@ interface ICardFormulaInfoProps {
 
 export default function CardSearch(props: ICardFormulaInfoProps) {
     const { results } = props;
-
+    const { t } = useTranslation(['base']);
     return (
         <Card className="w-full">
-            <CardTitle>Reference</CardTitle>
+            <CardTitle>{t('common.reference')}</CardTitle>
             <CardContent className="flex flex-col items-start justify-start space-y-1 sm:items-stretch sm:flex-row sm:space-x-1 sm:space-y-0">
                 {
                     results.map((result, index) => {

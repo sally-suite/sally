@@ -88,10 +88,11 @@ export default function index() {
                     )
                 }
                 {
-                    platform == 'office' && (
+                    platform == 'office' || process.env.NODE_ENV === "development" && (
                         <LicenseSetting />
                     )
                 }
+
             </div>
             <div className='flex flex-row items-center'>
 

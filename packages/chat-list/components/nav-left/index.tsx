@@ -14,6 +14,9 @@ const LeftNavigation = () => {
     const back = () => {
         window.location.href = "/";
     }
+    const profile = () => {
+        window.location.href = "/profile";
+    }
 
     return (
         <div className="flex flex-col h-full w-64 overflow-y-auto ">
@@ -38,8 +41,11 @@ const LeftNavigation = () => {
             <div className="p-0 flex-1">
                 <AgentList />
             </div>
-            <div className="flex items-center p-4 border-t whitespace-nowrap overflow-hidden text-ellipsis ">
+            <div className="flex items-center p-4 border-t whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " onClick={profile}>
                 {/* <img className="h-8 w-8 rounded-full" src={user.image} alt="User Avatar" /> */}
+                <div className="h-10 w-10 rounded-full flex justify-center items-center border bg-gray-200 text-xl "  >
+                    {user.email.charAt(0).toUpperCase()}
+                </div>
                 <div className="ml-2 whitespace-nowrap overflow-hidden text-ellipsis text-gray-500">
                     {user.email}
                 </div>
