@@ -43,7 +43,7 @@ const LeftNavigation = () => {
             </div>
             <div className="flex items-center p-4 border-t whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " onClick={profile}>
                 {/* <img className="h-8 w-8 rounded-full" src={user.image} alt="User Avatar" /> */}
-                <div className="h-10 w-10 rounded-full flex justify-center items-center border bg-gray-200 text-xl "  >
+                <div className="h-10 w-10 rounded-full flex shrink-0 justify-center items-center border bg-gray-200 text-xl "  >
                     {user.email.charAt(0).toUpperCase()}
                 </div>
                 <div className="ml-2 whitespace-nowrap overflow-hidden text-ellipsis text-gray-500">
