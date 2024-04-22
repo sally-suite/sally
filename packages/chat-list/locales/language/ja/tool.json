@@ -15,5 +15,6 @@
     "translate_doc": "コンテンツを翻訳",
     "write_formula": "数式を記入",
     "write_uml": "UML ダイアグラムを書く",
-    "chat_with_selected_data": "データとチャット"
+    "chat_with_selected_data": "データとチャット",
+    "search": "検索"
 }

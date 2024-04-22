@@ -1,0 +1,43 @@
+
+import description from './description.md'
+import { ChatState, ITool } from 'chat-list/types/plugin';
+import api from "@api/index";
+import { SearchResult } from 'chat-list/types/search';
+import { buildChatMessage } from 'chat-list/utils';
+import CardSearch from 'chat-list/components/card-search'
+import React from 'react';
+
+export const func = async ({ input, context }: { input: string, context: ChatState }) => {
+    const { appendMsg } = context;
+    const results = await api.search({
+        keyword: input
+    }) as SearchResult[];
+    const msg = buildChatMessage(<CardSearch results={results} />, 'card', 'assistant');
+    appendMsg(msg);
+    const targets = results.filter(p => p.content);
+    if (targets.length == 0) {
+        return 'Search result is empty'
+    }
+    const reply = targets.map((item) => {
+        return `## ${item.title}\n\n${item.content}`
+    }).join('\n\n');
+    return `# SEARCH RESULT:\n\n${reply} `
+}
+
+export default {
+    type: 'function',
+    name: 'search',
+    description,
+    parameters: {
+        "type": "object",
+        "properties": {
+            "input": {
+                "type": "string",
+                "description": `keywords or url`
+            },
+        },
+        "required": ['input']
+    },
+    func
+} as unknown as ITool;
+

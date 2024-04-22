@@ -15,5 +15,6 @@
     "translate_doc": "翻译内容",
     "write_formula": "编写公式",
     "write_uml": "编写 UML 图表",
-    "chat_with_selected_data": "与数据聊天"
+    "chat_with_selected_data": "与数据聊天",
+    "search": "搜索"
 }
