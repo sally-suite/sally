@@ -100,12 +100,15 @@ export const formatTableByRange = async (row: number, col: number, rowNum: numbe
     });
 }
 
-export const initSheet = async (name: string, titles?: string[], options: ITableOption | {} = {}): Promise<string> => {
+export const initSheet = async (name: string, titles?: string[], options: ITableOption = {}): Promise<string> => {
     return await Excel.run(async (context) => {
         let sheets = context.workbook.worksheets;
+        const { active } = options;
         if (!name) {
             const sheet = sheets.add();
-            sheet.activate();
+            if (active) {
+                sheet.activate();
+            }
             await context.sync();
             return sheet.name;
         }
@@ -121,7 +124,9 @@ export const initSheet = async (name: string, titles?: string[], options: ITable
             tarSheet.load("name");
             await context.sync();
         }
-        tarSheet.activate();
+        if (active) {
+            tarSheet.activate();
+        }
         if (titles && titles.length > 0) {
             const col = columnNum2letter(titles.length)
             const targetRange = tarSheet.getRange(`A1:${col}1`);
@@ -765,5 +770,101 @@ export const getActiveRange = async () => {
             rowNum: range.rowCount,
             colNum: range.columnCount,
         }
+    });
+}
+
+interface IValuesParams {
+    title: string;
+    summarize_by: string;
+    show_as: string;
+}
+
+const ShowAsMap: any = {
+    'DEFAULT': 'None',
+    'PERCENT_OF_ROW_TOTAL': 'PercentOfRowTotal',
+    'PERCENT_OF_COLUMN_TOTAL': 'PercentOfColumnTotal',
+    'PERCENT_OF_GRAND_TOTAL': 'PercentOfGrandTotal',
+}
+
+export function createPivotTable({
+    title = '',
+    source_range = '',
+    rows = [],
+    columns = [],
+    values = [],
+    filters = []
+}: {
+    title?: string,
+    source_range?: string,
+    rows?: string[],
+    columns?: string[],
+    values?: IValuesParams[],
+    filters?: string[]
+}) {
+    return Excel.run(async (context) => {
+        // Create a PivotTable named "Farm Sales" on a worksheet called "PivotWorksheet" at cell A2
+        // the data comes from the worksheet "DataWorksheet" across the range A1:E21.
+        const dataSheet = context.workbook.worksheets.getActiveWorksheet();
+        let sheets = context.workbook.worksheets;
+        // debugger;
+        // sheets.load('items');
+        // await context.sync();
+        console.log(title)
+        let pivotSheet = sheets.getItemOrNullObject(title);
+        pivotSheet.load(['isNullObject'])
+        await context.sync();
+        if (pivotSheet.isNullObject) {
+            pivotSheet = sheets.add(title);
+            // pivotSheet.activate();
+        } else {
+            pivotSheet = sheets.add();
+            // pivotSheet.activate();
+        }
+        await context.sync();
+        let rangeToAnalyze = dataSheet.getRange(source_range);
+        let rangeToPlacePivot = pivotSheet.getRange("A1");
+        const pivotTable = pivotSheet.pivotTables.add(
+            title,
+            rangeToAnalyze,
+            rangeToPlacePivot
+        );
+
+        rows.forEach((row: string) => {
+            pivotTable.rowHierarchies.add(pivotTable.hierarchies.getItem(row));
+        })
+        await context.sync();
+        columns.forEach((col: string) => {
+            pivotTable.columnHierarchies.add(pivotTable.hierarchies.getItem(col));
+        })
+        // console.log('+++++')
+        for (let i = 0; i < values.length; i++) {
+            const value = values[i];
+            const item = pivotTable.dataHierarchies.add(pivotTable.hierarchies.getItem(value.title));
+            if (value.summarize_by) {
+                item.summarizeBy = ((Excel.AggregationFunction as any)[value.summarize_by.toLowerCase()]) || Excel.AggregationFunction.sum;
+            } else {
+                item.summarizeBy = Excel.AggregationFunction.sum;
+            }
+            item.load(["showAs"]);
+            await context.sync();
+            const showAs = item.showAs;
+            // console.log(showAs)
+            // console.log((ShowAsMap[value.show_as] || Excel.ShowAsCalculation.none))
+            showAs.calculation = (ShowAsMap[value.show_as] || Excel.ShowAsCalculation.none) as Excel.ShowAsCalculation;
+            // const field = pivotTable.rowHierarchies.getItem(value.title);
+            // console.log(field)
+            // await field.load(['fields']);
+            // const fields = field.fields;
+            // fields.load(['items']);
+            // const baseField = fields.getItem(value.title);
+            // console.log('====')
+            // console.log(baseField)
+            // showAs.baseField = baseField;// pivotTable.rowHierarchies.getItem(value.title).fields.getItem(value.title);
+            // item.name = value.title;
+            item.showAs = showAs;
+            await context.sync();
+        }
+        await context.sync();
+        pivotSheet.activate();
     });
 }

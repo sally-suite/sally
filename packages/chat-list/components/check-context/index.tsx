@@ -3,7 +3,6 @@ import React, { useEffect, useState } from 'react'
 import { AlertCircle, Signpost } from 'lucide-react';
 import Button from '../button'
 import { getHeaderList } from 'chat-list/service/sheet';
-import sheetApi from '@api/sheet'
 import { chatByPrompt } from 'chat-list/service/message';
 import recoQuestionsPrompt from './temps/recommend-questions.md'
 import { buildChatMessage, extractJsonDataFromMd, template } from 'chat-list/utils';
@@ -25,14 +24,13 @@ import Markdown from '../markdown';
 const memStore: any = {
     init: false,
     status: 'uncheck',
-    message: '',
+    heads: [],
     questions: []
 }
 
 export default function CheckContext({ className = '' }: { className?: string }) {
-    const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed'>(memStore.status);
-    const [sheetInfo, setSheetInfo] = useState<{ currentSheet: string, heads: string[], dataRangeCells: string, headerInDataRange: string }>({});
-    const [message, setMessage] = useState(memStore.message);
+    const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed' | 'suggest'>(memStore.status);
+    const [heads, setHeads] = useState(memStore.heads);
     const [questions, setQuestions] = useState<string[]>(memStore.questions);
     const { sendMsg } = useChatState();
     const { user } = useUserState();
@@ -52,84 +50,22 @@ export default function CheckContext({ className = '' }: { className?: string })
         return data?.questions || []
         // return memStore.questions;
     }
-    // const checkDataRange = async () => {
-    //     const sheet = await sheetApi.getSheetInfo();
-    //     const dataRangeCells = await sheetApi.getRangeA1Notation();
-    //     if (sheet.current === sheetInfo.currentSheet && sheetInfo.dataRangeCells === dataRangeCells) {
-    //         return;
-    //     }
-    //     setSheetInfo({
-    //         ...sheetInfo,
-    //         currentSheet: sheet.current,
-    //         dataRangeCells: dataRangeCells
-    //     })
-    // }
+
     const checkContext = async () => {
         try {
             setStatus('running')
-            setMessage('');
-            setOpen(false);
             setQuestions([])
-
-            const range = await sheetApi.getActiveRange();
-            if (range.colNum > 1 && range.rowNum > 1) {
-                // setMessage(`You selected data range:**${range.address}**\n Then you ask questions about this range data.`);
-                setMessage(t('sheet.context.ask_selected_range', '', {
-                    ns: 'base',
-                    address: range.address
-                }))
-                setStatus('success');
-                setOpen(true);
-                return;
-            }
-
-
-            const sheet = await sheetApi.getSheetInfo();
-            const dataRangeCells = await sheetApi.getRangeA1Notation();
-            if (!dataRangeCells || (dataRangeCells && dataRangeCells.indexOf(':') < 0)) {
-                setStatus('success');
-                setMessage(t('sheet.context.no_data'));
-                return;
-            }
 
             const heads = await getHeaderList();
             if (heads.length <= 0 || (heads.filter(p => !p).length / heads.length) >= 0.5) {
                 setStatus('failed');
-                setMessage(t('sheet.context.no_header_found'));
-                setOpen(true)
                 return
-            }
-            setSheetInfo({
-                currentSheet: sheet.current,
-                heads,
-                dataRangeCells: dataRangeCells,
-                headerInDataRange: 'Yes'
-            })
-
-            // const start = dataRangeCells.split(':')[0];
-            // const { column, row } = parseCellAddress(start);
-            // const headers = heads.map((h, i) => {
-            //     const letter = columnNum2letter(column + i + 1)
-            //     return `${h}<${letter}${row}>`
-            // }).join(' , ');
-
-            // const content = template(contextTempl, {
-            //     sheets: sheet.sheets.join(' , '),
-            //     currentSheet: sheet.current,
-            //     dataRangeCells: dataRangeCells,
-            //     headers
-            // })
-            const quests = await recommendQuestion(heads);
-            if (quests && quests.length > 0) {
-                setStatus('success')
-                setQuestions(quests);
-                setOpen(true);
             } else {
                 setStatus('success');
             }
+            setHeads(heads)
         } catch (e) {
             setStatus('failed');
-            setMessage(t('sheet.context.retry', 'Please retry'));
         }
     }
     const onToggle = () => {
@@ -142,27 +78,34 @@ export default function CheckContext({ className = '' }: { className?: string })
         sendMsg(buildChatMessage(quest, 'text', 'user', { name: user.username }));
         setOpen(false);
     }
-    const onShowPop = () => {
-        if (status == 'success') {
-            if (questions && questions.length > 0) {
-                setOpen(true)
-            }
-        } else if (status === 'failed') {
-            setOpen(true)
-        } else if (status === 'uncheck') {
-            setOpen(true)
+    const suggest = async () => {
+        const quests = await recommendQuestion(heads);
+        if (quests && quests.length > 0) {
+            setStatus('suggest')
+            setQuestions(quests);
+            setOpen(true);
+        } else {
+            setStatus('success');
         }
     }
+    const onShowPop = () => {
+        setOpen(true)
+    }
 
+    const init = async () => {
+        if (!memStore.init) {
+            memStore.init = true;
+            setOpen(false);
+            await checkContext();
+            setOpen(true);
+        }
+    }
     useEffect(() => {
-        // if (!memStore.init) {
-        //     memStore.init = true;
-        //     checkContext();
-        // }
+        init();
     }, [])
 
     memStore.status = status;
-    memStore.message = message;
+    memStore.heads = heads;
     memStore.questions = questions;
     return (
         <div className={cn('flex flex-col items-start p-0 relative', className)}>
@@ -197,7 +140,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                 )
                             }
                             {
-                                status === 'success' && (
+                                (status === 'success' || status == 'suggest') && (
                                     <Button icon={Signpost}
                                         className='group context-button'
                                         variant='ghost'
@@ -220,7 +163,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                         onMouseLeave={onToggle}
                                     >
                                         {
-                                            open ? t('sheet.context.check_data') : message
+                                            open ? t('sheet.context.check_data') : t('sheet.context.retry')
                                         }
                                     </Button>
                                 )
@@ -228,34 +171,24 @@ export default function CheckContext({ className = '' }: { className?: string })
                         </div>
                     </HoverCardTrigger>
                     <HoverCardContent side='top' className='ml-1 p-1 sm:w-80'>
+
                         {
-                            status === 'success' && message && (
-                                <Markdown className='p-1 text-sm'>
-                                    {message}
-                                </Markdown>
-                            )
-                        }
-                        {
-                            status === 'success' && questions && questions.length > 0 && (
+                            status === 'success' && (
                                 <>
                                     <div className='p-1 text-base font-bold'>
-                                        {t('sheet.context.suggestions')}
+                                        {t('sheet.context.check_data')}
                                     </div>
-                                    <p className='p-1 text-sm'>
-                                        {t('sheet.context.check_is_fine')}
-                                    </p>
-                                    {
-                                        questions.map((item, i) => {
-                                            return (
-                                                <div key={i}
-                                                    className='rounded-sm cursor-pointer border text-sm hover:bg-gray-100 border-gray-200  mt-1 p-1 w-full'
-                                                    onClick={onSendQuest.bind(null, item)}
-                                                >
-                                                    {i + 1}.{' '}{item}
-                                                </div>
-                                            )
-                                        })
-                                    }
+                                    <Markdown className='p-1 text-sm' copyContentBtn={false}>
+                                        {t('sheet.context.check_is_fine', 'Table header check completed. Here are the headers I found: {{headers}}.If incorrect, please manually select the table region for rechecking. If everything looks good, would you like me to provide data analysis suggestions?', {
+                                            headers: `**${heads.join(',')}**`
+                                        })}
+                                    </Markdown>
+                                    <div>
+                                        <Button className=' px-4 mt-2 sm:w-auto' variant='default' onClick={suggest}>
+                                            Get Analysis Suggestions
+                                        </Button>
+                                    </div>
+
                                 </>
                             )
                         }
@@ -276,8 +209,29 @@ export default function CheckContext({ className = '' }: { className?: string })
                             status === 'uncheck' && (
                                 <p className='p-1 text-sm whitespace-pre-wrap'>
                                     {t('sheet.context.check_data_tip')}
-
                                 </p>
+                            )
+                        }
+                        {
+                            status === 'suggest' && (
+                                <>
+                                    <div className='p-1 text-base font-bold'>
+                                        {t('sheet.context.suggestions')}
+                                    </div>
+                                    {
+                                        questions.map((item, i) => {
+                                            return (
+                                                <div key={i}
+                                                    className='rounded-sm cursor-pointer border text-sm hover:bg-gray-100 border-gray-200  mt-1 p-1 w-full'
+                                                    onClick={onSendQuest.bind(null, item)}
+                                                >
+                                                    {i + 1}.{' '}{item}
+                                                </div>
+                                            )
+                                        })
+                                    }
+                                </>
+
                             )
                         }
                     </HoverCardContent>

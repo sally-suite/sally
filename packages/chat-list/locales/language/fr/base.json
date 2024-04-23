@@ -97,14 +97,13 @@
     "doc.tip.make_shorter": "Rendre le texte sélectionné plus court",
     "doc.tip.make_titles": "Créer des titres pour le document",
     "doc.tip.formula": "Écrire une formule LaTeX",
-    "sheet.context.check_data": "Vérifier les données",
-    "sheet.context.checking_data": "Vérification des données",
+    "sheet.context.check_data": "Vérifier les en-têtes",
+    "sheet.context.checking_data": "Vérification des en-têtes",
     "sheet.context.suggestions": "Suggestions",
-    "sheet.context.no_header_alert": "Pour trouver l'en-tête du tableau, je suggère :\n\n1. Supprimer les cellules vides en haut et à gauche.\n2. Assurez-vous que l'en-tête comporte une seule ligne.\n3. Ne sélectionnez pas de plage de données vide.\n\nEffectuez les vérifications ci-dessus et cliquez sur le bouton Vérifier les données pour vérifier à nouveau.",
-    "sheet.context.check_is_fine": "La vérification des données est bonne, voici trois suggestions d'analyse des données pour vous :",
-    "sheet.context.check_data_tip": "Vous aide à vérifier si la plage de données actuelle est correcte et générera trois suggestions d'analyse des données.",
+    "sheet.context.no_header_alert": "Pour trouver les en-têtes du tableau, je suggère :\n\n1. Supprimer les cellules vides en haut et à gauche.\n2. Assurez-vous que l'en-tête ne comporte qu'une seule ligne.\n3. Ne sélectionnez pas de plage de données vide.\n4. Ou sélectionnez la plage de données du tableau.\n\nEffectuez les vérifications ci-dessus et cliquez sur le bouton \"Vérifier les en-têtes\" pour re-vérifier.",
+    "sheet.context.check_is_fine": "Vérification des en-têtes de tableau terminée. Voici les en-têtes que j'ai trouvés :\n\n **{{headers}}**.\n\nSi elles sont incorrectes, veuillez sélectionner manuellement la plage de la table pour une nouvelle vérification. Si tout semble bon, souhaitez-vous que je fournisse des suggestions d'analyse de données ?",
+    "sheet.context.check_data_tip": "Vous aide à vérifier si la plage de données actuelle est correcte et générera trois suggestions d'analyse de données.",
     "sheet.context.no_header_found": "Aucun en-tête de tableau trouvé",
     "sheet.context.no_data": "Aucune donnée",
-    "sheet.context.retry": "Veuillez réessayer",
-    "sheet.context.ask_selected_range": "Vous avez sélectionné la plage de données : **{{address}}**\nVous pouvez maintenant poser des questions sur ces données."
+    "sheet.context.retry": "Veuillez réessayer"
 }

@@ -6,6 +6,8 @@ import * as func from './function';
 import * as translate from './translate';
 import * as codeInterpreter from './coder';
 import * as pythonInterpreter from './python';
+import * as pivot from './pivot';
+
 import * as common from './common'
 // import * as func from './function'
 import * as calculator from './calculator'
@@ -14,7 +16,7 @@ import * as intelligent from './intelligent';
 import i18n from 'chat-list/locales/i18n'
 import { snakeToWords } from 'chat-list/utils';
 export const toolList: any[] = [
-    create, chart, func, translate, filter, calculator, intelligent, codeInterpreter, pythonInterpreter
+    create, chart, func, translate, filter, pivot, calculator, intelligent, codeInterpreter, pythonInterpreter
 ].reduce((pre, cur) => {
     return pre.concat(cur.tools)
 }, []).map((tool) => {

@@ -53,6 +53,7 @@ export interface ISheetService {
     setValuesByRange: (values: string[][], rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number) => Promise<void>;
     showSidePanel: (name: string, type: string) => Promise<void>;
     getActiveRange: () => Promise<IRangeValue>;
+    createPivotTable: (param: { title: string, source_range: string, rows?: string[], columns?: string[], values?: { title: string, summarize_by: string, show_as: string }[], filters?: string[] }) => void;
 }
 
 export interface IRangeValue {
@@ -96,4 +97,5 @@ export interface IExcelService {
     highlightRowsWithColor: (rows: number[], color: string) => Promise<void>;
     clearHighlightRows: () => Promise<void>;
     runScript: (code: string) => void;
+
 }

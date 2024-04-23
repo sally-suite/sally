@@ -25,7 +25,8 @@ const funs = [
   'getValuesByRange',
   'setValuesByRange',
   'showSidePanel',
-  'getActiveRange'
+  'getActiveRange',
+  'createPivotTable'
 ];
 
 const obj = funs.reduce((pre, cur) => {

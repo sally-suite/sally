@@ -98,14 +98,13 @@
     "doc.tip.make_shorter": "選択したテキストを短くする",
     "doc.tip.make_titles": "ドキュメントのタイトルを作成する",
     "doc.tip.formula": "LaTeXの数式を書く",
-    "sheet.context.check_data": "データの確認",
-    "sheet.context.checking_data": "データの確認中",
+    "sheet.context.check_data": "ヘッダーを確認",
+    "sheet.context.checking_data": "ヘッダーを確認中",
     "sheet.context.suggestions": "提案",
-    "sheet.context.no_header_alert": "テーブルのヘッダーを見つけるために、次の手順をお勧めします：\n\n1. 上部と左側の空白セルを削除してください。\n2. ヘッダーが1行しかないことを確認してください。\n3. 空のデータ範囲を選択しないでください。\n\n上記のチェックポイントを完了し、[データの確認] ボタンをクリックして再度確認してください。",
-    "sheet.context.check_is_fine": "データの確認は問題ありません。以下は3つのデータ解析の提案です：",
-    "sheet.context.check_data_tip": "現在のデータ範囲が正しいかどうかを確認し、3つのデータ解析の提案を生成します。",
-    "sheet.context.no_header_found": "表のヘッダーが見つかりません",
+    "sheet.context.no_header_alert": "表のヘッダーを見つけるには、次の操作を行います。\n\n1. 上部および左側の空白セルを削除します。\n2. ヘッダーが1行しかないことを確認します。\n3. 空のデータ範囲を選択しないでください。\n4. または、表のデータ範囲を選択します。\n\n上記のチェックを完了し、「ヘッダーを確認」ボタンをクリックして再確認してください。",
+    "sheet.context.check_is_fine": "表のヘッダーのチェックが完了しました。ここに見つけたヘッダーが表示されます:\n\n **{{headers}}**.\n\n誤っている場合は、手動でテーブル範囲を再確認するために選択してください。すべてが正常に見える場合、データ解析の提案を提供しますか？",
+    "sheet.context.check_data_tip": "現在のデータ範囲が正しいかどうかを確認し、3つのデータ解析の提案を生成するのに役立ちます。",
+    "sheet.context.no_header_found": "表のヘッダーが見つかりませんでした",
     "sheet.context.no_data": "データがありません",
-    "sheet.context.retry": "もう一度やり直してください",
-    "sheet.context.ask_selected_range": "選択したデータ範囲: **{{address}}**\nこのデータに対して質問することができます。"
+    "sheet.context.retry": "もう一度試してください"
 }
