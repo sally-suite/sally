@@ -43,7 +43,7 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
 
 export default {
     type: 'function',
-    name: 'python_caculator',
+    name: 'python_calculator',
     description,
     parameters: {
         "type": "object",

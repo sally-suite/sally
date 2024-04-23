@@ -16,5 +16,9 @@
     "write_formula": "Write Formula",
     "write_uml": "Write UML",
     "chat_with_selected_data": "Chat with Data",
-    "search": "Search"
+    "search": "Search",
+    "create_pivot_table": "Create Pivot Table",
+    "python_edit_data": "Edit data by Python",
+    "python_create_chart": "Create chart by Python",
+    "python_calculator": "Calculate by Python"
 }

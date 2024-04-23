@@ -16,5 +16,9 @@
     "write_formula": "数式を記入",
     "write_uml": "UML ダイアグラムを書く",
     "chat_with_selected_data": "データとチャット",
-    "search": "検索"
+    "search": "検索",
+    "create_pivot_table": "ピボットテーブルを作成",
+    "python_edit_data": "Pythonでデータを編集",
+    "python_create_chart": "Pythonでチャートを作成",
+    "python_calculator": "Pythonで計算"
 }

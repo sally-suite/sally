@@ -16,5 +16,9 @@
     "write_formula": "编写公式",
     "write_uml": "编写 UML 图表",
     "chat_with_selected_data": "与数据聊天",
-    "search": "搜索"
+    "search": "搜索",
+    "create_pivot_table": "创建数据透视表",
+    "python_edit_data": "使用 Python 编辑数据",
+    "python_create_chart": "使用 Python 创建图表",
+    "python_calculator": "使用 Python 计算"
 }

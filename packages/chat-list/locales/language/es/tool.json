@@ -16,5 +16,9 @@
     "write_formula": "Escribir fórmula",
     "write_uml": "Escribir diagrama UML",
     "chat_with_selected_data": "Chatear con los datos",
-    "search": "Buscar"
+    "search": "Buscar",
+    "create_pivot_table": "Crear tabla dinámica",
+    "python_edit_data": "Editar datos con Python",
+    "python_create_chart": "Crear gráfico con Python",
+    "python_calculator": "Calcular con Python"
 }
