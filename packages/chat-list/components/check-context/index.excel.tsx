@@ -114,12 +114,15 @@ export default function CheckContext({ className = '' }: { className?: string })
         }
 
     }
+    const checkHeader = async () => {
+        setOpen(false);
+        await checkContext();
+        setOpen(true);
+    }
     const init = async () => {
         if (!memStore.init) {
             memStore.init = true;
-            setOpen(false)
-            await checkContext();
-            setOpen(true)
+            await checkHeader();
             initEvent();
         }
     }
@@ -151,7 +154,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                 status === 'uncheck' && (
                                     <Button className='context-button' variant='ghost'
                                         icon={Signpost}
-                                        onClick={checkContext}
+                                        onClick={checkHeader}
                                         onMouseEnter={onShowPop}
                                         onMouseLeave={onToggle}
                                     >
@@ -171,7 +174,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                     <Button icon={Signpost}
                                         className='group context-button'
                                         variant='ghost'
-                                        onClick={checkContext}
+                                        onClick={checkHeader}
                                         onMouseEnter={onShowPop}
                                     >
                                         {
@@ -185,7 +188,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                 status === 'failed' && (
                                     <Button icon={AlertCircle}
                                         className='context-button text-red-500 ' variant='ghost'
-                                        onClick={checkContext}
+                                        onClick={checkHeader}
                                         onMouseEnter={onShowPop}
                                         onMouseLeave={onToggle}
                                     >
