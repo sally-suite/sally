@@ -9,7 +9,7 @@ import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
 import SallyAvatar from 'chat-list/components/avatars/sally'
-import sheetApi from '@api/sheet'
+// import sheetApi from '@api/sheet'
 /**
  * Main service, task split ,plan
  */
@@ -57,36 +57,36 @@ export class Main extends ChatPluginBase implements IChatPlugin {
 
     return [
       ...agents,
-      {
-        code: 'test',
-        name: 'test'
-      }
+      // {
+      //   code: 'test',
+      //   name: 'test'
+      // }
     ]
   };
   onQuickReply = (item: QuickReplyItem) => {
-    if (item.code === 'test') {
-      sheetApi.createPivotTable({
-        title: 'Sales',
-        rows: ['City'],
-        columns: [],
-        values: [{
-          title: 'Sales',
-          summarize_by: 'SUM',
-          show_as: 'DEFAULT'
-        }, {
-          title: 'Orders',
-          summarize_by: 'SUM',
-          show_as: 'PERCENT_OF_GRAND_TOTAL'
-        }, {
-          title: 'Revenue',
-          summarize_by: 'SUM',
-          show_as: 'PERCENT_OF_GRAND_TOTAL'
-        }],
-        filters: [],
-        source_range: "E9:H28"
-      })
-      return;
-    }
+    // if (item.code === 'test') {
+    //   sheetApi.createPivotTable({
+    //     title: 'Sales',
+    //     rows: ['City'],
+    //     columns: [],
+    //     values: [{
+    //       title: 'Sales',
+    //       summarize_by: 'SUM',
+    //       show_as: 'DEFAULT'
+    //     }, {
+    //       title: 'Orders',
+    //       summarize_by: 'SUM',
+    //       show_as: 'PERCENT_OF_GRAND_TOTAL'
+    //     }, {
+    //       title: 'Revenue',
+    //       summarize_by: 'SUM',
+    //       show_as: 'PERCENT_OF_GRAND_TOTAL'
+    //     }],
+    //     filters: [],
+    //     source_range: "E9:H28"
+    //   })
+    //   return;
+    // }
     const { appendMsg, setDataContext, plugins, setPlugin } = this.context;
     if (item.code === 'setting') {
       appendMsg?.(this.buildChatMessage(
