@@ -142,7 +142,6 @@ export default {
             "source_range",
             "rows",
             "values",
-            "filters",
             "explanation"
         ]
     },

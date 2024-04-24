@@ -41,14 +41,14 @@ function createPivotTable({
   if (title) {
     sheet = spreadsheet.getSheetByName(title);
     if (!sheet) {
-      sheet = spreadsheet.insertSheet(title).activate();
+      sheet = spreadsheet.insertSheet(title);
     }
   }
 
   if (!sheet) {
-    sheet = spreadsheet
-      .insertSheet(spreadsheet.getActiveSheet().getIndex() + 1)
-      .activate();
+    sheet = spreadsheet.insertSheet(
+      spreadsheet.getActiveSheet().getIndex() + 1
+    );
   }
 
   sheet.setHiddenGridlines(true);
@@ -76,12 +76,16 @@ function createPivotTable({
   filterIndexs.forEach((num) => {
     var col = sourceData.getColumn();
     var values = sourceData.getValues();
-    var colValues = values.slice(1).map((row) => {
-      return row[num - col];
-    });
+    var colValues = values
+      .slice(1)
+      .map((row) => {
+        return row[num - col];
+      })
+      .filter((p) => !!p);
     var criteria = SpreadsheetApp.newFilterCriteria()
       .setVisibleValues(colValues)
       .build();
     pivotTable.addFilter(num, criteria);
   });
+  sheet.activate();
 }
