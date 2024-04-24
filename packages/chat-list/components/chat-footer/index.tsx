@@ -88,7 +88,7 @@ export default function index() {
                     )
                 }
                 {
-                    platform == 'office' || process.env.NODE_ENV === "development" && (
+                    (platform === 'office' || process.env.NODE_ENV === "development") && (
                         <LicenseSetting />
                     )
                 }
