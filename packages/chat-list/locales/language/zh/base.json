@@ -47,6 +47,18 @@
   "common.days": "天",
   "common.months": "月",
   "common.reference": "参考",
+  "common.insert_to_sheet": "插入到工作表",
+  "common.insert_to_doc": "插入到文档",
+  "common.save": "保存",
+  "common.copy": "复制",
+  "common.close": "关闭",
+  "common.insert": "插入",
+  "common.edit": "编辑",
+  "common.code": "代码",
+  "common.run": "运行",
+  "common.running": "运行中",
+  "common.analyze": "分析",
+  "common.analyze_by_vision": "通过视觉分析",
   "doc.summarize": "总结",
   "doc.translate": "翻译",
   "doc.optimize": "润色",
@@ -107,5 +119,6 @@
   "sheet.context.check_data_tip": "帮助您检查当前数据范围是否正确，并生成三条数据分析建议。",
   "sheet.context.no_header_found": "未找到表头",
   "sheet.context.no_data": "无数据",
-  "sheet.context.retry": "请重试"
+  "sheet.context.retry": "请重试",
+  "sheet.context.close": "不用了，谢谢"
 }

@@ -46,6 +46,13 @@
     "common.days": "jours",
     "common.months": "mois",
     "common.reference": "Référence",
+    "common.insert_to_sheet": "Insérer dans la feuille",
+    "common.insert_to_doc": "Insérer dans le document",
+    "common.save": "Enregistrer",
+    "common.copy": "Copier",
+    "common.close": "Fermer",
+    "common.analyze": "Analyser",
+    "common.analyze_by_vision": "Analyser par Vision",
     "doc.translate": "Traduire",
     "doc.summarize": "Résumer",
     "doc.optimize": "Optimiser",
@@ -105,5 +112,6 @@
     "sheet.context.check_data_tip": "Vous aide à vérifier si la plage de données actuelle est correcte et générera trois suggestions d'analyse de données.",
     "sheet.context.no_header_found": "Aucun en-tête de tableau trouvé",
     "sheet.context.no_data": "Aucune donnée",
-    "sheet.context.retry": "Veuillez réessayer"
+    "sheet.context.retry": "Veuillez réessayer",
+    "sheet.context.close": "Non, merci"
 }

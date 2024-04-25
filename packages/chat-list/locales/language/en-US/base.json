@@ -49,6 +49,18 @@
   "common.days": "days",
   "common.months": "months",
   "common.reference": "Reference",
+  "common.insert_to_sheet": "Inser to sheet",
+  "common.insert_to_doc": "Inser to doc",
+  "common.save": "Save",
+  "common.copy": "Copy",
+  "common.close": "Close",
+  "common.insert": "Insert",
+  "common.edit": "Edit",
+  "common.code": "Code",
+  "common.run": "Run",
+  "common.running": "Running",
+  "common.analyze": "Analyze",
+  "common.analyze_by_vision": "Analyze by Vision",
   "doc.translate": "Translate",
   "doc.summarize": "Summarize",
   "doc.optimize": "Optimize",
@@ -110,5 +122,6 @@
   "sheet.context.check_data_tip": "Help you check if the current data range is correct and will generate three data analysis suggestions.",
   "sheet.context.no_header_found": "No table header found",
   "sheet.context.no_data": "No data",
-  "sheet.context.retry": "Please retry"
+  "sheet.context.retry": "Please retry",
+  "sheet.context.close": "No, thanks"
 }

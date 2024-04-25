@@ -90,7 +90,7 @@ export default function CheckContext({ className = '' }: { className?: string })
         if (timer) {
             clearTimeout(timer);
         }
-        setOpen(false);
+        // setOpen(false);
     }
     const onShowPop = () => {
         timer = setTimeout(() => {
@@ -183,8 +183,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                             }
                         </div>
                     </HoverCardTrigger>
-                    <HoverCardContent side='top' className='ml-1 p-1 sm:w-80'>
-
+                    <HoverCardContent side='top' className='ml-1 p-1 sm:w-80' onMouseLeave={onToggle}>
                         {
                             status === 'success' && (
                                 <>
@@ -193,12 +192,15 @@ export default function CheckContext({ className = '' }: { className?: string })
                                     </div>
                                     <Markdown className='p-1 text-sm' copyContentBtn={false}>
                                         {t('sheet.context.check_is_fine', 'Table header check completed. Here are the headers I found: {{headers}}.If incorrect, please manually select the table region for rechecking. If everything looks good, would you like me to provide data analysis suggestions?', {
-                                            headers: `**${heads.join(',')}**`
+                                            headers: `**${heads.join(' , ')}**`
                                         })}
                                     </Markdown>
-                                    <div>
+                                    <div className='flex flex-row space-x-1 '>
                                         <Button className=' px-4 mt-2 sm:w-auto' variant='default' onClick={suggest}>
-                                            Get Analysis Suggestions
+                                            {t('sheet.context.suggestions')}
+                                        </Button>
+                                        <Button className=' px-4 mt-2 sm:w-auto' variant='secondary' onClick={() => setOpen(false)}>
+                                            {t('sheet.context.close')}
                                         </Button>
                                     </div>
 

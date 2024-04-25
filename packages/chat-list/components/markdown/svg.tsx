@@ -2,17 +2,20 @@
 // @ts-nocheck
 import React, { useEffect, useRef, useState } from 'react'
 import IconButton from '../icon-button';
-import { svgAsPng, svgToImage } from 'chat-list/utils'
+import { svgAsPng } from 'chat-list/utils'
 import useChatState from 'chat-list/hook/useChatState';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import { Plus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export default function Svg(props: any) {
     const { title = '', description = '' } = props;
     const { docType } = useChatState();
     const container = useRef<HTMLElement>(null);
     const [imageData, setImageData] = useState({});
+    const { t } = useTranslation();
+
     const onInsert = async () => {
         let dataUrl = imageData.dataUrl;
         let width = imageData.width;
@@ -75,7 +78,7 @@ export default function Svg(props: any) {
             }
 
             <IconButton
-                title='Insert to Doc'
+                title={t('common.insert_to_doc')}
                 className='ml-0 p-0 w-4 h-4 '
                 onClick={onInsert}
                 icon={Plus}

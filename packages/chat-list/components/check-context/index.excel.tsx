@@ -28,6 +28,7 @@ const memStore: any = {
     heads: [],
     questions: []
 }
+let timer: any = null;
 
 export default function CheckContext({ className = '' }: { className?: string }) {
     const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed' | 'suggest'>(memStore.status);
@@ -95,8 +96,18 @@ export default function CheckContext({ className = '' }: { className?: string })
             setStatus('success');
         }
     }
+    const onHidePop = () => {
+        if (timer) {
+            clearTimeout(timer);
+        }
+        // setOpen(false);
+    }
     const onShowPop = () => {
-        setOpen(true)
+        timer = setTimeout(() => {
+            console.log('setOpen')
+            setOpen(true)
+        }, 800)
+
     }
     const initEvent = () => {
         if (docType === 'sheet') {
@@ -156,7 +167,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                         icon={Signpost}
                                         onClick={checkHeader}
                                         onMouseEnter={onShowPop}
-                                        onMouseLeave={onToggle}
+                                        onMouseLeave={onHidePop}
                                     >
                                         {address || t('sheet.context.check_data')}
                                     </Button>
@@ -176,6 +187,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                         variant='ghost'
                                         onClick={checkHeader}
                                         onMouseEnter={onShowPop}
+                                        onMouseLeave={onHidePop}
                                     >
                                         {
                                             address || t('sheet.context.check_data')
@@ -190,7 +202,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                         className='context-button text-red-500 ' variant='ghost'
                                         onClick={checkHeader}
                                         onMouseEnter={onShowPop}
-                                        onMouseLeave={onToggle}
+                                        onMouseLeave={onHidePop}
                                     >
                                         {
                                             open ? t('sheet.context.check_data') : t('sheet.context.retry')
@@ -200,7 +212,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                             }
                         </div>
                     </HoverCardTrigger>
-                    <HoverCardContent side='top' className='ml-1 p-1 sm:w-80'>
+                    <HoverCardContent side='top' className='ml-1 p-1 sm:w-80' onMouseLeave={onToggle}>
 
                         {
                             status === 'success' && (
@@ -213,12 +225,14 @@ export default function CheckContext({ className = '' }: { className?: string })
                                             headers: `**${heads.join(',')}**`
                                         })}
                                     </Markdown>
-                                    <div>
+                                    <div className='flex flex-row space-x-1 '>
                                         <Button className=' px-4 mt-2 sm:w-auto' variant='default' onClick={suggest}>
-                                            Get Analysis Suggestions
+                                            {t('sheet.context.suggestions')}
+                                        </Button>
+                                        <Button className=' px-4 mt-2 sm:w-auto' variant='secondary' onClick={() => setOpen(false)}>
+                                            {t('sheet.context.close')}
                                         </Button>
                                     </div>
-
                                 </>
                             )
                         }

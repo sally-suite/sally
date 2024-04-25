@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 
@@ -17,7 +17,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import { Check, Code, Copy, FileOutput } from 'lucide-react';
 import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils'
-
+import { useTranslation } from 'react-i18next';
 interface IBubbleMenuProps {
   element?: HTMLElement;
   content: string;
@@ -34,6 +34,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
   const [copyOk, setCopyOk] = React.useState(false);
   const [copyMarkOk, setCopyMarkOk] = React.useState(false);
   const container = useRef(null)
+  const { t } = useTranslation();
   const onInsertCell = async () => {
     setWaiting(true);
     const result = removeMentions(content)
@@ -91,6 +92,18 @@ export default React.memo(function index(props: IBubbleMenuProps) {
       setCopyMarkOk(false);
     }, 1000);
   }
+  const insertTitle = useMemo(() => {
+    let tip = '';
+    if (docType === 'doc') {
+      tip = t('common.insert_to_doc');
+    } else if (docType == 'sheet') {
+      tip = t('common.insert_to_sheet');
+    }
+    return tip;
+  }, [])
+  const copyTitle = useMemo(() => {
+    return t('common.copy');
+  }, [])
 
   return (
     <div
@@ -99,7 +112,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
       {
         showCopy && (
           <IconButton
-            title="Copy"
+            title={copyTitle}
             onClick={handleClick}
             className='ml-1'
             icon={(
@@ -108,8 +121,8 @@ export default React.memo(function index(props: IBubbleMenuProps) {
           />
         )
       }
-      {/* {
-        showCopyMark && (
+      {
+        process.env.NODE_ENV === 'development' && (
           <IconButton
             title="Copy Markdown"
             onClick={onCopyMark}
@@ -119,11 +132,11 @@ export default React.memo(function index(props: IBubbleMenuProps) {
             )}
           />
         )
-      } */}
+      }
       {
         showInsert && docType !== 'chat' && (
           <IconButton
-            title={`Insert to ${docType === 'sheet' ? " Sheet" : "Doc"}`}
+            title={insertTitle}
             onClick={onInsertCell}
             className='ml-1'
             icon={FileOutput}

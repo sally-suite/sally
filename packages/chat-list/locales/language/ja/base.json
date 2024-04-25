@@ -46,6 +46,18 @@
     "common.days": "日",
     "common.months": "月",
     "common.reference": "参照",
+    "common.insert_to_sheet": "シートに挿入",
+    "common.insert_to_doc": "ドキュメントに挿入",
+    "common.save": "保存",
+    "common.copy": "コピー",
+    "common.close": "閉じる",
+    "common.insert": "挿入",
+    "common.edit": "編集",
+    "common.code": "コード",
+    "common.run": "実行",
+    "common.running": "実行中",
+    "common.analyze": "分析",
+    "common.analyze_by_vision": "ビジョンによる分析",
     "doc.selected_text": "選択したテキスト:",
     "doc.translate": "翻訳",
     "doc.summarize": "要約",
@@ -106,5 +118,6 @@
     "sheet.context.check_data_tip": "現在のデータ範囲が正しいかどうかを確認し、3つのデータ解析の提案を生成するのに役立ちます。",
     "sheet.context.no_header_found": "表のヘッダーが見つかりませんでした",
     "sheet.context.no_data": "データがありません",
-    "sheet.context.retry": "もう一度試してください"
+    "sheet.context.retry": "もう一度試してください",
+    "sheet.context.close": "いいえ、結構です"
 }

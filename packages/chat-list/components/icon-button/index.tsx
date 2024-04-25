@@ -6,8 +6,8 @@ import { cn } from 'chat-list/lib/utils';
 export interface IconButtonProps {
     disabled?: boolean;
     loading?: boolean;
-    title: string;
-    icon: LucideIcon;
+    title?: string;
+    icon: LucideIcon | React.ReactNode;
     onClick?: (e?: any) => void;
     className?: string;
     children?: React.ReactNode;
@@ -33,28 +33,32 @@ export default function IconButton(props: IconButtonProps) {
     useEffect(() => {
         setWaiting(loading)
     }, [loading])
-    const Icon = icon;
-
+    const Icon: any = icon;
+    const child = (
+        <span
+            className={cn([
+                `flex justify-center items-center w-5 h-5 flex-shrink-0 border bg-white rounded`,
+                className,
+                disabled ? "cursor-not-allowed" : "cursor-pointer"
+            ])}
+            onClick={onBtnClick}
+            {...rest}
+        >
+            {waiting && <Loader2 height={14} width={14} className='rotate' />}
+            {!waiting && typeof Icon.displayName === 'string' && <Icon height={14} width={14} />}
+            {!waiting && typeof Icon.displayName === 'undefined' && Icon}
+            {
+                children &&
+                <span className='ml-1'>{children}</span>
+            }
+        </span>
+    )
+    if (!title) {
+        return child;
+    }
     return (
         <Tooltip tip={title}>
-            <span
-                className={cn([
-                    `flex justify-center items-center w-5 h-5 flex-shrink-0 border bg-white rounded`,
-                    className,
-                    disabled ? "cursor-not-allowed" : "cursor-pointer"
-                ])}
-                onClick={onBtnClick}
-                {...rest}
-            >
-                {waiting && <Loader2 height={14} width={14} className='rotate' />}
-                {!waiting && typeof icon.displayName === 'string' && <Icon height={14} width={14} />}
-                {!waiting && typeof icon.displayName === 'undefined' && icon}
-                {
-                    children &&
-                    <span className='ml-1'>{children}</span>
-                }
-            </span>
+            {child}
         </Tooltip>
-
     )
 }

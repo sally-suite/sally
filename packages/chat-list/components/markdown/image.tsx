@@ -1,38 +1,17 @@
-import React, { useRef, useState } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 import IconButton from '../icon-button';
 import { FileOutput, LineChart } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
-
-import { base64ToFile, blobToBase64Image, buildChatMessage } from 'chat-list/utils';
-// import docApi from '@api/doc';
-// function getMimeType(base64Url: string) {
-//     const matches = base64Url.match(/^data:([a-zA-Z0-9]+\/[a-zA-Z0-9-+.]+);base64,/);
-//     if (matches && matches.length > 1) {
-//         return matches[1];
-//     }
-//     return null;
-// }
-
-// async function base64ToFile(base64Url: string, fileName: string) {
-//     const mimeType = getMimeType(base64Url);
-
-//     if (!mimeType) {
-//         console.error('无法解析MIME类型');
-//         return null;
-//     }
-
-//     const response = await fetch(base64Url);
-//     const blob = await response.blob();
-
-//     return new File([blob], fileName, { type: mimeType });
-// }
+import { useTranslation } from 'react-i18next';
 
 export default function Image(props: any) {
-    const { docType, plugin, plugins, setPlugin, sendMsg, user } = useChatState();
+    const { docType, plugins, setPlugin } = useChatState();
     const image = useRef(null);
     const [hover, setHover] = useState(false)
+    const { t } = useTranslation();
+
     const onInsertCell = async () => {
         const rect = (image.current as HTMLImageElement).getBoundingClientRect();
         const width = rect.width;
@@ -55,12 +34,7 @@ export default function Image(props: any) {
 
             setPlugin(plg)
         }
-        // const file = await base64ToFile(props.src, 'chart.png');
-        // const text = `@Vision You're a professional data analyst,can you suggest three questions for me with answers?`
 
-        // sendMsg(buildChatMessage({ text, fileList: [file] }, 'parts', 'user', {
-        //     name: user.username
-        // }))
     }
 
     const onMouseEnter = () => {
@@ -69,6 +43,15 @@ export default function Image(props: any) {
     const onMouseLeave = () => {
         setHover(false)
     }
+    const insertTitle = useMemo(() => {
+        let tip = '';
+        if (docType === 'doc') {
+            tip = t('common.insert_to_doc');
+        } else if (docType == 'sheet') {
+            tip = t('common.insert_to_sheet');
+        }
+        return tip;
+    }, [])
 
     if (docType === 'chat') {
         return <img ref={image} className='rounded' {...props} />
@@ -83,12 +66,12 @@ export default function Image(props: any) {
                     hover && (
                         <div className="inline-block text-sm justify-start absolute bottom-1 right-1">
                             <IconButton
-                                title={`Insert image to document`}
+                                title={t('common.insert_to_doc')}
                                 onClick={onInsertCell}
                                 icon={FileOutput}
                                 className=' w-auto ml-0 px-1 py-3 '
                             >
-                                Insert
+                                {t('common.insert')}
                             </IconButton>
                         </div>
                     )
@@ -104,20 +87,20 @@ export default function Image(props: any) {
                 hover && (
                     <div className="inline-block text-sm justify-start absolute bottom-1 right-1 space-x-1">
                         <IconButton
-                            title={`Insert image to ${docType === 'sheet' ? " Sheet" : "Doc"}`}
+                            title={insertTitle}
                             onClick={onInsertCell}
                             icon={FileOutput}
                             className=' w-auto ml-0 px-1 py-3 '
                         >
-                            Insert
+                            {t('common.insert')}
                         </IconButton>
                         <IconButton
-                            title={`Analyze by Vision`}
+                            title={t('common.analyze_by_vision', `Analyze by Vision`)}
                             onClick={onAnalyze}
                             icon={LineChart}
                             className=' w-auto ml-0 px-1 py-3 '
                         >
-                            Analyze
+                            {t('common.analyze')}
                         </IconButton>
                     </div>
                 )

@@ -58,10 +58,10 @@ export async function func(agrs: IPivotTableParams = {}) {
     const content = `
 **${title || 'Pivot table design'}:**
 
-- Rows: ${rows.join(',') || 'None'}
-- Columns: ${columns.join(',') || 'None'}
-- Values: ${values.map(p => `${p.title}<${p.summarize_by},${p.show_as}>`).join(',') || 'None'}
-- Filters: ${filters.join(',') || 'None'}
+- Rows: ${rows.join(', ') || 'None'}
+- Columns: ${columns.join(', ') || 'None'}
+- Values: ${values.map(p => `${p.title}<${p.summarize_by},${p.show_as}>`).join(', ') || 'None'}
+- Filters: ${filters.join(', ') || 'None'}
 
 **Explanation:**
 

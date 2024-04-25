@@ -46,6 +46,18 @@
   "common.days": "días",
   "common.months": "meses",
   "common.reference": "Referencia",
+  "common.insert_to_sheet": "Insertar en hoja",
+  "common.insert_to_doc": "Insertar en documento",
+  "common.save": "Guardar",
+  "common.copy": "Copiar",
+  "common.close": "Cerrar",
+  "common.insert": "Insertar",
+  "common.edit": "Editar",
+  "common.code": "Código",
+  "common.run": "Ejecutar",
+  "common.running": "Ejecutando",
+  "common.analyze": "Analizar",
+  "common.analyze_by_vision": "Analizar por Visión",
   "doc.translate": "Traducir",
   "doc.summarize": "Resumir",
   "doc.optimize": "Optimizar",
@@ -106,5 +118,6 @@
   "sheet.context.check_data_tip": "Le ayuda a verificar si el rango de datos actual es correcto y generará tres sugerencias de análisis de datos.",
   "sheet.context.no_header_found": "No se encontró ningún encabezado de tabla",
   "sheet.context.no_data": "No hay datos",
-  "sheet.context.retry": "Por favor, inténtelo de nuevo"
+  "sheet.context.retry": "Por favor, inténtelo de nuevo",
+  "sheet.context.close": "No, gracias"
 }

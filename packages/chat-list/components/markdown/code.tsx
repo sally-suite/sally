@@ -8,6 +8,7 @@ import sheetService from '@api/sheet';
 import { buildChatMessage, copyByClipboard } from 'chat-list/utils';
 import docApi from '@api/doc';
 import { cn } from 'chat-list/lib/utils';
+import { useTranslation } from 'react-i18next';
 
 // import rehypeSanitize from 'rehype-sanitize'
 
@@ -26,6 +27,8 @@ export const Code = (props: any) => {
     const [running, setRunning] = useState(false);
     const [language, setLanguage] = useState('javascript');
     const [expand, setExpand] = useState(false);
+    const { t } = useTranslation();
+
     const isFunction = language === 'javascript' || language === 'python';
     const onRun = async () => {
         try {
@@ -84,6 +87,15 @@ export const Code = (props: any) => {
     // if (!copyCodeBtn) {
     //     return <pre className='bg-slate-700 p-1'>{children}</pre>;
     // }
+    const insertTitle = useMemo(() => {
+        let tip = '';
+        if (docType === 'doc') {
+            tip = t('common.insert_to_doc');
+        } else if (docType == 'sheet') {
+            tip = t('common.insert_to_sheet');
+        }
+        return tip;
+    }, [])
     const init = () => {
         const { children, } = props;
         const codeProps = children[0].props;
@@ -105,17 +117,17 @@ export const Code = (props: any) => {
                             <IconButton
                                 disabled={status === 'processing'}
                                 loading={running}
-                                title={status === 'processing' ? "Processing" : `Run code`}
+                                // title={status === 'processing' ? "Processing" : `Run code`}
                                 onClick={onRun}
                                 className={cn('h-5 w-5 bg-transparent text-slate-200 text-[10px]', running ? "w-auto px-1" : "")}
                                 icon={Play}
                             >
                                 {
-                                    running && 'Running'
+                                    running && t('common.running')
                                 }
                             </IconButton>
                             <IconButton
-                                title='Edit code'
+                                // title={t('common.edit')}
                                 onClick={onEdit}
                                 className='h-5 w-5 ml-1 bg-transparent text-slate-200'
                                 icon={Edit}
@@ -125,7 +137,7 @@ export const Code = (props: any) => {
                     )
                 }
                 <IconButton
-                    title="Copy"
+                    // title={t('common.copy')}
                     onClick={handleClick}
                     className='h-5 w-5 ml-1 bg-transparent text-slate-200'
                     icon={(
@@ -145,56 +157,64 @@ export const Code = (props: any) => {
                             <IconButton
                                 disabled={status === 'processing'}
                                 loading={running}
-                                title={status === 'processing' ? "Processing" : `Run code`}
+                                // title={status === 'processing' ? "Processing" : `Run code`}
                                 onClick={onRun}
                                 className={' w-auto px-1 py-3 mr-1'}
                                 icon={Play}
                             >
                                 {
-                                    running && 'Running'
+                                    running && t('common.running')
                                 }
                                 {
-                                    !running && 'Run'
+                                    !running && t('common.run')
                                 }
                             </IconButton>
                             <IconButton
-                                title='Edit code'
                                 onClick={onEdit}
                                 className=' w-auto mr-1 px-1 py-3 '
                                 icon={Edit}
                             >
-                                Edit
+                                {t('common.edit')}
                             </IconButton>
                         </>
                     )
                 }
 
                 <IconButton
-                    title="Copy"
                     onClick={handleClick}
                     className=' w-auto px-1 py-3 mr-1'
                     icon={(
                         copyOk ? Check : Copy
                     )}
                 >
-                    Copy
+                    {t('common.copy')}
                 </IconButton>
                 {
                     docType !== 'chat' && (
                         <IconButton
-                            title={`Insert to ${docType === 'sheet' ? " Sheet" : "Doc"}`}
+                            title={insertTitle}
                             onClick={onInsertCell}
                             className=' w-auto mr-1 px-1 py-3 '
                             icon={FileOutput}
                         >
-                            Insert
+                            {t('common.insert')}
                         </IconButton>
                     )
                 }
-
+                {/* <IconButton
+                    title="Star"
+                    onClick={handleClick}
+                    className=' w-auto px-1 py-3 mr-1'
+                    icon={(
+                        copyOk ? Check : Copy
+                    )}
+                >
+                    Save
+                </IconButton> */}
             </div>
         )
     }
+
     useEffect(() => {
         init();
     }, [])
@@ -230,7 +250,7 @@ export const Code = (props: any) => {
                             }
                         </span>
                         <span className='text-slate-200 ml-1'>
-                            Code
+                            {t('common.code')}
                         </span>
                     </div>
                     {

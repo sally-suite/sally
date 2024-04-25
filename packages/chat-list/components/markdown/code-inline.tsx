@@ -1,62 +1,26 @@
-import React, { useContext, useMemo, useState } from 'react'
-import { Check, Copy, Edit, FileOutput, Play } from 'lucide-react';
+import React, { useContext, useMemo } from 'react'
+import { FileOutput } from 'lucide-react';
 import sheetApi from '@api/sheet';
 import IconButton from 'chat-list/components/icon-button'
 // import docApi from '@api/doc';
 import { ChatContext } from 'chat-list/store/chatContext';
-import sheetService from '@api/sheet';
-import { buildChatMessage, copyByClipboard } from 'chat-list/utils';
 import docApi from '@api/doc';
+import { useTranslation } from 'react-i18next';
 
 // import rehypeSanitize from 'rehype-sanitize'
 
 
 export const Code = ({ children }: any) => {
     const script: string = children[0];
-    const { setPlugin, plugins, docType, appendMsg } = useContext(ChatContext)
-    const [copyOk, setCopyOk] = React.useState(false);
-    const [running, setRunning] = useState(false);
-    const isFunction = useMemo(() => {
-        return script.includes('function');;
-    }, [script]);
-    const onRun = async () => {
-        try {
-            setRunning(true);
-            const result = await sheetService.runScript(script);
-            if (result) {
-                appendMsg(buildChatMessage(`Script run result:${JSON.stringify(result)}.`, 'text', 'assistant'))
-            } else {
-                appendMsg(buildChatMessage(`Script run finished.`, 'text', 'assistant'))
-            }
-        } catch (e) {
-            if (e) {
-                appendMsg(buildChatMessage(`Exception: ${e.message}`, 'text', 'assistant'))
-            }
-        } finally {
-            setRunning(false);
-        }
-    }
-    const onEdit = () => {
-        // setValue(script);
-        const plg = plugins.find(p => p.action == 'coder');
-        plg.code = script;
-        setPlugin(plg)
-    }
+    const { docType } = useContext(ChatContext)
+    const { t } = useTranslation();
+
     const onInsertCell = async () => {
         if (docType === 'sheet') {
             await sheetApi.insertText(script);
         } else {
             await docApi.insertText(script);
         }
-    };
-    const handleClick = async () => {
-
-        // console.log(html)
-        await copyByClipboard(script, `<pre>${script}</pre>`);
-        setCopyOk(true);
-        setTimeout(() => {
-            setCopyOk(false);
-        }, 1000);
     };
 
     // if (!copyCodeBtn) {
@@ -65,6 +29,15 @@ export const Code = ({ children }: any) => {
 
     const isInline = script.indexOf('\n') <= -1;
 
+    const insertTitle = useMemo(() => {
+        let tip = '';
+        if (docType === 'doc') {
+            tip = t('common.insert_to_doc');
+        } else if (docType == 'sheet') {
+            tip = t('common.insert_to_sheet');
+        }
+        return tip;
+    }, [])
     return (
         <div
             className="flex flex-row items-start relative py-2 rounded"
@@ -90,7 +63,7 @@ export const Code = ({ children }: any) => {
                             >
                             </IconButton> */}
                             <IconButton
-                                title={`Insert to ${docType === 'sheet' ? " Sheet" : "Doc"}`}
+                                title={insertTitle}
                                 onClick={onInsertCell}
                                 className=' w-auto px-1 py-2 ml-1 '
                                 icon={FileOutput}

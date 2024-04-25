@@ -7,11 +7,14 @@ import useChatState from 'chat-list/hook/useChatState';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import { Plus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export default function MathMark(props: any) {
     const { docType } = useChatState();
     const container = useRef<HTMLElement>(null);
-    const [imageData, setImageData] = useState({});
+    const [imageData, setImageData] = useState<any>({});
+    const { t } = useTranslation();
+
     const onInsert = async () => {
         let dataUrl = imageData.dataUrl;
         let width = imageData.width;
@@ -64,7 +67,7 @@ export default function MathMark(props: any) {
             }
 
             <IconButton
-                title='Insert to Doc'
+                title={t('common.insert_to_doc')}
                 className='ml-0 p-0 w-4 h-4 '
                 onClick={onInsert}
                 icon={Plus}
