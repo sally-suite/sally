@@ -245,7 +245,21 @@ function _getActiveRange(activeSheet) {
   if (selection.getNumRows() > 1 || selection.getNumColumns() > 1) {
     return selection;
   } else {
-    return sheet.getDataRange();
+    const range = sheet.getDataRange();
+    const values = range.getValues();
+    // 检查顶部和左侧的空白单元格，找到数据的起始单元格
+    for (var i = 0; i < values.length; i++) {
+      for (var j = 0; j < values[i].length; j++) {
+        if (values[i][j] !== '') {
+          return sheet.getRange(
+            i + 1,
+            j + 1,
+            values.length - i,
+            values[i].length - j
+          );
+        }
+      }
+    }
   }
 }
 
