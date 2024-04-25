@@ -43,7 +43,7 @@ module.exports = async (env, options) => {
     },
     output: {
       path: path.resolve(__dirname, `dist`),
-      filename: "[name].[hash:8].js",
+      filename: "[name].js",
       publicPath: isProd ? urlProd : urlDev,
       chunkFilename: "[name].[contenthash].js",
       assetModuleFilename: "images/[hash][ext][query]", // 输出的图片文件名
