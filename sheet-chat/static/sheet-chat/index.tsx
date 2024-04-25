@@ -1,4 +1,4 @@
-import { render } from "chat-list/sheet";
+import { render } from "chat-list/apps/sheet";
 
 render();
 

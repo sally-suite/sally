@@ -1,3 +1,3 @@
-import { render } from 'chat-list/doc';
+import { render } from 'chat-list/apps/doc';
 
 render();

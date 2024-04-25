@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 
 import { createRoot } from 'react-dom/client';
-import { plugins } from 'chat-list/plugins/doc';
+import { plugins } from 'chat-list/plugins/sheet';
 import { init } from 'chat-list/service/log'
 import ChatList from 'chat-list/components/chat-list';
 import { UserProvider } from 'chat-list/store/userContext';
@@ -19,18 +19,13 @@ import { DocType, IChatPlugin } from 'chat-list/types/plugin';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { Toaster } from "chat-list/components/ui/toaster";
 import CreateAgent from 'chat-list/pages/create-agent';
-import AgentStore from 'chat-list/pages/agent-store';
-import Chat from 'chat-list/pages/chat'
+// import AgentStore from 'chat-list/pages/agent-store';
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 
 const router = createMemoryRouter(
   [
-    {
-      path: '/chat',
-      element: <Chat />
-    },
     {
       path: '/',
       element: <ChatList />,

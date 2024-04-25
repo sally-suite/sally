@@ -1,4 +1,4 @@
-import { render } from "chat-list/doc";
+import { render } from "chat-list/apps/doc";
 /* Render application after Office initializes */
 // an Chat plugin of AI
 (function (window, undefined) {

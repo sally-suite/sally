@@ -43,7 +43,7 @@ module.exports = async (env, options) => {
     },
     output: {
       path: path.resolve(__dirname, `dist`),
-      filename: "[name].js",
+      filename: "[name].[hash:8].js",
       publicPath: isProd ? urlProd : urlDev,
       chunkFilename: "[name].[contenthash].js",
       assetModuleFilename: "images/[hash][ext][query]", // 输出的图片文件名
@@ -281,6 +281,14 @@ module.exports = async (env, options) => {
         options: env.WEBPACK_BUILD || options.https !== undefined ? options.https : await getHttpsOptions(),
       },
       port: process.env.npm_package_config_dev_server_port || 3001,
+      // proxy: {
+      //   "/api": {
+      //     target: "http://127.0.0.1:3000/", // 目标服务器地址
+      //     // pathRewrite: { "^/api": "" }, // 重写路径，将请求中的 '/api' 替换为空字符串
+      //     changeOrigin: true, // 是否改变源地址
+      //     secure: false, // 是否接受 https 请求，如果后端是 https，需要配置为 true
+      //   },
+      // },
     },
   };
 
