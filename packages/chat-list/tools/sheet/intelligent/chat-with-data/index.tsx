@@ -23,6 +23,9 @@ export const func = async ({ message, context }: { message: IChatMessage, contex
             values = await getValues();
 
         }
+        if (!values || values.length <= 0) {
+            return 'No data found, tell user select a range of data, and can not select an entire column or row.'
+        }
         if (values.length > 20) {
             const address = await sheetApi.getRangeA1Notation();
             const lt = address.split(':')[0];

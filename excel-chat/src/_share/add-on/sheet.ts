@@ -227,7 +227,7 @@ export const getValues = async (limit?: number, sheetName = '', options = { rang
             await context.sync();
             if (selectedRange.rowCount > 1 || selectedRange.columnCount > 1) {
                 const [name, addr] = selectedRange.address.split('!');
-                if (name == sheetName) {
+                if (!sheetName || name == sheetName) {
                     address = addr;
                 }
             }
@@ -243,14 +243,17 @@ export const getValues = async (limit?: number, sheetName = '', options = { rang
             await context.sync();
             address = selectedRange.address
         }
-
         const range = sheet.getRange(address);
         range.load('values');
         await context.sync();
-        if (!limit) {
-            return JSON.stringify(range.values);
+        if (range.values) {
+            if (!limit) {
+                return JSON.stringify(range.values);
+            }
+            return JSON.stringify(range.values.slice(0, limit));
+        } else {
+            return JSON.stringify([]);
         }
-        return JSON.stringify(range.values.slice(0, limit));
     });
 }
 
@@ -733,6 +736,7 @@ export const getValuesByRange = async (rowOrA1Notation: number | string, column?
         if (typeof rowOrA1Notation == 'string') {
             const range = sheet.getRange(rowOrA1Notation);
             range.load('values');
+
             await context.sync();
             const result = range.values;
             return JSON.stringify(result);

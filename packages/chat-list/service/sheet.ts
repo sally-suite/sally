@@ -6,6 +6,9 @@ import { cacheInTime } from 'chat-list/utils';
 
 export const getHeaderList = async () => {
     const values = await getValues(1);
+    if (!values || values.length <= 0) {
+        return [];
+    }
     return values[0];
 }
 
@@ -57,6 +60,26 @@ export const getEmailWithCache = memoize(async () => {
 });
 
 export const getSheetInfo = async () => {
+
+    const heads = await getHeaderList();
+    if (heads.length <= 0 || (heads.filter(p => !p).length / heads.length) > 0.5) {
+        return (`NOT FOUND SHEET INFO:\nNot find any header in active sheet,if the task need headers,DO NOT CALL tools, LET THE USER CHECK the data range.`);
+    }
+    // const sampleData = await getValues(2, sheet.current);
+    const dataRangeCells = await sheetApi.getRangeA1Notation();
+    const headerInDataRange = 'Yes';
+    const start = dataRangeCells.split(':')[0];
+    const { column = '', row = '' } = parseCellAddress(start);
+    let headers = '';
+    if (column && row) {
+        headers = heads.map((h, i) => {
+            const letter = numberToLetter((column || 1) + i)
+            return `${h}<${letter}${row}>`
+        }).join(' , ');
+    } else {
+        headers = heads.join(' , ');
+    }
+
     let selectedRange;
     const range = await sheetApi.getActiveRange();
     if (range.colNum > 1 || range.rowNum > 1) {
@@ -66,37 +89,6 @@ export const getSheetInfo = async () => {
     }
 
     const sheet = await sheetApi.getSheetInfo();
-    const heads = await getHeaderList();
-    if (heads.length <= 0 || (heads.filter(p => !p).length / heads.length) > 0.5) {
-        return (`NOT FOUND SHEET INFO:\nNot find any header in active sheet,if the task need headers,DO NOT CALL tools, LET THE USER CHECK the data range.`);
-    }
-    // const sampleData = await getValues(2, sheet.current);
-    const dataRangeCells = await sheetApi.getRangeA1Notation();
-    const headerInDataRange = 'Yes';
-    const start = dataRangeCells.split(':')[0];
-    const { column, row } = parseCellAddress(start);
-    const headers = heads.map((h, i) => {
-        const letter = numberToLetter(column + i)
-        return `${h}<${letter}${row}>`
-    }).join(' , ');
-
-    // let sampleData;
-
-    // if (headerInDataRange === 'Yes') {
-    //     const values = await getValuesByRange(dataRangeCells);
-    //     sampleData = values.slice(0, 3);
-    // } else {
-    //     const values = await getValuesByRange(dataRangeCells);
-    //     sampleData = [heads].concat(values.slice(0, 2));
-    // }
-    // sampleData = sampleData.map(p => p.map((q) => {
-    //     if (typeof q === 'string') {
-    //         return q.substring(0, 10)
-    //     } else {
-    //         return q;
-    //     }
-    // }));
-
     const content = `
 [SHEET INFO]
 Spreadsheet include sheets :${sheet.sheets.join(' , ')}

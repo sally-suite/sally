@@ -62,9 +62,8 @@ export default function CheckContext({ className = '' }: { className?: string })
                 heads = await getHeaderList();
             } else {
                 const values = await getValuesByRange(address);
-                heads = values[0];
+                heads = values ? values[0] : []
             }
-
             if (heads.length <= 0 || (heads.filter(p => !p).length / heads.length) >= 0.5) {
                 setStatus('failed');
                 return
@@ -73,6 +72,7 @@ export default function CheckContext({ className = '' }: { className?: string })
             }
             setHeads(heads)
         } catch (e) {
+            console.log(e.message)
             setStatus('failed');
         }
     }

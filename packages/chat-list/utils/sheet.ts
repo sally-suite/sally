@@ -33,6 +33,15 @@ export function letter2columnNum(l: string) {
 }
 
 export function parseCellAddress(address: string): { row: number, column: number } | null {
+  // 判断如果只是字母
+  if (/^[A-Z]+$/.test(address)) {
+    return { row: undefined, column: letter2columnNum(address) + 1 };
+  }
+  // 判断如果只是数字
+  if (/^\d+$/.test(address)) {
+    return { row: parseInt(address, 10), column: undefined };
+  }
+
   // 正则表达式匹配字母和数字部分
   const match = address.match(/^([A-Z]+)(\d+)$/);
 
