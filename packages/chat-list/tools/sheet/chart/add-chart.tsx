@@ -36,6 +36,7 @@ export const transferGoogleChart = (options: any): any => {
 
 export async function addChart(agrs: any = {}) {
     const {
+        source_range = '',
         type = '',
         title = '',
         x_axis_title = '',
@@ -54,7 +55,20 @@ export async function addChart(agrs: any = {}) {
         }
     }
     try {
-        const chartImageUrl = await sheetApi.AddChart(type, title, x_axis_title, y_axis_title, y_axis_titles, 'false', tarPosition);
+        let address = source_range;
+        if (!address) {
+            address = await sheetApi.getRangeA1Notation();
+        }
+        const chartImageUrl = await sheetApi.AddChart({
+            address,
+            type,
+            title,
+            xAxisTitle: x_axis_title,
+            yAxisTitle: y_axis_title,
+            yAxisTitles: y_axis_titles,
+            isStack: false,
+            position: tarPosition
+        });
         const url = image.set(chartImageUrl, `google.chart/${title}`)
         return `Here is ${title} chart image: [${title}]\n![${title}](${url})\n${explanation}`;
     } catch (e) {
@@ -69,6 +83,10 @@ export default {
     "parameters": {
         "type": "object",
         "properties": {
+            "source_range": {
+                "type": "string",
+                "description": `The data ragne of chart,in A1Notation`
+            },
             "type": {
                 "type": "string",
                 "description": `Chart type value include :${ChartTypes.join(',')}`
@@ -94,6 +112,7 @@ export default {
             }
         },
         "required": [
+            "source_range",
             "type",
             "title",
             "x_axis_title",

@@ -14,10 +14,8 @@ class SheetServiceMock implements ISheetService {
 
   initSheet: (name: string, titles?: string[], options?: ITableOption) => Promise<void> = () => void 0;
   formatTable: (options?: ITableOption) => Promise<void> = () => void 0;
-  AddChart: (type: string, title: string, xAxisTitle: string, yAxisTitle: string, yAxisTitles: string[]) => Promise<string> = () => void 0;
+  AddChart: () => Promise<string> = () => void 0;
   setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void> = () => void 0;
-
-
   translateText: (text: string, sourceLanguage: string, targetLanguage: string) => Promise<string> = () => void 0;
   setFormula: (formula: string) => void = () => void 0;
   transposeTable: () => Promise<void> = () => void 0;

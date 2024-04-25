@@ -21,17 +21,18 @@ const chartMap = {
   Waterfall: Charts.ChartType.WATERFALL,
 };
 
-function AddChart(
+function AddChart({
+  address = '',
   type = 'Line',
   title = '',
   xAxisTitle = '',
   yAxisTitle = '',
   yAxisTitles = [],
-  isStacked = 'true',
-  position = [2, 2]
-) {
+  isStacked = true,
+  position = [2, 2],
+}) {
   const sheet = SpreadsheetApp.getActiveSheet();
-  const range = _getActiveRange();
+  const range = address ? sheet.getRange(address) : _getActiveRange();
   const row = range.getRow();
   const col = range.getColumn();
   const numRows = range.getNumRows();
@@ -93,7 +94,7 @@ function AddChart(
     .setNumHeaders(1)
     .setHiddenDimensionStrategy(Charts.ChartHiddenDimensionStrategy.IGNORE_BOTH)
     .setOption('useFirstColumnAsDomain', true)
-    .setOption('isStacked', isStacked)
+    .setOption('isStacked', isStacked ? 'true' : 'false')
     .setOption('title', chartTitle)
     .setOption('applyAggregateData', 0)
     .setOption('series.0.aggregateFunction', 'sum');

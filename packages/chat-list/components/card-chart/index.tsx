@@ -44,14 +44,16 @@ function CardChart(props: ICardFormatProps) {
   const [isStacked, setIsStacked] = useState<'false' | 'true'>('false');
   const [loading, setLoading] = useState(true);
   const onAddChart = async () => {
-    await sheetService.AddChart(
-      chartType,
+    await sheetService.AddChart({
+      address: '',
+      type: chartType,
       title,
-      xValue,
-      '',
-      yValues,
-      isStacked
-    );
+      xAxisTitle: xValue,
+      yAxisTitle: '',
+      yAxisTitles: yValues,
+      isStack: isStacked === 'true',
+      position: []
+    });
   };
   const onSelectChart = (value: string) => {
     setChartType(value);
@@ -87,7 +89,16 @@ function CardChart(props: ICardFormatProps) {
   }, []);
   useEffect(() => {
     if (autoAdd) {
-      sheetService.AddChart(chartType, title, xValue, '', yValues, isStacked);
+      sheetService.AddChart({
+        address: '',
+        type: chartType,
+        title,
+        xAxisTitle: xValue,
+        yAxisTitle: '',
+        yAxisTitles: yValues,
+        isStack: isStacked === 'true',
+        position: []
+      });
     }
   }, []);
   return (

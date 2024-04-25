@@ -6,7 +6,7 @@ import { getHeaderList } from 'chat-list/service/sheet';
 import { buildChatMessage } from 'chat-list/utils';
 // import { buildChatMessage } from 'chat-list/utils';
 // import { buildChatMessage } from 'chat-list/utils';
-export async function main({ charts_params = [], context, from }: { charts_params: any[], from: any, context: ChatState }) {
+export async function main({ source_range = '', charts_params = [], context, from }: { source_range: string, charts_params: any[], from: any, context: ChatState }) {
     // console.log(JSON.stringify(charts_params));
     const headers = await getHeaderList();
     if (!headers || headers.length === 0 || headers.every((item) => item === '' || item === undefined)) {
@@ -25,7 +25,10 @@ export async function main({ charts_params = [], context, from }: { charts_param
     const results = []
     for (let i = 0; i < charts_params.length; i++) {
         const param = charts_params[i];
-        const result = await addChart(param)
+        const result = await addChart({
+            address: source_range,
+            ...param
+        })
         results.push(result);
     }
     const msg = results.join('\n');
@@ -40,6 +43,10 @@ export default {
     "parameters": {
         "type": "object",
         "properties": {
+            "source_range": {
+                "type": "string",
+                "description": `The data ragne of chart,in A1Notation`
+            },
             "charts_params": {
                 "type": "array",
                 "description": `Chart creation parameter array,Recommend charts based on your knowledge and current data`,
@@ -81,6 +88,7 @@ export default {
             }
         },
         "required": [
+            "source_range",
             "charts_params"
         ]
     },

@@ -1,5 +1,5 @@
 import mammoth from 'mammoth'
-import pdfjsLib from 'pdfjsLib';
+// import pdfjsLib from 'pdfjsLib';
 // import { addIndex } from 'chat-list/service/search';
 import parseImage from './image';
 
@@ -23,40 +23,40 @@ export function chunkText(text: string, chunkSize: number) {
 
 export function parsePDF(file: File): Promise<string> {
     // pdfjsLib.GlobalWorkerOptions.workerSrc = 'path/to/pdf.worker.js';
-    pdfjsLib.GlobalWorkerOptions.workerSrc = '//cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.269/pdf.worker.mjs';
+    // pdfjsLib.GlobalWorkerOptions.workerSrc = '//cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.269/pdf.worker.mjs';
 
-    return new Promise((resolve, reject) => {
-        const fileReader = new FileReader();
+    // return new Promise((resolve, reject) => {
+    //     const fileReader = new FileReader();
 
-        fileReader.onload = function () {
-            const typedArray = new Uint8Array(this.result);
-            // Using PDF.js to parse PDF content
-            const doc = pdfjsLib.getDocument(typedArray);
-            doc.promise.then(function (pdfDoc: any) {
-                let text = '';
+    //     fileReader.onload = function () {
+    //         const typedArray = new Uint8Array(this.result);
+    //         // Using PDF.js to parse PDF content
+    //         const doc = pdfjsLib.getDocument(typedArray);
+    //         doc.promise.then(function (pdfDoc: any) {
+    //             let text = '';
 
-                function extractText(pageNum: number) {
-                    return pdfDoc.getPage(pageNum).then(function (page: any) {
-                        return page.getTextContent().then(function (textContent: any) {
-                            return textContent.items.map(function (item: any) {
-                                return item.str;
-                            }).join(' ');
-                        });
-                    });
-                }
+    //             function extractText(pageNum: number) {
+    //                 return pdfDoc.getPage(pageNum).then(function (page: any) {
+    //                     return page.getTextContent().then(function (textContent: any) {
+    //                         return textContent.items.map(function (item: any) {
+    //                             return item.str;
+    //                         }).join(' ');
+    //                     });
+    //                 });
+    //             }
 
-                // Iterate through each page and extract text
-                const numPages = pdfDoc.numPages;
-                const promises = Array.from({ length: numPages }, (_, i) => extractText(i + 1));
-                Promise.all(promises).then(function (pageTexts) {
-                    text = pageTexts.join('\n');
-                    resolve(text);
-                });
-            }).catch(reject);
-        };
+    //             // Iterate through each page and extract text
+    //             const numPages = pdfDoc.numPages;
+    //             const promises = Array.from({ length: numPages }, (_, i) => extractText(i + 1));
+    //             Promise.all(promises).then(function (pageTexts) {
+    //                 text = pageTexts.join('\n');
+    //                 resolve(text);
+    //             });
+    //         }).catch(reject);
+    //     };
 
-        fileReader.readAsArrayBuffer(file);
-    });
+    //     fileReader.readAsArrayBuffer(file);
+    // });
 }
 
 // Function to parse Word document and return a Promise

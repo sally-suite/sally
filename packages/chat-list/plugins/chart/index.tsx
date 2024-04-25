@@ -140,7 +140,16 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
       y_axis_title = '',
       y_axis_titles = []
     } = JSON.parse(function_call.arguments);
-    const chartImageUrl = await sheetApi.AddChart(type, title, x_axis_title, y_axis_title, y_axis_titles, 'false');
+    const chartImageUrl = await sheetApi.AddChart({
+      type,
+      title,
+      xAxisTitle: x_axis_title,
+      yAxisTitle: y_axis_title,
+      yAxisTitles: y_axis_titles,
+      isStack: false,
+      position: [],
+      address: ''
+    });
     return {
       title,
       chartImageUrl

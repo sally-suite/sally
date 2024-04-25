@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-
 import { createRoot } from 'react-dom/client';
 import { plugins } from 'chat-list/plugins/doc';
 import { init } from 'chat-list/service/log'

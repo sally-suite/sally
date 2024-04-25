@@ -316,24 +316,7 @@ export const getRangeA1Notation = async () => {
     });
 }
 
-export const getDataRange = async (context?: Excel.RequestContext) => {
-    let ctx = context;
-    if (!ctx) {
-        ctx = await Excel.run(async (context) => context);
-    }
-    const sheet = ctx.workbook.worksheets.getActiveWorksheet();
-    let range = ctx.workbook.getSelectedRange();
 
-    range.load(['rowCount', 'rowIndex', 'columnIndex', 'columnCount', 'address'])
-    await ctx.sync();
-    if (range.rowCount > 1 || range.columnCount > 1) {
-        return range;
-    }
-    range = sheet.getUsedRange();
-    range.load(['rowCount', 'rowIndex', 'columnIndex', 'columnCount', 'address'])
-    await ctx.sync();
-    return range;
-}
 
 export const setFormula = async (formula: string) => {
     return await Excel.run(async function (context) {
@@ -424,8 +407,29 @@ export const showModalDialog = async (file: string, title: string, width?: numbe
     );
 }
 
+interface AddChartOption {
+    address: string,
+    type: string,
+    title: string,
+    xAxisTitle: string,
+    yAxisTitle: string,
+    yAxisTitles: string[],
+    isStack: boolean,
+    position: number[]
+}
 
-export const AddChart = async (type: string, title: string, xAxisTitle: string, yAxisTitle: string, yAxisTitles: string[], isStack: boolean, position = [0, 0]) => {
+export const AddChart = async (option: AddChartOption) => {
+    const {
+        address = '',
+        type = 'Line',
+        title = '',
+        xAxisTitle = '',
+        yAxisTitle = '',
+        yAxisTitles = [],
+        isStack = false,
+        position = []
+    } = option;
+
     const chartMap: { [x: string]: Excel.ChartType } = {
         // Timeline: Excel.ChartType.,
         Area: Excel.ChartType.area,
@@ -448,23 +452,34 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
         Treemap: Excel.ChartType.treemap,
         Waterfall: Excel.ChartType.waterfall,
     };
-
     return await Excel.run(async (context) => {
         let sheet = context.workbook.worksheets.getActiveWorksheet()
-        let activeRange = await getDataRange(context);
-        activeRange.load("values");
+        let activeRange
+        if (address) {
+            activeRange = sheet.getRange(address);
+        } else {
+            activeRange = context.workbook.getSelectedRange();
+            try {
+                activeRange.load(['rowCount', 'columnCount'])
+                await context.sync();
+                if (activeRange.rowCount <= 1 && activeRange.columnCount <= 1) {
+                    activeRange = sheet.getUsedRange();
+                }
+            } catch (e) {
+                activeRange = sheet.getUsedRange();
+            }
+        }
+        activeRange.load(['rowCount', 'rowIndex', 'columnIndex', 'columnCount', 'address', 'values'])
         await context.sync();
-
-        let values = activeRange.values[0];
+        let headers = activeRange.values[0];
         const row = activeRange.rowIndex + 1;
         const col = activeRange.columnIndex + 1;
         const numRows = activeRange.rowCount;
         const numCols = activeRange.columnCount;
         const titles: any = [xAxisTitle];
         const columns: string[] = titles.concat(yAxisTitles);
-        // const ytitles=
         const titleCols: { col: number, title: string }[] = columns.map((title: string) => {
-            const idx = values.findIndex((val) => {
+            const idx = headers.findIndex((val) => {
                 if (!val) {
                     return false;
                 }
@@ -481,7 +496,6 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
                 col: idx + col
             }
         }).filter(p => !!p);
-
         if (titleCols.length <= 0) {
             throw new Error("No title column,please check the title you input.");
         }
@@ -496,22 +510,22 @@ export const AddChart = async (type: string, title: string, xAxisTitle: string, 
         });
 
         let chart = sheet.charts.add(
-            chartMap[type] || 'Line',
+            'Line',
             ranges[0].range,
             Excel.ChartSeriesBy.auto);
         chart.series.load(['count', 'items', 'name']);
         await context.sync();
-
         if (chart.series.count > 0) {
             const first = chart.series.items[0];
             first.delete();
         }
 
         for (let i = 1; i < ranges.length; i++) {
-            let s = chart.series.add(ranges[i].title, i - 1);
-            s.setXAxisValues(ranges[0].range);
-            s.chartType = chartMap[type] || 'Line';
-            s.setValues(ranges[i].range)
+            let serie = chart.series.add(ranges[i].title);
+            serie.setXAxisValues(ranges[0].range);
+            serie.chartType = chartMap[type] || 'Line';
+            serie.setValues(ranges[i].range)
+
         }
 
         chart.title.text = title;

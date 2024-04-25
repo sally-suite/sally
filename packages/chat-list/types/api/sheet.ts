@@ -20,18 +20,22 @@ export interface ITableOption {
     active?: boolean;
 }
 
+export interface IAddChartOption {
+    address?: string,
+    type: string,
+    title: string,
+    xAxisTitle: string,
+    yAxisTitle: string,
+    yAxisTitles: string[],
+    isStack: boolean,
+    position?: number[]
+}
+
+
 export interface ISheetService {
     initSheet: (name?: string, titles?: string[], options?: ITableOption) => Promise<string>;
     formatTable: (options?: ITableOption) => Promise<void>;
-    AddChart: (
-        type: string,
-        title: string,
-        xAxisTitle: string,
-        yAxisTitle: string,
-        yAxisTitles: string[],
-        isStacked?: 'false' | 'true',
-        position?: number[]
-    ) => Promise<string>;
+    AddChart: (option: IAddChartOption) => Promise<string>;
     setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void>
     setFormula: (formula: string) => void;
     transposeTable: () => Promise<void>;
@@ -78,14 +82,8 @@ export interface IExcelService {
     getValues: (limit?: number) => Promise<string>;
     setValues: (values: string[][]) => Promise<void>;
     setFormula: (formula: string) => void;
-    AddChart: (
-        type: string,
-        title: string,
-        xAxisTitle: string,
-        yAxisTitle: string,
-        yAxisTitles: string[],
-        isStacked: 'false' | 'true'
-    ) => Promise<void>;
+    AddChart: (option: IAddChartOption) => Promise<string>;
+
     insertImage: (dataUrl: string, width?: number, height?: number) => Promise<void>;
     setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void>
     showModalDialog: (file: string, title: string, width?: number, height?: number, callback?: (args: any) => void) => Promise<void>;

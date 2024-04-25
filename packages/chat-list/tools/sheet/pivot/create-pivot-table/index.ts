@@ -85,7 +85,7 @@ export default {
             },
             "source_range": {
                 "type": "string",
-                "description": `Source data range`
+                "description": `Source data range,in A1Notation`
             },
             "rows": {
                 "type": "array",

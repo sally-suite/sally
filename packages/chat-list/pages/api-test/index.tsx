@@ -11,10 +11,22 @@ interface IChatListProps {
 const App = (props: IChatListProps) => {
   const { className } = props;
   const create = async () => {
-    const list = [['Bar', 'Orders', 'City', '', ['Orders']], ['Pie', 'Orders', 'City', '', ['Orders']]]
+    const list = [
+      ['Bar', 'Orders', 'City', '', ['Orders']],
+      ['Pie', 'Orders', 'City', '', ['Sales']],
+      ['Column', 'Revenue', 'City', '', ['Orders', 'Revenue']]
+    ]
     for (let i = 0; i < list.length; i++) {
       const arg = list[i];
-      await sheetApi.AddChart(...arg)
+      await sheetApi.AddChart({
+        address: '',
+        title: arg[1] as any,
+        type: arg[0] as any,
+        xAxisTitle: arg[2] as any,
+        yAxisTitles: arg[4] as any,
+        yAxisTitle: '',
+        isStack: false
+      })
     }
   }
 
