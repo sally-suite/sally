@@ -17,7 +17,7 @@ const mock = process.env.MOCK === 'true';
 
 const ExtConfig = {
   'sheet-chat': ['.sheet.tsx', '.sheet.ts'],
-  'python-chat': ['.sheet.tsx', '.sheet.ts'],
+  'python-sheet': ['.sheet.tsx', '.sheet.ts'],
   'doc-chat': ['.doc.tsx', '.doc.ts'],
 };
 

@@ -19,11 +19,8 @@ const mutex = new Mutex(INTERVAL);
  * @helpUrl https://www.sheet-chat.site/guide/custom-functions#slask
  */
 export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
-
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
     try {
-
-        await mutex.lock();
         let cells = flattenArray(args[0]);
         const message = cells.join('\n');
         const result = await chat({
@@ -38,8 +35,8 @@ export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
             temperature: 0.7,
         });
         return result?.content;
-    } finally {
-        mutex.unlock();
+    } catch (e) {
+        return e.message;
     }
 }
 
