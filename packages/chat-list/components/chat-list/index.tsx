@@ -101,12 +101,10 @@ const App = (props: IChatListProps) => {
       const ItemIcon = msg?.from?.icon as unknown as LucideIcon;
       return (
         <div className=' w-full overflow-hidden'>
-          <div className='flex flex-row'>
-            <span className='text-slate-400'>
-              {msg?.from?.icon && (typeof msg?.from?.icon == 'object' || typeof msg?.from?.icon == 'function') && (
-                <ItemIcon height={24} width={24} className='py-1' color='#000' />
-              )}
-            </span>
+          <div className='flex flex-row items-center '>
+            {msg?.from?.icon && (typeof msg?.from?.icon == 'object' || typeof msg?.from?.icon == 'function') && (
+              <ItemIcon height={20} width={20} className="flex-shrink-0" />
+            )}
             <span className='text-base ml-1'>{msg?.from?.name}</span>
           </div>
           {contentNode}

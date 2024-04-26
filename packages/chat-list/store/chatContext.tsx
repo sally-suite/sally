@@ -169,7 +169,7 @@ const ChatProvider = ({
       'assistant',
       {
         icon: plugin.icon,
-        name: plugin.action
+        name: plugin.name
       }
     );
     if (messages.length == 0) {

@@ -29,15 +29,24 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   fileConfig = {
     accept: {
       text: false,
-      xlsx: true
+      xlsx: false
     },
     maxSize: 9999,
     maxFiles: 1,
     multiple: false
   };
   quickReplies = (input: string) => {
-    return [] as QuickReplyItem[];
+    return [{
+      code: 'editor',
+      name: 'Editor'
+    }] as QuickReplyItem[];
   };
+  onQuickReply = (quickReply: QuickReplyItem) => {
+    const context = this.context;
+    if (quickReply.code == 'editor') {
+      context.setMode('custom');
+    }
+  }
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;

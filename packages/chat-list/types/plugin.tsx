@@ -242,7 +242,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             from: {
                 icon: this.icon,
                 avatar: this.icon,
-                name: this.action
+                name: this.name
             }
         }
     }
