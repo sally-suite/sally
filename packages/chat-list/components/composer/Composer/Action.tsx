@@ -30,7 +30,7 @@ export const Action = (props: IconButtonProps) => {
               {icon && typeof icon == 'string' && (
                 <Icon name={icon} className={iconClassName} />
               )}
-              {icon && typeof icon == 'object' && (
+              {icon && (typeof icon == 'object' || typeof icon == 'function') && (
                 <ItemIcon className={`${iconClassName}`} height={18} width={18} />
               )}
             </span>

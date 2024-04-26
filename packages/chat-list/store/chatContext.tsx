@@ -76,9 +76,7 @@ const ChatProvider = ({
   const [plugins, setPlugins] = useState(insidePlugins)
   const tools = toolMap[docType];
 
-  const [plugin, setPlugin] = useState<IChatPlugin>(
-    plugins.find((p) => p.action === ('sally'))
-  );
+  const [plugin, setPlugin] = useState<IChatPlugin>(plugins[0]);
 
   const {
     typing,
@@ -158,8 +156,7 @@ const ChatProvider = ({
 
   const loadMessages = useCallback(async () => {
     setLoading(true);
-    let content: string | React.ReactNode =
-      "Hi! I'm Sally, your AI assistant, you can type in `/start` to learn about and select desired features, or chat with me.";
+    let content: string | React.ReactNode = "";
     if (plugin) {
       content =
         typeof plugin.introduce == 'string'
@@ -257,7 +254,7 @@ const ChatProvider = ({
       const text = content as string;
       if (type === 'text' && text) {
         if (text === '/') {
-          const home = plugins.find((p) => p.action === 'sally');
+          const home = plugins.find((p) => p.action === plugins[0].action);
           setPlugin(home);
           resetList([]);
           // showIntro(home);

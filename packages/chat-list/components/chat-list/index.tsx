@@ -51,7 +51,9 @@ const App = (props: IChatListProps) => {
     setPlugins,
     docType,
     platform,
-    newChat
+    newChat,
+    mode,
+    setMode
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -143,12 +145,13 @@ const App = (props: IChatListProps) => {
     );
   }
 
-  if (plugin.render) {
+  if (mode == 'custom' && plugin.render) {
     pageView(plugin.action);
     return (
       <div className='flex flex-col h-screen bg-white'>
         <Header title={plugin.name} onBack={() => {
-          setPlugin(plugins.find(p => p.action === 'sally'))
+          setMode('chat');
+          setPlugin(plugins.find(p => p.action === plugins[0].action));
         }} />
         <div className='flex-1 overflow-auto'>
           <ErrorBoundary>
