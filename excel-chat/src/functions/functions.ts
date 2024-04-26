@@ -21,6 +21,7 @@ const mutex = new Mutex(INTERVAL);
 export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
     try {
+        await mutex.lock();
         let cells = flattenArray(args[0]);
         const message = cells.join('\n');
         const result = await chat({
@@ -37,6 +38,8 @@ export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
         return result?.content;
     } catch (e) {
         return e.message;
+    } finally {
+        mutex.unlock();
     }
 }
 
@@ -64,9 +67,10 @@ export async function gpt3(...args: any[]) {
  * @returns content from llm model
  * @helpUrl https://www.sheet-chat.site/guide/custom-functions#slgpt4
  */
-export function gpt4(...args: any[]) {
+export async function gpt4(...args: any[]) {
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
-    return ask('gpt-4', ...args)
+    const result = await ask('gpt-4', ...args);
+    return result;
 }
 
 
@@ -79,13 +83,14 @@ export function gpt4(...args: any[]) {
  * @returns content from llm model
  * @helpUrl https://www.sheet-chat.site/guide/custom-functions#slglm
  */
-export function glm(...args: any[]) {
+export async function glm(...args: any[]) {
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
-    return ask('glm-4', ...args)
+    const result = await ask('glm-4', ...args);
+    return result;
 }
 
 /**
- * Run Python code in Cell 
+ * Run main function in python
  * @customfunction PY
  * @param code python code with main function
  * @param args values or cell address
@@ -95,17 +100,4 @@ export function glm(...args: any[]) {
 export async function py(code: string, ...args: any[]) {
     const result = await runFunction(code, "main", ...args[0])
     return result;
-}
-
-
-/**
- * Add two number
- * @customfunction ADD
- * @param a first number
- * @param b second number
- * @returns result
- * @helpUrl https://www.sheet-chat.site/guide/custom-functions#slpy
- */
-export function add(a: number, b: number) {
-    return a + b;
 }
