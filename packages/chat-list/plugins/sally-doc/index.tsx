@@ -117,9 +117,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return quickReplies;
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    const { plugins, setPlugin, appendMsg, setTyping } = this.context;
+    const { plugins, setPlugin, appendMsg, setTyping, setMode } = this.context;
     const plg = plugins.find(p => p.action == item.code);
     if (plg) {
+      setMode('custom');
       setPlugin(plg);
       return;
     }

@@ -15,9 +15,19 @@ export async function main({ source_range = '', charts_params = [], context, fro
         throw new Error(msg);
     }
 
+    // create a map for headers
+    const headersMap: Record<string, boolean> = headers.reduce((acc, cur) => {
+        return {
+            [cur]: true,
+            ...acc
+        }
+    }, {});
+
+
     let chartDefine = "Here is the chart creation information, please check if it is correct, if not, please adjust the table or change the selected range.\n\n";
     for (let i = 0; i < charts_params.length; i++) {
         const { type, title = '', x_axis_title = '', y_axis_titles = [] } = charts_params[i];
+
         chartDefine += `**${title}**\n- Chart type: ${type}\n- X axis title: ${x_axis_title}\n- Y axis titles: ${y_axis_titles?.join(',')}\n\n`
     }
     context.appendMsg(buildChatMessage(chartDefine, 'text', 'assistant', from));
@@ -25,15 +35,28 @@ export async function main({ source_range = '', charts_params = [], context, fro
     const results = []
     for (let i = 0; i < charts_params.length; i++) {
         const param = charts_params[i];
+        const { x_axis_title = '', y_axis_titles = [] } = param;
+
+        const cols = [x_axis_title].concat(y_axis_titles);
+        // check cols is exist in headers
+        if (!cols.every((item) => headersMap[item])) {
+            const msg = `Sorry, some of the headers returned do not exist, please check the headers.`;
+            context.appendMsg(buildChatMessage(msg, 'text', 'assistant', from));
+            continue;
+        }
+
         const result = await addChart({
             address: source_range,
             ...param
         })
         results.push(result);
     }
-    const msg = results.join('\n');
-    // context.appendMsg(buildChatMessage(msg, 'text', 'assistant', from));
-    return `Here are all charts: \n${msg}`;
+    if (results.length > 0) {
+        const msg = results.join('\n');
+        // context.appendMsg(buildChatMessage(msg, 'text', 'assistant', from));
+        return `Here are all charts: \n${msg}`;
+    }
+    return `I'm sorry, I can't create charts for some reasons.`;
 }
 
 export default {

@@ -75,7 +75,7 @@ ${explanation}`
 export default {
     "type": 'function',
     "name": "create_pivot_table",
-    "description": `Create or recommend a pivot table based on the given data.`,
+    "description": `Create or recommend a pivot table desing based on the sheet data and user requirements.`,
     "parameters": {
         "type": "object",
         "properties": {

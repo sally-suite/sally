@@ -87,7 +87,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     //   })
     //   return;
     // }
-    const { appendMsg, setDataContext, plugins, setPlugin } = this.context;
+    const { appendMsg, setDataContext, plugins, setPlugin, setMode } = this.context;
     if (item.code === 'setting') {
       appendMsg?.(this.buildChatMessage(
         <CardFormulaInfo
@@ -99,6 +99,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         />, 'card'));
     } else {
       const plg = plugins.find(p => p.action == item.code);
+      setMode('custom');
       setPlugin(plg)
     }
   };
