@@ -99,13 +99,13 @@ export async function py(code: string, ...args: any[]) {
 
 
 /**
- * Run Python code in Cell 
- * @customfunction PY
- * @param code python code with main function
- * @param args values or cell address
+ * Add two number
+ * @customfunction ADD
+ * @param a first number
+ * @param b second number
  * @returns result
  * @helpUrl https://www.sheet-chat.site/guide/custom-functions#slpy
  */
-export async function add(a: number, b: number) {
+export function add(a: number, b: number) {
     return a + b;
 }
