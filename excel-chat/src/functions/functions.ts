@@ -49,10 +49,10 @@ export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
  * @returns content from llm model
  * @helpUrl https://www.sheet-chat.site/guide/custom-functions#slgpt3
  */
-export function gpt3(...args: any[]) {
+export async function gpt3(...args: any[]) {
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
-
-    return ask('gpt-3.5-turbo', ...args)
+    const result = await ask('gpt-3.5-turbo', ...args);
+    return result;
 }
 
 /**
@@ -97,3 +97,15 @@ export async function py(code: string, ...args: any[]) {
     return result;
 }
 
+
+/**
+ * Run Python code in Cell 
+ * @customfunction PY
+ * @param code python code with main function
+ * @param args values or cell address
+ * @returns result
+ * @helpUrl https://www.sheet-chat.site/guide/custom-functions#slpy
+ */
+export async function add(a: number, b: number) {
+    return a + b;
+}
