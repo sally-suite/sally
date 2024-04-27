@@ -74,7 +74,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return quickReplies;
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    const { plugins, setPlugin } = this.context;
+    const { plugins, setPlugin, setMode } = this.context;
 
     if (item.code == 'translate') {
       this.sendMsg(this.buildChatMessage(<CardTranslate
@@ -86,7 +86,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       />, 'card'));
     } else if (item.code == 'formula') {
       const plg = plugins.find(p => p.action == item.code);
-      setPlugin(plg)
+      setMode('custom');
+      setPlugin(plg);
     } else {
       this.context.setTyping(true)
       const prompt = promptSetting[item.code];

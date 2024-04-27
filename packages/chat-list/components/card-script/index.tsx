@@ -18,7 +18,7 @@ interface ICardFormulaProps {
 
 export default function CardScript(props: ICardFormulaProps) {
   const { script, onComplete, onError } = props;
-  const { setPlugin, plugins } = useContext(ChatContext)
+  const { setPlugin, plugins, setMode } = useContext(ChatContext)
   const [value, setValue] = useState(script || '');
   const [running, setRunning] = useState(false)
   const onRun = async () => {
@@ -35,6 +35,7 @@ export default function CardScript(props: ICardFormulaProps) {
     // setValue(script);
     const plg = plugins.find(p => p.action == 'coder');
     plg.code = value;
+    setMode('custom')
     setPlugin(plg)
   }
 

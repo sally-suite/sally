@@ -7,7 +7,7 @@ import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
 
 export default function Image(props: any) {
-    const { docType, plugins, setPlugin } = useChatState();
+    const { docType, plugins, setPlugin, setMode } = useChatState();
     const image = useRef(null);
     const [hover, setHover] = useState(false)
     const { t } = useTranslation();
@@ -31,7 +31,7 @@ export default function Image(props: any) {
         const plg = plugins.find(p => p.action === 'vision');
         if (plg) {
             plg['sourceImages'] = [props.src];
-
+            setMode('custom');
             setPlugin(plg)
         }
 

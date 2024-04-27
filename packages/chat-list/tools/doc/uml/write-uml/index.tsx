@@ -14,7 +14,7 @@ export const main: ITool['func'] = async ({ uml_code, context }: { uml_code: str
     // const result = await chatByPrompt(description, requirement)
     // return result.content;
 
-    const { appendMsg, setPlugin, plugins } = context;
+    const { appendMsg, setPlugin, plugins, setMode } = context;
     const code = uml_code.startsWith("```mermaid") ? uml_code : "```mermaid\n" + uml_code + "\n```";
     appendMsg(buildChatMessage(
         <CardConfirm
@@ -29,7 +29,8 @@ export const main: ITool['func'] = async ({ uml_code, context }: { uml_code: str
             onOk={() => {
                 const plg = plugins.find(p => p.action == 'uml')
                 plg['code'] = code;
-                setPlugin(plg)
+                setMode('custom');
+                setPlugin(plg);
             }}
         />, 'card', 'assistant'
     ));

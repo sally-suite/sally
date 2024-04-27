@@ -80,26 +80,6 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       setMode('custom');
       setPlugin(plg);
     }
-    // else if (item.code === 'coder') {
-    //   const plg = plugins.find(p => p.action == 'coder');
-    //   setPlugin(plg)
-    // } else if (item.code === 'function') {
-    //   const plg = plugins.find(p => p.action == 'function');
-    //   setPlugin(plg)
-    // } else if (item.code === 'vision') {
-    //   const plg = plugins.find(p => p.action == 'vision');
-    //   setPlugin(plg)
-    // } else if (item.code === 'translate') {
-    //   const plg = plugins.find(p => p.action == 'translate');
-    //   setPlugin(plg)
-    // } else if (item.code === 'chart') {
-    //   const plg = plugins.find(p => p.action == 'chart');
-    //   setPlugin(plg)
-    // } else if (item.code === 'knowledge') {
-    //   const plg = plugins.find(p => p.action == 'knowledge');
-    //   setPlugin(plg)
-    // }
-
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
