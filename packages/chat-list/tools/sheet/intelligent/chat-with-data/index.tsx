@@ -26,12 +26,12 @@ export const func = async ({ message, context }: { message: IChatMessage, contex
         if (!values || values.length <= 0) {
             return 'No data found, tell user select a range of data, and can not select an entire column or row.'
         }
-        if (values.length > 20) {
+        if (values.length > 100) {
             const address = await sheetApi.getRangeA1Notation();
             const lt = address.split(':')[0];
             let formula;
             if (platform === 'google') {
-                formula = model.startsWith('gpt') ? "SALLY_GPT" : "SALLY_GEMINI";
+                formula = model.startsWith('gpt') ? "SALLY_GPT3" : "SALLY_GEMINI";
             } else if (platform === 'office') {
                 if (model.startsWith('gpt')) {
                     formula = "SL.GPT3";
