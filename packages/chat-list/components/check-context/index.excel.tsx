@@ -103,8 +103,11 @@ export default function CheckContext({ className = '' }: { className?: string })
         // setOpen(false);
     }
     const onShowPop = () => {
+        if (status === 'running') {
+            setOpen(false)
+            return;
+        }
         timer = setTimeout(() => {
-            console.log('setOpen')
             setOpen(true)
         }, 800)
 
@@ -151,12 +154,12 @@ export default function CheckContext({ className = '' }: { className?: string })
     return (
         <div className={cn('flex flex-col items-start p-0 relative', className)}>
             {
-                open && (
+                (status !== 'running' && open) && (
                     <div className=' bg-transparent fixed top-0 right-0 bottom-0 left-0 z-10 pointer-events-auto' onClick={onToggle} ></div>
                 )
             }
             <div className=' absolute left-0 bottom-0 z-20'>
-                <HoverCard open={open} >
+                <HoverCard open={status !== 'running' && open} >
                     <HoverCardTrigger>
                         <div className={cn(
                             'text-gray-500 z-20 cursor-pointer transition-all pointer-events-auto',
