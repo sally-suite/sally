@@ -3,7 +3,7 @@ import { LucideIcon } from "lucide-react";
 import { capitalizeFirstLetter } from "chat-list/utils";
 // import Icon from 'chat-list/components/icon'
 // import { LucideIcon } from "lucide-react";
-
+import Avatar from 'chat-list/components/avatars'
 export interface IMention {
     name: string, avatar?: string, description?: string
 }
@@ -128,7 +128,6 @@ export default React.memo(function Commands(props: ICommandsProps) {
         >
             <div className=" absolute left-0 shadow-md border bg-popover rounded-md bottom-4 transition-all right-0 max-h-96 overflow-auto">
                 {list.map((item) => {
-                    const ItemIcon = item.avatar as LucideIcon;
 
                     return (
                         <div
@@ -137,21 +136,13 @@ export default React.memo(function Commands(props: ICommandsProps) {
                             key={item.name}
                             onClick={onSelectCommand.bind(this, item)}
                         >
-                            <div className="flex flex-row items-start  ">
-                                <div>
-                                    <div className="flex flex-row items-center">
-                                        {item.avatar && typeof item.avatar == 'object' && (
-                                            <ItemIcon height={16} width={16} className="flex-shrink-0" />
-                                        )}
-                                        {item.avatar && typeof item.avatar == 'string' && (
-                                            <span>{item.avatar}</span>
-                                        )}
-                                        <span className="ml-1">{capitalizeFirstLetter(item.name)}</span>
-                                    </div>
-                                    <div className="pl-5 mt-1">
-                                        {item.description}
-                                    </div>
+                            <div className="flex flex-col items-start  ">
+
+                                <Avatar icon={item.avatar} height={16} width={16} className="text-sm" name={capitalizeFirstLetter(item.name)} />
+                                <div className="pl-5 mt-1">
+                                    {item.description}
                                 </div>
+
                             </div>
 
                         </div>

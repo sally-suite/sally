@@ -24,7 +24,7 @@ import ErrorBoundary from 'chat-list/components/error-boundary'
 import { pageView } from 'chat-list/service/log';
 import CheckContext from 'chat-list/components/check-context'
 import SelectText from 'chat-list/components/selected-text';
-
+import Avatar from 'chat-list/components/avatars'
 interface IChatListProps {
   className?: string;
 }
@@ -87,25 +87,10 @@ const App = (props: IChatListProps) => {
     }
 
     if (msg?.from?.icon) {
-      if (typeof msg?.from?.icon == 'string') {
-        return (
-          <div className=' w-full overflow-hidden'>
-            <div className='text-[20px]'>
-              <span>{msg?.from?.icon}</span>
-              <span className='text-base ml-1'>{msg?.from?.name}</span>
-            </div>
-            {contentNode}
-          </div>
-        )
-      }
-      const ItemIcon = msg?.from?.icon as unknown as LucideIcon;
       return (
         <div className=' w-full overflow-hidden'>
           <div className='flex flex-row items-center '>
-            {msg?.from?.icon && (typeof msg?.from?.icon == 'object' || typeof msg?.from?.icon == 'function') && (
-              <ItemIcon height={20} width={20} className="flex-shrink-0" />
-            )}
-            <span className='text-base ml-1'>{msg?.from?.name}</span>
+            <Avatar icon={msg?.from?.icon} name={msg?.from?.name} />
           </div>
           {contentNode}
         </div>

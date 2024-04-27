@@ -8,14 +8,14 @@ import { getSheetInfo } from "chat-list/service/sheet";
 import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
-import SallyAvatar from 'chat-list/components/avatars/sally'
+import sallyPng from 'chat-list/assets/img/sally-32.png';
 // import introduce from './promps/introduce.md'
 /**
  * Main service, task split ,plan
  */
 export class Main extends ChatPluginBase implements IChatPlugin {
   name = "Sally";
-  icon = SallyAvatar;
+  icon = sallyPng;
   models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   model = {
     prompt: ``,

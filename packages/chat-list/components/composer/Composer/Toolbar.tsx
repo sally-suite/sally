@@ -1,6 +1,7 @@
 import React from 'react';
 import Icon from 'chat-list/components/icon'
 import { capitalizeFirstLetter } from 'chat-list/utils';
+import Avatar from 'chat-list/components/avatars'
 // Define the props for the ToolbarItem
 export interface ToolbarItemProps {
     type: string;
@@ -20,8 +21,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({ items, onClick }) => {
     return (
         <div className="flex flex-wrap">
             {items.map((item, index) => {
-                // console.log(typeof item.icon)
-                const ItemIcon = item.icon as any;
                 return (
                     <div key={index} className="w-1/4 px-0 py-1  text-gray-500">
                         <button
@@ -29,18 +28,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({ items, onClick }) => {
                             onClick={(e) => onClick(item, e)} // Handle button click
                         >
                             <div className='bg-white shadow-md p-4 rounded-xl transition-transform transform hover:scale-105'>
-                                {item.icon && typeof item.icon == 'string' && (
-                                    <Icon name={item.icon} style={{
-                                        width: '24px',
-                                        height: '24px',
-                                        fontSize: '20px',
-                                    }} />
-                                )}
-                                {item.icon && (typeof item.icon == 'object' || typeof item.icon == 'function') && (
-                                    <ItemIcon />
-                                )}
-                                {item.img && (
-                                    <img src={item.img} alt={item.title} className="w-12 h-12 mx-auto" />
+
+                                {item.icon && (
+                                    <Avatar icon={item.icon || item.img} height={24} width={24} />
                                 )}
                                 {item.render && item.render()}
                             </div>

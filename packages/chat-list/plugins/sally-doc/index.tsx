@@ -10,13 +10,14 @@ import { capitalizeFirstLetter } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import { t } from 'i18next';
-import SallyAvatar from 'chat-list/components/avatars/sally'
+// import SallyAvatar from 'chat-list/components/avatars/sally'
+import sallyPng from 'chat-list/assets/img/sally-32.png';
 
 // import introduction from './prompt/introduction.md'
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
-  icon = SallyAvatar;
+  icon = sallyPng;
   models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   // model = null;
   action = "sally";

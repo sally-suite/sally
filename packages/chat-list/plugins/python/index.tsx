@@ -11,14 +11,14 @@ import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import { initEnv } from "chat-list/tools/sheet/python/util";
-import PythonAvatar from 'chat-list/components/avatars/python'
+import avatarPng from 'chat-list/assets/img/python-32.png';
 
 /**
  * Code generation and run it in Google Apps Script
  */
 export class Code extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.python', 'Python')
-  icon = PythonAvatar;
+  icon = avatarPng;
   // model = null;
   action = "python";
   placeholder = i18n.t('sheet.agent.sally.placeholder', "Chat with me Or @ agent to help you.");
