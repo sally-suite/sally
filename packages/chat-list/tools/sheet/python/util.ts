@@ -108,7 +108,7 @@ export const readFileToText = async (path: string) => {
 
 export const getPackages = (): string[] => {
     const pkgs = getLocalStore('python_packages');
-    return pkgs || ['pandas', 'matplotlib', 'numpy', 'openpyxl'];
+    return pkgs || ['pandas', 'matplotlib', 'numpy'];
 }
 
 export const addPackages = (packages: string[] = []) => {

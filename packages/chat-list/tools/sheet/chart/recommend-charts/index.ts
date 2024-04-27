@@ -1,4 +1,4 @@
-import { ChartTypes } from 'chat-list/types/chart';
+import { ChartTypeKeys, ChartTypes } from 'chat-list/types/chart';
 import { ChatState, ITool } from 'chat-list/types/plugin';
 import description from './description.md';
 import { addChart } from '../add-chart'
@@ -24,7 +24,6 @@ export async function main({ source_range = '', charts_params = [], context, fro
     }, {});
 
     const chartParams = [];
-
     let chartDefine = "Here is the chart creation information, please check if it is correct, if not, please adjust the table or change the selected range.\n\n";
     for (let i = 0; i < charts_params.length; i++) {
         const { type, title = '', x_axis_title = '', y_axis_titles = [] } = charts_params[i];
@@ -36,6 +35,12 @@ export async function main({ source_range = '', charts_params = [], context, fro
             chartDefine += `${msg}\n`;
             continue;
         }
+
+        if (!ChartTypeKeys[type]) {
+            chartDefine += `Sorry, this chart type is not supported: ${type}.`;
+            continue;
+        }
+
         chartParams.push(charts_params[i]);
         chartDefine += `**${title}**\n- Chart type: ${type}\n- X axis title: ${x_axis_title}\n- Y axis titles: ${y_axis_titles?.join(',')}\n\n`
     }
@@ -55,7 +60,7 @@ export async function main({ source_range = '', charts_params = [], context, fro
         // context.appendMsg(buildChatMessage(msg, 'text', 'assistant', from));
         return `Here are all charts: \n${msg}`;
     }
-    return `I'm sorry, I can't create charts for some reasons.`;
+    return `Sorry, I can't create charts for some reasons,let tool code interpreter do it.`;
 }
 
 export default {

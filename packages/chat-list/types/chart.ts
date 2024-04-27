@@ -15,7 +15,7 @@ export enum ChartType {
     LINE = 'Line',
     // ORG = 'Org',
     PIE = 'Pie',
-    // SCATTER = 'Scatter',
+    SCATTER = 'Scatter',
     // SPARKLINE = 'Sparkline',
     // STEPPED_AREA = 'SteppedArea',
     // TABLE = 'Table',
@@ -25,7 +25,7 @@ export enum ChartType {
 
 export const ChartTypes: string[] = Object.values(ChartType);
 
-const ChartTypeKeys = ChartTypes.reduce((pre, k) => {
+export const ChartTypeKeys: Record<string, string> = ChartTypes.reduce((pre, k) => {
     return {
         ...pre,
         [k]: `Charts.ChartType.${k.toUpperCase()}`
