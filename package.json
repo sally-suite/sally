@@ -7,7 +7,6 @@
     "build:doc": "cd doc-chat && npm run build",
     "build:sheet": "cd sheet-chat && npm run build",
     "build:excel": "cd excel-chat && npm run build",
-    "build:word": "cd word-chat && npm run build",
     "build:chat": "cd sally-chat && npm run build",
     "build:python": "cd python-sheet && npm run build",
     "release:doc": "git pull && cd doc-chat && npm run gs:push",
