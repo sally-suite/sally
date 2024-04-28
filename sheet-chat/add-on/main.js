@@ -1,15 +1,5 @@
 function onOpen() {
-  // const sheet = SpreadsheetApp.getActiveSheet();
-  // if (sheet) {
   onSheetOpen();
-  //   return;
-  // }
-
-  // const doc = DocumentApp.getActiveDocument();
-  // if (doc) {
-  //   onDocOpen();
-  //   return;
-  // }
 }
 
 function onInstall() {
@@ -25,17 +15,6 @@ function showSidePanel(name, type = 'sheet') {
   }
 }
 
-function showLicensePanelForDoc() {
-  showSidePanel('license', 'doc');
-}
-
-function showLicensePanelForSheet() {
-  showSidePanel('license', 'sheet');
-}
-
-function showOpenAIPanelForDoc() {
-  showSidePanel('openkey', 'doc');
-}
 function showOpenAIPanelForSheet() {
   showSidePanel('openkey', 'sheet');
 }
@@ -44,8 +23,12 @@ function showChatPanelForSheet() {
   showSidePanel('sheet-chat', 'sheet');
 }
 
-function showChatPanelForDoc() {
-  showSidePanel('doc-chat', 'doc');
+function showCoderForSheet() {
+  showSidePanel('coder', 'sheet');
+}
+
+function showPythonForSheet() {
+  showSidePanel('python', 'sheet');
 }
 
 function showModalDialog(file, title, width = 1500, height = 900) {
@@ -60,30 +43,7 @@ function onSheetOpen() {
     .createMenu(APP_NAME)
     // .addItem('Start', 'showMainPanel')
     .addItem('Launch', 'showChatPanelForSheet')
-    // .addItem('OpenAI Setting', 'showOpenAIPanelForSheet')
-    // .addItem('Profile', 'showLicensePanelForSheet')
+    .addItem('Coder(Google Apps Script)', 'showCoderForSheet')
+    .addItem('Python', 'showPythonForSheet')
     .addToUi();
-}
-
-function onDocOpen() {
-  DocumentApp.getUi() // Or DocumentApp or SlidesApp or FormApp.
-    .createMenu(APP_NAME)
-    // .addItem('Start', 'showMainPanel')
-    .addItem('Launch', 'showChatPanelForDoc')
-    // .addItem('OpenAI Setting', 'showOpenAIPanelForDoc')
-    // .addItem('Profile', 'showLicensePanelForDoc')
-    .addToUi();
-}
-
-function showSheetChat() {
-  const doc = DocumentApp.getActiveDocument();
-  if (doc) {
-    showChatPanelForDoc();
-    return;
-  }
-  const sheet = SpreadsheetApp.getActiveSheet();
-  if (sheet) {
-    showChatPanelForSheet();
-    return;
-  }
 }

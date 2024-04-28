@@ -25,12 +25,17 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   instruction = instruction;
   introduce = introduce;
   quickReplies = (input: string) => {
-    return [] as QuickReplyItem[];
+    return [{
+      code: 'editor',
+      name: 'Editor'
+    }] as QuickReplyItem[];
   };
-  onSend = (input: IChatMessage) => {
-    // 用户发送的消息，拦截，自定义一些操作
-    return input;
-  };
+  onQuickReply = (quickReply: QuickReplyItem) => {
+    const context = this.context;
+    if (quickReply.code == 'editor') {
+      context.setMode('custom');
+    }
+  }
   tools = ['code_interpreter'];
   injectContext = async () => {
     return await getSheetInfo()

@@ -475,3 +475,10 @@ export function flattenArray(arr: any[]) {
         }
     }, []);
 }
+
+
+export function containsEmoji(text: string): boolean {
+    // 使用正则表达式匹配 Emoji 的 Unicode 范围
+    const emojiRegex = /[\u{1F600}-\u{1F64F}|\u{1F300}-\u{1F5FF}|\u{1F680}-\u{1F6FF}|\u{1F1E0}-\u{1F1FF}]/u;
+    return emojiRegex.test(text);
+}

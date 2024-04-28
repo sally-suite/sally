@@ -37,7 +37,7 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
     const refresh = async () => {
         await init();
     }
-    const renderFile = ({ type, data }: { type: string, data: string | { name: string, data: string[][] }[] }) => {
+    const renderFile = ({ type, data, name }: { type: string, name: string, data: string | { name: string, data: string[][] }[] }) => {
         if (type === 'xlsx' || type === 'xls' || type === 'csv') {
             return (
                 <div className='p-2'>
@@ -47,7 +47,11 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
         } else if (type === 'png' || type === 'jpg' || type === 'jpeg') {
             return (
                 <div className='p-2'>
-                    <img src={data as string} alt="" />
+                    <Markdown copyContentBtn={false} >
+                        {
+                            `![${name}](${data})`
+                        }
+                    </Markdown>
                 </div>
             )
         } else {
@@ -112,7 +116,7 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
                             {
                                 !fileStatus[name] && (
                                     <div className='p-2'>
-                                        {renderFile({ type, data })}
+                                        {renderFile({ type, data, name })}
                                     </div>
                                 )
                             }

@@ -1,4 +1,5 @@
 import { cn } from 'chat-list/lib/utils';
+import { containsEmoji } from 'chat-list/utils';
 import React from 'react'
 
 interface IAvatarProps {
@@ -22,9 +23,12 @@ export default function Avatar(props: IAvatarProps) {
         ...style
     }
     let avatar;
-    // if icon is emoji
-    if (typeof icon === 'string' && icon.startsWith(':')) {
-        avatar = <span className={props.className} style={iconStyle}>{icon}</span>
+
+    if (typeof icon === 'string' && containsEmoji(icon)) {
+        avatar = <span className={cn(`flex flex-row items-center justify-center`, className)} style={{
+            fontSize: iconStyle.width,
+            ...iconStyle
+        }}>{icon}</span>
     }
     // if icon is image link or data:image or ext is png/jpeg/jpg
     if (typeof icon === 'string' && (icon.startsWith('http') || icon.startsWith('data:image/') || icon.match(/\.(png|jpeg|jpg)$/i))) {
