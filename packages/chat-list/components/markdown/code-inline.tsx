@@ -27,7 +27,7 @@ export const Code = ({ children }: any) => {
     //     return <pre className='bg-slate-700 p-1'>{children}</pre>;
     // }
 
-    const isInline = script.indexOf('\n') <= -1;
+    const isInline = script.indexOf('\n') <= -1 && script.startsWith('=');
 
     const insertTitle = useMemo(() => {
         let tip = '';
