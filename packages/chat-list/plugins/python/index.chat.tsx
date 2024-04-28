@@ -1,7 +1,6 @@
 import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { Code2, Rocket } from "lucide-react";
 import introduce from './promps/introduce.chat.md'
 import React from "react";
 import instruction from './promps/instruction.md';
@@ -11,13 +10,14 @@ import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import { initEnv } from "chat-list/tools/sheet/python/util";
+import avatarPng from 'chat-list/assets/img/python-32.png';
 
 /**
  * Code generation and run it in Google Apps Script
  */
 export class Code extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.python', 'Python')
-  icon = Rocket;
+  icon = avatarPng;
   // model = null;
   action = "python";
   placeholder = "Tell me your tasks";
