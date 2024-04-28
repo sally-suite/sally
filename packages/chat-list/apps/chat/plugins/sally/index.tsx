@@ -19,7 +19,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   fileConfig = {
     accept: {
       text: false,
-      image: true
+      image: false
     },
     maxSize: 2 * 1014 * 1024,
     maxFiles: 1,
