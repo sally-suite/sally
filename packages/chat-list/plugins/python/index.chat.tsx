@@ -2,7 +2,7 @@ import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import { Code2, Rocket } from "lucide-react";
-import introduce from './promps/introduce.md'
+import introduce from './promps/introduce.chat.md'
 import React from "react";
 import instruction from './promps/instruction.md';
 import PythonRender from 'chat-list/components/render-python';
@@ -35,13 +35,18 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     multiple: false
   };
   quickReplies = (input: string) => {
-    return [] as QuickReplyItem[];
+    return [{
+      code: 'editor',
+      name: 'Editor'
+    }] as QuickReplyItem[];
   };
-  onSend = (input: IChatMessage) => {
-    // 用户发送的消息，拦截，自定义一些操作
-    return input;
-  };
-  tools = ['pip_install', 'python_edit_data', 'python_create_chart', 'python_calculator'];
+  onQuickReply = (quickReply: QuickReplyItem) => {
+    const context = this.context;
+    if (quickReply.code == 'editor') {
+      context.setMode('custom');
+    }
+  }
+  tools = ['pip_install', 'python_interpreter'];
   injectContext = async () => {
     return await getSheetInfo()
   }

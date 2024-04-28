@@ -437,14 +437,14 @@ export async function updateFileToSheet(activeSheet: string, fileDatas: {
     for (let i = 0; i < fileDatas.length; i++) {
         const file = fileDatas[i];
         if (file.type === 'xlsx' || file.type == 'xls') {
-            const sheets = (file.data as { name: string; data: any[][]; }[]);
-            const sheet = sheets.find(p => p.name == activeSheet);
-            if (sheet) {
-                await sheetApi.setValues(sheet.data, activeSheet)
-            } else {
-                const values = sheets[0].data;
-                await sheetApi.setValues(values)
-            }
+            // const sheets = (file.data as { name: string; data: any[][]; }[]);
+            // const sheet = sheets.find(p => p.name == activeSheet);
+            // if (sheet) {
+            //     await sheetApi.setValues(sheet.data, activeSheet)
+            // } else {
+            //     const values = sheets[0].data;
+            //     await sheetApi.setValues(values)
+            // }
         } else if (file.type === 'png' || file.type == 'jpg' || file.type == 'jpeg') {
             await sheetApi.insertImage(file.data as string, 400, 400)
         }

@@ -1,4 +1,4 @@
-Hello, I'm Coder, Tell me what you need, and I'll Generate scripts to fulfill your sheet data editing needs.
+Hello, I'm Coder, Tell me what you need, and I'll Generate **Google Apps Script** to fulfill your sheet data editing needs.
 
 such as:
 

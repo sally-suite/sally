@@ -1,4 +1,4 @@
-Hello, I'm a Python expert, you can upload an Excel file and tell me what you need, and I'll Generate scripts to fulfill your sheet data editing needs.
+Hello, I'm a Python expert, you can tell me what you need, and I'll Generate python code to fulfill your sheet data editing needs.
 
 such as:
 

@@ -36,7 +36,7 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
         const resMsg = buildChatMessage(`**${name}**\n\n${content}`, 'text');
         context?.appendMsg(resMsg);
     }
-    return 'Task completed';
+    return 'Task completed, let user check result and update data to sheet.';
 
 }
 
