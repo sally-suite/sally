@@ -40,7 +40,7 @@ export const Code = ({ children }: any) => {
     }, [])
     return (
         <div
-            className="flex flex-row items-start relative py-2 rounded"
+            className="inline-flex flex-row items-start relative py-2 rounded"
             style={{
                 width: 'auto'
             }}

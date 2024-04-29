@@ -42,9 +42,9 @@ const CheckboxGroup: React.FC<CheckboxGroupProps> = ({ options, value, onChange,
   };
 
   return (
-    <div className={cn('flex flex-row items-center', className)}>
+    <div className={cn('flex flex-row items-center flex-wrap', className)}>
       {options.map(option => (
-        <div className="flex flex-row items-center" key={option.value} >
+        <div className="flex flex-row items-center m-1" key={option.value} >
           <Checkbox
             id={option.value}
             checked={value.includes(option.value)}

@@ -86,7 +86,7 @@ export default function KnowledgeRender() {
         checkVector();
     }, [])
     return (
-        <div className="flex flex-col p-2">
+        <div className="flex flex-col p-1">
             {
                 loading && (
                     <Loading className='h-20' text='Checking vecotor information ' />
@@ -94,17 +94,19 @@ export default function KnowledgeRender() {
             }
             {
                 !loading && (
-                    <VectorCard description={alert.content} />
+                    <VectorCard description={alert.content} className='border-0 p-0 shadow-none' />
                 )
             }
+            <div className='px-2'>
+                <Textarea
+                    rows={3}
+                    value={inputValue}
+                    onChange={handleInputChange}
+                    className="border p-2 mt-2"
+                    placeholder={t('enter_question', "Enter your question.")}
+                />
+            </div>
 
-            <Textarea
-                rows={3}
-                value={inputValue}
-                onChange={handleInputChange}
-                className="border p-2 mt-2"
-                placeholder={t('enter_question', "Enter your question.")}
-            />
             <div className='flex flex-row items-center'>
                 <Button
                     className='mt-2 mx-2'

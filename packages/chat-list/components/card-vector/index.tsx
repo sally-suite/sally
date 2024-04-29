@@ -21,6 +21,7 @@ import Tooltip from "../tooltip";
 import Progress from 'chat-list/components/progress';
 import { Input } from "../ui/input";
 import { useTranslation } from 'react-i18next'
+import { cn } from "chat-list/lib/utils";
 
 const modeOpions = [
     {
@@ -36,14 +37,15 @@ const modeOpions = [
 interface ICardVectorProps {
     files?: File[],
     title?: string,
-    description?: string
+    description?: string,
+    className?: string
 }
 
 const defaultDesc = 'No vector information is found in the current sheet, you can either upload a file, or select the key columns to build the vector.';
 
 
 export default React.memo(function CardVector(props: ICardVectorProps) {
-    const { files: initFiles, title, description } = props;
+    const { className, files: initFiles, title, description } = props;
     const { t } = useTranslation(['knowledge']);
     const [mode, setMode] = useState('file');
     const [loading, setLoading] = useState(true);
@@ -184,7 +186,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
         initHeaders();
     }, []);
     return (
-        <Card className=" w-card">
+        <Card className={cn(" w-card ", className)}>
             <CardTitle>{title || t('knowledge:initialization')}</CardTitle>
             <CardContent className=" w-card flex flex-col  justify-center">
                 <p className="mb-2">
@@ -212,10 +214,10 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                 <div className="flex flex-row mt-1 justify-start">
                     {
                         mode === 'file' && (
-                            <div className="flex flex-col mt-4 w-full">
+                            <div className="flex flex-col mt-4 w-full text-sm border p-2 rounded-sm ">
                                 {
                                     files && files.length > 0 && (
-                                        <div className="flex flex-col justify-start w-full my-1 max-h-40 overflow-auto">
+                                        <div className="flex flex-col justify-start w-full my-1 max-h-40 overflow-auto ">
                                             {
                                                 files.map((file, i) => {
                                                     return (
@@ -252,7 +254,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                                             </FileSelector>
                                         </Tooltip>
                                     </div>
-                                    <div className="flex flex-row">
+                                    <div className="flex flex-row mt-1 items-center">
                                         <div className="label whitespace-nowrap mr-1 w-28 shrink-0">
                                             {t('knowledge:chunk_size')}
                                         </div>
@@ -265,7 +267,7 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
                     }
                     {
                         mode === 'columns' && (
-                            <div className="flex flex-col mt-4">
+                            <div className="flex flex-col mt-4 text-sm border p-2 rounded-sm w-full">
                                 <CheckboxGroup
                                     value={columns}
                                     options={titles}
