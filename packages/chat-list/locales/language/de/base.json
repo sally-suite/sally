@@ -74,6 +74,8 @@
     "doc.agent.uml": "UML-Diagramm",
     "doc.agent.uml.short_escription": "Hilft Ihnen beim Schreiben von UML-Diagrammen.",
     "doc.selected_text": "Sie haben den Text ausgewählt:",
+    "doc.wellcome_message": "Hallo, ich bin Sally. Sie können mit mir chatten oder ausgewählten Text eingeben und Ihre Nachricht senden.",
+    "doc.no_text_selected": "Kein Text ausgewählt",
     "sheet.menu.data_context": "Datenkontext",
     "sheet.menu.data_context_tip": "Zeigen Sie den Datenkontext des aktuellen Chats an",
     "sheet.agent.analyst": "Analyst",

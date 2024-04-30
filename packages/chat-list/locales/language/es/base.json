@@ -72,6 +72,8 @@
   "doc.agent.formula": "Fórmula",
   "doc.agent.formula.short_escription": "Te ayuda a escribir fórmulas.",
   "doc.selected_text": "Ha seleccionado el texto:",
+  "doc.wellcome_message": "Hola, soy Sally. Puedes chatear conmigo o seleccionar texto e ingresar tu mensaje.",
+  "doc.no_text_selected": "No se ha seleccionado texto",
   "sheet.menu.data_context": "Contexto de Datos",
   "sheet.menu.data_context_tip": "Mostrar el contexto de datos del chat actual",
   "sheet.agent.analyst": "Analista",

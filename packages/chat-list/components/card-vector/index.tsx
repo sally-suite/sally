@@ -112,6 +112,12 @@ export default React.memo(function CardVector(props: ICardVectorProps) {
             if (row[vectorIndex]) {
                 continue;
             }
+            //检查row的数据是否都是空的
+            if (row.every((v) => {
+                return v == '' || v == undefined || v == null;
+            })) {
+                continue;
+            }
             const text = colIndexs.map((colIndex) => {
                 return `${titles[colIndex]}:${row[colIndex]}`
             }).join('\n');

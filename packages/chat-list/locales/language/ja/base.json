@@ -74,6 +74,8 @@
     "doc.agent.formula.short_escription": "数式の作成をサポートします。",
     "doc.agent.uml": "UML ダイアグラム",
     "doc.agent.uml.short_escription": "UML ダイアグラムの作成を支援します。",
+    "doc.wellcome_message": "こんにちは、私はSallyです。私とチャットしたり、テキストを選択してメッセージを入力できます。",
+    "doc.no_text_selected": "テキストが選択されていません",
     "sheet.menu.data_context": "データコンテキスト",
     "sheet.menu.data_context_tip": "現在のチャットのデータコンテキストを表示する",
     "sheet.agent.analyst": "アナリスト",
