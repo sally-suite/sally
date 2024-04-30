@@ -2,9 +2,15 @@ import React, { } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
 import { cn } from 'chat-list/lib/utils';
 import { IChatPlugin } from 'chat-list/types/plugin';
-import Avatar from 'chat-list/components/avatars'
-export default function AgentList() {
-    const { plugins, plugin, setPlugin, resetList, messages, setMode } = useChatState();
+import Avatar from 'chat-list/components/avatars';
+
+interface IAgentListProps {
+    onSelect?: (agent: IChatPlugin) => void;
+}
+
+export default function AgentList(props: IAgentListProps) {
+    const { onSelect: onAgentSelect } = props;
+    const { plugins, plugin, setPlugin, resetList, messages, setMode, } = useChatState();
     const onSelect = (plg: IChatPlugin) => {
         // console.log(plugin)
         if (plugin) {
@@ -18,9 +24,12 @@ export default function AgentList() {
         }
         setMode('chat');
         setPlugin(plg)
+        if (onAgentSelect) {
+            onAgentSelect(plg)
+        }
     }
     return (
-        <div className='flex flex-col p-2 pt-0 space-y-1'>
+        <div className='flex flex-col p-2 pt-0 space-y-1 w-full'>
             {plugins.map((item) => {
                 return (
                     <div key={item.conversationId} className={cn(

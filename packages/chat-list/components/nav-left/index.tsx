@@ -2,14 +2,22 @@ import React, { useState } from 'react';
 import Icon from 'chat-list/components/icon';
 import AgentList from 'chat-list/components/agent-list';
 import useUserState from 'chat-list/hook/useUserState';
+import { X } from 'lucide-react';
 
-const LeftNavigation = () => {
+interface ILeftNavigationProps {
+    onOpen: (open: boolean) => void;
+}
+
+const LeftNavigation = (props: ILeftNavigationProps) => {
+    const { onOpen } = props;
     const { user } = useUserState();
-    const [isOpen, setIsOpen] = useState(false);
 
     const toggleNavigation = () => {
-        setIsOpen(!isOpen);
+        onOpen?.(false);
     };
+    const onAgentSelect = () => {
+        onOpen?.(false)
+    }
 
     const back = () => {
         window.location.href = "/";
@@ -19,8 +27,7 @@ const LeftNavigation = () => {
     }
 
     return (
-        <div className="flex flex-col h-full w-64 overflow-y-auto ">
-            {/* Logo and New Chat button */}
+        <div className="flex flex-col h-full overflow-y-auto w-full sm:w-64 ">
             <div className="flex justify-between items-center px-4 py-2 ">
                 <div className=" flex flex-row items-center cursor-pointer" onClick={back}>
                     <Icon
@@ -34,12 +41,12 @@ const LeftNavigation = () => {
                         Sally Chat
                     </span>
                 </div>
-                <div className="py-2 px-4 rounded focus:outline-none focus:shadow-outline" onClick={toggleNavigation}>
-
+                <div className="py-2 px-0 rounded focus:outline-none focus:shadow-outline sm:hidden" onClick={toggleNavigation}>
+                    <X />
                 </div>
             </div>
             <div className="p-0 flex-1">
-                <AgentList />
+                <AgentList onSelect={onAgentSelect} />
             </div>
             <div className="flex items-center p-4 border-t whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " onClick={profile}>
                 {/* <img className="h-8 w-8 rounded-full" src={user.image} alt="User Avatar" /> */}
