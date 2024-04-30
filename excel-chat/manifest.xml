@@ -76,8 +76,41 @@
                     <bt:Image size="80" resid="Icon.80x80"/>
                   </Icon>
                   <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>ButtonId1</TaskpaneId>
+                    <TaskpaneId>SallyButton</TaskpaneId>
                     <SourceLocation resid="SheetChat.Url"/>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="TaskpaneButton2">
+                  <Label resid="Python.Label"/>
+                  <Supertip>
+                    <Title resid="Python.Label"/>
+                    <Description resid="SheetChatButton.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+
+                    <bt:Image size="16" resid="python-16"/>
+                    <bt:Image size="32" resid="python-32"/>
+                    <bt:Image size="80" resid="python-80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>PythonButton</TaskpaneId>
+                    <SourceLocation resid="Python.Url"/>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="TaskpaneButton3">
+                  <Label resid="Vba.Label"/>
+                  <Supertip>
+                    <Title resid="Vba.Label"/>
+                    <Description resid="SheetChatButton.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="vba-16" />
+                    <bt:Image size="32" resid="vba-32" />
+                    <bt:Image size="80" resid="vba-80" />
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>VbaButton</TaskpaneId>
+                    <SourceLocation resid="Vba.Url"/>
                   </Action>
                 </Control>
               </Group>
@@ -149,6 +182,12 @@
         <bt:Image id="support-16" DefaultValue="https://localhost:3001/assets/icons/support-16.png"/>
         <bt:Image id="support-32" DefaultValue="https://localhost:3001/assets/icons/support-32.png"/>
         <bt:Image id="support-80" DefaultValue="https://localhost:3001/assets/icons/support-80.png"/>
+        <bt:Image id="python-16" DefaultValue="https://localhost:3001/assets/icons/python-16.png"/>
+        <bt:Image id="python-32" DefaultValue="https://localhost:3001/assets/icons/python-32.png"/>
+        <bt:Image id="python-80" DefaultValue="https://localhost:3001/assets/icons/python-80.png"/>
+        <bt:Image id="vba-16" DefaultValue="https://localhost:3001/assets/icons/vba-16.png"/>
+        <bt:Image id="vba-32" DefaultValue="https://localhost:3001/assets/icons/vba-32.png"/>
+        <bt:Image id="vba-80" DefaultValue="https://localhost:3001/assets/icons/vba-80.png"/>
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Functions.Script.Url" DefaultValue="https://localhost:3001/functions.js"/>
@@ -158,6 +197,8 @@
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://www.sheet-chat.site"/>
         <bt:Url id="Commands.Url" DefaultValue="https://localhost:3001/commands.html"/>
         <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheetchat.html"/>
+        <bt:Url id="Python.Url" DefaultValue="https://localhost:3001/python.html"/>
+        <bt:Url id="Vba.Url" DefaultValue="https://localhost:3001/vba.html"/>
         <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3001/docchat.html"/>
         <bt:Url id="DocCommands.Url" DefaultValue="https://localhost:3001/doc-commands.html"/>
       </bt:Urls>
@@ -166,7 +207,9 @@
         <bt:String id="GetStarted.Title" DefaultValue="Get started with your Sally Suite!"/>
         <bt:String id="SheetCommandsGroup" DefaultValue="Sally Suite"/>
         <bt:String id="WordCommandsGroup" DefaultValue="Sally Suite"/>
-        <bt:String id="SheetChatButton.Label" DefaultValue="Sheet Chat"/>
+        <bt:String id="SheetChatButton.Label" DefaultValue="Sally"/>
+        <bt:String id="Python.Label" DefaultValue="Python"/>
+        <bt:String id="Vba.Label" DefaultValue="VBA"/>
         <bt:String id="WordChatGroup" DefaultValue="Word Chat"/>
         <bt:String id="WordWritingGroup" DefaultValue="Writing"/>
         <bt:String id="WordChatButton.Label" DefaultValue="Word Chat"/>
