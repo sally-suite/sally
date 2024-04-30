@@ -16,7 +16,6 @@
     "push:web": "cd web-chat && git add . && git commit -m release && git push && cd ..",
     "push:google": "npm run build:sheet && npm run build:doc && npm run push:web && npm run push:code",
     "push:excel": "npm run build:excel && npm run push:web && npm run push:code",
-    "push:word": "npm run build:word && npm run push:web && npm run push:code",
     "push:chat": "npm run build:chat && npm run push:web && npm run push:code",
     "push:code": "git add . && git commit -m release && git push",
     "push:python": "npm run build:python && npm run push:web && npm run push:code",
