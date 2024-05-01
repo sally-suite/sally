@@ -26,7 +26,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   shortDescription = "";
   description = "Your AI Assistant, help you edit sheet, powered by GPT or Gemini.";
   instruction = instruction;
-  introduce = i18n.t('prompt:introduction_excel', "Hi! I'm Sally,How can I assist you today?");
+  introduce = i18n.t('prompt:excel_introduction', "Hi! I'm Sally,How can I assist you today?");
   fileConfig = {
     accept: {
       text: false,

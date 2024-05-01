@@ -23,7 +23,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   action = "sally";
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
   description = "Your AI Assistant, powered by GPT or Gemini.";
-  introduce = i18n.t('doc.wellcome_message', `Hi! I'm Sally,How can I assist you today?`);
+  // introduce = i18n.t('doc.wellcome_message', `Hi! I'm Sally,How can I assist you today?`);
+  introduce = i18n.t('prompt:doc_introduction', "Hi! I'm Sally,How can I assist you today?");
   instruction = instruction;
   fileConfig = {
     accept: {
@@ -169,7 +170,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'search_images', 'create_image'];
+  tools: any[] = ['search', 'search_images', 'create_images'];
   agents: any[] = ['vision', 'uml', 'formula'];
   injectContext = async () => {
     const text = await docApi.getSelectedText();

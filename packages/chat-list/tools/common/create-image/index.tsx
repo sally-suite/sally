@@ -31,7 +31,7 @@ export const func: ITool['func'] = async ({ prompt, style, context }: { prompt: 
 }
 
 export default {
-    "name": "create_image",
+    "name": "create_images",
     "description": "Help user generate image, do not return image link.",
     "parameters": {
         "type": "object",
