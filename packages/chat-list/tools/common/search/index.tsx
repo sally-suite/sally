@@ -28,7 +28,7 @@ export const func = async ({ input, context }: { input: string, context: ChatSta
 export default {
     type: 'function',
     name: 'search',
-    description,
+    description: "Search web page by google",
     parameters: {
         "type": "object",
         "properties": {

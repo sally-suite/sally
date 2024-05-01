@@ -5,6 +5,7 @@ import api from '@api/index';
 import { getLocalStore } from 'chat-list/local/local';
 import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 import * as openai from 'chat-list/service/open-ai'
+import { IGetImagesOptions, ImageGenerationData, ImageGenerations } from 'chat-list/types/image';
 
 
 class GptServiceMock implements IGptService {
@@ -127,6 +128,15 @@ class GptServiceMock implements IGptService {
             return res;
         }
     };
+    generateImages = (body: IGetImagesOptions): Promise<ImageGenerations> => {
+        return Promise.resolve({
+            created: new Date(),
+            data: [{
+                url: ' https://dalleprodsec.blob.core.windows.net/private/images/dfb0e326-588b-46d1-a8ec-6263b9fe539f/generated_00.png?se=2024-05-02T04%3A39%3A03Z&sig=mFQHBavs5Pgh%2F1bCgdNcij1oSSJYsfDhROGNANXMvnQ%3D&ske=2024-05-07T07%3A45%3A59Z&skoid=e52d5ed7-0657-4f62-bc12-7e5dbb260a96&sks=b&skt=2024-04-30T07%3A45%3A59Z&sktid=33e01921-4d64-4f8c-a055-5bdaffd5e33d&skv=2020-10-02&sp=r&spr=https&sr=b&sv=2020-10-02',
+                revised_prompt: 'aaaa'
+            }]
+        });
+    }
 }
 
 export default new GptServiceMock();

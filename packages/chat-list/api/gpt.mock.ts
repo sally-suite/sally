@@ -2,6 +2,10 @@ import { IGptService } from '../types/api/gpt'
 import { IChatBody, IChatResult, ICompletionsBody, IEmbeddingsBody } from 'chat-list/types/chat';
 import { isProd } from 'chat-list/utils';
 import api from '.';
+import { IGetImagesOptions } from 'chat-list/types/image';
+import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
+import { getLocalStore } from 'chat-list/local/local';
+import * as openai from 'chat-list/service/open-ai'
 
 class GptServiceMock implements IGptService {
     embeddings = async (body: IEmbeddingsBody) => {
@@ -48,6 +52,13 @@ class GptServiceMock implements IGptService {
         });
         return result;
     };
+    generateImages = (body: IGetImagesOptions) => {
+        const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
+        if (!apiKey) {
+            return api.generateImages(body);
+        }
+        return openai.generateImages(body);
+    }
 
 }
 

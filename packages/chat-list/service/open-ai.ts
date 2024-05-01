@@ -165,3 +165,21 @@ export const embeddings = async (body: IEmbeddingsBody) => {
         return result.data[0].embedding;
     }
 }
+
+export const generateImages = async (body: any) => {
+    const apiHost = getLocalStore(USER_SET_OPENAI_API_HOST)
+    const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
+    const appId = getLocalStore(USER_SET_APP_ID)
+    const key = appId ? `${apiKey}-${appId}` : apiKey;
+    const response = await fetch(`${apiHost}/images/generations`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${key}`,
+        },
+        body: JSON.stringify(body)
+    })
+    const result = await response.json();
+    // console.log(result)
+    return result;
+}

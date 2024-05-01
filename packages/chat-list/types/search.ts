@@ -4,3 +4,8 @@ export interface SearchResult {
     snippet?: string;
     url: string;
 }
+
+export interface ImageSearchResult {
+    title?: string;
+    imageUrl?: string
+}

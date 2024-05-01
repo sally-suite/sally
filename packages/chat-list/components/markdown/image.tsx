@@ -5,22 +5,32 @@ import useChatState from 'chat-list/hook/useChatState';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
+import { base64ToFile, blobToBase64Image } from 'chat-list/utils';
+import Loading from '../loading';
 
 export default function Image(props: any) {
     const { docType, plugins, setPlugin, setMode } = useChatState();
     const image = useRef(null);
+    const [loading, setLoading] = useState(true)
     const [hover, setHover] = useState(false)
     const { t } = useTranslation();
+
 
     const onInsertCell = async () => {
         const rect = (image.current as HTMLImageElement).getBoundingClientRect();
         const width = rect.width;
         const height = rect.height;
-        const imageData = props.src;
-        // if (imageData.startsWith('http')) {
-        //     // const file = await base64ToFile(props.src, 'iamge.png');
-        //     // imageData = await blobToBase64Image(file);
-        // }
+        const imageUrl = props.src;
+        let imageData = imageUrl;
+
+        if (imageUrl.startsWith('http')) {
+            try {
+                const file = await base64ToFile(props.src, 'iamge.png');
+                imageData = await blobToBase64Image(file);
+            } catch (e) {
+                imageData = props.src;
+            }
+        }
         if (docType === 'sheet') {
             await sheetApi.insertImage(imageData, width, height)
         } else {
@@ -61,7 +71,12 @@ export default function Image(props: any) {
 
         return (
             <div className='relative' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
-                <img ref={image} className='rounded' {...props} />
+                {
+                    loading && (
+                        <Loading className='h-20' />
+                    )
+                }
+                <img ref={image} className='rounded' onLoad={() => setLoading(false)} {...props} />
                 {
                     hover && (
                         <div className="inline-block text-sm justify-start absolute bottom-1 right-1">
@@ -82,7 +97,12 @@ export default function Image(props: any) {
     }
     return (
         <div className='relative' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
-            <img ref={image} className='rounded' {...props} />
+            {
+                loading && (
+                    <Loading className='h-40' />
+                )
+            }
+            <img ref={image} className='rounded' onLoad={() => setLoading(false)} {...props} />
             {
                 hover && (
                     <div className="inline-block text-sm justify-start absolute bottom-1 right-1 space-x-1">
