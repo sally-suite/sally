@@ -118,7 +118,7 @@ class GptServiceMock implements IGptService {
             }
         }
 
-        const { messages = [], temperature = 0, stream = false, ...rest } = chatBody;
+        const { agent, messages = [], temperature = 0, stream = false, ...rest } = chatBody;
         if (!stream) {
             const res = await openai.chat({
                 messages,
@@ -160,7 +160,7 @@ class GptServiceMock implements IGptService {
         }
     };
     generateImages = (body: IGetImagesOptions) => {
-        const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
+        const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY);
         if (!apiKey) {
             return api.generateImages(body);
         }

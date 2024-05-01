@@ -5,6 +5,7 @@ import api from '@api/index';
 import { getLocalStore, getToken } from 'chat-list/local/local';
 import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 import * as openai from 'chat-list/service/open-ai'
+import { IGetImagesOptions } from 'chat-list/types/image';
 // const api_key = 'fastgpt-RNChA0nnzCWdjeUSvUB9zra165Mq6vw5rtu-65d2b6c4a06865cd2372d57b'
 //https://kn.hiswi.cn/api
 
@@ -101,7 +102,7 @@ class GptServiceMock implements IGptService {
             }
         }
 
-        const { messages = [], temperature = 0, stream = false, ...rest } = chatBody;
+        const { agent, messages = [], temperature = 0, stream = false, ...rest } = chatBody;
         if (!stream) {
             const res = await openai.chat({
                 messages,
@@ -142,6 +143,13 @@ class GptServiceMock implements IGptService {
             return res;
         }
     };
+    generateImages = (body: IGetImagesOptions) => {
+        const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
+        if (!apiKey) {
+            return api.generateImages(body);
+        }
+        return openai.generateImages(body);
+    }
 
 }
 

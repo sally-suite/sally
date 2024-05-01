@@ -94,7 +94,7 @@ class GptService implements IGptService {
             }
         }
 
-        const { messages = [], temperature = 0, stream, ...rest } = chatBody;
+        const { agent, messages = [], temperature = 0, stream, ...rest } = chatBody;
         if (!stream) {
             const res = await openai.chat({
                 messages,

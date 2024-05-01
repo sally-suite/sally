@@ -27,7 +27,9 @@ const api = {
   addAgent: 'POST /agent/add_agent',
   updateAgent: 'POST /agent/update_agent',
   getPoints: "POST /user/get_points",
-  search: 'POST /search',
+  search: 'POST /search/web_pages',
+  searchImages: 'POST /search/images',
+  generateImages: 'POST /images/generations',
 };
 
 export default api;

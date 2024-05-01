@@ -5,6 +5,7 @@ import api from '@api/index';
 import { getLocalStore } from 'chat-list/local/local';
 import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 import * as openai from 'chat-list/service/open-ai'
+import { IGetImagesOptions } from 'chat-list/types/image';
 
 
 class GptServiceMock implements IGptService {
@@ -96,7 +97,7 @@ class GptServiceMock implements IGptService {
             }
         }
 
-        const { messages = [], temperature = 0, stream, ...rest } = chatBody;
+        const { agent, messages = [], temperature = 0, stream, ...rest } = chatBody;
         if (!stream) {
             const res = await openai.chat({
                 messages,
@@ -137,6 +138,13 @@ class GptServiceMock implements IGptService {
             return res;
         }
     };
+    generateImages = (body: IGetImagesOptions) => {
+        const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
+        if (!apiKey) {
+            return api.generateImages(body);
+        }
+        return openai.generateImages(body);
+    }
 }
 
 export default new GptServiceMock();

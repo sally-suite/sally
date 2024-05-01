@@ -28,7 +28,7 @@
     "watch": "NODE_ENV=development webpack --mode development --watch",
     "build-prod": "node ./script/build-prod.mjs",
     "testexcel": "npm run start:web -- --document 'https://onedrive.live.com/edit.aspx?resid=A9404808F9508531!1871&cid=a9404808f9508531&CT=1713273941543&OR=ItemsView'",
-    "testword": "npm run start:web -- --document 'https://onedrive.live.com/edit?id=48695F80D0CA7475!1743&resid=48695F80D0CA7475!1743&ithint=file%2cdocx&wdo=2&cid=48695f80d0ca7475'"
+    "testword": "npm run start:web -- --document 'https://onedrive.live.com/personal/a9404808f9508531/_layouts/15/Doc.aspx?resid=A9404808F9508531!1681&cid=a9404808f9508531&migratedtospo=true&app=Word'"
   },
   "dependencies": {
     "@chatui/core": "^2.4.2",
