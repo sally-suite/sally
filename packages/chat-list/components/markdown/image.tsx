@@ -11,8 +11,9 @@ import Loading from '../loading';
 export default function Image(props: any) {
     const { docType, plugins, setPlugin, setMode } = useChatState();
     const image = useRef(null);
-    const [loading, setLoading] = useState(true)
-    const [hover, setHover] = useState(false)
+    const [loading, setLoading] = useState(true);
+    const [hover, setHover] = useState(false);
+    const [error, setError] = useState('');
     const { t } = useTranslation();
 
 
@@ -53,6 +54,10 @@ export default function Image(props: any) {
     const onMouseLeave = () => {
         setHover(false)
     }
+    const onError = (e: Error) => {
+        setError(e.message)
+        setLoading(false)
+    }
     const insertTitle = useMemo(() => {
         let tip = '';
         if (docType === 'doc') {
@@ -64,7 +69,23 @@ export default function Image(props: any) {
     }, [])
 
     if (docType === 'chat') {
-        return <img ref={image} className='rounded' {...props} />
+        return (
+            <div className='relative'>
+                {
+                    loading && (
+                        <Loading className='h-20' />
+                    )
+                }
+                <img ref={image} className='rounded' onError={onError} onLoad={() => setLoading(false)} {...props} />
+                {
+                    error && (
+                        <p>
+                            {error}
+                        </p>
+                    )
+                }
+            </div>
+        )
     }
 
     if (docType === 'doc') {
@@ -76,7 +97,14 @@ export default function Image(props: any) {
                         <Loading className='h-20' />
                     )
                 }
-                <img ref={image} className='rounded' onLoad={() => setLoading(false)} {...props} />
+                <img ref={image} className='rounded' onError={onError} onLoad={() => setLoading(false)} {...props} />
+                {
+                    error && (
+                        <p>
+                            {error}
+                        </p>
+                    )
+                }
                 {
                     hover && (
                         <div className="inline-block text-sm justify-start absolute bottom-1 right-1">
@@ -99,10 +127,17 @@ export default function Image(props: any) {
         <div className='relative' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
             {
                 loading && (
-                    <Loading className='h-40' />
+                    <Loading className='h-20' />
                 )
             }
-            <img ref={image} className='rounded' onLoad={() => setLoading(false)} {...props} />
+            <img ref={image} className='rounded' onError={onError} onLoad={() => setLoading(false)} {...props} />
+            {
+                error && (
+                    <p>
+                        {error}
+                    </p>
+                )
+            }
             {
                 hover && (
                     <div className="inline-block text-sm justify-start absolute bottom-1 right-1 space-x-1">

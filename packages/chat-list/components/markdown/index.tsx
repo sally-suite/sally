@@ -34,7 +34,7 @@ function replaceImageLinks(markdownText: string,) {
   if (!markdownText) {
     return markdownText;
   }
-  const regex = /!{0,1}\[(.*?)\]\((.*?)\)/g;
+  const regex = /!\[(.*?)\]\((.*?)\)/g;
   // 使用replace方法替换匹配到的图片链接
   const replacedText = markdownText.replace(regex, function (match, altText, imageUrl) {
     // match是整个匹配到的字符串，altText是第一个捕获组，即alt文本，imageUrl是第二个捕获组，即图片链接部分
@@ -47,7 +47,7 @@ function replaceImageLinks(markdownText: string,) {
     if (imageUrl.match(/\.(jpg|jpeg|png|gif|bmp)$/i) || imageUrl.match(/^data:image\//i)) {
       return `![${altText}](${imageUrl})`;
     }
-    return `[${altText}](${imageUrl})`;
+    return `![${altText}](${imageUrl})`;
   });
 
   return replacedText;
