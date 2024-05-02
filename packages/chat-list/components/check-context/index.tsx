@@ -186,7 +186,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                             }
                         </div>
                     </HoverCardTrigger>
-                    <HoverCardContent side='top' className=' flex flex-col ml-1 p-1 max-h-96 sm:w-80' onMouseLeave={onToggle}>
+                    <HoverCardContent side='top' className='flex flex-col ml-1 p-1 max-h-96 sm:w-80' onMouseLeave={onToggle}>
                         {
                             status === 'success' && (
                                 <>

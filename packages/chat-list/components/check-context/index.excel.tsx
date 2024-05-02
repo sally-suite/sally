@@ -215,7 +215,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                             }
                         </div>
                     </HoverCardTrigger>
-                    <HoverCardContent side='top' className='ml-1 p-1 sm:w-80' onMouseLeave={onToggle}>
+                    <HoverCardContent side='top' className='flex flex-col ml-1 p-1 max-h-96 sm:w-80' onMouseLeave={onToggle}>
 
                         {
                             status === 'success' && (
@@ -223,9 +223,9 @@ export default function CheckContext({ className = '' }: { className?: string })
                                     <div className='p-1 text-base font-bold'>
                                         {t('sheet.context.check_data')}
                                     </div>
-                                    <Markdown className='p-1 text-sm' copyContentBtn={false}>
+                                    <Markdown className='flex-1 p-1 text-sm overflow-auto' copyContentBtn={false}>
                                         {t('sheet.context.check_is_fine', 'Table header check completed. Here are the headers I found: {{headers}}.If incorrect, please manually select the table region for rechecking. If everything looks good, would you like me to provide data analysis suggestions?', {
-                                            headers: `**${heads.join(',')}**`
+                                            headers: `*${heads.join(',')}*`
                                         })}
                                     </Markdown>
                                     <div className='flex flex-row space-x-1 '>
