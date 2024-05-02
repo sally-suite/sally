@@ -63,42 +63,39 @@ export const formatTableByRange = async (row: number, col: number, rowNum: numbe
     } = (options || {});
     await Excel.run(async (context) => {
         let sheets = context.workbook.worksheets;
-        let sheet: Excel.Worksheet = sheets.getActiveWorksheet();//worksheet.getItem(name);
-        // let range = sheet.getUsedRange();
-        // range.address
+        let sheet: Excel.Worksheet = sheets.getActiveWorksheet();
+
         // 获取要格式化的数据范围
         var dataRange = getRange(sheet, row, col, rowNum, colNum); // 替换为你的数据范围
-        dataRange.format.borders.load('items')
-        await context.sync();
-        dataRange.format.borders.items.forEach((item) => {
-            item.weight = 'Thin';
-            item.color = borderColor;
-        })
-        // dataRange.format.borders.getItem("EdgeTop").weight = 'Thick';
-        // dataRange.format.borders.getItem("EdgeTop").color = borderColor; // 顶部边框颜色
-        // dataRange.format.borders.getItem("EdgeBottom").color = borderColor; // 底部边框颜色
-        // dataRange.format.borders.getItem("EdgeLeft").color = borderColor; // 左侧边框颜色
-        // dataRange.format.borders.getItem("EdgeRight").color = borderColor; // 右侧边框颜色
+        sheet.tables.add(dataRange, true);
 
-        // 获取表头范围
-        var headerRange = getRange(sheet, row, col, 1, colNum); // 替换为你的表头范围
-        headerRange.format.fill.color = headerRowColor;
-        headerRange.format.font.color = headerFontColor;
-        headerRange.format.font.bold = true;
-        headerRange.format.horizontalAlignment = 'Center';
-        for (let i = 2; i <= rowNum; i++) {
-            let range = getRange(sheet, i, col, 1, colNum);
-            if (i % 2 == 0) {
-                range.format.fill.color = secondRowColor; // 偶数行背景色
-            } else {
-                range.format.fill.color = firstRowColor; // 偶数行背景色
-
-            }
-
+        if (Office.context.requirements.isSetSupported("ExcelApi", "1.2")) {
+            sheet.getUsedRange().format.autofitColumns();
+            sheet.getUsedRange().format.autofitRows();
         }
-        await context.sync();
+
+        // var headerRange = table.getHeaderRowRange();
+        // headerRange.format.fill.color = headerRowColor;
+        // headerRange.format.font.color = headerFontColor;
+        // headerRange.format.font.bold = true;
+        // headerRange.format.horizontalAlignment = 'Center';
+        // var bodyRange = table.getDataBodyRange();
+        // bodyRange.format.borders.load(['items'])
+        // await context.sync();
+        // bodyRange.format.borders.items.forEach((item) => {
+        //     item.weight = 'Thin';
+        //     item.color = borderColor;
+        // })
+        // for (let i = 0; i < rowNum; i++) {
+        //     if (i % 2 == 0) {
+        //         table.rows.getItemAt(i).getRange().format.fill.color = secondRowColor; // 偶数行背景色
+        //     } else {
+        //         table.rows.getItemAt(i).getRange().format.fill.color = firstRowColor; // 偶数行背景色
+        //     }
+        // }
     });
 }
+
 
 export const initSheet = async (name: string, titles?: string[], options: ITableOption = {}): Promise<string> => {
     return await Excel.run(async (context) => {
