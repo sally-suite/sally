@@ -50,7 +50,6 @@ class SheetServiceMock implements ISheetService {
     //   ['2014年', 102, 102.1, 101.8, 101, 98.1, 97.8],
     //   ['2013年', 102.6, 102.6, 102.8, 101.4, 98.1, 98],
     // ] as unknown as string[][]);
-    debugger;
     return Promise.resolve(JSON.stringify([
       [
         "City",
