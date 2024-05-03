@@ -34,9 +34,9 @@ export function getColConfig(fields: FieldConfig[]): DataValidationColConfig[] {
 }
 export const func = async ({ table_name, table_headers, table_rows, table_column_options = [], context }: ICreateByNameParams) => {
     // console.log(table_column_options)
-    await sheet.initSheet(table_name);
+    const sheetName = await sheet.initSheet(table_name, [], { active: true });
     const values = [table_headers].concat(table_rows);
-    await sheet.setValues(values, table_name);
+    await sheet.setValues(values, sheetName);
     await sheet.formatTable();
     if (table_column_options.length > 0) {
         const colConfig = table_headers.map((name, index) => {
@@ -56,11 +56,11 @@ export const func = async ({ table_name, table_headers, table_rows, table_column
     }
 
 
-    const result = `${table_name}\n${arrayToMarkdownTable(values)}`;
+    const result = `${sheetName}\n${arrayToMarkdownTable(values)}`;
     context.appendMsg(buildChatMessage(result, 'text', 'assistant'))
 
-    // return `The table ${table_name} has been created.\n${result}`
-    return `The table ${table_name} has been created.`
+    // return `The table ${sheetName} has been created.\n${result}`
+    return `The table ${sheetName} has been created.`
 
 }
 

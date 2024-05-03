@@ -35,22 +35,30 @@ export const getRange = (sheet: Excel.Worksheet, row: number, col: number, rowNu
     return range;
 }
 
-export const formatTable = async (options: ITableOption) => {
+export const formatTable = async (options: ITableOption, sheetName?: string) => {
     return await Excel.run(async (context) => {
-        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        let sheets = context.workbook.worksheets;
+        let tarSheet;
+        if (sheetName) {
+            tarSheet = sheets.getItemOrNullObject(sheetName)
+        } else {
+            tarSheet = sheets.getActiveWorksheet();
+        }
+        tarSheet.activate();
+        // const sheet = context.workbook.worksheets.getActiveWorksheet();
         const addr = await getRangeA1Notation();
-        const range = sheet.getRange(addr);
+        const range = tarSheet.getRange(addr);
         range.load(['rowIndex', 'columnIndex', 'rowCount', 'columnCount'])
         await context.sync();
         const row = range.rowIndex + 1;
         const col = range.columnIndex + 1;
         const rowNum = range.rowCount
         const colNum = range.columnCount;
-        await formatTableByRange(row, col, rowNum, colNum, options)
+        await formatTableByRange(row, col, rowNum, colNum, options, sheetName)
     })
 }
 
-export const formatTableByRange = async (row: number, col: number, rowNum: number, colNum: number, options?: ITableOption) => {
+export const formatTableByRange = async (row: number, col: number, rowNum: number, colNum: number, options?: ITableOption, sheetName?: string) => {
     const {
         headerRowColor = '#80cf9c',
         headerFontColor = '#000000',
@@ -63,15 +71,20 @@ export const formatTableByRange = async (row: number, col: number, rowNum: numbe
     } = (options || {});
     await Excel.run(async (context) => {
         let sheets = context.workbook.worksheets;
-        let sheet: Excel.Worksheet = sheets.getActiveWorksheet();
-
+        let tarSheet;
+        if (sheetName) {
+            tarSheet = sheets.getItemOrNullObject(sheetName)
+        } else {
+            tarSheet = sheets.getActiveWorksheet();
+        }
+        tarSheet.activate();
         // 获取要格式化的数据范围
-        var dataRange = getRange(sheet, row, col, rowNum, colNum); // 替换为你的数据范围
-        sheet.tables.add(dataRange, true);
+        var dataRange = getRange(tarSheet, row, col, rowNum, colNum); // 替换为你的数据范围
+        tarSheet.tables.add(dataRange, true);
 
         if (Office.context.requirements.isSetSupported("ExcelApi", "1.2")) {
-            sheet.getUsedRange().format.autofitColumns();
-            sheet.getUsedRange().format.autofitRows();
+            tarSheet.getUsedRange().format.autofitColumns();
+            tarSheet.getUsedRange().format.autofitRows();
         }
 
         // var headerRange = table.getHeaderRowRange();
@@ -120,6 +133,10 @@ export const initSheet = async (name: string, titles?: string[], options: ITable
             tarSheet = sheets.add(name);
             tarSheet.load("name");
             await context.sync();
+        } else {
+            tarSheet = sheets.add();
+            tarSheet.load("name");
+            await context.sync();
         }
         if (active) {
             tarSheet.activate();
@@ -129,7 +146,7 @@ export const initSheet = async (name: string, titles?: string[], options: ITable
             const targetRange = tarSheet.getRange(`A1:${col}1`);
             targetRange.values = [titles]
             await context.sync();
-            await formatTableByRange(1, 1, 5, titles.length, options as any);
+            await formatTableByRange(1, 1, 5, titles.length, options as any, tarSheet.name);
         }
         return tarSheet.name;
     });
@@ -254,43 +271,43 @@ export const getValues = async (limit?: number, sheetName = '', options = { rang
     });
 }
 
-export const setValues = async (values: string[][]) => {
+export const setValues = async (values: string[][], sheetName?: string) => {
     return await Excel.run(async (context) => {
         try {
-            const sheet = context.workbook.worksheets.getActiveWorksheet();
-            let range = context.workbook.getSelectedRange();
+            const sheets = context.workbook.worksheets
+            let tarSheet;
+            if (sheetName) {
+                tarSheet = sheets.getItemOrNullObject(sheetName);
+            } else {
+                tarSheet = sheets.getActiveWorksheet();
+            }
+
+            tarSheet.load(['name'])
+            const range = context.workbook.getSelectedRange();
+            range.worksheet.load(['name'])
             range.load(['rowCount', 'rowIndex', 'columnCount', 'columnIndex'])
             await context.sync();
-            if (range.rowCount > 1 || range.columnCount > 1) {
-                if (range.rowCount === values.length && range.columnCount === values[0].length) {
-                    range.values = values;
+            let startRow = 1, startColumn = 1;
+            if (tarSheet.name === range.worksheet.name) {
+                if (range.rowCount > 1 || range.columnCount > 1) {
+                    startRow = range.rowIndex + 1;
+                    startColumn = range.columnIndex + 1;
                 } else {
-                    const startRow = range.rowIndex + 1;
-                    const startColumn = range.columnIndex + 1;
-                    const numRows = values.length;
-                    const numColumns = values[0].length;
-                    const dataRange = getRange(sheet,
-                        startRow,
-                        startColumn,
-                        numRows,
-                        numColumns);
-                    dataRange.values = values;
+                    startRow = 1;
+                    startColumn = 1;
                 }
+            }
 
-            } else {
-                const startRow = 1;
-                const startColumn = 1;
-                const numRows = values.length;
-                const numColumns = values[0].length;
-                const dataRange = getRange(sheet,
-                    startRow,
-                    startColumn,
-                    numRows,
-                    numColumns
-                );
-                if (numRows > 0 && numColumns > 0) {
-                    dataRange.values = values;
-                }
+            const numRows = values.length;
+            const numColumns = values[0].length;
+            const dataRange = getRange(tarSheet,
+                startRow,
+                startColumn,
+                numRows,
+                numColumns
+            );
+            if (numRows > 0 && numColumns > 0) {
+                dataRange.values = values;
             }
             await context.sync();
         } catch (err) {

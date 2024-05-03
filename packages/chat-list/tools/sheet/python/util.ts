@@ -446,7 +446,7 @@ export async function updateFileToSheet(activeSheet: string, fileDatas: {
             //     await sheetApi.setValues(values)
             // }
         } else if (file.type === 'png' || file.type == 'jpg' || file.type == 'jpeg') {
-            await sheetApi.insertImage(file.data as string, 400, 400)
+            await sheetApi.insertImage(file.data as string, 500, 350)
         }
     }
 }
