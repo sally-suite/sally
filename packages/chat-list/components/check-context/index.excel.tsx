@@ -56,7 +56,12 @@ export default function CheckContext({ className = '' }: { className?: string })
     const checkContext = async () => {
         try {
             setStatus('running')
-            setQuestions([])
+            setQuestions([]);
+            const { row, col, colNum, rowNum } = await sheetApi.getRowColNum();
+            if (row == 1 && col == 1 && colNum == 1 && rowNum == 1) {
+                setStatus('uncheck');
+                return;
+            }
             let heads;
             if (!address) {
                 heads = await getHeaderList();
@@ -78,6 +83,12 @@ export default function CheckContext({ className = '' }: { className?: string })
     }
     const onToggle = () => {
         setOpen(!open);
+    }
+    const onClose = () => {
+        if (status === 'failed') {
+            return;
+        }
+        setOpen(false);
     }
     const onOpenChange = (open: boolean) => {
         setOpen(open);
@@ -155,7 +166,7 @@ export default function CheckContext({ className = '' }: { className?: string })
         <div className={cn('flex flex-col items-start p-0 relative', className)}>
             {
                 (status !== 'running' && open) && (
-                    <div className=' bg-transparent fixed top-0 right-0 bottom-0 left-0 z-10 pointer-events-auto' onClick={onToggle} ></div>
+                    <div className=' bg-transparent fixed top-0 right-0 bottom-0 left-0 z-10 pointer-events-auto' onClick={onClose} ></div>
                 )
             }
             <div className=' absolute left-0 bottom-0 z-20'>
@@ -204,8 +215,6 @@ export default function CheckContext({ className = '' }: { className?: string })
                                     <Button icon={AlertCircle}
                                         className='context-button text-red-500 ' variant='ghost'
                                         onClick={checkHeader}
-                                        onMouseEnter={onShowPop}
-                                        onMouseLeave={onHidePop}
                                     >
                                         {
                                             open ? t('sheet.context.check_data') : t('sheet.context.retry')
@@ -215,7 +224,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                             }
                         </div>
                     </HoverCardTrigger>
-                    <HoverCardContent side='top' className='flex flex-col ml-1 p-1 max-h-96 sm:w-80' onMouseLeave={onToggle}>
+                    <HoverCardContent side='top' className='flex flex-col ml-1 p-1 max-h-96 sm:w-80' onMouseLeave={onClose}>
 
                         {
                             status === 'success' && (
@@ -248,6 +257,19 @@ export default function CheckContext({ className = '' }: { className?: string })
                                     <p className='p-1 text-sm whitespace-pre-wrap'>
                                         {t('sheet.context.no_header_alert')}
                                     </p>
+                                    <div className='flex flex-row  space-x-1'>
+                                        <Button
+                                            className='px-4 sm:w-auto  ' variant='default'
+                                            onClick={checkHeader}
+                                        >
+                                            {
+                                                t('sheet.context.retry')
+                                            }
+                                        </Button>
+                                        <Button className=' px-4 sm:w-auto' variant='secondary' onClick={() => setOpen(false)}>
+                                            OK, got it
+                                        </Button>
+                                    </div>
                                 </>
 
                             )

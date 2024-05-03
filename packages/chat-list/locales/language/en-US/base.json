@@ -119,11 +119,11 @@
   "sheet.context.check_data": "Check Headers",
   "sheet.context.checking_data": "Checking Headers",
   "sheet.context.suggestions": "Suggestions",
-  "sheet.context.no_header_alert": "To find the headers of the table, I suggest:\n\n1. Remove the blank cells on the top and left side.\n2. Make sure the header has only one row.\n3. Do not select empty data range.\n4. Or, select the data range of the table.\n\nComplete the above checkpoints and click on Check Headers button to recheck.",
+  "sheet.context.no_header_alert": "Heads up! If the headers cannot be found, I may not be able to provide accurate answers, to find the headers of the table, I suggest:\n\n1. Select the data range of the table, including headers.\n2. Make sure the header has only one row.\n3. Do not select empty data range.\n\nAfter selecting the table range, click on retry button to recheck.",
   "sheet.context.check_is_fine": "Table header check completed. Here are the headers I found:\n\n **{{headers}}**.\n\nIf incorrect, please manually select the table range for rechecking. If everything looks good, would you like me to provide data analysis suggestions?",
   "sheet.context.check_data_tip": "Help you check if the current data range is correct and will generate three data analysis suggestions.",
-  "sheet.context.no_header_found": "No table header found",
+  "sheet.context.no_header_found": "⚠️ No table headers found",
   "sheet.context.no_data": "No data",
-  "sheet.context.retry": "Please retry",
+  "sheet.context.retry": "Plese retry",
   "sheet.context.close": "No, thanks"
 }
