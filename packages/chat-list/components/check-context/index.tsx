@@ -32,7 +32,7 @@ export default function CheckContext({ className = '' }: { className?: string })
     const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed' | 'suggest'>(memStore.status);
     const [heads, setHeads] = useState(memStore.heads);
     const [questions, setQuestions] = useState<string[]>(memStore.questions);
-    const { sendMsg } = useChatState();
+    const { sendMsg, plugins } = useChatState();
     const { user } = useUserState();
     const { t } = useTranslation(['base']);
     const [open, setOpen] = useState(false);
@@ -44,9 +44,13 @@ export default function CheckContext({ className = '' }: { className?: string })
         })
         const result = await chatByPrompt(templ, `Table headers:${headStr}`);
         const data = extractJsonDataFromMd(result.content);
-        if (data?.questions && data?.questions.length > 2) {
-            data.questions[2] = `@Analyst ${data?.questions[2]}`
+
+        if (plugins.find(p => p.action == 'analyst')) {
+            if (data?.questions && data?.questions.length > 2) {
+                data.questions[2] = `@Analyst ${data?.questions[2]}`
+            }
         }
+
         return data?.questions || []
         // return memStore.questions;
     }
