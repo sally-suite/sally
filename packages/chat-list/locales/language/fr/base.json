@@ -109,7 +109,7 @@
     "sheet.context.check_data": "Vérifier les en-têtes",
     "sheet.context.checking_data": "Vérification des en-têtes",
     "sheet.context.suggestions": "Suggestions",
-    "sheet.context.no_header_alert": "Pour trouver les en-têtes du tableau, je suggère :\n\n1. Supprimer les cellules vides en haut et à gauche.\n2. Assurez-vous que l'en-tête ne comporte qu'une seule ligne.\n3. Ne sélectionnez pas de plage de données vide.\n4. Ou sélectionnez la plage de données du tableau.\n\nEffectuez les vérifications ci-dessus et cliquez sur le bouton \"Vérifier les en-têtes\" pour re-vérifier.",
+    "sheet.context.no_header_alert": "Attention ! Si les en-têtes ne peuvent pas être trouvés, je risque de ne pas pouvoir fournir des réponses précises. Pour trouver les en-têtes du tableau, je suggère :\n\n1. Sélectionnez la plage de données du tableau, y compris les en-têtes.\n2. Assurez-vous que l'en-tête ne comporte qu'une seule ligne.\n3. Ne sélectionnez pas de plage de données vide.\n\nAprès avoir sélectionné la plage de la table, cliquez sur le bouton \"Réessayer\" pour re-vérifier.",
     "sheet.context.check_is_fine": "Vérification des en-têtes de tableau terminée. Voici les en-têtes que j'ai trouvés :\n\n **{{headers}}**.\n\nSi elles sont incorrectes, veuillez sélectionner manuellement la plage de la table pour une nouvelle vérification. Si tout semble bon, souhaitez-vous que je fournisse des suggestions d'analyse de données ?",
     "sheet.context.check_data_tip": "Vous aide à vérifier si la plage de données actuelle est correcte et générera trois suggestions d'analyse de données.",
     "sheet.context.no_header_found": "Aucun en-tête de tableau trouvé",
