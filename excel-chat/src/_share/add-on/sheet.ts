@@ -2,7 +2,6 @@ import { DataValidationColConfig, ITableOption } from "chat-list/types/api/sheet
 import { columnNum2letter, letter2columnNum, pixelsToPoints, transposeArray } from './utils'
 import jwt_decode from "jwt-decode";
 import { DOMAIN_NAME } from './constants'
-import { cache } from "webpack";
 import { runCode } from './code'
 // import { ExcelScript } from '@microsoft/office-scripts-excel';
 
