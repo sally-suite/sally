@@ -761,8 +761,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
 
                 if (result.content && (result.tool_calls && result.tool_calls.length > 0)) {
+                    this.push({ role: 'assistant', content: result.content })
                     if (!isStream) {
-                        this.push({ role: 'assistant', content: result.content })
+                        // this.push({ role: 'assistant', content: result.content })
                         appendMsg(this.buildChatMessage(result.content));
                     }
                     const toolCalls = result.tool_calls.filter(p => this.tools.includes(p.function.name));
@@ -774,8 +775,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap);
                     }
                 } else if (result.content) {
+                    this.push({ role: 'assistant', content: result.content });
+
                     if (!isStream) {
-                        this.push({ role: 'assistant', content: result.content });
+                        // this.push({ role: 'assistant', content: result.content });
                         const msg = this.buildChatMessage(result.content);
                         appendMsg(msg);
                         return msg;
