@@ -2,11 +2,14 @@ Hello, I'm a Python expert, you can upload an Excel file and tell me what you ne
 
 such as:
 
-1. Help me enter 100 in cell B5.
-1. Help me caculate sum of B Column.
-1. Help me copy the value in cell B5 to cell C5.
-1. Help me find the max value in column B.
-1. Help me replace all occurrences of the word "apple" with "orange".
-1. Help me delete row 5.
-1. Help me create bar chart about <column name>.
-1. Help me generate a data analysis report.
+1. Help you create charts.
+1. Help you analyze data.
+1. Help you edit data.
+1. Assist in generating data analysis reports.
+
+**Notes**:The data table needs to be a standardized two-dimensional table like this.
+
+| name  | age | gender |
+| ----- | --- | ------ |
+| sally | 20  | female |
+| eric  | 30  | male   |
