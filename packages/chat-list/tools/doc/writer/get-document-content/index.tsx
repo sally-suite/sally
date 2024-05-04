@@ -11,7 +11,7 @@ export const main: ITool['func'] = async (): Promise<any> => {
 }
 
 export default {
-    "name": "get_document",
+    "name": "get_document_content",
     "description": "Get document content if the user wants to process it,such as:sumarize this docuemnt,make titles for this docuemnt,etc.",
     "parameters": {
         "type": "object",

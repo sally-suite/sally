@@ -11,6 +11,7 @@
     "pip_install": "Install Package",
     "apply_prompt_by_row": "Apply Prompt by Row",
     "get_selected_text": "Get Selected Text",
+    "get_document_content": "Get Document Content",
     "generate_content": "Generate Content",
     "translate_doc": "Translate Content",
     "write_formula": "Write Formula",
@@ -20,7 +21,7 @@
     "search_images": "Search Images",
     "create_images": "Generate Images",
     "create_pivot_table": "Create Pivot Table",
-    "python_edit_data": "Edit data by Python",
-    "python_create_chart": "Create chart by Python",
+    "python_edit_data": "Edit Data by Python",
+    "python_create_chart": "Create Chart by Python",
     "python_calculator": "Calculate by Python"
 }
