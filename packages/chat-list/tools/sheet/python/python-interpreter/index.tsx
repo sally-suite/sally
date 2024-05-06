@@ -25,7 +25,7 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
     await writeFile('/input/data.xlsx', wboutArrayBuffer);
     const result = await runFunction(code, 'main');
     const fileData = await readFilesToData('/output');
-    await updateFileToSheet(active_sheet, fileData);
+    // await updateFileToSheet(active_sheet, fileData);
     const fileContents = await convertFileToMark(fileData);
     if (!fileContents || fileContents.length <= 0) {
         return `Script run completed, here is execution result:\n\n${result}`;

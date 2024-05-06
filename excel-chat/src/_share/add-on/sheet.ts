@@ -395,8 +395,8 @@ export const insertImage = (dataUrl: string, width?: number, height?: number) =>
         var image = range.worksheet.shapes.addImage(myBase64);
         image.left = range.left;
         image.top = range.top;
-        image.width = width || 600;
-        image.height = height || 400;
+        image.width = pixelsToPoints(width || 600);
+        image.height = pixelsToPoints(height || 400);
         await context.sync();
     });
 }
