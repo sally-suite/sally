@@ -103,7 +103,7 @@ export default function ToolList(props: IToolListProps) {
                                         <Switch checked={agentTools && agentTools.some(p => p.enable)} onCheckedChange={onToolCheckChange} />
                                     </DropdownMenuLabel>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuGroup className='grid grid-cols-2 sm:grid-cols-3 gap-1'>
+                                    <DropdownMenuGroup className='grid grid-cols-2 gap-1'>
 
                                         {
                                             agentTools?.map((item, index) => {
@@ -144,7 +144,7 @@ export default function ToolList(props: IToolListProps) {
                                         <Switch checked={colAgents && colAgents.some(p => p.enable)} onCheckedChange={onAgentCheckChange} />
                                     </DropdownMenuLabel>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuGroup className='grid grid-cols-2 sm:grid-cols-3 gap-1'>
+                                    <DropdownMenuGroup className='grid grid-cols-2 gap-1'>
                                         {
                                             colAgents.map((item, index) => {
                                                 // const PluginIcon = item.icon;

@@ -9,6 +9,13 @@
         "48": "resources/light/logo-48.png",
         "128": "resources/light/logo-128.png"
     },
+    "minimum_chrome_version": "116",
+    "background": {
+        "service_worker": "service-worker.js"
+    },
+    "side_panel": {
+        "default_path": "sidepanel-global.html"
+    },
     "content_scripts": [
         {
             "js": [
@@ -21,6 +28,8 @@
         }
     ],
     "permissions": [
+        "sidePanel",
+        "contextMenus",
         "activeTab",
         "declarativeContent",
         "storage"

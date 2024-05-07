@@ -1,8 +1,8 @@
 import mammoth from 'mammoth'
 import pdfjsLib from 'pdfjsLib';
+// import second from 'pdfjs-dist'
 // import { addIndex } from 'chat-list/service/search';
-import parseImage from './image';
-
+// import parseImage from './image';
 
 export function chunkText(text: string, chunkSize: number) {
     if (typeof text !== 'string' || typeof chunkSize !== 'number' || chunkSize <= 0) {

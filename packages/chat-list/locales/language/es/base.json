@@ -116,7 +116,7 @@
   "sheet.context.checking_data": "Verificando encabezados",
   "sheet.context.suggestions": "Sugerencias",
   "sheet.context.no_header_alert": "¡Atención! Si no se pueden encontrar los encabezados, es posible que no pueda proporcionar respuestas precisas. Para encontrar los encabezados de la tabla, sugiero:\n\n1. Seleccione el rango de datos de la tabla, incluidos los encabezados.\n2. Asegúrese de que el encabezado tenga solo una fila.\n3. No seleccione un rango de datos vacío.\n\nDespués de seleccionar el rango de la tabla, haga clic en el botón \"Reintentar\" para volver a verificar.",
-  "sheet.context.check_is_fine": "La verificación de los encabezados de la tabla se ha completado. Aquí están los encabezados que encontré:\n\n **{{headers}}**.\n\nSi son incorrectos, seleccione manualmente el rango de la tabla para volver a verificar. Si todo parece correcto, ¿le gustaría que proporcione sugerencias de análisis de datos?",
+  "sheet.context.check_is_fine": "La verificación de los encabezados de la tabla se ha completado. Aquí están los encabezados que encontré: <b>{{headers}}</b>.Si son incorrectos, seleccione manualmente el rango de la tabla para volver a verificar. Si todo parece correcto, ¿le gustaría que proporcione sugerencias de análisis de datos?",
   "sheet.context.check_data_tip": "Le ayuda a verificar si el rango de datos actual es correcto y generará tres sugerencias de análisis de datos.",
   "sheet.context.no_header_found": "No se encontró ningún encabezado de tabla",
   "sheet.context.no_data": "No hay datos",

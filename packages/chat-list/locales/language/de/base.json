@@ -116,7 +116,7 @@
     "sheet.context.checking_data": "Überprüfung der Kopfzeilen",
     "sheet.context.suggestions": "Vorschläge",
     "sheet.context.no_header_alert": "Achtung! Wenn die Kopfzeilen nicht gefunden werden können, kann ich möglicherweise keine genauen Antworten liefern. Um die Kopfzeilen der Tabelle zu finden, schlage ich vor:\n\n1. Wählen Sie den Datenbereich der Tabelle aus, einschließlich der Kopfzeilen.\n2. Stellen Sie sicher, dass die Kopfzeile nur eine Zeile hat.\n3. Wählen Sie keinen leeren Datenbereich aus.\n\nNachdem Sie den Tabellenbereich ausgewählt haben, klicken Sie auf die Schaltfläche \"Erneut versuchen\", um die Überprüfung erneut durchzuführen.",
-    "sheet.context.check_is_fine": "Die Überprüfung der Tabellenüberschriften wurde abgeschlossen. Hier sind die von mir gefundenen Überschriften:\n\n **{{headers}}**.\n\nWenn diese falsch sind, wählen Sie bitte manuell den Tabellenbereich zur erneuten Überprüfung aus. Wenn alles gut aussieht, möchten Sie von mir Datenanalysevorschläge erhalten?",
+    "sheet.context.check_is_fine": "Die Überprüfung der Tabellenüberschriften wurde abgeschlossen. Hier sind die von mir gefundenen Überschriften:<b>{{headers}}</b>.Wenn diese falsch sind, wählen Sie bitte manuell den Tabellenbereich zur erneuten Überprüfung aus. Wenn alles gut aussieht, möchten Sie von mir Datenanalysevorschläge erhalten?",
     "sheet.context.check_data_tip": "Hilft Ihnen zu überprüfen, ob der aktuelle Datenbereich korrekt ist und generiert drei Datenanalysevorschläge.",
     "sheet.context.no_header_found": "Keine Tabellenüberschrift gefunden",
     "sheet.context.no_data": "Keine Daten",

@@ -29,10 +29,11 @@ module.exports = {
   output: {
     path: path.resolve(__dirname, `static/${name}/dist`),
     // filename: 'index.js',
-    filename: '[name].js?v=[contenthash]',
-    publicPath: `https://www.sheet-chat.site/${package.name}/${name}/dist`,
-    chunkFilename: '[id].js?v=[contenthash]',
+    filename: '[name].[contenthash].js',
+    publicPath: `https://www.sheet-chat.site/${package.name}/${name}/`,
+    chunkFilename: '[id].[contenthash].js',
     assetModuleFilename: 'images/[hash][ext][query]', // 输出的图片文件名
+    clean: true,
   },
   optimization: {
     minimize: true,
@@ -134,22 +135,13 @@ module.exports = {
     ],
   },
   externals: {
-    react: 'React',
-    'react-dom': 'ReactDOM',
-    // 'react-router': 'ReactRouter',
-    // 'react-router-dom': 'ReactRouterDOM',
-    // 'codemirror': 'CodeMirror',
-    // 'highlight.js':'hljs',
-    // '@fortawesome/free-solid-svg-icons':'window["free-solid-svg-icons"]',
-    // lodash: '_',
-    // 'firebase/app': 'firebaseApp',
-    // 'firebase/analytics': 'firebaseAnalytics',
-    // 'firebase/firestore': 'firebaseFirestore',
-    // 'firebase/auth': 'firebaseAuth',
-    echarts: 'echarts',
-    pdfjsLib: 'pdfjsLib',
-    Tesseract: 'Tesseract',
-    lunr: 'lunr',
+    // react: 'React',
+    // 'react-dom': 'ReactDOM',
+    // echarts: 'echarts',
+    // pdfjsLib: 'pdfjsLib',
+    // Tesseract: 'Tesseract',
+    // lunr: 'lunr',
+    // xlsx: 'XLSX',
   },
   resolve: {
     mainFields: ['module', 'main'],
@@ -179,6 +171,8 @@ module.exports = {
     },
     alias: {
       '@api': path.resolve(__dirname, 'static/_share/api'),
+      '@codemirror/state': 'chat-list/node_modules/@codemirror/state',
+      pdfjsLib: 'pdfjs-dist',
     },
   },
   plugins: [
@@ -199,14 +193,7 @@ module.exports = {
           copy: [
             {
               source: path.resolve(__dirname, `static/${name}/dist/`),
-              destination: path.resolve(
-                __dirname,
-                `../web-chat/public/${package.name}/${name}/dist`
-              ),
-            },
-            {
-              source: path.resolve(__dirname, `static/${name}/dist/index.html`),
-              destination: path.resolve(__dirname, `add-on/html/${name}.html`),
+              destination: path.resolve(__dirname, `dist`),
             },
           ],
         },

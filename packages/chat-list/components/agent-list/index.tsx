@@ -5,11 +5,12 @@ import { IChatPlugin } from 'chat-list/types/plugin';
 import Avatar from 'chat-list/components/avatars';
 
 interface IAgentListProps {
+    hideName?: boolean;
     onSelect?: (agent: IChatPlugin) => void;
 }
 
 export default function AgentList(props: IAgentListProps) {
-    const { onSelect: onAgentSelect } = props;
+    const { hideName = false, onSelect: onAgentSelect } = props;
     const { plugins, plugin, setPlugin, resetList, messages, setMode, } = useChatState();
     const onSelect = (plg: IChatPlugin) => {
         // console.log(plugin)
@@ -39,9 +40,13 @@ export default function AgentList(props: IAgentListProps) {
                         onClick={onSelect.bind(null, item)}
                     >
                         <Avatar icon={item.icon} height={16} width={16} />
-                        <span className='ml-1 text-sm'>
-                            {item.name}
-                        </span>
+                        {
+                            !hideName && (
+                                <span className='ml-1 text-sm'>
+                                    {item.name}
+                                </span>
+                            )
+                        }
                     </div>
                 )
             })}
