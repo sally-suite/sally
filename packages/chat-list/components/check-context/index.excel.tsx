@@ -50,7 +50,6 @@ export default function CheckContext({ className = '' }: { className?: string })
             } else {
                 setStatus('success');
                 appendMsg(buildChatMessage(<CardCheckHeader status={'success'} heads={heads} />, 'card', 'assistant'));
-
             }
         } catch (e) {
             console.log(e.message)
@@ -82,7 +81,7 @@ export default function CheckContext({ className = '' }: { className?: string })
     const init = async () => {
         if (!memStore.init) {
             memStore.init = true;
-            await checkHeader();
+            // await checkHeader();
             initEvent();
         }
     }
