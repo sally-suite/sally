@@ -1,11 +1,10 @@
 import {
     Card,
     CardContent,
-    CardTitle,
     // RadioGroup,
 } from "chat-list/components/ui/card";
 
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import Button from '../button'
 import { getHeaderList } from 'chat-list/service/sheet';
 import { chatByPrompt } from 'chat-list/service/message';
@@ -16,7 +15,6 @@ import useUserState from 'chat-list/hook/useUserState';
 import i18n from 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 import sheetApi from '@api/sheet'
-import Markdown from '../markdown';
 
 const memStore: any = {
     init: false,
