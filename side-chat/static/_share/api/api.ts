@@ -11,15 +11,24 @@
  *     参数赋值： login({userId: 1})
  */
 const api = {
-  login: 'POST /auth/login', //token
   getMessages: 'GET /message/get_messages',
   sentMessage: 'POST /message/sent_message',
-  getConversation: 'GET /get_conversation',
-  chat: 'POST https://kn.hiswi.cn/api/v1/chat/completions',
-  chatStream: 'STREAM https://kn.hiswi.cn/api/v1/chat/completions',
+  chat: 'POST /chat_proxy',
+  chatStreamLine: 'STREAMLINE /chat_proxy',
+  embeddings: 'POST /embeddings',
   completions: 'POST /completions',
   speechToText: 'POST /speech_to_text',
-  checkUser: 'POST /user/check_state'
+  setUserProperty: 'POST /user/set_property',
+  getUserProperty: 'POST /user/get_property',
+  checkUser: 'POST /user/check_state',
+  getAgent: 'POST /agent/get_agent',
+  getAgents: 'POST /agent/get_agents',
+  addAgent: 'POST /agent/add_agent',
+  updateAgent: 'POST /agent/update_agent',
+  getPoints: "POST /user/get_points",
+  search: 'POST /search/web_pages',
+  searchImages: 'POST /search/images',
+  generateImages: 'POST /images/generations',
 };
 
 export default api;

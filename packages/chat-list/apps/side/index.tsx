@@ -5,7 +5,7 @@ import { plugins } from 'chat-list/apps/side/plugins';
 import { init } from 'chat-list/service/log'
 import { UserProvider } from 'chat-list/store/userContext';
 import { ChatProvider } from 'chat-list/store/chatContext';
-import { createHashRouter, RouterProvider } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import 'chat-list/components/icon/svg-icons-register';
 import 'chat-list/assets/css/global.css';
 import 'chat-list/assets/css/common.less';
@@ -17,12 +17,12 @@ import { DocType, IChatPlugin } from 'chat-list/types/plugin';
 import { getLocalStore } from 'chat-list/local/local';
 import { Toaster } from "chat-list/components/ui/toaster";
 import CreateAgent from 'chat-list/pages/create-agent';
-import Chat from 'chat-list/pages/side'
+import Chat from 'chat-list/pages/side/index.sidepanel'
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 
-const router = createHashRouter(
+const router = createMemoryRouter(
     [
         {
             path: '/',
@@ -79,7 +79,12 @@ export default function Main({ docType, plugins }: IMainProps) {
 
 export const render = () => {
     init();
-    const container: any = document.getElementById('root');
+    let container: any = document.getElementById('__sally_chat__');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = '__sally_chat__';
+        document.body.appendChild(container);
+    }
     const root = createRoot(container); // createRoot(container!) if you use TypeScript
-    root.render(<Main docType="chat" plugins={plugins} />);
+    root.render(<Main docType='chat' plugins={plugins} />);
 };

@@ -483,7 +483,6 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                   />
                 )
               }
-
               {hasToolbar && (
                 <Action
                   // className=" ml-1"

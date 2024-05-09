@@ -20,6 +20,7 @@ import FormatCreate from 'chat-list/components/card-format';
 import { BrainCircuit } from 'lucide-react';
 import { getValues } from 'chat-list/service/sheet';
 import instruction from './prompts/instruction.md';
+import introduce from './prompts/introduce.md'
 import i18n from 'chat-list/locales/i18n';
 import { tools } from 'chat-list/tools/sheet/intelligent'
 import IntelligentRender from 'chat-list/components/render-intelligent'
@@ -40,7 +41,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   description = instruction;
   placeholder = 'Input you intelligent task here...';
   fromLeader = false;
-  introduce = instruction;
+  introduce = introduce;
   reset = () => {
     this.selectedRange = '';
     this.shortTermMemory = [];
@@ -66,17 +67,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
         action: '/edit',
         name: 'Rotate',
         code: 'rotate-table',
-      },
-      {
-        action: '/edit',
-        name: 'Format',
-        code: 'format-table',
-      },
-      {
-        action: '/edit',
-        name: 'Reselect',
-        code: 'reselect-range',
-      },
+      }
     ];
   };
   onQuickReply = async (item: QuickReplyItem) => {
@@ -84,8 +75,6 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
       await sheetApi.transposeTable();
     } else if (item.code === 'format-table') {
       this.sendMsg?.(this.buildChatMessage(<FormatCreate />, 'card'));
-    } else if (item.code === 'reselect-range') {
-      this.reset();
     }
   };
   getSheetDataByDataMode = async (message: any): Promise<string[][]> => {

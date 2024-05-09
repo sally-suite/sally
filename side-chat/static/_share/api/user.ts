@@ -1,10 +1,9 @@
 import { IUserOrderState } from 'chat-list/types/license';
 import { IUserService } from 'chat-list/types/api/user'
-import { sleep, uuid } from 'chat-list/utils';
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
 import { getLocalStore, setLocalStore } from 'chat-list/local/local'
-import { IApiLimit, IUserMessage } from 'chat-list/types/user';
+import { IUserMessage } from 'chat-list/types/user';
 import { IAgent } from 'chat-list/types/agent';
 
 class UserService implements IUserService {
@@ -21,50 +20,40 @@ class UserService implements IUserService {
         return Promise.resolve();
     };
     getUserProperty: (key: string) => Promise<string> = async (key: string) => {
-        // const store: any = {
-        //     'OPENAI_API_MODEL': "gpt-3.5-turbo"
-        // }
-        // return store[key] || ""
         const value = getLocalStore(key) as unknown as string;
         return Promise.resolve(value);
     };
     checkUser = async (): Promise<IUserOrderState> => {
         // await sleep();
-        debugger;
-        // const result = await api.checkUser(null);
+        const result = await api.checkUser(null);
         // debugger;
-        // return result;
-        return Promise.resolve({
-            state: 'paid',
-            email: 'user-email@email.com',
-            order: null,
-            version: 'standard',
-            gpt: 1,
-            exp: Date.now(),
-            gptLimit: 12,
-            noApiKey: true,
-        } as unknown as IUserOrderState)
+        return result;
     };
     sentMessage? = async (message: IUserMessage) => {
-
-        // await api.sentMessage(message);
+        await api.sentMessage(message);
     };
     getAgent = async (id: string) => {
-        return getLocalStore(id)
+        return await api.getAgent({ id });
     }
     getAgents = async ({ email, type }: any) => {
-        return await (getLocalStore(`${email}_${type}`) || [])
+        return await api.getAgents({ email, type });
     }
     addAgent = async (agent: IAgent) => {
-        agent.id = uuid();
-        await setLocalStore(agent.id + '', agent);
+        await api.addAgent(agent);
         return Promise.resolve();
     }
     updateAgent = async (agent: IAgent) => {
-        await setLocalStore(agent.id + '', agent)
+        await api.updateAgent(agent)
         return Promise.resolve();
     }
-
+    getPoints = async () => {
+        return await api.getPoints({});
+    }
+    getConversation = async () => {
+        return await api.getConversation({
+            offset: 0
+        });
+    }
 }
 
 export default new UserService();

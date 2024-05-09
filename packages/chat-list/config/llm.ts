@@ -8,10 +8,10 @@ export const MODEL_LIST = [
         value: 'gpt-4',
         name: 'GPT-4'
     },
-    {
-        value: 'gemini-pro',
-        name: 'GEMINI'
-    },
+    // {
+    //     value: 'gemini-pro',
+    //     name: 'GEMINI'
+    // },
     // {
     //     value: 'gemini-pro-vision',
     //     name: 'GEMINI VISION'
@@ -19,10 +19,10 @@ export const MODEL_LIST = [
 ]
 
 export const VISION_MODEL_LIST = [
-    {
-        value: 'gemini-pro-vision',
-        name: 'GEMINI PRO VISION'
-    },
+    // {
+    //     value: 'gemini-pro-vision',
+    //     name: 'GEMINI PRO VISION'
+    // },
     {
         value: 'gpt-4-vision-preview',
         name: 'GPT-4 VISION'

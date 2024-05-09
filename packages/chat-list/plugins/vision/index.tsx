@@ -1,5 +1,5 @@
 import { QuickReplyItem } from 'chat-list/types/message';
-import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
+import { ChatPluginBase, IChatPlugin, ModeType } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { GptModel, IMessageBody, LlmModel } from 'chat-list/types/chat';
 import { ScanEye } from 'lucide-react';
@@ -25,6 +25,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   action = 'vision';
+  mode?: ModeType = 'custom'
   shortDescription = i18n.t('sheet.agent.vision.short_escription', "Extract information from images.");
   description = description;
   instruction = instruction;

@@ -8,9 +8,17 @@ import { getLicenseConfig, setLicenseConfig, setToken } from 'chat-list/local/lo
 import userApi from '@api/user';
 import { UserContext } from 'chat-list/store/userContext';
 import { useTranslation } from 'react-i18next'
+import useChatState from 'chat-list/hook/useChatState';
+import { buildChatMessage } from 'chat-list/utils';
+import CardLicense from 'chat-list/components/card-license';
+
+const memStore = {
+    init: false
+}
 
 export default function LicenseSetting() {
     const { user, setUserState, loading: authLoading, updatePoints } = useContext(UserContext);
+    const { appendMsg } = useChatState();
     const [open, setOpen] = useState(false);
     const [licenseKey, setLicenseKey] = useState('');
     const [loading, setLoading] = useState(false);
@@ -48,10 +56,20 @@ export default function LicenseSetting() {
         setLicenseKey(e.target.value);
     }
 
+    const showKey = async () => {
+        const licenseKey = await getLicenseConfig();
+        appendMsg(buildChatMessage(<CardLicense licenseKey={licenseKey} />, 'card', 'assistant'))
+    }
+
     const checkKey = async () => {
         const LicenseKey = await getLicenseConfig();
         if (!LicenseKey) {
-            setOpen(true);
+            // setOpen(true);
+            if (memStore.init) {
+                return;
+            }
+            memStore.init = true;
+            appendMsg(buildChatMessage(<CardLicense />, 'card', 'assistant'))
         }
     }
 
@@ -64,7 +82,7 @@ export default function LicenseSetting() {
     return (
         <>
             <Tooltip tip={t('common.license.title')}>
-                <KeyRound name='openai' className="ml-1" width={16} height={16} onClick={onOpen} />
+                <KeyRound name='openai' className="ml-1" width={16} height={16} onClick={showKey} />
             </Tooltip>
             <Modal title={t('common.license.title')} open={open} showConfirm={true}
                 showClose={false}
@@ -103,14 +121,6 @@ export default function LicenseSetting() {
                 <p className="px-1" dangerouslySetInnerHTML={{
                     __html: t('common.license.desc')
                 }}>
-                    {/* You can sign up on our website for a <b>Access Key</b> . Check it out!{" "}
-                    <a
-                        className=" text-blue-700"
-                        target="_blank"
-                        href="https://www.sheet-chat.site" rel="noreferrer"
-                    >
-                        Sally Suite 🚀.
-                    </a> */}
                 </p>
             </Modal>
         </>

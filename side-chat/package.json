@@ -12,6 +12,7 @@
     "dev": "MOCK=false webpack serve --config webpack.dev.config.js --name side-chat",
     "mock": "MOCK=true webpack serve --config webpack.dev.config.js --name side-chat",
     "build": "NODE_ENV=production node ./script/build-cdn.mjs",
+    "local": "MOCK=true NODE_ENV=development node ./script/build-local.mjs",
     "push": "NODE_ENV=production npm run build && git commit -am release && git push",
     "push:dev": "NODE_ENV=production npm run build:dev && git commit -am 'release test' && git push",
     "push:test": "NODE_ENV=test npm run build && git commit -am release && git push"
@@ -28,6 +29,7 @@
     "@types/react-dom": "^18.2.7",
     "@types/react-router-dom": "^5.3.3",
     "autoprefixer": "^10.4.14",
+    "copy-webpack-plugin": "^12.0.2",
     "cryptolens": "^1.0.1-4.2",
     "date-fns": "2.28.0",
     "default-user-agent": "^1.0.0",
@@ -63,6 +65,7 @@
     "styled-jsx": "^5.1.2",
     "tailwindcss": "^3.3.3",
     "tailwindcss-animate": "^1.0.7",
+    "terser-webpack-plugin": "^5.3.10",
     "unified": "^10.1.2",
     "url-loader": "^4.1.1"
   },

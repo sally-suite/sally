@@ -9,12 +9,12 @@ const HtmlInlineScriptPlugin = require('html-inline-script-webpack-plugin');
 const BundleAnalyzerPlugin =
   require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
 const package = require('./package.json');
+const TerserPlugin = require('terser-webpack-plugin');
 
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 const ExtConfig = {
-  'sheet-chat': ['.sheet.tsx', '.sheet.ts'],
-  'doc-chat': ['.doc.tsx', '.doc.ts'],
+  'side-chat': ['.chat.tsx', '.chat.ts'],
 };
 
 const ExtArray = ExtConfig[name] || [];
@@ -24,23 +24,27 @@ function getCssLoaders() {
 }
 
 module.exports = {
-  mode: 'production',
+  mode: 'development',
   entry: `./static/${name}/index.tsx`,
   output: {
     path: path.resolve(__dirname, `static/${name}/dist`),
     // filename: 'index.js',
-    filename: '[name].[contenthash].js',
-    publicPath: `https://www.sheet-chat.site/${package.name}/${name}/`,
+    filename: '[name].js',
+    publicPath: `./`,
     chunkFilename: '[id].[contenthash].js',
     assetModuleFilename: 'images/[hash][ext][query]', // 输出的图片文件名
     clean: true,
   },
-  optimization: {
-    minimize: true,
-    splitChunks: {
-      chunks: 'all',
-    },
-  },
+  devtool: 'cheap-module-source-map',
+  // optimization: {
+  //   minimizer: [
+  //     new TerserPlugin({
+  //       terserOptions: {
+  //         output: { ascii_only: true },
+  //       },
+  //     }),
+  //   ],
+  // },
   devServer: {
     static: {
       directory: path.join(__dirname, 'static'),
@@ -194,6 +198,14 @@ module.exports = {
             {
               source: path.resolve(__dirname, `static/${name}/dist/`),
               destination: path.resolve(__dirname, `dist`),
+            },
+            {
+              source: path.resolve(__dirname, `manifest.json`),
+              destination: path.resolve(__dirname, `dist/manifest.json`),
+            },
+            {
+              source: path.resolve(__dirname, `resources`),
+              destination: path.resolve(__dirname, `dist/resources`),
             },
           ],
         },

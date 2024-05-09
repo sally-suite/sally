@@ -8,6 +8,8 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 const HtmlInlineScriptPlugin = require('html-inline-script-webpack-plugin');
 const BundleAnalyzerPlugin =
   require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
+const FileManagerPlugin = require('filemanager-webpack-plugin');
+const CopyWebpackPlugin = require('copy-webpack-plugin');
 
 const package = require('./package.json');
 
@@ -16,8 +18,7 @@ const name = argv.name;
 const mock = process.env.MOCK === 'true';
 
 const ExtConfig = {
-  'sheet-chat': ['.sheet.tsx', '.sheet.ts'],
-  'doc-chat': ['.doc.tsx', '.doc.ts'],
+  'side-chat': ['.doc.tsx', '.doc.ts'],
 };
 
 const ExtArray = ExtConfig[name] || [];
@@ -208,6 +209,14 @@ module.exports = {
   plugins: [
     new webpack.DefinePlugin({
       VERSION: JSON.stringify(package.version),
+    }),
+    new CopyWebpackPlugin({
+      patterns: [
+        {
+          from: 'resources',
+          to: 'resources',
+        },
+      ],
     }),
     new HtmlWebpackPlugin({
       filename: 'index.html',

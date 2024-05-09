@@ -1,23 +1,21 @@
-import { IChatBody, IChatResult, ICompletionsBody } from 'chat-list/types/chat';
-import { IDocService } from 'chat-list/types/api/doc';
+import { IChatBody, IChatResult, ICompletionsBody, IMessageBody } from 'chat-list/types/chat';
+import { IUserOrderState } from 'chat-list/types/license';
+import { IChatWithPromptOptions, IDocService } from 'chat-list/types/api/doc'
+import { insertText, insertTable, getSelectedText, registSelectEvent, runScript, insertImage, getDocumentContent, getSelectedImageInfo } from '../add-on/doc'
 import { isProd } from 'chat-list/utils';
-import { insertText, insertTable, getSelectedText, registSelectEvent, runScript } from '../add-on/doc'
-import api from '.';
+import api from './index';
 
 class SheetServiceMock implements IDocService {
-  getDocumentContent = async () => {
-    return 'test'
-  }
-  registSelectEvent = async (...args: any) => {
-    console.log(args)
-  }
-  getSelectedText = getSelectedText;
-  insertTable = async (value: string[][]) => {
-    return;
-  };
+  insertTable = insertTable;
+  insertImage = insertImage;
   insertText = insertText;
-  runScript = async (value: string) => {
-    return;
-  };
+  getSelectedText = getSelectedText;
+  getDocumentContent = getDocumentContent;
+  getSelectedImageInfo = getSelectedImageInfo;
+  translateDocByGoogle: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet') => Promise<string>;
+  translateDocByGpt: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) => Promise<string>;
+  chatWithPrompt: (messages: IMessageBody[], options: IChatWithPromptOptions) => Promise<string>;
+  registSelectEvent?: (callback: (text: string) => void) => Promise<void> = registSelectEvent;
+  runScript = runScript
 }
 export default new SheetServiceMock();

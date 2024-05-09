@@ -15,6 +15,7 @@ import useUserState from 'chat-list/hook/useUserState';
 import i18n from 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 import sheetApi from '@api/sheet'
+import Loading from "../loading";
 
 const memStore: any = {
     init: false,
@@ -35,6 +36,7 @@ export default function CardCheckHeader(props: ICardCheckHeaderProps) {
     const [questions, setQuestions] = useState<string[]>(memStore.questions);
     const { sendMsg, plugins } = useChatState();
     const { user } = useUserState();
+    const [show, setShow] = useState(true);
     const { t } = useTranslation(['base']);
 
     const recommendQuestion = async (heads: string[]): Promise<string[]> => {
@@ -56,7 +58,6 @@ export default function CardCheckHeader(props: ICardCheckHeaderProps) {
 
     const checkContext = async () => {
         try {
-            setStatus('running')
             setQuestions([])
             const { row, col, colNum, rowNum } = await sheetApi.getRowColNum();
             if (row == 1 && col == 1 && colNum == 1 && rowNum == 1) {
@@ -80,6 +81,9 @@ export default function CardCheckHeader(props: ICardCheckHeaderProps) {
         sendMsg(buildChatMessage(quest, 'text', 'user', { name: user.username }));
         // setOpen(false);
     }
+    const onClose = () => {
+        setShow(false)
+    }
     const suggest = async () => {
         const quests = await recommendQuestion(heads);
         if (quests && quests.length > 0) {
@@ -99,6 +103,9 @@ export default function CardCheckHeader(props: ICardCheckHeaderProps) {
 
     memStore.questions = questions;
     if (status === 'uncheck') {
+        return null;
+    }
+    if (!show) {
         return null;
     }
     return (
@@ -122,6 +129,9 @@ export default function CardCheckHeader(props: ICardCheckHeaderProps) {
                                 </Button>
                                 <Button className=' px-4 mt-2 sm:w-auto' variant='secondary' onClick={checkHeader}>
                                     {t('sheet.context.retry')}
+                                </Button>
+                                <Button className=' px-4 mt-2 sm:w-auto' variant='secondary' onClick={onClose}>
+                                    {t('common.close')}
                                 </Button>
                             </div>
 

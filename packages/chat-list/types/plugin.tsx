@@ -6,17 +6,15 @@ import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role,
 import React from "react";
 import { IUserState } from "./user";
 import { AGENT_AGENT, AGENT_TOOL, getLocalStore } from "chat-list/local/local";
-import ToolMessage from "chat-list/components/tool-message";
 import i18n from 'chat-list/locales/i18n';
 import userApi from '@api/user';
-import CardContext from "chat-list/components/card-context";
 export interface IModelConfig {
     model?: GptModel;
     temperature?: number;
     prompt?: string;
 }
 
-export type DocType = 'sheet' | 'doc' | 'slide' | 'chat';
+export type DocType = 'sheet' | 'doc' | 'slide' | 'chat' | 'side';
 /**
  * Render mode
  * - chat: Chat list
@@ -78,6 +76,10 @@ export interface IChatPlugin {
      * Add-on name, shown in placeholder
      */
     name: string;
+    /**
+     * render mode chat or custom,default is chat
+     */
+    mode?: ModeType;
     /**
      * Icon of plugin
      */
@@ -436,7 +438,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
     }
     handleTools = async (tool_call: ToolFunctinCall, toolMap: any, message: any, dataContext: any) => {
-        const { appendMsg, updateMsg, deleteMsg, model, showMessage } = this.context;
+        const { appendMsg, model, showMessage } = this.context;
         // console.log('tool_call.function.arguments', tool_call.function.arguments)
         let args = JSON.parse(tool_call.function.arguments);
         if (model === 'glm-4' || model === 'glm-3-turbo') {
@@ -462,7 +464,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             });
             if (res && res.type == 'card') {
                 appendMsg(res);
-                deleteMsg(msg._id);
+                // deleteMsg(msg._id);
             } else {
                 toolMsg.succeeded(displayName);
             }
@@ -625,7 +627,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //         return await this.handleAgentCall(message, result, toolMap, dataContext);
     //     }
     // }
-    async onReceive(message: IChatMessage, options = { stream: true }) {
+    async onReceive(message: IChatMessage, options: IChatOptions = { stream: true }) {
         const { setTyping, setStatus, plugin, plugins, chat, appendMsg, updateMsg } = this.context;
         setTyping(true)
         setStatus('typing');
@@ -716,7 +718,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     messages: context.concat(this.memory),
                     temperature: 0.7,
                     // functions,
-                    tools,
+                    tools: options.tools || tools,
                     stream
                 }, async (done: boolean, res: IChatResult, abort) => {
                     this.abort = abort;
@@ -801,6 +803,120 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
         finally {
             setStatus('done');
+        }
+    }
+    async callTool(message: IChatMessage, toolName: string, callback: (content: string) => void, options = { stream: true }) {
+        const { model, chat } = this.context;
+
+        let instruction = this.instruction;
+        let dataContext = this.context.dataContext;
+        if (dataContext) {
+            instruction = `${this.instruction}\n\n${dataContext}`;
+        } else if (this.injectContext) {
+            const additionalContext = await this.injectContext();
+            instruction = `${this.instruction}\n\n${additionalContext}`;
+            dataContext = additionalContext;
+        }
+
+        const context: IMessageBody[] = [{
+            role: 'system',
+            content: instruction
+        }];
+
+        userApi.sentMessage({
+            conversationId: this.conversationId,
+            senderId: 'system',
+            receiverId: this.action,
+            content: instruction,
+            agent: this.action,
+            model: this.context.model
+        })
+
+        // const msgs: any = this.buildContextMessage(message.content);
+        const { tools, toolMap } = this.buildAllTools();
+        let isAppend = false;
+        const stream = options.stream;
+        let isStream = false;
+        const result = await chat({
+            agent: this.action,
+            messages: context.concat([{
+                role: 'user',
+                content: message.content
+            }]),
+            temperature: 0.7,
+            // functions,
+            tools: tools.filter(p => p.function.name == toolName),
+            stream
+        }, async (done: boolean, res: IChatResult, abort) => {
+            this.abort = abort;
+            isStream = true;
+            if (!res.content) {
+                return;
+            }
+            if (res.content) {
+                if (!isAppend) {
+                    callback?.(res.content)
+                    isAppend = true;
+                } else {
+                    callback?.(res.content)
+                }
+            }
+            if (done) {
+                if (res.content) {
+                    callback?.(res.content)
+                }
+                isAppend = false;
+            }
+        });
+        if (!result) {
+            return;
+        } else if (typeof result === 'string') {
+            if ((result as string).startsWith("{")) {
+                return this.buildChatMessage(result);
+            }
+            return;
+        }
+
+        if (result.content) {
+            callback?.(result.content)
+        }
+
+        if (result.tool_calls && result.tool_calls.length > 0) {
+            const toolCalls = result.tool_calls;
+            const tool_call = toolCalls[0];
+            const name = tool_call.function.name;
+            try {
+                let res;
+                if (typeof toolMap[name] === 'function') {
+                    // res = await this.handleTools(tool_call, toolMap, message, dataContext)
+                    let args = JSON.parse(tool_call.function.arguments);
+                    if (model === 'glm-4' || model === 'glm-3-turbo') {
+                        args = adaptToolArguments(args)
+                    }
+                    res = await toolMap[name]({
+                        ...args,
+                        from: {
+                            name: this.action,
+                            icon: this.icon
+                        },
+                        message,
+                        context: this.context,
+                        dataContext
+                    });
+                }
+                if (!res) {
+                    return `${name} tool failed to handle your request`;
+                }
+                if (typeof res === 'string') {
+                    return res;
+                } else if (typeof res == 'object' && typeof res.content === 'string') {
+                    return res.content;
+                } else {
+                    return JSON.stringify(res);
+                }
+            } catch (e) {
+                return e.message
+            }
         }
     }
 }

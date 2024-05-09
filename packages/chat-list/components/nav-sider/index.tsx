@@ -26,7 +26,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         } else {
             resetList([]);
         }
-        setMode('chat');
+        setMode(plg.mode || 'chat');
         setPlugin(plg);
     }
 
@@ -45,13 +45,13 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     }
 
     return (
-        <div className="flex flex-col h-full overflow-y-auto w-14 ">
-            <div className="flex flex-row justify-center items-center w-full h-14 ">
+        <div className="flex flex-col h-full overflow-y-auto w-10 ">
+            <div className="flex flex-row justify-center items-center w-full h-10 ">
                 <Icon
                     name="logo"
                     style={{
-                        height: 32,
-                        width: 32,
+                        height: 20,
+                        width: 20,
                     }}
                 />
                 {/* <div className=" flex flex-row items-center justify-center cursor-pointer h-14" onClick={back}>
@@ -63,27 +63,27 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                         }}
                     />
                 </div> */}
-                <div className=" absolute top-0 right-0 p-1 cursor-pointer text-gray-500 rounded focus:outline-none focus:shadow-outline " onClick={toggleNavigation}>
+                {/* <div className=" absolute top-0 right-0 p-1 cursor-pointer text-gray-500 rounded focus:outline-none focus:shadow-outline " onClick={toggleNavigation}>
                     <XCircle height={14} width={14} />
-                </div>
+                </div> */}
             </div>
             <div className="p-0 flex-1">
                 {plugins.map((item) => {
                     return (
                         <div key={item.conversationId} className={cn(
-                            'flex flex-row items-center justify-center hover:bg-gray-100 cursor-pointer w-full h-14',
+                            'flex flex-row items-center justify-center hover:bg-gray-100 cursor-pointer w-full h-10',
                             plugin.action == item.action ? 'bg-gray-100 ' : ''
                         )}
                             onClick={onSelect.bind(null, item)}
                         >
-                            <Avatar icon={item.icon} height={26} width={26} />
+                            <Avatar icon={item.icon} height={20} width={20} />
                         </div>
                     )
                 })}
             </div>
-            <div className="flex items-center justify-center py-2 border-t whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " onClick={profile}>
+            <div className="flex items-center justify-center py-1 border-t whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " onClick={profile}>
                 {/* <img className="h-8 w-8 rounded-full" src={user.image} alt="User Avatar" /> */}
-                <div className="h-10 w-10 rounded-full flex shrink-0 justify-center items-center border bg-gray-200 text-xl "  >
+                <div className="h-6 w-6 rounded-full flex shrink-0 justify-center items-center border bg-gray-200 text-sm "  >
                     {user.email.charAt(0).toUpperCase()}
                 </div>
                 {/* <div className="ml-2 whitespace-nowrap overflow-hidden text-ellipsis text-gray-500">

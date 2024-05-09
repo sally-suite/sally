@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { AlertCircle, Signpost } from 'lucide-react';
 import Button from '../button'
 import { getHeaderList, getValuesByRange } from 'chat-list/service/sheet';
@@ -27,7 +27,6 @@ export default function CheckContext({ className = '' }: { className?: string })
     const { docType, appendMsg } = useChatState();
     const { t } = useTranslation(['base']);
     const [address, setAddress] = useState('');
-
     const checkContext = async () => {
         try {
             setStatus('running')
@@ -46,6 +45,7 @@ export default function CheckContext({ className = '' }: { className?: string })
             }
             if (heads.length <= 0 || (heads.filter(p => !p).length / heads.length) >= 0.5) {
                 setStatus('failed');
+
                 appendMsg(buildChatMessage(<CardCheckHeader status={'failed'} heads={heads} />, 'card', 'assistant'));
             } else {
                 setStatus('success');
@@ -97,58 +97,55 @@ export default function CheckContext({ className = '' }: { className?: string })
     memStore.questions = questions;
     return (
         <div className={cn('flex flex-col items-start p-0 relative', className)}>
-            <div className=' absolute left-0 bottom-0 z-20'>
-                <div className={cn(
-                    'text-gray-500 z-20 cursor-pointer transition-all pointer-events-auto',
-                )}>
-                    {
-                        status === 'uncheck' && (
-                            <Tooltip tip={t('sheet.context.check_data_tip')}>
-                                <Button className='context-button' variant='ghost'
-                                    icon={Signpost}
-                                    onClick={checkHeader}
-                                >
-                                    {address || t('sheet.context.check_data')}
-                                </Button>
-                            </Tooltip>
-                        )
-                    }
-                    {
-                        status === 'running' && (
-                            <Button loading={true} className='context-button' variant='ghost'>
-                                {t('sheet.context.checking_data')}
-                            </Button>
-                        )
-                    }
-                    {
-                        (status === 'success' || status == 'suggest') && (
-                            <Button icon={Signpost}
-                                className='group context-button'
-                                variant='ghost'
+            <div className={cn(
+                'text-gray-500 z-20 cursor-pointer transition-all pointer-events-auto',
+            )}>
+                {
+                    status === 'uncheck' && (
+                        <Tooltip tip={t('sheet.context.check_data_tip')}>
+                            <Button className='context-button' variant='ghost'
+                                icon={Signpost}
                                 onClick={checkHeader}
                             >
-                                {
-                                    address || t('sheet.context.check_data')
-                                }
+                                {address || t('sheet.context.check_data')}
                             </Button>
+                        </Tooltip>
+                    )
+                }
+                {
+                    status === 'running' && (
+                        <Button loading={true} className='context-button' variant='ghost'>
+                            {t('sheet.context.checking_data')}
+                        </Button>
+                    )
+                }
+                {
+                    (status === 'success' || status == 'suggest') && (
+                        <Button icon={Signpost}
+                            className='group context-button'
+                            variant='ghost'
+                            onClick={checkHeader}
+                        >
+                            {
+                                address || t('sheet.context.check_data')
+                            }
+                        </Button>
 
-                        )
-                    }
-                    {
-                        status === 'failed' && (
-                            <Tooltip tip={t('sheet.context.check_data_tip')}>
-                                <Button icon={AlertCircle}
-                                    className='context-button text-red-500 ' variant='ghost'
-                                    onClick={checkHeader}
-                                >
-                                    {t('sheet.context.retry')}
-                                </Button>
-                            </Tooltip>
-                        )
-                    }
-                </div>
+                    )
+                }
+                {
+                    status === 'failed' && (
+                        <Tooltip tip={t('sheet.context.check_data_tip')}>
+                            <Button icon={AlertCircle}
+                                className='context-button text-red-500 ' variant='ghost'
+                                onClick={checkHeader}
+                            >
+                                {t('sheet.context.retry')}
+                            </Button>
+                        </Tooltip>
+                    )
+                }
             </div>
-
         </div >
     )
 }

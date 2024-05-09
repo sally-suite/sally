@@ -55,7 +55,6 @@ export const func = async ({ table_name, table_headers, table_rows, table_column
         }
     }
 
-
     const result = `${sheetName}\n${arrayToMarkdownTable(values)}`;
     context.appendMsg(buildChatMessage(result, 'text', 'assistant'))
 

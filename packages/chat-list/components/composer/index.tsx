@@ -10,7 +10,7 @@ import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
 import { IconButtonProps } from 'chat-list/components/icon-button';
 // import { speechToText } from 'chat-list/service/message';
-import { MessageSquarePlus, Plus, Volume2, VolumeX } from 'lucide-react';
+import { MessageSquarePlus, Plus, Settings, Volume2, VolumeX } from 'lucide-react';
 import { ToolbarItemProps } from "./Composer/Toolbar";
 import QuickReply from 'chat-list/components/quick-reply'
 // import Icon from '../icon';
@@ -166,8 +166,11 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   }, [plugins, colAgents]);
 
   useEffect(() => {
+    if (docType === 'chat' || docType == 'side') {
+      return;
+    }
     const plgs = plugins
-      .filter(p => p.action == 'sally' || p.isCustom)
+      .filter(p => p.action == plugins[0].action || p.isCustom)
       .map((item) => {
         return {
           type: `@${item.action}`,

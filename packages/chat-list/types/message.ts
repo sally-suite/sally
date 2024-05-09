@@ -1,4 +1,4 @@
-import { Role } from "./chat";
+import { Role, ToolFunction } from "./chat";
 
 export type Sender = {
   name: string;
@@ -45,6 +45,7 @@ export interface IChatMessage {
 
 export interface IChatOptions {
   stream: boolean;
+  tools?: ToolFunction[];
 }
 
 

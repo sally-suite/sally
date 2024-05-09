@@ -24,7 +24,11 @@ import ErrorBoundary from 'chat-list/components/error-boundary'
 import { pageView } from 'chat-list/service/log';
 import CheckContext from 'chat-list/components/check-context'
 import SelectText from 'chat-list/components/selected-text';
-import Avatar from 'chat-list/components/avatars'
+import Avatar from 'chat-list/components/avatars';
+import ChatHeader from 'chat-list/components/chat-header';
+import ToolsRender from 'chat-list/components/render-tools'
+import ToolList from 'chat-list/components/tool-list';
+
 interface IChatListProps {
   className?: string;
 }
@@ -127,23 +131,39 @@ const App = (props: IChatListProps) => {
       <Loading />
     );
   }
-
-  if (mode == 'custom' && plugin.render) {
-    pageView(plugin.action);
-    return (
-      <div className='flex flex-col h-screen bg-white'>
-        <Header title={plugin.name} onBack={() => {
-          setMode('chat');
-          setPlugin(plugins.find(p => p.action === plugins[0].action));
-        }} />
-        <div className='flex-1 overflow-auto'>
-          <ErrorBoundary>
-            {plugin.render()}
-          </ErrorBoundary>
+  if (mode === 'custom') {
+    if (plugin.render) {
+      pageView(plugin.action);
+      return (
+        <div className='flex flex-col h-screen bg-white'>
+          {/* <ChatHeader /> */}
+          <Header title={plugin.name} onBack={() => {
+            setMode('chat');
+            setPlugin(plugins.find(p => p.action === plugins[0].action));
+          }} />
+          <div className='flex-1 overflow-auto'>
+            <ErrorBoundary>
+              {plugin.render()}
+            </ErrorBoundary>
+          </div>
         </div>
-      </div>
-    );
+      );
+    } else {
+      return (
+        <div className={cn('flex flex-col h-screen relative bg-white', className)}>
+          <Header title={plugin.name} onBack={() => {
+            setMode('chat');
+            setPlugin(plugins.find(p => p.action === plugins[0].action));
+          }} />
+          <ToolsRender className='flex-1' />
+          <ChatFooter />
+        </div>
+
+      );
+    }
   }
+
+
 
   return (
     <div className={cn('flex flex-col h-screen relative bg-white', className)}>
@@ -152,6 +172,7 @@ const App = (props: IChatListProps) => {
           <Settings onClick={gotoSetting} height={20} width={20} className="absolute top-1 right-7 text-gray-500 z-20 cursor-pointer transition-all pointer-events-auto" />
         )
       }
+      {/* <ChatHeader /> */}
       <MessageList
         className='flex-1 flex flex-col overflow-auto'
         onClear={onClearMessage}
@@ -160,12 +181,23 @@ const App = (props: IChatListProps) => {
       />
       {
         docType === 'sheet' && (
-          <CheckContext />
+          <div className='w-full relative'>
+            <div className='flex flex-row items-center absolute left-0 bottom-0'>
+              {/* <ToolList /> */}
+              <CheckContext />
+            </div>
+          </div>
+
         )
       }
       {
         docType === 'doc' && platform == 'office' && (
-          <SelectText />
+          <div className='w-full relative'>
+            {/* <div className='flex flex-row items-center absolute left-1 bottom-0'>
+              <ToolList />
+            </div> */}
+            <SelectText />
+          </div>
         )
       }
       <div>

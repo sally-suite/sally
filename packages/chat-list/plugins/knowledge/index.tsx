@@ -1,5 +1,5 @@
 import { QuickReplyItem } from 'chat-list/types/message';
-import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
+import { ChatPluginBase, IChatPlugin, ModeType } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { template } from 'chat-list/utils';
 import { getSheetDataInMarkdown } from 'chat-list/service/sheet';
@@ -22,12 +22,13 @@ export class ChatSheet extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.knowledge', 'Knowledge Q&A')
   icon = MessagesSquare;
   action = 'knowledge';
+  mode?: ModeType = 'custom';
   shortDescription = i18n.t('sheet.agent.knowledge.short_escription', "Use your pdf/word/text or sheet as a knowledge base!.");
   description = instruction;
   placeholder = 'Input your question';
   instruction = instruction;
   introduce =
-    'Hi! You can chat with this Sheet, first of all can you briefly introduce this Sheet?';
+    'Hi! You can chat with this Sheet, first of all you need to build a knowledge base in tool mode, then you can ask questions about the knowledge base.';
   quickReplies = (input: string) => {
     // return searchTemplate(input) as QuickReplyItem[];
     return [] as QuickReplyItem[];

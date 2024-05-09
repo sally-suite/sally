@@ -10,23 +10,9 @@
         "128": "resources/light/logo-128.png"
     },
     "minimum_chrome_version": "116",
-    "background": {
-        "service_worker": "service-worker.js"
-    },
     "side_panel": {
-        "default_path": "sidepanel-global.html"
+        "default_path": "index.html"
     },
-    "content_scripts": [
-        {
-            "js": [
-                "dist/index.js"
-            ],
-            "matches": [
-                "https://*/*",
-                "http://localhost/*"
-            ]
-        }
-    ],
     "permissions": [
         "sidePanel",
         "contextMenus",

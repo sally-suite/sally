@@ -1,6 +1,20 @@
-You can edit Sheet data by chat, input commands such as:
+Hi, I can generate prompt based on row data, as shown below.
 
-1. Add a prefix "$" to the second column
-1. Add a new column show sum of first column and second column
+For example, if you have a table of job positions and personal profiles:
 
-Feel free to explore additional operations according to your preferences.
+| Name  | Position     | Personal Profile     |
+| ----- | ------------ | -------------------- |
+| Sally | R&D Engineer | I specialize in Java |
+
+You can say: "I want to generate my job application letter, fill in the results in column B, and it will create prompts like this:
+
+```
+My request: Help me generate a job application letter
+
+Name: Sally
+
+Position: R&D Engineer
+
+Personal Profile: I specialize in Java
+
+```

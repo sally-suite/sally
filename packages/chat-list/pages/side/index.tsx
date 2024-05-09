@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SiderNav from 'chat-list/components/nav-sider';
 import ChatRender from 'chat-list/components/chat-render'
 import { cn } from 'chat-list/lib/utils';
-import { Menu } from 'lucide-react'
+import { Move, X } from 'lucide-react'
 import Icon from 'chat-list/components/icon';
+import throttle from 'chat-list/utils/common';
 
 
 const App = () => {
@@ -19,13 +20,26 @@ const App = () => {
         setStartWidth(editorRef.current.offsetWidth);
     };
 
+    // const handleMouseMove = useCallback(throttle((e) => {
+    //     console.log(e)
+    //     if (!isDragging) return;
+
+    //     const newHeight = startWidth + startX - e.pageX;
+
+    //     if (newHeight > minWidth) {
+    //         editorRef.current.style.width = newHeight + 'px';
+    //     }
+    // }, 50), [startX, isDragging])
     const handleMouseMove = (e) => {
+        console.log(e)
         if (!isDragging) return;
+
         const newHeight = startWidth + startX - e.pageX;
+
         if (newHeight > minWidth) {
             editorRef.current.style.width = newHeight + 'px';
         }
-    };
+    }
 
     const handleMouseUp = () => {
         setIsDragging(false);
@@ -63,10 +77,10 @@ const App = () => {
     }, [isDragging]);
 
     return (
-        <div ref={editorRef} className=" fixed right-0 top-0 bottom-0 flex flex-row h-screen w-96">
+        <div>
             <div className={cn(
-                ' group flex flex-row h-10 px-1 pl-2 rounded-full fixed right-0  drop-shadow-lg bottom-1 bg-white rounded-r  items-center justify-start cursor-pointer transition-all ease-in-out'
-                , open ? '-translate-x-full' : 'translate-x-0',
+                ' group flex flex-row h-10 px-1 pl-2 rounded-full fixed right-0  drop-shadow-lg bottom-16 bg-white rounded-r  items-center justify-start cursor-pointer transition-all ease-in-out'
+                , open ? 'translate-x-full' : 'translate-x-0',
                 'w-10 hover:w-20'
             )} onClick={() => setOpen(true)}>
                 <Icon
@@ -81,25 +95,28 @@ const App = () => {
                     Sally
                 </span>
             </div>
-            {
-                open && (
-                    <>
-                        <div className="w-1 h-full absolute -left-1 top-0 bottom-0 bg-gray-100 cursor-col-resize z-20 " onMouseDown={handleMouseDown}></div>
-                        <div className="flex-1 flex h-full flex-col overflow-auto">
-                            <div className='w-full fixed left-0 top-0 right-0 sm:hidden'>
-                                <Menu onClick={() => setOpen(!open)} />
-                            </div>
-                            <ChatRender className={cn('border-r h-full flex-1 w-full')} />
-                        </div>
-                        <div className={cn(
-                            'sm:relative  sm:top-auto sm:left-auto sm:bottom-auto sm:w-14',
-                            'flex-shrink-0 overflow-x-hidden bg-token-sidebar-surface-primary border-r  bg-white'
-                        )}>
-                            <SiderNav onOpen={(open) => setOpen(open)} />
-                        </div>
-                    </>
-                )
-            }
+
+            <div ref={editorRef} className={cn(" fixed right-2 bg-white  h-[700px] bottom-2 flex flex-row w-96 border rounded-md overflow-hidden shadow-lg "
+                , !open ? ' translate-x-[800px]' : 'translate-x-0',
+                isDragging ? 'pointer-events-none' : " transition-all ease-in-out"
+            )}
+
+            >
+                <div className="w-2 h-full absolute -left-0 top-0 bottom-0  cursor-col-resize z-20 " onMouseDown={handleMouseDown}></div>
+                <div className="flex-1 flex h-full flex-col overflow-auto border-r">
+                    <div className='w-full p-1'>
+                        <X onClick={() => setOpen(!open)} className=' text-gray-500 cursor-pointer' height={20} width={20} />
+                    </div>
+                    <ChatRender className={cn('flex-1 w-full overflow-auto')} />
+                </div>
+                <div className={cn(
+                    'sm:relative  sm:top-auto sm:left-auto sm:bottom-auto sm:w-10',
+                    'flex-shrink-0 overflow-x-hidden bg-token-sidebar-surface-primary  bg-white'
+                )}>
+                    <SiderNav onOpen={(open) => setOpen(open)} />
+                </div>
+            </div>
+
         </div>
     );
 };

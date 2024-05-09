@@ -3,6 +3,7 @@ import useChatState from 'chat-list/hook/useChatState'
 import {
     Bot,
     PlusCircle,
+    Settings,
     Code2,
     HelpCircle
 } from "lucide-react"
@@ -30,7 +31,7 @@ interface IToolListProps {
 export default function ToolList(props: IToolListProps) {
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { agentTools, docType, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
+    const { agentTools, plugin, docType, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
 
     const [open, setOpen] = useState(false);
     const navigate = useNavigate();
@@ -70,6 +71,9 @@ export default function ToolList(props: IToolListProps) {
     const showAgents = () => {
         window.open(`${SHEET_CHAT_SITE}/guide/agents`, '_blank')
     }
+    if (!plugin.tools || plugin.tools.length == 0) {
+        return null;
+    }
     return (
         <>
 
@@ -80,7 +84,7 @@ export default function ToolList(props: IToolListProps) {
             }
             <DropdownMenu open={open} mask={true} onOpenChange={() => onToggle} >
                 <DropdownMenuTrigger asChild onClick={onToggle}>
-                    <PlusCircle height={20} width={20} className={cn(
+                    <Settings height={20} width={20} className={cn(
                         'text-gray-500 cursor-pointer transition-all pointer-events-auto',
                         open ? 'rotate-45' : ''
                     )}
@@ -124,13 +128,7 @@ export default function ToolList(props: IToolListProps) {
                             )
                         }
 
-                        {/* <DropdownMenuSeparator /> */}
-                        {/* <DropdownMenuItem >
-                        <Wrench className="mr-2 h-4 w-4" />
-                        <a href='https://forms.gle/RZjHvJrqE2SsANHz9' target='_blank' className='cursor-pointer' rel="noreferrer">New Tool Request</a>
-                    </DropdownMenuItem> */}
-
-                        {
+                        {/* {
                             colAgents && colAgents.length > 0 && (
                                 <div>
                                     <DropdownMenuSeparator />
@@ -155,10 +153,6 @@ export default function ToolList(props: IToolListProps) {
                                                         key={item.id}
                                                         onCheckedChange={onAgentItemCheckChange.bind(null, item.id)}
                                                     >
-                                                        {/* {
-                                            typeof PluginIcon === 'string' ? <span className='mr-2 h-4 w-4'>{PluginIcon}</span> : <PluginIcon className="mr-2 h-4 w-4" />
-                                        } */}
-                                                        {/* <span>{item.name}</span> */}
                                                         <span>
                                                             {
                                                                 t(`base:${docType}.agent.${item.id}` as any)
@@ -171,10 +165,10 @@ export default function ToolList(props: IToolListProps) {
                                     </DropdownMenuGroup>
                                 </div>
                             )
-                        }
+                        } */}
                     </div>
 
-                    <DropdownMenuItem >
+                    {/* <DropdownMenuItem >
                         <Bot className="mr-2 h-4 w-4" />
                         <span className='cursor-pointer' onClick={onCreateAgent}>
                             {t('common.create_agent', 'Create Agent')}
@@ -186,7 +180,7 @@ export default function ToolList(props: IToolListProps) {
                         <a className='cursor-pointer' target="_blank" href='https://forms.gle/jF9HRz2roWkX7EH56' onClick={onCreateAgent} rel="noreferrer">
                             {t('common.new_agent_request', 'Custome Agent Request')}
                         </a>
-                    </DropdownMenuItem>
+                    </DropdownMenuItem> */}
                 </DropdownMenuContent>
             </DropdownMenu>
         </>

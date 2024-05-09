@@ -63,6 +63,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       // },
       ...agents
     ]
+    // return [];
   };
   onQuickReply = (item: QuickReplyItem) => {
     const { appendMsg, setDataContext, plugins, setPlugin, setMode } = this.context;

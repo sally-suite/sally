@@ -18,12 +18,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   fromLeader = false;
   introduce = `Hi, I can help you filter the current dataset by condition and store data to other sheets.`;
   quickReplies = (input: string) => {
-    return [
-      {
-        name: 'Clean',
-        code: 'clean-filter',
-      }
-    ];
+    return [];
   };
   onQuickReply = async (item: QuickReplyItem): Promise<any> => {
     if (item.code === 'clean-filter') {

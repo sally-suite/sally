@@ -90,7 +90,8 @@ const ChatProvider = ({
   } = useMessages([]);
   const { t } = useTranslation(['base']);
   const context = useRef<ChatState>(null);
-  const [mode, setMode] = useState<ModeType>('chat')
+  // const [mode, setMode] = useState<ModeType>('chat')
+  const { value: mode, setValue: setMode } = useLocalStore<ModeType>('sheet-chat-mode', 'chat')
   const [mute, setMute] = useState(false);
   const { model, setModel } = useModel(plugin);
   const [conversationId, setConversationId] = useState(uuid());
@@ -172,12 +173,15 @@ const ChatProvider = ({
         name: plugin.name
       }
     );
-    if (messages.length == 0) {
+    if (messages.length == 0 || mode == 'chat') {
       appendMsg(message);
+    }
+    if (mode === 'custom') {
+      resetList([])
     }
     await checkPrivacyState();
     setLoading(false);
-  }, [plugin, checkPrivacyState, appendMsg]);
+  }, [plugin, checkPrivacyState, appendMsg, mode]);
 
   const newChat = () => {
     resetList([])
@@ -528,16 +532,14 @@ const ChatProvider = ({
   }, [plugin, colAgents]);
 
   useEffect(() => {
-    // if (!plugin.render) {
     loadMessages();
-    // }
     plugin.context = context.current;
     if (plugin.onLoad) {
       plugin.onLoad();
 
     }
 
-  }, [plugin]);
+  }, [plugin, mode]);
 
   useEffect(() => {
     if (plugins) {

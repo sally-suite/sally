@@ -1,19 +1,18 @@
 import { IUserOrderState } from 'chat-list/types/license';
 import { IUserService } from 'chat-list/types/api/user'
-import { sleep, uuid } from 'chat-list/utils';
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
-import { getLocalStore, setLocalStore } from 'chat-list/local/local'
-import { IApiLimit, IUserMessage } from 'chat-list/types/user';
+import { getLocalStore, setLocalStore } from 'chat-list/local/local';
+import { IUserMessage } from 'chat-list/types/user';
 import { IAgent } from 'chat-list/types/agent';
 
-class UserService implements IUserService {
+class UserServiceMock implements IUserService {
     login: (license: string) => Promise<string> = async (licenseKey: string) => {
         const token = await login(licenseKey)
         return token;
     };
     getEmail = (): Promise<string> => {
-        return Promise.resolve('');
+        return Promise.resolve('hongyin163@gmail.com');
     };
     setUserProperty: (key: string, value: string) => Promise<void> = async (key: string, value: string) => {
         // await sleep()
@@ -30,40 +29,54 @@ class UserService implements IUserService {
     };
     checkUser = async (): Promise<IUserOrderState> => {
         // await sleep();
-        debugger;
-        // const result = await api.checkUser(null);
         // debugger;
+        // const result = await api.checkUser({});
+        // // debugger;
         // return result;
         return Promise.resolve({
-            state: 'paid',
-            email: 'user-email@email.com',
+            state: 'free',
+            email: 'hongyin163@gmail.com',
             order: null,
             version: 'standard',
-            gpt: 1,
+            gpt: 0,
             exp: Date.now(),
             gptLimit: 12,
             noApiKey: true,
+            points: 10,
+
         } as unknown as IUserOrderState)
     };
-    sentMessage? = async (message: IUserMessage) => {
-        await api.sentMessage(message);
+    sentMessage: (message: IUserMessage) => Promise<void> = async (message) => {
+        console.log(message)
+        return;
+    };
+    deductPoints: (message: IUserMessage) => Promise<void> = async (message) => {
+        console.log(message)
+        return;
     };
     getAgent = async (id: string) => {
-        return getLocalStore(id)
+        return await api.getAgent({ id });
     }
     getAgents = async ({ email, type }: any) => {
-        return await (getLocalStore(`${email}_${type}`) || [])
+        return await api.getAgents({ email, type });
     }
     addAgent = async (agent: IAgent) => {
-        agent.id = uuid();
-        await setLocalStore(agent.id + '', agent);
+        await api.addAgent(agent);
         return Promise.resolve();
     }
     updateAgent = async (agent: IAgent) => {
-        await setLocalStore(agent.id + '', agent)
+        await api.updateAgent(agent)
         return Promise.resolve();
+    }
+    getPoints = async () => {
+        return await api.getPoints({});
+    }
+    getConversation = async () => {
+        return await api.getConversation({
+            offset: 0
+        });
     }
 
 }
 
-export default new UserService();
+export default new UserServiceMock();
