@@ -35,8 +35,11 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     maxFiles: 1,
     multiple: false
   };
-  quickReplies = (input: string) => {
-    return [] as QuickReplyItem[];
+  quickReplies = () => {
+    return [{
+      code: 'editor',
+      name: 'Editor'
+    }] as QuickReplyItem[];
   };
   onQuickReply = (quickReply: QuickReplyItem) => {
     const context = this.context;

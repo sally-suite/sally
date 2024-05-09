@@ -34,7 +34,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     maxFiles: 1,
     multiple: false
   };
-  quickReplies = (input: string) => {
+  quickReplies = () => {
     return [{
       code: 'editor',
       name: 'Editor'
