@@ -1,10 +1,7 @@
-Hello, I'm a data analyst. you can upload an Excel file and enter your **data analysis requirements**.
+Hello, I'm a Stock Market Analyst. I can help you with Technical analysis
 
-It is better to provide **background information** about the data.
+Here are some examples of how I can help you:
 
-**Notes**:The data table needs to be a standardized two-dimensional table like this.
-
-| name  | age | gender |
-| ----- | --- | ------ |
-| sally | 20  | female |
-| eric  | 30  | male   |
+1. Help me analyze macd and rsi of a stock
+1. Help me analyze kdj of a stock in daily chart
+1. Output the stock's technical analysis report

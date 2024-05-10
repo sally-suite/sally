@@ -19,7 +19,7 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
     const { appendMsg } = context;
     appendMsg(resMsg);
 
-    const wboutArrayBuffer = await createXlsxFile(active_sheet);
+    const wboutArrayBuffer = await createXlsxFile();
     await prepareFolder(['/input'], false)
     await prepareFolder(['/output'], true)
     await writeFile('/input/data.xlsx', wboutArrayBuffer);
