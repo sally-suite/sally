@@ -81,17 +81,13 @@ export default function CheckContext({ className = '' }: { className?: string })
     const init = async () => {
         if (!memStore.init) {
             memStore.init = true;
-            // await checkHeader();
+            await checkHeader();
             initEvent();
         }
     }
     useEffect(() => {
         init();
     }, [])
-
-    useEffect(() => {
-        checkContext();
-    }, [address])
 
     memStore.status = status;
     memStore.questions = questions;

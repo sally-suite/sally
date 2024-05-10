@@ -176,9 +176,6 @@ const ChatProvider = ({
     if (messages.length == 0 || mode == 'chat') {
       appendMsg(message);
     }
-    if (mode === 'custom') {
-      resetList([])
-    }
     await checkPrivacyState();
     setLoading(false);
   }, [plugin, checkPrivacyState, appendMsg, mode]);
