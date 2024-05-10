@@ -173,7 +173,7 @@ const ChatProvider = ({
         name: plugin.name
       }
     );
-    if (messages.length == 0 || mode == 'chat') {
+    if (messages.length == 0 && mode == 'chat') {
       appendMsg(message);
     }
     await checkPrivacyState();
@@ -535,7 +535,7 @@ const ChatProvider = ({
       plugin.onLoad();
 
     }
-  }, [plugin, mode]);
+  }, [plugin]);
 
   useEffect(() => {
     if (plugins) {
