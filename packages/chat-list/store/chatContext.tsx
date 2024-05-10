@@ -535,7 +535,7 @@ const ChatProvider = ({
       plugin.onLoad();
 
     }
-  }, [plugin, mode, messages]);
+  }, [plugin, mode]);
 
   useEffect(() => {
     if (plugins) {
