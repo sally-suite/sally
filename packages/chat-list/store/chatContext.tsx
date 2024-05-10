@@ -155,7 +155,7 @@ const ChatProvider = ({
     return privacyState;
   }, []);
 
-  const loadMessages = useCallback(async () => {
+  const loadMessages = async () => {
     setLoading(true);
     let content: string | React.ReactNode = "";
     if (plugin) {
@@ -178,7 +178,7 @@ const ChatProvider = ({
     }
     await checkPrivacyState();
     setLoading(false);
-  }, [plugin, checkPrivacyState, appendMsg, mode]);
+  }
 
   const newChat = () => {
     resetList([])
@@ -535,8 +535,7 @@ const ChatProvider = ({
       plugin.onLoad();
 
     }
-
-  }, [plugin, mode]);
+  }, [plugin, mode, messages]);
 
   useEffect(() => {
     if (plugins) {
