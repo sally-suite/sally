@@ -21,7 +21,7 @@
     "tools.new_tool_rquest": "新しいツールのリクエスト",
     "dataAsContext.field_name": "コンテキストとしてのデータ",
     "dataAsContext.placeholder": "データをコンテキストとして使用する",
-    "dataAsContext.description": "現在のシート情報をコンテキストに追加",
+    "dataAsContext.description": "現在のシート/ドキュメント情報をコンテキストに追加する",
     "preivew": "プレビュー",
     "submit": "セーブ",
     "preivew_instruction": "👈ウィンドウの境界をクリックしてドラッグして、プレビュー情報を広げて表示します。",

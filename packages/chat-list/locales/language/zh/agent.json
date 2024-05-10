@@ -21,7 +21,7 @@
     "tools.new_tool_rquest": "请求新工具",
     "dataAsContext.field_name": "数据作为上下文",
     "dataAsContext.placeholder": "将数据作为上下文使用",
-    "dataAsContext.description": "将当前表信息添加到上下文中",
+    "dataAsContext.description": "将当前工作表/文档信息添加到上下文中",
     "preivew": "预览",
     "submit": "提交",
     "preivew_instruction": "👈单击并拖动窗口边界以展开并显示预览信息。",

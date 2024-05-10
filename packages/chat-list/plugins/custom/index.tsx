@@ -2,6 +2,7 @@ import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 // import { tools } from 'chat-list/tools/sheet/coder';
 import { getSheetInfo } from "chat-list/service/sheet";
 import { IAgent } from "chat-list/types/agent";
+import docApi from "@api/doc";
 
 /**
  * Code generation and run it in Google Apps Script
@@ -24,10 +25,21 @@ export class CustomAgent extends ChatPluginBase implements IChatPlugin {
   dataAsContext: boolean;
   // tools = tools;
   injectContext = async () => {
-    if (!this.dataAsContext) {
+    const { docType } = this.context;
+    if (docType === 'sheet') {
+      if (!this.dataAsContext) {
+        return '';
+      }
+      return await getSheetInfo()
+    } else if (docType == 'doc') {
+      const text = await docApi.getSelectedText();
+      if (text) {
+        return `I have selected some text.`
+      }
+      return "I didn't selected some text.";
+    } else {
       return '';
     }
-    return await getSheetInfo()
   }
 }
 

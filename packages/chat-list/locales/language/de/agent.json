@@ -21,7 +21,7 @@
     "tools.new_tool_rquest": "Neues Tool anfordern",
     "dataAsContext.field_name": "Daten als Kontext",
     "dataAsContext.placeholder": "Daten als Kontext verwenden",
-    "dataAsContext.description": "Fügen Sie die aktuellen Blattinformationen dem Kontext hinzu",
+    "dataAsContext.description": "Fügen Sie die aktuellen Blatt-/Dokumentinformationen zum Kontext hinzu",
     "preivew": "Vorschau",
     "submit": "Einreichen",
     "preivew_instruction": "👈Klicken und ziehen Sie die Fenstergrenzen, um die Vorschauinformationen zu verbreitern und anzuzeigen.",

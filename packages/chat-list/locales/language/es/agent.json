@@ -21,7 +21,7 @@
     "tools.new_tool_rquest": "Solicitar una nueva herramienta",
     "dataAsContext.field_name": "Datos como contexto",
     "dataAsContext.placeholder": "Usar datos como contexto",
-    "dataAsContext.description": "Añadir la información actual de la hoja al contexto",
+    "dataAsContext.description": "Agregar la información actual de la hoja/documento al contexto",
     "preivew": "Vista previa",
     "submit": "Enviar",
     "preivew_instruction": "👈Haga clic y arrastre los límites de la ventana para ampliar y mostrar la información previa.",

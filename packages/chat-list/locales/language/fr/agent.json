@@ -21,7 +21,7 @@
     "tools.new_tool_rquest": "Demander un nouvel outil",
     "dataAsContext.field_name": "Données en tant que contexte",
     "dataAsContext.placeholder": "Utiliser les données comme contexte",
-    "dataAsContext.description": "Ajoutez les informations actuelles de la feuille au contexte",
+    "dataAsContext.description": "Ajouter les informations actuelles de la feuille/du document au contexte",
     "preivew": "Aperçu",
     "submit": "Soumettre",
     "preivew_instruction": "👈Cliquez et faites glisser les limites de la fenêtre pour élargir et afficher les informations de prévisualisation.",

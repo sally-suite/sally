@@ -21,7 +21,7 @@
     "tools.new_tool_rquest": "Request New Tool ",
     "dataAsContext.field_name": "Data As Context",
     "dataAsContext.placeholder": "Is use data as context",
-    "dataAsContext.description": "Add the current Sheet information to the context",
+    "dataAsContext.description": "Add the current Sheet/Doc information to the context",
     "preivew": "Preivew",
     "submit": "Submit",
     "preivew_instruction": "👈Click and drag the window boundaries to widen and display preview information.",
