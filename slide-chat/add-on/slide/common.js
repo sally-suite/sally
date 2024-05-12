@@ -198,7 +198,7 @@ function createSection(title, subTitle, description) {
   }
 }
 
-function createPage(title, text, list, image) {
+function createPage(title, text, list, image, notes) {
   const presentation = SlidesApp.getActivePresentation();
   const slide = presentation.appendSlide(
     SlidesApp.PredefinedLayout.TITLE_AND_BODY
@@ -223,21 +223,27 @@ function createPage(title, text, list, image) {
       });
     }
   }
-  // if (image) {
-  //   let file, base64Image = image;
-  //   if (base64Image.startsWith('http')) {
-  //     file = UrlFetchApp.fetch(base64Image).getBlob();
-  //   } else {
-  //     const mimeType = getMimeType(base64Image);
-  //     const base64 = base64Image.split(';')[1].replace('base64,', '');
-  //     file = base64ToFile(base64, mimeType, 'image.png');
-  //   }
-  //   var shape = slide.insertImage(file);
-  //   shape.setWidth(400);
-  //   shape.setHeight(300);
-  //   shape.setTop(500);
-  //   shape.setLeft(item.left)
-  // }
+  if (image) {
+    let file,
+      base64Image = image;
+    if (base64Image.startsWith('http')) {
+      file = UrlFetchApp.fetch(base64Image).getBlob();
+    } else {
+      const mimeType = getMimeType(base64Image);
+      const base64 = base64Image.split(';')[1].replace('base64,', '');
+      file = base64ToFile(base64, mimeType, 'image.png');
+    }
+    var shape = slide.insertImage(file);
+    shape.setWidth(400);
+    shape.setHeight(300);
+    shape.setTop(100);
+    shape.setLeft(100);
+  }
+  if (notes) {
+    const notesPage = slide.getNotesPage();
+    const notePlace = notesPage.getSpeakerNotesShape().getText();
+    notePlace.setText(notes);
+  }
 }
 
 function createEnd(title) {

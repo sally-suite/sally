@@ -173,7 +173,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['get_selected_text', 'search', 'create_images', 'generate_presentation'];
+  tools: any[] = ['get_selected_text', 'search', 'search_images', 'create_images', 'generate_presentation'];
   agents: any[] = ['vision', 'uml', 'formula', 'python'];
   injectContext = async () => {
     const text = await docApi.getSelectedText();

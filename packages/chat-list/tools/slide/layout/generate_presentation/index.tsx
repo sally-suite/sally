@@ -4,6 +4,7 @@ import { ChatState, ITool } from 'chat-list/types/plugin';
 import CardSlideLayout from 'chat-list/components/card-slide-layout';
 import { buildChatMessage } from 'chat-list/utils';
 import api from '@api/slide'
+import imageStore from 'chat-list/utils/image'
 import React from 'react';
 // import creaetLayoutPrompt from './prompts/create-layout.md'
 // import { chatByPrompt } from 'chat-list/service/message';
@@ -21,7 +22,14 @@ export const func = async ({ title, text, list, image, notes, context }: { title
 
     // appendMsg(buildChatMessage(<CardSlideLayout elements={elements} />, 'card', 'assistant'));
     // const items = elements.reduce(() => { })
-    await api.createPage(title, text, list, image)
+    let imgUrl = image;
+    if (image && !image.startsWith('data:image')) {
+        const base64Img = imageStore.get(image);
+        if (base64Img) {
+            imgUrl = base64Img;
+        }
+    }
+    await api.createPage(title, text, list, imgUrl, notes)
     // const result = JSON.stringify({
     //     title, text, list, image, notes,
     // }, null, 2);

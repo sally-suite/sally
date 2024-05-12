@@ -6,6 +6,7 @@
   "scripts": {
     "build:doc": "cd doc-chat && npm run build",
     "build:sheet": "cd sheet-chat && npm run build",
+    "build:slide": "cd slide-chat && npm run build",
     "build:excel": "cd excel-chat && npm run build",
     "build:chat": "cd sally-chat && npm run build",
     "build:python": "cd python-sheet && npm run build",
@@ -15,6 +16,7 @@
     "release:python": "git pull && cd python-sheet && npm run gs:push",
     "push:web": "cd web-chat && git add . && git commit -m release && git push && cd ..",
     "push:google": "npm run build:sheet && npm run build:doc && npm run push:web && npm run push:code",
+    "push:slide": "npm run build:slide && npm run push:web && npm run push:code",
     "push:excel": "npm run build:excel && npm run push:web && npm run push:code",
     "push:chat": "npm run build:chat && npm run push:web && npm run push:code",
     "push:code": "git add . && git commit -m release && git push",

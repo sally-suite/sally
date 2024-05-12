@@ -23,5 +23,5 @@ export interface ISlideService {
     showSidePanel: (name: string, type: string) => Promise<void>;
     getSelectedImageInfo: () => Promise<{ title: string, description: string }>;
     generateSlide: (title: string, subTitle: string, items: ISlideItem[]) => Promise<void>;
-    createPage: (title: string, text: string, list: string[], image: string) => Promise<void>;
+    createPage: (title: string, text: string, list: string[], image: string, notes: string) => Promise<void>;
 }
