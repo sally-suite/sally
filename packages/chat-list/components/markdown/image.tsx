@@ -9,7 +9,8 @@ import { base64ToFile, blobToBase64Image } from 'chat-list/utils';
 import Loading from '../loading';
 
 export default function Image(props: any) {
-    const { docType, plugins, setPlugin, setMode } = useChatState();
+    console.log(props)
+    const { docType, plugins, setPlugin, setMode, setFileList, setText } = useChatState();
     const image = useRef(null);
     const [loading, setLoading] = useState(true);
     const [hover, setHover] = useState(false);
@@ -41,9 +42,13 @@ export default function Image(props: any) {
     const onAnalyze = async () => {
         const plg = plugins.find(p => p.action === 'vision');
         if (plg) {
-            plg['sourceImages'] = [props.src];
-            setMode('custom');
-            setPlugin(plg)
+            // console.log(props.src)
+            // plg['sourceImages'] = [props.src];
+            // setMode('custom');
+            // setPlugin(plg)
+            const file = await base64ToFile(props.src, 'image.png')
+            setFileList([file])
+            setText('@Vision')
         }
 
     }
@@ -123,6 +128,7 @@ export default function Image(props: any) {
             </div >
         )
     }
+
     return (
         <div className='relative' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
             {
@@ -140,7 +146,7 @@ export default function Image(props: any) {
             }
             {
                 hover && (
-                    <div className="inline-block text-sm justify-start absolute bottom-1 right-1 space-x-1">
+                    <div className="inline-flex flex-row text-sm justify-start absolute bottom-1 right-1 space-x-1">
                         <IconButton
                             title={insertTitle}
                             onClick={onInsertCell}

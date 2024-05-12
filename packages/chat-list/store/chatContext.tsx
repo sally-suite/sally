@@ -99,6 +99,7 @@ const ChatProvider = ({
   const [dataContext, setDataContext] = useState('');
   const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins, docType);
   const [replies, setReplies] = useState([]);
+  const [fileList, setFileList] = useState<File[]>([]);
   const [status, setStatus] = useState<IChatStatus>('done');
   const handleAt = useCallback(
     (text: string, messages: any) => {
@@ -308,7 +309,7 @@ const ChatProvider = ({
         });
         // const fileNames = message.files.map(p => `1. ${p.name}`).join('\n');
         if (fileContent) {
-          message.content = fileContent + '\n' + text;
+          message.content = text + '\n' + fileContent;
           // message.type = 'text';
           // message.content = `Here are files:\n${fileNames}\n\n${text}\nlet knowledge handle it.`
         } else {
@@ -513,7 +514,9 @@ const ChatProvider = ({
     newChat,
     status,
     setStatus,
-    showMessage
+    showMessage,
+    fileList,
+    setFileList
   };
 
   useEffect(() => {
@@ -535,7 +538,7 @@ const ChatProvider = ({
       plugin.onLoad();
 
     }
-  }, [plugin]);
+  }, [plugin, mode]);
 
   useEffect(() => {
     if (plugins) {

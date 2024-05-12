@@ -46,6 +46,8 @@ export type ComposerProps = {
   mentions?: IMention[]
   prompts?: IPrompts[]
   fileConfig?: any;
+  files?: File[];
+  onFilesChange?: (files: File[]) => void;
 };
 
 export interface ComposerHandle {
@@ -75,7 +77,9 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       inputOptions,
       mentions,
       prompts,
-      fileConfig
+      fileConfig,
+      files = [],
+      onFilesChange
     } = props;
     const { t } = useTranslation();
     // const [text, setText] = useState(initialText);
@@ -90,7 +94,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const isMountRef = useRef(false);
     const [isWide, setWide] = useState(false);
     const [cursorPosition, setCursorPosition] = useState(0);
-    const [fileList, setFileList] = useState<File[]>([])
+    const [fileList, setFileList] = useState<File[]>(files)
 
     const handleInputFocus = useCallback(
       (e: React.FocusEvent<HTMLTextAreaElement>) => {
@@ -123,11 +127,13 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       if (fileList.length > 0 && text.length > 0) {
         await onSend('parts', { text, fileList });
         setFileList([]);
+        onFilesChange([])
         return;
       }
       if (fileList.length > 0) {
         await onSend('file', fileList);
         setFileList([])
+        onFilesChange([])
       }
       if (text) {
         await onSend("text", text);
@@ -261,11 +267,15 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const onFileSelect = useCallback(async (files: File[]) => {
 
       const oldFiles = fileList.filter((file: File) => !files.some((item: File) => item.name === file.name && item.size === file.size));
-      setFileList(oldFiles.concat(files))
+      const newFiles = oldFiles.concat(files);
+      setFileList(newFiles);
+      onFilesChange(newFiles);
     }, [fileList]);
 
     const onFileRemove = (index: number) => {
-      setFileList(fileList.filter((item, i) => i !== index))
+      const newFiles = fileList.filter((item, i) => i !== index);
+      setFileList(newFiles);
+      onFilesChange(newFiles);
     }
 
     useEffect(() => {
@@ -316,6 +326,10 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     useEffect(() => {
       isMountRef.current = true;
     }, []);
+
+    useEffect(() => {
+      setFileList(files);
+    }, [files])
 
     useImperativeHandle(ref, () => ({
       setPlaceholder,

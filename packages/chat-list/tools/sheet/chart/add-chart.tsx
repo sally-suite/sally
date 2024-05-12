@@ -1,6 +1,6 @@
 import { ChartTypes } from 'chat-list/types/chart';
 import sheetApi from '@api/sheet';
-import image from 'chat-list/service/image';
+import image from 'chat-list/utils/image';
 import { ITool } from 'chat-list/types/plugin';
 import { buildChatMessage } from 'chat-list/utils';
 import CardChart from 'chat-list/components/card-chart'

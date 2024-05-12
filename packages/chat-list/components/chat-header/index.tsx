@@ -5,21 +5,22 @@ import { ChevronDown } from 'lucide-react';
 import AgentPanel from 'chat-list/components/agent-panel'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'chat-list/lib/utils';
+import useLocalStore from 'chat-list/hook/useLocalStore';
 
 export default function index() {
-    const { plugins, setPlugin, mode, setMode, resetList } = useChatState();
-    const [open, setOpen] = useState(false)
+    const { setPlugin, mode, plugins, plugin, setMode } = useChatState();
+    const { value: open, setValue: setOpen } = useLocalStore('sheet-chat-header-state', true);
     const { t } = useTranslation(['base'])
     const onTabChange = (value: any) => {
         // console.log('onTabChange', value)
-        resetList([]);
+        // resetList([]);
         // if (value == 'chat') {
-        //     setPlugin(plugins[0])
+        //     setPlugin(plugins[0]);
         // }
-        setMode(value)
+        setMode(value);
     }
     return (
-        <div className={cn('w-full relative z-20 shadow',
+        <div className={cn('w-full relative z-20 border-b shadow',
             // (open) ? "h-10" : " h-0"
         )}
             onMouseLeave={() => {
@@ -28,26 +29,36 @@ export default function index() {
             onMouseEnter={() => { setOpen(true) }}
         >
             <div className={cn(
-                'flex flex-row justify-between items-center w-full px-1 overflow-hidden transition-all ',
+                'flex flex-row justify-between items-center w-full px-1 overflow-hidden transition-all',
                 (open || mode == 'custom') ? "h-10" : " h-0"
             )}>
-                <Tabs defaultValue="chat" value={mode} className="flex flex-row justify-center w-[150px] py-1" onChange={onTabChange} >
-                    <TabsList className='h-8 grid w-full grid-cols-2 rounded-sm' >
-                        <TabsTrigger className='h-6 rounded-sm' value="chat" onClick={onTabChange.bind(null, 'chat')}>
-                            {t('common.chat')}
-                        </TabsTrigger>
-                        <TabsTrigger className='h-6 rounded-sm' value="custom" onClick={onTabChange.bind(null, 'custom')}>
-                            {t('common.tool')}
-                        </TabsTrigger>
-                    </TabsList>
-                </Tabs>
+                {
+                    plugin.render && (
+                        <Tabs defaultValue="chat" value={mode} className="flex flex-row justify-center w-[150px] py-1 " onChange={onTabChange} >
+                            <TabsList className='h-8 grid w-full grid-cols-2 rounded-sm' >
+                                <TabsTrigger className='h-6 rounded-sm' value="chat" onClick={onTabChange.bind(null, 'chat')}>
+                                    {t('common.chat')}
+                                </TabsTrigger>
+                                <TabsTrigger className='h-6 rounded-sm ' value="custom" onClick={onTabChange.bind(null, 'custom')}>
+                                    {t('common.tool')}
+                                </TabsTrigger>
+                            </TabsList>
+                        </Tabs>
+                    )
+                }
+                {
+                    !plugin.render && (
+                        <div></div>
+                    )
+                }
+
                 <AgentPanel />
             </div>
             <div className={cn('absolute left-1/2 -bottom-3 -translate-x-1/2  bg-black h-3 py-1 w-24 flex flex-row items-center justify-center rounded-b-sm ',
                 (open || mode == 'custom') ? "opacity-0" : " opacity-30"
             )}
             >
-                <ChevronDown className=' text-gray-500' height={10} width={10} />
+                <ChevronDown className=' text-white' height={10} width={10} />
             </div>
         </div>
     )

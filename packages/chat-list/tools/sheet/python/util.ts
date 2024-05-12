@@ -3,7 +3,7 @@ import { PyodideInterface } from 'pyodide'
 import XLSX from 'xlsx';
 import sheetApi from '@api/sheet'
 import { getValues } from 'chat-list/service/sheet';
-import image from 'chat-list/service/image';
+import image from 'chat-list/utils/image';
 import { getLocalStore, setLocalStore } from "chat-list/local/local";
 
 export const createXlsxFile = async (sheetName?: string) => {
@@ -108,7 +108,7 @@ export const readFileToText = async (path: string) => {
 
 export const getPackages = (): string[] => {
     const pkgs = getLocalStore('python_packages');
-    return pkgs || ['pandas', 'matplotlib', 'numpy'];
+    return pkgs || ['pandas', 'matplotlib', 'numpy', 'openpyxl'];
 }
 
 export const addPackages = (packages: string[] = []) => {

@@ -23,7 +23,7 @@ import Tooltip from '../tooltip';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import Avatar from '../avatars';
 import { IChatPlugin } from 'chat-list/types/plugin';
-import { plugins } from 'chat-list/plugins/sheet';
+// import { plugins } from 'chat-list/plugins/sheet';
 interface IToolListProps {
     className?: string;
 }
@@ -31,7 +31,7 @@ interface IToolListProps {
 export default function ToolList(props: IToolListProps) {
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { plugin, setPlugin, messages, resetList, docType } = useChatState();
+    const { plugin, setPlugin, messages, plugins, resetList, docType } = useChatState();
 
     const [open, setOpen] = useState(false);
     const navigate = useNavigate();
@@ -117,7 +117,7 @@ export default function ToolList(props: IToolListProps) {
                                                         </span>
                                                         <span>
                                                             {
-                                                                item.action == 'sally' ? 'Sally' : t(`base:${docType}.agent.${item.action}` as any)
+                                                                item.action == 'sally' ? 'Sally' : (item.name || t(`base:agent.${item.action}`) as any)
                                                             }
                                                         </span>
                                                     </DropdownMenuItem>

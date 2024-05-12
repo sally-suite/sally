@@ -47,6 +47,7 @@ export default function index() {
     }
     const onBack = () => {
         const plgs = pluginList.current;
+        // resetList([]);
         setPlugins(plgs);
         setPlugin(plgs.find(p => p.action === plugins[0].action));
         navigate('/');

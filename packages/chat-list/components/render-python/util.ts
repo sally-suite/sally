@@ -5,7 +5,7 @@ import createPrompt from './prompts/create.md'
 import { chat } from 'chat-list/service/message'
 import { IMessageBody } from 'chat-list/types/chat'
 import { initEnv, writeFile, createXlsxFile, prepareFolder, runFunction, listFiles, readXlsxFileToJson, readFileToBase64Image } from 'chat-list/tools/sheet/python/util'
-import image from 'chat-list/service/image'
+import image from 'chat-list/utils/image'
 
 export const editFunction = async (sheetInfo: string, input: string) => {
     const prompt = template(createPrompt, {

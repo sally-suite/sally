@@ -111,12 +111,6 @@ const App = (props: IChatListProps) => {
     newChat();
   }
 
-  const gotoSetting = () => {
-    navigate(`/setting/${plugin.id}`)
-  }
-
-
-
   useEffect(() => {
     if (!loading) {
       const loading = document.getElementById('loading');
@@ -148,30 +142,11 @@ const App = (props: IChatListProps) => {
           </div>
         </div>
       );
-    } else {
-      return (
-        <div className={cn('flex flex-col h-screen relative bg-white', className)}>
-          <Header title={plugin.name} onBack={() => {
-            setMode('chat');
-            setPlugin(plugins.find(p => p.action === plugins[0].action));
-          }} />
-          <ToolsRender className='flex-1' />
-          <ChatFooter />
-        </div>
-
-      );
     }
   }
 
-
-
   return (
     <div className={cn('flex flex-col h-screen relative bg-white', className)}>
-      {
-        plugin.id && (
-          <Settings onClick={gotoSetting} height={20} width={20} className="absolute top-1 right-7 text-gray-500 z-20 cursor-pointer transition-all pointer-events-auto" />
-        )
-      }
       {/* <ChatHeader /> */}
       <MessageList
         className='flex-1 flex flex-col overflow-auto'

@@ -43,7 +43,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, plugins, docType, mute,
     setMute, resetList, appendMsg, setTyping, replies, quickReply,
-    colAgents, newChat
+    colAgents, newChat, fileList, setFileList
   } = useContext(ChatContext);
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -102,6 +102,12 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   const onQuickReply = (item: QuickReplyItem, index: number) => {
     quickReply(item, index);
   }
+
+  const onFilesChange = (files: File[]) => {
+    setFileList(files);
+  }
+
+
   const leftActions: IconButtonProps[] = useMemo(() => {
     let leftActions: IconButtonProps[] = [];
     if (plugin && plugin.action !== plugins[0].action) {
@@ -165,21 +171,21 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
   }, [plugins, colAgents]);
 
-  useEffect(() => {
-    if (docType === 'chat' || docType == 'side') {
-      return;
-    }
-    const plgs = plugins
-      .filter(p => p.action == plugins[0].action || p.isCustom)
-      .map((item) => {
-        return {
-          type: `@${item.action}`,
-          title: item.action,
-          icon: item.icon,
-        };
-      });
-    setToolbars(plgs.concat([{ type: '$add$', title: 'Create', icon: Plus }]))
-  }, [plugins])
+  // useEffect(() => {
+  //   if (docType === 'chat' || docType == 'side') {
+  //     return;
+  //   }
+  //   const plgs = plugins
+  //     .filter(p => p.action == plugins[0].action || p.isCustom)
+  //     .map((item) => {
+  //       return {
+  //         type: `@${item.action}`,
+  //         title: item.action,
+  //         icon: item.icon,
+  //       };
+  //     });
+  //   setToolbars(plgs.concat([{ type: '$add$', title: 'Create', icon: Plus }]))
+  // }, [plugins])
 
   return (
     <div className=' border-t pt-1'>
@@ -217,6 +223,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           onAccessoryToggle={onAccessoryToggle}
           mentions={mentions}
           prompts={docType === 'doc' ? prompt[i18n.resolvedLanguage as any] || prompt['en-US'] : []}
+          files={fileList}
+          onFilesChange={onFilesChange}
         // onImageSend={onImageSend}
         />
         {/* <div className='flex flex-row p-1 text-sm justify-between'>

@@ -18,14 +18,8 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
   placeholder = 'Help me write a math formula.';
   instruction = instruction;
   introduce = introduce;
-  quickReplies = (input: string) => {
-    return [
-      {
-        action: '/function',
-        name: 'Rotate Tale',
-        code: 'rotate-table'
-      },
-    ];
+  quickReplies = (): any => {
+    return [];
   };
   onQuickReply = async (item: QuickReplyItem) => {
     if (item.code === 'rotate-table') {

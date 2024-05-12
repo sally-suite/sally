@@ -7,7 +7,7 @@ import introduce from './prompts/introduce.md'
 import instruction from './prompts/instruction.md'
 import description from './prompts/description.md'
 
-import { blobToBase64Image } from 'chat-list/utils';
+import { blobToBase64Image, resizeImg } from 'chat-list/utils';
 import VisionRender from 'chat-list/components/render-vision'
 import React from 'react';
 import i18n from 'chat-list/locales/i18n';
@@ -43,7 +43,10 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {
     const { type, text, files } = message;
     const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
-      const url = await blobToBase64Image(file);
+      const base64 = await blobToBase64Image(file);
+      const url = await resizeImg(base64, 512, 512)
+      console.log('=====');
+      console.log(url)
       return {
         type: 'image_url',
         image_url: {
@@ -62,7 +65,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   text: string;
   images: File[];
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, chat, appendMsg, model } = this.context;
+    const { setTyping, chat, appendMsg, model, updateMsg } = this.context;
     const { type, text, files } = message;
     setTyping(true);
     if (type == 'file') {
@@ -93,14 +96,45 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
       } else if (model.startsWith('gemini')) {
         vm = "gemini-pro-vision";
       }
+      let resMsg = this.buildChatMessage('', 'text', message?.from?.name);
+      let isAppend = false;
       const reuslt = await chat({
         model: vm,
-        messages: [msg]
-      });
+        messages: [msg],
+        max_tokens: 1024,
+        stream: true
+      }, (done, res) => {
+        if (!res.content) {
+          return;
+        }
+        if (res.content) {
+          if (!isAppend) {
+            resMsg.content = res.content;
+            appendMsg(resMsg);
+            isAppend = true;
+          } else {
+            resMsg.content = res.content;
+            updateMsg(resMsg._id, resMsg)
+          }
+        }
+        if (done) {
+          if (res.content) {
+            resMsg.content = res.content;
+            updateMsg(resMsg._id, resMsg)
+          }
+          isAppend = false;
+          resMsg = this.buildChatMessage(res.content, 'text');
+        }
 
+      });
+      this.push({
+        role: 'assistant',
+        content: resMsg.content
+      })
       this.text = '';
       this.images = null;
-      return appendMsg(this.buildChatMessage(reuslt.content, 'text', message?.from?.name));
+      return resMsg;
+      // return appendMsg(this.buildChatMessage(reuslt.content, 'text', message?.from?.name));
     }
   };
   sourceImages: string[];

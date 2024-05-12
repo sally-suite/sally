@@ -24,3 +24,7 @@ declare module '*.text' {
     export default value;
 }
 
+declare module 'xlsx' {
+    const value: any;
+    export default value;
+}

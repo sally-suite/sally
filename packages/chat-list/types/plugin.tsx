@@ -196,6 +196,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
     memory: IMessageBody[] = [];
     push = (message: IMessageBody) => {
         this.memory.push(message);
+        if (process.env.NODE_ENV === 'development') {
+            console.log(this.action, this.memory)
+        }
         const { user } = this.context;
         userApi.sentMessage({
             conversationId: this.conversationId,
@@ -387,6 +390,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
     })
     buildTools = memoize((agentTools: IAgentToolItem[]) => {
         const { tools } = this.context;
+        console.log('=====');
+        console.log(this, this.context)
+        console.log(tools)
         if (agentTools.length <= 0) {
             return {
                 toolMap: {},
@@ -610,6 +616,20 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         }
     }
+    // convertMessageToMark = async (message: IChatMessage): Promise<IChatMessage> => {
+    //     if (message.type == 'text') {
+    //         return message;
+    //     }
+    //     if (message.type === 'file') {
+
+    //     }
+    //     if (message.type === 'image') {
+
+    //     }
+    //     if (message.type === 'parts') {
+
+    //     }
+    // }
     conversationId = uuid();
     abort: () => void = null;
     stop = () => {
@@ -636,6 +656,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
             // let other agent do this work
             const mentions = message.mentions;
             let allMsg = '';
+            this.push({
+                role: 'user',
+                content: message.content
+            })
             for (let i = 0; i < mentions.length; i++) {
                 const agentName = mentions[i];
                 if (agentName === plugin.action) {
@@ -645,6 +669,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (!agent) {
                     continue;
                 }
+
                 const msg = await agent.onReceive({
                     ...message,
                     mentions: []
@@ -985,5 +1010,7 @@ export type ChatState = {
         succeeded: (message: string) => void,
         failed: (error: string) => void
     });
+    fileList?: File[];
+    setFileList?: (fileList: File[]) => void;
 };
 

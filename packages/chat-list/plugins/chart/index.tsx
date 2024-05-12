@@ -13,7 +13,7 @@ import { SHEET_CHAT_CHART_ENGINE } from 'chat-list/config/chart';
 import { getLocalStore } from 'chat-list/local/local';
 import sheetApi from '@api/sheet';
 import { PieChart } from 'lucide-react';
-import image from 'chat-list/service/image';
+import image from 'chat-list/utils/image';
 import { getValues } from 'chat-list/service/sheet'
 import { renderEChart } from 'chat-list/utils/chart';
 import instruction from './promps/instruction.md'

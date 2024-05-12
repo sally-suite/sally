@@ -129,5 +129,16 @@
   "sheet.context.no_header_found": "No table headers found",
   "sheet.context.no_data": "No data",
   "sheet.context.retry": "Plese retry",
-  "sheet.context.close": "No, thanks"
+  "sheet.context.close": "No, thanks",
+  "agent.translate": "Translate",
+  "agent.translate.short_escription": "Translate selectec text or user input to other languages.",
+  "agent.vision": "Vision",
+  "agent.vision.short_escription": "Extract information from images.",
+  "agent.formula": "Formula",
+  "agent.uml": "UML Diagram",
+  "agent.uml.short_escription": "Help you write UML Diagram.",
+  "agent.function.short_escription": "Help you write formula.",
+  "agent.sally.placeholder": "Please enter your question or request...",
+  "agent.python": "Python",
+  "agent.python.short_escription": "Generate python code and run it to edit data or generate charts."
 }

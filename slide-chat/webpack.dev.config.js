@@ -17,6 +17,7 @@ const mock = process.env.MOCK === 'true';
 const ExtConfig = {
   'sheet-chat': ['.sheet.tsx', '.sheet.ts'],
   'doc-chat': ['.doc.tsx', '.doc.ts'],
+  'slide-chat': ['.slide.tsx', '.slide.ts'],
 };
 
 const ExtArray = ExtConfig[name] || [];
@@ -160,6 +161,7 @@ module.exports = {
     pdfjsLib: 'pdfjsLib',
     Tesseract: 'Tesseract',
     lunr: 'lunr',
+    xlsx: 'XLSX',
   },
   resolve: {
     mainFields: ['main', 'module'],

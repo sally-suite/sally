@@ -1,8 +1,10 @@
 import mammoth from 'mammoth'
 import pdfjsLib from 'pdfjsLib';
+import { blobToBase64, blobToBase64Image } from './common';
 // import second from 'pdfjs-dist'
 // import { addIndex } from 'chat-list/service/search';
 // import parseImage from './image';
+import image from './image'
 
 export function chunkText(text: string, chunkSize: number) {
     if (typeof text !== 'string' || typeof chunkSize !== 'number' || chunkSize <= 0) {
@@ -85,6 +87,12 @@ export function parseText(file: File): Promise<string> {
 
         fileReader.readAsText(file);
     });
+}
+
+export const parseImage = async (file: File) => {
+    const base64 = await blobToBase64Image(file);
+    const url = image.set(base64, file.name)
+    return `![${file.name}](${url})`
 }
 
 // Function to handle file input and dispatch parsing based on file type

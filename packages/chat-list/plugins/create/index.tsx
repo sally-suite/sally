@@ -3,23 +3,15 @@ import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import {
   getTemplate,
-  search as searchTemplate,
 } from 'chat-list/service/templates';
 import { IChatMessage } from 'chat-list/types/message';
-import prompt from './prompts/prompt-v3.md';
 import introduce from './prompts/introduce.md';
 import CardCreate, { } from 'chat-list/components/card-create';
-import sheet from '@api/sheet';
 import { FileSpreadsheet } from 'lucide-react';
-import systemPrompt from './prompts/prompt-v5.md'
-import { arrayToMarkdownTable, extractJsonDataFromMd } from 'chat-list/utils';
-import { parseImages } from 'chat-list/utils/image';
-import CardLanguage from 'chat-list/components/card-language';
 import instruction from './prompts/instruction.md'
 import description from './prompts/description.md'
 
 import { getSheetInfo } from 'chat-list/service/sheet';
-import { tools } from 'chat-list/tools/sheet/create'
 // import second from 'tes'
 
 export class CreateSheet extends ChatPluginBase implements IChatPlugin {

@@ -71,9 +71,10 @@ export default function ToolList(props: IToolListProps) {
     const showAgents = () => {
         window.open(`${SHEET_CHAT_SITE}/guide/agents`, '_blank')
     }
-    if (!plugin.tools || plugin.tools.length == 0) {
-        return null;
+    const gotoSetting = () => {
+        navigate(`/setting/${plugin.id}`)
     }
+
     return (
         <>
 
@@ -93,42 +94,42 @@ export default function ToolList(props: IToolListProps) {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent className="ml-1 mr-1" side='top' align='start'>
-                    <div className='flex flex-col sm:flow-row'>
-                        {
-                            agentTools && agentTools.length > 0 && (
-                                <div>
-                                    <DropdownMenuLabel className="flex flex-row justify-between">
-                                        <div className='flex flex-row items-center'>
-                                            {t('common.tools', 'Tools')}
-                                            <Tooltip className='' tip={t('common.tools_tip', 'The tools Sally can use, you can enable or disable them.')}>
-                                                <HelpCircle className='text-gray-500 ml-1' onClick={showTools} height={16} width={16} />
-                                            </Tooltip>
-                                        </div>
-                                        <Switch checked={agentTools && agentTools.some(p => p.enable)} onCheckedChange={onToolCheckChange} />
-                                    </DropdownMenuLabel>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuGroup className='grid grid-cols-2 gap-1'>
+                    {/* <div className='flex flex-col sm:flow-row'> */}
+                    {
+                        agentTools && agentTools.length > 0 && (
+                            <div>
+                                <DropdownMenuLabel className="flex flex-row justify-between">
+                                    <div className='flex flex-row items-center'>
+                                        {t('common.tools', 'Tools')}
+                                        <Tooltip className='' tip={t('common.tools_tip', 'The tools Sally can use, you can enable or disable them.')}>
+                                            <HelpCircle className='text-gray-500 ml-1' onClick={showTools} height={16} width={16} />
+                                        </Tooltip>
+                                    </div>
+                                    <Switch checked={agentTools && agentTools.some(p => p.enable)} onCheckedChange={onToolCheckChange} />
+                                </DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuGroup className='grid grid-cols-2 gap-1'>
 
-                                        {
-                                            agentTools?.map((item, index) => {
-                                                return (
-                                                    <DropdownMenuCheckboxItem
-                                                        className=' max-w-[140px] overflow-hidden sm:max-w-none'
-                                                        key={item.name}
-                                                        checked={item.enable}
-                                                        onCheckedChange={onToolItemCheckChange.bind(null, item.id)}
-                                                    >
-                                                        {t(`tool:${item.id}`, item.name)}
-                                                    </DropdownMenuCheckboxItem>
-                                                )
-                                            })
-                                        }
-                                    </DropdownMenuGroup>
-                                </div>
-                            )
-                        }
+                                    {
+                                        agentTools?.map((item, index) => {
+                                            return (
+                                                <DropdownMenuCheckboxItem
+                                                    className=' max-w-[140px] overflow-hidden sm:max-w-none'
+                                                    key={item.name}
+                                                    checked={item.enable}
+                                                    onCheckedChange={onToolItemCheckChange.bind(null, item.id)}
+                                                >
+                                                    {t(`tool:${item.id}`, item.name)}
+                                                </DropdownMenuCheckboxItem>
+                                            )
+                                        })
+                                    }
+                                </DropdownMenuGroup>
+                            </div>
+                        )
+                    }
 
-                        {/* {
+                    {/* {
                             colAgents && colAgents.length > 0 && (
                                 <div>
                                     <DropdownMenuSeparator />
@@ -166,7 +167,7 @@ export default function ToolList(props: IToolListProps) {
                                 </div>
                             )
                         } */}
-                    </div>
+                    {/* </div> */}
 
                     {/* <DropdownMenuItem >
                         <Bot className="mr-2 h-4 w-4" />
@@ -181,6 +182,24 @@ export default function ToolList(props: IToolListProps) {
                             {t('common.new_agent_request', 'Custome Agent Request')}
                         </a>
                     </DropdownMenuItem> */}
+                    {
+                        plugin.id && (
+                            <>
+                                {
+                                    agentTools && agentTools.length > 0 && (
+                                        <DropdownMenuSeparator />
+                                    )
+                                }
+
+                                <DropdownMenuItem >
+                                    <Code2 className="mr-2 h-4 w-4" />
+                                    <span className='cursor-pointer' onClick={gotoSetting}>
+                                        {t('common.setting', 'Setting')}
+                                    </span>
+                                </DropdownMenuItem>
+                            </>
+                        )
+                    }
                 </DropdownMenuContent>
             </DropdownMenu>
         </>

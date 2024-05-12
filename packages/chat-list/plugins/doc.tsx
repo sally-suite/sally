@@ -1,9 +1,9 @@
 // import Start from './start-doc';
 // import Translate from './translate-doc';
 import Home from './sally-doc';
-import DocChat from './doc-chat';
+// import DocChat from './doc-chat';
 import Formula from './formula'
 import Uml from './uml'
 import Vision from './vision'
 // import MarkToDoc from './mark-to-doc'
-export const plugins = [Home, DocChat, Formula, Uml, Vision];
+export const plugins = [Home, Formula, Uml, Vision];
