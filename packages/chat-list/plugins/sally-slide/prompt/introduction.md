@@ -26,3 +26,8 @@ stateDiagram
     Crash --> [*]
 
 ```
+
+| name  | age | gender |
+| ----- | --- | ------ |
+| sally | 20  | female |
+| eric  | 30  | male   |

@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
+import slideApi from '@api/slide';
 
 // import rehypeSanitize from 'rehype-sanitize'
 import rehypeStringify from 'rehype-stringify';
@@ -44,6 +45,8 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     }
     if (docType === 'sheet') {
       await sheetApi.insertText(result);
+    } else if (docType === 'slide') {
+      await slideApi.insertText(result);
     } else {
       if (platform === 'only' || platform == 'office') {
         await docApi.insertText(html);

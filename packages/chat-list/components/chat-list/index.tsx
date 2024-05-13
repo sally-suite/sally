@@ -166,7 +166,7 @@ const App = (props: IChatListProps) => {
         )
       }
       {
-        docType === 'doc' && platform == 'office' && (
+        platform == 'office' && (docType === 'doc' || docType == 'slide') && (
           <div className='w-full relative'>
             {/* <div className='flex flex-row items-center absolute left-1 bottom-0'>
               <ToolList />

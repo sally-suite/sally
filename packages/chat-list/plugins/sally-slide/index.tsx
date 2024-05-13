@@ -5,7 +5,7 @@ import { LlmModel, } from 'chat-list/types/chat';
 import CardTranslate from 'chat-list/components/card-translate-doc';
 import React from 'react';
 import promptSetting from './prompt'
-import docApi from '@api/doc'
+import docApi from '@api/slide'
 import { capitalizeFirstLetter } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
@@ -14,7 +14,7 @@ import { t } from 'i18next';
 import SallyRender from 'chat-list/components/render-sally'
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 
-// import introduction from './prompt/introduction.md'
+import introduction from './prompt/introduction.md'
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -25,7 +25,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
   description = "Your AI Assistant, powered by GPT or Gemini.";
   // introduce = i18n.t('doc.wellcome_message', `Hi! I'm Sally,How can I assist you today?`);
-  introduce = i18n.t('prompt:slide_introduction', "Hi! I'm Sally,How can I assist you today?");
+  introduce = introduction;// i18n.t('prompt:slide_introduction', "Hi! I'm Sally,How can I assist you today?");
   instruction = instruction;
   fileConfig = {
     accept: {
