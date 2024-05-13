@@ -12,6 +12,7 @@
     "build:python": "cd python-sheet && npm run build",
     "release:doc": "git pull && cd doc-chat && npm run gs:push",
     "release:sheet": "git pull && cd sheet-chat && npm run gs:push",
+    "release:slide": "git pull && cd slide-chat && npm run gs:push",
     "release:google": "npm run release:sheet && npm run release:doc",
     "release:python": "git pull && cd python-sheet && npm run gs:push",
     "push:web": "cd web-chat && git add . && git commit -m release && git push && cd ..",
