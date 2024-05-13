@@ -6,6 +6,7 @@ import { svgAsPng } from 'chat-list/utils'
 import useChatState from 'chat-list/hook/useChatState';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
+import slideApi from '@api/slide'
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -36,8 +37,10 @@ export default function Svg(props: any) {
         }
         if (docType === 'sheet') {
             await sheetApi.insertImage(dataUrl, width, height, title, description)
-        } else {
+        } else if (docType === 'doc') {
             await docApi.insertImage(dataUrl, width, height, title, description)
+        } else if (docType === 'slide') {
+            await slideApi.insertImage(dataUrl, width, height, title, description)
         }
     };
     const initImage = async () => {

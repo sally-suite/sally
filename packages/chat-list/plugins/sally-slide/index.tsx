@@ -25,7 +25,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
   description = "Your AI Assistant, powered by GPT or Gemini.";
   // introduce = i18n.t('doc.wellcome_message', `Hi! I'm Sally,How can I assist you today?`);
-  introduce = i18n.t('prompt:doc_introduction', "Hi! I'm Sally,How can I assist you today?");
+  introduce = i18n.t('prompt:slide_introduction', "Hi! I'm Sally,How can I assist you today?");
   instruction = instruction;
   fileConfig = {
     accept: {

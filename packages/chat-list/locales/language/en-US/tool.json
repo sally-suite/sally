@@ -23,5 +23,6 @@
     "create_pivot_table": "Create Pivot Table",
     "python_edit_data": "Edit Data by Python",
     "python_create_chart": "Create Chart by Python",
-    "python_calculator": "Calculate by Python"
+    "python_calculator": "Calculate by Python",
+    "generate_presentation": "Generate Presentation"
 }

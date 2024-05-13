@@ -125,5 +125,15 @@
     "sheet.context.no_header_found": "表のヘッダーが見つかりませんでした",
     "sheet.context.no_data": "データがありません",
     "sheet.context.retry": "もう一度試してください",
-    "sheet.context.close": "いいえ、結構です"
+    "sheet.context.close": "いいえ、結構です",
+    "agent.translate": "翻訳",
+    "agent.translate.short_escription": "選択されたテキストまたはユーザー入力を他の言語に翻訳します。",
+    "agent.vision": "ビジョン",
+    "agent.vision.short_escription": "画像から情報を抽出します。",
+    "agent.formula": "数式",
+    "agent.formula.short_escription": "数式の作成をサポートします。",
+    "agent.uml": "UML ダイアグラム",
+    "agent.uml.short_escription": "UML ダイアグラムの作成を支援します。",
+    "agent.python": "Python",
+    "agent.python.short_escription": "Pythonコードを生成し、データの編集やグラフの生成に実行します。"
 }

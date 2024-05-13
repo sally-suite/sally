@@ -23,5 +23,6 @@
     "create_pivot_table": "Pivot-Tabelle erstellen",
     "python_edit_data": "Daten mit Python bearbeiten",
     "python_create_chart": "Diagramm mit Python erstellen",
-    "python_calculator": "Berechnen mit Python"
+    "python_calculator": "Berechnen mit Python",
+    "generate_presentation": "Präsentation generieren"
 }

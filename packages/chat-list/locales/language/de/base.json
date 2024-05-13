@@ -125,5 +125,15 @@
     "sheet.context.no_header_found": "Keine Tabellenüberschrift gefunden",
     "sheet.context.no_data": "Keine Daten",
     "sheet.context.retry": "Bitte versuchen Sie es erneut",
-    "sheet.context.close": "Nein, danke"
+    "sheet.context.close": "Nein, danke",
+    "agent.translate": "Übersetzen",
+    "agent.translate.short_escription": "Übersetzen Sie ausgewählten Text oder Benutzereingaben in andere Sprachen.",
+    "agent.vision": "Vision",
+    "agent.vision.short_escription": "Extrahieren Sie Informationen aus Bildern.",
+    "agent.formula": "Formel",
+    "agent.formula.short_escription": "Hilft Ihnen beim Schreiben von Formeln.",
+    "agent.uml": "UML-Diagramm",
+    "agent.uml.short_escription": "Hilft Ihnen beim Schreiben von UML-Diagrammen.",
+    "agent.python": "Python",
+    "agent.python.short_escription": "Generieren Sie Python-Code und führen Sie ihn aus, um Daten zu bearbeiten oder Diagramme zu erstellen."
 }

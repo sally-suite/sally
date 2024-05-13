@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
-
+import slideApi from '@api/slide';
 import colors, { themes } from 'chat-list/data/templates/colors';
 import Modal from 'chat-list/components/modal'
 import useChatState from 'chat-list/hook/useChatState';
@@ -114,6 +114,8 @@ export default React.memo(function Table({
     let api: any = sheetApi;
     if (docType === 'doc') {
       api = docApi;
+    } else if (docType == 'slide') {
+      api = slideApi;
     }
     await api.insertTable(convertToArray(), {
       theme,

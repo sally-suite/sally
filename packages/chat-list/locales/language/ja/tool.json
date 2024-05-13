@@ -23,5 +23,6 @@
     "create_pivot_table": "ピボットテーブルを作成",
     "python_edit_data": "Pythonでデータを編集",
     "python_create_chart": "Pythonでチャートを作成",
-    "python_calculator": "Pythonで計算"
+    "python_calculator": "Pythonで計算",
+    "generate_presentation": "プレゼンテーションを生成する"
 }

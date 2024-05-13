@@ -208,6 +208,27 @@ function createPage(title, text, list, image, notes) {
     titlePlace.asShape().getText().setText(title);
   }
 
+  if (image) {
+    let file,
+      base64Image = image.src;
+    if (base64Image.startsWith('http')) {
+      file = UrlFetchApp.fetch(base64Image).getBlob();
+    } else {
+      const mimeType = getMimeType(base64Image);
+      const base64 = base64Image.split(';')[1].replace('base64,', '');
+      file = base64ToFile(base64, mimeType, 'image.png');
+    }
+    var shape = slide.insertImage(file);
+    shape.setWidth(image.width || 250);
+    shape.setHeight(image.height || 250);
+    shape.setTop(130);
+    shape.setLeft(450);
+
+    const bodyPlace = slide.getPlaceholder(SlidesApp.PlaceholderType.BODY);
+    Logger.log(bodyPlace.getLeft());
+    bodyPlace.setWidth(shape.getLeft() - bodyPlace.getLeft());
+  }
+
   if (text) {
     const bodyPlace = slide.getPlaceholder(SlidesApp.PlaceholderType.BODY);
     if (bodyPlace) {
@@ -223,22 +244,7 @@ function createPage(title, text, list, image, notes) {
       });
     }
   }
-  if (image) {
-    let file,
-      base64Image = image;
-    if (base64Image.startsWith('http')) {
-      file = UrlFetchApp.fetch(base64Image).getBlob();
-    } else {
-      const mimeType = getMimeType(base64Image);
-      const base64 = base64Image.split(';')[1].replace('base64,', '');
-      file = base64ToFile(base64, mimeType, 'image.png');
-    }
-    var shape = slide.insertImage(file);
-    shape.setWidth(400);
-    shape.setHeight(300);
-    shape.setTop(100);
-    shape.setLeft(100);
-  }
+
   if (notes) {
     const notesPage = slide.getNotesPage();
     const notePlace = notesPage.getSpeakerNotesShape().getText();

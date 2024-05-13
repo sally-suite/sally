@@ -7,6 +7,7 @@ import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
 import { base64ToFile, blobToBase64Image } from 'chat-list/utils';
 import Loading from '../loading';
+import slideApi from '@api/slide'
 
 export default function Image(props: any) {
     console.log(props)
@@ -35,8 +36,10 @@ export default function Image(props: any) {
         }
         if (docType === 'sheet') {
             await sheetApi.insertImage(imageData, width, height)
-        } else {
+        } else if (docType === 'doc') {
             await docApi.insertImage(imageData, width, height)
+        } else if (docType === 'slide') {
+            await slideApi.insertImage(imageData, width, height)
         }
     };
     const onAnalyze = async () => {

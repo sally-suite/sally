@@ -119,5 +119,15 @@
     "sheet.context.no_header_found": "Aucun en-tête de tableau trouvé",
     "sheet.context.no_data": "Aucune donnée",
     "sheet.context.retry": "Veuillez réessayer",
-    "sheet.context.close": "Non, merci"
+    "sheet.context.close": "Non, merci",
+    "agent.translate": "Traduire",
+    "agent.translate.short_escription": "Traduire le texte sélectionné ou la saisie de l'utilisateur dans d'autres langues.",
+    "agent.vision": "Vision",
+    "agent.vision.short_escription": "Extraire des informations des images.",
+    "agent.formula": "Formule",
+    "agent.uml": "Diagramme UML",
+    "agent.uml.short_escription": "Vous aide à rédiger des diagrammes UML.",
+    "agent.sally.placeholder": "Veuillez entrer votre question ou demande...",
+    "agent.python": "Python",
+    "agent.python.short_escription": "Générer du code Python et l'exécuter pour modifier des données ou générer des graphiques."
 }

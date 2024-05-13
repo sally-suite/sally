@@ -23,7 +23,7 @@ export const func = async ({ message, context }: { message: IChatMessage, contex
             values = await getValues();
 
         }
-        if (!values || values.length <= 0) {
+        if (!values || values.length <= 0 || values.every(v => v.every(v => !v))) {
             return 'No data found, tell user select a range of data, and can not select an entire column or row.'
         }
         if (values.length > 100) {
@@ -55,6 +55,9 @@ export const func = async ({ message, context }: { message: IChatMessage, contex
             }
         });
         const data = extractJsonDataFromMd(content as string);
+        if (!data || !data.data) {
+            return `Sorry! I can't answer your qeustion.`;
+        }
         let value = data;
         if (!Array.isArray(data)) {
             if (Array.isArray(data.data)) {

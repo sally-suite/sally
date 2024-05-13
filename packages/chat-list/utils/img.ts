@@ -16,7 +16,17 @@ export function resizeImg(base64Data: string, newWidth: number, newHeight: numbe
     });
 }
 
-
+export const getImgSize = (base64Data: string): Promise<{ width: number, height: number }> => {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.src = base64Data;
+        img.onload = () => {
+            const width = img.width;
+            const height = img.height;
+            resolve({ width, height });
+        };
+    });
+}
 
 export async function svgToImage(svgElement: SVGElement) {
     const rect = svgElement.getBoundingClientRect();

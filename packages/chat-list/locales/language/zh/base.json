@@ -126,5 +126,16 @@
   "sheet.context.no_header_found": "未找到表头",
   "sheet.context.no_data": "无数据",
   "sheet.context.retry": "请重试",
-  "sheet.context.close": "不用了，谢谢"
+  "sheet.context.close": "不用了，谢谢",
+  "agent.translate": "翻译",
+  "agent.translate.short_escription": "翻译选择文字",
+  "agent.formula": "公式",
+  "agent.formula.short_escription": "帮助您编写公式。",
+  "selected_text": "您已选择文本：",
+  "agent.uml": "UML 图表",
+  "agent.uml.short_escription": "帮助您编写 Mermaid UML 图表<br/>（流程图/架构图/时序图...）",
+  "agent.vision": "图片信息提取",
+  "agent.vision.short_escription": "从图像中提取信息<br/>（表格/公式/图表...）",
+  "agent.python": "Python",
+  "agent.python.short_escription": "生成 Python 代码编辑数据或生成图表。"
 }

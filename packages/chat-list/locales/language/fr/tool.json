@@ -23,5 +23,6 @@
     "create_pivot_table": "Créer un tableau croisé dynamique",
     "python_edit_data": "Modifier les données avec Python",
     "python_create_chart": "Créer un graphique avec Python",
-    "python_calculator": "Calculer avec Python"
+    "python_calculator": "Calculer avec Python",
+    "generate_presentation": "Générer la présentation"
 }

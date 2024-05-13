@@ -135,7 +135,7 @@
   "agent.vision": "Vision",
   "agent.vision.short_escription": "Extract information from images.",
   "agent.formula": "Formula",
-  "agent.uml": "UML Diagram",
+  "agent.uml": "Diagram",
   "agent.uml.short_escription": "Help you write UML Diagram.",
   "agent.function.short_escription": "Help you write formula.",
   "agent.sally.placeholder": "Please enter your question or request...",

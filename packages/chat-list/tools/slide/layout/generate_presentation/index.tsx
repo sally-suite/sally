@@ -2,7 +2,7 @@
 import description from './description.md'
 import { ChatState, ITool } from 'chat-list/types/plugin';
 import CardSlideLayout from 'chat-list/components/card-slide-layout';
-import { buildChatMessage } from 'chat-list/utils';
+import { buildChatMessage, getImgSize } from 'chat-list/utils';
 import api from '@api/slide'
 import imageStore from 'chat-list/utils/image'
 import React from 'react';
@@ -29,11 +29,15 @@ export const func = async ({ title, text, list, image, notes, context }: { title
             imgUrl = base64Img;
         }
     }
-    await api.createPage(title, text, list, imgUrl, notes)
-    // const result = JSON.stringify({
-    //     title, text, list, image, notes,
-    // }, null, 2);
-    // appendMsg(buildChatMessage(result, 'text', 'assistant'));
+    const { width, height } = await getImgSize(imgUrl);
+    const rate = 250 / width;
+    const h = height * rate;
+    const imgdata = {
+        src: imgUrl,
+        width: 250,
+        height: h
+    }
+    await api.createPage(title, text, list, imgdata as any, notes)
     const ls = list.map((item) => {
         return `- ${item}`
     }).join('\n');

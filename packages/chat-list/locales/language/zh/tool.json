@@ -23,5 +23,6 @@
     "create_pivot_table": "创建数据透视表",
     "python_edit_data": "使用 Python 编辑数据",
     "python_create_chart": "使用 Python 创建图表",
-    "python_calculator": "使用 Python 计算"
+    "python_calculator": "使用 Python 计算",
+    "generate_presentation": "生成演示文稿"
 }
