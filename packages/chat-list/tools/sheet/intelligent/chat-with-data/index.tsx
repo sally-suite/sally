@@ -23,9 +23,11 @@ export const func = async ({ message, context }: { message: IChatMessage, contex
             values = await getValues();
 
         }
+        debugger;
         if (!values || values.length <= 0 || values.every(v => v.every(v => !v))) {
             return 'No data found, tell user select a range of data, and can not select an entire column or row.'
         }
+        debugger;
         if (values.length > 100) {
             const address = await sheetApi.getRangeA1Notation();
             const lt = address.split(':')[0];
@@ -55,12 +57,12 @@ export const func = async ({ message, context }: { message: IChatMessage, contex
             }
         });
         const data = extractJsonDataFromMd(content as string);
-        if (!data || !data.data) {
+        if (!data) {
             return `Sorry! I can't answer your qeustion.`;
         }
         let value = data;
         if (!Array.isArray(data)) {
-            if (Array.isArray(data.data)) {
+            if (data.data && Array.isArray(data.data)) {
                 value = data.data;
             }
         }

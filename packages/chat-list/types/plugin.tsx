@@ -390,9 +390,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
     })
     buildTools = memoize((agentTools: IAgentToolItem[]) => {
         const { tools } = this.context;
-        console.log('=====');
-        console.log(this, this.context)
-        console.log(tools)
         if (agentTools.length <= 0) {
             return {
                 toolMap: {},

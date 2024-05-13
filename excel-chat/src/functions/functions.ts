@@ -5,7 +5,7 @@ import { flattenArray, Mutex } from 'chat-list/utils'
 import { chat } from 'chat-list/service/message';
 
 // function call interval
-const INTERVAL = 3000;
+const INTERVAL = 1000;
 const mutex = new Mutex(INTERVAL);
 
 /**
