@@ -1,6 +1,6 @@
 import { ITableOption } from "chat-list/types/api/sheet";
 import { ISlideItem } from "chat-list/types/api/slide";
-
+import pptxgen from "pptxgenjs";
 export const insertText = async (text: string, options: {
     type?: 'text' | 'html' | 'title' | 'paragraph'
     position?: any
@@ -207,13 +207,46 @@ export const getSelectedImageInfo = (): Promise<{ title: string, description: st
 export function generateSlide(title: string, subTitle: string, list: ISlideItem[]) {
     return;
 }
-export async function createPage(title: string, text: string, list: string[], image: string) {
+export async function createPage(title: string, text: string, list?: string[], image?: { src: string, height: number, width: number }, notes?: string) {
+    // PowerPoint.run(async (context) => {
+    //     // 新建一个演示文稿
+    //     const presentation = context.presentation;
 
-    // await PowerPoint.run(async function (context) {
-    //     context.presentation.slides.add();
+    //     // 指定要使用的布局
+    //     const layout = PowerPoint.PresentationLayoutType.Title;
+    //     // 在演示文稿中插入一张幻灯片，并指定布局
+    //     const slide = presentation.slides.add(layout);
+
+    //     // 在幻灯片中添加一些内容（示例：标题和文本框）
+    //     slide.title = 'Hello PowerPoint!';
+    //     slide.addText('This is a new slide created with PowerPoint JavaScript API.');
+
+    //     // 执行 PowerPoint API 操作
     //     await context.sync();
+
+    //     // 在当前 PowerPoint 中显示新创建的演示文稿
+    //     presentation.presentation.show();
+    // })
+    //     .catch(error => {
+    //         console.log(`Error: ${error}`);
+    //         if (error instanceof OfficeExtension.Error) {
+    //             console.log(`Debug info: ${JSON.stringify(error.debugInfo)}`);
+    //         }
+    //     });
+    // await PowerPoint.run(async function (context) {
+
+    //     const shapes = context.presentation.slides.getItemAt(0).shapes;
+    //     const braces = shapes.addTextBox('',{
+
+    //     })
+
     //     context.presentation.slides.load(['items'])
     //     await context.sync();
+    //     console.log(context.presentation.slides.items.length)
+    //     context.presentation.slides.add();
+    //     context.presentation.slides.load(['items'])
+    //     await context.sync();
+
     //     const items = context.presentation.slides.items;
     //     console.log(items.length)
     //     const slide = items[items.length - 1]
@@ -221,14 +254,37 @@ export async function createPage(title: string, text: string, list: string[], im
     //         $all: true,
     //     })
     //     await context.sync();
+
     //     console.log(slide.layout.name)
+    //     console.log(slide.layout.id)
     //     console.log(slide.id)
-    //     context.presentation.setSelectedSlides([slide.id])
-    //     // slide.title.text = title;
+    //     context.presentation.setSelectedSlides([])
+    //     // context.presentation.
+    //     // // slide.title.text = title;
     //     await context.sync();
 
     // });
     // return;
+    // let pptx = new pptxgen();
+
+    // let slide = pptx.addSlide();
+    // slide.addText("React Demo!", { x: 0, y: 0, w: 10, h: 4, fontSize: 36, fill: { color: "F1F1F1" }, align: "center" });
+    // if (notes) {
+    //     slide.addNotes(notes);
+    // }
+    // slide.addText("Regular, black circle bullet", { x: 8.0, y: 1.4, w: "30%", h: 0.5, bullet: true });
+
+    // // pptx.writeFile({ fileName: "react-demo.pptx" });
+    // const result = await pptx.write({
+    //     outputType: 'base64'
+    // }) as string;
+
+    // await PowerPoint.run(async function (context) {
+    //     context.presentation.insertSlidesFromBase64(result, {
+    //         formatting: 'UseDestinationTheme'
+    //     });
+    //     await context.sync();
+    // })
 }
 
 
