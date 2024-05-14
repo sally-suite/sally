@@ -8,8 +8,7 @@ export const insertText = async (text: string, options: {
         type: 'html',
         position: ''
     }): Promise<void> => {
-    await createPage('a', 'b', [], '');
-    return
+
     // try {
     //     await PowerPoint.run(async (context) => {
     //         const slide = context.presentation.getSelectedSlides().getItemAt(0);
@@ -207,6 +206,13 @@ export const getSelectedImageInfo = (): Promise<{ title: string, description: st
 export function generateSlide(title: string, subTitle: string, list: ISlideItem[]) {
     return;
 }
+
+export const createNewSlide = async () => {
+    await PowerPoint.run(async function (context) {
+        context.presentation.slides.add();
+        await context.sync();
+    })
+}
 export async function createPage(title: string, text: string, list?: string[], image?: { src: string, height: number, width: number }, notes?: string) {
     // PowerPoint.run(async (context) => {
     //     // 新建一个演示文稿
@@ -233,17 +239,15 @@ export async function createPage(title: string, text: string, list?: string[], i
     //             console.log(`Debug info: ${JSON.stringify(error.debugInfo)}`);
     //         }
     //     });
+    // await createNewSlide();
     // await PowerPoint.run(async function (context) {
 
-    //     const shapes = context.presentation.slides.getItemAt(0).shapes;
-    //     const braces = shapes.addTextBox('',{
+    //     // const shapes = context.presentation.slides.getItemAt(0).shapes;
 
-    //     })
-
-    //     context.presentation.slides.load(['items'])
-    //     await context.sync();
-    //     console.log(context.presentation.slides.items.length)
-    //     context.presentation.slides.add();
+    //     // context.presentation.slides.load(['items'])
+    //     // await context.sync();
+    //     // console.log(context.presentation.slides.items.length)
+    //     // context.presentation.slides.add();
     //     context.presentation.slides.load(['items'])
     //     await context.sync();
 
@@ -258,33 +262,78 @@ export async function createPage(title: string, text: string, list?: string[], i
     //     console.log(slide.layout.name)
     //     console.log(slide.layout.id)
     //     console.log(slide.id)
-    //     context.presentation.setSelectedSlides([])
+    //     // context.presentation.setSelectedSlides([])
     //     // context.presentation.
     //     // // slide.title.text = title;
+    //     slide.shapes.load(['items'])
     //     await context.sync();
+    //     // for (let i = 0; i < slide.shapes.items.length; i++) {
+    //     //     const element = slide.shapes.items[i];
+    //     //     // element.load('name')
+    //     //     // await context.sync();
+    //     //     console.log(element.name)
+    //     //     // console.log(element)
+    //     //     // element.textFrame.textRange.text = '1111'
+    //     //     // console.log(element.name)
+
+    //     // }
+    //     // await context.sync();
+
+    //     const element = slide.shapes.getItem()
+    //     element.load(['name'])
+    //     await context.sync();
+    //     console.log(element.name)
 
     // });
     // return;
-    // let pptx = new pptxgen();
+    let pptx = new pptxgen();
 
-    // let slide = pptx.addSlide();
-    // slide.addText("React Demo!", { x: 0, y: 0, w: 10, h: 4, fontSize: 36, fill: { color: "F1F1F1" }, align: "center" });
-    // if (notes) {
-    //     slide.addNotes(notes);
-    // }
-    // slide.addText("Regular, black circle bullet", { x: 8.0, y: 1.4, w: "30%", h: 0.5, bullet: true });
+    let slide = pptx.addSlide();
+    slide.addText(title, { x: 1, y: 1, w: 8, h: 0.5, fontSize: 36, fill: null, align: "left" });
+    if (image) {
+        slide.addImage({
+            x: 5.8,
+            y: 1.5,
+            w: 4,
+            h: 4,
+            path: image.src
+        })
+    }
+    let textWidth = 8;
+    if (image) {
+        textWidth = 5;
+    }
+    if (list) {
+        slide.addText(list.join('\n'), { x: 1, y: 2, w: textWidth, h: 0.5, bullet: true });
+    } else if (text) {
+        slide.addText(text, { x: 1, y: 2, w: textWidth, h: 0.5, fontSize: 36, bullet: false });
+    }
 
-    // // pptx.writeFile({ fileName: "react-demo.pptx" });
-    // const result = await pptx.write({
-    //     outputType: 'base64'
-    // }) as string;
+    if (notes) {
+        slide.addNotes(notes);
+    }
+    // pptx.writeFile({ fileName: "react-demo.pptx" });
+    const result = await pptx.write({
+        outputType: 'base64'
+    }) as string;
 
-    // await PowerPoint.run(async function (context) {
-    //     context.presentation.insertSlidesFromBase64(result, {
-    //         formatting: 'UseDestinationTheme'
-    //     });
-    //     await context.sync();
-    // })
+    await PowerPoint.run(async function (context) {
+        // context.presentation.slides.load(['items'])
+        // await context.sync();
+        // console.log(context.presentation.slides.items.length)
+        // context.presentation.slides.add();
+        context.presentation.slides.load(['items'])
+        await context.sync();
+
+        const items = context.presentation.slides.items;
+        console.log(items.length)
+        const slide = items[items.length - 1]
+        context.presentation.insertSlidesFromBase64(result, {
+            formatting: 'KeepSourceFormatting',
+            targetSlideId: slide.id
+        });
+        await context.sync();
+    })
 }
 
 

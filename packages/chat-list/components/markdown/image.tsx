@@ -10,7 +10,7 @@ import Loading from '../loading';
 import slideApi from '@api/slide'
 
 export default function Image(props: any) {
-    console.log(props)
+
     const { docType, plugins, setPlugin, setMode, setFileList, setText } = useChatState();
     const image = useRef(null);
     const [loading, setLoading] = useState(true);
