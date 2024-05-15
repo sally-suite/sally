@@ -88,7 +88,9 @@ export default function ToolList(props: IToolListProps) {
     const gotoSetting = () => {
         navigate(`/setting/${plugin.id}`)
     }
-
+    if (!plugin.tools || plugin.tools.length == 0) {
+        return null;
+    }
     return (
         <>
 
@@ -115,7 +117,7 @@ export default function ToolList(props: IToolListProps) {
                             />
                             {
                                 (agentTools && agentTools.length > 0) && (
-                                    <div className='flex flex-row items-center flex-wrap text-gray-500 text-sm max-w-[100px] overflow-hidden text-ellipsis  whitespace-nowrap  px-1 cursor-pointer'>
+                                    <div className='flex flex-row items-center flex-wrap text-gray-500 text-sm  whitespace-nowrap  px-1 cursor-pointer'>
                                         {
                                             agentTools.length <= 1 && agentTools?.map((item, index) => {
                                                 return t(`tool:${item.id}`);

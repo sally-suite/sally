@@ -18,7 +18,6 @@
   <Hosts>
     <Host Name="Workbook"/>
     <Host Name="Document"/>
-    <Host Name="Presentation"/>
   </Hosts>
   <Requirements>
     <Sets DefaultMinVersion="1.1">
@@ -55,6 +54,7 @@
             <Description resid="Sheet.GetStarted.Description"/>
             <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
           </GetStarted>
+          <FunctionFile resid="Commands.Url"/>
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
             <OfficeTab id="TabHome">
               <Group id="CommandsGroup">
@@ -155,43 +155,6 @@
           </ExtensionPoint>
         </DesktopFormFactor>
       </Host>
-      <Host xsi:type="Presentation">
-        <DesktopFormFactor>
-          <GetStarted>
-            <Title resid="GetStarted.Title"/>
-            <Description resid="PPT.GetStarted.Description"/>
-            <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
-          </GetStarted>
-          <ExtensionPoint xsi:type="PrimaryCommandSurface">
-            <OfficeTab id="TabHome">
-              <Group id="CommandsGroup">
-                <Label resid="WordCommandsGroup"/>
-                <Icon>
-                  <bt:Image size="16" resid="Icon.16x16"/>
-                  <bt:Image size="32" resid="Icon.32x32"/>
-                  <bt:Image size="80" resid="Icon.80x80"/>
-                </Icon>
-                <Control xsi:type="Button" id="TaskpaneButton">
-                  <Label resid="PPTChatButton.Label"/>
-                  <Supertip>
-                    <Title resid="PPTChatButton.Label"/>
-                    <Description resid="PPTChatButton.Tooltip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="Icon.16x16"/>
-                    <bt:Image size="32" resid="Icon.32x32"/>
-                    <bt:Image size="80" resid="Icon.80x80"/>
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>PowerPointChatPanel</TaskpaneId>
-                    <SourceLocation resid="PPTChat.Url"/>
-                  </Action>
-                </Control>
-              </Group>
-            </OfficeTab>
-          </ExtensionPoint>
-        </DesktopFormFactor>
-      </Host>
     </Hosts>
     <Resources>
       <bt:Images>
@@ -227,17 +190,17 @@
         <bt:Image id="vba-80" DefaultValue="https://localhost:3001/assets/icons/vba-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="Functions.Script.Url" DefaultValue="https://localhost:3001/functions/functions.js"/>
-        <bt:Url id="Functions.Metadata.Url" DefaultValue="https://localhost:3001/functions/functions.json"/>
+        <bt:Url id="Functions.Script.Url" DefaultValue="https://localhost:3001/functions.js"/>
+        <bt:Url id="Functions.Metadata.Url" DefaultValue="https://localhost:3001/functions.json"/>
         <bt:Url id="Functions.LearnMore.Url" DefaultValue="https://www.sheet-chat.site/guide/custom-functions"/>
-        <bt:Url id="Functions.Page.Url" DefaultValue="https://localhost:3001/functions/index.html"/>
+        <bt:Url id="Functions.Page.Url" DefaultValue="https://localhost:3001/functions.html"/>
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://www.sheet-chat.site"/>
-        <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheet-chat/index.html"/>
-        <bt:Url id="Python.Url" DefaultValue="https://localhost:3001/python/index.html"/>
-        <bt:Url id="Vba.Url" DefaultValue="https://localhost:3001/vba/index.html"/>
-        <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3001/doc-chat/index.html"/>
-        <bt:Url id="DocCommands.Url" DefaultValue="https://localhost:3001/doc-commands/index.html"/>
-        <bt:Url id="PPTChat.Url" DefaultValue="https://localhost:3001/slide-chat/index.html"/>
+        <bt:Url id="Commands.Url" DefaultValue="https://localhost:3001/commands.html"/>
+        <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheetchat.html"/>
+        <bt:Url id="Python.Url" DefaultValue="https://localhost:3001/python.html"/>
+        <bt:Url id="Vba.Url" DefaultValue="https://localhost:3001/vba.html"/>
+        <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3001/docchat.html"/>
+        <bt:Url id="DocCommands.Url" DefaultValue="https://localhost:3001/doc-commands.html"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Functions.Namespace" DefaultValue="SL"/>
@@ -249,8 +212,8 @@
         <bt:String id="Vba.Label" DefaultValue="VBA"/>
         <bt:String id="WordChatGroup" DefaultValue="Word Chat"/>
         <bt:String id="WordWritingGroup" DefaultValue="Writing"/>
-        <bt:String id="WordChatButton.Label" DefaultValue="Sally"/>
-        <bt:String id="PPTChatButton.Label" DefaultValue="Sally"/>
+        <bt:String id="WordChatButton.Label" DefaultValue="Word Chat"/>
+        <bt:String id="WordChatLaunchButton.Label" DefaultValue="Launch"/>
         <bt:String id="ShorterButton.Label" DefaultValue="Make shorter"/>
         <bt:String id="SallySuiteButton.Label" DefaultValue="Sally"/>
         <bt:String id="Writing.Makelonger.Label" DefaultValue="Make Longer"/>
@@ -264,10 +227,8 @@
       <bt:LongStrings>
         <bt:String id="Sheet.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the HOME tab and click the 'Sheet Chat' button to get started."/>
         <bt:String id="Word.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the HOME tab and click the 'Word Chat' button to get started."/>
-        <bt:String id="PPT.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the HOME tab and click the 'Word Chat' button to get started."/>
         <bt:String id="SheetChatButton.Tooltip" DefaultValue="Click to Show Sheet Chat"/>
         <bt:String id="WordChatButton.Tooltip" DefaultValue="Click to Show Word Chat"/>
-        <bt:String id="PPTChatButton.Tooltip" DefaultValue="Click to Show PowerPoint Chat"/>
         <bt:String id="Writing.Makelonger.Tooltip" DefaultValue="Make Longer"/>
         <bt:String id="Writing.MakeShorter.Tooltip" DefaultValue="Make Shorter"/>
         <bt:String id="Writing.Summarize.Tooltip" DefaultValue="Summarize"/>
@@ -275,7 +236,6 @@
         <bt:String id="Writing.MakeTitles.Tooltip" DefaultValue="Make Titles"/>
         <bt:String id="Writing.Optimize.Tooltip" DefaultValue="Embellish"/>
         <bt:String id="Help.Tooltip" DefaultValue="Help"/>
-
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

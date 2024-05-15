@@ -41,9 +41,9 @@ module.exports = async (env, options) => {
       // codeedit: ["./src/code-edit/index.tsx"],
       // chartedit: ["./src/chart-edit/index.tsx"],
       // profile: ["./src/profile/index.tsx"],
-      commands: "./src/commands/index.tsx",
+      // commands: "./src/commands/index.tsx",
       doc_commands: "./src/doc-commands/index.tsx",
-      functions: "./src/functions/functions.ts",
+      functions: "./src/functions/index.tsx",
     },
     output: {
       path: path.resolve(__dirname, `dist`),
@@ -70,19 +70,7 @@ module.exports = async (env, options) => {
     },
     resolve: {
       mainFields: ["main", "module"],
-      extensions: [
-        ...mockExts,
-        ".excel.tsx",
-        ".excel.ts",
-        ".word.tsx",
-        ".word.ts",
-        ".ppt.ts",
-        ".ppt.tsx",
-        ".tsx",
-        ".ts",
-        ".js",
-        ".md",
-      ],
+      extensions: [...mockExts, ".excel.tsx", ".excel.ts", ".word.tsx", ".word.ts", ".tsx", ".ts", ".js", ".md"],
       fallback: {
         os: require.resolve("os-browserify/browser"),
         buffer: false,
@@ -191,7 +179,7 @@ module.exports = async (env, options) => {
     plugins: [
       new CustomFunctionsMetadataPlugin({
         output: "functions.json",
-        input: "./src/functions/functions.ts",
+        input: "./src/functions/index.tsx",
       }),
       new CopyWebpackPlugin({
         patterns: [
@@ -267,7 +255,7 @@ module.exports = async (env, options) => {
       // }),
       new HtmlWebpackPlugin({
         filename: "functions.html",
-        template: "./src/functions/functions.html",
+        template: "./src/functions/index.html",
         chunks: ["polyfill", "functions"],
         hash: true,
       }),
@@ -275,11 +263,6 @@ module.exports = async (env, options) => {
         filename: "doc-commands.html",
         template: "./src/doc-commands/index.html",
         chunks: ["doc_commands"],
-      }),
-      new HtmlWebpackPlugin({
-        filename: "commands.html",
-        template: "./src/commands/index.html",
-        chunks: ["commands"],
       }),
       new FileManagerPlugin({
         events: {
