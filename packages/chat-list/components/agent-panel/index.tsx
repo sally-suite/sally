@@ -4,7 +4,8 @@ import {
     Bot,
     Code2,
     HelpCircle,
-    ChevronDown
+    ChevronDown,
+    ChevronUp
 } from "lucide-react"
 import { useNavigate } from "react-router-dom";
 
@@ -31,7 +32,7 @@ interface IToolListProps {
 export default function ToolList(props: IToolListProps) {
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { plugin, setPlugin, messages, plugins, resetList, docType } = useChatState();
+    const { plugin, setPlugin, messages, plugins, resetList, docType, setMode } = useChatState();
 
     const [open, setOpen] = useState(false);
     const navigate = useNavigate();
@@ -56,6 +57,9 @@ export default function ToolList(props: IToolListProps) {
         // }
         resetList([]);
         setPlugin(item)
+        if (item.mode) {
+            setMode(item.mode)
+        }
         setOpen(false)
     }
     const showAgents = () => {
@@ -71,23 +75,24 @@ export default function ToolList(props: IToolListProps) {
             }
             <DropdownMenu open={open} mask={true} onOpenChange={() => onToggle} >
                 <DropdownMenuTrigger asChild onClick={onToggle}>
-                    <div className='flex flex-row items-center cursor-pointer h-8'>
+                    <div className='flex flex-row  items-center h-6 pl-1 pr-2 w-auto mx-1 bg-white border justify-start sm:w-auto rounded-full cursor-pointer'>
+                        <span className='flex flex-row justify-center items-center'>
+                            <Avatar icon={plugin.icon} height={16} width={16} />
+                        </span>
+
+                        <span className=' text-sm ml-1'>
+                            {plugin.name}
+                        </span>
                         <span>
-                            <ChevronDown className={cn(
+                            <ChevronUp height={16} width={16} className={cn(
                                 'text-gray-500 cursor-pointer transition-all pointer-events-auto',
                                 open ? 'rotate-180' : ''
                             )} />
                         </span>
-                        <span className=' text-sm'>
-                            {plugin.name}
-                        </span>
-                        <span className='flex flex-row justify-center items-center border rounded-full p-1 ml-1'>
-                            <Avatar icon={plugin.icon} />
-                        </span>
                     </div>
                 </DropdownMenuTrigger>
 
-                <DropdownMenuContent className="ml-1 mr-1" side='bottom' align='end'>
+                <DropdownMenuContent className="ml-1 mr-1" side='top' align='start'>
                     <div className='flex flex-col sm:flow-row'>
 
                         {

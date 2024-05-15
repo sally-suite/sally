@@ -9,8 +9,8 @@
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Sally Suite"/>
   <Description DefaultValue="Sally Suite is an artificial intelligence assistant."/>
-  <IconUrl DefaultValue="https://localhost:3001/assets/logo-32.png"/>
-  <HighResolutionIconUrl DefaultValue="https://localhost:3001/assets/logo-64.png"/>
+  <IconUrl DefaultValue="https://www.sheet-chat.site/excel-chat/assets/logo-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://www.sheet-chat.site/excel-chat/assets/logo-64.png"/>
   <SupportUrl DefaultValue="https://www.sheet-chat.site/#contact"/>
   <AppDomains>
     <AppDomain>https://www.sheet-chat.site</AppDomain>
@@ -25,7 +25,7 @@
     </Sets>
   </Requirements>
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://localhost:3001/sheetchat.html"/>
+    <SourceLocation DefaultValue="https://www.sheet-chat.site/excel-chat/sheetchat.html"/>
   </DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
@@ -158,49 +158,49 @@
     </Hosts>
     <Resources>
       <bt:Images>
-        <bt:Image id="Icon.16x16" DefaultValue="https://localhost:3001/assets/logo-16.png"/>
-        <bt:Image id="Icon.32x32" DefaultValue="https://localhost:3001/assets/logo-32.png"/>
-        <bt:Image id="Icon.80x80" DefaultValue="https://localhost:3001/assets/logo-80.png"/>
-        <bt:Image id="make-shorter-16" DefaultValue="https://localhost:3001/assets/icons/make-shorter-16.png"/>
-        <bt:Image id="make-shorter-32" DefaultValue="https://localhost:3001/assets/icons/make-shorter-32.png"/>
-        <bt:Image id="make-shorter-80" DefaultValue="https://localhost:3001/assets/icons/make-shorter-80.png"/>
-        <bt:Image id="make-longer-16" DefaultValue="https://localhost:3001/assets/icons/make-longer-16.png"/>
-        <bt:Image id="make-longer-32" DefaultValue="https://localhost:3001/assets/icons/make-longer-32.png"/>
-        <bt:Image id="make-longer-80" DefaultValue="https://localhost:3001/assets/icons/make-longer-80.png"/>
-        <bt:Image id="contine-writing-16" DefaultValue="https://localhost:3001/assets/icons/contine-writing-16.png"/>
-        <bt:Image id="contine-writing-32" DefaultValue="https://localhost:3001/assets/icons/contine-writing-32.png"/>
-        <bt:Image id="contine-writing-80" DefaultValue="https://localhost:3001/assets/icons/contine-writing-80.png"/>
-        <bt:Image id="summary-16" DefaultValue="https://localhost:3001/assets/icons/summary-16.png"/>
-        <bt:Image id="summary-32" DefaultValue="https://localhost:3001/assets/icons/summary-32.png"/>
-        <bt:Image id="summary-80" DefaultValue="https://localhost:3001/assets/icons/summary-80.png"/>
-        <bt:Image id="optimize-16" DefaultValue="https://localhost:3001/assets/icons/optimize-16.png"/>
-        <bt:Image id="optimize-32" DefaultValue="https://localhost:3001/assets/icons/optimize-32.png"/>
-        <bt:Image id="optimize-80" DefaultValue="https://localhost:3001/assets/icons/optimize-80.png"/>
-        <bt:Image id="make-titles-16" DefaultValue="https://localhost:3001/assets/icons/make-titles-16.png"/>
-        <bt:Image id="make-titles-32" DefaultValue="https://localhost:3001/assets/icons/make-titles-32.png"/>
-        <bt:Image id="make-titles-80" DefaultValue="https://localhost:3001/assets/icons/make-titles-80.png"/>
-        <bt:Image id="support-16" DefaultValue="https://localhost:3001/assets/icons/support-16.png"/>
-        <bt:Image id="support-32" DefaultValue="https://localhost:3001/assets/icons/support-32.png"/>
-        <bt:Image id="support-80" DefaultValue="https://localhost:3001/assets/icons/support-80.png"/>
-        <bt:Image id="python-16" DefaultValue="https://localhost:3001/assets/icons/python-16.png"/>
-        <bt:Image id="python-32" DefaultValue="https://localhost:3001/assets/icons/python-32.png"/>
-        <bt:Image id="python-80" DefaultValue="https://localhost:3001/assets/icons/python-80.png"/>
-        <bt:Image id="vba-16" DefaultValue="https://localhost:3001/assets/icons/vba-16.png"/>
-        <bt:Image id="vba-32" DefaultValue="https://localhost:3001/assets/icons/vba-32.png"/>
-        <bt:Image id="vba-80" DefaultValue="https://localhost:3001/assets/icons/vba-80.png"/>
+        <bt:Image id="Icon.16x16" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/logo-16.png"/>
+        <bt:Image id="Icon.32x32" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/logo-32.png"/>
+        <bt:Image id="Icon.80x80" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/logo-80.png"/>
+        <bt:Image id="make-shorter-16" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/make-shorter-16.png"/>
+        <bt:Image id="make-shorter-32" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/make-shorter-32.png"/>
+        <bt:Image id="make-shorter-80" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/make-shorter-80.png"/>
+        <bt:Image id="make-longer-16" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/make-longer-16.png"/>
+        <bt:Image id="make-longer-32" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/make-longer-32.png"/>
+        <bt:Image id="make-longer-80" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/make-longer-80.png"/>
+        <bt:Image id="contine-writing-16" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/contine-writing-16.png"/>
+        <bt:Image id="contine-writing-32" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/contine-writing-32.png"/>
+        <bt:Image id="contine-writing-80" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/contine-writing-80.png"/>
+        <bt:Image id="summary-16" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/summary-16.png"/>
+        <bt:Image id="summary-32" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/summary-32.png"/>
+        <bt:Image id="summary-80" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/summary-80.png"/>
+        <bt:Image id="optimize-16" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/optimize-16.png"/>
+        <bt:Image id="optimize-32" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/optimize-32.png"/>
+        <bt:Image id="optimize-80" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/optimize-80.png"/>
+        <bt:Image id="make-titles-16" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/make-titles-16.png"/>
+        <bt:Image id="make-titles-32" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/make-titles-32.png"/>
+        <bt:Image id="make-titles-80" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/make-titles-80.png"/>
+        <bt:Image id="support-16" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/support-16.png"/>
+        <bt:Image id="support-32" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/support-32.png"/>
+        <bt:Image id="support-80" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/support-80.png"/>
+        <bt:Image id="python-16" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/python-16.png"/>
+        <bt:Image id="python-32" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/python-32.png"/>
+        <bt:Image id="python-80" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/python-80.png"/>
+        <bt:Image id="vba-16" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/vba-16.png"/>
+        <bt:Image id="vba-32" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/vba-32.png"/>
+        <bt:Image id="vba-80" DefaultValue="https://www.sheet-chat.site/excel-chat/assets/icons/vba-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="Functions.Script.Url" DefaultValue="https://localhost:3001/functions.js"/>
-        <bt:Url id="Functions.Metadata.Url" DefaultValue="https://localhost:3001/functions.json"/>
+        <bt:Url id="Functions.Script.Url" DefaultValue="https://www.sheet-chat.site/excel-chat/functions.js"/>
+        <bt:Url id="Functions.Metadata.Url" DefaultValue="https://www.sheet-chat.site/excel-chat/functions.json"/>
         <bt:Url id="Functions.LearnMore.Url" DefaultValue="https://www.sheet-chat.site/guide/custom-functions"/>
-        <bt:Url id="Functions.Page.Url" DefaultValue="https://localhost:3001/functions.html"/>
+        <bt:Url id="Functions.Page.Url" DefaultValue="https://www.sheet-chat.site/excel-chat/functions.html"/>
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://www.sheet-chat.site"/>
-        <bt:Url id="Commands.Url" DefaultValue="https://localhost:3001/commands.html"/>
-        <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheetchat.html"/>
-        <bt:Url id="Python.Url" DefaultValue="https://localhost:3001/python.html"/>
-        <bt:Url id="Vba.Url" DefaultValue="https://localhost:3001/vba.html"/>
-        <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3001/docchat.html"/>
-        <bt:Url id="DocCommands.Url" DefaultValue="https://localhost:3001/doc-commands.html"/>
+        <bt:Url id="Commands.Url" DefaultValue="https://www.sheet-chat.site/excel-chat/commands.html"/>
+        <bt:Url id="SheetChat.Url" DefaultValue="https://www.sheet-chat.site/excel-chat/sheetchat.html"/>
+        <bt:Url id="Python.Url" DefaultValue="https://www.sheet-chat.site/excel-chat/python.html"/>
+        <bt:Url id="Vba.Url" DefaultValue="https://www.sheet-chat.site/excel-chat/vba.html"/>
+        <bt:Url id="WordChat.Url" DefaultValue="https://www.sheet-chat.site/excel-chat/docchat.html"/>
+        <bt:Url id="DocCommands.Url" DefaultValue="https://www.sheet-chat.site/excel-chat/doc-commands.html"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Functions.Namespace" DefaultValue="SL"/>

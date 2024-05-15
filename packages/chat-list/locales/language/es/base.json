@@ -126,6 +126,8 @@
   "sheet.context.no_data": "No hay datos",
   "sheet.context.retry": "Por favor, inténtelo de nuevo",
   "sheet.context.close": "No, gracias",
+  "sheet.agent.sally.choose_tool": "Hola, soy Sally. Elija una herramienta y chatee conmigo.",
+  "sheet.agent.sally.choose_formula": "O elija una fórmula GPT SL.GPT3 o SL.GPT4:",
   "agent.uml": "Diagrama UML",
   "agent.uml.short_escription": "Te ayuda a escribir diagramas UML.",
   "agent.sally.placeholder": "Por favor, ingrese su pregunta o solicitud...",

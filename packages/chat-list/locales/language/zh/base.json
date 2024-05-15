@@ -127,6 +127,8 @@
   "sheet.context.no_data": "无数据",
   "sheet.context.retry": "请重试",
   "sheet.context.close": "不用了，谢谢",
+  "sheet.agent.sally.choose_tool": "你好，我是Sally，选择一个工具然后输入的你的需求。",
+  "sheet.agent.sally.choose_formula": "或者选择一个GPT公式 SL.GPT3 或 SL.GPT4：",
   "agent.translate": "翻译",
   "agent.translate.short_escription": "翻译选择文字",
   "agent.formula": "公式",

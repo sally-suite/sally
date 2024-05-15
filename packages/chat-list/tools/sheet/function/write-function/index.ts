@@ -23,7 +23,7 @@ export const func: IToolFunction = async ({ function_code, explain, dataContext,
 
 export default {
     type: 'function',
-    name: 'write_function',
+    name: 'generate_function',
     description: instruction,
     parameters: {
         "type": "object",

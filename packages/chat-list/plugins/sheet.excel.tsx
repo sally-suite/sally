@@ -18,14 +18,14 @@ import Python from './python'
 import Vba from './vba'
 export const plugins = [
   Sally,
-  Function,
-  Filter,
-  Chart,
+  // Function,
+  // Filter,
+  // Chart,
   Translate,
   Intelligent,
   Analyst,
   Vision,
-  Knowledge,
+  // Knowledge,
   Python,
   Vba
 ];

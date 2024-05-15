@@ -25,6 +25,7 @@ function getCssLoaders() {
 const isProd = process.env.NODE_ENV === "production";
 const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];
 module.exports = async (env, options) => {
+  console.log(options);
   const dev = options.mode === "development";
   const config = {
     devtool: isProd ? false : "source-map",

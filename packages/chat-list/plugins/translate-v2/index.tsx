@@ -1,6 +1,6 @@
 import React from 'react';
 import { QuickReplyItem } from 'chat-list/types/message';
-import { ChatPluginBase, IChatPlugin, ITool } from 'chat-list/types/plugin';
+import { ChatPluginBase, IChatPlugin, ITool, ModeType } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import CardTranslate from 'chat-list/components/card-translate';
 import CardTranslateSet from 'chat-list/components/card-translate/setting';
@@ -15,6 +15,7 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.translate', 'Translate')
   icon = Languages;
   action = 'translate';
+  mode = 'custom';
   placeholder = 'Input the target language as well as the tone, the default tone is normal';
   shortDescription = i18n.t('sheet.agent.translate.short_escription', "Translate your sheets.");
   description = instruction;

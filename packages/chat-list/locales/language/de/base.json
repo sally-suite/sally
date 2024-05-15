@@ -126,6 +126,8 @@
     "sheet.context.no_data": "Keine Daten",
     "sheet.context.retry": "Bitte versuchen Sie es erneut",
     "sheet.context.close": "Nein, danke",
+    "sheet.agent.sally.choose_tool": "Hallo, ich bin Sally. Wählen Sie ein Tool aus und chatten Sie mit mir.",
+    "sheet.agent.sally.choose_formula": "Oder wählen Sie eine GPT-Formel SL.GPT3 oder SL.GPT4:",
     "agent.translate": "Übersetzen",
     "agent.translate.short_escription": "Übersetzen Sie ausgewählten Text oder Benutzereingaben in andere Sprachen.",
     "agent.vision": "Vision",

@@ -111,6 +111,30 @@ const App = (props: IChatListProps) => {
     newChat();
   }
 
+  const renderIntroduction = () => {
+    let content: string | React.ReactNode = "";
+    if (plugin) {
+      content =
+        typeof plugin.introduce == 'string'
+          ? plugin.introduce
+          : plugin.introduce();
+    }
+    if (typeof content === 'string') {
+      return (
+        <div className='message-list flex-1 flex flex-col overflow-auto p-2 '>
+          <Avatar icon={plugin.icon} name={plugin.name} />
+          <ReactMarkdown showTableMenu={false} copyContentBtn={false} className="bubble text">{(content || text) + ''}</ReactMarkdown>
+        </div>
+      )
+    }
+    return (
+      <div className='message-list flex-1 flex flex-col overflow-auto p-2 '>
+        <Avatar icon={plugin.icon} name={plugin.name} />
+        {content}
+      </div>
+    )
+  }
+
   useEffect(() => {
     if (!loading) {
       const loading = document.getElementById('loading');
@@ -133,7 +157,7 @@ const App = (props: IChatListProps) => {
           {/* <ChatHeader /> */}
           <Header title={plugin.name} onBack={() => {
             setMode('chat');
-            setPlugin(plugins.find(p => p.action === plugins[0].action));
+            // setPlugin(plugins.find(p => p.action === plugins[0].action));
           }} />
           <div className='flex-1 overflow-auto'>
             <ErrorBoundary>
@@ -148,12 +172,19 @@ const App = (props: IChatListProps) => {
   return (
     <div className={cn('flex flex-col h-screen relative bg-white', className)}>
       {/* <ChatHeader /> */}
-      <MessageList
-        className='flex-1 flex flex-col overflow-auto'
-        onClear={onClearMessage}
-        messages={messages}
-        renderMessageContent={renderMessageContent}
-      />
+      {
+        messages.length == 0 && (renderIntroduction())
+      }
+      {
+        messages.length > 0 && (
+          <MessageList
+            className='flex-1 flex flex-col overflow-auto'
+            onClear={onClearMessage}
+            messages={messages}
+            renderMessageContent={renderMessageContent}
+          />
+        )
+      }
       {
         docType === 'sheet' && (
           <div className='w-full relative'>

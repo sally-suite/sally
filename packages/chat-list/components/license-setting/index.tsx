@@ -64,12 +64,12 @@ export default function LicenseSetting() {
     const checkKey = async () => {
         const LicenseKey = await getLicenseConfig();
         if (!LicenseKey) {
-            // setOpen(true);
+            setOpen(true);
             if (memStore.init) {
                 return;
             }
             memStore.init = true;
-            appendMsg(buildChatMessage(<CardLicense />, 'card', 'assistant'))
+            // appendMsg(buildChatMessage(<CardLicense />, 'card', 'assistant'))
         }
     }
 
@@ -87,7 +87,7 @@ export default function LicenseSetting() {
             <Modal title={t('common.license.title')} open={open} showConfirm={true}
                 showClose={false}
                 onConfirm={onConfirm}
-                confirmText={t('common.license.confirm')}
+                confirmText={t('common.confirm')}
                 onClose={() => {
                     setUserState({
                         isAuthenticated: true

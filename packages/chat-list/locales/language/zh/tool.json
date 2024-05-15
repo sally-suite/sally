@@ -1,8 +1,6 @@
 {
-    "create_by_name": "创建表格",
     "add_chart": "添加图表",
     "recommend_charts": "推荐图表",
-    "write_function": "编写函数",
     "translate_sheet": "翻译表格",
     "filter_by_condition": "按条件筛选",
     "calculate_by_condtion": "按条件计算",
@@ -20,9 +18,12 @@
     "search": "搜索网页",
     "search_images": "搜索图片",
     "create_images": "生成图片",
-    "create_pivot_table": "创建数据透视表",
     "python_edit_data": "使用 Python 编辑数据",
     "python_create_chart": "使用 Python 创建图表",
     "python_calculator": "使用 Python 计算",
-    "generate_presentation": "生成演示文稿"
+    "generate_presentation": "生成演示文稿",
+    "generate_table": "生成表格",
+    "complete_table": "补全表格",
+    "generate_pivot_table": "生成数据透视表",
+    "generate_function": "生成函数"
 }

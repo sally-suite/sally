@@ -126,6 +126,8 @@
     "sheet.context.no_data": "データがありません",
     "sheet.context.retry": "もう一度試してください",
     "sheet.context.close": "いいえ、結構です",
+    "sheet.agent.sally.choose_tool": "こんにちは、私はSallyです。ツールを選択してチャットしてください。",
+    "sheet.agent.sally.choose_formula": "または、GPTフォーミュラ SL.GPT3 または SL.GPT4 を選択してください：",
     "agent.translate": "翻訳",
     "agent.translate.short_escription": "選択されたテキストまたはユーザー入力を他の言語に翻訳します。",
     "agent.vision": "ビジョン",

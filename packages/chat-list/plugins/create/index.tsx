@@ -98,7 +98,7 @@ export class CreateSheet extends ChatPluginBase implements IChatPlugin {
   //     await this.sendTaskSuccessMsg(result.content, from);
   //   }
   // }
-  tools = ['create_by_name'];
+  tools = ['generate_table'];
   injectContext = async () => {
     return await getSheetInfo()
   }

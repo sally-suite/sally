@@ -64,7 +64,7 @@ export const func = async ({ table_name, table_headers, table_rows, table_column
 }
 
 export default {
-    name: 'create_by_name',
+    name: 'generate_table',
     description: instruction,
     parameters: {
         "type": "object",

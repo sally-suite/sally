@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import sheetApi from '@api/sheet'
 import './index.less';
 import Tooltip from '../tooltip';
+import ToolList from '../tool-list';
 
 const memStore: any = {
     init: false,
@@ -66,7 +67,7 @@ export default function CheckContext({ className = '' }: { className?: string })
     memStore.status = status;
     memStore.questions = questions;
     return (
-        <div className={cn('flex flex-col items-start p-0 relative', className)}>
+        <div className={cn('flex flex-row items-start p-0 relative', className)}>
             <div className={cn(
                 'text-gray-500 z-20 cursor-pointer transition-all pointer-events-auto',
             )}>
@@ -119,6 +120,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                     )
                 }
             </div>
+            <ToolList />
         </div >
     )
 }

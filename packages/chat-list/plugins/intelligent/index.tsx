@@ -28,13 +28,13 @@ import { chatByPrompt } from 'chat-list/service/message';
 // import second from './prompts/introduce.md'
 // import returnFuncion from './prompts/return.md';
 
-const mode = getLocalStore('sheet-chat-edit-mode') || 'auto';
+// const mode = getLocalStore('sheet-chat-edit-mode') || 'auto';
 
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.intelligent', 'Intelligent');
   icon = BrainCircuit;
   selectedRange = '';
-  mode: 'data' | 'function' | 'auto' = mode || 'auto';
+  mode = 'custom';
   action = 'intelligent';
   shortDescription = i18n.t('sheet.agent.intelligent.short_escription', "Do summaries, Q&A, sentiment analysis and other tasks.");
   instruction = instruction;

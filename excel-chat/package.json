@@ -15,8 +15,9 @@
   "scripts": {
     "build": "NODE_ENV=production webpack --mode production",
     "build:dev": "NODE_ENV=development webpack --mode development",
+    "build:cdn": "NODE_ENV=production node ./script/build-cdn.mjs",
     "dev": "NODE_ENV=development webpack serve --mode development",
-    "mock": "NODE_ENV=development webpack serve --mode development",
+    "mock": "NODE_ENV=development MOCK=true webpack serve --config webpack.dev.config.js --mode development --name doc-chat",
     "lint": "office-addin-lint check",
     "lint:fix": "office-addin-lint fix",
     "prettier": "office-addin-lint prettier",

@@ -1,8 +1,6 @@
 {
-    "create_by_name": "Crear por nombre",
     "add_chart": "Agregar gráfico",
     "recommend_charts": "Recomendar gráficos",
-    "write_function": "Escribir función",
     "translate_sheet": "Traducir hoja",
     "filter_by_condition": "Filtrar por condición",
     "calculate_by_condtion": "Calcular por condición",
@@ -20,9 +18,12 @@
     "search": "Buscar páginas web",
     "search_images": "Buscar imágenes",
     "create_images": "Generar imágenes",
-    "create_pivot_table": "Crear tabla dinámica",
     "python_edit_data": "Editar datos con Python",
     "python_create_chart": "Crear gráfico con Python",
     "python_calculator": "Calcular con Python",
-    "generate_presentation": "Generar presentación"
+    "generate_presentation": "Generar presentación",
+    "generate_table": "Generar tabla",
+    "complete_table": "Completar tabla",
+    "generate_pivot_table": "Generar tabla dinámica",
+    "generate_function": "Generar función"
 }

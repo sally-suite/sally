@@ -1,8 +1,6 @@
 {
-    "create_by_name": "Tabelle nach Namen erstellen",
     "add_chart": "Diagramm hinzufügen",
     "recommend_charts": "Diagramme empfehlen",
-    "write_function": "Funktion schreiben",
     "translate_sheet": "Tabelle übersetzen",
     "filter_by_condition": "Nach Bedingung filtern",
     "calculate_by_condtion": "Nach Bedingung berechnen",
@@ -20,9 +18,12 @@
     "search": "Webseiten durchsuchen",
     "search_images": "Bilder suchen",
     "create_images": "Bilder generieren",
-    "create_pivot_table": "Pivot-Tabelle erstellen",
     "python_edit_data": "Daten mit Python bearbeiten",
     "python_create_chart": "Diagramm mit Python erstellen",
     "python_calculator": "Berechnen mit Python",
-    "generate_presentation": "Präsentation generieren"
+    "generate_presentation": "Präsentation generieren",
+    "generate_table": "Tabelle generieren",
+    "complete_table": "Tabelle vervollständigen",
+    "generate_pivot_table": "Pivot-Tabelle generieren",
+    "generate_function": "Funktion generieren"
 }

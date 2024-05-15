@@ -20,7 +20,7 @@ export type DocType = 'sheet' | 'doc' | 'slide' | 'chat' | 'side';
  * - chat: Chat list
  * - custom: Use render function to custom UI.
  */
-export type ModeType = 'chat' | 'custom'
+export type ModeType = 'chat' | 'custom' | string;
 
 export type Platform = 'google' | 'office' | 'only' | 'other';
 
@@ -171,6 +171,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     id?: string;
     // models?: GptModel[] = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4]
     docType?: DocType;
+    mode = 'chat';
     isCustom = false;
     icon: string | React.ReactElement | any;
     action: string;
@@ -304,10 +305,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
         return result;
     }
     getTools = () => {
-        const { docType } = this.context;
-        const agentToolKey = `${docType}_${AGENT_TOOL}_${this.action}`;
+        const { docType, agentTools } = this.context;
+        // const agentToolKey = `${docType}_${AGENT_TOOL}_${this.action}`;
         const tools = this.tools;
-        const agentTools: IAgentToolItem[] = getLocalStore(agentToolKey)
+        // const agentTools: IAgentToolItem[] = getLocalStore(agentToolKey)
         if (!agentTools) {
             return (tools.map((name) => {
                 return {

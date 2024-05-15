@@ -3,9 +3,10 @@ import useChatState from 'chat-list/hook/useChatState'
 import {
     Bot,
     PlusCircle,
-    Settings,
     Code2,
-    HelpCircle
+    HelpCircle,
+    Wrench,
+    Settings
 } from "lucide-react"
 import { useNavigate } from "react-router-dom";
 
@@ -40,15 +41,28 @@ export default function ToolList(props: IToolListProps) {
         setOpen(!open);
     }
     const onToolCheckChange = (checked: boolean) => {
-        setAgentTools(agentTools.map(item => {
-            return {
-                ...item,
-                enable: checked
-            }
-        }));
+        if (checked) {
+            setAgentTools(plugin.tools.map(id => {
+                return {
+                    id,
+                    name: id,
+                    enable: true
+                }
+            }));
+        } else {
+            setAgentTools([])
+        }
+
     }
     const onToolItemCheckChange = (id: string, checked: boolean) => {
-        setAgentTool(id, checked);
+        // setAgentTool(id, checked);
+        if (checked) {
+            // setAgentTools([{ id, name: id, enable: true }])
+            setAgentTools(agentTools.concat({ id, name: id, enable: true }));
+        } else {
+            setAgentTools(agentTools.filter(item => item.id !== id))
+        }
+        setOpen(false)
     }
     const onAgentCheckChange = (checked: boolean) => {
         setColAgents(colAgents.map(item => {
@@ -85,18 +99,45 @@ export default function ToolList(props: IToolListProps) {
             }
             <DropdownMenu open={open} mask={true} onOpenChange={() => onToggle} >
                 <DropdownMenuTrigger asChild onClick={onToggle}>
-                    <Settings height={20} width={20} className={cn(
-                        'text-gray-500 cursor-pointer transition-all pointer-events-auto',
-                        open ? 'rotate-45' : ''
-                    )}
-                        onClick={onToggle}
-                    />
+                    <div>
+                        {/* <Settings height={20} width={20} className={cn(
+                            'text-gray-500 cursor-pointer transition-all pointer-events-auto',
+                            open ? 'rotate-45' : ''
+                        )}
+                            onClick={onToggle}
+                        /> */}
+                        <div className='h-6 text-sm flex flex-row items-center rounded-full border px-1 bg-white'>
+                            <Settings height={16} width={16} className={cn(
+                                'text-gray-500 cursor-pointer transition-all pointer-events-auto',
+                                open ? 'rotate-45' : ''
+                            )}
+                                onClick={onToggle}
+                            />
+                            {
+                                (agentTools && agentTools.length > 0) && (
+                                    <div className='flex flex-row items-center flex-wrap text-gray-500 text-sm max-w-[100px] overflow-hidden text-ellipsis  whitespace-nowrap  px-1 cursor-pointer'>
+                                        {
+                                            agentTools.length <= 1 && agentTools?.map((item, index) => {
+                                                return t(`tool:${item.id}`);
+                                            }).join(' | ')
+                                        }
+                                        {
+                                            agentTools.length > 1 && agentTools.length
+                                        }
+                                    </div>
+                                )
+                            }
+
+                        </div>
+                    </div>
+
+
                 </DropdownMenuTrigger>
 
-                <DropdownMenuContent className="ml-1 mr-1" side='top' align='start'>
+                <DropdownMenuContent className="ml-1 mr-1" side='top' align='center'>
                     {/* <div className='flex flex-col sm:flow-row'> */}
                     {
-                        agentTools && agentTools.length > 0 && (
+                        plugin.tools && plugin.tools.length > 0 && (
                             <div>
                                 <DropdownMenuLabel className="flex flex-row justify-between">
                                     <div className='flex flex-row items-center'>
@@ -105,21 +146,22 @@ export default function ToolList(props: IToolListProps) {
                                             <HelpCircle className='text-gray-500 ml-1' onClick={showTools} height={16} width={16} />
                                         </Tooltip>
                                     </div>
-                                    <Switch checked={agentTools && agentTools.some(p => p.enable)} onCheckedChange={onToolCheckChange} />
+                                    <Switch checked={plugin.tools.length == agentTools.length} onCheckedChange={onToolCheckChange} />
+
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuGroup className='grid grid-cols-2 gap-1'>
 
                                     {
-                                        agentTools?.map((item, index) => {
+                                        plugin.tools?.map((id, index) => {
                                             return (
                                                 <DropdownMenuCheckboxItem
                                                     className=' max-w-[140px] overflow-hidden sm:max-w-none'
-                                                    key={item.name}
-                                                    checked={item.enable}
-                                                    onCheckedChange={onToolItemCheckChange.bind(null, item.id)}
+                                                    key={id}
+                                                    checked={!!agentTools.find(p => p.id == id)}
+                                                    onCheckedChange={onToolItemCheckChange.bind(null, id)}
                                                 >
-                                                    {t(`tool:${item.id}`, item.name)}
+                                                    {t(`tool:${id}`)}
                                                 </DropdownMenuCheckboxItem>
                                             )
                                         })

@@ -158,25 +158,6 @@ const ChatProvider = ({
 
   const loadMessages = async () => {
     setLoading(true);
-    let content: string | React.ReactNode = "";
-    if (plugin) {
-      content =
-        typeof plugin.introduce == 'string'
-          ? plugin.introduce
-          : plugin.introduce();
-    }
-    const message: IChatMessage = buildChatMessage(
-      content,
-      typeof content == 'string' ? 'text' : 'card',
-      'assistant',
-      {
-        icon: plugin.icon,
-        name: plugin.name
-      }
-    );
-    if (messages.length == 0 && mode == 'chat') {
-      appendMsg(message);
-    }
     await checkPrivacyState();
     setLoading(false);
   }
@@ -529,7 +510,15 @@ const ChatProvider = ({
     if (list) {
       setReplies(list);
     }
-  }, [plugin, colAgents]);
+    const tools = plugin.tools.map((id) => {
+      return {
+        id,
+        name: id,
+        enable: true
+      }
+    })
+    setAgentTools(tools);
+  }, [plugin]);
 
   useEffect(() => {
     loadMessages();

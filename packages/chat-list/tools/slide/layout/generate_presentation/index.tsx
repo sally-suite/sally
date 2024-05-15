@@ -9,7 +9,7 @@ import React from 'react';
 // import creaetLayoutPrompt from './prompts/create-layout.md'
 // import { chatByPrompt } from 'chat-list/service/message';
 // import { template } from 'chat-list/utils';
-export const func = async ({ title, text, list, image, notes, context }: { title: string, text: string, image: string, list: string[], notes: string, context: ChatState }) => {
+export const func = async ({ title, text, list, image_url, notes, context }: { title: string, text: string, image_url: string, list: string[], notes: string, context: ChatState }) => {
     // const { appendMsg } = context
 
     // const prompt = template(creaetLayoutPrompt, {
@@ -22,27 +22,39 @@ export const func = async ({ title, text, list, image, notes, context }: { title
 
     // appendMsg(buildChatMessage(<CardSlideLayout elements={elements} />, 'card', 'assistant'));
     // const items = elements.reduce(() => { })
-    let imgUrl = image;
-    if (image && !image.startsWith('data:image')) {
-        const base64Img = imageStore.get(image);
-        if (base64Img) {
-            imgUrl = base64Img;
+    let imgUrl = image_url;
+    let imgdata = null;
+    if (image_url) {
+        if (!image_url.startsWith('data:image')) {
+            const base64Img = imageStore.get(image_url);
+            if (base64Img) {
+                imgUrl = base64Img;
+            }
         }
-    }
-    const { width, height } = await getImgSize(imgUrl);
-    const rate = 250 / width;
-    const h = height * rate;
-    const imgdata = {
-        src: imgUrl,
-        width: 250,
-        height: h
+        try {
+            const { width, height } = await getImgSize(imgUrl);
+            const rate = 250 / width;
+            const h = height * rate;
+            imgdata = {
+                src: imgUrl,
+                width: 250,
+                height: h
+            }
+        } catch (e) {
+            imgdata = {
+                src: imgUrl,
+                width: 250,
+                height: 250
+            }
+        }
+
     }
     await api.createPage(title, text, list, imgdata as any, notes)
     const ls = list.map((item) => {
         return `- ${item}`
     }).join('\n');
-    const img = `![${title}](${image})`
-    return `title:${title}\n\ntext:${text}\n\nlist:\n${ls}\n\n${img}\n\nnotes:\n${notes}`
+    const img = `![${title}](${image_url})`
+    return `title:${title}\n\ntext:${text}\n\nlist:\n${ls}\n\nimage:${img}\n\nnotes:\n${notes}`
 }
 
 export default {
@@ -68,9 +80,9 @@ export default {
                     "description": "list item"
                 }
             },
-            "image": {
+            "image_url": {
                 "type": "string",
-                "description": "image link"
+                "description": "image url"
             },
             "notes": {
                 "type": "string",

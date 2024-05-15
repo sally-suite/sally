@@ -55,7 +55,6 @@
             <Description resid="Sheet.GetStarted.Description"/>
             <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
           </GetStarted>
-          <FunctionFile resid="Commands.Url"/>
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
             <OfficeTab id="TabHome">
               <Group id="CommandsGroup">
@@ -228,18 +227,17 @@
         <bt:Image id="vba-80" DefaultValue="https://localhost:3001/assets/icons/vba-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="Functions.Script.Url" DefaultValue="https://localhost:3001/functions.js"/>
-        <bt:Url id="Functions.Metadata.Url" DefaultValue="https://localhost:3001/functions.json"/>
+        <bt:Url id="Functions.Script.Url" DefaultValue="https://localhost:3001/functions/functions.js"/>
+        <bt:Url id="Functions.Metadata.Url" DefaultValue="https://localhost:3001/functions/functions.json"/>
         <bt:Url id="Functions.LearnMore.Url" DefaultValue="https://www.sheet-chat.site/guide/custom-functions"/>
-        <bt:Url id="Functions.Page.Url" DefaultValue="https://localhost:3001/functions.html"/>
+        <bt:Url id="Functions.Page.Url" DefaultValue="https://localhost:3001/functions/index.html"/>
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://www.sheet-chat.site"/>
-        <bt:Url id="Commands.Url" DefaultValue="https://localhost:3001/commands.html"/>
-        <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheetchat.html"/>
-        <bt:Url id="Python.Url" DefaultValue="https://localhost:3001/python.html"/>
-        <bt:Url id="Vba.Url" DefaultValue="https://localhost:3001/vba.html"/>
-        <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3001/docchat.html"/>
-        <bt:Url id="DocCommands.Url" DefaultValue="https://localhost:3001/doc-commands.html"/>
-        <bt:Url id="PPTChat.Url" DefaultValue="https://localhost:3001/slidechat.html"/>
+        <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheet-chat/index.html"/>
+        <bt:Url id="Python.Url" DefaultValue="https://localhost:3001/python/index.html"/>
+        <bt:Url id="Vba.Url" DefaultValue="https://localhost:3001/vba/index.html"/>
+        <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3001/doc-chat/index.html"/>
+        <bt:Url id="DocCommands.Url" DefaultValue="https://localhost:3001/doc-commands/index.html"/>
+        <bt:Url id="PPTChat.Url" DefaultValue="https://localhost:3001/slide-chat/index.html"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Functions.Namespace" DefaultValue="SL"/>
