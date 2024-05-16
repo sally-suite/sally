@@ -26,15 +26,15 @@ import Python from './python'
 
 export const plugins = [
   Sally,
-  Function,
-  Filter,
-  Chart,
+  // Function,
+  // Filter,
+  // Chart,
   Translate,
   Intelligent,
   Analyst,
   Vision,
   Coder,
-  Knowledge,
+  // Knowledge,
   Python
 ];
 

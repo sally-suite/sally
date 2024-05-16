@@ -4,6 +4,7 @@ import useChatState from 'chat-list/hook/useChatState'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft } from 'lucide-react'
 import sheetApi from '@api/sheet';
+import Button from '../button';
 
 interface IToolListProps {
     className?: string;
@@ -73,16 +74,11 @@ export default function ToolList(props: IToolListProps) {
                 {
                     GPT_FUNCTIONS?.map((item, index) => {
                         return (
-                            <div
-                                className='flex flex-row items-center w-full p-1 relative justify-center rounded-full border hover:bg-gray-100 hover:scale-1 cursor-pointer'
-                                key={index}
-                                onClick={onSelectFunction.bind(null, item)}
-                            >
-                                <span className=' absolute top-1/2 left-2 -translate-y-1/2 '>
-                                    <ArrowLeft height={16} width={16} />
-                                </span>
-                                <span className='ml-2'>{item}</span>
-                            </div>
+                            <Button key={index} icon={ArrowLeft} variant='outline'
+                                iconClassName='absolute top-2 left-2 group-hover:-translate-x-1 transition-all'
+                                className='relative group rounded-full'>
+                                <span className='ml-2  whitespace-nowrap overflow-hidden text-ellipsis'>{item}</span>
+                            </Button>
                         )
                     })
                 }
