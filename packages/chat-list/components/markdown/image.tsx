@@ -115,12 +115,12 @@ export default function Image(props: any) {
                 }
                 {
                     hover && (
-                        <div className="inline-block text-sm justify-start absolute bottom-1 right-1">
+                        <div className="inline-block text-sm justify-start absolute top-1 right-1">
                             <IconButton
                                 title={t('common.insert_to_doc')}
                                 onClick={onInsertCell}
                                 icon={FileOutput}
-                                className=' w-auto ml-0 px-1 py-3 '
+                                className=' w-auto ml-0 px-1 py-3 border-none '
                             >
                                 {t('common.insert')}
                             </IconButton>
@@ -149,12 +149,12 @@ export default function Image(props: any) {
             }
             {
                 hover && (
-                    <div className="inline-flex flex-row text-sm justify-start absolute bottom-1 right-1 space-x-1">
+                    <div className="inline-flex flex-row text-sm justify-start absolute top-1 right-1 space-x-1">
                         <IconButton
                             title={insertTitle}
                             onClick={onInsertCell}
                             icon={FileOutput}
-                            className=' w-auto ml-0 px-1 py-3 '
+                            className=' w-auto ml-0 px-1 py-3 border-none '
                         >
                             {t('common.insert')}
                         </IconButton>
@@ -162,7 +162,7 @@ export default function Image(props: any) {
                             title={t('common.analyze_by_vision', `Analyze by Vision`)}
                             onClick={onAnalyze}
                             icon={LineChart}
-                            className=' w-auto ml-0 px-1 py-3 '
+                            className=' w-auto ml-0 px-1 py-3 border-none '
                         >
                             {t('common.analyze')}
                         </IconButton>
