@@ -8,7 +8,7 @@ import {
 import React, { useState } from "react";
 import { MODEL_LIST, VISION_MODEL_LIST } from 'chat-list/config/llm';
 import { GptModel } from "chat-list/types/chat";
-import { USER_SET_GEMINI_API_KEY } from 'chat-list/config/openai';
+import { USER_SET_GEMINI_API_KEY, USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
 import userApi from '@api/user'
 import Modal from 'chat-list/components/modal'
 import useLocalStore from "chat-list/hook/useLocalStore";
@@ -54,13 +54,16 @@ export const ModelSelect = (props: IModelSelectProps) => {
         setOpen(false);
         setIsAlert(true);
     }
-    const onValueChange = (value: GptModel) => {
+    const onValueChange = async (value: GptModel) => {
         if (value === 'gemini-pro') {
             checkApiKey();
         }
         if (value === 'gpt-4o') {
-            appendMsg(buildChatMessage("Sorry, currently we don't provide GPT-4o modeling service, you can only experience gpt4o modeling with your own key!", 'text', 'assistant'));
-            return;
+            const apiKey = await userApi.getUserProperty(USER_SET_OPENAI_API_KEY);
+            if (!apiKey) {
+                appendMsg(buildChatMessage("Sorry, currently we don't provide GPT-4o modeling service, you can only experience gpt4o modeling with your own key!", 'text', 'assistant'));
+                return;
+            }
         }
         onChange(value);
     }
