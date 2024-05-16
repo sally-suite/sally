@@ -40,19 +40,19 @@ export default function ToolList(props: IToolListProps) {
     const onSelectFunction = async (func: string) => {
         await sheetApi.insertText(func)
     }
-    const formula = GPT_FUNCTION[platform]
+    const formula = GPT_FUNCTION[platform] || GPT_FUNCTION['google']
 
     return (
         <div className='flex flex-col text-sm '>
             <p className='markdown py-1'>
                 {t('sheet.agent.sally.choose_tool')}
             </p>
-            <div className='grid grid-cols-2 gap-2 mt-1'>
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1'>
                 {
                     plugin.tools?.map((id) => {
                         return (
                             <div
-                                className='w-full p-1 rounded-full border text-center hover:bg-gray-100 cursor-pointer'
+                                className='w-full p-1 rounded-full border text-center hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis'
                                 key={id}
                                 onClick={onSelect.bind(null, id)}
                             >
@@ -81,13 +81,13 @@ export default function ToolList(props: IToolListProps) {
                         <p className=' py-1 mt-4'>
                             {t('sheet.agent.sally.choose_formula')}{formula?.functions.join(', ')}
                         </p>
-                        <div className='grid grid-cols-1 gap-2 mt-1'>
+                        <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1'>
                             {
                                 formula?.examples.map((item, index) => {
                                     return (
                                         <Button key={index} icon={ArrowLeft} variant='outline'
                                             iconClassName='absolute top-2 left-2 group-hover:-translate-x-1 transition-all'
-                                            className='relative group rounded-full'
+                                            className='relative group rounded-full sm:w-auto'
                                             onClick={onSelectFunction.bind(null, item)}
                                         >
                                             <span className='ml-2  whitespace-nowrap overflow-hidden text-ellipsis'>{item}</span>
