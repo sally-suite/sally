@@ -164,16 +164,15 @@ const ChatProvider = ({
 
   const newChat = () => {
     resetList([])
-    plugins.forEach((plg) => {
-      plg.shortTermMemory = [];
-      plg.memory = [];
+    try {
+      plugins.forEach((plg) => {
+        plg.shortTermMemory = [];
+        plg.memory = [];
+        plugin.stop();
+      })
       plugin.stop();
-    })
-    plugin.stop();
-    if (typeof plugin.introduce == 'string') {
-      appendMsg(buildChatMessage(plugin.introduce || t('base:common.wellcome_message'), 'text', 'assistant', { name: plugin.action, icon: plugin.icon }))
-    } else {
-      appendMsg(buildChatMessage(plugin.introduce() || t('base:common.wellcome_message'), 'card', 'assistant', { name: plugin.action, icon: plugin.icon }))
+    } catch (e) {
+      console.log(e);
     }
   }
   const quickReply = useCallback((item: any) => {

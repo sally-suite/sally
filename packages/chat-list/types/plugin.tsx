@@ -318,17 +318,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
             }));
         } else {
-            const newList = agentTools.filter(p => {
-                return tools.find(name => p.id === name)
-            }).concat(tools.filter(p => {
-                return !agentTools.find(item => item.id === p)
-            }).map((name) => {
+            const newList = agentTools.map((tool) => {
                 return {
-                    id: name,
-                    name: snakeToWords(name),
+                    id: tool.id,
+                    name: snakeToWords(tool.name),
                     enable: true
                 }
-            }))
+            })
             return newList;
         }
     }

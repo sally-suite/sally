@@ -1,8 +1,8 @@
 import { ITool } from 'chat-list/types/plugin';
 import getSelectedText from './get-selected-text';
 import getDocument from './get-document-content';
-// import generate from './generate';
+import improveWriting from './improve-writing';
 
 export const tools: ITool[] = [
-  getSelectedText, getDocument
+  getSelectedText, getDocument, improveWriting
 ];

@@ -100,6 +100,7 @@
     "doc.agent.uml": "Diagramme UML",
     "doc.agent.uml.short_escription": "Vous aide à rédiger des diagrammes UML.",
     "doc.agent.sally.placeholder": "Veuillez entrer votre question ou demande...",
+    "doc.agent.sally.choose_tool": "Ou sélectionnez le texte et choisissez un outil :",
     "doc.menu.chat_context": "Contexte de discussion",
     "doc.tip.chat_context": "Afficher le contexte de discussion",
     "doc.tip.translate": "Traduire le texte sélectionné",

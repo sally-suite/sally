@@ -154,7 +154,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
                 )
             }
             {
-                messages.length >= 3 && (
+                messages.length >= 1 && (
                     <div className='float-button z-10' onClick={clearMessages}>
                         <Tooltip tip="Clean up messages and start new chat">
                             <span className='ml-1'>

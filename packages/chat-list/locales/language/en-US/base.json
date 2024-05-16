@@ -82,6 +82,7 @@
   "doc.agent.uml.short_escription": "Help you write UML Diagram.",
   "doc.agent.function.short_escription": "Help you write formula.",
   "doc.agent.sally.placeholder": "Please enter your question or request...",
+  "doc.agent.sally.choose_tool": "Or select the text and choose a tool:",
   "doc.menu.chat_context": "Chat Context",
   "doc.tip.chat_context": "Display chat context",
   "doc.tip.translate": "Translate selected text",

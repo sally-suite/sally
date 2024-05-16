@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
-
+import { TextCursor, TextCursorInput } from 'lucide-react'
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
 }
@@ -21,17 +21,25 @@ export default function index(props: ISelectedTextProps) {
     }, [])
     if (!text) {
         return (
-            <div className='text-sm p-1 overflow-hidden text-gray-400 text-ellipsis whitespace-nowrap'>
-                {t('doc.no_text_selected')}
+            <div className='flex flex-row items-center h-6 pl-1 pr-2 w-auto m-1 text-sm bg-white border justify-start sm:w-auto rounded-full text-gray-500'>
+                <TextCursorInput height={14} width={14} className='text-gray-500' />
+                <span className='ml-1'>
+                    {t('doc.no_text_selected')}
+                </span>
             </div>
         )
     }
 
     return (
-        <div className='flex flex-row items-center text-sm p-1 text-gray-400 '>
-            <span className='flex-1 overflow-hidden text-ellipsis whitespace-nowrap'>
-                {text}
-            </span>
+        // <div className='flex flex-row items-center text-sm p-1 text-gray-400 '>
+        <div className='flex flex-row items-center h-6  pl-1 pr-2 w-auto m-1 text-sm bg-white border justify-start sm:w-auto rounded-full '>
+            <TextCursorInput height={14} width={14} className='text-gray-500' />
+            <div className='flex-1 ml-1 text-gray-500'>
+                {text.length <= 5 && text}
+                {text.length > 5 && text.slice(0, 3)}
+                {text.length > 5 && <span className='text-gray-400'>...</span>}
+                {text.length > 5 && text.slice(text.length - 3)}
+            </div>
             <span>
                 [{text.length}]
             </span>

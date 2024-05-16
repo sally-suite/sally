@@ -13,7 +13,7 @@ import { t } from 'i18next';
 // import SallyAvatar from 'chat-list/components/avatars/sally'
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import SallyRender from 'chat-list/components/render-sally'
-
+import CardIntroduce from 'chat-list/components/card-introduce/index.doc'
 // import introduction from './prompt/introduction.md'
 
 export class Start extends ChatPluginBase implements IChatPlugin {
@@ -25,7 +25,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
   description = "Your AI Assistant, powered by GPT or Gemini.";
   // introduce = i18n.t('doc.wellcome_message', `Hi! I'm Sally,How can I assist you today?`);
-  introduce = i18n.t('prompt:doc_introduction', "Hi! I'm Sally,How can I assist you today?");
+  // introduce = i18n.t('prompt:doc_introduction', "Hi! I'm Sally,How can I assist you today?");
+  introduce = () => {
+    return <CardIntroduce />
+  }
   instruction = instruction;
   fileConfig = {
     accept: {
@@ -37,16 +40,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   quickReplies = () => {
-    const { colAgents = [], plugins, platform } = this.context;
-    const agents = (colAgents || []).filter(agent => {
-      if (!agent.enable) {
-        return false;
+    const { plugin, plugins, platform } = this.context;
+    const agents = plugin.agents.map(id => {
+      return {
+        id,
+        name: id,
+        enable: true
       }
-      const plg = plugins.find(p => p.action == agent.id);
-      if (plg) {
-        return plg.render
-      }
-      return true;
     }).map((agent) => {
       return {
         code: agent.id,
@@ -115,7 +115,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       //   tip: i18n.t('doc.tip.uml', 'Write UML Diagrams'),
       //   icon: '',
       // },
-      ...agents
+      // ...agents
     ];
     return quickReplies;
   };
@@ -172,12 +172,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['get_document_content', 'get_selected_text', 'search', 'search_images', 'create_images'];
+  tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images'];
   agents: any[] = ['vision', 'uml', 'formula'];
   injectContext = async () => {
     const text = await docApi.getSelectedText();
     if (text) {
-      return `I have selected some text.`
+      return `I have selected text:\n\n${text}`
     }
     return "I didn't selected some text.";
   }
@@ -200,9 +200,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     }
     return await super.onReceive(message)
   }
-  render() {
-    return <SallyRender />
-  }
+  // render() {
+  //   return <SallyRender />
+  // }
 }
 
 export default new Start();

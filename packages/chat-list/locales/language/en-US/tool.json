@@ -24,5 +24,6 @@
     "generate_table": "Generate Table",
     "complete_table": "Complete Table",
     "generate_pivot_table": "Generate Pivot Table",
-    "generate_function": "Generate Function"
+    "generate_function": "Generate Function",
+    "improve_writing": "Improve Writing"
 }

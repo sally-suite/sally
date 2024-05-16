@@ -13,6 +13,8 @@ import userApi from '@api/user'
 import Modal from 'chat-list/components/modal'
 import useLocalStore from "chat-list/hook/useLocalStore";
 import { cn } from "chat-list/lib/utils";
+import useChatState from "chat-list/hook/useChatState";
+import { buildChatMessage } from "chat-list/utils";
 
 // export const VISION_MODEL_LIST = [
 //     {
@@ -38,6 +40,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
     const [open, setOpen] = useState(false)
     const [models, setModels] = useState<{ value: string, name: string }[]>(type === 'chat' ? MODEL_LIST : VISION_MODEL_LIST);
     const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
+    const { appendMsg } = useChatState();
     const checkApiKey = async () => {
         if (isAlert) {
             return;
@@ -54,6 +57,10 @@ export const ModelSelect = (props: IModelSelectProps) => {
     const onValueChange = (value: GptModel) => {
         if (value === 'gemini-pro') {
             checkApiKey();
+        }
+        if (value === 'gpt-4o') {
+            appendMsg(buildChatMessage("Sorry, currently we don't provide GPT-4o modeling service, you can only experience gpt4o modeling with your own key!", 'text', 'assistant'));
+            return;
         }
         onChange(value);
     }

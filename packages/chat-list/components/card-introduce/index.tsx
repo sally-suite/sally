@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import useChatState from 'chat-list/hook/useChatState'
 
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft } from 'lucide-react'
-import { IAgentToolItem } from 'chat-list/types/plugin';
 import sheetApi from '@api/sheet';
 
 interface IToolListProps {
@@ -15,7 +14,7 @@ const GPT_FUNCTIONS = [`=SL.GPT3("What's your name?")`, `=SL.GPT3(A1,"Extract in
 export default function ToolList(props: IToolListProps) {
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { plugin, setAgentTool, agentTools, setAgentTools } = useChatState();
+    const { plugin, setAgentTools } = useChatState();
     const onSelect = (id: string) => {
         // plugin.tools.forEach((id) => {
         //     console.log(id)

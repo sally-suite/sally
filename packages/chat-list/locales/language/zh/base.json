@@ -107,6 +107,7 @@
   "sheet.agent.vba": "VBA",
   "sheet.agent.vba.short_escription": "为您生成 VBA 代码。",
   "doc.agent.sally.placeholder": "请输入您要发送的消息",
+  "doc.agent.sally.choose_tool": "或选择文本然后选择工具：",
   "doc.menu.chat_context": "聊天上下文",
   "doc.tip.chat_context": "显示聊天上下文",
   "doc.tip.translate": "翻译所选文本",

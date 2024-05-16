@@ -106,6 +106,7 @@
     "sheet.agent.vba": "VBA",
     "sheet.agent.vba.short_escription": "VBAコードを生成します。",
     "doc.agent.sally.placeholder": "質問またはリクエストを入力してください...",
+    "doc.agent.sally.choose_tool": "または、テキストを選択してツールを選択してください：",
     "doc.menu.chat_context": "チャットコンテキスト",
     "doc.tip.chat_context": "チャットコンテキストを表示する",
     "doc.tip.translate": "選択したテキストを翻訳する",

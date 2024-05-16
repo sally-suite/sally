@@ -25,7 +25,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   action = 'vision';
-  mode?: ModeType = 'custom'
+  // mode?: ModeType = 'custom'
   shortDescription = i18n.t('sheet.agent.vision.short_escription', "Extract information from images.");
   description = description;
   instruction = instruction;

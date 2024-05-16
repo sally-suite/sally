@@ -77,6 +77,7 @@
     "doc.agent.formula.short_escription": "Hilft Ihnen beim Schreiben von Formeln.",
     "doc.agent.uml": "UML-Diagramm",
     "doc.agent.uml.short_escription": "Hilft Ihnen beim Schreiben von UML-Diagrammen.",
+    "doc.agent.sally.choose_tool": "Or select the text and choose a tool:",
     "doc.selected_text": "Sie haben den Text ausgewählt:",
     "doc.wellcome_message": "Hallo, ich bin Sally. Sie können mit mir chatten oder ausgewählten Text eingeben und Ihre Nachricht senden.",
     "doc.no_text_selected": "Kein Text ausgewählt",

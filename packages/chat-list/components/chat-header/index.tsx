@@ -19,6 +19,9 @@ export default function index() {
         // }
         setMode(value);
     }
+    if (!plugin.render) {
+        return null;
+    }
     return (
         <div className={cn('w-full relative z-20 border-b shadow',
             // (open) ? "h-10" : " h-0"
@@ -52,7 +55,7 @@ export default function index() {
                     )
                 }
 
-                <AgentPanel />
+                {/* <AgentPanel /> */}
             </div>
             <div className={cn('absolute left-1/2 -bottom-3 -translate-x-1/2  bg-black h-3 py-1 w-24 flex flex-row items-center justify-center rounded-b-sm ',
                 (open || mode == 'custom') ? "opacity-0" : " opacity-30"
