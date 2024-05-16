@@ -10,18 +10,37 @@ interface IToolListProps {
     className?: string;
 }
 
-const GPT_FUNCTIONS = [`=SL.GPT3("What's your name?")`, `=SL.GPT3(A1,"Extract info ...")`, `=SL.GPT3(A1,A2,"Generate proposals ...")`]
+const GOOGLE_GPT_FUNCTIONS_EXAMPLE = [`=SALLY_ASK("gpt-3.5-turbo","What's your name?")`, `=SALLY_GPT3(A1,"Extract info ...")`, `=SALLY_GPT4(A1,A2,"Generate proposals ...")`]
+const GOOGLE_GPT_FUNCTIONS = ['SALLY_ASK', 'SALLY_GPT3', 'SALLY_GPT4']
+
+const OFFICE_GPT_FUNCTIONS_EXAMPLE = [`=SL.ASK("gpt-3.5-turbo","What's your name?")`, `=SL.GPT3(A1,"Extract info ...")`, `=SL.GPT4(A1,A2,"Generate proposals ...")`]
+const OFFICE_GPT_FUNCTIONS = ['SL.ASK', 'SL.GPT3', 'SL.GPT4']
+
+
+const GPT_FUNCTION: { [x: string]: { name: string, functions: string[], examples: string[] } } = {
+    google: {
+        name: 'Google',
+        functions: GOOGLE_GPT_FUNCTIONS,
+        examples: GOOGLE_GPT_FUNCTIONS_EXAMPLE
+    },
+    office: {
+        name: 'Office',
+        functions: OFFICE_GPT_FUNCTIONS,
+        examples: OFFICE_GPT_FUNCTIONS_EXAMPLE
+    }
+}
 
 export default function ToolList(props: IToolListProps) {
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { plugin, setAgentTools } = useChatState();
+    const { plugin, setAgentTools, platform } = useChatState();
     const onSelect = (id: string) => {
         setAgentTools([{ id, name: id, enable: true }]);
     }
     const onSelectFunction = async (func: string) => {
         await sheetApi.insertText(func)
     }
+    const formula = GPT_FUNCTION[platform]
 
     return (
         <div className='flex flex-col text-sm '>
@@ -56,25 +75,31 @@ export default function ToolList(props: IToolListProps) {
                     })
                 } */}
             </div>
-            <p className=' py-1 mt-4'>
-                {t('sheet.agent.sally.choose_formula')}
-            </p>
-            <div className='grid grid-cols-1 gap-2 mt-1'>
-                {
-                    GPT_FUNCTIONS?.map((item, index) => {
-                        return (
-                            <Button key={index} icon={ArrowLeft} variant='outline'
-                                iconClassName='absolute top-2 left-2 group-hover:-translate-x-1 transition-all'
-                                className='relative group rounded-full'
-                                onClick={onSelectFunction.bind(null, item)}
-                            >
-                                <span className='ml-2  whitespace-nowrap overflow-hidden text-ellipsis'>{item}</span>
-                            </Button>
-                        )
-                    })
-                }
-            </div>
+            {
+                formula && (
+                    <>
+                        <p className=' py-1 mt-4'>
+                            {t('sheet.agent.sally.choose_formula')}{formula?.functions.join(', ')}
+                        </p>
+                        <div className='grid grid-cols-1 gap-2 mt-1'>
+                            {
+                                formula?.examples.map((item, index) => {
+                                    return (
+                                        <Button key={index} icon={ArrowLeft} variant='outline'
+                                            iconClassName='absolute top-2 left-2 group-hover:-translate-x-1 transition-all'
+                                            className='relative group rounded-full'
+                                            onClick={onSelectFunction.bind(null, item)}
+                                        >
+                                            <span className='ml-2  whitespace-nowrap overflow-hidden text-ellipsis'>{item}</span>
+                                        </Button>
+                                    )
+                                })
+                            }
+                        </div>
 
+                    </>
+                )
+            }
         </div>
 
     )

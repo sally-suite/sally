@@ -122,7 +122,7 @@
     "sheet.context.retry": "Veuillez réessayer",
     "sheet.context.close": "Non, merci",
     "sheet.agent.sally.choose_tool": "Bonjour, je suis Sally. Choisissez un outil et discutez avec moi.",
-    "sheet.agent.sally.choose_formula": "Ou choisissez une formule GPT SL.GPT3 ou SL.GPT4 :",
+    "sheet.agent.sally.choose_formula": "Ou choisissez une formule GPT :",
     "agent.translate": "Traduire",
     "agent.translate.short_escription": "Traduire le texte sélectionné ou la saisie de l'utilisateur dans d'autres langues.",
     "agent.vision": "Vision",
