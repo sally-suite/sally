@@ -17,18 +17,7 @@ export default function ToolList(props: IToolListProps) {
     const { t } = useTranslation(['base', 'tool']);
     const { plugin, setAgentTools } = useChatState();
     const onSelect = (id: string) => {
-        // plugin.tools.forEach((id) => {
-        //     console.log(id)
-        //     setAgentTool(id, false);
-        // })
-        // const list = plugin.tools?.map((id) => {
-        //     return { ...item, enable: false }
-        // });
         setAgentTools([{ id, name: id, enable: true }]);
-        // setTimeout(() => {
-        //     setAgentTool(id, true);
-        // }, 1000)
-        // setAgentTool(id, true);
     }
     const onSelectFunction = async (func: string) => {
         await sheetApi.insertText(func)
@@ -76,7 +65,9 @@ export default function ToolList(props: IToolListProps) {
                         return (
                             <Button key={index} icon={ArrowLeft} variant='outline'
                                 iconClassName='absolute top-2 left-2 group-hover:-translate-x-1 transition-all'
-                                className='relative group rounded-full'>
+                                className='relative group rounded-full'
+                                onClick={onSelectFunction.bind(null, item)}
+                            >
                                 <span className='ml-2  whitespace-nowrap overflow-hidden text-ellipsis'>{item}</span>
                             </Button>
                         )
