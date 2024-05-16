@@ -139,8 +139,10 @@ export default React.memo(function Commands(props: ICommandsProps) {
                             <div className="flex flex-col items-start  ">
 
                                 <Avatar icon={item.avatar} height={16} width={16} className="text-sm" name={capitalizeFirstLetter(item.name)} />
-                                <div className="pl-5 mt-1">
-                                    {item.description}
+                                <div className="pl-5 mt-1" dangerouslySetInnerHTML={{
+                                    __html: item.description
+                                }}>
+
                                 </div>
 
                             </div>

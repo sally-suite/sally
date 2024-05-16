@@ -100,7 +100,6 @@ export default function CheckContext({ className = '' }: { className?: string })
     memStore.questions = questions;
     return (
         <div className={cn('flex flex-col items-start p-0 relative', className)}>
-            <AgentPanel />
             <div className='flex flex-row items-center'>
                 <div className={cn(
                     'text-gray-500 z-20 cursor-pointer transition-all pointer-events-auto',
@@ -151,9 +150,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                         )
                     }
                 </div>
-                <ToolList />
             </div>
-
         </div >
     )
 }

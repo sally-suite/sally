@@ -9,6 +9,8 @@ import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
+import CardIntroduce from 'chat-list/components/card-introduce'
+
 // import introduce from './promps/introduce.md'
 /**
  * Main service, task split ,plan
@@ -26,7 +28,10 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   shortDescription = "";
   description = "Your AI Assistant, help you edit sheet, powered by GPT or Gemini.";
   instruction = instruction;
-  introduce = i18n.t('prompt:sheet_introduction', "Hi! I'm Sally,How can I assist you today?");
+  // introduce = i18n.t('prompt:sheet_introduction', "Hi! I'm Sally,How can I assist you today?");
+  introduce = () => {
+    return <CardIntroduce />
+  }
   fileConfig = {
     accept: {
       text: false,
@@ -37,33 +42,33 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     multiple: true,
   };
   quickReplies = () => {
-    const { colAgents = [], plugins } = this.context;
-    const agents = (colAgents || []).filter(agent => {
-      if (!agent.enable) {
-        return false;
-      }
-      const plg = plugins.find(p => p.action == agent.id);
-      if (plg) {
-        return plg.render
-      }
-      return true;
-    }).map((agent) => {
-      return {
-        code: agent.id,
-        name: capitalizeFirstLetter(i18n.t(`sheet.agent.${agent.id}` as any)),
-        tip: i18n.t(`sheet.agent.${agent.id}.short_escription`, '')
-      }
-    });
+    // const { colAgents = [], plugins } = this.context;
+    // const agents = (colAgents || []).filter(agent => {
+    //   if (!agent.enable) {
+    //     return false;
+    //   }
+    //   const plg = plugins.find(p => p.action == agent.id);
+    //   if (plg) {
+    //     return plg.render
+    //   }
+    //   return true;
+    // }).map((agent) => {
+    //   return {
+    //     code: agent.id,
+    //     name: capitalizeFirstLetter(i18n.t(`sheet.agent.${agent.id}` as any)),
+    //     tip: i18n.t(`sheet.agent.${agent.id}.short_escription`, '')
+    //   }
+    // });
 
-    return [
-      // {
-      //   code: 'setting',
-      //   name: i18n.t('sheet.menu.data_context', 'Data Context'),
-      //   tip: i18n.t('sheet.menu.data_context_tip', 'Show the data context of the current chat')
-      // },
-      ...agents
-    ]
-    // return [];
+    // return [
+    //   // {
+    //   //   code: 'setting',
+    //   //   name: i18n.t('sheet.menu.data_context', 'Data Context'),
+    //   //   tip: i18n.t('sheet.menu.data_context_tip', 'Show the data context of the current chat')
+    //   // },
+    //   ...agents
+    // ]
+    return [];
   };
   onQuickReply = (item: QuickReplyItem) => {
     const { appendMsg, setDataContext, plugins, setPlugin, setMode } = this.context;
@@ -101,8 +106,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   injectContext = async () => {
     return await getSheetInfo();
   }
-  tools = ['generate_function', 'recommend_charts', 'generate_table', 'generate_pivot_table', 'complete_table', 'code_interpreter'];
-  agents = ['function', 'chart', 'filter', 'intelligent', 'translate', 'analyst', 'vision', 'knowledge', 'coder', 'python'];
+  tools = ['generate_function', 'recommend_charts', 'generate_table', 'generate_pivot_table', 'complete_table', 'filter_by_condition'];
+  agents = ['intelligent', 'translate', 'analyst', 'vision', 'coder', 'python'];
   onLoad = () => {
     // this.agents = this.context.plugins.filter(p => p.action != this.action).map(p => p.action);
   }

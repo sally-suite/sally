@@ -169,7 +169,6 @@ const App = (props: IChatListProps) => {
       );
     }
   }
-  console.log(messages.length)
   return (
     <div className={cn('flex flex-col h-screen relative bg-white', className)}>
       <ChatHeader />
@@ -189,29 +188,26 @@ const App = (props: IChatListProps) => {
       {
         docType === 'sheet' && (
           <div className='w-full relative'>
-            <div className='flex flex-row items-center absolute left-0 bottom-0'>
-              {/* <ToolList /> */}
+            <div className='flex flex-col items-start absolute left-0 bottom-0'>
               <CheckContext />
+              <div className='flex flex-row pb-1'>
+                <AgentPanel />
+                <ToolList />
+              </div>
             </div>
           </div>
 
         )
       }
       {
-        platform == 'office' && (docType === 'doc' || docType == 'slide') && (
+        (docType === 'doc' || docType == 'slide') && (
           <div className='w-full relative'>
-            {/* <div className='flex flex-row items-center absolute left-1 bottom-0'>
-              <ToolList />
-            </div> */}
-            {/* <AgentPanel />
-            <ToolList /> */}
             <div className='flex flex-col items-start absolute left-0 bottom-0'>
               <SelectText />
               <div className='flex flex-row pb-1'>
                 <AgentPanel />
                 <ToolList />
               </div>
-
             </div>
           </div>
         )

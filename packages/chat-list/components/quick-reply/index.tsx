@@ -24,7 +24,7 @@ export default function QuickReply(props: IQuickReplyProps) {
 
         setAgentTools(agentTools.filter((tool) => tool.id !== item.id))
     }
-    console.log(agentTools)
+    // console.log(agentTools)
     // if (items.length == 0) {
     //     return null;
     // }

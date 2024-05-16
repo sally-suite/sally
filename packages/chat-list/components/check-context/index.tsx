@@ -19,16 +19,22 @@ const memStore: any = {
     heads: [],
     questions: []
 }
+let timer: NodeJS.Timeout;
 export default function CheckContext({ className = '' }: { className?: string }) {
     const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed' | 'suggest'>(memStore.status);
     const [questions, setQuestions] = useState<string[]>(memStore.questions);
     const { appendMsg } = useChatState();
     const { t } = useTranslation(['base']);
+    const [address, setAddress] = useState('');
 
     const checkContext = async () => {
         try {
             setStatus('running')
             setQuestions([])
+
+            const address = await sheetApi.getRangeA1Notation();
+            setAddress(address)
+
             const { row, col, colNum, rowNum } = await sheetApi.getRowColNum();
             if (row == 1 && col == 1 && colNum == 1 && rowNum == 1) {
                 setStatus('uncheck');
@@ -53,15 +59,33 @@ export default function CheckContext({ className = '' }: { className?: string })
     const checkHeader = async () => {
         await checkContext();
     }
-
+    const getAddress = async () => {
+        setStatus('running')
+        const address = await sheetApi.getRangeA1Notation();
+        setAddress(address)
+        setStatus('success')
+    }
+    const loopAddress = async () => {
+        timer = setTimeout(async () => {
+            const address = await sheetApi.getRangeA1Notation();
+            setAddress(address)
+            await loopAddress()
+        }, 1000)
+    }
     const init = async () => {
         if (!memStore.init) {
             memStore.init = true;
-            await checkHeader();
+            // await getAddress();
+            await loopAddress()
         }
     }
     useEffect(() => {
         init();
+        return () => {
+            if (timer) {
+                clearTimeout(timer)
+            }
+        }
     }, [])
 
     memStore.status = status;
@@ -78,7 +102,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                 icon={Signpost}
                                 onClick={checkHeader}
                             >
-                                {t('sheet.context.check_data')}
+                                {address || t('sheet.context.check_data')}
                             </Button>
                         </Tooltip>
 
@@ -100,7 +124,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                                 onClick={checkHeader}
                             >
                                 {
-                                    t('sheet.context.check_data')
+                                    address || t('sheet.context.check_data')
                                 }
                             </Button>
                         </Tooltip>
@@ -120,7 +144,6 @@ export default function CheckContext({ className = '' }: { className?: string })
                     )
                 }
             </div>
-            <ToolList />
         </div >
     )
 }
