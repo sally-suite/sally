@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
-import { TextCursor, TextCursorInput } from 'lucide-react'
+import { TextCursorInput } from 'lucide-react'
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
 }

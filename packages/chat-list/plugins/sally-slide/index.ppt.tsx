@@ -13,6 +13,7 @@ import { t } from 'i18next';
 // import SallyAvatar from 'chat-list/components/avatars/sally'
 import SallyRender from 'chat-list/components/render-sally'
 import sallyPng from 'chat-list/assets/img/sally-32.png';
+import CardIntroduce from 'chat-list/components/card-introduce/index'
 
 // import introduction from './prompt/introduction.md'
 
@@ -25,7 +26,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
   description = "Your AI Assistant, powered by GPT or Gemini.";
   // introduce = i18n.t('doc.wellcome_message', `Hi! I'm Sally,How can I assist you today?`);
-  introduce = i18n.t('prompt:slide_introduction', "Hi! I'm Sally,How can I assist you today?");
+  // introduce = i18n.t('prompt:slide_introduction', "Hi! I'm Sally,How can I assist you today?");
+  introduce = () => {
+    return <CardIntroduce />
+  }
   instruction = instruction;
   fileConfig = {
     accept: {
@@ -173,7 +177,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['get_selected_text', 'search', 'search_images', 'create_images', 'generate_presentation'];
+  tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images', 'generate_presentation'];
   agents: any[] = ['vision', 'uml', 'formula', 'python'];
   injectContext = async () => {
     const text = await docApi.getSelectedText();
@@ -201,9 +205,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // }
     return await super.onReceive(message)
   }
-  render() {
-    return <SallyRender />
-  }
+  // render() {
+  //   return <SallyRender />
+  // }
 }
 
 export default new Start();

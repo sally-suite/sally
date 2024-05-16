@@ -55,7 +55,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
 
   const { value: engine, setValue: setEngine } = useLocalStore(
     SHEET_CHAT_TRANSLATE_ENGINE,
-    "google"
+    "gpt"
   );
 
   const { value: style, setValue: setStyle } = useLocalStore(
@@ -101,18 +101,18 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
       <CardContent className=" w-card flex flex-col  justify-center">
         <p>{description}</p>
         <div>
-          <h3 className="input-label">{t('from_language_label', 'From Language:')}</h3>
+          {/* <h3 className="input-label">{t('from_language_label', 'From Language:')}</h3>
           <LanguageList
             value={source?.value}
             placeholder="Auto"
             onChange={onSelectSource}
-          />
-          <div className=" relative flex justify-center  mt-1 mb-1">
+          /> */}
+          {/* <div className=" relative flex justify-center  mt-1 mb-1">
             <ArrowUpDown className=" absolute cursor-pointer top-1 right-0" onClick={onExchange} />
-          </div>
+          </div> */}
           <h3 className="input-label">{t('to_language_label', 'To Language:')}</h3>
           <LanguageList value={target?.value} onChange={onSelectTarget} />
-          <h3 className="input-label">{t('translate_engine_label', 'Translate Engine:')}</h3>
+          {/* <h3 className="input-label">{t('translate_engine_label', 'Translate Engine:')}</h3>
           <Select value={engine} onValueChange={onEngineChanage}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Theme" />
@@ -126,7 +126,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
                 })
               }
             </SelectContent>
-          </Select>
+          </Select> */}
           <h3 className="input-label">{t('tone_label', 'Tone:')}</h3>
           <TransStyleList value={style?.value} onChange={onSelectStyle} />
         </div>

@@ -35,7 +35,6 @@ export const insertText = async (text: string, options: {
     //     console.log("Error: " + error);
     // }
     // const type = options.type;
-    createPage('aaa', 'bbbb')
     return new Promise((resolve, reject) => {
         Office.context.document.setSelectedDataAsync(
             text,
@@ -290,7 +289,7 @@ export async function createPage(title: string, text: string, list?: string[], i
     let pptx = new pptxgen();
 
     let slide = pptx.addSlide({
-        sectionTitle: 'aaaa'
+        sectionTitle: title
     });
     slide.addText(title, { placeholder: 'Title', x: 1, y: 1, w: 8, h: 0.5, fontSize: 36, fill: null, align: "left" });
     if (image) {
@@ -306,11 +305,33 @@ export async function createPage(title: string, text: string, list?: string[], i
     if (image) {
         textWidth = 5;
     }
-    if (list) {
-        slide.addText(list.join('\n'), { objectName: 'Title 1', placeholder: '1', x: 1, y: 2, w: textWidth, h: 0.5, bullet: true });
-    } else if (text) {
-        slide.addText(text, { objectName: 'Content', placeholder: '1', x: 1, y: 2, w: textWidth, h: 0.5, fontSize: 36, bullet: false });
+    const texts: any = [];
+    // if (list) {
+    //     slide.addText(text + '\n\n' + list.join('\n'), { objectName: 'Title 1', placeholder: '1', x: 1, y: 2, w: textWidth, h: 0.5, fontSize: 20, bullet: false });
+    // } else if (text) {
+    //     slide.addText(text, { objectName: 'Content', placeholder: '1', x: 1, y: 2, w: textWidth, h: 0.5, fontSize: 20, bullet: false });
+    // }
+    if (text) {
+        texts.push({
+            text: text,
+            options: {
+                objectName: 'Content', placeholder: '1', w: textWidth, h: 1, fontSize: 20, bullet: false, fit: 'resize'
+            }
+        })
     }
+    if (list && list.length > 0) {
+        texts.push({
+            text: list?.join('\n'),
+            options: {
+                objectName: 'Content', placeholder: '1', w: textWidth, h: 1, fontSize: 20, bullet: true, fit: 'resize'
+            }
+        })
+    }
+    slide.addText(texts, {
+        x: 1, y: 2, w: textWidth, fontSize: 20, fit: 'resize', valign: 'top'
+    });
+
+
 
     if (notes) {
         slide.addNotes(notes);
@@ -332,7 +353,7 @@ export async function createPage(title: string, text: string, list?: string[], i
         console.log(items.length)
         const slide = items[items.length - 1]
         context.presentation.insertSlidesFromBase64(result, {
-            formatting: 'KeepSourceFormatting',
+            formatting: 'UseDestinationTheme',
             targetSlideId: slide.id
         });
         await context.sync();
