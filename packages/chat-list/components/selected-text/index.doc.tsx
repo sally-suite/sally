@@ -22,9 +22,9 @@ export default function index(props: ISelectedTextProps) {
         //     setText(text);
         //     onSelect?.(text);
         // })
-        if (timer) {
-            clearTimeout(timer);
-        }
+        // if (timer) {
+        //     clearTimeout(timer);
+        // }
         loopSelectedText();
     }
     useEffect(() => {

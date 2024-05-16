@@ -73,11 +73,12 @@ export default function CheckContext({ className = '' }: { className?: string })
         }, 1000)
     }
     const init = async () => {
-        if (!memStore.init) {
-            memStore.init = true;
-            // await getAddress();
-            await loopAddress()
-        }
+        // if (!memStore.init) {
+        //     memStore.init = true;
+        //     // await getAddress();
+
+        // }
+        await loopAddress()
     }
     useEffect(() => {
         init();
