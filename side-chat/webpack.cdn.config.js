@@ -14,7 +14,7 @@ const TerserPlugin = require('terser-webpack-plugin');
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 const ExtConfig = {
-  'side-chat': ['.word.tsx', '.word.ts', '.doc.tsx', '.doc.ts'],
+  'side-chat': ['.side.tsx', '.side.ts', '.doc.tsx', '.doc.ts'],
 };
 
 const ExtArray = ExtConfig[name] || [];

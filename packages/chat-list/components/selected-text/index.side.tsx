@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
 import { TextCursor, TextCursorInput } from 'lucide-react'
@@ -12,8 +12,10 @@ export default function index(props: ISelectedTextProps) {
     const { t } = useTranslation();
     const [text, setText] = useState('');
     const { setFileList } = useChatState();
-    function init() {
-        docApi.registSelectEvent((text: string | { src: string, alt: string }, type: 'text' | 'image' = 'text') => {
+    const unregist = useRef(null);
+    async function init() {
+        unregist.current = await docApi.registSelectEvent((text: string | { src: string, alt: string }, type: 'text' | 'image' = 'text') => {
+            console.log('select text', text, type);
             if (type === 'text') {
                 setText(text as string);
                 onSelect?.(text as string);
@@ -27,7 +29,13 @@ export default function index(props: ISelectedTextProps) {
     }
     useEffect(() => {
         init()
+        return () => {
+            if (unregist.current) {
+                unregist.current()
+            }
+        }
     }, [])
+    console.log(text)
     if (!text) {
         return (
             <div className='flex flex-row items-center h-6 pl-1 pr-2 w-auto m-1 text-sm bg-white border justify-start sm:w-auto rounded-full text-gray-500'>

@@ -1,5 +1,3 @@
-// content_script.js
-import './regist-menu';
 
 function registSelectEvent() {
     document.addEventListener('mouseup', function (event) {
@@ -29,5 +27,6 @@ function registImageEvent() {
 function main() {
     registSelectEvent();
     registImageEvent();
+
 }
 main();

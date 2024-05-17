@@ -18,14 +18,7 @@ const name = argv.name;
 const mock = process.env.MOCK === 'true';
 
 const ExtConfig = {
-  'side-chat': [
-    '.side.tsx',
-    '.side.ts',
-    '.word.tsx',
-    '.word.ts',
-    '.doc.tsx',
-    '.doc.ts',
-  ],
+  'side-chat': ['.side.tsx', '.side.ts', '.doc.tsx', '.doc.ts'],
 };
 
 const ExtArray = ExtConfig[name] || [];

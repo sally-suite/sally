@@ -19,11 +19,9 @@ export const getDocumentContent = async () => {
 }
 
 export const registSelectEvent = async (callback: (text: string | { src: string, alt: string }, type: 'text' | 'image') => void) => {
-    // side_panel.js
-
-    chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
+    function onMessoange(message: any) {
         console.log(message)
-        if (message.type === 'text' && message.selectedText) {
+        if (message.type === 'text') {
 
             // 在 side panel 中展示选取的内容
             // document.getElementById('selectedContent').textContent = message.selectedText;
@@ -36,7 +34,13 @@ export const registSelectEvent = async (callback: (text: string | { src: string,
                 callback({ src: message.src, alt: message.alt }, 'image')
             }
         }
-    });
+    }
+
+    chrome.runtime.onMessage.addListener(onMessoange);
+
+    return function unregist() {
+        chrome.runtime.onMessage.removeListener(onMessoange)
+    }
 
 }
 
