@@ -29,7 +29,7 @@ export const ComposerInput = ({
     // <div >
     <Input
       className="composer-input overflow-auto"
-      rows={2}
+      rows={4}
       autoSize
       enterKeyHint="send"
       ref={inputRef}

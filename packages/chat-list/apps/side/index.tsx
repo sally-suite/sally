@@ -78,6 +78,7 @@ export default function Main({ docType, plugins }: IMainProps) {
 }
 
 export const render = () => {
+
     init();
     let container: any = document.getElementById('__sally_chat__');
     if (!container) {
@@ -85,6 +86,7 @@ export const render = () => {
         container.id = '__sally_chat__';
         document.body.appendChild(container);
     }
+
     const root = createRoot(container); // createRoot(container!) if you use TypeScript
-    root.render(<Main docType='chat' plugins={plugins} />);
+    root.render(<Main docType='doc' plugins={plugins} />);
 };

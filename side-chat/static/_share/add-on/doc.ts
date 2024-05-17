@@ -1,43 +1,42 @@
 import { ITableOption } from "chat-list/types/api/sheet";
 
-export const insertText = async (text: string) => {
-
+const doc = {
+    selectedText: ''
 }
 
-export const insertImage = async (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string) => {
+export const insertText = async (text: string) => { }
 
-}
+export const insertImage = async (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string) => { }
 
-export const insertTable = async (values: string[][], options: ITableOption) => {
-
-
-}
+export const insertTable = async (values: string[][], options: ITableOption) => { }
 
 export const getSelectedText = async (): Promise<string> => {
-    const selection = window.getSelection();
-    if (selection && selection.toString().length > 0) {
-        const selectedText = selection.toString();
-        return selectedText;
-    } else {
-        return 'No text selected';
-    }
+    return doc.selectedText
 }
 
 export const getDocumentContent = async () => {
-    // 先检查Article 标签
-    const article = document.querySelector('article')
-    if (article) {
-        return article.innerText
-    }
-    // 再检查 main 标签
-    const main = document.querySelector('main')
-    if (main) {
-        return main.innerText
-    }
-    return document.body.innerText
+    return '';
 }
 
-export const registSelectEvent = async (callback: (text: string) => void) => {
+export const registSelectEvent = async (callback: (text: string | { src: string, alt: string }, type: 'text' | 'image') => void) => {
+    // side_panel.js
+
+    chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
+        console.log(message)
+        if (message.type === 'text' && message.selectedText) {
+
+            // 在 side panel 中展示选取的内容
+            // document.getElementById('selectedContent').textContent = message.selectedText;
+            if (callback) {
+                doc.selectedText = message.selectedText
+                callback(message.selectedText, 'text')
+            }
+        } else if (message.type === 'image' && message.src) {
+            if (callback) {
+                callback({ src: message.src, alt: message.alt }, 'image')
+            }
+        }
+    });
 
 }
 

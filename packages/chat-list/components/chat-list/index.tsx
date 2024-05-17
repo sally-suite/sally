@@ -220,6 +220,7 @@ const App = (props: IChatListProps) => {
           onSend={onSendMsg}
           onChange={setText}
           inputOptions={{
+            rows: 2,
             disabled: typing,
             autoSize: true,
           }} />

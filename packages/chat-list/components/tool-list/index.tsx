@@ -101,39 +101,29 @@ export default function ToolList(props: IToolListProps) {
             }
             <DropdownMenu open={open} mask={true} onOpenChange={() => onToggle} >
                 <DropdownMenuTrigger asChild onClick={onToggle}>
-                    <div>
-                        {/* <Settings height={20} width={20} className={cn(
+                    <div className='h-6 text-sm flex flex-row items-center rounded-full border px-1 bg-white'>
+                        <Settings height={16} width={16} className={cn(
                             'text-gray-500 cursor-pointer transition-all pointer-events-auto',
                             open ? 'rotate-45' : ''
                         )}
                             onClick={onToggle}
-                        /> */}
-                        <div className='h-6 text-sm flex flex-row items-center rounded-full border px-1 bg-white'>
-                            <Settings height={16} width={16} className={cn(
-                                'text-gray-500 cursor-pointer transition-all pointer-events-auto',
-                                open ? 'rotate-45' : ''
-                            )}
-                                onClick={onToggle}
-                            />
-                            {
-                                (agentTools && agentTools.length > 0) && (
-                                    <div className='flex flex-row items-center flex-wrap text-gray-500 text-sm  whitespace-nowrap  px-1 cursor-pointer'>
-                                        {
-                                            agentTools.length <= 1 && agentTools?.map((item, index) => {
-                                                return t(`tool:${item.id}`);
-                                            }).join(' | ')
-                                        }
-                                        {
-                                            agentTools.length > 1 && agentTools.length
-                                        }
-                                    </div>
-                                )
-                            }
+                        />
+                        {
+                            (agentTools && agentTools.length > 0) && (
+                                <div className='flex flex-row items-center flex-wrap text-gray-500 text-sm  whitespace-nowrap  px-1 cursor-pointer'>
+                                    {
+                                        agentTools.length <= 1 && agentTools?.map((item, index) => {
+                                            return t(`tool:${item.id}`);
+                                        }).join(' | ')
+                                    }
+                                    {
+                                        agentTools.length > 1 && agentTools.length
+                                    }
+                                </div>
+                            )
+                        }
 
-                        </div>
                     </div>
-
-
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent className="ml-1 mr-1" side='top' align='center'>

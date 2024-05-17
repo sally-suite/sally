@@ -1,11 +1,12 @@
 import React from 'react';
 import Icon from 'chat-list/components/icon';
 import useUserState from 'chat-list/hook/useUserState';
-import { XCircle } from 'lucide-react';
+import { Plus, XCircle } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import Avatar from '../avatars';
 import { cn } from 'chat-list/lib/utils';
+import { useNavigate } from 'react-router-dom';
 
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
@@ -15,6 +16,8 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     const { onOpen } = props;
     const { user } = useUserState();
     const { plugins, plugin, setPlugin, resetList, messages, setMode, } = useChatState();
+    const navigate = useNavigate();
+
     const onSelect = (plg: IChatPlugin) => {
         // console.log(plugin)
         if (plugin) {
@@ -40,6 +43,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     const back = () => {
         window.location.href = "/";
     }
+    const onCreate = () => {
+        navigate('/create-agent')
+    }
     const profile = () => {
         window.location.href = "/profile";
     }
@@ -47,13 +53,16 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     return (
         <div className="flex flex-col h-full overflow-y-auto w-10 ">
             <div className="flex flex-row justify-center items-center w-full h-10 ">
-                <Icon
-                    name="logo"
-                    style={{
-                        height: 20,
-                        width: 20,
-                    }}
-                />
+                <a href="https://www.sheet-chat.site/" target='_blank' rel="noreferrer">
+                    <Icon
+                        name="logo"
+                        style={{
+                            height: 20,
+                            width: 20,
+                        }}
+                    />
+                </a>
+
                 {/* <div className=" flex flex-row items-center justify-center cursor-pointer h-14" onClick={back}>
                     <Icon
                         name="logo"
@@ -80,6 +89,14 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                         </div>
                     )
                 })}
+
+                <div className={cn(
+                    'flex flex-row items-center justify-center hover:bg-gray-100 cursor-pointer w-full h-10'
+                )}
+                    onClick={onCreate}
+                >
+                    <Avatar icon={Plus} height={20} width={20} />
+                </div>
             </div>
             <div className="flex items-center justify-center py-1 border-t whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " onClick={profile}>
                 {/* <img className="h-8 w-8 rounded-full" src={user.image} alt="User Avatar" /> */}

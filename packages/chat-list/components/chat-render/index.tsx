@@ -25,6 +25,9 @@ import CheckContext from 'chat-list/components/check-context'
 import SelectText from 'chat-list/components/selected-text';
 import Header from '../header';
 import Avatar from 'chat-list/components/avatars'
+import ChatHeader from '../chat-header';
+import AgentPanel from '../agent-panel';
+import ToolList from 'chat-list/components/tool-list';
 
 interface IChatListProps {
   className?: string;
@@ -100,7 +103,29 @@ const App = (props: IChatListProps) => {
     await sendMsg(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }))
   }, [sendMsg])
 
-
+  const renderIntroduction = () => {
+    let content: string | React.ReactNode = "";
+    if (plugin) {
+      content =
+        typeof plugin.introduce == 'string'
+          ? plugin.introduce
+          : plugin.introduce();
+    }
+    if (typeof content === 'string') {
+      return (
+        <div className='message-list flex-1 flex flex-col overflow-auto p-2 '>
+          <Avatar icon={plugin.icon} name={plugin.name} />
+          <ReactMarkdown showTableMenu={false} copyContentBtn={false} className="bubble text">{(content || text) + ''}</ReactMarkdown>
+        </div>
+      )
+    }
+    return (
+      <div className='message-list flex-1 flex flex-col overflow-auto p-2 '>
+        <Avatar icon={plugin.icon} name={plugin.name} />
+        {content}
+      </div>
+    )
+  }
   const onClearMessage = () => {
     newChat();
   }
@@ -145,25 +170,36 @@ const App = (props: IChatListProps) => {
 
   return (
     <div className={cn('flex flex-col h-screen relative bg-white', className)}>
+      <ChatHeader />
       {
-        plugin.id && (
-          <Settings onClick={gotoSetting} height={20} width={20} className="absolute top-1 right-7 text-gray-500 z-20 cursor-pointer transition-all pointer-events-auto" />
+        messages.length == 0 && (renderIntroduction())
+      }
+      {
+        messages.length > 0 && (
+          <MessageList
+            className='flex-1 flex flex-col overflow-auto'
+            onClear={onClearMessage}
+            messages={messages}
+            renderMessageContent={renderMessageContent}
+          />
         )
       }
-      <MessageList
-        className='flex-1 flex flex-col overflow-auto'
-        onClear={onClearMessage}
-        messages={messages}
-        renderMessageContent={renderMessageContent}
-      />
       {
         docType === 'sheet' && (
           <CheckContext />
         )
       }
       {
-        docType === 'doc' && platform == 'office' && (
-          <SelectText />
+        (docType === 'doc' || docType == 'slide') && (
+          <div className='w-full relative'>
+            <div className='flex flex-col items-start absolute left-0 bottom-0'>
+              <SelectText />
+              <div className='flex flex-row pb-1 ml-1'>
+                {/* <AgentPanel /> */}
+                <ToolList />
+              </div>
+            </div>
+          </div>
         )
       }
       <div>
@@ -174,6 +210,7 @@ const App = (props: IChatListProps) => {
           onSend={onSendMsg}
           onChange={setText}
           inputOptions={{
+            rows: 4,
             disabled: typing,
             autoSize: true,
           }} />

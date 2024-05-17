@@ -1,8 +1,8 @@
 {
     "manifest_version": 3,
-    "name": "Sally Chat",
+    "name": "Sally",
     "version": "1.0",
-    "description": "Sally Chat help read and write content in your browser.",
+    "description": "Sally a an agent based Copilot help you ",
     "icons": {
         "16": "resources/light/logo-16.png",
         "32": "resources/light/logo-32.png",
@@ -11,8 +11,19 @@
     },
     "minimum_chrome_version": "116",
     "side_panel": {
-        "default_path": "index.html"
+        "default_path": "side-chat/index.html"
     },
+    "content_scripts": [
+        {
+            "js": [
+                "content-script/main.js"
+            ],
+            "matches": [
+                "https://*/*",
+                "http://localhost/*"
+            ]
+        }
+    ],
     "permissions": [
         "sidePanel",
         "contextMenus",

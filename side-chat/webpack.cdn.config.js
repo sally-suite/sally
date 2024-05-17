@@ -14,7 +14,7 @@ const TerserPlugin = require('terser-webpack-plugin');
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 const ExtConfig = {
-  'side-chat': ['.chat.tsx', '.chat.ts'],
+  'side-chat': ['.word.tsx', '.word.ts', '.doc.tsx', '.doc.ts'],
 };
 
 const ExtArray = ExtConfig[name] || [];
@@ -197,7 +197,7 @@ module.exports = {
           copy: [
             {
               source: path.resolve(__dirname, `static/${name}/dist/`),
-              destination: path.resolve(__dirname, `dist`),
+              destination: path.resolve(__dirname, `dist/${name}`),
             },
             {
               source: path.resolve(__dirname, `manifest.json`),

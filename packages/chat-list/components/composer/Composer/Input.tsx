@@ -26,7 +26,7 @@ export interface InputProps extends Omit<React.InputHTMLAttributes<InputRef>, 'o
 const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, ref) {
     const {
         variant = InputVariant.Default,
-        rows = 3,
+        rows = 10,
         maxLength,
         maxHeight = 150,
         showCount,

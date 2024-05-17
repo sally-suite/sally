@@ -186,7 +186,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   //     });
   //   setToolbars(plgs.concat([{ type: '$add$', title: 'Create', icon: Plus }]))
   // }, [plugins])
-
+  console.log(rest)
   return (
     <div className=' border-t pt-1'>
       {/* {!isAccessoryOpen && (
