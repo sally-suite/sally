@@ -4,7 +4,7 @@ import {
   setDataValidationAfterRow, getValues, getRangeA1Notation,
   setValues, transposeTable, insertImage, showModalDialog, AddChart,
   insertText, insertTable, appendRows, highlightRowsWithColor, clearHighlightRows,
-  registSelectEvent, getSheetInfo, runScript, getValuesByRange, setValuesByRange, getActiveRange, createPivotTable
+  registSelectEvent, getSheetInfo, runScript, getValuesByRange, setValuesByRange, getActiveRange, createPivotTable, copySheet, activeSheet
 } from '../add-on/sheet'
 
 import {
@@ -46,6 +46,8 @@ class SheetServiceMock implements ISheetService {
   showSidePanel: (name: string, type: string) => Promise<void>;
   getActiveRange = getActiveRange;
   createPivotTable = createPivotTable
+  copySheet = copySheet;
+  activeSheet = activeSheet;
 }
 
 export default new SheetServiceMock();

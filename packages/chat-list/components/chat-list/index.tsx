@@ -158,7 +158,9 @@ const App = (props: IChatListProps) => {
           {/* <ChatHeader /> */}
           <Header title={plugin.name} onBack={() => {
             setMode('chat');
-            // setPlugin(plugins.find(p => p.action === plugins[0].action));
+            // if (plugin.mode === 'custom') {
+            //   setPlugin(plugins.find(p => p.action === plugins[0].action));
+            // }
           }} />
           <div className='flex-1 overflow-auto'>
             <ErrorBoundary>

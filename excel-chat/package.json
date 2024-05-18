@@ -7,7 +7,7 @@
   },
   "license": "MIT",
   "config": {
-    "app_to_debug": "word",
+    "app_to_debug": "excel",
     "app_type_to_debug": "desktop",
     "dev_server_port": 3001
   },
@@ -29,7 +29,7 @@
     "watch": "NODE_ENV=development webpack --mode development --watch",
     "build-prod": "node ./script/build-prod.mjs",
     "testppt": "npm run start:web -- --document 'https://onedrive.live.com/edit.aspx?resid=A9404808F9508531!s44342fae3ca14120b0d360c290fe42f0&app=PowerPoint&nd=1'",
-    "testexcel": "npm run start:web -- --document 'https://onedrive.live.com/personal/a9404808f9508531/_layouts/15/doc.aspx?resid=2231c59d-b292-414d-a632-3ecd94821a33&cid=a9404808f9508531&login_hint=hongyin163%40163.com&ct=1715599989687&wdOrigin=OFFICECOM-WEB.START.EDGEWORTH&wdPreviousSessionSrc=HarmonyWeb&wdPreviousSession=53929381-9cd8-4ae7-abab-e6d3e953426d'",
+    "testexcel": "npm run start:web -- --document 'https://onedrive.live.com/personal/a9404808f9508531/_layouts/15/Doc.aspx?resid=A9404808F9508531!sec834915b12749e593e7882898b6146c&cid=a9404808f9508531&migratedtospo=true&app=Excel'",
     "testword": "npm run start:web -- --document 'https://onedrive.live.com/personal/a9404808f9508531/_layouts/15/Doc.aspx?resid=A9404808F9508531!1681&cid=a9404808f9508531&migratedtospo=true&app=Word'"
   },
   "dependencies": {

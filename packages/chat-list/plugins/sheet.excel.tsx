@@ -16,6 +16,7 @@ import Vision from './vision'
 import Knowledge from './knowledge'
 import Python from './python'
 import Vba from './vba'
+import Form from './form'
 export const plugins = [
   Sally,
   // Function,
@@ -27,7 +28,8 @@ export const plugins = [
   Vision,
   // Knowledge,
   Python,
-  Vba
+  Vba,
+  Form,
 ];
 
 export const homeQuickReplies = (): any[] => {

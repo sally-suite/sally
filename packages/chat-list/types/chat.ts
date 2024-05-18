@@ -67,7 +67,8 @@ export interface IChatBody {
   functions?: ChatCompletionFunctions[];
   tools?: ToolFunction[];
   stream?: boolean;
-  tool_choice?: IToolChoice
+  tool_choice?: IToolChoice;
+  response_format?: { type: 'json_object' }
 }
 
 

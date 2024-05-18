@@ -42,7 +42,7 @@ export interface ISheetService {
     getValues: (limit?: number, sheetName?: string, options?: { range: 'all' | 'default' }) => Promise<string>;
     setValues: (values: string[][], sheetName?: string) => Promise<void>;
     insertImage: (dataUrl: string, width?: number, height?: number) => Promise<void>;
-    getRowColNum: () => Promise<{ row: number; col: number; rowNum: number, colNum: number }>;
+    getRowColNum: (sheetName?: string, rangeAddress?: string) => Promise<{ row: number; col: number; rowNum: number, colNum: number }>;
     getRangeA1Notation: (sheetName?: string) => Promise<string>;
     showModalDialog: (file: string, title: string, width?: number, height?: number, callback?: (args: any) => void) => Promise<void>;
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
@@ -53,11 +53,13 @@ export interface ISheetService {
     registSelectEvent?: (callback: (args: { address: string, values: string[][] }) => void) => Promise<void>;
     runScript: (code: string) => Promise<any>;
     getSheetInfo: () => Promise<{ current: string, sheets: string[] }>;
-    getValuesByRange: (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number) => Promise<string>;
-    setValuesByRange: (values: string[][], rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number) => Promise<void>;
+    getValuesByRange: (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string) => Promise<string>;
+    setValuesByRange: (values: string[][], rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string) => Promise<void>;
     showSidePanel: (name: string, type: string) => Promise<void>;
     getActiveRange: () => Promise<IRangeValue>;
     createPivotTable: (param: { title: string, source_range: string, rows?: string[], columns?: string[], values?: { title: string, summarize_by: string, show_as: string }[], filters?: string[] }) => void;
+    copySheet: (sourceSheet: string, targetSheet: string) => string;
+    activeSheet: (sheetName: string) => void;
 }
 
 export interface IRangeValue {

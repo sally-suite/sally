@@ -108,6 +108,14 @@ export const formatTableByRange = async (row: number, col: number, rowNum: numbe
     });
 }
 
+export const activeSheet = (sheetName: string) => {
+    return Excel.run(async (context) => {
+        let sheets = context.workbook.worksheets;
+        sheets.load("items");
+        await context.sync();
+        sheets.getItem(sheetName).activate();
+    });
+}
 
 export const initSheet = async (name: string, titles?: string[], options: ITableOption = {}): Promise<string> => {
     return await Excel.run(async (context) => {
@@ -151,6 +159,29 @@ export const initSheet = async (name: string, titles?: string[], options: ITable
     });
 }
 
+export async function copySheet(sourceSheet: string, targetSheet: string) {
+    try {
+        return await Excel.run(async (context) => {
+            const tarSheet = context.workbook.worksheets.getItemOrNullObject(targetSheet)
+            const sheetToCopy = context.workbook.worksheets.getItem(sourceSheet); // 要复制的工作表
+            // let sampleSheet = myWorkbook.worksheets.getActiveWorksheet();
+            let copiedSheet = sheetToCopy.copy(Excel.WorksheetPositionType.after, sheetToCopy);
+            await context.sync();
+            if (!tarSheet || tarSheet.isNullObject) {
+                copiedSheet.name = targetSheet;
+                await context.sync();
+                return targetSheet;
+            } else {
+                copiedSheet.load(['name'])
+                await context.sync();
+                return copiedSheet.name;
+            }
+
+        });
+    } catch (error) {
+        console.error(error);
+    }
+}
 export const setDataValidationAfterRow = async (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => {
     await Excel.run(async (context) => {
         const sheet = context.workbook.worksheets.getActiveWorksheet();
@@ -305,6 +336,7 @@ export const setValues = async (values: string[][], sheetName?: string) => {
                 numRows,
                 numColumns
             );
+
             if (numRows > 0 && numColumns > 0) {
                 dataRange.values = values;
             }
@@ -313,6 +345,7 @@ export const setValues = async (values: string[][], sheetName?: string) => {
             console.log(err);
         }
     });
+
 }
 
 export const getRangeA1Notation = async () => {
@@ -342,10 +375,41 @@ export const setFormula = async (formula: string) => {
     })
 }
 
-export const getRowColNum = async (): Promise<{ row: number, col: number, rowNum: number; colNum: number; }> => {
+export const getRowColNum = async (sheetName?: string, rangeAddress?: string): Promise<{ row: number, col: number, rowNum: number; colNum: number; }> => {
     return Excel.run(async function (context) {
-        const sheet = context.workbook.worksheets.getActiveWorksheet();
-        const range = sheet.getUsedRange(true);
+        let sheet
+        if (sheetName) {
+            sheet = context.workbook.worksheets.getItemOrNullObject(sheetName);
+            sheet.load(['isNullObject'])
+            await context.sync();
+        }
+        if (!sheet || sheet.isNullObject) {
+            sheet = context.workbook.worksheets.getActiveWorksheet();
+        }
+        let selectedRange;
+        if (rangeAddress) {
+            selectedRange = sheet.getRange(rangeAddress);
+        } else {
+            selectedRange = context.workbook.getSelectedRange();
+        }
+        // let selectedRange = context.workbook.getSelectedRange();
+        selectedRange.load(['rowCount', 'columnCount', 'address'])
+        await context.sync();
+        let address;
+        if (selectedRange.rowCount > 1 || selectedRange.columnCount > 1) {
+            const [name, addr] = selectedRange.address.split('!');
+            if (!sheetName || name == sheetName) {
+                address = addr;
+            }
+        }
+        if (!address) {
+            selectedRange = sheet.getUsedRange();
+            selectedRange.load('address')
+            await context.sync();
+            address = selectedRange.address
+        }
+
+        const range = sheet.getRange(address)
         range.load(['rowIndex', 'rowCount', 'columnIndex', 'columnCount', 'address'])
         await context.sync();
         if (range.rowCount > 1 || range.columnCount > 1) {
@@ -743,9 +807,17 @@ export const getSheetInfo = (): Promise<{ current: string, sheets: string[] }> =
  * @param numColumns    列数
  * @returns 
  */
-export const getValuesByRange = async (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number): Promise<string> => {
+export const getValuesByRange = async (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string): Promise<string> => {
     return Excel.run(async (context) => {
-        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        let sheet
+        if (sheetName) {
+            sheet = context.workbook.worksheets.getItemOrNullObject(sheetName);
+            sheet.load(['isNullObject'])
+            await context.sync();
+        }
+        if (!sheet || sheet.isNullObject) {
+            sheet = context.workbook.worksheets.getActiveWorksheet();
+        }
         if (typeof rowOrA1Notation == 'string') {
             const range = sheet.getRange(rowOrA1Notation);
             range.load('values');
@@ -772,9 +844,18 @@ export const getValuesByRange = async (rowOrA1Notation: number | string, column?
  * @param numColumns        列数
  * @returns 
  */
-export const setValuesByRange = (values: string[][], rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number): Promise<void> => {
+export const setValuesByRange = (values: string[][], rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string): Promise<void> => {
     return Excel.run(async (context) => {
-        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        let sheet
+        if (sheetName) {
+            sheet = context.workbook.worksheets.getItemOrNullObject(sheetName);
+            sheet.load(['isNullObject'])
+            await context.sync();
+        }
+        if (!sheet || sheet.isNullObject) {
+            sheet = context.workbook.worksheets.getActiveWorksheet();
+        }
+
         if (typeof rowOrA1Notation == 'string') {
             const range = sheet.getRange(rowOrA1Notation);
             range.values = values;
