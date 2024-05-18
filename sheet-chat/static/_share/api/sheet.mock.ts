@@ -306,6 +306,12 @@ class SheetServiceMock implements ISheetService {
   createPivotTable = async () => {
     return;
   }
+  activeSheet = async (sheetName: string) => {
+    return;
+  }
+  copySheet = async (sheetName: string, name: string) => {
+    return;
+  }
 }
 
 export default new SheetServiceMock();

@@ -69,33 +69,39 @@ function getSheetInfo() {
   };
 }
 
-function getValuesByRange(row, column, numRows, numColumns) {
+function getValuesByRange(row, column, numRows, numColumns, sheetName) {
+  const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet;
+  if (sheetName) {
+    sheet = activeSpreadsheet.getSheetByName(sheetName);
+  }
+  if (!sheet) {
+    sheet = activeSpreadsheet.getActiveSheet();
+  }
   if (typeof row === 'string') {
     const a1notion = row;
-    const values = SpreadsheetApp.getActiveSpreadsheet()
-      .getActiveSheet()
-      .getRange(a1notion)
-      .getValues();
+    const values = sheet.getRange(a1notion).getValues();
     return JSON.stringify(values);
   } else {
-    const values = SpreadsheetApp.getActiveSpreadsheet()
-      .getActiveSheet()
-      .getRange(row, column, numRows, numColumns)
-      .getValues();
+    const values = sheet.getRange(row, column, numRows, numColumns).getValues();
     return JSON.stringify(values);
   }
 }
-function setValuesByRange(values, row, column, numRows, numColumns) {
+function setValuesByRange(values, row, column, numRows, numColumns, sheetName) {
+  const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet;
+  if (sheetName) {
+    sheet = activeSpreadsheet.getSheetByName(sheetName);
+  }
+  if (!sheet) {
+    sheet = activeSpreadsheet.getActiveSheet();
+  }
   if (typeof row === 'string') {
     const a1notion = row;
-    const range = SpreadsheetApp.getActiveSpreadsheet()
-      .getActiveSheet()
-      .getRange(a1notion);
+    const range = sheet.getRange(a1notion);
     range.setValues(values);
   } else {
-    const range = SpreadsheetApp.getActiveSpreadsheet()
-      .getActiveSheet()
-      .getRange(row, column, numRows, numColumns);
+    const range = sheet.getRange(row, column, numRows, numColumns);
     range.setValues(values);
   }
 }

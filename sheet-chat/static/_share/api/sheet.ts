@@ -3,6 +3,8 @@ import { ISheetService } from "chat-list/types/api/sheet";
 
 const funs = [
   'initSheet',
+  'activeSheet',
+  'copySheet',
   'AddChart',
   'formatTable',
   'setDataValidationAfterRow',

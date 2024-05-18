@@ -233,6 +233,18 @@ function initSheet(
   return tarSheet.getName();
 }
 
+function copySheet(sourceSheet, targetSheet) {
+  const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  const sheetToCopy = activeSpreadsheet.getSheetByName(sourceSheet);
+  const sheet = activeSpreadsheet.getSheetByName(targetSheet);
+  if (!sheet) {
+    sheetToCopy.copyTo(activeSpreadsheet).setName(targetSheet);
+    return targetSheet;
+  } else {
+    return sheetToCopy.copyTo(activeSpreadsheet).getName();
+  }
+}
+
 function clearSheet(name) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet();
   let tarSheet = sheet.getSheetByName(name);
@@ -670,8 +682,16 @@ function updateRowByCellValue(
   });
 }
 
-function getRowColNum() {
-  const range = _getActiveRange();
+function getRowColNum(sheetName) {
+  const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet;
+  if (sheetName) {
+    sheet = activeSpreadsheet.getSheetByName(sheetName);
+  }
+  if (!sheet) {
+    sheet = activeSpreadsheet.getActiveSheet();
+  }
+  const range = _getActiveRange(sheet);
   if (range) {
     const row = range.getRow();
     const col = range.getColumn();
