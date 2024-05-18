@@ -156,7 +156,7 @@ export default function IntelligentRender() {
         setFormTemplate(newData);
     };
     const onInsert = async (head: string) => {
-        await sheetApi.setValues([[`{{${head}}}`]])
+        await sheetApi.insertText(`{{${head}}}`)
     }
     const init = async () => {
         const result = await sheetApi.getSheetInfo();

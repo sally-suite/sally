@@ -52,7 +52,7 @@ export default function ToolList(props: IToolListProps) {
                     plugin.tools?.map((id) => {
                         return (
                             <div
-                                className='w-full p-1 rounded-full border text-center hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis'
+                                className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis'
                                 key={id}
                                 onClick={onSelect.bind(null, id)}
                             >
@@ -87,7 +87,7 @@ export default function ToolList(props: IToolListProps) {
                                     return (
                                         <Button key={index} icon={ArrowLeft} variant='outline'
                                             iconClassName='absolute top-2 left-2 group-hover:-translate-x-1 transition-all'
-                                            className='relative group rounded-full sm:w-auto'
+                                            className='relative group rounded-full sm:w-auto font-bold'
                                             onClick={onSelectFunction.bind(null, item)}
                                         >
                                             <span className='ml-2  whitespace-nowrap overflow-hidden text-ellipsis'>{item}</span>
