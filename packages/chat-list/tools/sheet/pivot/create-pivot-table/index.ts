@@ -75,7 +75,7 @@ ${explanation}`
 export default {
     "type": 'function',
     "name": "generate_pivot_table",
-    "description": `Create or recommend a pivot table desing based on the sheet data and user requirements.`,
+    "description": `Recommend pivot table designs based on worksheet data and user needs.`,
     "parameters": {
         "type": "object",
         "properties": {
@@ -89,21 +89,21 @@ export default {
             },
             "rows": {
                 "type": "array",
-                "description": `Rows title list`,
+                "description": `The value is from sheet headers,used to group rows.`,
                 "items": {
                     "type": 'string'
                 }
             },
             "columns": {
                 "type": "array",
-                "description": `Column title list`,
+                "description": `The value is from sheet headers, showing unique values from a data field.`,
                 "items": {
                     "type": "string"
                 }
             },
             "values": {
                 "type": "array",
-                "description": `Value title list`,
+                "description": `The value is from sheet headers,useful for grouping and categorizing data.`,
                 "items": {
                     "type": "object",
                     "properties": {
@@ -127,7 +127,7 @@ export default {
             },
             "filters": {
                 "type": "array",
-                "description": "Value title list",
+                "description": "The value is from sheet headers, used to filter the data",
                 "items": {
                     "type": "string"
                 }
