@@ -42,87 +42,88 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   quickReplies = () => {
-    const { colAgents = [], plugins, platform } = this.context;
-    const agents = (colAgents || []).filter(agent => {
-      if (!agent.enable) {
-        return false;
-      }
-      const plg = plugins.find(p => p.action == agent.id);
-      if (plg) {
-        return plg.render
-      }
-      return true;
-    }).map((agent) => {
-      return {
-        code: agent.id,
-        name: capitalizeFirstLetter(i18n.t(`agent.${agent.id}` as any)),
-        tip: i18n.t(`agent.${agent.id}.short_escription`, agent.name)
-      }
-    });
+    // const { colAgents = [], plugins, platform } = this.context;
+    // const agents = (colAgents || []).filter(agent => {
+    //   if (!agent.enable) {
+    //     return false;
+    //   }
+    //   const plg = plugins.find(p => p.action == agent.id);
+    //   if (plg) {
+    //     return plg.render
+    //   }
+    //   return true;
+    // }).map((agent) => {
+    //   return {
+    //     code: agent.id,
+    //     name: capitalizeFirstLetter(i18n.t(`agent.${agent.id}` as any)),
+    //     tip: i18n.t(`agent.${agent.id}.short_escription`, agent.name)
+    //   }
+    // });
 
-    const quickReplies: QuickReplyItem[] = [
-      // platform === 'google' ? {
-      //   code: 'chat-context',
-      //   name: i18n.t('doc.menu.chat_context', 'Chat Context'),
-      //   tip: i18n.t('doc.tip.chat_context', 'Show chat context')
-      // } : null,
-      // {
-      //   code: 'translate',
-      //   name: i18n.t('doc.translate', 'Translate'),
-      //   tip: i18n.t('doc.tip.translate', 'Translate selected text'),
-      //   icon: 'translate',
-      // },
-      // {
-      //   code: 'summarize',
-      //   name: i18n.t('doc.summarize', 'Summarize'),
-      //   tip: i18n.t('doc.tip.summarize', 'Summarize selected text'),
-      //   icon: '',
-      // },
-      // {
-      //   code: 'optimize',
-      //   name: i18n.t('doc.optimize', 'Optimize'),
-      //   tip: i18n.t('doc.tip.optimize', 'Optimize selected text'),
-      //   icon: '',
-      // },
-      // {
-      //   code: 'contine_write',
-      //   name: i18n.t('doc.contine_write', 'Contine writing'),
-      //   tip: i18n.t('doc.tip.contine_writ', 'Contine write selected text'),
-      //   icon: '',
-      // },
-      // {
-      //   code: 'make_longer',
-      //   name: i18n.t('doc.make_longer', 'Make longer'),
-      //   tip: i18n.t('doc.tip.make_longer', 'Make selected text longer'),
-      //   icon: '',
-      // },
-      // {
-      //   code: 'make_shorter',
-      //   name: i18n.t('doc.make_shorter', 'Make shorter'),
-      //   tip: i18n.t('doc.tip.make_shorter', 'Make selected text shorter'),
-      //   icon: '',
-      // },
-      // {
-      //   code: 'make_titles',
-      //   name: i18n.t('doc.make_titles', 'Make titles'),
-      //   tip: i18n.t('doc.tip.make_titles', 'Make titles for document'),
-      //   icon: '',
-      // },
-      // {
-      //   code: 'formula',
-      //   name: i18n.t('doc.agent.formula', 'Formula'),
-      //   tip: i18n.t('doc.tip.formula', 'Write latex formula'),
-      //   icon: '',
-      // }
-      // , {
-      //   code: 'uml',
-      //   name: i18n.t('doc.agent.uml', 'UML Diagram'),
-      //   tip: i18n.t('doc.tip.uml', 'Write UML Diagrams'),
-      //   icon: '',
-      // },
-      ...agents
-    ];
-    return quickReplies;
+    // const quickReplies: QuickReplyItem[] = [
+    //   // platform === 'google' ? {
+    //   //   code: 'chat-context',
+    //   //   name: i18n.t('doc.menu.chat_context', 'Chat Context'),
+    //   //   tip: i18n.t('doc.tip.chat_context', 'Show chat context')
+    //   // } : null,
+    //   // {
+    //   //   code: 'translate',
+    //   //   name: i18n.t('doc.translate', 'Translate'),
+    //   //   tip: i18n.t('doc.tip.translate', 'Translate selected text'),
+    //   //   icon: 'translate',
+    //   // },
+    //   // {
+    //   //   code: 'summarize',
+    //   //   name: i18n.t('doc.summarize', 'Summarize'),
+    //   //   tip: i18n.t('doc.tip.summarize', 'Summarize selected text'),
+    //   //   icon: '',
+    //   // },
+    //   // {
+    //   //   code: 'optimize',
+    //   //   name: i18n.t('doc.optimize', 'Optimize'),
+    //   //   tip: i18n.t('doc.tip.optimize', 'Optimize selected text'),
+    //   //   icon: '',
+    //   // },
+    //   // {
+    //   //   code: 'contine_write',
+    //   //   name: i18n.t('doc.contine_write', 'Contine writing'),
+    //   //   tip: i18n.t('doc.tip.contine_writ', 'Contine write selected text'),
+    //   //   icon: '',
+    //   // },
+    //   // {
+    //   //   code: 'make_longer',
+    //   //   name: i18n.t('doc.make_longer', 'Make longer'),
+    //   //   tip: i18n.t('doc.tip.make_longer', 'Make selected text longer'),
+    //   //   icon: '',
+    //   // },
+    //   // {
+    //   //   code: 'make_shorter',
+    //   //   name: i18n.t('doc.make_shorter', 'Make shorter'),
+    //   //   tip: i18n.t('doc.tip.make_shorter', 'Make selected text shorter'),
+    //   //   icon: '',
+    //   // },
+    //   // {
+    //   //   code: 'make_titles',
+    //   //   name: i18n.t('doc.make_titles', 'Make titles'),
+    //   //   tip: i18n.t('doc.tip.make_titles', 'Make titles for document'),
+    //   //   icon: '',
+    //   // },
+    //   // {
+    //   //   code: 'formula',
+    //   //   name: i18n.t('doc.agent.formula', 'Formula'),
+    //   //   tip: i18n.t('doc.tip.formula', 'Write latex formula'),
+    //   //   icon: '',
+    //   // }
+    //   // , {
+    //   //   code: 'uml',
+    //   //   name: i18n.t('doc.agent.uml', 'UML Diagram'),
+    //   //   tip: i18n.t('doc.tip.uml', 'Write UML Diagrams'),
+    //   //   icon: '',
+    //   // },
+    //   ...agents
+    // ];
+    // return quickReplies;
+    return [];
   };
   onQuickReply = async (item: QuickReplyItem) => {
     const { plugins, setPlugin, appendMsg, setTyping, setMode, resetList } = this.context;
@@ -178,7 +179,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images', 'generate_presentation'];
-  agents: any[] = ['vision', 'uml', 'formula', 'python'];
+  agents: any[] = ['uml', 'formula'];
   injectContext = async () => {
     const text = await docApi.getSelectedText();
     if (text) {

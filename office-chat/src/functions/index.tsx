@@ -1,6 +1,6 @@
 /* global clearInterval, console, CustomFunctions, setInterval */
 
-import { runFunction } from "chat-list/tools/sheet/python/util";
+// import { runFunction } from "chat-list/tools/sheet/python/util";
 import { flattenArray, Mutex } from 'chat-list/utils'
 import { chat } from 'chat-list/service/message';
 
@@ -89,15 +89,3 @@ export async function glm(...args: any[]) {
     return result;
 }
 
-/**
- * Run main function in python
- * @customfunction PY
- * @param code python code with main function
- * @param args values or cell address
- * @returns result
- * @helpUrl https://www.sheet-chat.site/guide/custom-functions#slpy
- */
-export async function py(code: string, ...args: any[]) {
-    const result = await runFunction(code, "main", ...args[0])
-    return result;
-}
