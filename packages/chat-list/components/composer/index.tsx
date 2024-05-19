@@ -170,7 +170,6 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     }
 
   }, [plugins, colAgents]);
-
   // useEffect(() => {
   //   if (docType === 'chat' || docType == 'side') {
   //     return;

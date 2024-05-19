@@ -9,8 +9,9 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
     const agentToolKey = `${docType}_${AGENT_TOOL}_${plugin.action}`;
     const colAgentKey = `${docType}_${AGENT_AGENT}_${plugin.action}`;
     // const { value: agentTools, setValue: setAgentTools } = useLocalStore(agentToolKey, null);
-    const { value: colAgents, setValue: setColAgents } = useLocalStore(colAgentKey, null);
-    const [agentTools, setAgentTools] = useState([])
+    // const { value: colAgents, setValue: setColAgents } = useLocalStore(colAgentKey, null);
+    const [colAgents, setColAgents] = useState([]);
+    const [agentTools, setAgentTools] = useState([]);
     const setAgentTool = (id: string, enable: boolean) => {
         // 设置当前插件的agentTools
         // const list = agentTools?.map((item: IAgentToolItem) => {
@@ -104,6 +105,27 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
         //     }))
         //     setColAgents(newList)
         // }
+
+        const tools = plugin.tools;
+        setAgentTools(tools.map((name) => {
+            return {
+                id: name,
+                name: snakeToWords(name),
+                enable: true
+            }
+        }));
+
+        const agents = plugin.agents;
+        const colAgents = agents.map((name) => {
+            const plg = plugins.find(p => p.action == name);
+            return {
+                id: plg.action,
+                icon: plg.icon,
+                name: plg.name,
+                enable: true
+            }
+        })
+        setColAgents(colAgents);
     }
     const reset = () => {
         const tools = plugin.tools;
@@ -116,7 +138,7 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
         }));
 
         const agents = plugin.agents;
-        setColAgents(agents.map((name) => {
+        const colAgents = agents.map((name) => {
             const plg = plugins.find(p => p.action == name);
             return {
                 id: plg.action,
@@ -124,7 +146,8 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
                 name: plg.name,
                 enable: true
             }
-        }));
+        })
+        setColAgents(colAgents);
     }
     useEffect(() => {
         init();
