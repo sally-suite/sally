@@ -33,7 +33,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   instruction = instruction;
   fileConfig = {
     accept: {
-      xlsx: true,
+      xlsx: false,
       text: true,
       image: true
     },
