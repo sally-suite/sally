@@ -7,14 +7,17 @@ import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import CardIntroduce from 'chat-list/components/card-introduce'
 import React from 'react';
+import docApi from '@api/doc'
+import sallyPng from 'chat-list/assets/img/sally-32.png';
+
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
-  icon = "👱‍♀️";
+  icon = sallyPng;
   models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   // model = null;
   action = "sally";
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
-  description = "Your AI Assistant, powered by GPT or Gemini.";
+  description = "";
   // introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
   introduce = () => {
     return <CardIntroduce />
@@ -65,6 +68,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images'];
   agents: any[] = [];
+  injectContext = async () => {
+    const text = await docApi.getSelectedText();
+    if (text) {
+      return `I have selected text:\n\n${text}`
+    }
+    return "I didn't selected some text.";
+  }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     // const text = message.content as string;

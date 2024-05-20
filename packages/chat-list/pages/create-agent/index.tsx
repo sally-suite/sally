@@ -5,12 +5,14 @@ import PageHeader from 'chat-list/components/header'
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'chat-list/components/ui/use-toast';
 import ChatList from 'chat-list/components/chat-list'
-import CustomePlugin from 'chat-list/plugins/custom'
+import CustomePlugin, { CustomAgent } from 'chat-list/plugins/custom'
 import useChatState from 'chat-list/hook/useChatState';
 import { IAgent } from 'chat-list/types/agent';
 import Loading from 'chat-list/components/loading-logo'
+import useUserState from 'chat-list/hook/useUserState';
 export default function index() {
     const { setPlugins, plugin, setPlugin, plugins, docType, resetList } = useChatState();
+    const { user } = useUserState()
     const [loading, setLoading] = useState(true)
     const [agent, setAgent] = useState<IAgent>()
     const pluginList = useRef(plugins);
@@ -30,7 +32,7 @@ export default function index() {
                 type: docType,
                 ...data
             })
-            toast.show('Create agent successfully')
+            toast.show('Update agent successfully')
         }
         onBack();
 

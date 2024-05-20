@@ -57,8 +57,13 @@ export default function LicenseSetting() {
     }
 
     const showKey = async () => {
-        const licenseKey = await getLicenseConfig();
-        appendMsg(buildChatMessage(<CardLicense licenseKey={licenseKey} />, 'card', 'assistant'))
+        // const licenseKey = await getLicenseConfig();
+        // appendMsg(buildChatMessage(<CardLicense licenseKey={licenseKey} />, 'card', 'assistant'))
+        setLoading(true);
+        const LicenseKey = await getLicenseConfig();
+        setLicenseKey(LicenseKey);
+        setLoading(false);
+        setOpen(true)
     }
 
     const checkKey = async () => {

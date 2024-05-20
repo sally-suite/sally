@@ -81,6 +81,7 @@ export class Request {
     }
 
     this.token = getToken() || SHEET_CHAT_API_KEY;
+    debugger;
     if (this.token) {
       mergedConfig.headers = {
         Authorization: `Bearer ${this.token}`,

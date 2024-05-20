@@ -7,7 +7,7 @@ import { IChatPlugin } from 'chat-list/types/plugin';
 import Avatar from '../avatars';
 import { cn } from 'chat-list/lib/utils';
 import { useNavigate } from 'react-router-dom';
-
+import Tooltip from 'chat-list/components/tooltip'
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
 }
@@ -85,7 +85,10 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                         )}
                             onClick={onSelect.bind(null, item)}
                         >
-                            <Avatar icon={item.icon} height={20} width={20} />
+                            <Tooltip tip={item.name} align='center' side='left'>
+                                <Avatar icon={item.icon} height={20} width={20} />
+
+                            </Tooltip>
                         </div>
                     )
                 })}
@@ -101,7 +104,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             <div className="flex items-center justify-center py-1 border-t whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " onClick={profile}>
                 {/* <img className="h-8 w-8 rounded-full" src={user.image} alt="User Avatar" /> */}
                 <div className="h-6 w-6 rounded-full flex shrink-0 justify-center items-center border bg-gray-200 text-sm "  >
-                    {user.email.charAt(0).toUpperCase()}
+                    <a target='_blank' href="https://www.sheet-chat.site/profile" rel="noreferrer">
+                        {user?.email?.charAt(0).toUpperCase() || ''}
+                    </a>
                 </div>
                 {/* <div className="ml-2 whitespace-nowrap overflow-hidden text-ellipsis text-gray-500">
                     {user.email}

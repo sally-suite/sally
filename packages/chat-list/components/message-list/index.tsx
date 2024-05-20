@@ -141,7 +141,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
                 />
             ))}
             <div ref={messagesEndRef} />
-            {
+            {/* {
                 showBackBottom && (
                     <div className='float-button z-20' onClick={showNewMessage}>
                         <ChevronsDown height={16} width={16} />
@@ -152,8 +152,8 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
                         </span>
                     </div>
                 )
-            }
-            {
+            } */}
+            {/* {
                 messages.length >= 1 && (
                     <div className='float-button z-10' onClick={clearMessages}>
                         <Tooltip tip="Clean up messages and start new chat">
@@ -163,7 +163,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
                         </Tooltip>
                     </div>
                 )
-            }
+            } */}
         </div>
     );
 };

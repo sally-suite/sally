@@ -7,19 +7,21 @@ import {
 
 export interface ITooltipProps {
     tip: string | React.ReactNode;
+    side?: "top" | "right" | "bottom" | "left";
+    align?: "center" | "start" | "end";
     children?: React.ReactNode;
     className?: string;
     onClick?: () => void;
 }
 
 export const TooltipComponent = (props: ITooltipProps) => {
-    const { tip, children, className, onClick } = props;
+    const { tip, children, className, onClick, align = 'center', side = 'top' } = props;
     return (
         <Tooltip>
             <TooltipTrigger className={className} onClick={onClick}>
                 {children}
             </TooltipTrigger>
-            <TooltipContent >
+            <TooltipContent align={align} side={side} >
                 {
                     typeof tip === 'string' && (
                         <div className='max-w-[260px] flex-wrap font-normal' dangerouslySetInnerHTML={{

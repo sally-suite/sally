@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 
 import { createRoot } from 'react-dom/client';
-import { plugins } from 'chat-list/apps/side/plugins';
+import { plugins } from 'chat-list/plugins/side';
 import { init } from 'chat-list/service/log'
 import { UserProvider } from 'chat-list/store/userContext';
 import { ChatProvider } from 'chat-list/store/chatContext';
@@ -86,7 +86,7 @@ export const render = () => {
         container.id = '__sally_chat__';
         document.body.appendChild(container);
     }
-
+    console.log('container')
     const root = createRoot(container); // createRoot(container!) if you use TypeScript
-    root.render(<Main docType='doc' plugins={plugins} />);
+    root.render(<Main docType='side' plugins={plugins} />);
 };

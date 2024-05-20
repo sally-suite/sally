@@ -36,16 +36,30 @@ export const registSelectEvent = async (callback: (text: string | { src: string,
         }
     }
 
-    chrome.runtime.onMessage.addListener(onMessoange);
+    chrome?.runtime?.onMessage?.addListener(onMessoange);
+
+    chrome?.storage?.local?.get('selectedText', (data) => {
+        if (data.selectedText) {
+            if (callback) {
+                callback(data.selectedText, 'text');
+            }
+            chrome.storage.local.remove('selectedText');
+        }
+    });
+
 
     return function unregist() {
-        chrome.runtime.onMessage.removeListener(onMessoange)
+        chrome?.runtime?.onMessage?.removeListener(onMessoange)
     }
 
 }
 
-export const getSelectedImageInfo = (): Promise<{ title: string, description: string }> => {
+export const getSelectedImageInfo = () => {
+    return;
+}
 
+export const deselect = () => {
+    doc.selectedText = ''
 }
 
 

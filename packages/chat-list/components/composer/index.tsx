@@ -185,7 +185,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   //     });
   //   setToolbars(plgs.concat([{ type: '$add$', title: 'Create', icon: Plus }]))
   // }, [plugins])
-  console.log(rest)
+
   return (
     <div className=' border-t pt-1'>
       {/* {!isAccessoryOpen && (
@@ -221,7 +221,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           onToolbarClick={onToolbarClick}
           onAccessoryToggle={onAccessoryToggle}
           mentions={mentions}
-          prompts={docType === 'doc' ? prompt[i18n.resolvedLanguage as any] || prompt['en-US'] : []}
+          prompts={(docType === 'doc' || docType === 'side') ? prompt[i18n.resolvedLanguage as any] || prompt['en-US'] : []}
           files={fileList}
           onFilesChange={onFilesChange}
         // onImageSend={onImageSend}

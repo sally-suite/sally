@@ -28,7 +28,7 @@ import Avatar from 'chat-list/components/avatars'
 import ChatHeader from '../chat-header';
 import AgentPanel from '../agent-panel';
 import ToolList from 'chat-list/components/tool-list';
-
+import NewChat from 'chat-list/components/new-chat'
 interface IChatListProps {
   className?: string;
 }
@@ -190,31 +190,32 @@ const App = (props: IChatListProps) => {
         )
       }
       {
-        (docType === 'doc' || docType == 'slide') && (
-          <div className='w-full relative'>
-            <div className='flex flex-col items-start absolute left-0 bottom-0'>
-              <SelectText />
-              <div className='flex flex-row pb-1 ml-1'>
+        (docType === 'doc' || docType == 'slide' || docType == 'side') && (
+          <div className='w-full'>
+            <div className='flex flex-col items-start relative'>
+              <div className='flex flex-row pb-1 ml-1 absolute left-0 bottom-0'>
                 {/* <AgentPanel /> */}
                 <ToolList />
               </div>
+              <div className='flex flex-row pb-1 mr-1 absolute right-0 bottom-0'>
+                <NewChat />
+              </div>
             </div>
+            <SelectText />
           </div>
         )
       }
-      <div>
-        <Composer
-          canRecord={true}
-          text={text}
-          placeholder={'Chat with me Or type @ to let agent help you.'}
-          onSend={onSendMsg}
-          onChange={setText}
-          inputOptions={{
-            rows: 4,
-            disabled: typing,
-            autoSize: true,
-          }} />
-      </div>
+      <Composer
+        canRecord={false}
+        text={text}
+        placeholder={'Chat with me Or type @ to let agent help you.'}
+        onSend={onSendMsg}
+        onChange={setText}
+        inputOptions={{
+          rows: 4,
+          disabled: typing,
+          autoSize: true,
+        }} />
       <ChatFooter />
     </div>
   );

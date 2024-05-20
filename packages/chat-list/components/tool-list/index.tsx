@@ -88,9 +88,9 @@ export default function ToolList(props: IToolListProps) {
     const gotoSetting = () => {
         navigate(`/setting/${plugin.id}`)
     }
-    if (!plugin.tools || plugin.tools.length == 0) {
-        return null;
-    }
+    // if (!plugin.tools || plugin.tools.length == 0) {
+    //     return null;
+    // }
     return (
         <>
 

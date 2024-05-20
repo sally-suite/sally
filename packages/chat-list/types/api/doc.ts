@@ -14,4 +14,5 @@ export interface IDocService {
     registSelectEvent?: (callback: (text: string) => void) => Promise<void>;
     showSidePanel: (name: string, type: string) => Promise<void>;
     getSelectedImageInfo: () => Promise<{ title: string, description: string }>;
+    deselect: () => void;
 }

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
-import { TextCursor, TextCursorInput } from 'lucide-react'
+import { TextCursor, TextCursorInput, X } from 'lucide-react'
 import useChatState from 'chat-list/hook/useChatState';
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
@@ -24,8 +24,11 @@ export default function index(props: ISelectedTextProps) {
                 const img = text as { src: string, alt: string };
                 setFileList([{ type: 'image/url', url: img.src }])
             }
-
         })
+
+    }
+    const onDeselect = () => {
+        setText('');
     }
     useEffect(() => {
         init()
@@ -35,30 +38,34 @@ export default function index(props: ISelectedTextProps) {
             }
         }
     }, [])
-    console.log(text)
     if (!text) {
-        return (
-            <div className='flex flex-row items-center h-6 pl-1 pr-2 w-auto m-1 text-sm bg-white border justify-start sm:w-auto rounded-full text-gray-500'>
-                <TextCursorInput height={14} width={14} className='text-gray-500' />
-                <span className='ml-1'>
-                    {t('doc.no_text_selected')}
-                </span>
-            </div>
-        )
+        // return (
+        //     <div className='flex flex-row items-center h-6 px-1 w-auto m-1 text-sm bg-white border justify-start sm:w-auto rounded-sm text-gray-500'>
+        //         <TextCursorInput height={14} width={14} className='text-gray-500' />
+        //         <span className='ml-1'>
+        //             {t('doc.no_text_selected')}
+        //         </span>
+        //     </div>
+        // )
+        return null;
     }
 
     return (
         // <div className='flex flex-row items-center text-sm p-1 text-gray-400 '>
-        <div className='flex flex-row items-center h-6  pl-1 pr-2 w-auto m-1 text-sm bg-white border justify-start sm:w-auto rounded-full '>
+        <div className='flex flex-row items-center h-6  pl-1 pr-2 w-auto m-1 text-sm bg-white border justify-start sm:w-auto rounded-sm '>
             <TextCursorInput height={14} width={14} className='text-gray-500' />
-            <div className='flex-1 ml-1 text-gray-500'>
-                {text.length <= 5 && text}
+            <div className='flex-1 ml-1 text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis'>
+                {/* {text.length <= 5 && text}
                 {text.length > 5 && text.slice(0, 3)}
                 {text.length > 5 && <span className='text-gray-400'>...</span>}
-                {text.length > 5 && text.slice(text.length - 3)}
+                {text.length > 5 && text.slice(text.length - 3)} */}
+                {text}
             </div>
-            <span>
+            <span className='text-gray-500'>
                 [{text.length}]
+            </span>
+            <span className='cursor-pointer' onClick={onDeselect}>
+                <X height={16} width={16} className='text-gray-500' />
             </span>
         </div>
     )

@@ -1,9 +1,13 @@
 
 function registSelectEvent() {
     document.addEventListener('mouseup', function (event) {
-        const selectedText = window.getSelection().toString().trim();
+        console.log(event)
+
         // 发送消息给插件
-        chrome.runtime.sendMessage({ type: 'text', selectedText: selectedText });
+        setTimeout(() => {
+            const selectedText = window.getSelection().toString().trim();
+            chrome.runtime.sendMessage({ type: 'text', selectedText: selectedText });
+        }, 100)
     });
 
 }

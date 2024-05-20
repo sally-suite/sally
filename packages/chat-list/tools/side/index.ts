@@ -6,10 +6,10 @@ import { ITool } from 'chat-list/types/plugin';
 import i18n from 'chat-list/locales/i18n'
 import { snakeToWords } from 'chat-list/utils';
 import * as common from 'chat-list/tools/common';
-import * as webPage from './web-page';
+// import * as webPage from './web-page';
 
 export const toolList: any[] = [
-    common, webPage
+    common
 ].reduce((pre, cur) => {
     return pre.concat(cur.tools)
 }, []).map((tool) => {

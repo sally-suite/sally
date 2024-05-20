@@ -22,7 +22,7 @@ import {
 import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils/chat';
-import { arrayToMarkdownTable, extractMentions, platform, removeMentions, sleep, uuid } from 'chat-list/utils';
+import { extractMentions, platform, removeMentions, sleep, uuid } from 'chat-list/utils';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
@@ -32,7 +32,6 @@ import { logEvent, pageView } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
 import toolMap from 'chat-list/tools';
 import useAgentTools from 'chat-list/hook/useAgentTools';
-import { useTranslation } from 'react-i18next';
 import CardMute from 'chat-list/components/card-mute';
 import userApi from '@api/user';
 import CustomAgent from 'chat-list/plugins/custom';
@@ -42,7 +41,9 @@ import ToolMessage from 'chat-list/components/tool-message';
 // import docApi from '@api/doc';
 // import { getValues } from 'chat-list/service/sheet';
 const PLATFORM = platform();
-
+const memStore = {
+  privateState: false
+}
 const ChatContext = createContext<Partial<ChatState>>({
   platform: PLATFORM,
   text: '',
@@ -88,9 +89,7 @@ const ChatProvider = ({
     resetList,
     deleteMsg
   } = useMessages([]);
-  const { t } = useTranslation(['base']);
   const context = useRef<ChatState>(null);
-  // const [mode, setMode] = useState<ModeType>('chat')
   const { value: mode, setValue: setMode } = useLocalStore<ModeType>('sheet-chat-mode', 'chat')
   const [mute, setMute] = useState(false);
   const { model, setModel } = useModel(plugin);
@@ -101,6 +100,7 @@ const ChatProvider = ({
   const [replies, setReplies] = useState([]);
   const [fileList, setFileList] = useState<File[]>([]);
   const [status, setStatus] = useState<IChatStatus>('done');
+
   const handleAt = useCallback(
     (text: string, messages: any) => {
       const input = text.trimEnd().replace(/^[@/]/g, '');
@@ -156,7 +156,7 @@ const ChatProvider = ({
     return privacyState;
   }, []);
 
-  const loadMessages = async () => {
+  const checkState = async () => {
     setLoading(true);
     await checkPrivacyState();
     setLoading(false);
@@ -425,7 +425,7 @@ const ChatProvider = ({
     const customAgents = list.map((agent: IAgent) => {
       return new CustomAgent(agent)
     });
-    setPlugins(plugins.filter(p => !p.isCustom).concat(customAgents));
+    setPlugins(insidePlugins.concat(customAgents));
   }
 
   const showMessage = (message: string) => {
@@ -520,13 +520,20 @@ const ChatProvider = ({
   }, [plugin]);
 
   useEffect(() => {
-    loadMessages();
+    if (memStore.privateState) {
+      return;
+    }
+    memStore.privateState = true;
+    checkState();
     plugin.context = context.current;
     if (plugin.onLoad) {
       plugin.onLoad();
 
     }
-  }, [plugin, mode]);
+    return () => {
+      resetList([])
+    }
+  }, []);
 
   useEffect(() => {
     if (plugins) {
@@ -549,7 +556,7 @@ const ChatProvider = ({
 
   useEffect(() => {
     loadAgents();
-  }, [])
+  }, [plugin])
 
   return (
     <ChatContext.Provider value={context.current}>
