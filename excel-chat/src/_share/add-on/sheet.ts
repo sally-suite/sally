@@ -338,7 +338,6 @@ export const setValues = async (values: string[][], sheetName?: string) => {
             );
 
             if (numRows > 0 && numColumns > 0) {
-                console.log(values)
                 dataRange.values = values;
             }
             await context.sync();
