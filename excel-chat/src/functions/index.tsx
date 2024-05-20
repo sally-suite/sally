@@ -1,6 +1,6 @@
 /* global clearInterval, console, CustomFunctions, setInterval */
 
-import { runFunction } from "chat-list/tools/sheet/python/util";
+// import { runFunction } from "chat-list/tools/sheet/python/util";
 import { flattenArray, Mutex } from 'chat-list/utils'
 import { chat } from 'chat-list/service/message';
 
@@ -22,7 +22,10 @@ export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
     try {
         await mutex.lock();
-        let cells = flattenArray(args[0]);
+        let cells: string[] = flattenArray(args[0]);
+        if (!cells || cells.every(p => !p)) {
+            return '';
+        }
         const message = cells.join('\n');
         const result = await chat({
             stream: false,
@@ -89,15 +92,3 @@ export async function glm(...args: any[]) {
     return result;
 }
 
-/**
- * Run main function in python
- * @customfunction PY
- * @param code python code with main function
- * @param args values or cell address
- * @returns result
- * @helpUrl https://www.sheet-chat.site/guide/custom-functions#slpy
- */
-export async function py(code: string, ...args: any[]) {
-    const result = await runFunction(code, "main", ...args[0])
-    return result;
-}
