@@ -10,10 +10,10 @@ interface IToolListProps {
     className?: string;
 }
 
-const GOOGLE_GPT_FUNCTIONS_EXAMPLE = [`=SALLY_GPT3("What's your name?")`, `=SALLY_GPT4(A1,A2,"Generate proposals ...")`]
+const GOOGLE_GPT_FUNCTIONS_EXAMPLE = [`=SALLY_GPT3("What's your name?")`, `=SALLY_GPT4(A2,"Generate proposals ...")`]
 const GOOGLE_GPT_FUNCTIONS = ['SALLY_GPT3', 'SALLY_GPT4']
 
-const OFFICE_GPT_FUNCTIONS_EXAMPLE = [`=SL.GPT3("What's your name?")`, `=SL.GPT4(A1,A2,"Generate proposals ...")`]
+const OFFICE_GPT_FUNCTIONS_EXAMPLE = [`=SL.GPT3("What's your name?")`, `=SL.GPT4(A2,"Generate proposals ...")`]
 const OFFICE_GPT_FUNCTIONS = ['SL.GPT3', 'SL.GPT4']
 
 
@@ -31,23 +31,32 @@ const GPT_FUNCTION: { [x: string]: { name: string, functions: string[], examples
 }
 
 export default function ToolList(props: IToolListProps) {
+
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { plugin, setAgentTools, platform } = useChatState();
+    const { plugin, setAgentTools, platform, setText } = useChatState();
+    const formula = GPT_FUNCTION[platform] || GPT_FUNCTION['google']
+
     const onSelect = (id: string) => {
+        setText('')
         setAgentTools([{ id, name: id, enable: true }]);
     }
-    const onSelectFunction = async (func: string) => {
-        await sheetApi.insertText(func)
+    const onSelectFunction = async (index: number) => {
+        await sheetApi.insertText(formula.examples[index])
     }
-    const formula = GPT_FUNCTION[platform] || GPT_FUNCTION['google']
+    const onSelectAgent = () => {
+        setText('@Python ')
+    }
 
     return (
         <div className='flex flex-col text-sm '>
-            <p className='markdown py-1'>
+            {/* <p className='markdown py-1'>
                 {t('sheet.agent.sally.choose_tool')}
+            </p> */}
+            <p className='text-base mt-3 mb-1'>
+                Tools:
             </p>
-            <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1'>
+            <div className='grid grid-cols-2 sm:grid-cols-2 gap-2 mt-1'>
                 {
                     plugin.tools?.map((id) => {
                         return (
@@ -61,6 +70,7 @@ export default function ToolList(props: IToolListProps) {
                         )
                     })
                 }
+
                 {/* {
                     plugin.agents?.map((id) => {
                         return (
@@ -75,20 +85,35 @@ export default function ToolList(props: IToolListProps) {
                     })
                 } */}
             </div>
+            <p className='text-base mt-3 mb-1'>
+                Agents:
+            </p>
+            <div className='grid grid-cols-1 sm:grid-cols-1 gap-2 mt-1'>
+                <div
+                    className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis'
+
+                    onClick={onSelectAgent}
+                >
+                    @Python Analyze Range Data
+                </div>
+            </div>
             {
                 formula && (
                     <>
-                        <p className=' py-1 mt-4'>
+                        {/* <p className=' py-1 mt-4'>
                             {t('sheet.agent.sally.choose_formula')}{formula?.functions.join(', ')}
+                        </p> */}
+                        <p className='text-base mt-3 mb-1'>
+                            GPT Formulas:
                         </p>
-                        <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1'>
+                        <div className='grid grid-cols-2 sm:grid-cols-2 gap-2 mt-1'>
                             {
-                                formula?.examples.map((item, index) => {
+                                formula?.functions.map((item, index) => {
                                     return (
                                         <Button key={index} icon={ArrowLeft} variant='outline'
                                             iconClassName='absolute top-2 left-2 group-hover:-translate-x-1 transition-all'
                                             className='relative group rounded-full sm:w-auto font-bold'
-                                            onClick={onSelectFunction.bind(null, item)}
+                                            onClick={onSelectFunction.bind(null, index)}
                                         >
                                             <span className='ml-2  whitespace-nowrap overflow-hidden text-ellipsis'>{item}</span>
                                         </Button>
