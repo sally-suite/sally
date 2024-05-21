@@ -20,10 +20,12 @@ const mutex = new Mutex(INTERVAL);
  */
 export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
+    console.log('ask')
     try {
         await mutex.lock();
         debugger;
         let cells = flattenArray(args[0]);
+        console.log('ask', cells)
         const message = cells.join('\n');
         const result = await chat({
             stream: false,
@@ -36,8 +38,10 @@ export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
             ],
             temperature: 0.7,
         });
+        console.error('ask', result)
         return result?.content;
     } catch (e) {
+        console.error('ask', e)
         return e.message;
     } finally {
         mutex.unlock();

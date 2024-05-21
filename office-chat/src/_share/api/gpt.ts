@@ -33,9 +33,11 @@ class GptServiceMock implements IGptService {
     chat: (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
 
         const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
+        console.log('apiKey', apiKey)
         if (!apiKey) {
             const { messages = [], temperature = 0, stream, ...rest } = chatBody;
             const token = getToken();
+            console.log('token', token)
             if (token) {
                 if (!stream) {
                     const res = await api.chat({

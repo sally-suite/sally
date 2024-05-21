@@ -622,7 +622,37 @@ export const AddChart = async (option: AddChartOption) => {
 }
 
 export const insertText = async (text: string) => {
-    await setValues([[text]])
+    return await Excel.run(async (context) => {
+        try {
+            const values = [[text]]
+            const sheets = context.workbook.worksheets
+            const tarSheet = sheets.getActiveWorksheet();
+
+            const range = context.workbook.getSelectedRange();
+            range.load(['rowCount', 'rowIndex', 'columnCount', 'columnIndex'])
+            await context.sync();
+            let startRow = 1, startColumn = 1;
+            startRow = range.rowIndex + 1;
+            startColumn = range.columnIndex + 1;
+
+            const numRows = values.length;
+            const numColumns = values[0].length;
+            const dataRange = getRange(tarSheet,
+                startRow,
+                startColumn,
+                numRows,
+                numColumns
+            );
+
+            if (numRows > 0 && numColumns > 0) {
+                dataRange.values = values;
+            }
+            await context.sync();
+        } catch (err) {
+            console.log(err);
+        }
+    });
+
 }
 
 
