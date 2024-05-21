@@ -1,5 +1,10 @@
 import { ITableOption } from "chat-list/types/api/sheet";
 
+const doc = {
+    selectedText: ''
+}
+
+
 export const insertText = async (text: string, options: {
     type?: 'text' | 'html' | 'title' | 'paragraph'
     position?: Word.InsertLocation
@@ -122,16 +127,17 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
 }
 
 export const getSelectedText = async (): Promise<string> => {
-    const context = await Word.run(async (context) => context)
-    var body = context.document.body;
-    var selection = context.document.getSelection();
-    selection.load(['isEmpty', 'text'])
-    await context.sync()
-    if (selection.isEmpty) {
-        return "";
-    } else {
-        return selection.text;
-    }
+    // const context = await Word.run(async (context) => context)
+    // var body = context.document.body;
+    // var selection = context.document.getSelection();
+    // selection.load(['isEmpty', 'text'])
+    // await context.sync()
+    // if (selection.isEmpty) {
+    //     return "";
+    // } else {
+    //     return selection.text;
+    // }
+    return doc.selectedText;
 }
 
 export const getDocumentContent = async () => {
@@ -149,6 +155,7 @@ export const registSelectEvent = async (callback: (text: string) => void) => {
         Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
             if (result.status === Office.AsyncResultStatus.Succeeded) {
                 // console.log("Selected text: " + result.value);
+                doc.selectedText = result.value;
                 callback(result.value);
             } else {
                 console.error("Error getting selected text: " + result.error.message);
@@ -179,6 +186,9 @@ export const getSelectedImageInfo = (): Promise<{ title: string, description: st
     });
 }
 
+export function deselect() {
+    doc.selectedText = '';
+}
 
 export function runScript(code: string) {
     eval(`(${code})()`);
