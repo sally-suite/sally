@@ -1,4 +1,4 @@
-import { render } from "chat-list/apps/doc";
+import { render } from "chat-list/apps/email";
 
 /* Render application after Office initializes */
 

@@ -22,6 +22,7 @@ export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
     try {
         await mutex.lock();
+        debugger;
         let cells = flattenArray(args[0]);
         const message = cells.join('\n');
         const result = await chat({
@@ -53,6 +54,7 @@ export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
  * @helpUrl https://www.sheet-chat.site/guide/custom-functions#slgpt3
  */
 export async function gpt3(...args: any[]) {
+    debugger;
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
     const result = await ask('gpt-3.5-turbo', ...args);
     return result;

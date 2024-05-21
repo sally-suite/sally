@@ -622,10 +622,7 @@ export const AddChart = async (option: AddChartOption) => {
 }
 
 export const insertText = async (text: string) => {
-    const context = await Excel.run(async (context) => context);
-    const range = context.workbook.getSelectedRange();
-    range.values = [[text]];
-    await context.sync();
+    await setValues([[text]])
 }
 
 

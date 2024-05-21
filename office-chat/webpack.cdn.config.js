@@ -43,8 +43,10 @@ const ExtArray = ExtConfig[name] || [];
 module.exports = async (env, options) => {
   const dev = options.mode === "development";
   const config = {
-    devtool: isProd ? false : "source-map",
-    mode: isProd ? "production" : "development",
+    // devtool: isProd ? false : "source-map",
+    // mode: isProd ? "production" : "development",
+    devtool: "source-map",
+    mode: "development",
     entry: {
       polyfill: ["core-js/stable", "regenerator-runtime/runtime"],
       [name]: `./src/${name}/index.tsx`,
