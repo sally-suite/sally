@@ -197,10 +197,10 @@ module.exports = async (env, options) => {
             from: "manifest*.xml",
             to: path.resolve(__dirname, "dist/[name]" + "[ext]"),
             transform(content) {
-              if (dev) {
-                return content;
-              } else {
+              if (isProd) {
                 return content.toString().replace(new RegExp(urlDev, "g"), urlProd);
+              } else {
+                return content;
               }
             },
           },
