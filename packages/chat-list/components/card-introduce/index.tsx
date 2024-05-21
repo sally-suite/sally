@@ -10,11 +10,11 @@ interface IToolListProps {
     className?: string;
 }
 
-const GOOGLE_GPT_FUNCTIONS_EXAMPLE = [`=SALLY_ASK("gpt-3.5-turbo","What's your name?")`, `=SALLY_GPT3(A1,"Extract info ...")`, `=SALLY_GPT4(A1,A2,"Generate proposals ...")`]
-const GOOGLE_GPT_FUNCTIONS = ['SALLY_ASK', 'SALLY_GPT3', 'SALLY_GPT4']
+const GOOGLE_GPT_FUNCTIONS_EXAMPLE = [`=SALLY_GPT3("What's your name?")`, `=SALLY_GPT4(A1,A2,"Generate proposals ...")`]
+const GOOGLE_GPT_FUNCTIONS = ['SALLY_GPT3', 'SALLY_GPT4']
 
-const OFFICE_GPT_FUNCTIONS_EXAMPLE = [`=SL.ASK("gpt-3.5-turbo","What's your name?")`, `=SL.GPT3(A1,"Extract info ...")`, `=SL.GPT4(A1,A2,"Generate proposals ...")`]
-const OFFICE_GPT_FUNCTIONS = ['SL.ASK', 'SL.GPT3', 'SL.GPT4']
+const OFFICE_GPT_FUNCTIONS_EXAMPLE = [`=SL.GPT3("What's your name?")`, `=SL.GPT4(A1,A2,"Generate proposals ...")`]
+const OFFICE_GPT_FUNCTIONS = ['SL.GPT3', 'SL.GPT4']
 
 
 const GPT_FUNCTION: { [x: string]: { name: string, functions: string[], examples: string[] } } = {

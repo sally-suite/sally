@@ -27,7 +27,7 @@ async function getHttpsOptions() {
 function getCssLoaders() {
   return ["style-loader", "css-loader", "postcss-loader"];
 }
-const isProd = process.env.NODE_ENV === "production";
+// const isProd = process.env.NODE_ENV === "production";
 
 const ExtConfig = {
   "sheet-chat": [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
@@ -37,16 +37,13 @@ const ExtConfig = {
   "slide-chat": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
 };
 
-const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];
 const ExtArray = ExtConfig[name] || [];
 
 module.exports = async (env, options) => {
-  const dev = options.mode === "development";
+  const isProd = options.mode === "production";
   const config = {
-    // devtool: isProd ? false : "source-map",
-    // mode: isProd ? "production" : "development",
-    devtool: "source-map",
-    mode: "development",
+    devtool: false,
+    mode: options.mode || "production",
     entry: {
       polyfill: ["core-js/stable", "regenerator-runtime/runtime"],
       [name]: `./src/${name}/index.tsx`,
@@ -61,9 +58,7 @@ module.exports = async (env, options) => {
     },
     optimization: {
       minimize: true,
-      splitChunks: {
-        chunks: "all",
-      },
+      splitChunks: name === "functions" ? false : { chunks: "all" },
     },
     externals: {
       react: "React",

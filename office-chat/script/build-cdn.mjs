@@ -18,7 +18,7 @@ function buildProject(name) {
   return new Promise((resolve, reject) => {
     console.log(chalk.blue(`build ${name} start`));
     let childProcess = child_process.exec(
-      `webpack --config webpack.cdn.config.js --mode development --name ${name}`,
+      `webpack --config webpack.cdn.config.js --mode production --name ${name}`,
       (err, stdout) => {
         if (err) {
           reject(err);
