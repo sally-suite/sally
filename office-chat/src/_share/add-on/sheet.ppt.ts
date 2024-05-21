@@ -697,3 +697,12 @@ const ShowAsMap: any = {
 export function createPivotTable() {
     return;
 }
+
+
+export const activeSheet = () => {
+
+}
+
+export const copySheet = () => {
+
+}

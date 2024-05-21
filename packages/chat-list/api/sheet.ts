@@ -1,14 +1,14 @@
-import { ISheetService } from "types/api/sheet";
 
+import { ISheetService } from "chat-list/types/api/sheet";
 
 const funs = [
   'initSheet',
+  'activeSheet',
+  'copySheet',
   'AddChart',
   'formatTable',
   'setDataValidationAfterRow',
-  'chat',
   'translateText',
-  'completions',
   'setFormula',
   'transposeTable',
   'getValues',
@@ -18,9 +18,17 @@ const funs = [
   'getRangeA1Notation',
   'showModalDialog',
   'insertTable',
+  'appendRows',
   'insertText',
-  'speechToText',
-  'runScript'
+  'highlightRowsWithColor',
+  'clearHighlightRows',
+  'runScript',
+  'getSheetInfo',
+  'getValuesByRange',
+  'setValuesByRange',
+  'showSidePanel',
+  'getActiveRange',
+  'createPivotTable'
 ];
 
 const obj = funs.reduce((pre, cur) => {
