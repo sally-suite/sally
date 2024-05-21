@@ -1,5 +1,6 @@
 import mammoth from 'mammoth'
 import pdfjsLib from 'pdfjsLib';
+// import pdfjsLib from 'pdfjs-dist'
 import { blobToBase64, blobToBase64Image } from './common';
 // import second from 'pdfjs-dist'
 // import { addIndex } from 'chat-list/service/search';

@@ -24,4 +24,5 @@ export interface ISlideService {
     getSelectedImageInfo: () => Promise<{ title: string, description: string }>;
     generateSlide: (title: string, subTitle: string, items: ISlideItem[]) => Promise<void>;
     createPage: (title: string, text: string, list?: string[], image?: { src: string, width: number, height: number }, notes?: string) => Promise<void>;
+    deselect: () => void;
 }

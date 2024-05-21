@@ -29,6 +29,8 @@ import ChatHeader from 'chat-list/components/chat-header';
 import ToolsRender from 'chat-list/components/render-tools'
 import ToolList from 'chat-list/components/tool-list';
 import AgentPanel from '../agent-panel';
+import NewChat from 'chat-list/components/new-chat'
+
 
 interface IChatListProps {
   className?: string;
@@ -203,14 +205,17 @@ const App = (props: IChatListProps) => {
       }
       {
         (docType === 'doc' || docType == 'slide') && (
-          <div className='w-full relative'>
-            <div className='flex flex-col items-start absolute left-0 bottom-0'>
-              <SelectText />
-              <div className='flex flex-row pb-1'>
+          <div className='w-full flex flex-col'>
+            <div className='flex flex-col items-start relative mb-1 '>
+              <div className='flex flex-row absolute left-0 bottom-0'>
                 <AgentPanel />
                 <ToolList />
               </div>
+              <div className='flex flex-row mr-1 absolute right-0 bottom-0'>
+                <NewChat />
+              </div>
             </div>
+            <SelectText />
           </div>
         )
       }

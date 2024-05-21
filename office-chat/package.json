@@ -7,7 +7,7 @@
   },
   "license": "MIT",
   "config": {
-    "app_to_debug": "powerpoint",
+    "app_to_debug": "word",
     "app_type_to_debug": "desktop",
     "dev_server_port": 3001
   },
@@ -15,7 +15,7 @@
   "scripts": {
     "build": "node ./script/build-cdn.mjs",
     "dev": "NODE_ENV=development webpack serve --mode development",
-    "mock": "NODE_ENV=development MOCK=true webpack serve --config webpack.dev.config.js --mode development --name slide-chat",
+    "mock": "NODE_ENV=development MOCK=true webpack serve --config webpack.dev.config.js --mode development --name doc-chat",
     "lint": "office-addin-lint check",
     "lint:fix": "office-addin-lint fix",
     "prettier": "office-addin-lint prettier",

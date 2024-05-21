@@ -1,6 +1,12 @@
 import { ITableOption } from "chat-list/types/api/sheet";
 import { ISlideItem } from "chat-list/types/api/slide";
 import pptxgen from "pptxgenjs";
+
+const doc = {
+    selectedText: ''
+}
+
+
 export const insertText = async (text: string, options: {
     type?: 'text' | 'html' | 'title' | 'paragraph'
     position?: any
@@ -126,26 +132,19 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
 }
 
 export const getSelectedText = async (): Promise<string> => {
-    return new Promise((resolve, reject) => {
-        Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, (asyncResult) => {
-            if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
-                resolve(asyncResult.value as string)
-                return asyncResult.value;
-            } else {
-                resolve('');
-                // reject(asyncResult.error);
-            }
-        })
-    })
+    // return new Promise((resolve, reject) => {
+    //     Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, (asyncResult) => {
+    //         if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
+    //             resolve(asyncResult.value as string)
+    //             return asyncResult.value;
+    //         } else {
+    //             resolve('');
+    //             // reject(asyncResult.error);
+    //         }
+    //     })
+    // })
 
-    // const context = await PowerPoint.run(async (context) => context)
-    // const range = context.presentation.getSelectedTextRange();
-
-    // range.load(['text']);
-    // await context.sync();
-    // console.log(range.text)
-    // return range.text;
-
+    return doc.selectedText;
 
 }
 
@@ -360,6 +359,9 @@ export async function createPage(title: string, text: string, list?: string[], i
     })
 }
 
+export function deselect() {
+    doc.selectedText = '';
+}
 
 export function runScript(code: string) {
     eval(`(${code})()`);

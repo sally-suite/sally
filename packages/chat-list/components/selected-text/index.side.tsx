@@ -28,6 +28,7 @@ export default function index(props: ISelectedTextProps) {
 
     }
     const onDeselect = () => {
+        docApi.deselect();
         setText('');
     }
     useEffect(() => {
