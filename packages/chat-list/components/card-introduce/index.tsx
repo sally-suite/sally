@@ -44,8 +44,8 @@ export default function ToolList(props: IToolListProps) {
     const onSelectFunction = async (index: number) => {
         await sheetApi.insertText(formula.examples[index])
     }
-    const onSelectAgent = () => {
-        setText('@Python ')
+    const onSelectAgent = (agent: string) => {
+        setText(`@${agent} `)
     }
 
     return (
@@ -54,9 +54,9 @@ export default function ToolList(props: IToolListProps) {
                 {t('sheet.agent.sally.choose_tool')}
             </p> */}
             <p className='text-base mt-3 mb-1'>
-                Tools:
+                {t('common.tools', 'Tools')}:
             </p>
-            <div className='grid grid-cols-2 sm:grid-cols-2 gap-2 mt-1'>
+            <div className='grid 2xs:grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-2 mt-1'>
                 {
                     plugin.tools?.map((id) => {
                         return (
@@ -86,15 +86,26 @@ export default function ToolList(props: IToolListProps) {
                 } */}
             </div>
             <p className='text-base mt-3 mb-1'>
-                Agents:
+                {t('common.agents', 'Agents')}:
             </p>
             <div className='grid grid-cols-1 sm:grid-cols-1 gap-2 mt-1'>
+                {
+                    platform === 'google' && (
+                        <div
+                            className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis'
+
+                            onClick={onSelectAgent.bind(null, 'Coder')}
+                        >
+                            @Coder {t("common.edit_data")}
+                        </div>
+                    )
+                }
                 <div
                     className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis'
 
-                    onClick={onSelectAgent}
+                    onClick={onSelectAgent.bind(null, 'Python')}
                 >
-                    @Python Analyze Range Data
+                    @Python {t("common.analyze_data")}
                 </div>
             </div>
             {
@@ -104,7 +115,7 @@ export default function ToolList(props: IToolListProps) {
                             {t('sheet.agent.sally.choose_formula')}{formula?.functions.join(', ')}
                         </p> */}
                         <p className='text-base mt-3 mb-1'>
-                            GPT Formulas:
+                            {t('common.gpt_formulas', 'GPT Formulas')}:
                         </p>
                         <div className='grid grid-cols-2 sm:grid-cols-2 gap-2 mt-1'>
                             {
@@ -121,7 +132,6 @@ export default function ToolList(props: IToolListProps) {
                                 })
                             }
                         </div>
-
                     </>
                 )
             }

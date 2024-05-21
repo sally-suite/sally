@@ -16,6 +16,16 @@ module.exports = {
         "2xl": "1400px",
       },
     },
+    screens: {
+      "2xs": "280px",
+      xs: "310px",
+      sm: "550px",
+      md: "768px",
+      lg: "1024px",
+      xl: "1280px",
+      "2xl": "1536px",
+      // => @media (min-width: 1536px) { ... }
+    },
     extend: {
       colors: {
         border: "hsl(var(--border))",
