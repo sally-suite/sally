@@ -1,6 +1,5 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  // prefix: 'sl',
   darkMode: ['class'],
   content: [
     './static/**/*.{ts,tsx}',

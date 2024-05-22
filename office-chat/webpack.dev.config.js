@@ -43,8 +43,8 @@ module.exports = async (env, options) => {
   console.log(options);
   const dev = options.mode === "development";
   const config = {
-    devtool: isProd ? false : "source-map",
-    mode: isProd ? "production" : "development",
+    devtool: "source-map",
+    mode: "development",
     entry: {
       polyfill: ["core-js/stable", "regenerator-runtime/runtime"],
       [name]: `./src/${name}/index.tsx`,
@@ -52,16 +52,14 @@ module.exports = async (env, options) => {
     output: {
       path: path.resolve(__dirname, `dist/${name}`),
       filename: "[name].js",
-      publicPath: isProd ? urlProd : urlDev,
+      publicPath: dev ? urlDev : urlProd,
       chunkFilename: "[name].[contenthash].js",
       assetModuleFilename: "images/[hash][ext][query]", // 输出的图片文件名
       clean: true,
     },
     optimization: {
       minimize: true,
-      splitChunks: {
-        chunks: "all",
-      },
+      splitChunks: false,
     },
     externals: {
       react: "React",

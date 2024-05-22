@@ -108,12 +108,9 @@ export default function ToolList(props: IToolListProps) {
                     @Python {t("common.analyze_data")}
                 </div>
             </div>
-            {
+            {/* {
                 formula && (
                     <>
-                        {/* <p className=' py-1 mt-4'>
-                            {t('sheet.agent.sally.choose_formula')}{formula?.functions.join(', ')}
-                        </p> */}
                         <p className='text-base mt-3 mb-1'>
                             {t('common.gpt_formulas', 'GPT Formulas')}:
                         </p>
@@ -134,7 +131,7 @@ export default function ToolList(props: IToolListProps) {
                         </div>
                     </>
                 )
-            }
+            } */}
         </div>
 
     )

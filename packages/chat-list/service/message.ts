@@ -110,7 +110,7 @@ export const chatStream = async (chatBody: IChatBody, callback?: (done: boolean,
         temperature,
         tools: tools && tools.length > 0 ? tools : undefined,
         ...rest
-    }, callback)
+    }, callback);
     // if (!isProd()) {
     //     console.log('chat output', result);
     // }

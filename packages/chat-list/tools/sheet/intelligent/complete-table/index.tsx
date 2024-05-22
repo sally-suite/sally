@@ -26,30 +26,30 @@ export const func = async ({ message, context }: { message: IChatMessage, contex
         if (!values || values.length <= 0 || values.every(v => v.every(v => !v))) {
             return 'No data found, tell user select a range of data, and can not select an entire column or row.'
         }
-        if (values.length > 100) {
-            const address = await sheetApi.getRangeA1Notation();
-            const lt = address.split(':')[0];
-            let formula;
-            // if (platform === 'google') {
-            //     formula = model.startsWith('gpt') ? "SALLY_GPT3" : "SALLY_GEMINI";
-            // } else if (platform === 'office') {
-            //     if (model.startsWith('gpt')) {
-            //         formula = "SL.GPT3";
-            //     } else if (model.startsWith('glm')) {
-            //         formula = "SL.GLM4";
-            //     } else {
-            //         formula = "SL.GPT3";
-            //     }
-            // }
-            if (model.startsWith('gpt')) {
-                formula = "SL.GPT3";
-            } else if (model.startsWith('glm')) {
-                formula = "SL.GLM4";
-            } else {
-                formula = "SL.GPT3";
-            }
-            return `There are too many rows of data, so we recommend using the function mode, you can input function like this \`=${formula}("${message.content}",${lt})\``
-        }
+        // if (values.length > 100) {
+        //     const address = await sheetApi.getRangeA1Notation();
+        //     const lt = address.split(':')[0];
+        //     let formula;
+        //     // if (platform === 'google') {
+        //     //     formula = model.startsWith('gpt') ? "SALLY_GPT3" : "SALLY_GEMINI";
+        //     // } else if (platform === 'office') {
+        //     //     if (model.startsWith('gpt')) {
+        //     //         formula = "SL.GPT3";
+        //     //     } else if (model.startsWith('glm')) {
+        //     //         formula = "SL.GLM4";
+        //     //     } else {
+        //     //         formula = "SL.GPT3";
+        //     //     }
+        //     // }
+        //     if (model.startsWith('gpt')) {
+        //         formula = "SL.GPT3";
+        //     } else if (model.startsWith('glm')) {
+        //         formula = "SL.GLM4";
+        //     } else {
+        //         formula = "SL.GPT3";
+        //     }
+        //     return `There are too many rows of data, so we recommend using the function mode, you can input function like this \`=${formula}("${message.content}",${lt})\``
+        // }
         const prompt = template(answerDataTmp, {
             tableData: JSON.stringify(values),
             requirement: message.content

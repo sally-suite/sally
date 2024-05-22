@@ -35,20 +35,6 @@
         <Runtimes>
           <Runtime resid="SheetChat.Url" lifetime="long"/>
         </Runtimes>
-        <AllFormFactors>
-          <ExtensionPoint xsi:type="CustomFunctions">
-            <Script>
-              <SourceLocation resid="Functions.Script.Url"/>
-            </Script>
-            <Page>
-              <SourceLocation resid="Functions.Page.Url"/>
-            </Page>
-            <Metadata>
-              <SourceLocation resid="Functions.Metadata.Url"/>
-            </Metadata>
-            <Namespace resid="Functions.Namespace"/>
-          </ExtensionPoint>
-        </AllFormFactors>
         <DesktopFormFactor>
           <GetStarted>
             <Title resid="GetStarted.Title"/>
@@ -225,6 +211,9 @@
         <bt:Image id="vba-16" DefaultValue="https://localhost:3001/assets/icons/vba-16.png"/>
         <bt:Image id="vba-32" DefaultValue="https://localhost:3001/assets/icons/vba-32.png"/>
         <bt:Image id="vba-80" DefaultValue="https://localhost:3001/assets/icons/vba-80.png"/>
+        <bt:Image id="openai-16" DefaultValue="https://localhost:3001/assets/icons/openai-16.png"/>
+        <bt:Image id="openai-32" DefaultValue="https://localhost:3001/assets/icons/openai-32.png"/>
+        <bt:Image id="openai-80" DefaultValue="https://localhost:3001/assets/icons/openai-80.png"/>
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Functions.Script.Url" DefaultValue="https://localhost:3001/functions/functions.js"/>
@@ -247,6 +236,7 @@
         <bt:String id="SheetChatButton.Label" DefaultValue="Sally"/>
         <bt:String id="Python.Label" DefaultValue="Python"/>
         <bt:String id="Vba.Label" DefaultValue="VBA"/>
+        <bt:String id="Functions.Label" DefaultValue="GPT Formulas"/>
         <bt:String id="WordChatGroup" DefaultValue="Word Chat"/>
         <bt:String id="WordWritingGroup" DefaultValue="Writing"/>
         <bt:String id="WordChatButton.Label" DefaultValue="Sally"/>

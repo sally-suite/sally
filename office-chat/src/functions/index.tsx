@@ -1,6 +1,6 @@
 /* global clearInterval, console, CustomFunctions, setInterval */
-
 // import { runFunction } from "chat-list/tools/sheet/python/util";
+import { render } from 'chat-list/apps/gpt-formulas'
 import { flattenArray, Mutex } from 'chat-list/utils'
 import { chat } from 'chat-list/service/message';
 
@@ -95,3 +95,7 @@ export async function glm(...args: any[]) {
     return result;
 }
 
+
+Office.onReady(() => {
+    render();
+});

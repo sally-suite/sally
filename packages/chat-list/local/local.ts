@@ -13,6 +13,19 @@ const AGENT_MODEL = 'agent-model';
 export const AGENT_TOOL = 'agent-tool';
 export const AGENT_AGENT = 'agent-agent';
 
+const memoryStore = {
+  cache: new Map(),
+  getItem(key: string) {
+    return this.cache.get(key)
+  },
+  setItem(key: string, value: string) {
+    this.cache.set(key, value)
+  },
+  removeItem(key: string) {
+    this.cache.delete(key)
+  },
+}
+
 export const getStateFromLocalStore = (key: string) => {
   const result = window.localStorage.getItem(`${PREFIX}-${key}`);
   if (!result) {
@@ -38,15 +51,29 @@ export const clearStateInLocalStore = () => {
 };
 
 export const setLocalStore = (key: string, value: any = {}) => {
+  let localStore: any = window.localStorage;
+  if (!localStore) {
+    localStore = window.sessionStorage;
+  }
+  if (!localStore) {
+    localStore = memoryStore;
+  }
   if (value == null || typeof value === 'undefined') {
-    window.localStorage.removeItem(key);
+    localStore?.removeItem(key);
   } else {
-    window.localStorage.setItem(key, JSON.stringify(value));
+    localStore?.setItem(key, JSON.stringify(value));
   }
 };
 
 export const getLocalStore = (key: string) => {
-  const value = window.localStorage.getItem(key);
+  let localStore: any = window.localStorage;
+  if (!localStore) {
+    localStore = window.sessionStorage;
+  }
+  if (!localStore) {
+    localStore = memoryStore;
+  }
+  const value = localStore?.getItem(key);
   return value ? JSON.parse(value) : undefined;
 };
 
