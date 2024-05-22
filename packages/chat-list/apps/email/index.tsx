@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 
 import { createRoot } from 'react-dom/client';
-import { plugins } from 'chat-list/plugins/doc';
+import { plugins } from 'chat-list/plugins/email';
 import { init } from 'chat-list/service/log'
 import ChatList from 'chat-list/components/chat-list';
 import { UserProvider } from 'chat-list/store/userContext';
