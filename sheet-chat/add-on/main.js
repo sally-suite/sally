@@ -3,7 +3,7 @@ function onOpen() {
 }
 
 function onInstall() {
-  onOpen();
+  onSheetOpen();
 }
 
 function showSidePanel(name, type = 'sheet') {
@@ -13,10 +13,6 @@ function showSidePanel(name, type = 'sheet') {
   if (type === 'sheet') {
     SpreadsheetApp.getUi().showSidebar(html);
   }
-}
-
-function showOpenAIPanelForSheet() {
-  showSidePanel('openkey', 'sheet');
 }
 
 function showChatPanelForSheet() {

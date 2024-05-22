@@ -108,8 +108,8 @@ export default function ToolList(props: IToolListProps) {
                     @Python {t("common.analyze_data")}
                 </div>
             </div>
-            {/* {
-                formula && (
+            {
+                platform == 'google' && formula && (
                     <>
                         <p className='text-base mt-3 mb-1'>
                             {t('common.gpt_formulas', 'GPT Formulas')}:
@@ -131,7 +131,7 @@ export default function ToolList(props: IToolListProps) {
                         </div>
                     </>
                 )
-            } */}
+            }
         </div>
 
     )
