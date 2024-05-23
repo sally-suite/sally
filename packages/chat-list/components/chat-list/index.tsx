@@ -191,12 +191,19 @@ const App = (props: IChatListProps) => {
       }
       {
         docType === 'sheet' && (
-          <div className='w-full relative'>
-            <div className='flex flex-col items-start absolute left-0 bottom-0'>
-              <CheckContext />
-              <div className='flex flex-row pb-1'>
+          <div className='w-full flex flex-col'>
+            <div className='flex flex-col items-start relative mb-1 '>
+              <div className='flex flex-col items-start absolute left-0 bottom-0'>
+                <CheckContext />
+              </div>
+            </div>
+            <div className='flex flex-row pb-1 justify-between'>
+              <div className='flex flex-row items-center'>
                 <AgentPanel />
                 <ToolList />
+              </div>
+              <div className='mr-1' >
+                <NewChat />
               </div>
             </div>
           </div>

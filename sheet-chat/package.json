@@ -10,7 +10,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "MOCK=false webpack serve --config webpack.dev.config.js --name sheet-chat",
-    "mock": "MOCK=true webpack serve --config webpack.dev.config.js --name python",
+    "mock": "MOCK=true webpack serve --config webpack.dev.config.js --name sheet-chat",
     "mock:coder": "MOCK=true webpack serve --config webpack.dev.config.js --name coder",
     "mock:python": "MOCK=true webpack serve --config webpack.dev.config.js --name python",
     "build": "NODE_ENV=production node ./script/build-cdn.mjs",

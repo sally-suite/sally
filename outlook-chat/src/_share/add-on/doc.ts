@@ -1,28 +1,52 @@
 import { ITableOption } from "chat-list/types/api/sheet";
 
+
 export const insertText = async (text: string, options: {
-    type?: 'text' | 'html' | 'title' | 'paragraph'
-    position?: Word.InsertLocation
+    type?: 'text' | 'html' | 'title' | 'paragraph',
+    position: ''
 } = {
         type: 'html',
-        position: Word.InsertLocation.after
+        position: ''
     }): Promise<void> => {
     const { type = 'html' } = options;
 
     return new Promise((resolve, reject) => {
-        Office.context.document.setSelectedDataAsync(
-            text,
-            {
-                coercionType: type == 'html' ? Office.CoercionType.Html : Office.CoercionType.Text
-            },
-            (asyncResult) => {
-                if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
-                    resolve(null);
-                } else {
-                    reject(asyncResult.error);
-                }
+        Office.context.mailbox.item.body.getTypeAsync((asyncResult) => {
+            if (asyncResult.status === Office.AsyncResultStatus.Failed) {
+                console.log(asyncResult.error.message);
+                return;
             }
-        );
+
+            // Insert data of the appropriate type into the body.
+            if (asyncResult.value === Office.CoercionType.Html) {
+                // Insert HTML into the body.
+                Office.context.mailbox.item.body.setSelectedDataAsync(text,
+                    { coercionType: Office.CoercionType.Html, asyncContext: { optionalVariable1: 1, optionalVariable2: 2 } },
+                    (asyncResult) => {
+                        if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
+                            resolve();
+                        } else if (asyncResult.status === Office.AsyncResultStatus.Failed) {
+                            console.log(asyncResult.error.message);
+                            reject(asyncResult.error.message)
+                            return;
+                        }
+                    });
+            }
+            else {
+                // Insert plain text into the body.
+                Office.context.mailbox.item.body.setSelectedDataAsync(text,
+                    { coercionType: Office.CoercionType.Text, asyncContext: { optionalVariable1: 1, optionalVariable2: 2 } },
+                    (asyncResult) => {
+                        if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
+                            resolve();
+                        } else if (asyncResult.status === Office.AsyncResultStatus.Failed) {
+                            console.log(asyncResult.error.message);
+                            reject(asyncResult.error.message)
+                            return;
+                        }
+                    });
+            }
+        });
     })
 }
 
@@ -51,34 +75,47 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
 
 export const getSelectedText = async (): Promise<string> => {
     return new Promise((resolve, reject) => {
-        Office.context.document.getSelectedDataAsync(Office.CoercionType.Text,
-            (asyncResult) => {
-                if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
-                    resolve(asyncResult.value as string);
-                } else {
-                    reject(asyncResult.error);
-                }
-            }
-        );
-    })
-}
-
-export const getDocumentContent = async () => {
-    return "";
-}
-
-export const registSelectEvent = async (callback: (text: string) => void) => {
-    Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, function (eventArgs) {
-        // 处理文档选择文本事件
-        Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
+        Office.context.mailbox.item.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
             if (result.status === Office.AsyncResultStatus.Succeeded) {
                 // console.log("Selected text: " + result.value);
-                callback(result.value);
+                resolve(result?.value?.data)
+                // callback(result.value);
             } else {
                 console.error("Error getting selected text: " + result.error.message);
             }
         });
     });
+}
+
+
+export const getDocumentContent = async () => {
+    return "";
+}
+
+let timer: any;
+const loopSelectedText = (callback: (text: string) => void) => {
+    timer = setTimeout(async () => {
+        const text = await getSelectedText();
+        if (callback) {
+            callback(text);
+        }
+        await loopSelectedText(callback);
+    }, 1000);
+}
+
+export const registSelectEvent = async (callback: (text: string) => void) => {
+    loopSelectedText((txt) => {
+        callback(txt);
+    })
+    return () => {
+        if (timer) {
+            clearTimeout(timer);
+        }
+    }
+}
+
+export const deselect = () => {
+
 }
 
 export const getSelectedImageInfo = (): Promise<{ title: string, description: string }> => {

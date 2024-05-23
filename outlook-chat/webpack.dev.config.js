@@ -26,18 +26,18 @@ async function getHttpsOptions() {
 function getCssLoaders() {
   return ["style-loader", "css-loader", "postcss-loader"];
 }
-const isProd = process.env.NODE_ENV === "production";
 
 const ExtConfig = {
-  "outlook-chat": [".email.tsx", ".email.ts", ".word.tsx", ".word.ts"],
+  "email-chat": [".outlook.tsx", ".outlook.ts", ".email.tsx", ".email.ts", ".word.tsx", ".word.ts"],
 };
 
-const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];
 const ExtArray = ExtConfig[name] || [];
 
 module.exports = async (env, options) => {
   console.log(options);
-  const dev = options.mode === "development";
+  const isProd = options.mode === "production";
+  const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];
+
   const config = {
     devtool: isProd ? false : "source-map",
     mode: isProd ? "production" : "development",
@@ -200,7 +200,7 @@ module.exports = async (env, options) => {
             from: "manifest*.xml",
             to: "[name]" + "[ext]",
             transform(content) {
-              if (dev) {
+              if (!isProd) {
                 return content;
               } else {
                 return content.toString().replace(new RegExp(urlDev, "g"), urlProd);

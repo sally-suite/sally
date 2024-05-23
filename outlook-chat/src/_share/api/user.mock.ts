@@ -72,7 +72,7 @@ class UserServiceMock implements IUserService {
     }
     getPoints = async () => {
         // return await api.getPoints({});
-        return 1000;
+        return 2000;
     }
     getConversation = async () => {
         return [];
