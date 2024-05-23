@@ -24,6 +24,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     maxFiles: 5,
     multiple: false,
   };
+  mode = 'custom';
   action = 'vision';
   // mode?: ModeType = 'custom'
   shortDescription = i18n.t('sheet.agent.vision.short_escription', "Extract information from images.");
@@ -89,7 +90,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
       const msg = await this.convertMessage({ text: this.text, files: this.images, type: 'parts' } as any);
       let vm: GptModel = "gpt-4-vision-preview";
       if (model.startsWith('gpt')) {
-        vm = "gpt-4-vision-preview";
+        vm = "gpt-4o";
       } else if (model.startsWith('glm')) {
         vm = "glm-4v";
       } else if (model.startsWith('gemini')) {

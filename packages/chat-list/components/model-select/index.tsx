@@ -58,13 +58,13 @@ export const ModelSelect = (props: IModelSelectProps) => {
         if (value === 'gemini-pro') {
             checkApiKey();
         }
-        if (value === 'gpt-4o') {
-            const apiKey = await userApi.getUserProperty(USER_SET_OPENAI_API_KEY);
-            if (!apiKey) {
-                appendMsg(buildChatMessage("Sorry, currently we don't provide GPT-4o modeling service, you can only experience gpt4o modeling with your own key!", 'text', 'assistant'));
-                return;
-            }
-        }
+        // if (value === 'gpt-4o') {
+        //     const apiKey = await userApi.getUserProperty(USER_SET_OPENAI_API_KEY);
+        //     if (!apiKey) {
+        //         appendMsg(buildChatMessage("Sorry, currently we don't provide GPT-4o modeling service, you can only experience gpt4o modeling with your own key!", 'text', 'assistant'));
+        //         return;
+        //     }
+        // }
         onChange(value);
     }
     // useEffect(() => {

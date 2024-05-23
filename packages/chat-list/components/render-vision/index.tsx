@@ -28,7 +28,7 @@ export default function VisionRender(props: IVisionRenderProps) {
     const [inputValue, setInputValue] = useState('');
     const [result, setResult] = useState('');
     const [images, setImages] = useState(sourceImages);
-    const { value: model, setValue: setModel } = useLocalStore('vision-model', state.model.startsWith('gpt') ? 'gpt-4-vision-preview' : 'gemini-pro-vision');
+    const { value: model, setValue: setModel } = useLocalStore('vision-model', 'gpt-4o');
     const { value: tipVisible, setValue: setTipVisible } = useLocalStore('sheet-chat-vison-tip', true)
     const [maxTokens, setMaxTokens] = useState(500);
     const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -97,7 +97,7 @@ export default function VisionRender(props: IVisionRenderProps) {
         }
     }
     const extractTable = async () => {
-        const prompt = 'Please extracts table information and returns the Markdown table form.';
+        const prompt = 'Please extracts table information and returns the table.';
         setInputValue(prompt);
         await chatWithImage(prompt);
     }

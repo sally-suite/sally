@@ -8,10 +8,10 @@
   <Version>1.0.0.0</Version>
   <ProviderName>Shenzhen Shitu Management Consulting Co., Ltd</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
-  <DisplayName DefaultValue="Sally Suite"/>
-  <Description DefaultValue="Sally Suite is an artificial intelligence assistant."/>
-  <IconUrl DefaultValue="https://localhost:3001/assets/logo-32.png"/>
-  <HighResolutionIconUrl DefaultValue="https://localhost:3001/assets/logo-64.png"/>
+  <DisplayName DefaultValue="Sally Outlook"/>
+  <Description DefaultValue="Sally Outlook is an artificial intelligence assistant."/>
+  <IconUrl DefaultValue="https://localhost:3001/assets/logo-64.png"/>
+  <HighResolutionIconUrl DefaultValue="https://localhost:3001/assets/logo-128.png"/>
   <SupportUrl DefaultValue="https://www.sheet-chat.site/#contact"/>
   <AppDomains>
     <AppDomain>https://www.sheet-chat.site</AppDomain>
@@ -82,14 +82,14 @@
           <bt:Url id="MailChat.Url" DefaultValue="https://localhost:3001/email-chat/index.html"/>
         </bt:Urls>
         <bt:ShortStrings>
-          <bt:String id="GetStarted.Title" DefaultValue="Get started with your Sally Suite!"/>
-          <bt:String id="MailGroup" DefaultValue="Sally Suite"/>
+          <bt:String id="GetStarted.Title" DefaultValue="Get started with your Sally Outlook!"/>
+          <bt:String id="MailGroup" DefaultValue="Sally Outlook"/>
           <bt:String id="MailChatButton.Label" DefaultValue="Sally"/>
           <bt:String id="Help.Label" DefaultValue="Help"/>
         </bt:ShortStrings>
         <bt:LongStrings>
-          <bt:String id="Mail.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the HOME tab and click the 'Sally' button to get started."/>
-          <bt:String id="MailChatButton.Tooltip" DefaultValue="Click to Show Sally Suite"/>
+          <bt:String id="Mail.GetStarted.Description" DefaultValue="Your Sally Outlook add-in loaded succesfully. Go to the HOME tab and click the 'Sally' button to get started."/>
+          <bt:String id="MailChatButton.Tooltip" DefaultValue="Click to Show Sally Outlook"/>
           <bt:String id="Help.Tooltip" DefaultValue="Help"/>
         </bt:LongStrings>
       </Resources>
