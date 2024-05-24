@@ -30,7 +30,7 @@ function getCssLoaders() {
 const isProd = process.env.NODE_ENV === "production";
 
 const ExtConfig = {
-  "outlook-chat": [".email.tsx", ".email.ts", ".word.tsx", ".word.ts"],
+  "outlook-chat": [".email.tsx", ".email.ts", ".word.tsx", ".word.ts", ".office.ts", ".office.tsx"],
 };
 
 const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];

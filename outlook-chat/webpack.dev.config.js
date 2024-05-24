@@ -28,7 +28,16 @@ function getCssLoaders() {
 }
 
 const ExtConfig = {
-  "email-chat": [".outlook.tsx", ".outlook.ts", ".email.tsx", ".email.ts", ".word.tsx", ".word.ts"],
+  "email-chat": [
+    ".outlook.tsx",
+    ".outlook.ts",
+    ".email.tsx",
+    ".email.ts",
+    ".word.tsx",
+    ".word.ts",
+    ".office.ts",
+    ".office.tsx",
+  ],
 };
 
 const ExtArray = ExtConfig[name] || [];

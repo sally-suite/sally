@@ -8,8 +8,8 @@
   <Version>1.0.0.0</Version>
   <ProviderName>Shenzhen Shitu Management Consulting Co., Ltd</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
-  <DisplayName DefaultValue="Sally Outlook"/>
-  <Description DefaultValue="Sally Outlook is an artificial intelligence assistant."/>
+  <DisplayName DefaultValue="Sally for Outlook"/>
+  <Description DefaultValue="Sally for Outlook is an artificial intelligence assistant."/>
   <IconUrl DefaultValue="https://localhost:3001/assets/logo-64.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3001/assets/logo-128.png"/>
   <SupportUrl DefaultValue="https://www.sheet-chat.site/#contact"/>
@@ -111,14 +111,14 @@
           <bt:Url id="MailChat.Url" DefaultValue="https://localhost:3001/email-chat/index.html"/>
         </bt:Urls>
         <bt:ShortStrings>
-          <bt:String id="GetStarted.Title" DefaultValue="Get started with your Sally Outlook!"/>
-          <bt:String id="MailGroup" DefaultValue="Sally Outlook"/>
+          <bt:String id="GetStarted.Title" DefaultValue="Get started with your Sally for Outlook!"/>
+          <bt:String id="MailGroup" DefaultValue="Sally Suite"/>
           <bt:String id="MailChatButton.Label" DefaultValue="Sally"/>
           <bt:String id="Help.Label" DefaultValue="Help"/>
         </bt:ShortStrings>
         <bt:LongStrings>
-          <bt:String id="Mail.GetStarted.Description" DefaultValue="Your Sally Outlook add-in loaded succesfully. Go to the HOME tab and click the 'Sally' button to get started."/>
-          <bt:String id="MailChatButton.Tooltip" DefaultValue="Click to Show Sally Outlook"/>
+          <bt:String id="Mail.GetStarted.Description" DefaultValue="Your Sally for Outlook add-in loaded succesfully. Go to the HOME tab and click the 'Sally' button to get started."/>
+          <bt:String id="MailChatButton.Tooltip" DefaultValue="Click to Show Sally for Outlook"/>
           <bt:String id="Help.Tooltip" DefaultValue="Help"/>
         </bt:LongStrings>
       </Resources>
