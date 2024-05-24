@@ -8,3 +8,5 @@ export const tools: ITool[] = [
     searchImage,
     search
 ];
+
+export default tools;

@@ -11,7 +11,7 @@ import filterData from './filter-data'
 export const tools: ITool[] = [
   filterData
 ];
-
+export default tools;
 // export const toolMap = toolList.reduce((acc, tool) => {
 //     if (tool.name) {
 //         acc[tool.name] = tool.func;

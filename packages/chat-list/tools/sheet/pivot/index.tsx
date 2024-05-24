@@ -5,3 +5,4 @@ export const tools: ITool[] = [
   createPivotTable
 ];
 
+export default tools;

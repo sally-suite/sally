@@ -146,6 +146,7 @@ module.exports = {
     // Tesseract: 'Tesseract',
     // lunr: 'lunr',
     // xlsx: 'XLSX',
+    pdfjsLib: 'pdfjsLib',
   },
   resolve: {
     mainFields: ['module', 'main'],

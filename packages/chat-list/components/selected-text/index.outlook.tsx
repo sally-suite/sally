@@ -35,7 +35,6 @@ export default function index(props: ISelectedTextProps) {
     }
     useEffect(() => {
         const unregist = docApi.registSelectEvent((text: string) => {
-            console.log('======')
             setText(text);
             onSelect?.(text);
         })

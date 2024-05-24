@@ -6,3 +6,4 @@ import generatePpt from './generate_presentation'
 export const tools: ITool[] = [
     generatePpt
 ];
+export default tools;

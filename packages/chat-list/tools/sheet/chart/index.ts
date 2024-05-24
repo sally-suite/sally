@@ -8,3 +8,4 @@ export const tools: ITool[] = [
     recommendCharts
 ];
 
+export default tools;

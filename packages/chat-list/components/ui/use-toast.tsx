@@ -5,6 +5,7 @@ import type {
     ToastActionElement,
     ToastProps,
 } from "chat-list/components/ui/toast"
+import { AlertCircle, Info } from 'lucide-react'
 
 const TOAST_LIMIT = 1
 const TOAST_REMOVE_DELAY = 1000000
@@ -198,9 +199,12 @@ function fail(description: string, duration = 20000) {
     toast({
         title: '',
         description: (
-            <p className="text-red-400">
-                {description}
-            </p>
+            <div className="flex flex-row items-center" >
+                <AlertCircle className="text-red-400" />
+                <span className="ml-1">
+                    {description}
+                </span>
+            </div>
         ),
         duration
     })
@@ -209,7 +213,14 @@ function fail(description: string, duration = 20000) {
 function show(description: string, duration = 20000) {
     toast({
         title: '',
-        description,
+        description: (
+            <div className="flex flex-row items-center" >
+                <Info className="text-gray-500" />
+                <span className="ml-1">
+                    {description}
+                </span>
+            </div>
+        ),
         duration
     })
 }

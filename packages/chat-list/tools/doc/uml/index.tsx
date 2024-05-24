@@ -5,3 +5,5 @@ import wirteUml from './write-uml';
 export const tools: ITool[] = [
   wirteUml
 ];
+
+export default tools;

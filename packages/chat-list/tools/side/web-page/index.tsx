@@ -6,3 +6,5 @@ export const tools: ITool[] = [
   getPageContent,
   getSelectText
 ];
+
+export default tools;

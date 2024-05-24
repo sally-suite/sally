@@ -41,6 +41,7 @@ export const registSelectEvent = async (callback: (text: string | { src: string,
     chrome?.storage?.local?.get('selectedText', (data) => {
         if (data.selectedText) {
             if (callback) {
+                doc.selectedText = data.selectedText;
                 callback(data.selectedText, 'text');
             }
             chrome.storage.local.remove('selectedText');

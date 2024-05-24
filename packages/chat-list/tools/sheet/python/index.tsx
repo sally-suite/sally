@@ -8,3 +8,5 @@ import createChart from './create-chart'
 export const tools: ITool[] = [
   python, pipInstall, caculator, editData, createChart
 ];
+
+export default tools;

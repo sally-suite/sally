@@ -5,3 +5,4 @@ import completeTable from './complete-table'
 export const tools: ITool[] = [
   applyRomptByRow, chatWithData, completeTable
 ];
+export default tools;

@@ -118,13 +118,16 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
         const agents = plugin.agents;
         const colAgents = agents.map((name) => {
             const plg = plugins.find(p => p.action == name);
+            if (!plg) {
+                return null;
+            }
             return {
                 id: plg.action,
                 icon: plg.icon,
                 name: plg.name,
                 enable: true
             }
-        })
+        }).filter(p => !!p);
         setColAgents(colAgents);
     }
     const reset = () => {

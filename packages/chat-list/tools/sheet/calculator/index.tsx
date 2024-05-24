@@ -13,7 +13,7 @@ import caclulateByCondition from './calculate-by-condition';
 export const tools: ITool[] = [
   caclulateByCondition
 ];
-
+export default tools;
 // export const toolMap = toolList.reduce((acc, tool) => {
 //     if (tool.name) {
 //         acc[tool.name] = tool.func;

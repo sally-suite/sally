@@ -2,23 +2,18 @@
 
 
 
+
+import common from 'chat-list/tools/common';
+import pythonInterpreter from 'chat-list/tools/sheet/python';
 import { ITool } from 'chat-list/types/plugin';
-import i18n from 'chat-list/locales/i18n'
-import { snakeToWords } from 'chat-list/utils';
-import * as common from 'chat-list/tools/common';
+
 // import * as webPage from './web-page';
 
-export const toolList: any[] = [
-    common
-].reduce((pre, cur) => {
-    return pre.concat(cur.tools)
-}, []).map((tool) => {
-    return {
-        displayName: i18n.t(`tool:${tool.name}`, {
-            ns: 'tool',
-            defaultValue: snakeToWords(tool.name)
-        }) || snakeToWords(tool.name),
-        ...tool
-    }
-})
-export const tools: ITool[] = toolList;
+
+
+
+export const toolList: ITool[][] = [
+    common, pythonInterpreter
+]
+
+export default toolList;

@@ -116,9 +116,15 @@ const UserProvider = ({ children }: any) => {
 
 
   const updatePoints = async () => {
-    if (!loading && user?.isAuthenticated) {
-      const points = await userApi.getPoints();
-      setPoints(points)
+    try {
+      if (!loading && user?.isAuthenticated) {
+        const points = await userApi.getPoints();
+        if (typeof points !== 'undefined') {
+          setPoints(points)
+        }
+      }
+    } catch (e) {
+      console.log(e)
     }
   }
 

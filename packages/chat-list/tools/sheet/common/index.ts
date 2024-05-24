@@ -7,3 +7,4 @@ export const tools: ITool[] = [
     setValues,
     // createByCondition
 ];
+export default tools;

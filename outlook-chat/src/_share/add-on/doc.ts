@@ -82,9 +82,12 @@ export const getSelectedText = async (): Promise<string> => {
                     resolve(result?.value?.data)
                     // callback(result.value);
                 } else {
+                    resolve('')
                     console.error("Error getting selected text: " + result.error.message);
                 }
             });
+        } else {
+            resolve('')
         }
     });
 }

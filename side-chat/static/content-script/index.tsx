@@ -1,14 +1,15 @@
+import { debounce } from 'chat-list/utils'
+
+
+const sendMessage = debounce(() => {
+    const selectedText = window.getSelection().toString().trim();
+    chrome.runtime.sendMessage({ type: 'text', selectedText: selectedText });
+}, 500)
 
 function registSelectEvent() {
-    document.addEventListener('mouseup', function (event) {
-        console.log(event)
-
-        // 发送消息给插件
-        setTimeout(() => {
-            const selectedText = window.getSelection().toString().trim();
-            chrome.runtime.sendMessage({ type: 'text', selectedText: selectedText });
-        }, 100)
-    });
+    document.addEventListener('selectionchange', function (event) {
+        sendMessage();
+    })
 
 }
 

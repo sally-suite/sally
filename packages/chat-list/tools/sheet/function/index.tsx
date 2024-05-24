@@ -11,7 +11,7 @@ import writeFunction from './write-function'
 export const tools: ITool[] = [
   writeFunction
 ];
-
+export default tools;
 // export const toolMap = toolList.reduce((acc, tool) => {
 //     if (tool.name) {
 //         acc[tool.name] = tool.func;

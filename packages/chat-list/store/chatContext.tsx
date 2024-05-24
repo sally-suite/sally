@@ -418,14 +418,18 @@ const ChatProvider = ({
     if (!user.isAuthenticated) {
       return;
     }
-    const list = await userApi.getAgents({
-      email: user.email,
-      type: docType,
-    });
-    const customAgents = list.map((agent: IAgent) => {
-      return new CustomAgent(agent)
-    });
-    setPlugins(insidePlugins.concat(customAgents));
+    try {
+      const list = await userApi.getAgents({
+        email: user.email,
+        type: docType,
+      });
+      const customAgents = list.map((agent: IAgent) => {
+        return new CustomAgent(agent)
+      });
+      setPlugins(insidePlugins.concat(customAgents));
+    } catch (e) {
+      console.log(e)
+    }
   }
 
   const showMessage = (message: string) => {

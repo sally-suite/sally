@@ -1,16 +1,48 @@
-import * as sheetTools from './sheet';
-import * as docTools from './doc';
-import * as chatTools from './chat'
-import * as sideTools from './side'
-import * as slideTools from './slide'
+import sheetTools from './sheet';
+import docTools from './doc';
+import chatTools from './chat'
+import sideTools from './side'
+import slideTools from './slide'
+
 import { ITool } from 'chat-list/types/plugin';
+import i18n from 'chat-list/locales/i18n'
+import { snakeToWords } from 'chat-list/utils';
+// export const tools = sheetTools.tools;
 
-export const tools = sheetTools.tools;
 
-export default {
-    "sheet": sheetTools.tools,
-    "doc": docTools.tools,
-    'chat': chatTools.tools,
-    'side': sideTools.tools,
-    "slide": slideTools.tools,
-} as { [x: string]: ITool[] }
+const map: { [x: string]: ITool[][] } = {
+    "sheet": sheetTools,
+    "doc": docTools,
+    'chat': chatTools,
+    'side': sideTools,
+    "slide": slideTools,
+};
+
+function buildToolList(tools: ITool[][]) {
+    return tools.reduce((pre, cur) => {
+        return pre.concat(cur)
+    }, []).map((tool) => {
+        return {
+            displayName: i18n.t(`tool:${tool.name}`, {
+                ns: 'tool',
+                defaultValue: snakeToWords(tool.name)
+            }) || snakeToWords(tool.name),
+            ...tool
+        }
+    })
+}
+
+function buildTool(toolMap: { [x: string]: ITool[][] }): { [x: string]: ITool[] } {
+    const result: { [x: string]: ITool[] } = {}
+    // 遍历toolMap的key
+    for (const key in toolMap) {
+        // 获取对应的value
+        const value = toolMap[key];
+        result[key] = buildToolList(value);
+    }
+    return result;
+}
+
+
+
+export default buildTool(map) as { [x: string]: ITool[] }

@@ -7,3 +7,4 @@ export const tools: ITool[] = [
   // createByData,
   // createByCondition
 ];
+export default tools;

@@ -1,4 +1,5 @@
 import { SHEET_CHAT_API_KEY, SHEET_CHAT_SITE } from "chat-list/config/site";
+import { fail } from 'chat-list/components/ui/use-toast'
 import { getToken } from "chat-list/local/local";
 
 
@@ -117,7 +118,8 @@ export class Request {
       // 可以在这里处理异常，例如上报错误，显示错误提示等
       console.log(url, error);
       console.error('Request failed:', error.message);
-      throw error;
+      fail(error.message)
+      // throw error;
     }
   }
   async interceptFetchByStreamLine(url: string, config: StreamRequestConfig, callback?: StreamCallback) {

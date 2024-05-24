@@ -30,14 +30,24 @@ function getCssLoaders() {
 const isProd = process.env.NODE_ENV === "production";
 
 const ExtConfig = {
-  "outlook-chat": [".email.tsx", ".email.ts", ".word.tsx", ".word.ts", ".office.ts", ".office.tsx"],
+  "email-chat": [
+    ".outlook.tsx",
+    ".outlook.ts",
+    ".email.tsx",
+    ".email.ts",
+    ".word.tsx",
+    ".word.ts",
+    ".office.ts",
+    ".office.tsx",
+  ],
 };
 
 const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];
 const ExtArray = ExtConfig[name] || [];
 
 module.exports = async (env, options) => {
-  const dev = options.mode === "development";
+  const isProd = options.mode === "production";
+
   const config = {
     devtool: isProd ? false : "source-map",
     mode: isProd ? "production" : "development",
@@ -187,7 +197,7 @@ module.exports = async (env, options) => {
             from: "manifest*.xml",
             to: path.resolve(__dirname, "dist/[name]" + "[ext]"),
             transform(content) {
-              if (dev) {
+              if (!isProd) {
                 return content;
               } else {
                 return content.toString().replace(new RegExp(urlDev, "g"), urlProd);

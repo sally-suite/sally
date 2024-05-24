@@ -11,7 +11,7 @@ import runScript from './code-interpreter'
 export const tools: ITool[] = [
   runScript
 ];
-
+export default tools;
 // export const toolMap = toolList.reduce((acc, tool) => {
 //     if (tool.name) {
 //         acc[tool.name] = tool.func;
