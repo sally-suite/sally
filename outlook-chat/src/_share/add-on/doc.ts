@@ -75,15 +75,17 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
 
 export const getSelectedText = async (): Promise<string> => {
     return new Promise((resolve, reject) => {
-        Office.context.mailbox.item.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
-            if (result.status === Office.AsyncResultStatus.Succeeded) {
-                // console.log("Selected text: " + result.value);
-                resolve(result?.value?.data)
-                // callback(result.value);
-            } else {
-                console.error("Error getting selected text: " + result.error.message);
-            }
-        });
+        if (Office.context.mailbox.item.getSelectedDataAsync) {
+            Office.context.mailbox.item.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
+                if (result.status === Office.AsyncResultStatus.Succeeded) {
+                    // console.log("Selected text: " + result.value);
+                    resolve(result?.value?.data)
+                    // callback(result.value);
+                } else {
+                    console.error("Error getting selected text: " + result.error.message);
+                }
+            });
+        }
     });
 }
 
