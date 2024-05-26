@@ -174,9 +174,13 @@ export function getApiConfig() {
   const model = getLocalStore(USER_SET_AI_MODEL) || 'gpt-3.5-turbo';
   const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;
   const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
-  const apiHost = getLocalStore(apiBaseUrlKey)
+  const apiHost = getLocalStore(apiBaseUrlKey) || 'https://api.openai.com/v1'
   const apiKey = getLocalStore(apiLocalKey)
+  const clear = () => {
+    setLocalStore(apiLocalKey, '');
+    setLocalStore(apiBaseUrlKey, '');
+  }
   return {
-    model, apiKey, apiHost
+    model, apiKey, apiHost, clear
   }
 }

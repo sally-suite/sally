@@ -81,7 +81,18 @@ export const ModelSelect = (props: IModelSelectProps) => {
         onChange(value);
     }
     const onModelChange = async ({ model, apiKey, baseUrl }: any) => {
-        if (models.includes(model)) {
+        if (models.some(p => p.value === model)) {
+            models.forEach(({ value }) => {
+                const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${value}`;
+                const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${value}`;
+                if (apiKey) {
+                    setLocalStore(apiLocalKey, apiKey)
+                }
+                if (baseUrl) {
+                    setLocalStore(apiBaseUrlKey, baseUrl)
+                }
+            })
+            setOpen(false);
             return;
         }
         const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;

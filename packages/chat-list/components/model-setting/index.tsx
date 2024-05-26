@@ -1,13 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import Modal from 'chat-list/components/modal'
-import Tooltip from '../tooltip';
 import { Loader2 } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
-import userApi from '@api/user'
-import { USER_SET_MODEL_API_KEY, USER_SET_OPENAI_API_HOST } from 'chat-list/config/openai';
-import Icon from '../icon';
+import { USER_SET_MODEL_API_KEY } from 'chat-list/config/openai';
 import { useTranslation } from 'react-i18next';
-import { setLocalStore } from 'chat-list/local/local';
+import { getApiConfig, setLocalStore } from 'chat-list/local/local';
 import Button from '../button';
 
 interface IModelSettingProps {
@@ -42,8 +39,10 @@ export default function ModelSetting(props: IModelSettingProps) {
 
     const onClear = async () => {
         setLocalStore(modelKey, '');
-        await userApi.setUserProperty(modelKey, '');
-        setSetting({ ...setting, model: '', apiKey: '', baseUrl: '' });
+        // await userApi.setUserProperty(modelKey, '');
+        const { clear } = getApiConfig()
+        clear();
+        setSetting({ ...setting, apiKey: '', baseUrl: '' });
         // setOpen(false);
     }
 
