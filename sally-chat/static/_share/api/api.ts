@@ -28,6 +28,9 @@ const api = {
   getPoints: "POST /user/get_points",
   getConversation: 'POST /message/get_conversation',
   search: 'POST /search',
+  getModels: 'POST /models/get_models',
+  addModel: 'POST /models/add_model',
+  removeModel: 'POST /models/remove_model',
 };
 
 export default api;

@@ -2,8 +2,7 @@ import { IGptService } from '../types/api/gpt'
 import { IChatBody, IChatResult, ICompletionsBody, IEmbeddingsBody } from 'chat-list/types/chat';
 import api from '.';
 import { IGetImagesOptions } from 'chat-list/types/image';
-import { getLocalStore } from 'chat-list/local/local';
-import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
+import { getApiConfig } from 'chat-list/local/local';
 import * as openai from 'chat-list/service/open-ai'
 
 class GptServiceMock implements IGptService {
@@ -33,12 +32,21 @@ class GptServiceMock implements IGptService {
     };
     completions: (body: ICompletionsBody) => Promise<string>;
     generateImages = (body: IGetImagesOptions) => {
-        const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
+        const { apiKey } = getApiConfig();
         if (!apiKey) {
             return api.generateImages(body);
         }
         return openai.generateImages(body);
     }
+    addModel = (model: string, baseUrl?: string) => {
+        return api.addModel({ model, baseUrl });
+    };
+    getModels: () => Promise<{ model: string, baseUrl: string }[]> = () => {
+        return api.getModels({});
+    };
+    removeModel = (model: string) => {
+        return api.removeModel({ model });
+    };
 }
 
 export default new GptServiceMock();

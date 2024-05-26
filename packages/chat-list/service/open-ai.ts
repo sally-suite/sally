@@ -1,7 +1,5 @@
 import { IEmbeddingsBody } from 'chat-list/types/chat';
-import { getLocalStore } from 'chat-list/local/local';
-import { USER_SET_APP_ID, USER_SET_OPENAI_API_HOST, USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
-
+import { getApiConfig } from 'chat-list/local/local';
 
 async function* makeTextSteamLineIterator(reader: ReadableStreamDefaultReader) {
     const utf8Decoder = new TextDecoder("utf-8");
@@ -66,10 +64,9 @@ export function mergeToolCalls(toToolCalls: any[], fromToolCalls: any[]) {
 }
 
 export const chat = async (body: any) => {
-    const apiHost = getLocalStore(USER_SET_OPENAI_API_HOST)
-    const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
-    const appId = getLocalStore(USER_SET_APP_ID)
-    const key = appId ? `${apiKey}-${appId}` : apiKey;
+
+    const { apiKey, apiHost } = getApiConfig();
+    const key = apiKey;
     const response = await fetch(`${apiHost}/chat/completions`, {
         method: 'POST',
         headers: {
@@ -84,12 +81,10 @@ export const chat = async (body: any) => {
 }
 
 export const chatStream = async (body: any, callback: any) => {
-    const apiHost = getLocalStore(USER_SET_OPENAI_API_HOST)
-    const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
-    const appId = getLocalStore(USER_SET_APP_ID)
+    const { apiKey, apiHost } = getApiConfig();
+    const key = apiKey;
 
     const controller = new AbortController();
-    const key = appId ? `${apiKey}-${appId}` : apiKey;
     const response = await fetch(`${apiHost}/chat/completions`, {
         method: 'POST',
         headers: {
@@ -146,10 +141,8 @@ export const chatStream = async (body: any, callback: any) => {
     return res;
 }
 export const embeddings = async (body: IEmbeddingsBody) => {
-    const apiHost = getLocalStore(USER_SET_OPENAI_API_HOST)
-    const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
-    const appId = getLocalStore(USER_SET_APP_ID)
-    const key = appId ? `${apiKey}-${appId}` : apiKey;
+    const { apiKey, apiHost } = getApiConfig();
+    const key = apiKey;
     const response = await fetch(`${apiHost}/embeddings`, {
         method: 'POST',
         headers: {
@@ -167,10 +160,9 @@ export const embeddings = async (body: IEmbeddingsBody) => {
 }
 
 export const generateImages = async (body: any) => {
-    const apiHost = getLocalStore(USER_SET_OPENAI_API_HOST)
-    const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
-    const appId = getLocalStore(USER_SET_APP_ID)
-    const key = appId ? `${apiKey}-${appId}` : apiKey;
+
+    const { apiKey, apiHost } = getApiConfig();
+    const key = apiKey;
     const response = await fetch(`${apiHost}/images/generations`, {
         method: 'POST',
         headers: {

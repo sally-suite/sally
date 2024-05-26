@@ -2,17 +2,13 @@ import { IGptService } from 'chat-list/types/api/gpt'
 import { IChatBody, IChatResult, IEmbeddingsBody } from 'chat-list/types/chat';
 import { isProd } from 'chat-list/utils';
 import api from '@api/index';
-import { getLocalStore, getToken } from 'chat-list/local/local';
-import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
+import { getApiConfig, getToken } from 'chat-list/local/local';
 import * as openai from 'chat-list/service/open-ai'
 import { IGetImagesOptions } from 'chat-list/types/image';
-// const api_key = 'fastgpt-RNChA0nnzCWdjeUSvUB9zra165Mq6vw5rtu-65d2b6c4a06865cd2372d57b'
-//https://kn.hiswi.cn/api
-
 
 class GptServiceMock implements IGptService {
     embeddings = async (body: IEmbeddingsBody) => {
-        const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
+        const { apiKey } = getApiConfig();
         if (!apiKey) {
             const token = getToken();
             if (token) {
@@ -32,7 +28,7 @@ class GptServiceMock implements IGptService {
     };
     chat: (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
 
-        const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
+        const { apiKey } = getApiConfig();
         if (!apiKey) {
             const { messages = [], temperature = 0, stream, ...rest } = chatBody;
             const token = getToken();
@@ -144,7 +140,7 @@ class GptServiceMock implements IGptService {
         }
     };
     generateImages = (body: IGetImagesOptions) => {
-        const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
+        const { apiKey } = getApiConfig();
         if (!apiKey) {
             return api.generateImages(body);
         }

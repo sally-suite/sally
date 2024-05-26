@@ -5,16 +5,21 @@ import {
     SelectTrigger,
     SelectValue,
 } from "chat-list/components/ui/select";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { MODEL_LIST, VISION_MODEL_LIST } from 'chat-list/config/llm';
 import { GptModel } from "chat-list/types/chat";
-import { USER_SET_GEMINI_API_KEY, USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
+import { USER_SET_GEMINI_API_KEY, USER_SET_MODEL_API_BASE_URL, USER_SET_MODEL_API_KEY } from 'chat-list/config/openai';
 import userApi from '@api/user'
-import Modal from 'chat-list/components/modal'
+import gptApi from '@api/gpt'
 import useLocalStore from "chat-list/hook/useLocalStore";
 import { cn } from "chat-list/lib/utils";
-import useChatState from "chat-list/hook/useChatState";
-import { buildChatMessage } from "chat-list/utils";
+import ModelSetting from 'chat-list/components/model-setting'
+import { Plus } from "lucide-react"
+import { useTranslation } from 'react-i18next';
+
+import Tooltip from '../tooltip';
+import Icon from '../icon';
+import { getLocalStore, setLocalStore } from "chat-list/local/local";
 
 // export const VISION_MODEL_LIST = [
 //     {
@@ -38,9 +43,17 @@ interface IModelSelectProps {
 export const ModelSelect = (props: IModelSelectProps) => {
     const { type = 'chat', className, value, onChange } = props;
     const [open, setOpen] = useState(false)
-    const [models, setModels] = useState<{ value: string, name: string }[]>(type === 'chat' ? MODEL_LIST : VISION_MODEL_LIST);
+    const modelList = type === 'chat' ? MODEL_LIST : VISION_MODEL_LIST;
+    const [models, setModels] = useState<{ value: string, name: string }[]>(modelList);
     const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
-    const { appendMsg } = useChatState();
+    // const { apiKey, baseUrl, setApiKey, setBaseUrl } = useModel();
+    const [isEdit, setIsEdit] = useState(true);
+    const { t } = useTranslation();
+    const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${value}`;
+    const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${value}`;
+    const apiKey = getLocalStore(apiLocalKey);
+    const baseUrl = getLocalStore(apiBaseUrlKey);
+
     const checkApiKey = async () => {
         if (isAlert) {
             return;
@@ -50,59 +63,112 @@ export const ModelSelect = (props: IModelSelectProps) => {
             setOpen(true);
         }
     }
-    const onConfirm = () => {
-        setOpen(false);
-        setIsAlert(true);
+
+    const onOpen = (open: boolean) => {
+        setOpen(open);
     }
-    const onValueChange = async (value: GptModel) => {
+
+    const onValueChange = async (value: GptModel | 'new-model') => {
         if (value === 'gemini-pro') {
             checkApiKey();
         }
-        // if (value === 'gpt-4o') {
-        //     const apiKey = await userApi.getUserProperty(USER_SET_OPENAI_API_KEY);
-        //     if (!apiKey) {
-        //         appendMsg(buildChatMessage("Sorry, currently we don't provide GPT-4o modeling service, you can only experience gpt4o modeling with your own key!", 'text', 'assistant'));
-        //         return;
-        //     }
-        // }
+        if (value === 'new-model') {
+            setIsEdit(false);
+            setOpen(true)
+            return;
+        }
+        setIsEdit(true);
         onChange(value);
     }
-    // useEffect(() => {
-    //     // if (list.length > 0) {
-    //     //     const ls = MODEL_LIST.filter(item => list.includes(item.value as GptModel));
-    //     //     setModels(ls)
-    //     // }
-    //     // if (user) {
-    //     //     if (user.version == 'standard'||) {
-    //     //         const ls = MODEL_LIST.filter(item => item.name == 'gpt-4');
-    //     //         setModels(ls)
-    //     //     }
-    //     // }
-    // }, [user])
+    const onModelChange = async ({ model, apiKey, baseUrl }: any) => {
+        if (models.includes(model)) {
+            return;
+        }
+        const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;
+        const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
+        if (apiKey) {
+            setLocalStore(apiLocalKey, apiKey)
+        }
+        if (baseUrl) {
+            setLocalStore(apiBaseUrlKey, baseUrl)
+        }
+        await gptApi.addModel(model)
+        loadModels();
+        setOpen(false);
+
+    }
+    const onRemove = async (model: string) => {
+        await gptApi.removeModel(model)
+        onChange('gpt-3.5-turbo')
+        await loadModels();
+        setOpen(false);
+    }
+    const loadModels = async () => {
+        const list = await gptApi.getModels();
+        const ls = list.map(item => {
+            return {
+                custom: true,
+                value: item.model,
+                name: item.model
+            }
+        });
+        setModels(modelList.concat(ls))
+
+    }
+    useEffect(() => {
+        loadModels();
+    }, [])
     return (
-        <>
+        <div className="flex flex-row">
             <Select
                 // className={cn('h-9', className)}
                 value={value}
                 defaultValue={'gpt-3.5-turbo'}
                 onValueChange={onValueChange}
             >
-                <SelectTrigger className={cn("h-6 min-w-[90px] rounded-full", className)}>
+                <SelectTrigger className={cn("h-6 min-w-[90px] rounded-full", className)} onClick={() => setListOpen(true)}>
                     <SelectValue placeholder="Theme" />
                 </SelectTrigger>
                 <SelectContent side="top" className="-left-2 ">
                     {
                         models && (
-                            models.map(item =>
+                            models.map((item) =>
                                 <SelectItem hideIndicator={false} key={item.value} className="h-6 cursor-pointer" value={item.value}>
                                     {item.name}
                                 </SelectItem>
                             )
                         )
                     }
+                    <hr className="my-1" />
+                    <SelectItem hideIndicator={true} className="h-6 cursor-pointer" value={'new-model'}>
+                        <div className="flex flex-row items-center h-6 text-sm cursor-pointer" >
+                            <Plus height={16} width={16} className="mx-2 shrink-0" />New Model
+                        </div>
+                    </SelectItem>
                 </SelectContent>
             </Select>
-            <Modal
+            <Tooltip tip={t('common.set_openai_key', 'Set OpenAI Key')}>
+                <Icon name='openai' className="ml-1" style={{
+                    width: 16,
+                    height: 16
+                }} onClick={() => {
+                    setIsEdit(true);
+                    onOpen(true)
+                }} />
+            </Tooltip>
+            {
+                !isEdit && (
+                    <ModelSetting isEdit={isEdit} value={{ model: '' }} onOpen={onOpen} open={open} onChange={onModelChange} />
+
+                )
+            }
+            {
+                isEdit && (
+                    <ModelSetting isEdit={isEdit} value={{ model: value, baseUrl, apiKey }} onOpen={onOpen} open={open} onChange={onModelChange} onRemove={onRemove} />
+
+                )
+            }
+            {/* <Modal
                 title='No Gemini API Key'
                 open={open}
                 showConfirm={true}
@@ -124,8 +190,8 @@ export const ModelSelect = (props: IModelSelectProps) => {
                         Gemini AI
                     </a>.
                 </p>
-            </Modal>
-        </>
+            </Modal> */}
+        </div>
 
     )
 }

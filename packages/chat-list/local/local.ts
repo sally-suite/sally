@@ -1,3 +1,4 @@
+import { USER_SET_AI_MODEL, USER_SET_MODEL_API_BASE_URL, USER_SET_MODEL_API_KEY } from "chat-list/config/openai";
 import { SHEET_CHAT_FROM_LANG, SHEET_CHAT_TO_LANG, SHEET_CHAT_TRANSLATE_ENGINE } from "chat-list/config/translate";
 import { GptModel } from "chat-list/types/chat";
 import { ILangItem } from "chat-list/types/translate";
@@ -167,4 +168,15 @@ export const getColAgents = (name: string) => {
 
 export const setColAgents = (name: string, tools: string[]) => {
   return setLocalStore(`${AGENT_AGENT}_${name}`, tools);
+}
+
+export function getApiConfig() {
+  const model = getLocalStore(USER_SET_AI_MODEL) || 'gpt-3.5-turbo';
+  const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;
+  const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
+  const apiHost = getLocalStore(apiBaseUrlKey)
+  const apiKey = getLocalStore(apiLocalKey)
+  return {
+    model, apiKey, apiHost
+  }
 }

@@ -10,16 +10,11 @@ import ModelSelect from 'chat-list/components/model-select';
 import { GptModel } from 'chat-list/types/chat';
 import Tooltip from 'chat-list/components/tooltip'
 import Modal from 'chat-list/components/modal'
-import OpenaiSetting from 'chat-list/components/openai-setting'
 import GeminiSetting from 'chat-list/components/gemini-setting'
 
 import LicenseSetting from 'chat-list/components/license-setting'
 import LanguageSwitch from 'chat-list/components/language-switch'
 import { useTranslation } from 'react-i18next';
-import { formatNumber, formatNumberWithCommas } from 'chat-list/utils';
-import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
-import { cn } from 'chat-list/lib/utils';
-import useLocalStore from 'chat-list/hook/useLocalStore';
 import PriceCard from 'chat-list/components/price-card'
 // import Icon from '../icon';
 export default function index() {
@@ -28,7 +23,6 @@ export default function index() {
     // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
     const { plugin, platform, model, setModel } = useContext(ChatContext);
     const { user, loading: userInfoLoading, points } = useContext(UserContext);
-    const { value: haveSetOpenAIKey } = useLocalStore(USER_SET_OPENAI_API_KEY, '')
     const [alert, setAlert] = useState({
         open: false,
         title: '',
@@ -77,11 +71,11 @@ export default function index() {
         <div className='flex flex-row px-1 pb-1 justify-between items-center text-gray-500'>
             <div className='flex flex-row items-center'>
                 <ModelSelect list={plugin?.models || []} value={model} onChange={onModelChange} />
-                {
+                {/* {
                     model.startsWith('gpt') && (
                         <OpenaiSetting />
                     )
-                }
+                } */}
                 {
                     model.startsWith('gemini') && (
                         <GeminiSetting />

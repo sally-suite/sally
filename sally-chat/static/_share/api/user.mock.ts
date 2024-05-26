@@ -34,7 +34,7 @@ class UserServiceMock implements IUserService {
         // // debugger;
         // return result;
         return Promise.resolve({
-            state: 'free',
+            state: 'paid',
             email: 'hongyin163@gmail.com',
             order: null,
             version: 'standard',
@@ -42,8 +42,7 @@ class UserServiceMock implements IUserService {
             exp: Date.now(),
             gptLimit: 12,
             noApiKey: true,
-            points: 10,
-
+            points: 10
         } as unknown as IUserOrderState)
     };
     sentMessage: (message: IUserMessage) => Promise<void> = async (message) => {
@@ -55,31 +54,22 @@ class UserServiceMock implements IUserService {
         return;
     };
     getAgent = async (id: string) => {
-        // return await api.getAgent({ id });
-        return null;
+        return await api.getAgent({ id });
     }
     getAgents = async ({ email, type }: any) => {
-        // return await api.getAgents({ email, type });
-        return [];
+        return await api.getAgents({ email, type });
     }
     addAgent = async (agent: IAgent) => {
-        // await api.addAgent(agent);
+        await api.addAgent(agent);
         return Promise.resolve();
     }
     updateAgent = async (agent: IAgent) => {
-        // await api.updateAgent(agent)
+        await api.updateAgent(agent)
         return Promise.resolve();
     }
     getPoints = async () => {
-        // return await api.getPoints({});
-        return 1000;
+        return await api.getPoints({});
     }
-    getConversation = async () => {
-        return await api.getConversation({
-            offset: 0
-        });
-    }
-
 }
 
 export default new UserServiceMock();

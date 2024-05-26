@@ -2,14 +2,13 @@ import { IGptService } from 'chat-list/types/api/gpt'
 import { IChatBody, IChatResult, IEmbeddingsBody } from 'chat-list/types/chat';
 import { isProd } from 'chat-list/utils';
 import api from '@api/index';
-import { getLocalStore } from 'chat-list/local/local';
-import { USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
+import { getApiConfig } from 'chat-list/local/local';
 import * as openai from 'chat-list/service/open-ai'
 
 
 class GptService implements IGptService {
     embeddings = async (body: IEmbeddingsBody) => {
-        const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
+        const { apiKey } = getApiConfig();
         if (!apiKey) {
             const result = await api.embeddings(body);
             return result;
@@ -27,7 +26,7 @@ class GptService implements IGptService {
         return result;
     };
     chat: (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
-        const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
+        const { apiKey } = getApiConfig();
         if (!apiKey) {
             const { messages = [], temperature = 0, stream, ...rest } = chatBody;
             if (!stream) {
@@ -134,6 +133,15 @@ class GptService implements IGptService {
             }
             return res;
         }
+    };
+    addModel = (model: string, baseUrl: string) => {
+        return api.addModel({ model, baseUrl });
+    };
+    getModels: () => Promise<{ model: string, baseUrl: string }[]> = () => {
+        return api.getModels({});
+    };
+    removeModel = (model: string) => {
+        return api.removeModel({ model });
     };
 }
 
