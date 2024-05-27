@@ -529,15 +529,14 @@ const ChatProvider = ({
     }
     memStore.privateState = true;
     checkState();
+  }, [plugin]);
+
+  useEffect(() => {
     plugin.context = context.current;
     if (plugin.onLoad) {
       plugin.onLoad();
-
     }
-    return () => {
-      resetList([])
-    }
-  }, []);
+  }, [plugin]);
 
   useEffect(() => {
     if (plugins) {

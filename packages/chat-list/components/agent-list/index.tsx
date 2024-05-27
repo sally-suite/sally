@@ -11,20 +11,20 @@ interface IAgentListProps {
 
 export default function AgentList(props: IAgentListProps) {
     const { hideName = false, onSelect: onAgentSelect } = props;
-    const { plugins, plugin, setPlugin, resetList, messages, setMode, } = useChatState();
+    const { plugins, plugin, } = useChatState();
     const onSelect = (plg: IChatPlugin) => {
         // console.log(plugin)
-        if (plugin) {
-            (plugin as any)['messages'] = messages;
-        }
-        const msgs = (plg as any)['messages'];
-        if (msgs) {
-            resetList(msgs);
-        } else {
-            resetList([]);
-        }
-        setMode('chat');
-        setPlugin(plg)
+        // if (plugin) {
+        //     (plugin as any)['messages'] = messages;
+        // }
+        // const msgs = (plg as any)['messages'];
+        // if (msgs) {
+        //     resetList(msgs);
+        // } else {
+        //     resetList([]);
+        // }
+        // setMode('chat');
+        // setPlugin(plg)
         if (onAgentSelect) {
             onAgentSelect(plg)
         }

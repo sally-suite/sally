@@ -67,7 +67,7 @@ export default function ModelSetting(props: IModelSettingProps) {
             model, baseUrl, apiKey
         })
     }, [value])
-    console.log(setting)
+
     return (
         <>
 

@@ -20,7 +20,7 @@ export type DocType = 'sheet' | 'doc' | 'slide' | 'chat' | 'side';
  * - chat: Chat list
  * - custom: Use render function to custom UI.
  */
-export type ModeType = 'chat' | 'custom' | string;
+export type ModeType = 'chat' | 'custom' | 'mixed' | string;
 
 export type Platform = 'google' | 'office' | 'only' | 'other';
 

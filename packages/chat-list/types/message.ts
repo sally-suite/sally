@@ -63,6 +63,7 @@ export interface QuickReplyItem {
   img?: string;
   isNew?: boolean;
   isHighlight?: boolean;
+  element?: React.ReactNode;
   onRemove?: (code: string) => void;
 }
 export interface QuickReplyProps {

@@ -1,8 +1,5 @@
-import React, { useCallback, useContext, useEffect, useState } from 'react';
-// import '@chatui/core/es/styles/index.less';
-// // 引入组件
-// import '@chatui/core/dist/index.css';
 
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
 import Composer from 'chat-list/components/composer';
 import ReactMarkdown from 'chat-list/components/markdown';
@@ -17,7 +14,7 @@ import MessageList from 'chat-list/components/message-list';
 import ChatFooter from 'chat-list/components/chat-footer';
 import { cn } from 'chat-list/lib/utils';
 
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import Loading from '../loading-logo';
 import ErrorBoundary from 'chat-list/components/error-boundary'
 import { pageView } from 'chat-list/service/log';
@@ -37,6 +34,8 @@ const App = (props: IChatListProps) => {
   const { className } = props;
   // const [mode, setMode] = useState<ModeType>('chat-list')
   const navigate = useNavigate();
+  const { agent } = useParams();
+
   const context = useContext(ChatContext);
   const {
     messages,
@@ -143,21 +142,31 @@ const App = (props: IChatListProps) => {
     }
   }, [loading]);
 
+  useEffect(() => {
+    if (agent) {
+      setPlugin(plugins.find(p => p.action === agent));
+    } else {
+      setPlugin(plugins[0]);
+    }
+
+  }, [agent]);
+
+
   if (loading) {
     return (
       <Loading />
     );
   }
 
-  if (mode == 'custom' && plugin.render) {
+  if (plugin.mode == 'custom' && plugin.render) {
     if (plugin.render) {
       pageView(plugin.action);
       return (
         <div className={cn('flex flex-col h-screen bg-white', className)}>
-          <Header title={plugin.name} onBack={() => {
-            // setPlugin(plugins.find(p => p.action === 'sally'))
+          {/* <Header title={plugin.name} onBack={() => {
+            navigate(`/${plugin.action}`)
             setMode('chat')
-          }} />
+          }} /> */}
           <div className='flex-1 overflow-auto'>
             <ErrorBoundary>
               {plugin.render()}
@@ -219,7 +228,6 @@ const App = (props: IChatListProps) => {
       <ChatFooter />
     </div>
   );
-
 };
 
 export default App;

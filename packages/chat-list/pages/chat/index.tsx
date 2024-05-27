@@ -21,9 +21,7 @@ const App = () => {
     const back = () => {
         window.location.href = '/';
     }
-    const onOpenChange = () => {
 
-    }
     useEffect(() => {
         const loading = document.getElementById('loading');
         if (loading) {

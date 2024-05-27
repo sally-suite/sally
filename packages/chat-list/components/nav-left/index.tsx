@@ -3,19 +3,34 @@ import Icon from 'chat-list/components/icon';
 import AgentList from 'chat-list/components/agent-list';
 import useUserState from 'chat-list/hook/useUserState';
 import { X } from 'lucide-react';
-
+import useChatState from 'chat-list/hook/useChatState';
+import { IChatPlugin } from 'chat-list/types/plugin';
+import { useNavigate } from 'react-router-dom'
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
 }
 
 const LeftNavigation = (props: ILeftNavigationProps) => {
     const { onOpen } = props;
-    const { user } = useUserState();
-
+    const { user, } = useUserState();
+    const { plugin, setPlugin, resetList, messages, setMode, } = useChatState();
+    const navigate = useNavigate();
     const toggleNavigation = () => {
         onOpen?.(false);
     };
-    const onAgentSelect = () => {
+    const onAgentSelect = (plg: IChatPlugin) => {
+        if (plugin) {
+            (plugin as any)['messages'] = messages;
+        }
+        const msgs = (plg as any)['messages'];
+        if (msgs) {
+            resetList(msgs);
+        } else {
+            resetList([]);
+        }
+        setMode('chat');
+        // setPlugin(plg)
+        navigate(`/${plg.action}`)
         onOpen?.(false)
     }
 

@@ -40,6 +40,10 @@ const router = createHashRouter(
         //   path: '/agent-store',
         //   element: <AgentStore />,
         // }
+        {
+            path: '/:agent/*',
+            element: <Chat />
+        },
     ],
     {
         basename: '/',

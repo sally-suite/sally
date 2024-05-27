@@ -11,14 +11,12 @@ import { ChatContext } from '../../store/chatContext';
 import Bubble from 'chat-list/components/bubble';
 
 import { buildChatMessage } from 'chat-list/utils'
-import { LucideIcon, Settings, TextCursor, TextCursorInput } from 'lucide-react';
 import FilesCard from 'chat-list/components/card-files'
 import Header from 'chat-list/components/header';
 import MessageList from 'chat-list/components/message-list';
 import ChatFooter from 'chat-list/components/chat-footer';
 import { cn } from 'chat-list/lib/utils';
 
-import { useNavigate, useParams } from 'react-router-dom';
 import Loading from '../loading-logo';
 import ErrorBoundary from 'chat-list/components/error-boundary'
 import { pageView } from 'chat-list/service/log';
@@ -26,7 +24,6 @@ import CheckContext from 'chat-list/components/check-context'
 import SelectText from 'chat-list/components/selected-text';
 import Avatar from 'chat-list/components/avatars';
 import ChatHeader from 'chat-list/components/chat-header';
-import ToolsRender from 'chat-list/components/render-tools'
 import ToolList from 'chat-list/components/tool-list';
 import AgentPanel from '../agent-panel';
 import NewChat from 'chat-list/components/new-chat'
@@ -41,8 +38,7 @@ const App = (props: IChatListProps) => {
 
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
-  const navigate = useNavigate();
-
+  // const navigate = useNavigate();
   const context = useContext(ChatContext);
   const {
     messages,
@@ -146,6 +142,7 @@ const App = (props: IChatListProps) => {
       }
     }
   }, [loading]);
+
 
   if (loading) {
     return (

@@ -13,7 +13,8 @@ import { Waypoints } from "lucide-react";
 import introduce from './promps/introduce.md'
 import CardConfirm from 'chat-list/components/card-confirm'
 import { getHeaderList } from 'chat-list/service/sheet'
-import instruction from './promps/instruction.md'
+import instruction from './promps/instruction.md';
+import FlowRender from 'chat-list/components/render-planner'
 /**
  * Main service, task split ,plan
  */
@@ -28,6 +29,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   shortDescription = "Split task and execute a series of tasks.";
   instruction = instruction;
   introduce = introduce;
+  mode = 'custom';
   quickReplies = (input: string) => {
     return [] as QuickReplyItem[];
   };
@@ -184,6 +186,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     }
     return;
   };
+  render = () => {
+    return <FlowRender />
+  }
 }
 
 export default new Main();

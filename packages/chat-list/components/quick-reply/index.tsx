@@ -51,6 +51,9 @@ export default function QuickReply(props: IQuickReplyProps) {
             } */}
             {
                 items.map((item, i) => {
+                    if (item.element) {
+                        return item.element;
+                    }
                     if (item.tip) {
                         return (
                             <Tolltip key={item.code} tip={item.tip} >

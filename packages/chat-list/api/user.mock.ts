@@ -2,7 +2,7 @@ import { IUserOrderState } from 'chat-list/types/license';
 import { IUserService } from '../types/api/user'
 import { sleep } from 'chat-list/utils';
 import { login } from 'chat-list/service/auth'
-import { IApiLimit, IUserMessage } from 'chat-list/types/user';
+import { IApiLimit, IPlan, IUserMessage } from 'chat-list/types/user';
 import { IAgent } from 'chat-list/types/agent';
 import { IConversation } from 'chat-list/types/conversation';
 
@@ -63,6 +63,18 @@ class UserServiceMock implements IUserService {
     getConversation = async (): Promise<IConversation[]> => {
         return []
     }
+    addPlan = async (plan: IPlan) => {
+        return
+    };
+    getPlan = async (id: string) => {
+        return
+    };
+    removePlan = async (id: string) => {
+        return
+    };
+    getPlanList = async (): Promise<IPlan[]> => {
+        return
+    };
 
 }
 

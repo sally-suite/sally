@@ -11,7 +11,7 @@ import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import { initEnv } from "chat-list/tools/sheet/python/util";
 import avatarPng from 'chat-list/assets/img/python-32.png';
-
+import CardUpload from 'chat-list/components/card-upload'
 /**
  * Code generation and run it in Google Apps Script
  */
@@ -51,11 +51,22 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     return await getSheetInfo()
   }
   initialize = false
+  // onLoad = () => {
+  //   const { appendMsg } = this.context;
+  //   if (!window.INPUT_EXCEL_FILE) {
+  //     appendMsg(this.buildChatMessage(<CardUpload />, 'card'))
+  //     return;
+  //   }
+  // };
   async onReceive(message: IChatMessage, options?: { stream: boolean; }): Promise<any> {
-    const { showMessage } = this.context;
+    const { showMessage, appendMsg } = this.context;
     const { type, files } = message;
     if (type == 'parts') {
       window.INPUT_EXCEL_FILE = files[0]
+    }
+    if (!window.INPUT_EXCEL_FILE) {
+      appendMsg(this.buildChatMessage(<CardUpload />, 'card'))
+      return;
     }
     if (!this.initialize) {
       const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));

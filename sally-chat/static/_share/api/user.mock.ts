@@ -3,7 +3,7 @@ import { IUserService } from 'chat-list/types/api/user'
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
-import { IUserMessage } from 'chat-list/types/user';
+import { IPlan, IUserMessage } from 'chat-list/types/user';
 import { IAgent } from 'chat-list/types/agent';
 
 class UserServiceMock implements IUserService {
@@ -70,6 +70,18 @@ class UserServiceMock implements IUserService {
     getPoints = async () => {
         return await api.getPoints({});
     }
+    addPlan = async (plan: IPlan) => {
+        return await api.addPlan(plan);
+    };
+    getPlan = async (id: string) => {
+        return await api.getPlan({ id });
+    };
+    removePlan = async (id: string) => {
+        return await api.removePlan({ id });
+    };
+    getPlanList = async (): Promise<IPlan[]> => {
+        return await api.getPlanList({});
+    };
 }
 
 export default new UserServiceMock();

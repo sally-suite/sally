@@ -51,3 +51,16 @@ export interface IUserMessage {
   email?: string,
   model: string,
 }
+
+export interface IPlanTask {
+  id: string;
+  text: string;
+  steps?: IPlanTask[]
+}
+
+export interface IPlan {
+  id?: string;
+  name: string;
+  description?: string;
+  tasks?: IPlanTask[]
+}
