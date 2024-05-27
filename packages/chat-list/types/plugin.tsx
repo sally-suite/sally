@@ -305,11 +305,19 @@ export abstract class ChatPluginBase implements IChatPlugin {
         return result;
     }
     getTools = () => {
-        const { docType, agentTools } = this.context;
+        const { docType, agentTools, plugin } = this.context;
         // const agentToolKey = `${docType}_${AGENT_TOOL}_${this.action}`;
         const tools = this.tools;
         // const agentTools: IAgentToolItem[] = getLocalStore(agentToolKey)
-        if (!agentTools) {
+        if (plugin.action != this.action) {
+            return (tools.map((name) => {
+                return {
+                    id: name,
+                    name: snakeToWords(name),
+                    enable: true
+                }
+            }));
+        } else if (!agentTools) {
             return (tools.map((name) => {
                 return {
                     id: name,

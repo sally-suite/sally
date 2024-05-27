@@ -51,7 +51,7 @@ export default function Image(props: any) {
             // setPlugin(plg)
             const file = await base64ToFile(props.src, 'image.png')
             setFileList([file])
-            setText('@Vision')
+            setText('@Vision ')
         }
 
     }

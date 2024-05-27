@@ -134,6 +134,15 @@ class GptService implements IGptService {
             return res;
         }
     };
+    addModel = (model: string, baseUrl: string) => {
+        return api.addModel({ model, baseUrl });
+    };
+    getModels: () => Promise<{ model: string, baseUrl: string }[]> = () => {
+        return api.getModels({});
+    };
+    removeModel = (model: string) => {
+        return api.removeModel({ model });
+    };
 }
 
 export default new GptService();

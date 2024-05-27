@@ -24,7 +24,7 @@ export const plugins = [
   // Chart,
   Translate,
   Intelligent,
-  Analyst,
+  // Analyst,
   Vision,
   // Knowledge,
   Python,

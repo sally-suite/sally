@@ -58,15 +58,23 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   //     return;
   //   }
   // };
+  uploadFile = async () => {
+    const { appendMsg } = this.context;
+    return new Promise((resolve, reject) => {
+      appendMsg(this.buildChatMessage(<CardUpload onUpload={(files) => {
+        window.INPUT_EXCEL_FILE = files[0]
+        resolve(files[0])
+      }} />, 'card'))
+    })
+  }
   async onReceive(message: IChatMessage, options?: { stream: boolean; }): Promise<any> {
-    const { showMessage, appendMsg } = this.context;
+    const { showMessage } = this.context;
     const { type, files } = message;
     if (type == 'parts') {
       window.INPUT_EXCEL_FILE = files[0]
     }
     if (!window.INPUT_EXCEL_FILE) {
-      appendMsg(this.buildChatMessage(<CardUpload />, 'card'))
-      return;
+      await this.uploadFile();
     }
     if (!this.initialize) {
       const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));

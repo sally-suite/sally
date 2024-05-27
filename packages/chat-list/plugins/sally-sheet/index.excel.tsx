@@ -144,7 +144,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     return await getSheetInfo();
   }
   tools = ['generate_function', 'recommend_charts', 'generate_table', 'generate_pivot_table', 'complete_table', 'filter_by_condition'];
-  agents = ['intelligent', 'translate', 'analyst', 'vision', 'python', 'vba'];
+  agents = ['intelligent', 'translate', 'vision', 'python', 'vba'];
   // onLoad = () => {
   //   // this.agents = this.context.plugins.filter(p => p.action != this.action).map(p => p.action);
   //   const { appendMsg } = this.context;
