@@ -29,10 +29,10 @@ import { useTranslation } from 'react-i18next';
 
 const router = createMemoryRouter(
   [
-    {
-      path: '/chat',
-      element: <Chat />
-    },
+    // {
+    //   path: '/chat',
+    //   element: <Chat />
+    // },
     {
       path: '/',
       element: <ChatList />,

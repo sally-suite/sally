@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
 import { TextCursor, TextCursorInput, Mail } from 'lucide-react'
@@ -11,7 +11,8 @@ export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
     const { t } = useTranslation();
     const [text, setText] = useState('');
-    const [type, setType] = useState('text')
+    const [type, setType] = useState('text');
+    const unregist = useRef(null);
     const loopSelectedText = () => {
         timer = setTimeout(async () => {
             const text = await docApi.getSelectedText();
@@ -34,15 +35,19 @@ export default function index(props: ISelectedTextProps) {
         // }
         // loopSelectedText();
     }
-    useEffect(() => {
-        const unregist = docApi.registSelectEvent((text: string, type: 'text' | 'email') => {
+    async function registEvent() {
+        unregist.current = await docApi.registSelectEvent((text: string, type: 'text' | 'email') => {
             setText(text);
             setType(type)
             onSelect?.(text);
         });
+
+    }
+    useEffect(() => {
+        registEvent();
         return () => {
-            if (unregist) {
-                unregist();
+            if (unregist?.current) {
+                unregist.current();
             }
         }
     }, [])
