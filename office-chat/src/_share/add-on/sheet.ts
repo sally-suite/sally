@@ -322,7 +322,10 @@ export const setValues = async (values: string[][], sheetName?: string) => {
                 if (range.rowCount > 1 || range.columnCount > 1) {
                     startRow = range.rowIndex + 1;
                     startColumn = range.columnIndex + 1;
+                    // range.clear('Contents')
                 } else {
+                    // const usedRange = tarSheet.getUsedRange();
+                    // usedRange.clear('Contents')
                     startRow = 1;
                     startColumn = 1;
                 }

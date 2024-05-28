@@ -1,7 +1,7 @@
 /* eslint-disable no-inner-declarations */
 import { ChatState, ITool } from "chat-list/types/plugin";
 import description from './prompts/description.md';
-import scriptDescription from './prompts/script-description.md';
+import scriptDescription from './prompts/script-description.openpyxl.md';
 import { buildChatMessage, extractCodeFromMd } from "chat-list/utils";
 import { createXlsxFile, prepareFolder, writeFile, runFunction, readFilesToData, convertFileToMark, initEnv, updateFileToSheet } from '../util';
 
@@ -37,7 +37,6 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
         context?.appendMsg(resMsg);
     }
     return 'Task completed, let user check result and update data to sheet.';
-
 }
 
 export default {

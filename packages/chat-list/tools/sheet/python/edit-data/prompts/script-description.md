@@ -5,7 +5,7 @@ RULE:
 1. Generate a function named "main as the main function.
 1. Input Excel file in the directory "/input", the file name is data.xlsx
 1. Save the modified file in the "/output" directory.
-1. Use pandas or openpyxl to achieve Excel editing, output xlsx file
+1. Use pandas to achieve Excel editing, output xlsx file
 1. when read excel file using pandas, consider header parameter is from 0
 
 OUTPUT SAMPLE:

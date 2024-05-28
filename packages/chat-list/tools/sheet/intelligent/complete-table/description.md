@@ -1,4 +1,4 @@
-Do follow tasks, only be invoked if the user has selected a data range.
+Hlep user do follow tasks to complete data, only be invoked if the user has selected a data range.
 
 TASK INCLUDES:
 

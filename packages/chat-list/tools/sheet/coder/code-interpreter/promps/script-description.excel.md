@@ -14,3 +14,23 @@ RULE:
 - If have other functions, put them in main
 - do not set parameters for main function
 - Use latest version of Excel JavsaScript API.
+
+OUTPUT SAMPLE:
+
+```javascript
+function main() {
+  return Excel.run(async (context) => {
+    var sheet = context.workbook.worksheets.getActiveWorksheet();
+    var range = sheet.getUsedRange();
+    range.load('values');
+    await context.sync();
+    var data = range.values;
+    // other code for editing data
+
+    // update data to range
+    range.setValues(data);
+    await context.sync();
+    return result;
+  });
+}
+```
