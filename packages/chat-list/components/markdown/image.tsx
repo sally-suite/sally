@@ -16,6 +16,7 @@ export default function Image(props: any) {
     const [loading, setLoading] = useState(true);
     const [hover, setHover] = useState(false);
     const [error, setError] = useState('');
+    const [hasVision] = useState(plugins.some(p => p.action === 'vision'))
     const { t } = useTranslation();
 
 
@@ -158,14 +159,18 @@ export default function Image(props: any) {
                         >
                             {t('common.insert')}
                         </IconButton>
-                        <IconButton
-                            title={t('common.analyze_by_vision', `Analyze by Vision`)}
-                            onClick={onAnalyze}
-                            icon={LineChart}
-                            className=' w-auto ml-0 px-1 py-3 border-none '
-                        >
-                            {t('common.analyze')}
-                        </IconButton>
+                        {
+                            hasVision && (
+                                <IconButton
+                                    title={t('common.analyze_by_vision', `Analyze by Vision`)}
+                                    onClick={onAnalyze}
+                                    icon={LineChart}
+                                    className=' w-auto ml-0 px-1 py-3 border-none '
+                                >
+                                    {t('common.analyze')}
+                                </IconButton>
+                            )
+                        }
                     </div>
                 )
             }
