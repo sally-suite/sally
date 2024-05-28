@@ -21,7 +21,7 @@ function showModalDialog(file, title, width = 1500, height = 900) {
   var html = HtmlService.createHtmlOutputFromFile(file)
     .setWidth(width)
     .setHeight(height);
-  SpreadsheetApp.getUi().showModalDialog(html, title);
+  SlidesApp.getUi().showModalDialog(html, title);
 }
 
 function onDocOpen() {

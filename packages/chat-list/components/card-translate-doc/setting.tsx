@@ -6,10 +6,6 @@ import {
   CardFooter,
   // RadioGroup,
 } from "chat-list/components/ui/card";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue
-  // RadioGroup,
-} from "chat-list/components/ui/select";
 import Button from "../button";
 import LanguageList from "chat-list/components/language-list";
 import toast from "chat-list/components/ui/use-toast";
@@ -22,7 +18,7 @@ import {
 } from "chat-list/config/translate";
 import TransStyleList from "../trans-style-list";
 import { useTranslation } from 'react-i18next'
-import { ArrowUpDown } from "lucide-react";
+import { Input } from "../ui/input";
 
 export type ILangItem = {
   value: string;
@@ -49,16 +45,16 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
   const { t } = useTranslation(['translate']);
 
   const { value: source, setValue: setSource } =
-    useLocalStore(SHEET_CHAT_FROM_LANG);
+    useLocalStore<{ value: string, text: string }>(SHEET_CHAT_FROM_LANG);
   const { value: target, setValue: setTarget } =
-    useLocalStore(SHEET_CHAT_TO_LANG);
+    useLocalStore<{ value: string, text: string }>(SHEET_CHAT_TO_LANG);
 
-  const { value: engine, setValue: setEngine } = useLocalStore(
+  const { value: engine, setValue: setEngine } = useLocalStore<"google" | "gpt">(
     SHEET_CHAT_TRANSLATE_ENGINE,
     "gpt"
   );
 
-  const { value: style, setValue: setStyle } = useLocalStore(
+  const { value: style, setValue: setStyle } = useLocalStore<string>(
     SHEET_CHAT_TRANSLATE_STYLE,
     "Formal"
   );
@@ -84,10 +80,14 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
   const onSelectTarget = (value: string, text: string) => {
     setTarget({ value, text });
   };
+  const onTargetChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+
+    setTarget({ value: e.target.value, text: e.target.value });
+  }
   const onSelectStyle = (value: string, text: string) => {
-    setStyle({ value, text });
+    setStyle(value);
   };
-  const onEngineChanage = (val: string) => {
+  const onEngineChanage = (val: "google" | "gpt") => {
     setEngine(val);
   };
   const onExchange = () => {
@@ -111,7 +111,11 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
             <ArrowUpDown className=" absolute cursor-pointer top-1 right-0" onClick={onExchange} />
           </div> */}
           <h3 className="input-label">{t('to_language_label', 'To Language:')}</h3>
-          <LanguageList value={target?.value} onChange={onSelectTarget} />
+          <div className="flex flex-row items-center space-x-1">
+            <Input className="flex-2" value={target?.text} onChange={onTargetChange}></Input>
+            <LanguageList className="flex-1" value={target?.value} onChange={onSelectTarget} />
+          </div>
+          {/* <LanguageList value={target?.value} onChange={onSelectTarget} /> */}
           {/* <h3 className="input-label">{t('translate_engine_label', 'Translate Engine:')}</h3>
           <Select value={engine} onValueChange={onEngineChanage}>
             <SelectTrigger className="w-[180px]">
@@ -128,7 +132,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
             </SelectContent>
           </Select> */}
           <h3 className="input-label">{t('tone_label', 'Tone:')}</h3>
-          <TransStyleList value={style?.value} onChange={onSelectStyle} />
+          <TransStyleList value={style} onChange={onSelectStyle} />
         </div>
       </CardContent>
       <CardFooter>

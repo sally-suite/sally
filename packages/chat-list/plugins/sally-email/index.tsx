@@ -33,7 +33,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   fileConfig = {
     accept: {
       text: false,
-      image: true
+      image: false
     },
     maxSize: 2 * 1014 * 1024,
     maxFiles: 1,
@@ -172,12 +172,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search'];
+  tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images'];
   agents: any[] = [];
   injectContext = async () => {
     const text = await docApi.getSelectedText();
     if (text) {
-      return `USER SELECTED TEXT:\n\n${text}`
+      return `USER SELECTED TEXT:\n\n"""\n${text}\n"""`
     }
     return "NO SELECTED TEXT.";
   }

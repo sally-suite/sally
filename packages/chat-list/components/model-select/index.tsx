@@ -116,15 +116,16 @@ export const ModelSelect = (props: IModelSelectProps) => {
     }
     const loadModels = async () => {
         const list = await gptApi.getModels();
-        const ls = list.map(item => {
-            return {
-                custom: true,
-                value: item.model,
-                name: item.model
-            }
-        });
-        setModels(modelList.concat(ls))
-
+        if (list) {
+            const ls = list.map(item => {
+                return {
+                    custom: true,
+                    value: item.model,
+                    name: item.model
+                }
+            });
+            setModels(modelList.concat(ls))
+        }
     }
     useEffect(() => {
         loadModels();

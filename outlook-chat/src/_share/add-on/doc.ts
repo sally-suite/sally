@@ -87,9 +87,49 @@ export const getSelectedText = async (): Promise<string> => {
                 }
             });
         } else {
-            resolve('')
+            Office.context.mailbox.item.body.getAsync(Office.CoercionType.Text, function (result: any) {
+                console.log(result)
+                if (result.status === Office.AsyncResultStatus.Succeeded) {
+                    // console.log("Selected text: " + result.value);
+                    resolve(result?.value)
+                } else {
+                    resolve('')
+                }
+            });
         }
-    });
+
+    })
+}
+
+export const getSelectedTextAndType = async (): Promise<{ text: string, type: 'text' | 'email' }> => {
+    return new Promise((resolve, reject) => {
+        if (Office.context.mailbox.item && Office.context.mailbox.item.getSelectedDataAsync) {
+            Office.context.mailbox.item.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
+                if (result.status === Office.AsyncResultStatus.Succeeded) {
+                    // console.log("Selected text: " + result.value);
+                    resolve({ text: result?.value?.data, type: 'text' })
+                    // callback(result.value);
+                } else {
+                    resolve(null)
+                    console.error("Error getting selected text: " + result.error.message);
+                }
+            });
+        } else if (Office.context.mailbox.item && Office.context.mailbox.item.body) {
+            Office.context.mailbox.item.body.getAsync(Office.CoercionType.Text, function (result: any) {
+                console.log(result)
+                if (result.status === Office.AsyncResultStatus.Succeeded) {
+                    // console.log("Selected text: " + result.value);
+                    // resolve(result?.value)
+                    resolve({ text: result?.value, type: 'email' })
+                } else {
+                    resolve(null)
+                }
+            });
+        } else {
+            resolve(null)
+        }
+
+    })
 }
 
 
@@ -98,19 +138,24 @@ export const getDocumentContent = async () => {
 }
 
 let timer: any;
-const loopSelectedText = (callback: (text: string) => void) => {
+const loopSelectedText = (callback: (text: string, type: 'text' | 'email') => void) => {
     timer = setTimeout(async () => {
-        const text = await getSelectedText();
-        if (callback) {
-            callback(text);
+        const result = await getSelectedTextAndType();
+
+        if (result) {
+            const { text, type } = result;
+            if (callback) {
+                callback(text, type);
+            }
         }
+
         await loopSelectedText(callback);
     }, 1000);
 }
 
-export const registSelectEvent = async (callback: (text: string) => void) => {
-    loopSelectedText((txt) => {
-        callback(txt);
+export const registSelectEvent = async (callback: (text: string, type: 'text' | 'email') => void) => {
+    loopSelectedText((txt, type) => {
+        callback(txt, type);
     })
     return () => {
         if (timer) {
@@ -122,6 +167,7 @@ export const registSelectEvent = async (callback: (text: string) => void) => {
 export const deselect = () => {
 
 }
+
 
 export const getSelectedImageInfo = (): Promise<{ title: string, description: string }> => {
     return null;

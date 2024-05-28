@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
-import { TextCursor, TextCursorInput, X } from 'lucide-react'
+import { TextCursor, TextCursorInput, Mail } from 'lucide-react'
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
 }
@@ -11,6 +11,7 @@ export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
     const { t } = useTranslation();
     const [text, setText] = useState('');
+    const [type, setType] = useState('text')
     const loopSelectedText = () => {
         timer = setTimeout(async () => {
             const text = await docApi.getSelectedText();
@@ -34,10 +35,11 @@ export default function index(props: ISelectedTextProps) {
         // loopSelectedText();
     }
     useEffect(() => {
-        const unregist = docApi.registSelectEvent((text: string) => {
+        const unregist = docApi.registSelectEvent((text: string, type: 'text' | 'email') => {
             setText(text);
+            setType(type)
             onSelect?.(text);
-        })
+        });
         return () => {
             if (unregist) {
                 unregist();
@@ -52,7 +54,12 @@ export default function index(props: ISelectedTextProps) {
     return (
         // <div className='flex flex-row items-center text-sm p-1 text-gray-400 '>
         <div className='flex flex-row items-center h-6 mb-1 pl-1 pr-2 w-auto mx-1 text-sm bg-white border justify-start sm:w-auto rounded-sm '>
-            <TextCursorInput height={14} width={14} className='text-gray-500' />
+            {
+                type == 'text' && <TextCursorInput height={14} width={14} className='text-gray-500' />
+            }
+            {
+                type == 'email' && <Mail height={14} width={14} className='text-gray-500' />
+            }
             <div className='flex-1 ml-1 text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis'>
                 {text}
             </div>

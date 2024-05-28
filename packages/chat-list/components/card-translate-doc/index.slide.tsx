@@ -52,8 +52,8 @@ export default React.memo(function CardTranslate({ onTranslate }: ICardTranslate
       result = await translateDocByGoogle(source?.value || '', target.value);
     } else {
       result = await translateDocByGpt(
-        source?.value || '',
-        target.value,
+        source?.text || '',
+        target.text,
         mode,
         style
       );

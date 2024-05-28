@@ -22,6 +22,7 @@ import { ILangItem } from "types/translate";
 import { ArrowUpDown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { useTranslation } from 'react-i18next'
+import useChatState from "chat-list/hook/useChatState";
 
 
 export interface ICardSettingProps {
@@ -49,22 +50,23 @@ const transModeOptions = [
 export default React.memo(function CardTranslateSetting(props: ICardSettingProps) {
   const { title, onChange } = props;
   const { t } = useTranslation(['translate']);
+  const { platform } = useChatState();
   const { value: source, setValue: setSource } =
-    useLocalStore(SHEET_CHAT_FROM_LANG);
+    useLocalStore<{ value: string, text: string }>(SHEET_CHAT_FROM_LANG);
   const { value: target, setValue: setTarget } =
-    useLocalStore(SHEET_CHAT_TO_LANG);
+    useLocalStore<{ value: string, text: string }>(SHEET_CHAT_TO_LANG);
 
-  const { value: engine, setValue: setEngine } = useLocalStore(
+  const { value: engine, setValue: setEngine } = useLocalStore<"google" | "gpt">(
     SHEET_CHAT_TRANSLATE_ENGINE,
-    "google"
+    "gpt"
   );
 
-  const { value: mode, setValue: setMode } = useLocalStore(
+  const { value: mode, setValue: setMode } = useLocalStore<"overwrite" | "new-sheet">(
     SHEET_CHAT_TRANSLATE_MODE,
     "overwrite"
   );
 
-  const { value: style, setValue: setStyle } = useLocalStore(
+  const { value: style, setValue: setStyle } = useLocalStore<string>(
     SHEET_CHAT_TRANSLATE_STYLE,
     "Formal"
   );
@@ -92,12 +94,12 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
     setTarget({ value, text });
   };
   const onSelectStyle = (value: string, text: string) => {
-    setStyle({ value, text });
+    setStyle(value);
   };
-  const onEngineChanage = (val: string) => {
+  const onEngineChanage = (val: "google" | "gpt") => {
     setEngine(val);
   };
-  const onModeChanage = (val: string) => {
+  const onModeChanage = (val: "overwrite" | "new-sheet") => {
     setMode(val);
   };
   const onExchange = () => {
@@ -130,26 +132,32 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
           </div>
           <h3 className="input-label">{t('to_language_label', 'To Language:')}</h3>
           <LanguageList value={target?.value} onChange={onSelectTarget} />
-          <h3 className="input-label">{t('translate_engine_label', 'Translate Engine:')}</h3>
-          <Select className=" h-8"
-            value={engine}
-            onValueChange={onEngineChanage}
-          >
-            <SelectTrigger className="h-8 w-full">
-              <SelectValue placeholder="" />
-            </SelectTrigger>
-            <SelectContent>
-              {
-                engineOptions.map((opt) => {
-                  return (
-                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                  )
-                })
-              }
-            </SelectContent>
-          </Select>
+          {
+            platform == 'google' && (
+              <>
+                <h3 className="input-label">{t('translate_engine_label', 'Translate Engine:')}</h3>
+                <Select
+                  value={engine}
+                  onValueChange={onEngineChanage}
+                >
+                  <SelectTrigger className="h-8 w-full">
+                    <SelectValue placeholder="" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {
+                      engineOptions.map((opt) => {
+                        return (
+                          <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                        )
+                      })
+                    }
+                  </SelectContent>
+                </Select>
+              </>
+            )
+          }
           <h3 className="input-label">{t('operation_mode_label', 'Operation Mode:')}</h3>
-          <Select className=" h-8"
+          <Select
             value={mode}
             onValueChange={onModeChanage}
           >
@@ -167,7 +175,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
             </SelectContent>
           </Select>
           <h3 className="input-label">{t('tone_label', 'Tone:')}</h3>
-          <TransStyleList value={style?.value} onChange={onSelectStyle} />
+          <TransStyleList value={style} onChange={onSelectStyle} />
         </div>
       </CardContent>
       <CardFooter>

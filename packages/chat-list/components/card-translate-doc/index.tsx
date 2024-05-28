@@ -43,6 +43,11 @@ export default React.memo(function CardTranslate({ onTranslate }: ICardTranslate
     mode: 'overwrite' | 'new-sheet';
     style: string;
   }) => {
+    console.log('source', source)
+    console.log('target', target)
+    console.log('engine', engine)
+    console.log('mode', mode)
+    console.log('style', style)
     if (!target) {
       toast.fail('Please select target language');
       return;
@@ -52,8 +57,8 @@ export default React.memo(function CardTranslate({ onTranslate }: ICardTranslate
       result = await translateDocByGoogle(source?.value || '', target.value);
     } else {
       result = await translateDocByGpt(
-        source?.value || '',
-        target.value,
+        source?.text || '',
+        target.text,
         mode,
         style
       );

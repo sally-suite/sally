@@ -1,4 +1,4 @@
-const lock = LockService.getScriptLock();
+// const lock = LockService.getScriptLock();
 const interval = 180000; //3 minitues
 const requestInterval = 500;
 /**
@@ -12,8 +12,8 @@ function SALLY_ASK(model, ...args) {
   try {
     let cells = flattenArray(args);
     const message = cells.join('\n');
-    lock.waitLock(interval);
-    Utilities.sleep(requestInterval);
+    // lock.waitLock(interval);
+    // Utilities.sleep(requestInterval);
     const result = chat({
       model: model || 'gpt-3.5-turbo',
       messages: [
@@ -27,7 +27,7 @@ function SALLY_ASK(model, ...args) {
     return result.content;
   } finally {
     // 释放锁定
-    lock.releaseLock();
+    // lock.releaseLock();
   }
 }
 let count = 0;

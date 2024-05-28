@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { MouseEventHandler, useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState'
 import {
     Bot,
@@ -6,7 +6,8 @@ import {
     Code2,
     HelpCircle,
     Wrench,
-    Settings
+    Settings,
+    X
 } from "lucide-react"
 import { useNavigate } from "react-router-dom";
 
@@ -62,7 +63,7 @@ export default function ToolList(props: IToolListProps) {
         } else {
             setAgentTools(agentTools.filter(item => item.id !== id))
         }
-        setOpen(false)
+        // setOpen(false)
     }
     const onAgentCheckChange = (checked: boolean) => {
         setColAgents(colAgents.map(item => {
@@ -84,6 +85,10 @@ export default function ToolList(props: IToolListProps) {
     }
     const showAgents = () => {
         window.open(`${SHEET_CHAT_SITE}/guide/agents`, '_blank')
+    }
+    const onClear: MouseEventHandler<HTMLSpanElement> = (e) => {
+        e.stopPropagation();
+        setAgentTools([])
     }
     const gotoSetting = () => {
         navigate(`/setting/${plugin.id}`)
@@ -112,13 +117,16 @@ export default function ToolList(props: IToolListProps) {
                             (agentTools && agentTools.length > 0) && (
                                 <div className='flex flex-row items-center flex-wrap text-gray-500 text-sm  whitespace-nowrap  px-1 cursor-pointer'>
                                     {
-                                        agentTools.length <= 1 && agentTools?.map((item, index) => {
+                                        agentTools.length <= 2 && agentTools?.map((item, index) => {
                                             return t(`tool:${item.id}`);
                                         }).join(' | ')
                                     }
                                     {
-                                        agentTools.length > 1 && agentTools.length
+                                        agentTools.length > 2 && agentTools.length
                                     }
+                                    <span onClick={onClear}>
+                                        <X height={14} width={14} className='ml-1' />
+                                    </span>
                                 </div>
                             )
                         }
@@ -126,7 +134,7 @@ export default function ToolList(props: IToolListProps) {
                     </div>
                 </DropdownMenuTrigger>
 
-                <DropdownMenuContent className="ml-1 mr-1" side='top' align='center'>
+                <DropdownMenuContent className="ml-1 mr-1" side='top' align='start'>
                     {/* <div className='flex flex-col sm:flow-row'> */}
                     {
                         plugin.tools && plugin.tools.length > 0 && (
