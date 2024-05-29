@@ -29,6 +29,13 @@ const api = {
   search: 'POST /search/web_pages',
   searchImages: 'POST /search/images',
   generateImages: 'POST /images/generations',
+  getModels: 'POST /models/get_models',
+  addModel: 'POST /models/add_model',
+  removeModel: 'POST /models/remove_model',
+  addPlan: 'POST /plans/add_plan',
+  getPlan: 'POST /plans/get_plan',
+  getPlanList: 'POST /plans/get_plans',
+  removePlan: 'POST /plans/remove_plan',
 };
 
 export default api;

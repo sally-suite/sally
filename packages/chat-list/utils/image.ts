@@ -1,3 +1,4 @@
+import { uuid } from "./common";
 
 
 const IMAGES = new Map();

@@ -164,7 +164,16 @@ class GptServiceMock implements IGptService {
             return api.generateImages(body);
         }
         return openai.generateImages(body);
-    }
+    };
+    addModel = (model: string, baseUrl: string) => {
+        return api.addModel({ model, baseUrl });
+    };
+    getModels: () => Promise<{ model: string, baseUrl: string }[]> = () => {
+        return api.getModels({});
+    };
+    removeModel = (model: string) => {
+        return api.removeModel({ model });
+    };
 }
 
 export default new GptServiceMock();
