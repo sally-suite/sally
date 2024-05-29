@@ -120,7 +120,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images', 'generate_presentation'];
-  agents: any[] = ['uml', 'formula'];
+  agents: any[] = ['uml', 'formula', 'python', 'vision'];
   injectContext = async () => {
     const text = await docApi.getSelectedText();
     if (text) {
@@ -138,13 +138,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       return;
     }
 
-    // if (message.type == 'parts') {
-    //   if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
-    //     const agent = plugins.find(p => p.action === 'vision');
-    //     const msg = await agent.onReceive(message);
-    //     return msg;
-    //   }
-    // }
+    if (message.type == 'parts') {
+      if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
+        const agent = plugins.find(p => p.action === 'vision');
+        const msg = await agent.onReceive(message);
+        return msg;
+      }
+    }
     return await super.onReceive(message)
   }
   // render() {
