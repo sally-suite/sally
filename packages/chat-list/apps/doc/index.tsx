@@ -26,6 +26,7 @@ import Chat from 'chat-list/pages/chat'
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
+import PythonEditor from 'chat-list/pages/python-editor';
 
 const router = createMemoryRouter(
   [
@@ -44,6 +45,10 @@ const router = createMemoryRouter(
     {
       path: '/setting/:id',
       element: <CreateAgent />,
+    },
+    {
+      path: '/python-editor',
+      element: <PythonEditor />,
     },
     // {
     //   path: '/agent-store',

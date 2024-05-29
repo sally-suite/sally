@@ -1,15 +1,14 @@
 import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { IMessageBody, LlmModel } from "chat-list/types/chat";
+import { LlmModel } from "chat-list/types/chat";
 import instruction from './promps/instruction.md'
-import { buildChatMessage, capitalizeFirstLetter } from "chat-list/utils";
 import { getSheetInfo } from "chat-list/service/sheet";
-import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
-import CardIntroduce from 'chat-list/components/card-introduce'
+import CardIntroduce from 'chat-list/components/card-introduce';
+// import introduce from './promps/introduce.md'
 // import sheetApi from '@api/sheet'
 /**
  * Main service, task split ,plan
@@ -27,6 +26,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   shortDescription = "";
   description = "Your AI Assistant, help you edit sheet, powered by GPT or Gemini.";
   instruction = instruction;
+  // introduce = introduce;
   introduce = () => {
     return <CardIntroduce />
   }

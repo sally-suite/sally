@@ -26,3 +26,21 @@ def main():
     # write execute result to output_file
 
 ```
+
+```javascript
+function main() {
+  return Excel.run(async (context) => {
+    var sheet = context.workbook.worksheets.getActiveWorksheet();
+    var range = sheet.getRange('C2:C6');
+    range.load('values');
+    await context.sync();
+    var data = range.values;
+    for (var i = 0; i < data.length; i++) {
+      data[i][0] = data[i][0] + 1;
+    }
+    range.values = data;
+    await context.sync();
+    return context.sync();
+  });
+}
+```

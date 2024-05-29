@@ -400,7 +400,7 @@ function App({
     ])}>
       <div className="flex flex-col  flex-1 overflow-auto border-r border-gray-300 ">
         <div className="flex flex-col  overflow-auto relative" ref={editorRef} style={{
-          height: 450
+          height: 400
         }}>
           <div className="toolbar">
             <div className="title text-sm ">

@@ -19,6 +19,9 @@ import { DocType, IChatPlugin } from 'chat-list/types/plugin';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { Toaster } from "chat-list/components/ui/toaster";
 import CreateAgent from 'chat-list/pages/create-agent';
+import PythonEditor from 'chat-list/pages/python-editor';
+import JavascriptEditor from 'chat-list/pages/javascript-editor'
+
 // import AgentStore from 'chat-list/pages/agent-store';
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import 'chat-list/locales/i18n';
@@ -38,6 +41,14 @@ const router = createMemoryRouter(
       path: '/setting/:id',
       element: <CreateAgent />,
     },
+    {
+      path: '/python-editor',
+      element: <PythonEditor />,
+    },
+    {
+      path: '/javascript-editor',
+      element: <JavascriptEditor />,
+    }
     // {
     //   path: '/agent-store',
     //   element: <AgentStore />,

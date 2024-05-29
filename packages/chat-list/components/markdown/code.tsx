@@ -9,31 +9,42 @@ import { buildChatMessage, copyByClipboard } from 'chat-list/utils';
 import docApi from '@api/doc';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
-
+import { setSessionStore } from 'chat-list/local/session';
+import { useNavigate } from 'react-router-dom'
 // import rehypeSanitize from 'rehype-sanitize'
-
+import { runFunction } from 'chat-list/tools/sheet/python/util'
 
 export const Code = (props: any) => {
+    console.log(props)
     const { children, } = props;
     const codeProps = children[0].props;
     const script: string = codeProps.children[0];
 
-    // const codeClass = codeProps.className;
-    // const match = /language-(\w+)/.exec(codeClass || '')
-    // const language = match ? match[1] : '';
-
-    const { setPlugin, plugins, docType, appendMsg, status, setMode } = useContext(ChatContext)
+    const lng = useMemo(() => {
+        const codeClass = codeProps.className;
+        const match = /language-(\w+)/.exec(codeClass || '')
+        const lng = match ? match[1] : '';
+        return lng;
+    }, [])
+    const { docType, appendMsg, status } = useContext(ChatContext)
     const [copyOk, setCopyOk] = React.useState(false);
     const [running, setRunning] = useState(false);
-    const [language, setLanguage] = useState('javascript');
+    const [language, setLanguage] = useState(lng);
     const [expand, setExpand] = useState(false);
     const { t } = useTranslation();
+    const navigate = useNavigate();
 
     const isFunction = language === 'javascript' || language === 'python';
     const onRun = async () => {
         try {
             setRunning(true);
-            const result = await sheetService.runScript(script);
+            let result;
+            if (language === 'python') {
+                result = await runFunction(script, 'main')
+            } else {
+                result = await sheetService.runScript(script);
+            }
+            // const result = await sheetService.runScript(script);
             if (result) {
                 appendMsg(buildChatMessage(`Script run result:${JSON.stringify(result)}.`, 'text', 'assistant'))
             } else {
@@ -54,14 +65,23 @@ export const Code = (props: any) => {
         // const languageType = language ? language[1] : 'javascript';
         let target = '';
         if (!language || language === 'javascript') {
-            target = 'coder';
+            target = 'javascript';
         } else if (language === 'python') {
             target = 'python'
         }
-        const plg = plugins.find(p => p.action == target);
-        plg.code = script;
-        setMode('custom');
-        setPlugin(plg)
+        if (target == 'python') {
+            setSessionStore('python-code', script);
+            navigate('/python-editor');
+            return;
+        } else if (target == 'javascript') {
+            setSessionStore('javascript-code', script);
+            navigate('/javascript-editor');
+            return;
+        }
+        // const plg = plugins.find(p => p.action == target);
+        // plg.code = script;
+        // setMode('custom');
+        // setPlugin(plg)
 
     }
     const onInsertCell = async () => {
@@ -250,11 +270,11 @@ export const Code = (props: any) => {
                             }
                         </span>
                         <span className='text-slate-200 ml-1'>
-                            {t('common.code')}
+                            {language || t('common.code')}
                         </span>
                     </div>
                     {
-                        !expand && renderTopbar()
+                        renderTopbar()
                     }
                 </div>
                 {/* {
@@ -272,9 +292,9 @@ export const Code = (props: any) => {
                     </code>
                 </div>
             </pre>
-            {
+            {/* {
                 expand && renderToolbar()
-            }
+            } */}
         </div>
     );
 };
