@@ -225,7 +225,7 @@ const App = (props: IChatListProps) => {
       }
       <div>
         <Composer
-          canRecord={platform == 'google'}
+          canRecord={false}
           text={text}
           placeholder={'Chat with me Or type @ to let agent help you.'}
           onSend={onSendMsg}

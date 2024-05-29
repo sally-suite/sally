@@ -32,7 +32,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   }
   fileConfig = {
     accept: {
-      text: false,
+      text: true,
       image: true
     },
     maxSize: 2 * 1014 * 1024,
@@ -156,14 +156,6 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     setTyping(true);
     if (!message.content) {
       return;
-    }
-
-    if (message.type == 'parts') {
-      if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
-        const agent = plugins.find(p => p.action === 'vision');
-        const msg = await agent.onReceive(message);
-        return msg;
-      }
     }
 
     return await super.onReceive(message)

@@ -32,8 +32,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   instruction = instruction;
   fileConfig = {
     accept: {
-      text: false,
-      image: true
+      text: true,
+      image: true,
+      xlsx: true,
     },
     maxSize: 2 * 1014 * 1024,
     maxFiles: 1,
@@ -173,7 +174,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images'];
-  agents: any[] = ['vision', 'uml', 'formula'];
+  agents: any[] = ['vision', 'uml', 'formula', 'python'];
   injectContext = async () => {
     const text = await docApi.getSelectedText();
     if (text) {

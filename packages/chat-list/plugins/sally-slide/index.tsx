@@ -33,9 +33,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   instruction = instruction;
   fileConfig = {
     accept: {
-      xlsx: false,
+      xlsx: true,
       text: true,
-      image: false
+      image: true
     },
     maxSize: 2 * 1014 * 1024,
     maxFiles: 1,
@@ -120,7 +120,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images', 'generate_presentation'];
-  agents: any[] = ['uml', 'formula', 'vision'];
+  agents: any[] = ['uml', 'formula', 'vision', 'python'];
   injectContext = async () => {
     const text = await docApi.getSelectedText();
     if (text) {
@@ -129,7 +129,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return "I didn't selected some text.";
   }
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, plugins } = this.context;
+    const { setTyping, plugins, appendMsg } = this.context;
     // const text = message.content as string;
     // no plugin ,chat with GPT
     setTyping(true);
@@ -138,31 +138,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       return;
     }
 
-    // if (message.type == 'parts') {
-    //   if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
-    //     const agent = plugins.find(p => p.action === 'vision');
-    //     if (agent) {
-    //       this.push({
-    //         role: 'user',
-    //         content: message.content
-    //       })
-    //       const msg = await agent.onReceive(message);
-    //       if (msg && msg.content) {
-    //         this.push({
-    //           role: 'assistant',
-    //           content: msg.content
-    //         })
-    //       }
-    //       return msg;
-    //     }
-    //   } else if (message.files.some(p => p.name.includes('xls') || p.name.includes('xlsx'))) {
-    //     const agent = plugins.find(p => p.action === 'python');
-    //     if (agent) {
-    //       const msg = await agent.onReceive(message);
-    //       return msg;
-    //     }
-    //   }
-    // }
     return await super.onReceive(message)
   }
   // render() {

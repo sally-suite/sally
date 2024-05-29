@@ -690,6 +690,45 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }
             return;
         }
+        if (message.mentions && message.mentions.length == 0) {
+            if (message.type == 'parts') {
+                if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
+                    const agent = plugins.find(p => p.action === 'vision');
+                    if (agent) {
+                        this.push({
+                            role: 'user',
+                            content: message.content
+                        })
+                        appendMsg(this.buildChatMessage(`@Vision ${message.content}`, 'text', '', 'assistant'));
+                        const msg = await agent.onReceive(message);
+                        if (msg && msg.content) {
+                            this.push({
+                                role: 'assistant',
+                                content: msg.content
+                            })
+                        }
+                        return msg;
+                    }
+                } else if (message.files.some(p => p.name.includes('xls') || p.name.includes('xlsx'))) {
+                    const agent = plugins.find(p => p.action === 'python');
+                    if (agent) {
+                        this.push({
+                            role: 'user',
+                            content: message.content
+                        })
+                        appendMsg(this.buildChatMessage(`@Python ${message.content}`, 'text', '', 'assistant'));
+                        const msg = await agent.onReceive(message);
+                        if (msg && msg.content) {
+                            this.push({
+                                role: 'assistant',
+                                content: msg.content
+                            })
+                        }
+                        return msg;
+                    }
+                }
+            }
+        }
 
         let instruction = this.instruction;
         let dataContext = this.context.dataContext;
