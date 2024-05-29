@@ -173,7 +173,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images'];
-  agents: any[] = ['vision', 'uml', 'formula', 'python'];
+  agents: any[] = ['vision', 'uml', 'formula'];
   injectContext = async () => {
     const text = await docApi.getSelectedText();
     if (text) {
@@ -191,21 +191,21 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       return;
     }
 
-    if (message.type == 'parts') {
-      if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
-        const agent = plugins.find(p => p.action === 'vision');
-        if (agent) {
-          const msg = await agent.onReceive(message);
-          return msg;
-        }
-      } else if (message.files.some(p => p.name.includes('xls') || p.name.includes('xlsx'))) {
-        const agent = plugins.find(p => p.action === 'python');
-        if (agent) {
-          const msg = await agent.onReceive(message);
-          return msg;
-        }
-      }
-    }
+    // if (message.type == 'parts') {
+    //   if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
+    //     const agent = plugins.find(p => p.action === 'vision');
+    //     if (agent) {
+    //       const msg = await agent.onReceive(message);
+    //       return msg;
+    //     }
+    //   } else if (message.files.some(p => p.name.includes('xls') || p.name.includes('xlsx'))) {
+    //     const agent = plugins.find(p => p.action === 'python');
+    //     if (agent) {
+    //       const msg = await agent.onReceive(message);
+    //       return msg;
+    //     }
+    //   }
+    // }
     return await super.onReceive(message)
   }
   // render() {
