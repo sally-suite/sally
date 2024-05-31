@@ -8,6 +8,7 @@ import Formula from 'chat-list/plugins/formula';
 import Sally from './sally';
 
 export const plugins = [
+    // Planner,
     Sally,
     Formula,
     Python,
