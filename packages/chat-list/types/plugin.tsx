@@ -650,7 +650,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //     }
     // }
     async onReceive(message: IChatMessage, options: IChatOptions = { stream: true }) {
-        const { setTyping, setStatus, plugin, plugins, chat, appendMsg, updateMsg } = this.context;
+        const { setTyping, setStatus, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
         setTyping(true)
         setStatus('typing');
 
@@ -876,7 +876,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
     }
     async callTool(message: IChatMessage, toolName: string, callback: (content: string) => void, options = { stream: true }) {
-        const { model, chat } = this.context;
+        const { model, chat, user } = this.context;
 
         let instruction = this.instruction;
         let dataContext = this.context.dataContext;

@@ -3,7 +3,7 @@ import { IUserOrderState } from 'chat-list/types/license';
 import { IChatWithPromptOptions, ISlideItem, ISlideService } from 'chat-list/types/api/slide'
 import {
   insertText, insertTable, getSelectedText, registSelectEvent, runScript, insertImage,
-  getDocumentContent, getSelectedImageInfo, createPage, createCover, createEnd
+  getDocumentContent, getSelectedImageInfo, createPage, createCover, createEnd,
   generateSlide, deselect
 } from '../add-on/slide'
 import { isProd } from 'chat-list/utils';

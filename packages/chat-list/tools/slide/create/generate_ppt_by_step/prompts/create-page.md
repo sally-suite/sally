@@ -19,7 +19,7 @@ OUTPUT SAMPLE:
 RULE:
 
 - You think use content field or list field to present the content, show content or list.
-- The length of the content is about 100 words or more
+- The length of the content is about 60 words or more
 - The length of list is about 3 items or more
 - Speaker Notes is about 300 words, provides a more detailed description of the content or list
 - Use the same language with USER REQUIRMENTS
