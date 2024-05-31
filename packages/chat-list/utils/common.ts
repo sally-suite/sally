@@ -43,8 +43,8 @@ export const extractJsonDataFromMd = (inputText: string) => {
                 return {};
             }
         }
+        return {};
     }
-    return;
 }
 
 

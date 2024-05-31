@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
-import { TextCursor, TextCursorInput, Mail } from 'lucide-react'
+import { TextCursor, TextCursorInput, Mail, X } from 'lucide-react'
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
 }
@@ -70,6 +70,9 @@ export default function index(props: ISelectedTextProps) {
             </div>
             <span className='text-gray-500'>
                 [{text.length}]
+            </span>
+            <span className='cursor-pointer' onClick={onDeselect}>
+                <X height={16} width={16} className='text-gray-500' />
             </span>
         </div>
     )

@@ -3,6 +3,7 @@ import gptApi from '@api/gpt';
 
 import { USER_SET_AI_MODEL } from "chat-list/config/openai";
 import { getLocalStore, setLocalStore } from 'chat-list/local/local'
+import { extractJsonDataFromMd, template } from "chat-list/utils";
 // import { isProd } from "chat-list/utils";
 
 // export const getMessages = async (
@@ -156,3 +157,12 @@ export const speechToText = async (audio: string) => {
 };
 
 
+export const chatByTemplate = async (promptTemplate: string, data?: Record<string, string>, options: Partial<IChatBody> = {}) => {
+    const prompt = template(promptTemplate, data || {})
+    const result = await chatByPrompt(prompt, '', {
+        temperature: 0.8,
+        stream: false,
+        ...options
+    });
+    return result;
+}

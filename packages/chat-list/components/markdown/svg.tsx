@@ -79,15 +79,18 @@ export default function Svg(props: any) {
                     }} />
                 )
             }
+            {
+                (docType === 'doc' || docType === 'sheet' || docType === 'slide') && (
+                    <IconButton
+                        title={t('common.insert_to_doc')}
+                        className='ml-0 p-0 w-4 h-4 '
+                        onClick={onInsert}
+                        icon={Plus}
+                    >
 
-            <IconButton
-                title={t('common.insert_to_doc')}
-                className='ml-0 p-0 w-4 h-4 '
-                onClick={onInsert}
-                icon={Plus}
-            >
-
-            </IconButton>
+                    </IconButton>
+                )
+            }
         </div>
 
     )

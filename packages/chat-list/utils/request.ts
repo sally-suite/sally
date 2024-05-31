@@ -82,7 +82,6 @@ export class Request {
     }
 
     this.token = getToken() || SHEET_CHAT_API_KEY;
-    debugger;
     if (this.token) {
       mergedConfig.headers = {
         Authorization: `Bearer ${this.token}`,
@@ -261,7 +260,26 @@ export class Request {
       ...config,
     } as RequestConfig, callback);
   }
-
+  async fetch(url: string, config: RequestConfig) {
+    try {
+      console.log(url)
+      const { url: fullUrl, config: mergedConfig } = this.prepareConfig(url, config)
+      const response = await fetch(fullUrl, {
+        ...mergedConfig,
+        method: "POST"
+      });
+      if (!response.ok) {
+        throw new ErrorWithCode(`Request failed with status ${response.status}`, response.status);
+      }
+      return response;
+    } catch (error) {
+      // 可以在这里处理异常，例如上报错误，显示错误提示等
+      console.log(url, error);
+      console.error('Request failed:', error.message);
+      fail(error.message)
+      // throw error;
+    }
+  }
   // 封装其他请求方法，如 put、delete 等
   // put(url, body = null, config = {}) {}
   // delete(url, config = {}) {}

@@ -61,7 +61,7 @@ export default function ToolList(props: IToolListProps) {
                     plugin.tools?.map((id) => {
                         return (
                             <div
-                                className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis'
+                                className='w-full p-1 rounded-full border text-center font-bold cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis select-none hover:bg-gray-100  transform transition-transform duration-200 hover:scale-102 active:scale-[98%]'
                                 key={id}
                                 onClick={onSelect.bind(null, id)}
                             >
@@ -92,7 +92,7 @@ export default function ToolList(props: IToolListProps) {
                 {
                     platform === 'google' && (
                         <div
-                            className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis'
+                            className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis transform transition-transform duration-200 hover:scale-102 active:scale-[98%]'
 
                             onClick={onSelectAgent.bind(null, 'Coder')}
                         >
@@ -101,7 +101,7 @@ export default function ToolList(props: IToolListProps) {
                     )
                 }
                 <div
-                    className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis'
+                    className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis transform transition-transform duration-200 hover:scale-102 active:scale-[98%]'
 
                     onClick={onSelectAgent.bind(null, 'Python')}
                 >
@@ -120,7 +120,7 @@ export default function ToolList(props: IToolListProps) {
                                     return (
                                         <Button key={index} icon={ArrowLeft} variant='outline'
                                             iconClassName='absolute top-2 left-2 group-hover:-translate-x-1 transition-all'
-                                            className='relative group rounded-full sm:w-auto font-bold'
+                                            className='relative group rounded-full sm:w-auto font-bold transform transition-transform duration-200 hover:scale-102 active:scale-[98%]'
                                             onClick={onSelectFunction.bind(null, index)}
                                         >
                                             <span className='ml-2  whitespace-nowrap overflow-hidden text-ellipsis'>{item}</span>

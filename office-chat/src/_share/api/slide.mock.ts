@@ -4,7 +4,7 @@ import { IChatWithPromptOptions, ISlideItem, ISlideService } from 'chat-list/typ
 import {
   insertText, insertTable, getSelectedText,
   registSelectEvent, runScript, insertImage, getDocumentContent,
-  getSelectedImageInfo, createPage, generateSlide, deselect
+  getSelectedImageInfo, createPage, generateSlide, deselect, createCover, createEnd
 } from '../add-on/slide'
 import { isProd } from 'chat-list/utils';
 import api from './index';
@@ -25,5 +25,7 @@ class SheetServiceMock implements ISlideService {
   registSelectEvent?: (callback: (text: string) => void) => Promise<void> = registSelectEvent;
   runScript = runScript;
   deselect = deselect;
+  createCover = createCover;
+  createEnd = createEnd;
 }
 export default new SheetServiceMock();

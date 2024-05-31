@@ -75,7 +75,7 @@ const App = () => {
     //         document.removeEventListener('mouseleave', handleMouseLeave);
     //     };
     // }, [isDragging]);
-    console.log('app')
+    // console.log('app')
     return (
         <div className="flex flex-row h-screen w-full">
             <div className="flex-1 flex h-full flex-col overflow-auto border-r">

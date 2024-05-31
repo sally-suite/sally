@@ -111,21 +111,26 @@ function insertImage(
   altTitle = 'image',
   altDescription = 'image'
 ) {
-  let file;
-  if (base64Image.startsWith('http')) {
-    file = UrlFetchApp.fetch(base64Image).getBlob();
-  } else {
-    const mimeType = getMimeType(base64Image);
-    const base64 = base64Image.split(';')[1].replace('base64,', '');
-    file = base64ToFile(base64, mimeType, 'image.png');
+  try {
+    let file;
+    if (base64Image.startsWith('http')) {
+      file = base64Image;
+    } else {
+      const mimeType = getMimeType(base64Image);
+      const base64 = base64Image.split(';')[1].replace('base64,', '');
+      file = base64ToFile(base64, mimeType, 'image.png');
+    }
+    const presentation = SlidesApp.getActivePresentation();
+    const page = presentation.getSelection().getCurrentPage();
+    var image = page.insertImage(file);
+    image.setWidth(width);
+    image.setHeight(height);
+    image.setTitle(altTitle);
+    image.setDescription(altDescription);
+    return image;
+  } catch (e) {
+    return;
   }
-  const presentation = SlidesApp.getActivePresentation();
-  const page = presentation.getSelection().getCurrentPage();
-  var image = page.insertImage(file);
-  image.setWidth(width);
-  image.setHeight(height);
-  image.setTitle(altTitle);
-  image.setDescription(altDescription);
 }
 
 function getSelectedImageInfo() {
@@ -172,6 +177,15 @@ function createCover(title, subTitle) {
   }
 }
 
+function createOverview(content) {
+  const presentation = SlidesApp.getActivePresentation();
+  const slide = presentation.appendSlide(SlidesApp.PredefinedLayout.MAIN_POINT);
+  const titlePlace = slide.getPlaceholder(SlidesApp.PlaceholderType.TITLE);
+  if (titlePlace) {
+    titlePlace.asShape().getText().setText(content);
+  }
+}
+
 function createSection(title, subTitle, description) {
   const presentation = SlidesApp.getActivePresentation();
   let slide;
@@ -198,6 +212,43 @@ function createSection(title, subTitle, description) {
   }
 }
 
+function insertImageToPage(
+  page,
+  base64Image,
+  width,
+  height,
+  altTitle,
+  altDescription
+) {
+  try {
+    let file;
+    if (base64Image.startsWith('http')) {
+      file = base64Image;
+    } else {
+      const mimeType = getMimeType(base64Image);
+      const base64 = base64Image.split(';')[1].replace('base64,', '');
+      file = base64ToFile(base64, mimeType, 'image.png');
+    }
+    var image = page.insertImage(file);
+    if (width) {
+      image.setWidth(width);
+    }
+    if (height) {
+      image.setHeight(height);
+    }
+    if (altTitle) {
+      image.setTitle(altTitle);
+    }
+    if (altDescription) {
+      image.setDescription(altDescription);
+    }
+    return image;
+  } catch (e) {
+    return;
+  }
+}
+
+var pageCoun = 0;
 function createPage(title, text, list, image, notes) {
   const presentation = SlidesApp.getActivePresentation();
   const slide = presentation.appendSlide(
@@ -207,26 +258,84 @@ function createPage(title, text, list, image, notes) {
   if (titlePlace) {
     titlePlace.asShape().getText().setText(title);
   }
+  const pageHeight = presentation.getPageHeight();
+  const pageWidth = presentation.getPageWidth();
+  Logger.log('pageWidth', pageWidth);
+  Logger.log(pageWidth);
+  Logger.log('pageHeight', pageHeight);
+  Logger.log(pageHeight);
+  if (image && image.src) {
+    // let file,
+    //   base64Image = typeof image == 'string' ? image : image.src;
+    // if (base64Image.startsWith('http')) {
+    //   file = UrlFetchApp.fetch(base64Image).getBlob();
+    // } else {
+    //   const mimeType = getMimeType(base64Image);
+    //   const base64 = base64Image.split(';')[1].replace('base64,', '');
+    //   file = base64ToFile(base64, mimeType, 'image.png');
+    // }
+    // var shape = slide.insertImage(file);
+    var imageWidth = 300;
+    var gap = 20;
+    if (pageCoun++ % 2 == 0) {
+      var shape = insertImageToPage(slide, image.src);
+      // var shape = slide.insertImage(image.src);
+      // Logger.log('imageWidth', shape.getWidth())
+      // Logger.log(shape.getWidth())
+      // Logger.log('imageHeight', shape.getHeight())
+      // Logger.log(shape.getHeight())
+      // shape.duplicate()
+      //   .setWidth(imageWidth)
+      //   .setHeight(pageHeight)
+      //   .asImage()
+      //   .replace(image.src, true)
 
-  if (image) {
-    let file,
-      base64Image = image.src;
-    if (base64Image.startsWith('http')) {
-      file = UrlFetchApp.fetch(base64Image).getBlob();
+      if (shape) {
+        let rate = shape.getHeight() / shape.getWidth();
+        shape.setWidth(imageWidth);
+        if ((imageWidth * rate) / pageHeight > 0.7) {
+          shape.setHeight(pageHeight);
+        } else {
+          shape.setHeight(imageWidth * rate);
+        }
+        shape.setTop(0);
+        shape.setLeft(pageWidth - imageWidth);
+        shape.alignOnPage(SlidesApp.AlignmentPosition.VERTICAL_CENTER);
+        const bodyPlace = slide.getPlaceholder(SlidesApp.PlaceholderType.BODY);
+        const titlePlace = slide.getPlaceholder(
+          SlidesApp.PlaceholderType.TITLE
+        );
+        bodyPlace.asShape().setContentAlignment(SlidesApp.ContentAlignment.TOP);
+        bodyPlace.setLeft(gap);
+        titlePlace.setLeft(gap);
+        bodyPlace.setWidth(shape.getLeft() - bodyPlace.getLeft() - gap);
+        titlePlace.setWidth(shape.getLeft() - bodyPlace.getLeft() - gap);
+      }
     } else {
-      const mimeType = getMimeType(base64Image);
-      const base64 = base64Image.split(';')[1].replace('base64,', '');
-      file = base64ToFile(base64, mimeType, 'image.png');
-    }
-    var shape = slide.insertImage(file);
-    shape.setWidth(image.width || 250);
-    shape.setHeight(image.height || 250);
-    shape.setTop(130);
-    shape.setLeft(450);
+      var shape = insertImageToPage(slide, image.src);
+      if (shape) {
+        let rate = shape.getHeight() / shape.getWidth();
+        shape.setWidth(imageWidth);
+        if ((imageWidth * rate) / pageHeight > 0.7) {
+          shape.setHeight(pageHeight);
+        } else {
+          shape.setHeight(imageWidth * rate);
+        }
+        shape.setTop(0);
+        shape.setLeft(0);
+        shape.alignOnPage(SlidesApp.AlignmentPosition.VERTICAL_CENTER);
 
-    const bodyPlace = slide.getPlaceholder(SlidesApp.PlaceholderType.BODY);
-    Logger.log(bodyPlace.getLeft());
-    bodyPlace.setWidth(shape.getLeft() - bodyPlace.getLeft());
+        const bodyPlace = slide.getPlaceholder(SlidesApp.PlaceholderType.BODY);
+        const titlePlace = slide.getPlaceholder(
+          SlidesApp.PlaceholderType.TITLE
+        );
+        bodyPlace.asShape().setContentAlignment(SlidesApp.ContentAlignment.TOP);
+        bodyPlace.setLeft(imageWidth + gap);
+        titlePlace.setLeft(imageWidth + gap);
+        bodyPlace.setWidth(pageWidth - imageWidth - gap);
+        titlePlace.setWidth(pageWidth - imageWidth - gap);
+      }
+    }
   }
 
   if (text) {
@@ -252,21 +361,55 @@ function createPage(title, text, list, image, notes) {
   }
 }
 
-function createEnd(title) {
+function createEnd(title, content) {
+  if (!title) {
+    return;
+  }
   const presentation = SlidesApp.getActivePresentation();
   const slide = presentation.appendSlide(
-    SlidesApp.PredefinedLayout.SECTION_HEADER
+    SlidesApp.PredefinedLayout.TITLE_AND_BODY
   );
   const titlePlace = slide.getPlaceholder(SlidesApp.PlaceholderType.TITLE);
   if (titlePlace) {
-    titlePlace.asShape().getText().setText(title);
+    titlePlace
+      .asShape()
+      .getText()
+      .setText(title)
+      .getParagraphStyle()
+      .setParagraphAlignment(SlidesApp.ParagraphAlignment.CENTER);
+  }
+  const bodyPlace = slide.getPlaceholder(SlidesApp.PlaceholderType.BODY);
+  if (bodyPlace) {
+    bodyPlace
+      .asShape()
+      .setContentAlignment(SlidesApp.ContentAlignment.MIDDLE)
+      .getText()
+      .setText(content);
   }
 }
 
-function generateSlide(title, subTitle, elements) {
-  createCover(title, subTitle);
-  elements.forEach((item) => {
-    createPage(item.title, item.text, item.list);
-  });
-  createEnd('End');
+// function generateSlide(title, subTitle, elements, endText) {
+//   createCover(title, subTitle);
+//   elements.forEach((item) => {
+//     createPage(item.title, item.text, item.list, item.image, item.notes);
+//   });
+//   createEnd(endText);
+// }
+
+function generateSlide(elements) {
+  for (let i = 0; i < elements.length; i++) {
+    const item = elements[i];
+    const { type, title, subtitle, image, text, list, notes } = item;
+    if (type == 'cover') {
+      createCover(title, subtitle);
+      continue;
+    } else if (type === 'overview') {
+      createOverview(text);
+      continue;
+    } else if (type == 'end') {
+      createEnd(title, text);
+      continue;
+    }
+    createPage(title, text, list, image, notes);
+  }
 }

@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "Sally",
-    "version": "1.1",
+    "version": "1.2",
     "description": "Sally is an agent-based Copilot that can help you writing, and building your own Agents, and more!",
     "icons": {
         "16": "resources/light/logo-16.png",

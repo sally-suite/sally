@@ -7,10 +7,17 @@ export interface IChatWithPromptOptions {
 }
 
 export interface ISlideItem {
+    type?: 'cover' | 'overview' | 'page' | 'end',
     title: string;
-    text: string;
-    list: string[];
-    image?: string;
+    subtitle?: string;
+    text?: string;
+    list?: string[];
+    image?: {
+        src: string;
+        width?: number;
+        height?: number;
+    };
+    notes?: string;
 }
 
 export interface ISlideService {
@@ -22,7 +29,9 @@ export interface ISlideService {
     registSelectEvent?: (callback: (text: string) => void) => Promise<void>;
     showSidePanel: (name: string, type: string) => Promise<void>;
     getSelectedImageInfo: () => Promise<{ title: string, description: string }>;
-    generateSlide: (title: string, subTitle: string, items: ISlideItem[]) => Promise<void>;
-    createPage: (title: string, text: string, list?: string[], image?: { src: string, width: number, height: number }, notes?: string) => Promise<void>;
+    generateSlide: (items: ISlideItem[]) => Promise<void>;
+    createPage: (title: string, text: string, list?: string[], image?: { src: string, width?: number, height?: number }, notes?: string) => Promise<void>;
+    createCover: (title: string, subTitle: string,) => Promise<void>;
+    createEnd: (title: string, content: string,) => Promise<void>;
     deselect: () => void;
 }

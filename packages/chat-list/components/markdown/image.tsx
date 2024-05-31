@@ -5,9 +5,10 @@ import useChatState from 'chat-list/hook/useChatState';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
-import { base64ToFile, blobToBase64Image } from 'chat-list/utils';
+import { base64ToFile, blobToBase64Image, proxyImage } from 'chat-list/utils';
 import Loading from '../loading';
-import slideApi from '@api/slide'
+import slideApi from '@api/slide';
+import { fail } from 'chat-list/components/ui/use-toast'
 
 export default function Image(props: any) {
 
@@ -26,22 +27,27 @@ export default function Image(props: any) {
         const height = rect.height;
         const imageUrl = props.src;
         let imageData = imageUrl;
-
-        if (imageUrl.startsWith('http')) {
-            try {
-                const file = await base64ToFile(props.src, 'iamge.png');
-                imageData = await blobToBase64Image(file);
-            } catch (e) {
-                imageData = props.src;
+        try {
+            if (imageUrl.startsWith('http')) {
+                try {
+                    // const file = await base64ToFile(props.src, 'iamge.png');
+                    const result = await proxyImage(props.src);
+                    imageData = result || props.src;
+                } catch (e) {
+                    imageData = props.src;
+                }
             }
+            if (docType === 'sheet') {
+                await sheetApi.insertImage(imageData, width, height)
+            } else if (docType === 'doc') {
+                await docApi.insertImage(imageData, width, height)
+            } else if (docType === 'slide') {
+                await slideApi.insertImage(imageData, width, height)
+            }
+        } catch (e) {
+            fail('Sorry, insert failed. You can try copying the image to this document.')
         }
-        if (docType === 'sheet') {
-            await sheetApi.insertImage(imageData, width, height)
-        } else if (docType === 'doc') {
-            await docApi.insertImage(imageData, width, height)
-        } else if (docType === 'slide') {
-            await slideApi.insertImage(imageData, width, height)
-        }
+
     };
     const onAnalyze = async () => {
         const plg = plugins.find(p => p.action === 'vision');

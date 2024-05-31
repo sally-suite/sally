@@ -1,5 +1,8 @@
-import { Canvg, presets } from 'canvg'
+import { Canvg } from 'canvg'
 import { blobToBase64Image } from './common';
+import api from '@api/index';
+import { ImageSearchResult } from 'chat-list/types/search';
+
 export function resizeImg(base64Data: string, newWidth: number, newHeight: number) {
     const img = new Image();
     img.src = base64Data;
@@ -91,5 +94,42 @@ export const isImageLink = (link: string) => {
         if (ext === 'png' || ext === 'jpg' || ext === 'jpeg' || ext === 'gif' || ext === 'svg') {
             return true;
         }
+    }
+}
+
+
+export const searchImage = async (keyword: string, num = 1): Promise<string[]> => {
+
+    const results = await api.searchImages({
+        keyword,
+        num
+    }) as ImageSearchResult[];
+
+    const targets = results.filter(p => p.imageUrl);
+    if (targets.length === 0) {
+        return [];
+    }
+    // const url = targets[0].imageUrl;
+
+    // const data = await proxyImage(url)
+    // return data;
+    return targets.map(p => p.imageUrl);
+}
+
+export const proxyImage = async (url: string): Promise<string> => {
+    try {
+        const response = await api.imageProxy({
+            url
+        });
+        // console.log(response)
+        // const response = await fetch('');
+        if (response) {
+            const blob: Blob = await response.blob();
+            const base64Image = await blobToBase64Image(blob)
+            return base64Image;
+        }
+        return '';
+    } catch (e) {
+        return '';
     }
 }

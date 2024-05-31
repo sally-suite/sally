@@ -10,7 +10,9 @@ const funs = [
   'insertImage',
   'getSelectedImageInfo',
   'generateSlide',
-  'createPage'
+  'createPage',
+  'createCover',
+  'createEnd'
 ];
 
 const obj = funs.reduce((pre, cur) => {

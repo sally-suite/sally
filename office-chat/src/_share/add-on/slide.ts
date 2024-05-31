@@ -92,6 +92,7 @@ export async function insertImage(base64Image: string) {
     // Call Office.js to insert the image into the document.
     // console.log(base64Image)
     // 获取base64编码的内容
+
     const base64 = base64Image.split(',')[1];
     return new Promise((resolve, reject) => {
         Office.context.document.setSelectedDataAsync(
@@ -202,9 +203,140 @@ export const getSelectedImageInfo = (): Promise<{ title: string, description: st
     return null;
 }
 
-export function generateSlide(title: string, subTitle: string, list: ISlideItem[]) {
-    return;
+export async function generateSlide(elements: ISlideItem[]) {
+    // createCover(title, subTitle);
+    let pptx = new pptxgen();
+
+    for (let i = 0; i < elements.length; i++) {
+        const item = elements[i];
+        const { type, title, subtitle, image, text, list, notes } = item;
+        let slide = pptx.addSlide({
+            sectionTitle: title
+        });
+
+        if (type == 'cover') {
+            slide.addText(title, { placeholder: 'Title', x: 1, y: 2, w: 8, h: 1, fontSize: 30, fill: null, align: "center" });
+            slide.addText(subtitle, { placeholder: 'Sub Title', x: 1, y: 3, w: 8, h: 0.5, fontSize: 14, fill: null, align: "center" });
+            continue;
+        } else if (type === 'overview') {
+            slide.addText(text, { placeholder: 'Content', x: 1, y: 1, w: 8, h: 0.5, fontSize: 20, fill: null, align: "left" });
+            continue;
+        } else if (type == 'end') {
+            slide.addText(title, { placeholder: 'Title', x: 1, y: 1, w: 8, h: 0.5, fontSize: 30, fill: null, align: "center" });
+            slide.addText(text, { placeholder: 'Content', x: 1, y: 2, w: 8, h: 0.5, fontSize: 15, fill: null, align: "center" });
+            continue;
+        }
+
+
+        let textWidth: any = 8;
+        let isLeft;
+
+        try {
+            if (image && image.src) {
+                let rate = image.height / image.width;
+                let y: any = rate > 0.8 ? 0 : (3 - ((3.8 * rate) / 2));
+                let h: any = rate > 0.8 ? '100%' : (3.8 * rate);
+                if (slideCount++ % 2 == 0) {
+                    isLeft = true;
+                    slide.addImage({
+                        x: 0,
+                        y,
+                        w: 3.8,
+                        h,
+                        path: image.src
+                    });
+                } else {
+                    isLeft = false;
+                    slide.addImage({
+                        x: '62%',
+                        y,
+                        w: 3.8,
+                        h,
+                        path: image.src
+                    });
+                }
+            }
+            if (image && image.src) {
+                textWidth = '56%';
+            }
+        } catch (e) { }
+
+
+        const texts: any = [];
+
+        let x: any;
+        if (isLeft) {
+            x = '40%';
+        } else {
+            x = '7%';
+        }
+
+        slide.addText(title, { placeholder: 'Title', x, y: 1.1, w: textWidth, h: 1, fontSize: 30, fill: null, align: "left" });
+
+        if (text) {
+            texts.push({
+                text: text,
+                options: {
+                    objectName: 'Content', placeholder: '1',
+                    // w: textWidth,
+                    h: 1,
+                    fontSize: 15, bullet: false, fit: 'resize'
+                }
+            })
+        }
+        if (list && list.length > 0) {
+            // texts.push({
+            //     text: '\n',
+            // })
+            texts.push({
+                text: [''].concat(list)?.join('\n'),
+                options: {
+                    objectName: 'Content',
+                    placeholder: '1',
+                    // w: textWidth,
+                    h: 1,
+                    fontSize: 15, bullet: true, fit: 'resize',
+                }
+            })
+        }
+
+        slide.addText(texts, {
+            x, y: 2, w: textWidth, fontSize: 15, h: '60%', fit: 'resize', valign: 'top', align: 'left', lineSpacing: 25
+        });
+
+
+        if (notes) {
+            slide.addNotes(notes);
+        }
+
+
+    }
+    // pptx.writeFile({ fileName: "react-demo.pptx" });
+    const result = await pptx.write({
+        outputType: 'base64'
+    }) as string;
+
+    await PowerPoint.run(async function (context) {
+
+        context.presentation.slides.load(['items'])
+        await context.sync();
+
+        const items = context.presentation.slides.items;
+        console.log(items.length)
+        let targetSlideId;
+        if (items.length > 0) {
+            const slide = items[items.length - 1]
+            targetSlideId = slide.id;
+        }
+
+        context.presentation.insertSlidesFromBase64(result, {
+            formatting: 'UseDestinationTheme',
+            targetSlideId: targetSlideId
+        });
+        await context.sync();
+    })
 }
+
 
 export const createNewSlide = async () => {
     await PowerPoint.run(async function (context) {
@@ -212,7 +344,9 @@ export const createNewSlide = async () => {
         await context.sync();
     })
 }
-export async function createPage(title: string, text: string, list?: string[], image?: { src: string, height: number, width: number }, notes?: string) {
+
+let slideCount = 0;
+export async function createPage(title: string, text: string, list?: string[], image?: { src: string, height?: number, width?: number }, notes?: string) {
     // PowerPoint.run(async (context) => {
     //     // 新建一个演示文稿
     //     const presentation = context.presentation;
@@ -246,13 +380,14 @@ export async function createPage(title: string, text: string, list?: string[], i
     //     // context.presentation.slides.load(['items'])
     //     // await context.sync();
     //     // console.log(context.presentation.slides.items.length)
-    //     // context.presentation.slides.add();
+    //     context.presentation.slides.add();
     //     context.presentation.slides.load(['items'])
     //     await context.sync();
 
     //     const items = context.presentation.slides.items;
     //     console.log(items.length)
     //     const slide = items[items.length - 1]
+    //     slide.shapes.addGeometricShape()
     //     slide.layout.load({
     //         $all: true,
     //     })
@@ -290,31 +425,87 @@ export async function createPage(title: string, text: string, list?: string[], i
     let slide = pptx.addSlide({
         sectionTitle: title
     });
-    slide.addText(title, { placeholder: 'Title', x: 1, y: 1, w: 8, h: 0.5, fontSize: 36, fill: null, align: "left" });
-    if (image) {
-        slide.addImage({
-            x: 5.8,
-            y: 1.5,
-            w: 4,
-            h: 4,
-            path: image.src
-        })
-    }
-    let textWidth = 8;
-    if (image) {
-        textWidth = 5;
-    }
+    let textWidth: any = 8;
+    let isLeft;
+    try {
+        if (image && image.src) {
+            if (slideCount++ % 2 == 0) {
+                isLeft = true;
+                slide.addImage({
+                    x: 0,
+                    y: 0,
+                    w: '38%',
+                    h: '100%',
+                    path: image.src
+                })
+            } else {
+                isLeft = false;
+                slide.addImage({
+                    x: '62%',
+                    y: 0,
+                    w: '38%',
+                    h: '100%',
+                    path: image.src,
+                })
+            }
+        }
+        if (image && image.src) {
+            textWidth = '62%';
+        }
+    } catch (e) { }
+
+
+    // if (slideCount++ % 2 == 0) {
+    //     isLeft = true;
+
+    //     slide.addShape('rect', {
+    //         x: 0,
+    //         y: 0,
+    //         w: '38%',
+    //         h: '100%',
+    //         fill: {
+    //             color: '000000'
+    //         }
+    //     })
+    // } else {
+    //     isLeft = false;
+
+    //     slide.addShape('rect', {
+    //         x: '62%',
+    //         y: 0,
+    //         w: '38%',
+    //         h: '100%',
+    //         fill: {
+    //             color: '000000'
+    //         }
+    //     })
+    // }
+
+    // textWidth = '62%';
+
     const texts: any = [];
     // if (list) {
     //     slide.addText(text + '\n\n' + list.join('\n'), { objectName: 'Title 1', placeholder: '1', x: 1, y: 2, w: textWidth, h: 0.5, fontSize: 20, bullet: false });
     // } else if (text) {
     //     slide.addText(text, { objectName: 'Content', placeholder: '1', x: 1, y: 2, w: textWidth, h: 0.5, fontSize: 20, bullet: false });
     // }
+    let x: any;
+    if (isLeft) {
+        x = '38%';
+    } else {
+        x = 0;
+    }
+
+    slide.addText(title, { placeholder: 'Title', x, y: 1, w: textWidth, h: 0.5, fontSize: 36, fill: null, align: "left" });
+
     if (text) {
         texts.push({
             text: text,
             options: {
-                objectName: 'Content', placeholder: '1', w: textWidth, h: 1, fontSize: 20, bullet: false, fit: 'resize'
+                objectName: 'Content', placeholder: '1',
+                // w: textWidth,
+                h: 1,
+                fontSize: 20, bullet: false, fit: 'resize'
             }
         })
     }
@@ -322,12 +513,17 @@ export async function createPage(title: string, text: string, list?: string[], i
         texts.push({
             text: list?.join('\n'),
             options: {
-                objectName: 'Content', placeholder: '1', w: textWidth, h: 1, fontSize: 20, bullet: true, fit: 'resize'
+                objectName: 'Content',
+                placeholder: '1',
+                // w: textWidth,
+                h: 1,
+                fontSize: 20, bullet: true, fit: 'resize'
             }
         })
     }
+
     slide.addText(texts, {
-        x: 1, y: 2, w: textWidth, fontSize: 20, fit: 'resize', valign: 'top'
+        x, y: 1, w: textWidth, fontSize: 20, h: '60%', fit: 'resize', valign: 'middle'
     });
 
 
@@ -359,6 +555,43 @@ export async function createPage(title: string, text: string, list?: string[], i
     })
 }
 
+export async function createCover(title: string, subTitle: string) {
+    let pptx = new pptxgen();
+
+    let slide = pptx.addSlide({
+        sectionTitle: title
+    });
+
+    slide.addText(title, { placeholder: 'Title', x: 1, y: 2, w: 8, h: 0.5, fontSize: 56, fill: null, align: "center" });
+
+    slide.addText(subTitle, { placeholder: 'Sub Title', x: 1, y: 3, w: 8, h: 0.5, fontSize: 28, fill: null, align: "center" });
+
+    // pptx.writeFile({ fileName: "react-demo.pptx" });
+    const result = await pptx.write({
+        outputType: 'base64'
+    }) as string;
+
+    await PowerPoint.run(async function (context) {
+        // context.presentation.slides.load(['items'])
+        // await context.sync();
+        // console.log(context.presentation.slides.items.length)
+        // context.presentation.slides.add();
+        // context.presentation.slides.load(['items'])
+        // await context.sync();
+
+        // const items = context.presentation.slides.items;
+        // console.log(items.length)
+        // const slide = items[items.length - 1]
+        context.presentation.insertSlidesFromBase64(result, {
+            formatting: 'UseDestinationTheme'
+        });
+        await context.sync();
+    })
+}
+
+export async function createEnd(endText: string) {
+
+}
 export function deselect() {
     doc.selectedText = '';
 }

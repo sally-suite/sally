@@ -7,7 +7,7 @@ export interface IconButtonProps {
     disabled?: boolean;
     loading?: boolean;
     title?: string;
-    icon: LucideIcon | React.ReactNode;
+    icon?: LucideIcon | React.ReactNode;
     onClick?: (e?: any) => void;
     className?: string;
     children?: React.ReactNode;

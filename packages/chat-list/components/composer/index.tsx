@@ -10,7 +10,7 @@ import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
 import { IconButtonProps } from 'chat-list/components/icon-button';
 // import { speechToText } from 'chat-list/service/message';
-import { MessageSquarePlus, Plus, Settings, Volume2, VolumeX } from 'lucide-react';
+import { File, MessageSquarePlus, Plus, Settings, Volume2, VolumeX } from 'lucide-react';
 import { ToolbarItemProps } from "./Composer/Toolbar";
 import QuickReply from 'chat-list/components/quick-reply'
 // import Icon from '../icon';
@@ -19,7 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import prompt from 'chat-list/data/prompts'
 import i18n from 'chat-list/locales/i18n';
-
+import GoogleDrive from 'chat-list/components/drive-google'
 // import PluginSetting from 'chat-list/components/plugin-setting'
 // eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {
@@ -43,7 +43,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, plugins, docType, mute,
     setMute, resetList, appendMsg, setTyping, replies, quickReply,
-    colAgents, newChat, fileList, setFileList
+    colAgents, newChat, fileList, setFileList, platform
   } = useContext(ChatContext);
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -107,6 +107,13 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     setFileList(files);
   }
 
+  const onFileSelect = useCallback(async (files: File[]) => {
+
+    const oldFiles = fileList.filter((file: File) => !files.some((item: File) => item.name === file.name && item.size === file.size));
+    const newFiles = oldFiles.concat(files);
+    setFileList(newFiles);
+  }, [fileList]);
+
 
   const leftActions: IconButtonProps[] = useMemo(() => {
     let leftActions: IconButtonProps[] = [];
@@ -119,10 +126,20 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
             onSend('text', '/');
             resetList([])
           },
-        },
+        }
       ]);
-      return leftActions;
     }
+    // if (platform === 'google') {
+    //   leftActions = leftActions.concat([
+    //     {
+    //       title: 'Add Drive file',
+    //       children: (
+    //         <GoogleDrive onSelect={onFileSelect} />
+    //       )
+    //     }
+    //   ]);
+    // }
+
 
     return leftActions;
   }, [plugin]);

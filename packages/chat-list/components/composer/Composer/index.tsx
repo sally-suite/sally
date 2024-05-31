@@ -17,7 +17,7 @@ import { Action } from "./Action";
 export const CLASS_NAME_FOCUSING = "S--focusing";
 import Mentions, { completeTextWithMetion, completeTextWithSelectedMetion, IMention } from './Mentions';
 import Prompts, { IPrompts, completeTextWithPrompt, completeTextWithSelectedPrompt } from './Prompts';
-import { Trash2, XCircle, File, FileSpreadsheet, Image, AtSign, Bot, Wand2 } from "lucide-react";
+import { Trash2, XCircle, File, FileSpreadsheet, Image, AtSign, Bot, Wand2, Upload, Paperclip } from "lucide-react";
 import FileSelector from './FileSelector'
 import ActionSheet from 'chat-list/components/action-sheet'
 import { toggleClass } from "chat-list/utils";
@@ -371,39 +371,58 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       }
       const { accept, ...rest } = fileConfig;
       const actions = [];
-      if (accept?.text) {
-        const config = {
-          accept: {
-            text: accept?.text
-          },
-          ...rest
-        };
-        actions.push(
-          <Action
-            // className=" ml-1"
-            title={t('base:common.uppload_file_tip')}
-          >
-            <FileSelector icon={File} config={config} onSelect={onFileSelect} />
-          </Action>
-        )
-      }
+      // if (accept?.text) {
+      //   const config = {
+      //     accept: {
+      //       text: accept?.text,
+      //       image: accept?.image,
+      //       xlsx: accept?.xlsx
+      //     },
+      //     ...rest
+      //   };
+      //   actions.push(
+      //     <Action
+      //     // className=" ml-1"
+      //     // title={t('base:common.uppload_file_tip')}
+      //     >
+      //       <FileSelector icon={Upload} config={config} onSelect={onFileSelect} />
+      //     </Action>
+      //   )
+      // }
 
-      if (accept?.xlsx) {
-        const config = {
-          accept: {
-            xlsx: accept?.xlsx
-          },
-          ...rest
-        };
-        actions.push(
-          <Action
-            // className=" ml-1"
-            title={t('base:common.uppload_excel_tip')}
-          >
-            <FileSelector icon={FileSpreadsheet} config={config} onSelect={onFileSelect} />
-          </Action>
-        )
-      }
+      // if (accept?.xlsx) {
+      //   const config = {
+      //     accept: {
+      //       xlsx: accept?.xlsx
+      //     },
+      //     ...rest
+      //   };
+      //   actions.push(
+      //     <Action
+      //       // className=" ml-1"
+      //       title={t('base:common.uppload_excel_tip')}
+      //     >
+      //       <FileSelector icon={FileSpreadsheet} config={config} onSelect={onFileSelect} />
+      //     </Action>
+      //   )
+      // }
+
+      const config = {
+        accept: {
+          text: accept?.text,
+          image: accept?.image,
+          xlsx: accept?.xlsx
+        },
+        ...rest
+      };
+      actions.push(
+        <Action
+          // className=" ml-1"
+          title={t('base:common.uppload_file_tip')}
+        >
+          <FileSelector icon={Paperclip} config={config} onSelect={onFileSelect} />
+        </Action>
+      )
       return actions;
     }
 
@@ -508,9 +527,9 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                   }
                 />
               )}
-              {
+              {/* {
                 renderImageSelector(fileConfig)
-              }
+              } */}
               {
                 renderFileSelector(fileConfig)
               }

@@ -3,14 +3,14 @@ import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage, QuickReplyItem } from 'chat-list/types/message';
 import introduce from './prompts/introduce.md';
 import sheetApi from '@api/sheet';
-import { Sigma } from 'lucide-react';
+import { PieChart } from 'lucide-react';
 import instruction from './prompts/instruction.md'
 import description from './prompts/description.md'
 import i18n from 'chat-list/locales/i18n';
 import RenderUml from 'chat-list/components/render-uml'
 export class UML extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('doc.agent.uml', 'UML Diagram')
-  icon = Sigma;
+  icon = PieChart;
   action = 'uml';
   shortDescription = i18n.t('doc.agent.uml.short_escription', "Help you write UML Diagram.");
   description = description;

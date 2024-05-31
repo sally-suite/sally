@@ -5,7 +5,7 @@ import api from '.';
 
 class SheetServiceMock implements ISlideService {
   getSelectedText = async () => {
-    return 'the Users table stores information about each user, such as their username, email, and password. The Tasks table stores information about each task, including its title, description, due date, and status.'
+    return ''
   }
   insertTable = async (value: string[][]) => {
     return;
@@ -34,12 +34,18 @@ Crash --> [*]
       `
     }
   };
-  generateSlide = async (title: string, subTitle: string, list: ISlideItem[]) => {
+  generateSlide = async (list: ISlideItem[]) => {
     return;
   }
-  createPage = async (title: string, text: string, list: string[], image: string) => {
+  createPage = async (title: string, text: string, list: string[]) => {
     return;
   }
+  createCover = async (title: string, subTitle: string,) => {
+    return;
+  };
+  createEnd = async (title: string, content: string,) => {
+    return;
+  };
 
 }
 export default new SheetServiceMock();

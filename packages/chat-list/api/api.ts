@@ -39,6 +39,7 @@ const api = {
   getPlan: 'POST /plans/get_plan',
   getPlanList: 'POST /plans/get_plans',
   removePlan: 'POST /plans/remove_plan',
+  imageProxy: 'PROXY /images/proxy',
 };
 
 export default api;

@@ -152,6 +152,7 @@ module.exports = {
     Tesseract: 'Tesseract',
     lunr: 'lunr',
     xlsx: 'XLSX',
+    gapi: 'gapi',
   },
   resolve: {
     mainFields: ['module', 'main'],

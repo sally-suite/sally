@@ -53,6 +53,13 @@ export const gen = (option: string) => {
                 method,
             }, callback);
         }
+        if (method === 'PROXY') {
+            return http.fetch(tarUrl, {
+                ...config,
+                body,
+                method,
+            });
+        }
         return http.interceptFetch(tarUrl, {
             ...config,
             body,

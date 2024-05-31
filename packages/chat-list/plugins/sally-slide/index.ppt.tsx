@@ -2,19 +2,13 @@ import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { LlmModel, } from 'chat-list/types/chat';
-import CardTranslate from 'chat-list/components/card-translate-doc';
 import React from 'react';
-import promptSetting from './prompt'
 import docApi from '@api/slide'
-import { capitalizeFirstLetter } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
-import { t } from 'i18next';
 // import SallyAvatar from 'chat-list/components/avatars/sally'
-import SallyRender from 'chat-list/components/render-sally'
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce/index'
-
 // import introduction from './prompt/introduction.md'
 
 export class Start extends ChatPluginBase implements IChatPlugin {
@@ -123,56 +117,56 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     //   ...agents
     // ];
     // return quickReplies;
-    return [];
+
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    const { plugins, setPlugin, appendMsg, setTyping, setMode, resetList } = this.context;
-    const plg = plugins.find(p => p.action == item.code);
-    if (plg) {
-      setMode('custom')
-      // resetList([])
-      setPlugin(plg);
-      return;
-    }
+    // const { plugins, setPlugin, appendMsg, setTyping, setMode, resetList } = this.context;
+    // const plg = plugins.find(p => p.action == item.code);
+    // if (plg) {
+    //   setMode('custom')
+    //   // resetList([])
+    //   setPlugin(plg);
+    //   return;
+    // }
 
-    if (item.code == 'chat-context') {
-      setTyping(true);
-      const text = await docApi.getSelectedText();
-      let content;
-      if (text) {
-        content = `${t('doc.selected_text', 'You have selected text:')}\n${text}`
-      } else {
-        content = `${t('doc.not_selected_text', "You didn't select any text.")}`;
-      }
-      const msg = this.buildChatMessage(content, 'text', null, 'assistant')
-      appendMsg(msg);
-    }
-    else if (item.code == 'translate') {
-      this.sendMsg(this.buildChatMessage(<CardTranslate
-        onTranslate={(text) => {
-          this.sendMsg(
-            this.buildChatMessage(text, 'text')
-          );
-        }}
-      />, 'card'));
-    }
-    else {
-      this.context.setTyping(true)
-      const prompt = (promptSetting as any)[item.code];
-      const text = await docApi.getSelectedText();
-      const result = await this.context.chat({
-        messages: [
-          {
-            role: 'system',
-            content: `${prompt}\n Returns the language type entered by the user if the user did not specify one.`
-          },
-          {
-            role: 'user',
-            content: text,
-          }]
-      });
-      this.sendMsg(this.buildChatMessage(result.content, 'text'));
-    }
+    // if (item.code == 'chat-context') {
+    //   setTyping(true);
+    //   const text = await docApi.getSelectedText();
+    //   let content;
+    //   if (text) {
+    //     content = `${t('doc.selected_text', 'You have selected text:')}\n${text}`
+    //   } else {
+    //     content = `${t('doc.not_selected_text', "You didn't select any text.")}`;
+    //   }
+    //   const msg = this.buildChatMessage(content, 'text', null, 'assistant')
+    //   appendMsg(msg);
+    // }
+    // else if (item.code == 'translate') {
+    //   this.sendMsg(this.buildChatMessage(<CardTranslate
+    //     onTranslate={(text) => {
+    //       this.sendMsg(
+    //         this.buildChatMessage(text, 'text')
+    //       );
+    //     }}
+    //   />, 'card'));
+    // }
+    // else {
+    //   this.context.setTyping(true)
+    //   const prompt = (promptSetting as any)[item.code];
+    //   const text = await docApi.getSelectedText();
+    //   const result = await this.context.chat({
+    //     messages: [
+    //       {
+    //         role: 'system',
+    //         content: `${prompt}\n Returns the language type entered by the user if the user did not specify one.`
+    //       },
+    //       {
+    //         role: 'user',
+    //         content: text,
+    //       }]
+    //   });
+    //   this.sendMsg(this.buildChatMessage(result.content, 'text'));
+    // }
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

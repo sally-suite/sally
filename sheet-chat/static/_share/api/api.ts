@@ -11,6 +11,7 @@
  *     参数赋值： login({userId: 1})
  */
 const api = {
+  login: 'POST /auth/login', //token
   getMessages: 'GET /message/get_messages',
   sentMessage: 'POST /message/sent_message',
   chat: 'POST /chat_proxy',
