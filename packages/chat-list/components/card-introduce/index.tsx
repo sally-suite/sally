@@ -49,7 +49,7 @@ export default function ToolList(props: IToolListProps) {
     }
 
     return (
-        <div className='flex flex-col text-sm '>
+        <div className='flex flex-col text-sm mb-96'>
             {/* <p className='markdown py-1'>
                 {t('sheet.agent.sally.choose_tool')}
             </p> */}
