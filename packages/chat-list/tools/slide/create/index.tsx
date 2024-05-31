@@ -1,9 +1,10 @@
 import { ITool } from 'chat-list/types/plugin';
 // import createLayout from './create-layout';
-import generatePpt from './generate_presentation'
+// import generatePpt from './generate_presentation';
+import generate_ppt_by_step from './generate_ppt_by_step'
 // import caclulateByRequirement from './calculate-by-requirement';
 
 export const tools: ITool[] = [
-    generatePpt
+    generate_ppt_by_step
 ];
 export default tools;

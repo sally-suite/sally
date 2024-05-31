@@ -182,7 +182,12 @@ function createOverview(content) {
   const slide = presentation.appendSlide(SlidesApp.PredefinedLayout.MAIN_POINT);
   const titlePlace = slide.getPlaceholder(SlidesApp.PlaceholderType.TITLE);
   if (titlePlace) {
-    titlePlace.asShape().getText().setText(content);
+    titlePlace
+      .asShape()
+      .getText()
+      .setText(content)
+      .getTextStyle()
+      .setFontSize(24);
   }
 }
 
