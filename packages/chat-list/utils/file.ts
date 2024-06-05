@@ -1,5 +1,5 @@
 import mammoth from 'mammoth'
-import pdfjsLib from 'pdfjsLib';
+// import pdfjsLib from 'pdfjsLib';
 // import pdfjsLib from 'pdfjs-dist'
 import { blobToBase64, blobToBase64Image } from './common';
 // import second from 'pdfjs-dist'
@@ -7,6 +7,9 @@ import { blobToBase64, blobToBase64Image } from './common';
 // import parseImage from './image';
 import image from './image'
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+//@ts-ignore
+const pdfjsLib = window?.pdfjsLib;
 export function chunkText(text: string, chunkSize: number) {
     if (typeof text !== 'string' || typeof chunkSize !== 'number' || chunkSize <= 0) {
         throw new Error('Invalid input. Please provide a valid string and a positive chunk size.');

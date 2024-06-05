@@ -67,7 +67,7 @@ export class Request {
   constructor(defaultConfig = {}) {
     this.defaultConfig = defaultConfig;
   }
-  prepareConfig(url: string, config: RequestInit) {
+  async prepareConfig(url: string, config: RequestInit) {
     const mergedConfig = {
       ...this.defaultConfig,
       ...config,
@@ -81,7 +81,8 @@ export class Request {
       fullUrl = this.baseUrl ? this.baseUrl + url : url;
     }
 
-    this.token = getToken() || SHEET_CHAT_API_KEY;
+    this.token = await getToken();
+
     if (this.token) {
       mergedConfig.headers = {
         Authorization: `Bearer ${this.token}`,
@@ -97,7 +98,7 @@ export class Request {
   // 拦截请求，统一处理异常
   async interceptFetch(url: string, config: RequestConfig) {
     try {
-      const { url: fullUrl, config: mergedConfig } = this.prepareConfig(url, config)
+      const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, config)
       const response = await fetch(fullUrl, mergedConfig);
       if (!response.ok) {
         throw new ErrorWithCode(`Request failed with status ${response.status}`, response.status);
@@ -122,7 +123,7 @@ export class Request {
     }
   }
   async interceptFetchByStreamLine(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
-    const { url: fullUrl, config: mergedConfig } = this.prepareConfig(url, config)
+    const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, config)
     try {
       const { parseChunk, ...rest } = mergedConfig as any;
       const controller = new AbortController();
@@ -169,7 +170,7 @@ export class Request {
   }
 
   async interceptFetchByStream(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
-    const { url: fullUrl, config: mergedConfig } = this.prepareConfig(url, config)
+    const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, config)
 
     try {
       const { parseChunk, ...rest } = mergedConfig as any;
@@ -263,7 +264,7 @@ export class Request {
   async fetch(url: string, config: RequestConfig) {
     try {
       console.log(url)
-      const { url: fullUrl, config: mergedConfig } = this.prepareConfig(url, config)
+      const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, config)
       const response = await fetch(fullUrl, {
         ...mergedConfig,
         method: "POST"

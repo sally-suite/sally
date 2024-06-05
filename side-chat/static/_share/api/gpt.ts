@@ -13,7 +13,7 @@ class GptServiceMock implements IGptService {
     embeddings = async (body: IEmbeddingsBody) => {
         const { apiKey } = getApiConfig();
         if (!apiKey) {
-            const token = getToken();
+            const token = await getToken();
             if (token) {
                 return await api.embeddings(body);
             }
@@ -33,7 +33,7 @@ class GptServiceMock implements IGptService {
         const { apiKey } = getApiConfig();
         if (!apiKey) {
             const { messages = [], temperature = 0, stream, ...rest } = chatBody;
-            const token = getToken();
+            const token = await getToken();
             if (token) {
                 if (!stream) {
                     const res = await api.chat({

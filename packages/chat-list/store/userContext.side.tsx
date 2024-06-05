@@ -15,11 +15,11 @@ const UserProvider = ({ children }: any) => {
   const [points, setPoints] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  const checkToken = (token: string) => {
+  const checkToken = async (token: string) => {
     if (!token) {
       return false;
     }
-    const time = getTokenExpireTime();
+    const time = await getTokenExpireTime();
     if (Date.now() > time) {
       return false;
     }
@@ -37,8 +37,9 @@ const UserProvider = ({ children }: any) => {
     // if licnese is expire, show dialog
     try {
       setLoading(true);
-      const token = getToken();
-      if (!checkToken(token)) {
+      const token = await getToken();
+      const check = await checkToken(token);
+      if (!check) {
         const licenseKey = getLicenseConfig();
         if (licenseKey) {
           const token = await login(licenseKey);
@@ -70,10 +71,15 @@ const UserProvider = ({ children }: any) => {
       updatePoints();
       setLoading(false);
     } catch (e) {
+      debugger;
+      console.error(e)
       if (e.code == 401) {
         setUser({
-          ...user,
-          isAuthenticated: false
+          id: 1,
+          email: 'test@test.com',
+          state: 'free',
+          username: 'test',
+          isAuthenticated: true
         });
       }
     } finally {

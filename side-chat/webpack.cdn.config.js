@@ -15,6 +15,7 @@ const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 const ExtConfig = {
   'side-chat': ['.side.tsx', '.side.ts', '.doc.tsx', '.doc.ts'],
+  'content-script': ['.side.tsx', '.side.ts', '.doc.tsx', '.doc.ts'],
 };
 
 const ExtArray = ExtConfig[name] || [];

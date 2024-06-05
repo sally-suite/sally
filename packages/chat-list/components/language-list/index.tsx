@@ -3,6 +3,7 @@ import Modal from 'chat-list/components/modal'
 import { LANGUAGE_MAP } from 'chat-list/data/translate/languages';
 import { ILangItem } from 'chat-list/types/translate';
 import { useTranslation } from 'react-i18next'
+import { cn } from 'chat-list/lib/utils';
 interface LanguageListProps {
   languages?: ILangItem[];
   value: string;
@@ -36,8 +37,8 @@ export default function LanguageList(props: LanguageListProps) {
     }
   }, [value]);
   return (
-    <div className={className}>
-      <div className="input" onClick={showList}>
+    <>
+      <div className={cn("px-3 py-1 cursor-pointer rounded-md shadow-sm border border-input whitespace-nowrap", className)} onClick={showList}>
         {!current && <span className=" text-gray-300">{t('select_language', "Select Languate") || placeholder}</span>}
         {current && current.text}
       </div>
@@ -65,6 +66,6 @@ export default function LanguageList(props: LanguageListProps) {
           })}
         </div>
       </Modal>
-    </div>
+    </>
   );
 }

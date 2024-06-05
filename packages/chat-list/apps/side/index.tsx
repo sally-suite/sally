@@ -86,7 +86,7 @@ export const render = () => {
         container.id = '__sally_chat__';
         document.body.appendChild(container);
     }
-    console.log('container')
+
     const root = createRoot(container); // createRoot(container!) if you use TypeScript
     root.render(<Main docType='side' plugins={plugins} />);
 };

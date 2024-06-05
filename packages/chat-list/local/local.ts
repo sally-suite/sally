@@ -8,8 +8,8 @@ const PRIVACY_STATE_KEY = 'privacy-state';
 const SHEET_CHAT_CHART_ENGINE = 'sheet-chat-chart-engine'
 const GPT_LIMIT_NUMBER = 'git-limit-number';
 const USER_LICENSE_KEY = 'user-license-key';
-const USER_TOKEN = 'user-token';
-const USER_TOKEN_EXPIRE = 'user-token-expire';
+export const USER_TOKEN = 'user-token';
+export const USER_TOKEN_EXPIRE = 'user-token-expire';
 const AGENT_MODEL = 'agent-model';
 export const AGENT_TOOL = 'agent-tool';
 export const AGENT_AGENT = 'agent-agent';
@@ -125,16 +125,16 @@ export const getLicenseConfig = () => {
   return getLocalStore(USER_LICENSE_KEY);
 };
 
-export const getToken = () => {
+export const getToken = async () => {
   return getLocalStore(USER_TOKEN) || '';
 }
 
-export const setToken = (token: string) => {
-  setTokenExpireTime(Date.now() + 60 * 60 * 24 * 4 * 1000);
+export const setToken = async (token: string) => {
+  await setTokenExpireTime(Date.now() + 60 * 60 * 24 * 4 * 1000);
   return setLocalStore(USER_TOKEN, token);
 }
 
-export const getTokenExpireTime = (): number => {
+export const getTokenExpireTime = async (): Promise<number> => {
   const time = getLocalStore(USER_TOKEN_EXPIRE) || 0;
   if (time) {
     return Number(time)
@@ -142,7 +142,7 @@ export const getTokenExpireTime = (): number => {
   return time;
 }
 
-export const setTokenExpireTime = (time: number) => {
+export const setTokenExpireTime = async (time: number) => {
   return setLocalStore(USER_TOKEN_EXPIRE, time);
 }
 

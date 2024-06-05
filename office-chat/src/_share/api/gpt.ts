@@ -32,7 +32,7 @@ class GptServiceMock implements IGptService {
         if (!apiKey) {
             const { messages = [], temperature = 0, stream, ...rest } = chatBody;
             const token = getToken();
-            console.log('token', token)
+
             if (token) {
                 if (!stream) {
                     const res = await api.chat({

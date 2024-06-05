@@ -22,17 +22,15 @@ export interface IUserState {
   email: string;
   image?: string;
   state: 'free' | 'paid';
-  order: string;
-  version: 'standard' | 'pro';
-  gpt: 0 | 1;
-  exp: number;
-  gptLimit: number;
-  noApiKey: boolean;
+  order?: string;
+  version?: 'standard' | 'pro';
+  exp?: number;
+  gptLimit?: number;
   interval?: 'year' | 'month';
   points?: number;
   // Is sign up
   isAuthenticated?: boolean;
-  key: string;
+  key?: string;
 }
 
 export interface IApiLimit {

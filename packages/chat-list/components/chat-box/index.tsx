@@ -1,48 +1,32 @@
-import React, { useCallback, useContext, useEffect } from 'react';
-// import '@chatui/core/es/styles/index.less';
-// // 引入组件
-// import '@chatui/core/dist/index.css';
-
-import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
-import Composer from 'chat-list/components/composer';
-import ReactMarkdown from 'chat-list/components/markdown';
-import CardProgress from 'chat-list/components/card-progress'
+import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { ChatMessageType } from 'chat-list/types/message';
 import { ChatContext } from '../../store/chatContext';
-import Bubble from 'chat-list/components/bubble';
 
-import { buildChatMessage } from 'chat-list/utils'
-import { LucideIcon, Settings, TextCursor, TextCursorInput } from 'lucide-react';
-import FilesCard from 'chat-list/components/card-files'
-import Header from 'chat-list/components/header';
-import MessageList from 'chat-list/components/message-list';
-import ChatFooter from 'chat-list/components/chat-footer';
-import { cn } from 'chat-list/lib/utils';
+import { buildChatMessage, debounce } from 'chat-list/utils'
 
-import { useNavigate, useParams } from 'react-router-dom';
 import Loading from '../loading-logo';
-import ErrorBoundary from 'chat-list/components/error-boundary'
-import { pageView } from 'chat-list/service/log';
-import CheckContext from 'chat-list/components/check-context'
-import SelectText from 'chat-list/components/selected-text';
-import Avatar from 'chat-list/components/avatars';
-import ChatHeader from 'chat-list/components/chat-header';
-import ToolsRender from 'chat-list/components/render-tools'
-import ToolList from 'chat-list/components/tool-list';
-import AgentPanel from '../agent-panel';
-import NewChat from 'chat-list/components/new-chat'
-
+import Spin from '../loading'
 import styles from './index.module.css';
+import IconButton from 'chat-list/components/icon';
+import { translate } from 'chat-list/service/translate';
+import { Languages, TextCursorInput, X } from 'lucide-react';
+import LanguageList from 'chat-list/components/language-list'
+import useLocalStore from 'chat-list/hook/useLocalStore';
 
 interface IChatListProps {
   className?: string;
 }
+
+type IStatus = 'inputing' | 'translating' | 'translated';
+
+const pageLanguage = navigator.language || navigator.userLanguage;
+
 
 const App = (props: IChatListProps) => {
   const { className } = props;
 
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
-  const navigate = useNavigate();
 
   const context = useContext(ChatContext);
   const {
@@ -63,51 +47,144 @@ const App = (props: IChatListProps) => {
     mode,
     setMode
   } = context;
+  const [selectedText, setSelectedText] = useState('');
+  const transTextEle = useRef<HTMLDivElement>();
+
+  const { value: pageChatEnable, setValue: setPageChatEnable } = useLocalStore('page-chat-enable', true);
+  const [isDragging, setIsDragging] = useState(false);
+  const [startX, setStartX] = useState(0);
+  const [startY, setStartY] = useState(0);
+  const [initialLeft, setInitialLeft] = useState(0);
+  const [initialTop, setInitialTop] = useState(0);
+
+  const [startWidth, setStartWidth] = useState(0);
+  const [minWidth] = useState(300);
+  const editorRef = useRef(null);
+
+  const handleMouseDown = (e) => {
+    setIsDragging(true);
+    setStartX(e.pageX);
+    setStartY(e.pageY);
+    setInitialLeft(editorRef.current.offsetLeft);
+    setInitialTop(editorRef.current.offsetTop);
+    // setStartWidth(editorRef.current.offsetWidth);
+  };
+
+  const handleMouseMove = (e) => {
+    console.log(e)
+    if (!isDragging) return;
+
+    const deltaX = e.pageX - startX;
+    const deltaY = e.pageY - startY;
+
+    editorRef.current.style.left = `${initialLeft + deltaX}px`;
+    editorRef.current.style.top = `${initialTop + deltaY}px`;
+
+  }
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  // 当鼠标离开编辑器区域时，也停止拖动
+  const handleMouseLeave = () => {
+    setIsDragging(false);
+  };
+
+
+  React.useEffect(() => {
+    if (isDragging) {
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+      document.addEventListener('mouseleave', handleMouseLeave);
+    } else {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener('mouseleave', handleMouseLeave);
+    }
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener('mouseleave', handleMouseLeave);
+    };
+  }, [isDragging]);
+
 
   const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
     await sendMsg(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }))
   }, [sendMsg])
 
 
+  function onClose() {
+    setPageChatEnable(false);
+  }
+  function onDeselect() {
+    setSelectedText('')
+  }
+
+  const sendMessage = useCallback(debounce(() => {
+    const selectedText = window.getSelection().toString().trim();
+    if (selectedText) {
+      setSelectedText(selectedText);
+    }
+
+  }, 500), []);
+
+  function init() {
+    document.addEventListener('selectionchange', sendMessage)
+    return () => {
+      document.removeEventListener('selectionchange', sendMessage)
+    }
+  }
 
   useEffect(() => {
-    if (!loading) {
-      const loading = document.getElementById('loading');
-      if (loading) {
-        loading.remove();
-      }
+    const unregist = init();
+    return () => {
+      unregist();
     }
-  }, [loading]);
+  }, [])
 
-  if (loading) {
-    return (
-      <Loading />
-    );
+  if (!pageChatEnable) {
+    return null;
   }
 
   return (
-    <div className={styles.chatBox} >
-      <div className={styles.topBar}>
-        <div className={styles.agentPanel}>
 
-        </div>
-        <div className={styles.toolPanel}>
+    <div ref={editorRef} className={styles.chatBox} style={{ display: 'block' }} id="translation-popup">
+      <div className="h-2 w-full absolute -left-0 top-0 bottom-0  cursor-move z-20 bg-red-500 " onMouseDown={handleMouseDown}></div>
 
-        </div>
+      <span className={styles.close} onClick={onClose} >
+        <X height={16} width={16} />
+      </span>
+      {/* <div className='flex flex-row items-center'>
+        <Languages height={16} width={16} />
+        <LanguageList value={lang} className='h-6 text-sm border-0  leading-6 py-0 shadow-none  px-1' onChange={onLanChange} />
+      </div> */}
+      <div className={styles.textWarper}>
+        <span className='mr-1'>
+          <TextCursorInput height={16} width={16} className='text-gray-400' />
+        </span>
+        {
+          selectedText && (
+            <>
+              <span ref={transTextEle} >
+                {selectedText}
+              </span>
+              <span className={styles.cancelSelect} onClick={onDeselect} >
+                <X height={16} width={16} />
+              </span>
+            </>
+          )
+        }
+        {
+          !selectedText && (
+            <span>No selected text.</span>
+          )
+        }
+
       </div>
-      <div className={styles.input}>
-        <input type="text" />
-        <div className={styles.inputBar}>
-          <div className={styles.leftActions}>
-
-          </div>
-          <div className={styles.rightActions}>
-
-          </div>
-        </div>
-      </div>
+      <input className=' border w-full rounded-md  py-2 px-3 text-sm leading-5 text-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 ' type="text" />
     </div>
-
   );
 };
 

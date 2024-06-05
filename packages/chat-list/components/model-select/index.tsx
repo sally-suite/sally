@@ -20,6 +20,8 @@ import { useTranslation } from 'react-i18next';
 import Tooltip from '../tooltip';
 import Icon from '../icon';
 import { getLocalStore, setLocalStore } from "chat-list/local/local";
+import useUserState from "chat-list/hook/useUserState";
+import Modal from "../modal";
 
 // export const VISION_MODEL_LIST = [
 //     {
@@ -45,10 +47,12 @@ export const ModelSelect = (props: IModelSelectProps) => {
     const [open, setOpen] = useState(false)
     const modelList = type === 'chat' ? MODEL_LIST : VISION_MODEL_LIST;
     const [models, setModels] = useState<{ value: string, name: string }[]>(modelList);
-    const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
+    // const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
+    const [isAlert, setIsAlert] = useState(false)
     // const { apiKey, baseUrl, setApiKey, setBaseUrl } = useModel();
     const [isEdit, setIsEdit] = useState(true);
     const { t } = useTranslation();
+    const { user } = useUserState();
     const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${value}`;
     const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${value}`;
     const apiKey = getLocalStore(apiLocalKey);
@@ -76,6 +80,14 @@ export const ModelSelect = (props: IModelSelectProps) => {
             setIsEdit(false);
             setOpen(true)
             return;
+        }
+        const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${value}`;
+        const apiKey = getLocalStore(apiLocalKey);
+        if (!apiKey) {
+            if (user.state == 'free' && (value === 'gpt-4' || value === 'gpt-4o' || value === 'glm-4')) {
+                setIsAlert(true);
+                return;
+            }
         }
         setIsEdit(true);
         onChange(value);
@@ -107,6 +119,9 @@ export const ModelSelect = (props: IModelSelectProps) => {
         loadModels();
         setOpen(false);
 
+    }
+    const onConfirm = () => {
+        setIsAlert(false);
     }
     const onRemove = async (model: string) => {
         await gptApi.removeModel(model)
@@ -180,6 +195,27 @@ export const ModelSelect = (props: IModelSelectProps) => {
 
                 )
             }
+            <Modal
+                title='Sorry~'
+                open={isAlert}
+                showConfirm={true}
+                showClose={false}
+                onConfirm={onConfirm}
+                onClose={() => {
+                    setIsAlert(false)
+                }}
+                confirmText="Ok"
+            >
+                <p className="px-1">
+                    Only GPT-3.5 can be used under the free trial status, you can upgrade your plan at <a
+                        className=" text-blue-700"
+                        target="_blank"
+                        href="https://www.sheet-chat.site/#pricing" rel="noreferrer"
+                    >
+                        Price & Plan
+                    </a> or use your own API KEY.
+                </p>
+            </Modal>
             {/* <Modal
                 title='No Gemini API Key'
                 open={open}

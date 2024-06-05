@@ -1,0 +1,61 @@
+/* MyComponent.module.css */
+.container {
+  display: flex;
+  flex-direction: column;
+  padding: 2px; /* 0.25rem * 16px */
+  position: fixed;
+  right: 4px; /* 0.25rem * 16px */
+  bottom: 64px; /* 4rem * 16px */
+  background-color: white;
+  border-radius: 20px; /* Equivalent to full in Tailwind */
+  overflow: hidden;
+  align-items: center;
+  justify-content: flex-end;
+  cursor: pointer;
+  transition: all 0.3s ease-in-out;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.containerExpanded {
+  height: auto;
+}
+
+.group {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: 32px; /* 2rem * 16px */
+  width: 32px; /* 2rem * 16px */
+  border-radius: 9999px; /* Equivalent to full in Tailwind */
+  font-size: 14px; /* 0.875rem * 16px */
+  margin-bottom: 8px; /* 0.5rem * 16px */
+}
+
+.groupGreen {
+  background-color: #a7f3d0;
+}
+
+.groupGray {
+  background-color: #f3f4f6;
+}
+
+.textGreen {
+  color: #065f46;
+}
+
+.textGray {
+  color: #6b7280;
+}
+
+.iconContainer {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: 32px; /* 2rem * 16px */
+  width: 32px; /* 2rem * 16px */
+  border-radius: 9999px; /* Equivalent to full in Tailwind */
+}

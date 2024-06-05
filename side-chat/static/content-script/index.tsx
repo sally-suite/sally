@@ -1,9 +1,12 @@
-import { debounce } from 'chat-list/utils'
+window.pdfjsLib = {}
+window.XLSX = {}
 
+import { debounce } from 'chat-list/utils'
+import { render } from 'chat-list/apps/side/box'
 
 const sendMessage = debounce(() => {
     const selectedText = window.getSelection().toString().trim();
-    chrome.runtime.sendMessage({ type: 'text', selectedText: selectedText });
+    chrome?.runtime?.sendMessage({ type: 'text', selectedText: selectedText });
 }, 500)
 
 function registSelectEvent() {
@@ -35,3 +38,4 @@ function main() {
 
 }
 main();
+render();

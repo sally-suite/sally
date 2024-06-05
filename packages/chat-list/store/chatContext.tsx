@@ -423,10 +423,13 @@ const ChatProvider = ({
         email: user.email,
         type: docType,
       });
-      const customAgents = list.map((agent: IAgent) => {
-        return new CustomAgent(agent)
-      });
-      setPlugins(insidePlugins.concat(customAgents));
+      if (list && list.length > 0) {
+        const customAgents = list.map((agent: IAgent) => {
+          return new CustomAgent(agent)
+        });
+        setPlugins(insidePlugins.concat(customAgents));
+      }
+
     } catch (e) {
       console.log(e)
     }

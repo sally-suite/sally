@@ -108,6 +108,7 @@ export const LANGUAGE_MAP: ILangItem[] = [
   { text: 'Zulu', value: 'zu' },
 ] as { text: string, value: string }[];
 
+
 export const TRANSLATE_STYLE = [
   {
     label: 'Formal',
@@ -170,3 +171,8 @@ export const TRANSLATE_STYLE = [
     value: 'imperative',
   }
 ] as { label: string, value: string }[];
+
+export const getLanguage = (value: string) => {
+  const lang = LANGUAGE_MAP.find(item => item.value === value);
+  return lang?.text || '';
+}

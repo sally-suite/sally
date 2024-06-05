@@ -1,7 +1,8 @@
 import sheeApi from '@api/sheet'
-import { chat, completions } from 'chat-list/service/message';
+import { chat, chatByPrompt, chatByTemplate, completions } from 'chat-list/service/message';
 import { getValues } from 'chat-list/service/sheet';
 import { extractJsonDataFromMd, isTwoDimensionalArray, template } from '../utils';
+import { IChatResult } from 'chat-list/types/chat';
 
 export async function translateSheetByGoogle(sourceLanguage: string, targetLanguage: string, mode?: string) {
     // const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
@@ -154,4 +155,46 @@ export async function translateSheetByGpt(
             }
         }
     }
+}
+
+export const translate = async (params: {
+    text: string, language: string,
+    tone: string,
+    isTranslate: boolean,
+    expand: boolean,
+    prompt: string,
+    emoji: boolean
+}, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => {
+    const { text, language, tone, isTranslate, expand, emoji, prompt } = params;
+    let transDataPrompt = `You are a professional writer,the output needs to correct spelling and grammatical errors.
+    
+    TEXT:
+    """
+    ${text}
+    """
+
+RULE:
+- If no language is specified, then use the same language of the text
+- Don't use double quotes for output
+    `
+    if (isTranslate) {
+        transDataPrompt += `\n\nTranslate the text into ${language} language a ${tone} tone.`
+    }
+    if (expand) {
+        transDataPrompt += `\n\nExpand the text for me.`
+    }
+
+    if (emoji) {
+        transDataPrompt += `\n\nAdd appropriate emoji to the text.`
+    }
+    if (prompt) {
+        transDataPrompt += `\n\nUser requirement: ${prompt}`
+    }
+
+    const result = await chatByPrompt(transDataPrompt, null, {
+        temperature: 0.7,
+        stream: true
+    }, callback)
+    return result?.content;
+    // callback(true, { content: `$${text}$` }, () => void 0);
 }

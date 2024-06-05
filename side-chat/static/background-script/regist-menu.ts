@@ -2,9 +2,7 @@
 
 export function registMenu() {
     chrome.contextMenus.onClicked.addListener((info, tab) => {
-        chrome.sidePanel.open({
-            windowId: tab.windowId
-        });
+
         if (info.menuItemId === 'openPanel') {
             chrome.sidePanel.open({
                 windowId: tab.windowId
@@ -12,6 +10,10 @@ export function registMenu() {
         } else if (info.menuItemId === "getSelectedText") {
             chrome.storage.local.set({ selectedText: info.selectionText });
             chrome.sidePanel.open({ windowId: tab.windowId });
+        } else {
+            chrome.sidePanel.open({
+                windowId: tab.windowId
+            });
         }
     });
     chrome.runtime.onInstalled.addListener(function () {
