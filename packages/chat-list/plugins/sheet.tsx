@@ -31,12 +31,12 @@ export const plugins = [
   // Chart,
   Translate,
   Intelligent,
-  Analyst,
+  // Analyst,
   Vision,
   Coder,
   // Knowledge,
   Python,
-  Form
+  // Form
 ];
 
 export const homeQuickReplies = (): any[] => {
