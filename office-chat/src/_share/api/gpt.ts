@@ -8,7 +8,7 @@ import { IGetImagesOptions } from 'chat-list/types/image';
 
 class GptServiceMock implements IGptService {
     embeddings = async (body: IEmbeddingsBody) => {
-        const { apiKey } = getApiConfig();
+        const { apiKey } = await getApiConfig();
         if (!apiKey) {
             const token = getToken();
             if (token) {

@@ -9,7 +9,7 @@ import { IGetImagesOptions } from 'chat-list/types/image';
 
 class GptServiceMock implements IGptService {
     embeddings = async (body: IEmbeddingsBody) => {
-        const { apiKey } = getApiConfig();
+        const { apiKey } = await getApiConfig();
         if (!apiKey) {
             const token = getToken();
             if (!token) {
@@ -38,7 +38,7 @@ class GptServiceMock implements IGptService {
             return result;
         }
 
-        const { apiKey } = getApiConfig();
+        const { apiKey } = await getApiConfig();
         if (!apiKey) {
             const { messages = [], temperature = 0, stream, ...rest } = chatBody;
             const token = getToken();
@@ -158,8 +158,8 @@ class GptServiceMock implements IGptService {
             return res;
         }
     };
-    generateImages = (body: IGetImagesOptions) => {
-        const { apiKey } = getApiConfig();
+    generateImages = async (body: IGetImagesOptions) => {
+        const { apiKey } = await getApiConfig();
         if (!apiKey) {
             return api.generateImages(body);
         }

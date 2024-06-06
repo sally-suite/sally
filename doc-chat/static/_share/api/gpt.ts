@@ -158,7 +158,7 @@ class GptServiceMock implements IGptService {
             return res;
         }
     };
-    generateImages = (body: IGetImagesOptions) => {
+    generateImages = async (body: IGetImagesOptions) => {
         const { apiKey } = await getApiConfig();
         if (!apiKey) {
             return api.generateImages(body);
