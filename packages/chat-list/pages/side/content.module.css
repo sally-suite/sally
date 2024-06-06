@@ -5,14 +5,13 @@
   padding: 2px; /* 0.25rem * 16px */
   position: fixed;
   right: 4px; /* 0.25rem * 16px */
-  bottom: 64px; /* 4rem * 16px */
   background-color: white;
   border-radius: 20px; /* Equivalent to full in Tailwind */
   overflow: hidden;
   align-items: center;
   justify-content: flex-end;
   cursor: pointer;
-  transition: all 0.3s ease-in-out;
+  /* transition: all 0.3s ease-in-out; */
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 

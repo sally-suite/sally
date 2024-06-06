@@ -45,6 +45,8 @@ const App = (props: IChatListProps) => {
   const { value: emoji, setValue: setEmoji } = useLocalStore<boolean>('trans-box-emoji', true);
   const { value: isTranslate, setValue: setIsTranslate } = useLocalStore<boolean>('trans-box-translate', true);
   const { value: lang, setValue: setLang } = useLocalStore<string>('trans-box-lang', pageLanguage);
+  const { value: position, setValue: setPosition } = useLocalStore<{ bottom: number, left: number }>(`trans-box-pos`, { bottom: 400, left: 40 });
+
   const [isDragging, setIsDragging] = useState(false);
   const [startX, setStartX] = useState(0);
   const [startY, setStartY] = useState(0);
@@ -69,6 +71,7 @@ const App = (props: IChatListProps) => {
 
     editorRef.current.style.left = `${initialLeft + deltaX}px`;
     editorRef.current.style.top = `${initialTop + deltaY}px`;
+    editorRef.current.style.bottom = 'auto';
     // 加入边界检查，禁止拖拽到屏幕外
     if (editorRef.current.offsetLeft < 0) {
       editorRef.current.style.left = '0px';
@@ -89,6 +92,13 @@ const App = (props: IChatListProps) => {
   const handleMouseUp = () => {
     setIsDragging(false);
     isFixed.current = (true)
+    const screenHeight = window.innerHeight;
+    setPosition({
+      bottom: screenHeight - editorRef.current.offsetTop - editorRef.current.offsetHeight,
+      left: editorRef.current.offsetLeft
+    });
+    editorRef.current.style.top = 'auto'
+    isFixed.current = true;
   };
 
   // 当鼠标离开编辑器区域时，也停止拖动
@@ -287,6 +297,9 @@ const App = (props: IChatListProps) => {
   function init() {
     const translationPopup = editorRef.current;
     function focusin(event: any) {
+      if (!enable) {
+        return;
+      }
       if (event.target.id === 'sally-input') {
         return;
       }
@@ -343,29 +356,33 @@ const App = (props: IChatListProps) => {
           // const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
           // const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
           if (!isFixed.current) {
+            const screenHeight = window.innerHeight;
             if (rect.top - translationPopup.offsetHeight - 4 > 0) {
-              translationPopup.style.top = `${rect.top - translationPopup.offsetHeight - 10}px`;
+              translationPopup.style.bottom = `${screenHeight - rect.top + 10}px`;
               translationPopup.style.left = `${rect.left}px`;
             } else {
-              translationPopup.style.top = `${rect.top}px`;
+              translationPopup.style.bottom = `${screenHeight - rect.top - translationPopup.offsetHeight - 10}px`;
               translationPopup.style.left = `${rect.left + rect.width + 10}px`;
             }
-            translationPopup.style.bottom = `auto`;
+            translationPopup.style.top = `auto`;
             translationPopup.style.right = `auto`;
           }
 
 
         } catch (error) {
-          console.error('翻译失败:', error);
-          translationPopup.style.display = 'none';
+          // console.error('翻译失败:', error);
+          // translationPopup.style.display = 'none';
         }
       } else {
-        translationPopup.style.display = 'none';
+        // translationPopup.style.display = 'none';
       }
       // }
     }, 100);
 
     async function onKeydown(event: any) {
+      if (!enable) {
+        return;
+      }
       if (event.key === 'Tab') {
         event.preventDefault();
         if (statusRef.current === 'inputing') {
@@ -413,14 +430,14 @@ const App = (props: IChatListProps) => {
         setTranslateText(selectedText);
 
         // const rect = selections.getRangeAt(0).getBoundingClientRect();
-        if (!isFixed.current) {
+        // if (!isFixed.current) {
 
-          translationPopup.style.top = `auto`;
-          translationPopup.style.left = `auto`;
-          translationPopup.style.bottom = `10px`;
-          translationPopup.style.right = `10px`;
-        }
-        translationPopup.style.display = 'flex';
+        //   translationPopup.style.top = `auto`;
+        //   translationPopup.style.left = `auto`;
+        //   translationPopup.style.bottom = `10px`;
+        //   translationPopup.style.right = `10px`;
+        // }
+        // translationPopup.style.display = 'flex';
         setTip('Tab')
         setMode('select')
       }
@@ -501,6 +518,7 @@ const App = (props: IChatListProps) => {
     checkAuth();
     reset();
   }, [])
+
   if (!transInputEnable) {
     return null;
   }
@@ -509,7 +527,12 @@ const App = (props: IChatListProps) => {
     <div onSelect={(e) => e.stopPropagation()} onSelectCapture={e => e.stopPropagation()}>
 
       {/* <textarea className='border' /> */}
-      <div ref={editorRef} className={styles.transBox} style={{ display: 'none' }} id="translation-popup" >
+      <div ref={editorRef} className={styles.transBox} id="translation-popup"
+        style={{
+          bottom: `${position.bottom}px`,
+          left: `${position.left}px`,
+        }}
+      >
         <div className={styles.hand} onMouseDown={handleMouseDown}></div>
 
         <div className={styles.topBar}>
@@ -630,7 +653,7 @@ const App = (props: IChatListProps) => {
           )
         }
 
-        <div className={styles.inputBar}>
+        <div className={styles.inputBar} onMouseDown={handleMouseDown}>
           {/* <span className={styles.sentButton} onClick={onSent}>
             <SendHorizontal />
           </span> */}

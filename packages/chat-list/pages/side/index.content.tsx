@@ -10,17 +10,22 @@ import styles from './content.module.css';
 const App = () => {
     const [open, setOpen] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
-    const [startX, setStartX] = useState(0);
+    const [startY, setStartY] = useState(0);
     const [startWidth, setStartWidth] = useState(0);
     const [minWidth] = useState(300);
+    const [initialTop, setInitialTop] = useState(0);
+
     const editorRef = useRef(null);
-    const { value: transInputEnable, setValue: setTransInputEnable } = useLocalStore('trans-box-enable', true);
+    const pathname = window.location.pathname;
+    const { value: transInputEnable, setValue: setTransInputEnable } = useLocalStore(`trans-box_${pathname}`, false);
+    const { value: position, setValue: setPosition } = useLocalStore<{ top: number, right: number }>(`trans-pos`, { top: 500, right: 4 });
+
     const { value: pageChatEnable, setValue: setPageChatEnable } = useLocalStore('page-chat-enable', true);
 
     const handleMouseDown = (e) => {
         setIsDragging(true);
-        setStartX(e.pageX);
-        setStartWidth(editorRef.current.offsetWidth);
+        setStartY(e.pageY);
+        setInitialTop(editorRef.current.offsetTop);
     };
 
     // const handleMouseMove = useCallback(throttle((e) => {
@@ -34,18 +39,36 @@ const App = () => {
     //     }
     // }, 50), [startX, isDragging])
     const handleMouseMove = (e) => {
-        console.log(e)
+
         if (!isDragging) return;
 
-        const newHeight = startWidth + startX - e.pageX;
 
-        if (newHeight > minWidth) {
-            editorRef.current.style.width = newHeight + 'px';
+        const deltaY = e.pageY - startY;
+
+        editorRef.current.style.top = `${initialTop + deltaY}px`;
+        editorRef.current.style.bottom = 'auto'
+        // 加入边界检查，禁止拖拽到屏幕外
+        if (editorRef.current.offsetLeft < 0) {
+            editorRef.current.style.left = '0px';
         }
+        if (editorRef.current.offsetTop < 0) {
+            editorRef.current.style.top = '0px';
+        }
+        if (editorRef.current.offsetLeft + editorRef.current.offsetWidth > window.innerWidth) {
+            editorRef.current.style.left = `${window.innerWidth - editorRef.current.offsetWidth}px`;
+        }
+        if (editorRef.current.offsetTop + editorRef.current.offsetHeight > window.innerHeight) {
+            editorRef.current.style.top = `${window.innerHeight - editorRef.current.offsetHeight}px`;
+        }
+
     }
 
     const handleMouseUp = () => {
         setIsDragging(false);
+        setPosition({
+            top: editorRef.current.offsetTop,
+            right: 4
+        });
     };
 
     // 当鼠标离开编辑器区域时，也停止拖动
@@ -95,7 +118,14 @@ const App = () => {
             {/* {
                 pageChatEnable && <ChatBox />
             } */}
-            <div className={cn(styles.container, { [styles.containerExpanded]: transInputEnable })}>
+            <div ref={editorRef} onMouseDown={handleMouseDown}
+                className={cn(styles.container,
+                    { [styles.containerExpanded]: transInputEnable })}
+                style={{
+                    top: `${position.top}px`,
+                    right: `${position.right}px`,
+                }}
+            >
 
                 <div
                     className={cn(styles.group, {

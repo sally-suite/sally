@@ -10,7 +10,7 @@
   z-index: 1000000000;
   min-width: 370px;
   max-width: 400px;
-  max-height: 300px;
+  max-height: 400px;
   background: #fff;
   user-select: none; /* 标准 */
   -webkit-user-select: none; /* 适用于 Safari */
@@ -145,6 +145,7 @@
   flex-direction: row;
   align-items: center;
   margin: 8px 0 0 0;
+  cursor: move;
 }
 
 .inputBar > * {
@@ -271,7 +272,7 @@
 }
 .selectedTextWarper {
   display: block;
-  max-height: 80px;
+  max-height: 300px;
   overflow-y: scroll;
 }
 .alert {

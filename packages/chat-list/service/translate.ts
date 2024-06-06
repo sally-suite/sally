@@ -192,6 +192,7 @@ RULE:
     }
 
     const result = await chatByPrompt(transDataPrompt, null, {
+        model: 'gemini-pro',
         temperature: 0.7,
         stream: true
     }, callback)
