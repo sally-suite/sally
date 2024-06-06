@@ -67,6 +67,28 @@ export const setLocalStore = (key: string, value: any = {}) => {
   }
 };
 
+export const setChromeStore = (key: string, value: any = {}) => {
+  return new Promise((resolve) => {
+    //@ts-ignore
+    if (chrome?.storage?.sync) {
+      // console.log('getToken', token)
+      let val = value;
+      if (value == null || typeof value === 'undefined') {
+        val = '';
+      } else {
+        val = JSON.stringify(value);
+      }
+      //@ts-ignore
+      chrome.storage.sync.set({ [key]: val }, () => {
+        resolve(null);
+      });
+    } else {
+      setLocalStore(USER_TOKEN, value);
+      resolve(null);
+    }
+  })
+}
+
 export const getLocalStore = (key: string) => {
   let localStore: any = window.localStorage;
   if (!localStore) {
@@ -78,6 +100,22 @@ export const getLocalStore = (key: string) => {
   const value = localStore?.getItem(key);
   return value ? JSON.parse(value) : undefined;
 };
+
+export const getChromeStore = (key: string) => {
+  return new Promise((resolve) => {
+    //@ts-ignore
+    if (chrome?.storage?.sync) {
+      // console.log('getToken')
+      //@ts-ignore
+      chrome.storage.sync.get([key], (result) => {
+        // console.log('Value currently is ' + result[USER_TOKEN]);
+        resolve(result[key])
+      });
+    } else {
+      return resolve(getLocalStore(key) || '');
+    }
+  })
+}
 
 export const setPrivacyState = (value: string) => {
   setLocalStore(PRIVACY_STATE_KEY, value)
@@ -220,17 +258,28 @@ export const setColAgents = (name: string, tools: string[]) => {
   return setLocalStore(`${AGENT_AGENT}_${name}`, tools);
 }
 
-export function getApiConfig() {
-  const model = getLocalStore(USER_SET_AI_MODEL) || 'gpt-3.5-turbo';
+export async function getApiConfig() {
+  const model = await getChromeStore(USER_SET_AI_MODEL) || 'gpt-3.5-turbo';
   const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;
   const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
-  const apiHost = getLocalStore(apiBaseUrlKey) || 'https://api.openai.com/v1'
-  const apiKey = getLocalStore(apiLocalKey)
-  const clear = () => {
-    setLocalStore(apiLocalKey, '');
-    setLocalStore(apiBaseUrlKey, '');
+  const apiHost = await getChromeStore(apiBaseUrlKey) || 'https://api.openai.com/v1'
+  const apiKey = await getChromeStore(apiLocalKey);
+  const clear = async () => {
+    await setChromeStore(apiLocalKey, '');
+    await setChromeStore(apiBaseUrlKey, '');
   }
   return {
     model, apiKey, apiHost, clear
+  }
+}
+
+export const setApiConfig = async (model: string, apiKey: string, baseUrl: string) => {
+  const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;
+  const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
+  if (apiKey) {
+    setChromeStore(apiLocalKey, apiKey)
+  }
+  if (baseUrl) {
+    setChromeStore(apiBaseUrlKey, baseUrl)
   }
 }

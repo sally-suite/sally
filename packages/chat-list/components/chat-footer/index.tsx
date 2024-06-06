@@ -95,9 +95,9 @@ export default function index() {
                         <>
                             <PriceCard />
                             {
-                                user.state == 'free' && (
+                                user.state == 'free' && t('common.sponsor', '') && (
                                     <Tooltip tip={t('common.sponsor', '')}>
-                                        <a target='_blank' rel="noreferrer" href="https://buy.stripe.com/3cs3e32sC1SN2WceUY" >☕</a>
+                                        <a target='_blank' rel="noreferrer" href="https://buy.stripe.com/3cs7ujd7g0OJ68o3cf" >🍔</a>
                                     </Tooltip>
                                 )
                             }

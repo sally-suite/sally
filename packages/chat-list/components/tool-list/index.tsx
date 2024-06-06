@@ -1,4 +1,4 @@
-import React, { MouseEventHandler, useState } from 'react';
+import React, { MouseEventHandler, useEffect, useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState'
 import {
     Bot,
@@ -33,9 +33,10 @@ interface IToolListProps {
 export default function ToolList(props: IToolListProps) {
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { agentTools, plugin, docType, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
+    const { agentTools, plugin, model, docType, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
 
     const [open, setOpen] = useState(false);
+    const [canUseTool, setCanUseTool] = useState(true)
     const navigate = useNavigate();
 
     const onToggle = () => {
@@ -96,6 +97,16 @@ export default function ToolList(props: IToolListProps) {
     // if (!plugin.tools || plugin.tools.length == 0) {
     //     return null;
     // }
+    useEffect(() => {
+        if (model === 'ERNIE-Speed-128K') {
+            setCanUseTool(false)
+            if (agentTools.length > 0) {
+                setAgentTools([])
+            }
+        } else {
+            setCanUseTool(true)
+        }
+    }, [model, agentTools])
     return (
         <>
 
@@ -137,7 +148,14 @@ export default function ToolList(props: IToolListProps) {
                 <DropdownMenuContent className="ml-1 mr-1" side='top' align='start'>
                     {/* <div className='flex flex-col sm:flow-row'> */}
                     {
-                        plugin.tools && plugin.tools.length > 0 && (
+                        !canUseTool && (
+                            <p className='w-64 p-1 text-sm'>
+                                {t(`common.not_support_tools`)}
+                            </p>
+                        )
+                    }
+                    {
+                        canUseTool && plugin.tools && plugin.tools.length > 0 && (
                             <div>
                                 <DropdownMenuLabel className="flex flex-row justify-between">
                                     <div className='flex flex-row items-center'>

@@ -11,20 +11,41 @@ export const insertText = async (text: string, options: {
         position: Word.InsertLocation.after
     }): Promise<void> => {
     const { type = 'html', position = Word.InsertLocation.after } = options;
-    const context = await Word.run(async (context) => context);
+    // const context = await Word.run(async (context) => context);
+    // const tests = text.split('\\n');
+    // const selection = context.document.getSelection();
+    // console.log(type)
+    // console.log(text)
+    // // for (const text of tests) {
+    // if (type == 'text') {
+    //     selection.insertText(text, position as any);
+    // } else if (type === 'html') {
+    //     selection.insertHtml(text, position);
+    // } else if (type === 'paragraph') {
+    //     selection.insertParagraph(text, position as any);
+    // } else if (type === 'title') {
+    //     // 插入标题
+    //     selection.insertParagraph(text, Word.InsertLocation.before);
+    // }
+    // // }
 
-    const selection = context.document.getSelection();
-    if (type == 'text') {
-        selection.insertText(text, position as any);
-    } else if (type === 'html') {
-        selection.insertHtml(text, position);
-    } else if (type === 'paragraph') {
-        selection.insertParagraph(text, position as any);
-    } else if (type === 'title') {
-        // 插入标题
-        selection.insertParagraph(text, Word.InsertLocation.before);
-    }
-    return context.sync();
+    // return context.sync();
+
+    return new Promise((resolve, reject) => {
+        Office.context.document.setSelectedDataAsync(
+            text,
+            {
+                coercionType: type == 'html' ? Office.CoercionType.Html : Office.CoercionType.Text
+            },
+            (asyncResult) => {
+                if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
+                    resolve(null);
+                } else {
+                    reject(asyncResult.error);
+                }
+            }
+        );
+    })
 }
 
 // 插入一个段落

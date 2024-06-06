@@ -10,7 +10,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "MOCK=false webpack serve --config webpack.dev.config.js --name side-chat",
-    "mock": "MOCK=true webpack serve --config webpack.dev.config.js --name content-script",
+    "mock": "MOCK=true webpack serve --config webpack.dev.config.js --name side-chat",
     "build": "NODE_ENV=production node ./script/build-cdn.mjs",
     "local": "MOCK=true NODE_ENV=development node ./script/build-local.mjs",
     "push": "NODE_ENV=production npm run build && git commit -am release && git push",

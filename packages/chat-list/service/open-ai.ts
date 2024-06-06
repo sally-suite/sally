@@ -65,7 +65,7 @@ export function mergeToolCalls(toToolCalls: any[], fromToolCalls: any[]) {
 
 export const chat = async (body: any) => {
 
-    const { apiKey, apiHost } = getApiConfig();
+    const { apiKey, apiHost } = await getApiConfig();
     const key = apiKey;
     const response = await fetch(`${apiHost}/chat/completions`, {
         method: 'POST',
@@ -81,7 +81,7 @@ export const chat = async (body: any) => {
 }
 
 export const chatStream = async (body: any, callback: any) => {
-    const { apiKey, apiHost } = getApiConfig();
+    const { apiKey, apiHost } = await getApiConfig();
     const key = apiKey;
 
     const controller = new AbortController();
@@ -141,7 +141,7 @@ export const chatStream = async (body: any, callback: any) => {
     return res;
 }
 export const embeddings = async (body: IEmbeddingsBody) => {
-    const { apiKey, apiHost } = getApiConfig();
+    const { apiKey, apiHost } = await getApiConfig();
     const key = apiKey;
     const response = await fetch(`${apiHost}/embeddings`, {
         method: 'POST',
@@ -161,7 +161,7 @@ export const embeddings = async (body: IEmbeddingsBody) => {
 
 export const generateImages = async (body: any) => {
 
-    const { apiKey, apiHost } = getApiConfig();
+    const { apiKey, apiHost } = await getApiConfig();
     const key = apiKey;
     const response = await fetch(`${apiHost}/images/generations`, {
         method: 'POST',

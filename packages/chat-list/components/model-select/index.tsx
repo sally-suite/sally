@@ -11,7 +11,6 @@ import { GptModel } from "chat-list/types/chat";
 import { USER_SET_GEMINI_API_KEY, USER_SET_MODEL_API_BASE_URL, USER_SET_MODEL_API_KEY } from 'chat-list/config/openai';
 import userApi from '@api/user'
 import gptApi from '@api/gpt'
-import useLocalStore from "chat-list/hook/useLocalStore";
 import { cn } from "chat-list/lib/utils";
 import ModelSetting from 'chat-list/components/model-setting'
 import { Plus } from "lucide-react"
@@ -19,7 +18,7 @@ import { useTranslation } from 'react-i18next';
 
 import Tooltip from '../tooltip';
 import Icon from '../icon';
-import { getLocalStore, setLocalStore } from "chat-list/local/local";
+import { getLocalStore, setApiConfig, setLocalStore } from "chat-list/local/local";
 import useUserState from "chat-list/hook/useUserState";
 import Modal from "../modal";
 
@@ -94,27 +93,29 @@ export const ModelSelect = (props: IModelSelectProps) => {
     }
     const onModelChange = async ({ model, apiKey, baseUrl }: any) => {
         if (models.some(p => p.value === model)) {
-            models.forEach(({ value }) => {
-                const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${value}`;
-                const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${value}`;
-                if (apiKey) {
-                    setLocalStore(apiLocalKey, apiKey)
-                }
-                if (baseUrl) {
-                    setLocalStore(apiBaseUrlKey, baseUrl)
-                }
+            models.forEach(async ({ value }) => {
+                // const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${value}`;
+                // const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${value}`;
+                // if (apiKey) {
+                //     setLocalStore(apiLocalKey, apiKey)
+                // }
+                // if (baseUrl) {
+                //     setLocalStore(apiBaseUrlKey, baseUrl)
+                // }
+                await setApiConfig(value, apiKey, baseUrl);
             })
             setOpen(false);
             return;
         }
-        const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;
-        const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
-        if (apiKey) {
-            setLocalStore(apiLocalKey, apiKey)
-        }
-        if (baseUrl) {
-            setLocalStore(apiBaseUrlKey, baseUrl)
-        }
+        // const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;
+        // const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
+        // if (apiKey) {
+        //     setLocalStore(apiLocalKey, apiKey)
+        // }
+        // if (baseUrl) {
+        //     setLocalStore(apiBaseUrlKey, baseUrl)
+        // }
+        await setApiConfig(model, apiKey, baseUrl);
         await gptApi.addModel(model)
         loadModels();
         setOpen(false);

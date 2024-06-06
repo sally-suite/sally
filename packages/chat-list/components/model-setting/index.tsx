@@ -40,8 +40,8 @@ export default function ModelSetting(props: IModelSettingProps) {
     const onClear = async () => {
         setLocalStore(modelKey, '');
         // await userApi.setUserProperty(modelKey, '');
-        const { clear } = getApiConfig()
-        clear();
+        const { clear } = await getApiConfig()
+        await clear();
         setSetting({ ...setting, apiKey: '', baseUrl: '' });
         // setOpen(false);
     }

@@ -38,11 +38,13 @@ export default React.memo(function index(props: IBubbleMenuProps) {
   const { t } = useTranslation();
   const onInsertCell = async () => {
     setWaiting(true);
+    console.log(content)
     const result = removeMentions(content)
     let html = await buildHtml(result);
     if (element) {
       html = element.innerHTML;
     }
+
     if (docType === 'sheet') {
       await sheetApi.insertText(result);
     } else if (docType === 'slide') {
