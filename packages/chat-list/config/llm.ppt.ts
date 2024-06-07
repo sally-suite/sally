@@ -23,6 +23,10 @@ export const MODEL_LIST = [
     {
         value: 'ERNIE-Speed-128K',
         name: 'ERNIE'
+    },
+    {
+        value: 'deepseek-chat',
+        name: 'DEEPSEAK'
     }
     // {
     //     value: 'gemini-pro',

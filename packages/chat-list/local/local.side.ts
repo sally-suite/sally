@@ -109,7 +109,8 @@ export const getChromeStore = (key: string) => {
       //@ts-ignore
       chrome.storage.sync.get([key], (result) => {
         // console.log('Value currently is ' + result[USER_TOKEN]);
-        resolve(result[key])
+        const value = result[key] ? JSON.parse(result[key]) : undefined;
+        resolve(value)
       });
     } else {
       return resolve(getLocalStore(key) || '');
@@ -256,6 +257,15 @@ export const getColAgents = (name: string) => {
 
 export const setColAgents = (name: string, tools: string[]) => {
   return setLocalStore(`${AGENT_AGENT}_${name}`, tools);
+}
+
+export const setModel = async (model: string) => {
+  // USER_SET_AI_MODEL
+  return setChromeStore(USER_SET_AI_MODEL, model);
+}
+export const getModel = async () => {
+  const model = await getChromeStore(USER_SET_AI_MODEL);
+  return model || 'gpt-3.5-turbo';
 }
 
 export async function getApiConfig() {

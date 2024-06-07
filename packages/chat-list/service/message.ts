@@ -1,9 +1,8 @@
-import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, ToolFunction } from "chat-list/types/chat";
+import { IChatBody, IChatResult, ICompletionsBody, IMessageBody } from "chat-list/types/chat";
 import gptApi from '@api/gpt';
 
-import { USER_SET_AI_MODEL } from "chat-list/config/openai";
-import { getLocalStore, setLocalStore } from 'chat-list/local/local'
-import { extractJsonDataFromMd, template } from "chat-list/utils";
+import { getModel } from 'chat-list/local/local'
+import { template } from "chat-list/utils";
 // import { isProd } from "chat-list/utils";
 
 // export const getMessages = async (
@@ -19,16 +18,16 @@ import { extractJsonDataFromMd, template } from "chat-list/utils";
 // ) => {
 //     return await addMessage(conversationId, senderId, message);
 // };
-export const getModel = async (): Promise<GptModel> => {
-    let model = getLocalStore(USER_SET_AI_MODEL) as GptModel
-    if (model) {
-        return model;
-    }
-    // model = await userApi.getUserProperty(USER_SET_AI_MODEL) as GptModel;
-    model = 'gpt-3.5-turbo';
-    setLocalStore(USER_SET_AI_MODEL, model);
-    return model;
-}
+// export const getModel = async (): Promise<GptModel> => {
+//     let model = getLocalStore(USER_SET_AI_MODEL) as GptModel
+//     if (model) {
+//         return model;
+//     }
+//     // model = await userApi.getUserProperty(USER_SET_AI_MODEL) as GptModel;
+//     model = 'gpt-3.5-turbo';
+//     setLocalStore(USER_SET_AI_MODEL, model);
+//     return model;
+// }
 
 
 export const chat = async (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void): Promise<IChatResult> => {

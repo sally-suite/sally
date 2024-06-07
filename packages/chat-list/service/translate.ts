@@ -166,17 +166,19 @@ export const translate = async (params: {
     emoji: boolean
 }, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => {
     const { text, language, tone, isTranslate, expand, emoji, prompt } = params;
-    let transDataPrompt = `You are a professional writer,the output needs to correct spelling and grammatical errors.
-    
-    TEXT:
-    """
-    ${text}
-    """
+    let transDataPrompt = `You are a professional writer,the output needs to correct spelling and grammatical errors.`
 
+    const selectText = text ? `TEXT:\n"""\n ${text}\n"""` : '';
+    const rule = `
 RULE:
-- If no language is specified, then use the same language of the text
+- If no language is specified, then use the same language of above text
 - Don't use double quotes for output
+- Output result directly, don't add any additional explanation
     `
+    if (selectText) {
+        transDataPrompt += `\n\n${selectText}`
+    }
+
     if (isTranslate) {
         transDataPrompt += `\n\nTranslate the text into ${language} language a ${tone} tone.`
     }
@@ -191,8 +193,9 @@ RULE:
         transDataPrompt += `\n\nUser requirement: ${prompt}`
     }
 
+    transDataPrompt += `\n\n${rule}`
+
     const result = await chatByPrompt(transDataPrompt, null, {
-        model: 'gemini-pro',
         temperature: 0.7,
         stream: true
     }, callback)

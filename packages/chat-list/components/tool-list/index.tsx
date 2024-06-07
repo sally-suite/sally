@@ -98,7 +98,7 @@ export default function ToolList(props: IToolListProps) {
     //     return null;
     // }
     useEffect(() => {
-        if (model === 'ERNIE-Speed-128K') {
+        if (model === 'ERNIE-Speed-128K' || model == 'deepseek-chat') {
             setCanUseTool(false)
             if (agentTools.length > 0) {
                 setAgentTools([])

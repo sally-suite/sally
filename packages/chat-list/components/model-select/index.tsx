@@ -18,7 +18,7 @@ import { useTranslation } from 'react-i18next';
 
 import Tooltip from '../tooltip';
 import Icon from '../icon';
-import { getLocalStore, setApiConfig, setLocalStore } from "chat-list/local/local";
+import { getApiConfig, getLocalStore, setApiConfig, setLocalStore } from "chat-list/local/local";
 import useUserState from "chat-list/hook/useUserState";
 import Modal from "../modal";
 
@@ -80,8 +80,9 @@ export const ModelSelect = (props: IModelSelectProps) => {
             setOpen(true)
             return;
         }
-        const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${value}`;
-        const apiKey = getLocalStore(apiLocalKey);
+        // const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${value}`;
+        // const apiKey = getLocalStore(apiLocalKey);
+        const { apiKey } = await getApiConfig();
         if (!apiKey) {
             if (user.state == 'free' && (value === 'gpt-4' || value === 'gpt-4o' || value === 'glm-4')) {
                 setIsAlert(true);

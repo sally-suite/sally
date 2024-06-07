@@ -170,6 +170,15 @@ export const setColAgents = (name: string, tools: string[]) => {
   return setLocalStore(`${AGENT_AGENT}_${name}`, tools);
 }
 
+
+export const setModel = async (model: string) => {
+  // USER_SET_AI_MODEL
+  return setLocalStore(USER_SET_AI_MODEL, model);
+}
+export const getModel = async () => {
+  return getLocalStore(USER_SET_AI_MODEL) || 'gpt-3.5-turbo';
+}
+
 export async function getApiConfig() {
   const model = getLocalStore(USER_SET_AI_MODEL) || 'gpt-3.5-turbo';
   const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;

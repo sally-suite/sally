@@ -171,16 +171,22 @@ const App = (props: IChatListProps) => {
       } else {
         const range = document.createRange();
         const selection = window.getSelection();
+
+        // Move cursor to the end of the element
         range.selectNodeContents(element);
         range.collapse(false);
         selection.removeAllRanges();
         selection.addRange(range);
+
+        // Ensure the element is focused
+        element.focus();
       }
     } catch (e) {
       // console.log(e)
     }
 
   }
+
   function getDiffText(oldText: string, newText: string) {
     const minLength = Math.min(oldText.length, newText.length);
     let diffIndex = 0;
@@ -215,19 +221,16 @@ const App = (props: IChatListProps) => {
 
     }
     else if (currentEditableElement && currentEditableElement.contentEditable) {
-      // console.log(currentEditableElement.contentEditable)
-      // console.log('translation', translation)
-      const newText = currentEditableElement.textContent.trim();
-      // console.log('newText', newText)
-      // const replacedText = replaceDiffText(historyContent, newText, translation);
-      const diffText = getDiffText(historyContent, newText);
-      // console.log('replacedText', replacedText)
 
+      const newText = currentEditableElement.textContent.trim();
+
+      const diffText = getDiffText(historyContent, newText);
+
+      // replaceTextUsingInnerHTML(currentEditableElement, diffText, translation)
       // insertTextAtCursor(currentEditableElement, replacedText || translation)
-      // editorRef.current.style.display = 'none';
-      // currentEditableElement.innerText = replacedText || translation;
-      replaceTextUsingInnerHTML(currentEditableElement, diffText, translation)
+      replaceTextInContentEditable(currentEditableElement, diffText, translation)
       historyContent = currentEditableElement.textContent.trim(); // 更新历史内容
+      // console.log(historyContent)
       // console.log('historyContent', historyContent)
       moveCursorToEnd(currentEditableElement);
 
@@ -294,9 +297,48 @@ const App = (props: IChatListProps) => {
     // 触发input事件，以便编辑器可以更新其状态
     editor.dispatchEvent(new Event('input', { bubbles: true }));
   }
+  function replaceTextInContentEditable(element: any, searchText: string, replaceText: string) {
+    function walkTree(node: any) {
+      let child, next;
+
+      switch (node.nodeType) {
+        case 1: // Element
+        case 9: // Document
+        case 11: // Document fragment
+          child = node.firstChild;
+          while (child) {
+            next = child.nextSibling;
+            walkTree(child);
+            child = next;
+          }
+          break;
+
+        case 3: // Text node
+          handleText(node);
+          break;
+      }
+    }
+
+    function handleText(textNode: any) {
+      const value = textNode.nodeValue;
+      const index = value.indexOf(searchText);
+      if (index === -1) return;
+
+      const span = document.createElement('span');
+      span.innerHTML = value.split(searchText).join(replaceText);
+
+      // Replace the text node with the span node
+      textNode.parentNode.replaceChild(span, textNode);
+    }
+
+    walkTree(element);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
   function init() {
     const translationPopup = editorRef.current;
     function focusin(event: any) {
+      // console.log('focusin')
       if (!enable) {
         return;
       }
@@ -323,6 +365,7 @@ const App = (props: IChatListProps) => {
       if (!enable) {
         return;
       }
+      // console.log(currentEditableElement)
       if (!currentEditableElement) return;
       const newText = currentEditableElement.value || currentEditableElement.textContent.trim();
       if (!newText) {
@@ -380,6 +423,7 @@ const App = (props: IChatListProps) => {
     }, 100);
 
     async function onKeydown(event: any) {
+      // console.log('onKeydown')
       if (!enable) {
         return;
       }
@@ -414,6 +458,7 @@ const App = (props: IChatListProps) => {
 
     }
     const onSelection = () => {
+      // console.log('onSelection')
       if (!enable) {
         return;
       }
@@ -524,7 +569,13 @@ const App = (props: IChatListProps) => {
   }
 
   return (
-    <div onSelect={(e) => e.stopPropagation()} onSelectCapture={e => e.stopPropagation()}>
+    <div onSelect={(e) => e.stopPropagation()}
+      onSelectCapture={e => e.stopPropagation()}
+      onInput={(e) => e.stopPropagation()}
+      // onInputCapture={e => e.stopPropagation()}
+      onFocus={(e) => e.stopPropagation()}
+      onFocusCapture={(e) => e.stopPropagation()}
+    >
 
       {/* <textarea className='border' /> */}
       <div ref={editorRef} className={styles.transBox} id="translation-popup"
@@ -626,7 +677,7 @@ const App = (props: IChatListProps) => {
             <XCircle height={16} width={16} color='#6b7280' />
           </span> */}
         </div>
-        {
+        {/* {
           mode == 'select' && (
             <div className={styles.inputBar}>
               <input
@@ -647,12 +698,29 @@ const App = (props: IChatListProps) => {
                   }
                 }}
               />
-
-
             </div>
           )
-        }
-
+        } */}
+        <div className={styles.inputBar}>
+          <input
+            id="sally-input"
+            value={prompt}
+            onChange={e => {
+              e.stopPropagation();
+              setPrompt(e.target.value)
+            }}
+            placeholder='Other tasks (optional)'
+            className={styles.inputField} type="text"
+            onSelect={(e) => e.stopPropagation()}
+            onInput={e => e.stopPropagation()}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key == 'Enter') {
+                onSent();
+              }
+            }}
+          />
+        </div>
         <div className={styles.inputBar} onMouseDown={handleMouseDown}>
           {/* <span className={styles.sentButton} onClick={onSent}>
             <SendHorizontal />

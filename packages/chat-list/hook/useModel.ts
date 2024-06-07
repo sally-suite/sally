@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react'
-import userApi from '@api/user'
-import { USER_SET_AI_MODEL, USER_SET_MODEL_API_KEY, USER_SET_MODEL_API_BASE_URL } from 'chat-list/config/openai';
+import { USER_SET_MODEL_API_KEY, USER_SET_MODEL_API_BASE_URL } from 'chat-list/config/openai';
 import { GptModel } from 'chat-list/types/chat';
 import useLocalStore from './useLocalStore';
-import { IChatPlugin } from 'chat-list/types/plugin';
-import { getAgentModel, setAgentModel } from 'chat-list/local/local';
+import { getModel, setModel } from 'chat-list/local/local';
 
 interface IUseModel {
     model: GptModel,
@@ -17,7 +15,8 @@ interface IUseModel {
 const defaultValue = 'gpt-3.5-turbo';
 export default function useModel(): IUseModel {
     // const [model, setCurrentModel] = useState<GptModel>(defaultValue)
-    const { value: model, setValue: setModelToLocal } = useLocalStore(USER_SET_AI_MODEL, defaultValue);
+    // const { value: model, setValue: setModelToLocal } = useLocalStore(USER_SET_AI_MODEL, defaultValue);
+    const [model, setModelToLocal] = useState(defaultValue)
     const { value: apiKey, setValue: setApiKey } = useLocalStore(`${USER_SET_MODEL_API_KEY}_${model}`, '');
     const { value: baseUrl, setValue: setBaseUrl } = useLocalStore(`${USER_SET_MODEL_API_BASE_URL}_${model}`, '');
 
@@ -39,11 +38,22 @@ export default function useModel(): IUseModel {
     // useEffect(() => {
     //     loadModel()
     // }, [plugin])
+    const setCurrentModel = async (model: GptModel) => {
+        await setModel(model);
+        setModelToLocal(model);
+    }
+    const init = async () => {
+        const model = await getModel();
+        setModelToLocal(model);
+    }
+    useEffect(() => {
+        init()
+    }, [])
     return {
         model,
         apiKey,
         baseUrl,
-        setModel: setModelToLocal,
+        setModel: setCurrentModel,
         setApiKey,
         setBaseUrl
     }
