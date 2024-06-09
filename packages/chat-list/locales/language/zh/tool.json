@@ -21,11 +21,12 @@
     "python_edit_data": "使用 Python 编辑数据",
     "python_create_chart": "使用 Python 创建图表",
     "python_calculator": "使用 Python 计算",
-    "generate_presentation": "生成演示文稿",
+    "generate_presentation": "生成PPT",
     "generate_table": "生成表格",
     "complete_table": "补全表格",
     "generate_pivot_table": "生成数据透视表",
     "generate_function": "生成函数",
     "improve_writing": "内容改写",
-    "edit_data": "编辑数据"
+    "edit_data": "编辑数据",
+    "generate_speaker_notes": "生成演讲稿"
 }

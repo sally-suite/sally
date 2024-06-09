@@ -173,8 +173,7 @@ export const translate = async (params: {
 RULE:
 - If no language is specified, then use the same language of above text
 - Don't use double quotes for output
-- Output result directly, don't add any additional explanation
-    `
+- Output result directly, don't add any additional explanation`
     if (selectText) {
         transDataPrompt += `\n\n${selectText}`
     }

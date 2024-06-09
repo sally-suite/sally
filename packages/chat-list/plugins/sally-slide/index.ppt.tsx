@@ -9,6 +9,7 @@ import instruction from './prompt/instruction.md';
 // import SallyAvatar from 'chat-list/components/avatars/sally'
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce/index'
+import { func } from 'chat-list/tools/slide/create/generate_speaker_notes'
 // import introduction from './prompt/introduction.md'
 
 export class Start extends ChatPluginBase implements IChatPlugin {
@@ -117,7 +118,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     //   ...agents
     // ];
     // return quickReplies;
-
+    return [{
+      code: 'test',
+      name: 'test',
+      tip: 'test',
+      icon: '',
+    }];
   };
   onQuickReply = async (item: QuickReplyItem) => {
     // const { plugins, setPlugin, appendMsg, setTyping, setMode, resetList } = this.context;
@@ -167,12 +173,14 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     //   });
     //   this.sendMsg(this.buildChatMessage(result.content, 'text'));
     // }
+
+    func({});
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images', 'generate_presentation'];
+  tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images', 'generate_presentation', 'generate_speaker_notes'];
   agents: any[] = ['uml', 'formula', 'vision', 'python'];
   injectContext = async () => {
     const text = await docApi.getSelectedText();

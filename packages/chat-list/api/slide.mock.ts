@@ -40,6 +40,9 @@ Crash --> [*]
   createPage = async (title: string, text: string, list: string[], image: string) => {
     return;
   }
+  getSlidesText = async () => {
+    return [];
+  }
 
 }
 export default new SheetServiceMock();

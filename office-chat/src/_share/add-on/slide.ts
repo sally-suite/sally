@@ -599,3 +599,98 @@ export function deselect() {
 export function runScript(code: string) {
     eval(`(${code})()`);
 }
+
+export const getSlides = async (isSelected: boolean = false) => {
+    return await PowerPoint.run(async context => {
+        const presentation = context.presentation;
+        // let slides = presentation.slides.
+        if (isSelected) {
+            const slides = presentation.getSelectedSlides();
+            slides.load(["items"]);
+            await context.sync();
+            return slides.items.map((item) => {
+                return {
+                    id: item.id
+                }
+            })
+        } else {
+            const slides = presentation.slides;
+            slides.load(["items"]);
+            await context.sync();
+            return slides.items.map((item) => {
+                return {
+                    id: item.id
+                }
+            })
+        }
+        // return slides.items;
+    });
+}
+
+export async function getSlidesText(id?: string): Promise<{ id: string, texts: string[] }[]> {
+    return await PowerPoint.run(async context => {
+        const presentation = context.presentation;
+        const slides = presentation.slides;
+
+        slides.load(["items", 'shapes', 'textFrame', 'textRange']);
+
+        await context.sync();
+        if (id) {
+            const slide = slides.getItem(id);
+            slide.load(["shapes", 'textFrame', 'textRange']);
+            await context.sync();
+            const texts = [];
+            for (let i = 0; i < slide.shapes.items.length; i++) {
+                const shape = slide.shapes.items[i];
+                if (shape.type !== PowerPoint.ShapeType.geometricShape) {
+                    continue;
+                }
+                try {
+                    shape.textFrame.textRange.load('text')
+                    await context.sync();
+                    const text = shape.textFrame.textRange.text;
+                    texts.push(text);
+                } catch (e) {
+                    continue;
+                }
+
+            }
+            return [{
+                id,
+                texts
+            }];
+        }
+
+        const allTexts: { id: string, texts: string[] }[] = [];
+
+        for (let i = 0; i < slides.items.length; i++) {
+            const slide = slides.items[i];
+            const texts = [];
+            const id = slide.id;
+            for (let j = 0; j < slide.shapes.items.length; j++) {
+                const shape = slide.shapes.items[j];
+                if (shape.type !== PowerPoint.ShapeType.geometricShape) {
+                    continue;
+                }
+                try {
+                    shape.textFrame.textRange.load('text')
+                    await context.sync();
+                    const text = shape.textFrame.textRange.text;
+                    texts.push(text);
+                } catch (e) {
+                    continue;
+                }
+
+            }
+            allTexts.push({
+                id,
+                texts
+            })
+        }
+        console.log(allTexts)
+        return allTexts;
+    });
+}
+export const setSpeakerNote = async (id: string) => {
+    return;
+}

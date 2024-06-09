@@ -27,5 +27,6 @@
     "generate_pivot_table": "Generar tabla dinámica",
     "generate_function": "Generar función",
     "improve_writing": "Mejorar la escritura",
-    "edit_data": "Editar datos"
+    "edit_data": "Editar datos",
+    "generate_speaker_notes": "Generar notas del orador"
 }

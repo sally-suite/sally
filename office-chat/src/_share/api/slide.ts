@@ -3,8 +3,8 @@ import { IUserOrderState } from 'chat-list/types/license';
 import { IChatWithPromptOptions, ISlideItem, ISlideService } from 'chat-list/types/api/slide'
 import {
   insertText, insertTable, getSelectedText, registSelectEvent, runScript, insertImage,
-  getDocumentContent, getSelectedImageInfo, createPage, createCover, createEnd,
-  generateSlide, deselect
+  getDocumentContent, getSelectedImageInfo, createPage, createCover, createEnd, getSlidesText, setSpeakerNote,
+  generateSlide, deselect, getSlides
 } from '../add-on/slide'
 import { isProd } from 'chat-list/utils';
 import api from './index';
@@ -27,6 +27,9 @@ class SheetServiceMock implements ISlideService {
   deselect = deselect;
   createCover = createCover;
   createEnd = createEnd;
+  getSlidesText = getSlidesText;
+  getSlides = getSlides;
+  setSpeakerNote = setSpeakerNote
 
 }
 export default new SheetServiceMock();

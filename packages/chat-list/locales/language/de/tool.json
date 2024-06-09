@@ -27,5 +27,6 @@
     "generate_pivot_table": "Pivot-Tabelle generieren",
     "generate_function": "Funktion generieren",
     "improve_writing": "Schreiben verbessern",
-    "edit_data": "Daten bearbeiten"
+    "edit_data": "Daten bearbeiten",
+    "generate_speaker_notes": "Sprechernotizen generieren"
 }

@@ -34,4 +34,7 @@ export interface ISlideService {
     createCover: (title: string, subTitle: string,) => Promise<void>;
     createEnd: (title: string, content: string,) => Promise<void>;
     deselect: () => void;
+    getSlidesText: (id?: string) => Promise<{ id: string, texts: string[] }[]>;
+    getSlides: (isSelected: boolean) => Promise<{ id: string }[]>;
+    setSpeakerNote: (id: string, content: string) => Promise<void>;
 }

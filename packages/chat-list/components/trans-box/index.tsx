@@ -1,12 +1,11 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
-import React, { useContext, useEffect, useRef, useState } from 'react';
-import { ChatContext } from '../../store/chatContext';
+import React, { useEffect, useRef, useState } from 'react';
 
-import { copyByClipboard, debounce } from 'chat-list/utils'
+import { debounce } from 'chat-list/utils'
 
 import styles from './index.module.css';
 import { translate } from 'chat-list/service/translate';
-import { Languages, Loader2, SendHorizontal } from 'lucide-react';
+import { Languages, Loader2 } from 'lucide-react';
 import LanguageList from 'chat-list/components/language-list/selector'
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import cn from 'classnames';
@@ -221,7 +220,6 @@ const App = (props: IChatListProps) => {
 
     }
     else if (currentEditableElement && currentEditableElement.contentEditable) {
-
       const newText = currentEditableElement.textContent.trim();
 
       const diffText = getDiffText(historyContent, newText);
@@ -233,8 +231,8 @@ const App = (props: IChatListProps) => {
       // console.log(historyContent)
       // console.log('historyContent', historyContent)
       moveCursorToEnd(currentEditableElement);
-
-      setTip('Inserted');
+      await copyContent(translation);
+      setTip('Copied');
     }
     else {
 
@@ -374,7 +372,7 @@ const App = (props: IChatListProps) => {
         return;
       }
       if (newText.length <= historyContent.length) {
-        setTranslateText('');
+        // setTranslateText('');
         historyContent = newText;
         return;
       }
@@ -469,6 +467,7 @@ const App = (props: IChatListProps) => {
       }
       const selections = window.getSelection();
       const selectedText = selections.toString().trim();
+      // console.log(selectedText)
       if (selectedText) {
         setStatus('inputing');
         statusRef.current = 'inputing';
