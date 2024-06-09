@@ -118,12 +118,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     //   ...agents
     // ];
     // return quickReplies;
-    return [{
-      code: 'test',
-      name: 'test',
-      tip: 'test',
-      icon: '',
-    }];
+    // return [{
+    //   code: 'test',
+    //   name: 'test',
+    //   tip: 'test',
+    //   icon: '',
+    // }];
+    return [];
   };
   onQuickReply = async (item: QuickReplyItem) => {
     // const { plugins, setPlugin, appendMsg, setTyping, setMode, resetList } = this.context;
@@ -174,7 +175,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     //   this.sendMsg(this.buildChatMessage(result.content, 'text'));
     // }
 
-    func({});
+    // func({});
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
