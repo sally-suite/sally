@@ -3,13 +3,13 @@ import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { LlmModel, } from 'chat-list/types/chat';
 import React from 'react';
-import docApi from '@api/slide'
+// import docApi from '@api/slide'
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 // import SallyAvatar from 'chat-list/components/avatars/sally'
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce/index'
-import { func } from 'chat-list/tools/slide/create/generate_speaker_notes'
+// import { func } from 'chat-list/tools/slide/create/generate_speaker_notes'
 // import introduction from './prompt/introduction.md'
 
 export class Start extends ChatPluginBase implements IChatPlugin {
@@ -124,7 +124,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     //   tip: 'test',
     //   icon: '',
     // }];
-    return [];
+    // return [];
   };
   onQuickReply = async (item: QuickReplyItem) => {
     // const { plugins, setPlugin, appendMsg, setTyping, setMode, resetList } = this.context;
@@ -183,13 +183,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images', 'generate_presentation', 'generate_speaker_notes'];
   agents: any[] = ['uml', 'formula', 'vision', 'python'];
-  injectContext = async () => {
-    const text = await docApi.getSelectedText();
-    if (text) {
-      return `I have selected some text.`
-    }
-    return "I didn't selected some text.";
-  }
+  // injectContext = async () => {
+  //   const text = await docApi.getSelectedText();
+  //   if (text) {
+  //     return `I HAVE SELECTED TEXT:\n\n"""\n${text}\n"""`
+  //   }
+  //   return "I DIDN'T SELECTED SOME TEXT.";
+  // }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     // const text = message.content as string;

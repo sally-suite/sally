@@ -37,4 +37,5 @@ export interface ISlideService {
     getSlidesText: (id?: string) => Promise<{ id: string, texts: string[] }[]>;
     getSlides: (isSelected: boolean) => Promise<{ id: string }[]>;
     setSpeakerNote: (id: string, content: string) => Promise<void>;
+    getSelectedSlides: () => Promise<{ id: string, num: number, texts: string[] }[]>;
 }
