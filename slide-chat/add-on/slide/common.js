@@ -418,3 +418,141 @@ function generateSlide(elements) {
     createPage(title, text, list, image, notes);
   }
 }
+
+function getSlideTextsBySlide(slide) {
+  var texts = [];
+  var pageElements = slide.getPageElements();
+
+  for (var j = 0; j < pageElements.length; j++) {
+    var element = pageElements[j];
+
+    if (element.getPageElementType() == SlidesApp.PageElementType.SHAPE) {
+      var shape = element.asShape();
+      var text = shape.getText().asString();
+
+      // 将文本添加到数组中
+      texts.push(text);
+    }
+  }
+  return texts;
+}
+
+function getSlidesText(id) {
+  // 获取当前活跃的幻灯片
+  var presentation = SlidesApp.getActivePresentation();
+
+  if (id) {
+    const slide = presentation.getSlideById(id);
+    const texts = getSlideTextsBySlide(slide);
+    return [
+      {
+        id,
+        texts,
+      },
+    ];
+  }
+
+  var slides = presentation.getSlides();
+  var allTexts = [];
+  for (var i = 0; i < slides.length; i++) {
+    var slide = slides[i];
+    var slideId = slide.getObjectId();
+    var texts = getSlideTextsBySlide(slide);
+    allTexts.push([
+      {
+        id: slideId,
+        texts,
+      },
+    ]);
+  }
+
+  return allTexts;
+}
+
+function getSlides(isSelected) {
+  var presentation = SlidesApp.getActivePresentation();
+  var slides = presentation.getSlides();
+  if (isSelected) {
+    // 获取用户当前的选择
+    var selection = presentation.getSelection();
+    if (!selection) {
+      return [];
+    }
+
+    // 获取当前选中的幻灯片范围
+    var slideRange = selection.getPageRange();
+    if (!slideRange) {
+      return [];
+    }
+    var ids = slides.map((slide) => {
+      return slide.getObjectId();
+    });
+    var list = [];
+    // 获取选中的幻灯片
+    var pages = slideRange.getPages();
+    for (var i = 0; i < pages.length; i++) {
+      var page = pages[i];
+      var slide = page.asSlide();
+      var id = slide.getObjectId();
+      var num = ids.indexOf(id) + 1;
+      list.push({
+        id,
+        num,
+      });
+    }
+    return list;
+  }
+  return slides.map((slide, i) => {
+    return {
+      id: slide.getObjectId(),
+      num: i + 1,
+    };
+  });
+}
+
+function setSpeakerNote(id, content) {
+  var presentation = SlidesApp.getActivePresentation();
+  var slide = presentation.getSlideById(id);
+  // slide.getS
+  const notesPage = slide.getNotesPage();
+  const notePlace = notesPage.getSpeakerNotesShape().getText();
+  notePlace.setText(content);
+}
+function getSelectedSlides() {
+  // 获取当前活跃的幻灯片
+  var presentation = SlidesApp.getActivePresentation();
+
+  // 获取用户当前的选择
+  var selection = presentation.getSelection();
+  if (!selection) {
+    // Logger.log("No slides are selected.");
+    return [];
+  }
+
+  // 获取当前选中的幻灯片范围
+  var slideRange = selection.getPageRange();
+  if (!slideRange) {
+    // Logger.log("No slides are selected.");
+    return [];
+  }
+  var slides = presentation.getSlides();
+  var ids = slides.map((slide) => {
+    return slide.getObjectId();
+  });
+  var allTexts = [];
+  // 获取选中的幻灯片
+  var pages = slideRange.getPages();
+  for (var i = 0; i < pages.length; i++) {
+    var page = pages[i];
+    var slide = page.asSlide();
+    var id = slide.getObjectId();
+    var texts = getSlideTextsBySlide(slide);
+    var num = ids.indexOf(id) + 1;
+    allTexts.push({
+      id,
+      num,
+      texts,
+    });
+  }
+  return allTexts;
+}

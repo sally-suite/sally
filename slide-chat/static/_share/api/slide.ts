@@ -12,7 +12,11 @@ const funs = [
   'generateSlide',
   'createPage',
   'createCover',
-  'createEnd'
+  'createEnd',
+  'getSlidesText',
+  "getSlides",
+  "setSpeakerNote",
+  "getSelectedSlides"
 ];
 
 const obj = funs.reduce((pre, cur) => {

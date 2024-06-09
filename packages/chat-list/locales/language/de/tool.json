@@ -9,7 +9,7 @@
     "pip_install": "Paket installieren",
     "apply_prompt_by_row": "Prompt Zeilenweise anwenden",
     "get_selected_text": "Gewählten Text auswählen",
-    "get_document_content": "Dokumentinhalt abrufen",
+    "get_document_content": "Mit Dokument chatten",
     "generate_content": "Inhalt generieren",
     "translate_doc": "Inhalt übersetzen",
     "write_formula": "Formel schreiben",

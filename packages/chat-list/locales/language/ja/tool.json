@@ -9,7 +9,7 @@
     "pip_install": "パッケージをインストール",
     "apply_prompt_by_row": "行ごとにプロンプトを適用する",
     "get_selected_text": "選択したテキストを取得",
-    "get_document_content": "ドキュメントの内容を取得する",
+    "get_document_content": "ドキュメントとチャットする",
     "generate_content": "コンテンツを生成",
     "translate_doc": "コンテンツを翻訳",
     "write_formula": "数式を記入",

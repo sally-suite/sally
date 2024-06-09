@@ -17,7 +17,6 @@ export default function index(props: ISelectedTextProps) {
     const updateContext = async () => {
         setLoading(true)
         const selectedText = await docApi.getSelectedText();
-        console.log(selectedText)
         let data = '';
         if (selectedText) {
             data += `I HAVE SELECTED TEXT:\n\n"""\n${selectedText}\n"""`;

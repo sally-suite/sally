@@ -47,5 +47,18 @@ Crash --> [*]
     return;
   };
 
+  getSlidesText = async (title: string, content: string,) => {
+    return;
+  };
+  getSlides = async (title: string, content: string,) => {
+    return;
+  };
+  setSpeakerNote = async (title: string, content: string,) => {
+    return;
+  };
+  getSelectedSlides = async (title: string, content: string,) => {
+    return;
+  };
+
 }
 export default new SheetServiceMock();

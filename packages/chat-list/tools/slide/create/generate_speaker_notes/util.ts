@@ -1,6 +1,5 @@
 import { chatByTemplate } from 'chat-list/service/message'
-import createPagePrompt from './prompts/create-page.md'
-import { extractJsonDataFromMd } from 'chat-list/utils'
+import createPagePrompt from './prompts/create-notes.md'
 
 
 export const generateNotes = async (texts: string[], tone: string): Promise<string> => {
