@@ -10,16 +10,16 @@ import VbaRender from 'chat-list/components/render-vba';
 import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
-
+import vbaPng from 'chat-list/assets/img/vba-32.png'
 /**
  * Code generation and run it in Google Apps Script
  */
 export class Code extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.vba', "VBA");
-  icon = Code2;
+  icon = vbaPng;
   // model = null;
   action = "vba";
-  placeholder = "Tell me your tasks";
+  placeholder = "Input your vba code generation request";
   shortDescription = i18n.t('sheet.agent.vba.short_escription', "Generate VBA code for you.");
   description = description;
   instruction = instruction;

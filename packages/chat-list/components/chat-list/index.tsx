@@ -56,7 +56,8 @@ const App = (props: IChatListProps) => {
     platform,
     newChat,
     mode,
-    setMode
+    setMode,
+    placeholder
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -228,7 +229,7 @@ const App = (props: IChatListProps) => {
         <Composer
           canRecord={false}
           text={text}
-          placeholder={'Chat with me Or type @ to let agent help you.'}
+          placeholder={placeholder || 'Chat with me Or type @ to let agent help you.'}
           onSend={onSendMsg}
           onChange={setText}
           inputOptions={{

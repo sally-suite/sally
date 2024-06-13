@@ -47,6 +47,7 @@ const memStore = {
 const ChatContext = createContext<Partial<ChatState>>({
   platform: PLATFORM,
   text: '',
+  placeholder: '',
   loading: false,
   typing: false,
   status: 'done',
@@ -100,7 +101,7 @@ const ChatProvider = ({
   const [replies, setReplies] = useState([]);
   const [fileList, setFileList] = useState<File[]>([]);
   const [status, setStatus] = useState<IChatStatus>('done');
-
+  const [placeholder, setPlaceholder] = useState('');
   const handleAt = useCallback(
     (text: string, messages: any) => {
       const input = text.trimEnd().replace(/^[@/]/g, '');
@@ -465,6 +466,8 @@ const ChatProvider = ({
     replies,
     loading,
     typing,
+    placeholder,
+    setPlaceholder,
     setPlugin,
     setPlugins,
     appendMsg,
@@ -515,6 +518,10 @@ const ChatProvider = ({
     const list = plugin.quickReplies('');
     if (list) {
       setReplies(list);
+    }
+    const placeholder = plugin.placeholder || plugin.description;
+    if (placeholder) {
+      setPlaceholder(placeholder);
     }
     const tools = plugin.tools.map((id) => {
       return {

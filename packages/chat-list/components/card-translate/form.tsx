@@ -51,7 +51,7 @@ const transModeOptions = [
 
 export default React.memo(function CardTranslateSetting(props: ICardSettingProps) {
   const context = useChatState();
-  const { targetLanguage, tone, sheetName, batchSize = 1 } = props;
+  const { targetLanguage, tone, sheetName, batchSize = 3 } = props;
   const { t } = useTranslation(['translate']);
   const [rows, setRows] = useState(batchSize)
   const [target, setTarget] = useState(targetLanguage)

@@ -21,7 +21,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   icon = avatarPng;
   // model = null;
   action = "python";
-  placeholder = i18n.t('sheet.agent.sally.placeholder', "Chat with me Or @ agent to help you.");
+  placeholder = i18n.t('sheet.agent.python.placeholder', 'Input your data analysis request');
   shortDescription = i18n.t('sheet.agent.python.short_escription', "Generate python code and run it to edit data or generate charts.");
   description = description;
   instruction = instruction;

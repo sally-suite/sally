@@ -180,7 +180,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
     setLoading(true);
     const values = await getValues(2)
     const titles = values[0];
-    const firtRow = values[1];
+    const firtRow = values?.[1] || [];
     const temp = buildTemplate(titles);
     setTemplate(temp)
     setRowData(firtRow);

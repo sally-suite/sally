@@ -28,5 +28,13 @@
     "generate_function": "Generar función",
     "improve_writing": "Mejorar la escritura",
     "edit_data": "Editar datos",
-    "generate_speaker_notes": "Generar notas del orador"
+    "generate_speaker_notes": "Generar notas del orador",
+    "recommend_charts.tip": "Por favor, ingrese sus necesidades de gráficos",
+    "filter_by_condition.tip": "Por favor, ingrese las condiciones de filtro",
+    "edit_data.tip": "Ingrese sus necesidades de edición de datos",
+    "generate_function.tip": "Ingrese sus necesidades de generación de funciones",
+    "generate_table.tip": "Ingrese el nombre de la tabla o texto no estructurado",
+    "get_document_content.tip": "Ayúdame a resumir ",
+    "generate_pivot_table.tip": "Por favor, ingrese sus necesidades de tabla dinámica",
+    "complete_table.tip": "Por favor, ingrese de qué columna extraer la información y en qué columna llenar"
 }

@@ -32,9 +32,6 @@ const LeftNavigation = () => {
     const onCreate = () => {
         navigate('/create-agent')
     }
-    const profile = () => {
-        window.location.href = "/profile";
-    }
 
     return (
         <div className="flex flex-col h-full overflow-y-auto w-10 ">
@@ -87,7 +84,7 @@ const LeftNavigation = () => {
                     <Avatar icon={Plus} height={20} width={20} />
                 </div>
             </div>
-            <div className="flex items-center justify-center py-1 border-t whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " onClick={profile}>
+            <div className="flex items-center justify-center py-1 border-t whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " >
                 {/* <img className="h-8 w-8 rounded-full" src={user.image} alt="User Avatar" /> */}
                 <div className="h-6 w-6 rounded-full flex shrink-0 justify-center items-center border bg-gray-200 text-sm "  >
                     <a target='_blank' href="https://www.sheet-chat.site/profile" rel="noreferrer">

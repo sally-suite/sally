@@ -27,5 +27,13 @@
     "generate_function": "Generate Function",
     "improve_writing": "Improve Writing",
     "edit_data": "Edit Data",
-    "generate_speaker_notes": "Generate Speaker Notes"
+    "generate_speaker_notes": "Generate Speaker Notes",
+    "recommend_charts.tip": "Please enter your chart requirements",
+    "filter_by_condition.tip": "Please enter the filter conditions",
+    "edit_data.tip": "Enter your data editing requirements",
+    "generate_function.tip": "Enter your function generation requirements",
+    "generate_table.tip": "Enter the table name or unstructured text",
+    "get_document_content.tip": "Help me summarize ",
+    "generate_pivot_table.tip": "Please enter your pivot table requirements",
+    "complete_table.tip": "Please enter which column to extract information from and which column to fill"
 }

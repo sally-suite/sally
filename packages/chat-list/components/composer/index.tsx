@@ -35,7 +35,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     text,
     onSend,
     onChange,
-    placeholder: oldPlaceholder,
+    placeholder,
     canRecord,
     hideMention,
     ...rest
@@ -51,9 +51,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   const [toolbars, setToolbars] = useState([]);
   const inputPanelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef(null);
-  const placeholder = plugin
-    ? `${plugin.placeholder || plugin.description}`
-    : oldPlaceholder;
+  // const placeholder = plugin
+  //   ? `${plugin.placeholder || plugin.description}`
+  //   : oldPlaceholder;
 
   const onInputChange = (value: string, e: any) => {
 
@@ -163,13 +163,13 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           setMute(!mute)
         },
       },
-      {
-        icon: MessageSquarePlus as any,
-        title: t('base:common.new_chat'),
-        onClick: () => {
-          newChat();
-        },
-      },
+      // {
+      //   icon: MessageSquarePlus as any,
+      //   title: t('base:common.new_chat'),
+      //   onClick: () => {
+      //     newChat();
+      //   },
+      // },
     ];
     return actions;
   }, [mute, plugin]);

@@ -1009,6 +1009,7 @@ export type IChatStatus = 'typing' | 'processing' | 'done';
 export type ChatState = {
     platform: Platform;
     text: string;
+
     loading: boolean;
     typing: boolean;
     plugins: IChatPlugin[];
@@ -1028,6 +1029,8 @@ export type ChatState = {
     setText: (content: string) => void;
     chat: (body: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => Promise<IChatResult>;
     completions?: (body: ICompletionsBody) => Promise<string>;
+    placeholder?: string;
+    setPlaceholder?: (placeholder: string) => void;
     user: IUserState;
     docType?: DocType;
     mode: ModeType;

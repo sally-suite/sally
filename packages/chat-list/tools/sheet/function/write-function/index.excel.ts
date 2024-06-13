@@ -25,6 +25,7 @@ export default {
     type: 'function',
     name: 'generate_function',
     description: instruction,
+    tip: 'help me write a function:',
     parameters: {
         "type": "object",
         "properties": {

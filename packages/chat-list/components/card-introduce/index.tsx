@@ -35,12 +35,13 @@ export default function ToolList(props: IToolListProps) {
 
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { plugin, setAgentTools, platform, setText, tools, setPlugin, plugins } = useChatState();
+    const { plugin, setAgentTools, platform, setText, tools, setPlugin, plugins, setPlaceholder } = useChatState();
     const formula = GPT_FUNCTION[platform] || GPT_FUNCTION['google']
 
     const onSelect = (id: string) => {
-        const tool = tools.find(p => p.name == id);
-        setText(tool.tip)
+        // const tool = tools.find(p => p.name == id);
+        const tip = t(`tool:${id}.tip`);
+        setPlaceholder(tip);
         setAgentTools([{ id, name: id, enable: true }]);
     }
     const onSelectFunction = async (index: number) => {
@@ -100,6 +101,17 @@ export default function ToolList(props: IToolListProps) {
                             onClick={onSelectAgent.bind(null, 'coder')}
                         >
                             Coder: {t("common.edit_data")}
+                        </div>
+                    )
+                }
+                {
+                    platform === 'office' && (
+                        <div
+                            className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis transform transition-transform duration-200 hover:scale-102 active:scale-[98%]'
+
+                            onClick={onSelectAgent.bind(null, 'vba')}
+                        >
+                            VBA: {t("common.generate_vba_code")}
                         </div>
                     )
                 }

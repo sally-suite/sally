@@ -43,7 +43,7 @@ const transModeOptions = [
 export default React.memo(function CardTranslateSetting(props: ICardSettingProps) {
   const { title, onChange } = props;
   const { t } = useTranslation(['translate']);
-  const [rows, setRows] = useState(1)
+  const [rows, setRows] = useState(3)
   const { value: source, setValue: setSource } =
     useLocalStore(SHEET_CHAT_FROM_LANG);
   const { value: target, setValue: setTarget } =

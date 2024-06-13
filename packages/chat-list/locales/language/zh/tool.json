@@ -28,5 +28,13 @@
     "generate_function": "生成函数",
     "improve_writing": "内容改写",
     "edit_data": "编辑数据",
-    "generate_speaker_notes": "生成演讲稿"
+    "generate_speaker_notes": "生成演讲稿",
+    "recommend_charts.tip": "请输入你的图表需求",
+    "filter_by_condition.tip": "请输入筛选条件",
+    "edit_data.tip": "输入你的数据编辑需求",
+    "generate_function.tip": "输入你函数生成需求",
+    "generate_table.tip": "输入表格名字或者非结构的文本",
+    "get_document_content.tip": "帮我总结 ",
+    "generate_pivot_table.tip": "请输入透视图的需求",
+    "complete_table.tip": "请输入从哪一列提取信息填充到哪一列"
 }

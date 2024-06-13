@@ -34,7 +34,6 @@ export default function index() {
                 'flex flex-row justify-between items-center w-full px-1 overflow-hidden transition-all h-8'
             )}>
                 <AgentPanel />
-
                 {/* {
                     plugin.render && (
                         <Tabs defaultValue="chat" value={mode} className="flex flex-row justify-center w-[150px] py-1 " onChange={onTabChange} >

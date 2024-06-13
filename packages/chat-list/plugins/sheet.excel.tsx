@@ -22,13 +22,13 @@ export const plugins = [
   // Function,
   // Filter,
   // Chart,
+  Python,
+  Vba,
   Translate,
   Intelligent,
   // Analyst,
   Vision,
   // Knowledge,
-  Python,
-  Vba,
   Form,
 ];
 

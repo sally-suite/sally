@@ -30,6 +30,7 @@ export default {
     type: 'function',
     name: 'edit_data',
     description: instruction,
+    tip: "help me update data ",
     parameters: {
         "type": "object",
         "properties": {

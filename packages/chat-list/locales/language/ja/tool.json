@@ -28,5 +28,13 @@
     "generate_function": "関数を生成する",
     "improve_writing": "文章を改善する",
     "edit_data": "データを編集する",
-    "generate_speaker_notes": "スピーカーノートを生成する"
+    "generate_speaker_notes": "スピーカーノートを生成する",
+    "recommend_charts.tip": "チャートの要件を入力してください",
+    "filter_by_condition.tip": "フィルタ条件を入力してください",
+    "edit_data.tip": "データ編集の要件を入力してください",
+    "generate_function.tip": "関数生成の要件を入力してください",
+    "generate_table.tip": "表の名前または非構造化テキストを入力してください",
+    "get_document_content.tip": "要約するのを手伝ってください ",
+    "generate_pivot_table.tip": "ピボットテーブルの要件を入力してください",
+    "complete_table.tip": "どの列から情報を抽出してどの列に記入するかを入力してください"
 }
