@@ -219,9 +219,7 @@ export async function generateSlide(elements: ISlideItem[]) {
     for (let i = 0; i < elements.length; i++) {
         const item = elements[i];
         const { type, title, subtitle, image, text, list, notes } = item;
-        let slide = pptx.addSlide({
-            sectionTitle: title
-        });
+        let slide = pptx.addSlide();
 
         if (type == 'cover') {
             slide.addText(title, { placeholder: 'Title', x: 1, y: 2, w: 8, h: 1, fontSize: 30, fill: null, align: "center" });

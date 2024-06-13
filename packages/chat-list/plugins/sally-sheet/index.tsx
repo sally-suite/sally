@@ -106,7 +106,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   injectContext = async () => {
     return await getSheetInfo();
   }
-  tools = ['generate_function', 'recommend_charts', 'generate_table', 'generate_pivot_table', 'complete_table', 'filter_by_condition'];
+  tools = ['generate_function', 'recommend_charts', 'generate_table', 'generate_pivot_table', 'complete_table', 'filter_by_condition', 'code_interpreter'];
   agents = ['intelligent', 'translate', 'analyst', 'vision', 'coder', 'python'];
   onLoad = () => {
     // this.agents = this.context.plugins.filter(p => p.action != this.action).map(p => p.action);

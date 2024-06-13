@@ -121,14 +121,14 @@ const App = (props: IChatListProps) => {
     if (typeof content === 'string') {
       return (
         <div className='message-list flex-1 flex flex-col overflow-auto p-2 '>
-          <Avatar icon={plugin.icon} name={plugin.name} />
+          {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
           <ReactMarkdown showTableMenu={false} copyContentBtn={false} className="bubble text">{(content || text) + ''}</ReactMarkdown>
         </div>
       )
     }
     return (
       <div className='message-list flex-1 flex flex-col overflow-auto p-2 '>
-        <Avatar icon={plugin.icon} name={plugin.name} />
+        {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
         {content}
       </div>
     )
@@ -153,7 +153,7 @@ const App = (props: IChatListProps) => {
     if (plugin.render) {
       pageView(plugin.action);
       return (
-        <div className='flex flex-col h-screen bg-white'>
+        <div className={cn('flex flex-col h-screen relative bg-white', className)}>
           {/* <ChatHeader /> */}
           <Header title={plugin.name} onBack={() => {
             setMode('chat');
@@ -189,14 +189,15 @@ const App = (props: IChatListProps) => {
       {
         docType === 'sheet' && (
           <div className='w-full flex flex-col'>
-            <div className='flex flex-col items-start relative mb-1 '>
+            {/* <div className='flex flex-col items-start relative mb-1 '>
               <div className='flex flex-col items-start absolute left-0 bottom-0'>
                 <CheckContext />
               </div>
-            </div>
+            </div> */}
             <div className='flex flex-row pb-1 justify-between'>
               <div className='flex flex-row items-center'>
-                <AgentPanel />
+                {/* <AgentPanel /> */}
+                <CheckContext />
                 <ToolList />
               </div>
               <div className='mr-1' >

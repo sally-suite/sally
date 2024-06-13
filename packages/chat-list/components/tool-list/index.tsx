@@ -126,14 +126,14 @@ export default function ToolList(props: IToolListProps) {
                         />
                         {
                             (agentTools && agentTools.length > 0) && (
-                                <div className='flex flex-row items-center flex-wrap text-gray-500 text-sm  whitespace-nowrap  px-1 cursor-pointer'>
+                                <div className='flex flex-row items-center text-gray-500 text-sm  whitespace-nowrap  px-1 cursor-pointer'>
                                     {
-                                        agentTools.length <= 2 && agentTools?.map((item, index) => {
+                                        agentTools.length <= 1 && agentTools?.map((item, index) => {
                                             return t(`tool:${item.id}`);
                                         }).join(' | ')
                                     }
                                     {
-                                        agentTools.length > 2 && agentTools.length
+                                        agentTools.length > 1 && agentTools.length
                                     }
                                     <span onClick={onClear}>
                                         <X height={14} width={14} className='ml-1' />

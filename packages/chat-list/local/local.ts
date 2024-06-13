@@ -2,7 +2,6 @@ import { USER_SET_AI_MODEL, USER_SET_MODEL_API_BASE_URL, USER_SET_MODEL_API_KEY 
 import { SHEET_CHAT_FROM_LANG, SHEET_CHAT_TO_LANG, SHEET_CHAT_TRANSLATE_ENGINE } from "chat-list/config/translate";
 import { GptModel } from "chat-list/types/chat";
 import { ILangItem } from "chat-list/types/translate";
-
 const PREFIX = 'sheet-chat-state';
 const PRIVACY_STATE_KEY = 'privacy-state';
 const SHEET_CHAT_CHART_ENGINE = 'sheet-chat-chart-engine'

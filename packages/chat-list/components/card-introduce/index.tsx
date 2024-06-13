@@ -10,8 +10,8 @@ interface IToolListProps {
     className?: string;
 }
 
-const GOOGLE_GPT_FUNCTIONS_EXAMPLE = [`=SALLY_GPT3("What's your name?")`, `=SALLY_GPT4(A2,"Generate proposals ...")`]
-const GOOGLE_GPT_FUNCTIONS = ['SALLY_GPT3', 'SALLY_GPT4']
+const GOOGLE_GPT_FUNCTIONS_EXAMPLE = [`=SALLY_GPT3("What's your name?")`, `=SALLY_GPT4(A2,"Generate proposals ...")`, `=SALLY_EXTRACT(A2,"name")`]
+const GOOGLE_GPT_FUNCTIONS = ['SALLY_GPT3', 'SALLY_GPT4', 'SALLY_EXTRACT']
 
 const OFFICE_GPT_FUNCTIONS_EXAMPLE = [`=SL.GPT3("What's your name?")`, `=SL.GPT4(A2,"Generate proposals ...")`]
 const OFFICE_GPT_FUNCTIONS = ['SL.GPT3', 'SL.GPT4']
@@ -89,7 +89,7 @@ export default function ToolList(props: IToolListProps) {
                 {t('common.agents', 'Agents')}:
             </p>
             <div className='grid grid-cols-1 sm:grid-cols-1 gap-2 mt-1'>
-                {
+                {/* {
                     platform === 'google' && (
                         <div
                             className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis transform transition-transform duration-200 hover:scale-102 active:scale-[98%]'
@@ -99,7 +99,7 @@ export default function ToolList(props: IToolListProps) {
                             @Coder {t("common.edit_data")}
                         </div>
                     )
-                }
+                } */}
                 <div
                     className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis transform transition-transform duration-200 hover:scale-102 active:scale-[98%]'
 

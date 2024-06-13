@@ -10,4 +10,4 @@ RULES:
 
 - Do not overwrite the original data.
 - Output new data in JSON format with same structure as the original data.
-- Complete each row of data
+- Complete each row of data based on table header

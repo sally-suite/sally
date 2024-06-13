@@ -8,12 +8,8 @@ import Avatar from '../avatars';
 import { cn } from 'chat-list/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import Tooltip from 'chat-list/components/tooltip'
-interface ILeftNavigationProps {
-    onOpen: (open: boolean) => void;
-}
 
-const LeftNavigation = (props: ILeftNavigationProps) => {
-    const { onOpen } = props;
+const LeftNavigation = () => {
     const { user } = useUserState();
     const { plugins, plugin, setPlugin, resetList, messages, setMode, } = useChatState();
     const navigate = useNavigate();
@@ -33,16 +29,6 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         setPlugin(plg);
     }
 
-    const toggleNavigation = () => {
-        onOpen?.(false);
-    };
-    const onAgentSelect = () => {
-        onOpen?.(false)
-    }
-
-    const back = () => {
-        window.location.href = "/";
-    }
     const onCreate = () => {
         navigate('/create-agent')
     }

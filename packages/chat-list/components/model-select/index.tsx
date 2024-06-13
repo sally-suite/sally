@@ -155,7 +155,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
                 defaultValue={'gpt-3.5-turbo'}
                 onValueChange={onValueChange}
             >
-                <SelectTrigger className={cn("h-6 min-w-[90px] rounded-full", className)} onClick={() => setListOpen(true)}>
+                <SelectTrigger className={cn("h-6 min-w-[90px] rounded-full", className)}>
                     <SelectValue placeholder="Theme" />
                 </SelectTrigger>
                 <SelectContent side="top" className="-left-2 ">

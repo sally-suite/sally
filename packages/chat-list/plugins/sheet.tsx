@@ -29,13 +29,14 @@ export const plugins = [
   // Function,
   // Filter,
   // Chart,
+  Coder,
+  // Knowledge,
+  Python,
   Translate,
   Intelligent,
   // Analyst,
   Vision,
-  Coder,
-  // Knowledge,
-  Python,
+
   // Form
 ];
 

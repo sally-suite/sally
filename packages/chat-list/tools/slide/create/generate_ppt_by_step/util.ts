@@ -23,10 +23,11 @@ export interface ICatalog {
     }
 }
 
-export const generateCatalog = async (input: string, pageNum: number): Promise<ICatalog> => {
+export const generateCatalog = async (input: string, pageNum: string, language: string): Promise<ICatalog> => {
     const result = await await chatByTemplate(cataLogPrompt, {
         user_powerpoint_requirements: input,
-        page_num: pageNum + ''
+        page_num: pageNum + '',
+        language
     }, {
         temperature: 0.8,
         max_tokens: 3000,
@@ -42,11 +43,15 @@ export interface ISlidePage {
     list: string[];
     image?: string;
     speaker_notes: string;
+    image_search_keywords: string;
 }
 
-export const generatePage = async (title: string, description: string): Promise<ISlidePage> => {
+export const generatePage = async (title: string, description: string, reference: string, language: string): Promise<ISlidePage> => {
     const result = await chatByTemplate(createPagePrompt, {
-        title, description
+        title,
+        description,
+        reference: reference || 'no reference',
+        language
     }, {
         temperature: 0.8,
         max_tokens: 3000,

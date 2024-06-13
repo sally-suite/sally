@@ -8,43 +8,60 @@ import { ISlideItem } from 'chat-list/types/api/slide';
 import { buildChatMessage, getImgSize, proxyImage, searchImage } from 'chat-list/utils';
 import CardSlideImages from 'chat-list/components/card-slide-images';
 import React from 'react';
-import imageStore from 'chat-list/utils/image'
+// import imageStore from 'chat-list/utils/image'
+import { IChatMessage } from 'chat-list/types/message';
+import { searchStore } from 'chat-list/utils/vertor'
 
 // import creaetLayoutPrompt from './prompts/create-layout.md'
 // import { chatByPrompt } from 'chat-list/service/message';
 // import { template } from 'chat-list/utils';
-export const func = async ({ reference, is_add_image, page_num, context }: { reference: string, page_num: number, is_add_image: boolean, is_use_search: boolean, context: ChatState }) => {
+export const func = async ({ reference, message, is_add_image, language, page_num, context }: { reference: string, message: IChatMessage, language: string, page_num: number, is_add_image: boolean, is_use_search: boolean, context: ChatState }) => {
     // 生成大纲
     // 根据大纲生成每页内容和配图建议
     // 根据配图建议生成内容
     const { appendMsg, setTyping } = context;
     // const slideElements: ISlideItem[] = [];
     // 三页以内不生成首页和Overview 
-
-    const catalog = await generateCatalog(reference, page_num)
+    let fileId = '', fileContent = '';
+    let pageNum = page_num + '';
+    if (message?.files && message?.files.length > 0) {
+        fileId = message.files[0].name;
+        fileContent = message.content;
+        pageNum = 'Unlimited, determined based on document content';
+    }
+    const catalog = await generateCatalog(reference + '\n\n' + fileContent, pageNum, language)
     // const catalog = pptData;
     console.log('catelog', catalog)
     const title = catalog.title_slide?.title;
     const subTitle = catalog.title_slide?.subtitle;
     const slides = catalog.contents_slide?.slides || []
-    await api.generateSlide([{
-        type: 'cover',
-        title: title,
-        subtitle: subTitle,
-    }, {
-        type: 'overview',
-        title: title,
-        text: catalog.overview_slide?.content
-    }])
+
+    if (page_num > 3) {
+        await api.generateSlide([{
+            type: 'cover',
+            title: title,
+            subtitle: subTitle,
+        }, {
+            type: 'overview',
+            title: title,
+            text: catalog.overview_slide?.content
+        }])
+    }
+
     let slideElements: ISlideItem[] = [];
     for (let i = 0; i < slides.length; i++) {
         setTyping(true)
         const item = slides[i];
         try {
-            const page = await generatePage(item.title, item.description);
+            let refer = '';
+            if (fileId && fileContent) {
+                const result = await searchStore(fileId, fileContent, item.description, 3)
+                refer = result.join('\n');
+            }
+            const page = await generatePage(item.title, item.description, refer, language);
             let images: string[] = []
             if (is_add_image) {
-                images = await searchImage(item.image_search_keywords, 4)
+                images = await searchImage(page.image_search_keywords, 4)
                 appendMsg(buildChatMessage(<CardSlideImages title={page.title} images={images} />, 'card', 'assistant'))
             }
             let size;
@@ -106,14 +123,19 @@ export default {
             // },
             "page_num": {
                 "type": "number",
-                "description": `Number of pages of PPT to generate, default is 3`
+                "description": `Number of pages of PPT to generate, default is 5`
+            },
+            "language": {
+                "type": "string",
+                "description": `Language of the PPT`
             }
         },
         "required": [
             "reference",
             "is_add_image",
             // "is_use_search",
-            "page_num"
+            "page_num",
+            "language"
         ]
     },
     func

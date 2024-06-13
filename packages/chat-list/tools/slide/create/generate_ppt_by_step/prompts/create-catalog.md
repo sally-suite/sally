@@ -30,8 +30,7 @@ OUTPUT SAMPLE:
     "slides": [
       {
         "title": "Title1",
-        "description": "description of Slide 1",
-        "image_search_keywords": "Image search keywords"
+        "description": "description of Slide 1"
       }
     ]
   }
@@ -46,4 +45,4 @@ USER REQUIRMENTS:
 
 GENERATE PAGE NUMBER:{{page_num}}
 
-Output by the same language with USER REQUIRMENTS
+OUTPUT BY LANGUAGE:{{language}}

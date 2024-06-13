@@ -1,3 +1,8 @@
+import { chunkText } from "./file";
+import gptApi from '@api/gpt'
+
+const vectorStore = new Map<string, { vectors: number[][], chunks: string[] }>();
+
 function euclideanDistance(vector1: number[], vector2: number[]) {
     if (vector1.length !== vector2.length) {
         throw new Error("Vectors must have the same length");
@@ -30,4 +35,49 @@ export function searchIndex(targetVector: number[], vectors: number[][], k = 3):
     // console.log(distances)
     // 返回排序前的索引
     return distances.slice(0, k).map(item => item.originalIndex);
+}
+
+export const createStore = async (fileId: string, text: string,) => {
+    if (!text) {
+        return;
+    }
+    if (vectorStore.has(fileId)) {
+        return vectorStore.get(fileId);
+    }
+    const values = [];
+    const pageSize = text.length / 20;
+    const chunkSzie = pageSize < 800 ? 800 : Math.round(pageSize);
+    const chunks = chunkText(text, chunkSzie);
+    for (let j = 0; j < chunks.length; j++) {
+        const result = await gptApi.embeddings({
+            model: 'text-embedding-ada-002',
+            input: chunks[j]
+        });
+        values.push(result)
+    }
+
+    vectorStore.set(fileId, {
+        vectors: values,
+        chunks: chunks
+    });
+    return vectorStore.get(fileId);
+}
+
+export const searchStore = async (fileId: string, fileContent: string, query: string, k = 3) => {
+    if (!vectorStore.has(fileId)) {
+        await createStore(fileId, fileContent)
+    }
+    if (vectorStore.has(fileId)) {
+        const { vectors, chunks } = vectorStore.get(fileId);
+        if (vectors) {
+            const targetVector = await gptApi.embeddings({
+                model: 'text-embedding-ada-002',
+                input: query
+            })
+            const indexs = searchIndex(targetVector, vectors, k);
+
+            return chunks.filter((_, i) => indexs.includes(i));
+        }
+    }
+    return [];
 }

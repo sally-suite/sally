@@ -6,9 +6,10 @@ import AgentPanel from 'chat-list/components/agent-panel'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'chat-list/lib/utils';
 import useLocalStore from 'chat-list/hook/useLocalStore';
+import Button from '../button';
 
 export default function index() {
-    const { setPlugin, mode, plugins, plugin, setMode } = useChatState();
+    const { setPlugin, mode, plugins, plugin, setMode, newChat } = useChatState();
     const { value: open, setValue: setOpen } = useLocalStore('sheet-chat-header-state', true);
     const { t } = useTranslation(['base'])
     const onTabChange = (value: any) => {
@@ -19,23 +20,22 @@ export default function index() {
         // }
         setMode(value);
     }
-    if (!plugin.render) {
-        return null;
-    }
+
     return (
         <div className={cn('w-full relative z-20 border-b shadow',
             // (open) ? "h-10" : " h-0"
         )}
-            onMouseLeave={() => {
-                setOpen(false)
-            }}
-            onMouseEnter={() => { setOpen(true) }}
+        // onMouseLeave={() => {
+        //     setOpen(false)
+        // }}
+        // onMouseEnter={() => { setOpen(true) }}
         >
             <div className={cn(
-                'flex flex-row justify-between items-center w-full px-1 overflow-hidden transition-all',
-                (open || mode == 'custom') ? "h-10" : " h-0"
+                'flex flex-row justify-between items-center w-full px-1 overflow-hidden transition-all h-8'
             )}>
-                {
+                <AgentPanel />
+
+                {/* {
                     plugin.render && (
                         <Tabs defaultValue="chat" value={mode} className="flex flex-row justify-center w-[150px] py-1 " onChange={onTabChange} >
                             <TabsList className='h-8 grid w-full grid-cols-2 rounded-sm' >
@@ -53,16 +53,18 @@ export default function index() {
                     !plugin.render && (
                         <div></div>
                     )
-                }
-
-                {/* <AgentPanel /> */}
+                } */}
+                <div className='flex-1'></div>
+                <Button className='w-20 h-6' variant='secondary' onClick={newChat} >
+                    {t('base:common.new_chat')}
+                </Button>
             </div>
-            <div className={cn('absolute left-1/2 -bottom-3 -translate-x-1/2  bg-black h-3 py-1 w-24 flex flex-row items-center justify-center rounded-b-sm ',
+            {/* <div className={cn('absolute left-1/2 -bottom-3 -translate-x-1/2  bg-black h-3 py-1 w-24 flex flex-row items-center justify-center rounded-b-sm ',
                 (open || mode == 'custom') ? "opacity-0" : " opacity-30"
             )}
             >
                 <ChevronDown className=' text-white' height={10} width={10} />
-            </div>
+            </div> */}
         </div>
     )
 }

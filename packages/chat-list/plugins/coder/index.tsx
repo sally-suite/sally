@@ -10,13 +10,13 @@ import CoderRender from 'chat-list/components/render-coder';
 import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
-
+import GSPng from 'chat-list/assets/img/gs-32.png'
 /**
  * Code generation and run it in Google Apps Script
  */
 export class Code extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.coder', 'Coder')
-  icon = Code2;
+  icon = GSPng;
   // model = null;
   action = "coder";
   placeholder = "Tell me your tasks";

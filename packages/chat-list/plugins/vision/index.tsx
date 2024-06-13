@@ -2,7 +2,7 @@ import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin, ModeType } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { GptModel, IMessageBody, LlmModel } from 'chat-list/types/chat';
-import { ScanEye } from 'lucide-react';
+import { Image } from 'lucide-react';
 import introduce from './prompts/introduce.md'
 import instruction from './prompts/instruction.md'
 import description from './prompts/description.md'
@@ -14,7 +14,7 @@ import i18n from 'chat-list/locales/i18n';
 
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.vision', 'Vision')
-  icon = ScanEye;
+  icon = Image;
   models = [LlmModel.GEMINI_PRO]
   fileConfig = {
     accept: {
