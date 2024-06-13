@@ -49,6 +49,7 @@ export interface ITool {
     description: string;
     parameters: { [x: string]: unknown };
     func: IToolFunction;
+    tip?: string;
 }
 
 export interface IChatPlugin {

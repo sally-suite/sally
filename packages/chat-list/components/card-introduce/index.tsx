@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ArrowLeft } from 'lucide-react'
 import sheetApi from '@api/sheet';
 import Button from '../button';
+import second from 'chat-list/tools'
 
 interface IToolListProps {
     className?: string;
@@ -34,18 +35,20 @@ export default function ToolList(props: IToolListProps) {
 
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { plugin, setAgentTools, platform, setText } = useChatState();
+    const { plugin, setAgentTools, platform, setText, tools, setPlugin, plugins } = useChatState();
     const formula = GPT_FUNCTION[platform] || GPT_FUNCTION['google']
 
     const onSelect = (id: string) => {
-        setText('')
+        const tool = tools.find(p => p.name == id);
+        setText(tool.tip)
         setAgentTools([{ id, name: id, enable: true }]);
     }
     const onSelectFunction = async (index: number) => {
         await sheetApi.insertText(formula.examples[index])
     }
     const onSelectAgent = (agent: string) => {
-        setText(`@${agent} `)
+        const plg = plugins.find(p => p.action == agent);
+        setPlugin(plg)
     }
 
     return (
@@ -89,23 +92,23 @@ export default function ToolList(props: IToolListProps) {
                 {t('common.agents', 'Agents')}:
             </p>
             <div className='grid grid-cols-1 sm:grid-cols-1 gap-2 mt-1'>
-                {/* {
+                {
                     platform === 'google' && (
                         <div
                             className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis transform transition-transform duration-200 hover:scale-102 active:scale-[98%]'
 
-                            onClick={onSelectAgent.bind(null, 'Coder')}
+                            onClick={onSelectAgent.bind(null, 'coder')}
                         >
-                            @Coder {t("common.edit_data")}
+                            Coder: {t("common.edit_data")}
                         </div>
                     )
-                } */}
+                }
                 <div
                     className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis transform transition-transform duration-200 hover:scale-102 active:scale-[98%]'
 
-                    onClick={onSelectAgent.bind(null, 'Python')}
+                    onClick={onSelectAgent.bind(null, 'python')}
                 >
-                    @Python {t("common.analyze_data")}
+                    Python: {t("common.analyze_data")}
                 </div>
             </div>
             {

@@ -67,6 +67,7 @@ export default {
     "type": 'function',
     "name": "recommend_charts",
     "description": description + '\n' + `Chart type value include :${ChartTypes.join(',')}`,
+    "tip": "Help me create the charts I want to ",
     "parameters": {
         "type": "object",
         "properties": {

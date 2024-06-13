@@ -76,6 +76,7 @@ export default {
     "type": 'function',
     "name": "generate_pivot_table",
     "description": `Recommend pivot table designs based on worksheet data and user needs.`,
+    "tip": "create pivot table for me, I want to ",
     "parameters": {
         "type": "object",
         "properties": {

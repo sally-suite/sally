@@ -66,6 +66,7 @@ export const func = async ({ table_name, table_headers, table_rows, table_column
 export default {
     name: 'generate_table',
     description: instruction,
+    tip: 'create a table about ',
     parameters: {
         "type": "object",
         "properties": {

@@ -51,7 +51,7 @@ export const func = async ({ message, context }: { message: IChatMessage, contex
         //     return `There are too many rows of data, so we recommend using the function mode, you can input function like this \`=${formula}("${message.content}",${lt})\``
         // }
         const prompt = template(answerDataTmp, {
-            tableData: JSON.stringify(values),
+            tableData: JSON.stringify(values, null, 2),
             requirement: message.content
         })
         const input = `USER REQUIREMENT:\n${message.content}`;
@@ -88,6 +88,7 @@ export default {
     type: 'function',
     name: 'complete_table',
     description,
+    tip: 'Complete the table based on the header ',
     parameters: {
         "type": "object",
         "properties": {

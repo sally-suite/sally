@@ -90,6 +90,7 @@ export default {
     "type": 'function',
     name: 'filter_by_condition',
     description: instruction,
+    tip: 'filter data by conditions:',
     parameters: {
         "type": "object",
         "properties": {

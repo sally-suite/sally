@@ -120,14 +120,14 @@ const App = (props: IChatListProps) => {
     }
     if (typeof content === 'string') {
       return (
-        <div className='message-list flex-1 flex flex-col overflow-auto p-2 '>
+        <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white'>
           {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
           <ReactMarkdown showTableMenu={false} copyContentBtn={false} className="bubble text">{(content || text) + ''}</ReactMarkdown>
         </div>
       )
     }
     return (
-      <div className='message-list flex-1 flex flex-col overflow-auto p-2 '>
+      <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white'>
         {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
         {content}
       </div>
@@ -200,9 +200,9 @@ const App = (props: IChatListProps) => {
                 <CheckContext />
                 <ToolList />
               </div>
-              <div className='mr-1' >
+              {/* <div className='mr-1' >
                 <NewChat />
-              </div>
+              </div> */}
             </div>
           </div>
 

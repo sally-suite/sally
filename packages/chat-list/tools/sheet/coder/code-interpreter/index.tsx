@@ -28,6 +28,7 @@ export default {
     type: 'function',
     name: 'code_interpreter',
     description: instruction,
+    tip: 'I want to update data,',
     parameters: {
         "type": "object",
         "properties": {
