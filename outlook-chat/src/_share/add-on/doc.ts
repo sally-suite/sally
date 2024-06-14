@@ -134,7 +134,8 @@ export const getSelectedTextAndType = async (): Promise<{ text: string, type: 't
 
 
 export const getDocumentContent = async () => {
-    return "";
+    const result = await getSelectedTextAndType();
+    return result;
 }
 
 let timer: any;
@@ -154,14 +155,14 @@ const loopSelectedText = (callback: (text: string, type: 'text' | 'email') => vo
 }
 
 export const registSelectEvent = async (callback: (text: string, type: 'text' | 'email') => void) => {
-    loopSelectedText((txt, type) => {
-        callback(txt, type);
-    })
-    return () => {
-        if (timer) {
-            clearTimeout(timer);
-        }
-    }
+    // loopSelectedText((txt, type) => {
+    //     callback(txt, type);
+    // })
+    // return () => {
+    //     if (timer) {
+    //         clearTimeout(timer);
+    //     }
+    // }
 }
 
 export const deselect = () => {

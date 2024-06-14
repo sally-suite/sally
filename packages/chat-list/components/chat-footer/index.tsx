@@ -122,14 +122,14 @@ export default function index() {
               </Tooltip>
             )
           } */}
-                {
+                {/* {
                     i18n.resolvedLanguage !== 'zh' && (
                         <>
-                            {/* <Tooltip tip={t('common.technical_support', 'Technical Support')}>
+                            <Tooltip tip={t('common.technical_support', 'Technical Support')}>
                                 <a target='_blank' rel="noreferrer" href="https://forms.gle/nFkrc4wQ7wWPWCup9">
                                     <HelpCircle width={16} height={16} className="ml-2" />
                                 </a>
-                            </Tooltip> */}
+                            </Tooltip>
                             <Tooltip tip={t('common.video_tutorials', 'Video Tutorials')}>
                                 <a target='_blank' rel="noreferrer" href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">
                                     <Youtube width={16} height={16} className="ml-2" />
@@ -142,7 +142,7 @@ export default function index() {
                             </Tooltip>
                         </>
                     )
-                }
+                } */}
 
                 <Tooltip tip={t('common.change_language', 'Change Language')}>
                     <LanguageSwitch />

@@ -25,9 +25,9 @@ export default function PriceCard() {
     return (
         <HoverCard >
             <HoverCardTrigger asChild>
-                <span className={cn('block text-xs mr-2 rounded-full border px-2 cursor-pointer', points <= 1000 ? 'border-red-500' : 'border-primary')}>
+                <a href='https://www.sheet-chat.site/profile' target='_blank' className={cn('block text-xs mr-2 rounded-full border px-2 cursor-pointer', points <= 1000 ? 'border-red-500' : 'border-primary')} rel="noreferrer">
                     {formatNumber(points)}
-                </span>
+                </a>
             </HoverCardTrigger>
             <HoverCardContent className="w-auto p-2 text-sm">
                 {
@@ -50,7 +50,7 @@ export default function PriceCard() {
                                     =1M GPT3.5 <span className=' text-gray-500'>tokens</span>
                                 </div>
                                 <div>
-                                    =0.1M GPT4 <span className=' text-gray-500'>tokens</span>
+                                    =0.1M GPT4o <span className=' text-gray-500'>tokens</span>
                                 </div>
                             </div>
                             <hr className='my-2' />

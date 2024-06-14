@@ -147,9 +147,12 @@ const App = (props: IChatListProps) => {
 
   if (loading) {
     return (
-      <Loading />
+      <div className={cn('flex flex-col h-screen relative bg-white', className)}>
+        <Loading />
+      </div>
     );
   }
+
   if (mode === 'custom') {
     if (plugin.render) {
       pageView(plugin.action);
@@ -189,24 +192,10 @@ const App = (props: IChatListProps) => {
       }
       {
         docType === 'sheet' && (
-          <div className='w-full flex flex-col'>
-            {/* <div className='flex flex-col items-start relative mb-1 '>
-              <div className='flex flex-col items-start absolute left-0 bottom-0'>
-                <CheckContext />
-              </div>
-            </div> */}
-            <div className='flex flex-row pb-1 justify-between'>
-              <div className='flex flex-row items-center'>
-                {/* <AgentPanel /> */}
-                <CheckContext />
-                <ToolList />
-              </div>
-              {/* <div className='mr-1' >
-                <NewChat />
-              </div> */}
-            </div>
+          <div className=' w-full flex flex-row items-center'>
+            <CheckContext />
+            <ToolList />
           </div>
-
         )
       }
       {

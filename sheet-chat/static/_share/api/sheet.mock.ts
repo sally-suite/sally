@@ -312,6 +312,10 @@ class SheetServiceMock implements ISheetService {
   copySheet = async (sheetName: string, name: string) => {
     return;
   }
+  showSidePanel = async () => {
+    window.location.reload();
+    return;
+  }
 }
 
 export default new SheetServiceMock();

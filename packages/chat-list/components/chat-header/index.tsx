@@ -1,17 +1,18 @@
 import React, { useState } from 'react'
 import { Tabs, TabsList, TabsTrigger } from "chat-list/components/ui/tabs"
 import useChatState from 'chat-list/hook/useChatState'
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, HelpCircle, Twitter, Youtube } from 'lucide-react';
 import AgentPanel from 'chat-list/components/agent-panel'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'chat-list/lib/utils';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import Button from '../button';
+import Tooltip from 'chat-list/components/tooltip'
 
 export default function index() {
-    const { setPlugin, mode, plugins, plugin, setMode, newChat } = useChatState();
+    const { setPlugin, mode, plugins, plugin, setMode, newChat, messages } = useChatState();
     const { value: open, setValue: setOpen } = useLocalStore('sheet-chat-header-state', true);
-    const { t } = useTranslation(['base'])
+    const { t, i18n, } = useTranslation('base');
     const onTabChange = (value: any) => {
         // console.log('onTabChange', value)
         // resetList([]);
@@ -54,9 +55,35 @@ export default function index() {
                     )
                 } */}
                 <div className='flex-1'></div>
-                <Button className='w-20 h-6' variant='secondary' onClick={newChat} >
-                    {t('base:common.new_chat')}
-                </Button>
+                {
+                    messages.length > 0 && (
+                        <Button className='w-20 h-6' variant='secondary' onClick={newChat} >
+                            {t('base:common.new_chat')}
+                        </Button>
+                    )
+                }
+
+                {
+                    messages.length == 0 && i18n.resolvedLanguage !== 'zh' && (
+                        <>
+                            <Tooltip tip={t('common.technical_support', 'Technical Support')}>
+                                <a target='_blank' rel="noreferrer" href="https://forms.gle/nFkrc4wQ7wWPWCup9">
+                                    <HelpCircle width={16} height={16} className="ml-2" />
+                                </a>
+                            </Tooltip>
+                            <Tooltip tip={t('common.video_tutorials', 'Video Tutorials')}>
+                                <a target='_blank' rel="noreferrer" href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">
+                                    <Youtube width={16} height={16} className="ml-2" />
+                                </a>
+                            </Tooltip>
+                            <Tooltip tip={t('common.follow_sheet_chat', 'Follow Sheet Chat')}>
+                                <a target='_blank' rel="noreferrer" href="https://twitter.com/sheetchat_x">
+                                    <Twitter width={16} height={16} className="ml-2" />
+                                </a>
+                            </Tooltip>
+                        </>
+                    )
+                }
             </div>
             {/* <div className={cn('absolute left-1/2 -bottom-3 -translate-x-1/2  bg-black h-3 py-1 w-24 flex flex-row items-center justify-center rounded-b-sm ',
                 (open || mode == 'custom') ? "opacity-0" : " opacity-30"

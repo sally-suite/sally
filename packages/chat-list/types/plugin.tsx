@@ -450,7 +450,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { appendMsg, model, showMessage } = this.context;
         // console.log('tool_call.function.arguments', tool_call.function.arguments)
         let args = JSON.parse(tool_call.function.arguments);
-        if (model === 'glm-4' || model === 'glm-3-turbo') {
+        if (model === 'glm-4') {
             args = adaptToolArguments(args)
         }
         const name = tool_call.function.name;
@@ -961,7 +961,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (typeof toolMap[name] === 'function') {
                     // res = await this.handleTools(tool_call, toolMap, message, dataContext)
                     let args = JSON.parse(tool_call.function.arguments);
-                    if (model === 'glm-4' || model === 'glm-3-turbo') {
+                    if (model === 'glm-4') {
                         args = adaptToolArguments(args)
                     }
                     res = await toolMap[name]({
