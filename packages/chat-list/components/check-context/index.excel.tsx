@@ -1,6 +1,6 @@
 
 import React, { useEffect, useRef, useState } from 'react'
-import { AlertCircle, Signpost } from 'lucide-react';
+import { AlertCircle, Grid3X3 } from 'lucide-react';
 import Button from '../button'
 import { getHeaderList, getValuesByRange } from 'chat-list/service/sheet';
 import sheetApi from '@api/sheet'
@@ -108,7 +108,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                         status === 'uncheck' && (
                             <Tooltip tip={t('sheet.context.check_data_tip')}>
                                 <Button className='context-button' variant='ghost'
-                                    icon={Signpost}
+                                    icon={Grid3X3}
                                     onClick={checkHeader}
                                 >
                                     {`${address}`}
@@ -125,7 +125,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                     }
                     {
                         (status === 'success' || status == 'suggest') && (
-                            <Button icon={Signpost}
+                            <Button icon={Grid3X3}
                                 className='group context-button'
                                 variant='ghost'
                                 onClick={checkHeader}

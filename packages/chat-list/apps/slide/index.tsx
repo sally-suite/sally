@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { plugins } from 'chat-list/plugins/slide';
 import { init } from 'chat-list/service/log'
-import ChatList from 'chat-list/components/chat-list';
+import ChatList from 'chat-list/pages/chat-panel';
 import { UserProvider } from 'chat-list/store/userContext';
 import { ChatProvider } from 'chat-list/store/chatContext';
 import { createHashRouter, RouterProvider, createMemoryRouter } from 'react-router-dom';
