@@ -8,7 +8,9 @@ const funs = [
   'getDocumentContent',
   'showSidePanel',
   'insertImage',
-  'getSelectedImageInfo'
+  'getSelectedImageInfo',
+  'insertTitle',
+  'insertParagraph'
 ];
 
 const obj = funs.reduce((pre, cur) => {

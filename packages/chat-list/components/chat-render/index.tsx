@@ -158,15 +158,15 @@ const App = (props: IChatListProps) => {
     );
   }
 
-  if (plugin.mode == 'custom' && plugin.render) {
+  if (mode == 'custom' && plugin.render) {
     if (plugin.render) {
       pageView(plugin.action);
       return (
         <div className={cn('flex flex-col h-screen bg-white', className)}>
-          {/* <Header title={plugin.name} onBack={() => {
+          <Header title={plugin.name} onBack={() => {
             navigate(`/${plugin.action}`)
             setMode('chat')
-          }} /> */}
+          }} />
           <div className='flex-1 overflow-auto'>
             <ErrorBoundary>
               {plugin.render()}
@@ -179,7 +179,11 @@ const App = (props: IChatListProps) => {
 
   return (
     <div className={cn('flex flex-col h-screen relative bg-white', className)}>
-      <ChatHeader />
+      {
+        docType !== 'chat' && (
+          <ChatHeader />
+        )
+      }
       {
         messages.length == 0 && (renderIntroduction())
       }

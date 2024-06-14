@@ -323,3 +323,54 @@ function getSelectedImageInfo() {
     description,
   };
 }
+
+function insertTitle(titleText, headingLevel) {
+  // 打开Google Docs文档
+  var doc = DocumentApp.getActiveDocument();
+
+  // 获取文档的正文
+  var body = doc.getBody();
+
+  var heading;
+  switch (headingLevel) {
+    case 0:
+      heading = DocumentApp.ParagraphHeading.TITLE;
+      break;
+    case 0.5:
+      heading = DocumentApp.ParagraphHeading.SUBTITLE;
+      break;
+    case 1:
+      heading = DocumentApp.ParagraphHeading.HEADING1;
+      break;
+    case 2:
+      heading = DocumentApp.ParagraphHeading.HEADING2;
+      break;
+    case 3:
+      heading = DocumentApp.ParagraphHeading.HEADING3;
+      break;
+    case 4:
+      heading = DocumentApp.ParagraphHeading.HEADING4;
+      break;
+    case 5:
+      heading = DocumentApp.ParagraphHeading.HEADING5;
+      break;
+    case 6:
+      heading = DocumentApp.ParagraphHeading.HEADING6;
+      break;
+    default:
+      heading = DocumentApp.ParagraphHeading.NORMAL;
+  }
+
+  // 插入标题在文档末尾
+  body.appendParagraph(titleText).setHeading(heading);
+}
+function insertParagraph(paragraphText) {
+  // 打开Google Docs文档
+  var doc = DocumentApp.getActiveDocument();
+
+  // 获取文档的正文
+  var body = doc.getBody();
+
+  // 插入段落文本在文档末尾
+  body.appendParagraph(paragraphText);
+}

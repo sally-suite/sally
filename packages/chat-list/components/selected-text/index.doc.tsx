@@ -51,7 +51,7 @@ export default function index(props: ISelectedTextProps) {
             <div className='flex-1 ml-1 text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis'>
                 {text}
             </div>
-            <span>
+            <span className='text-gray-500'>
                 [{text.length}]
             </span>
             <span className='cursor-pointer' onClick={onDeselect}>

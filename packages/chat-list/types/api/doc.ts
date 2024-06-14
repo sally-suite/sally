@@ -15,4 +15,19 @@ export interface IDocService {
     showSidePanel: (name: string, type: string) => Promise<void>;
     getSelectedImageInfo: () => Promise<{ title: string, description: string }>;
     deselect: () => void;
+    insertTitle: (title: string, headingLevel: number) => Promise<void>;
+    insertParagraph: (text?: string) => Promise<void>;
+}
+
+
+export interface IChapterItem {
+    type?: 'cover' | 'overview' | 'page' | 'end',
+    title: string;
+    subtitle?: string;
+    text?: string;
+    image?: {
+        src: string;
+        width?: number;
+        height?: number;
+    };
 }
