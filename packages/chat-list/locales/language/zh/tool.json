@@ -36,5 +36,7 @@
     "generate_table.tip": "输入表格名字或者非结构的文本",
     "get_document_content.tip": "帮我总结 ",
     "generate_pivot_table.tip": "请输入透视图的需求",
-    "complete_table.tip": "请输入从哪一列提取信息填充到哪一列"
+    "complete_table.tip": "请输入从哪一列提取信息填充到哪一列",
+    "generate_presentation.tip": "请输入PPT的主题，多少页，使用什么语言",
+    "generate_speaker_notes.tip": "例：帮我给第二页到第五页的PPT生成演讲稿"
 }

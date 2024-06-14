@@ -35,5 +35,7 @@
     "generate_table.tip": "Enter the table name or unstructured text",
     "get_document_content.tip": "Help me summarize ",
     "generate_pivot_table.tip": "Please enter your pivot table requirements",
-    "complete_table.tip": "Please enter which column to extract information from and which column to fill"
+    "complete_table.tip": "Please enter which column to extract information from and which column to fill",
+    "generate_presentation.tip": "Please enter the theme of the PPT, number of pages, and language to use",
+    "generate_speaker_notes.tip": "Example: Help me generate speaker notes for slides 2 to 5"
 }

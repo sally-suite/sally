@@ -36,5 +36,7 @@
     "generate_table.tip": "Entrez le nom de la table ou un texte non structuré",
     "get_document_content.tip": "Aidez-moi à résumer ",
     "generate_pivot_table.tip": "Veuillez saisir vos besoins en matière de tableau croisé dynamique",
-    "complete_table.tip": "Veuillez indiquer quelle colonne extraire les informations et quelle colonne remplir"
+    "complete_table.tip": "Veuillez indiquer quelle colonne extraire les informations et quelle colonne remplir",
+    "generate_presentation.tip": "Veuillez entrer le thème du PPT, le nombre de pages et la langue à utiliser",
+    "generate_speaker_notes.tip": "Exemple : Aidez-moi à générer des notes pour les diapositives 2 à 5"
 }

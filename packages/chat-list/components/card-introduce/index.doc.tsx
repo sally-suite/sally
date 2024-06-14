@@ -15,7 +15,7 @@ interface IToolListProps {
 export default function ToolList(props: IToolListProps) {
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { plugin, setAgentTools, chat, appendMsg, setTyping } = useChatState();
+    const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder } = useChatState();
     const tooList = useMemo(() => {
         return [
             {
@@ -62,9 +62,9 @@ export default function ToolList(props: IToolListProps) {
             }]
     }, []);
     const onSelect = (id: string) => {
-
+        const tip = t(`tool:${id}.tip`, '');
+        setPlaceholder(tip);
         setAgentTools([{ id, name: id, enable: true }]);
-
     }
 
     const callTool = async (item: any) => {

@@ -40,7 +40,7 @@ export default function ToolList(props: IToolListProps) {
 
     const onSelect = (id: string) => {
         // const tool = tools.find(p => p.name == id);
-        const tip = t(`tool:${id}.tip`);
+        const tip = t(`tool:${id}.tip`, '');
         setPlaceholder(tip);
         setAgentTools([{ id, name: id, enable: true }]);
     }
