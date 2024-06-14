@@ -75,7 +75,7 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
 
 export const getSelectedText = async (): Promise<string> => {
     return new Promise((resolve, reject) => {
-        if (Office.context.mailbox.item.getSelectedDataAsync) {
+        if (Office.context.mailbox.item && Office.context.mailbox.item.getSelectedDataAsync) {
             Office.context.mailbox.item.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
                 if (result.status === Office.AsyncResultStatus.Succeeded) {
                     // console.log("Selected text: " + result.value);
@@ -86,9 +86,9 @@ export const getSelectedText = async (): Promise<string> => {
                     console.error("Error getting selected text: " + result.error.message);
                 }
             });
-        } else {
+        } else if (Office.context.mailbox.item && Office.context.mailbox.item.body) {
             Office.context.mailbox.item.body.getAsync(Office.CoercionType.Text, function (result: any) {
-                console.log(result)
+                // console.log(result)
                 if (result.status === Office.AsyncResultStatus.Succeeded) {
                     // console.log("Selected text: " + result.value);
                     resolve(result?.value)
@@ -96,8 +96,9 @@ export const getSelectedText = async (): Promise<string> => {
                     resolve('')
                 }
             });
+        } else {
+            resolve('')
         }
-
     })
 }
 
@@ -155,14 +156,14 @@ const loopSelectedText = (callback: (text: string, type: 'text' | 'email') => vo
 }
 
 export const registSelectEvent = async (callback: (text: string, type: 'text' | 'email') => void) => {
-    // loopSelectedText((txt, type) => {
-    //     callback(txt, type);
-    // })
-    // return () => {
-    //     if (timer) {
-    //         clearTimeout(timer);
-    //     }
-    // }
+    loopSelectedText((txt, type) => {
+        callback(txt, type);
+    })
+    return () => {
+        if (timer) {
+            clearTimeout(timer);
+        }
+    }
 }
 
 export const deselect = () => {
