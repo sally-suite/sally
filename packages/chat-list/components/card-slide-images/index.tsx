@@ -28,8 +28,9 @@ export default function CardSlideImages(props: ICardImagesProps) {
             const size = await getImgSize(base64)
             await slideApi.insertImage(base64, size.width, size.height);
         } else if (platform === 'google') {
-            const size = await getImgSize(imgUrl)
-            await slideApi.insertImage(imgUrl, size.width, size.height);
+            const base64 = await proxyImage(imgUrl)
+            const size = await getImgSize(base64)
+            await slideApi.insertImage(base64, size.width, size.height);
         }
 
     }
