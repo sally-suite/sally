@@ -13,23 +13,32 @@ export const incldueFirstLine = (rows: string[]) => {
 };
 
 /**
- * 把列号码转成字母，如 7=>H （从0开始计算以方便数组操作）
+ * 把列号码转成字母，如 27 => AA （从0开始计算以方便数组操作）
  * @param {number} n
  * @return {string}
  * @private
  */
-export function columnNum2letter(n: number) {
-  return String.fromCharCode('A'.charCodeAt(0) + n);
+export function columnNum2letter(n: number): string {
+  let result = '';
+  while (n >= 0) {
+    result = String.fromCharCode((n % 26) + 'A'.charCodeAt(0)) + result;
+    n = Math.floor(n / 26) - 1;
+  }
+  return result;
 }
 
 /**
- * 把字母转成列号，如 H=>7 （从0开始计算以方便数组操作）
+ * 把字母转成列号，如 AA => 27 （从0开始计算以方便数组操作）
  * @param {string} l
  * @return {number}
  * @private
  */
-export function letter2columnNum(l: string) {
-  return l.charCodeAt(0) - 'A'.charCodeAt(0);
+export function letter2columnNum(l: string): number {
+  let result = 0;
+  for (let i = 0; i < l.length; i++) {
+    result = result * 26 + (l.charCodeAt(i) - 'A'.charCodeAt(0) + 1);
+  }
+  return result - 1;
 }
 
 export function parseCellAddress(address: string): { row: number, column: number } | null {

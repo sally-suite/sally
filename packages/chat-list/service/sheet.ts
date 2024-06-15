@@ -4,8 +4,8 @@ import userApi from '@api/user'
 import { arrayToMarkdownTable, columnNum2letter, memoize, numberToLetter, parseCellAddress } from 'chat-list/utils';
 import { cacheInTime } from 'chat-list/utils';
 
-export const getHeaderList = async () => {
-    const values = await getValues(1);
+export const getHeaderList = async (sheetName = '') => {
+    const values = await getValues(1, sheetName);
     if (!values || values.length <= 0) {
         return [];
     }
@@ -60,48 +60,20 @@ export const getEmailWithCache = memoize(async () => {
 });
 
 export const getSheetInfo = async () => {
-
-    const heads = await getHeaderList();
-    if (heads.length <= 0 || (heads.filter(p => !p).length / heads.length) > 0.5) {
-        return (`NOT FOUND SHEET INFO:\nNot find any header in active sheet,if the task need headers,DO NOT CALL tools, LET THE USER CHECK the data range.`);
-    }
-    // const sampleData = await getValues(2, sheet.current);
-    const dataRangeCells = await sheetApi.getRangeA1Notation();
-    const headerInDataRange = 'Yes';
-    const start = dataRangeCells.split(':')[0];
-    const { column = '', row = '' } = parseCellAddress(start);
-    let headers = '';
-    if (column && row) {
-        headers = heads.map((h, i) => {
-            const letter = numberToLetter((column || 1) + i)
-            return `${h}<${letter}${row}>`
-        }).join(' , ');
-    } else {
-        headers = heads.join(' , ');
-    }
-
-    let selectedRange;
-    const range = await sheetApi.getActiveRange();
-    if (range.colNum > 1 || range.rowNum > 1) {
-        selectedRange = `SELECTED RANGE:${range.address}.`
-    } else {
-        selectedRange = `SELECTED RANGE: NONE`;
-    }
-
     const sheet = await sheetApi.getSheetInfo();
+    const sheetData = sheet.sheetInfo;
+
     const content = `
-[SHEET INFO]
-Spreadsheet include sheets :${sheet.sheets.join(' , ')}
+[ACTIVE SHEET]
+${sheet.current}
 
-Active sheet is ${sheet.current}
+[SELECTED RANGE]
+${sheet.activeRange}
 
-Here is the information about data range in active sheet:
-
-1. Data range cells: ${dataRangeCells}
-2. Header names: ${headers}
-3. Header in data range: ${headerInDataRange}
-
-${selectedRange}
+[ALL SHEETS INFO]
+\`\`\`json
+${JSON.stringify(sheetData, null, 2)}
+\`\`\`
 `;
     return content;
 }

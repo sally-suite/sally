@@ -90,27 +90,27 @@ export default {
             },
             "rows": {
                 "type": "array",
-                "description": `The value is from sheet headers,used to group rows.`,
+                "description": `used to group rows,the value is strictly from sheet headers`,
                 "items": {
                     "type": 'string'
                 }
             },
             "columns": {
                 "type": "array",
-                "description": `The value is from sheet headers, showing unique values from a data field.`,
+                "description": `showing unique values from a data field,the value is strictly from sheet headers`,
                 "items": {
                     "type": "string"
                 }
             },
             "values": {
                 "type": "array",
-                "description": `The value is from sheet headers,useful for grouping and categorizing data.`,
+                "description": `useful for grouping and categorizing data`,
                 "items": {
                     "type": "object",
                     "properties": {
                         "title": {
                             "type": "string",
-                            "description": `Value title`
+                            "description": `Value title,the value is strictly from sheet headers`
                         },
                         "summarize_by": {
                             "type": "string",

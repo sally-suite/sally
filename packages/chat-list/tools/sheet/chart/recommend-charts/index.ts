@@ -25,6 +25,7 @@ export async function main({ source_range = '', charts_params = [], context, fro
 
     const chartParams = [];
     let chartDefine = "Here is the chart creation information, please check if it is correct, if not, please adjust the table or change the selected range.\n\n";
+    let reason = '';
     for (let i = 0; i < charts_params.length; i++) {
         const { type, title = '', x_axis_title = '', y_axis_titles = [] } = charts_params[i];
         const cols = [x_axis_title].concat(y_axis_titles);
@@ -33,11 +34,14 @@ export async function main({ source_range = '', charts_params = [], context, fro
             const msg = `Sorry, some of the headers above do not exist, please check the headers.`;
             chartDefine += `**${title}**\n- Chart type: ${type}\n- X axis title: ${x_axis_title}\n- Y axis titles: ${y_axis_titles?.join(',')}\n\n`
             chartDefine += `${msg}\n`;
+            reason += msg;
             continue;
         }
 
         if (!ChartTypeKeys[type]) {
-            chartDefine += `Sorry, this chart type is not supported: ${type}.`;
+            const msg = `Sorry, this chart type is not supported: ${type}.`;
+            chartDefine += msg;
+            reason += msg;
             continue;
         }
 
@@ -60,7 +64,7 @@ export async function main({ source_range = '', charts_params = [], context, fro
         // context.appendMsg(buildChatMessage(msg, 'text', 'assistant', from));
         return `Here are all charts: \n${msg}`;
     }
-    return `Sorry, I can't create charts for some reasons,let tool code interpreter do it.`;
+    return `Sorry, I can't create charts for some reasons:**${reason}**,let tool code interpreter do it.`;
 }
 
 export default {
@@ -83,7 +87,7 @@ export default {
                     "properties": {
                         "type": {
                             "type": "string",
-                            "description": `Chart type`
+                            "description": `Chart type,the value is strictly from Chart Type`
                         },
                         "title": {
                             "type": "string",
@@ -91,11 +95,11 @@ export default {
                         },
                         "x_axis_title": {
                             "type": "string",
-                            "description": `Column name corresponding to the X-axis`
+                            "description": `Column name corresponding to the X-axis,the value is strictly from sheet headers`
                         },
                         "y_axis_titles": {
                             "type": "array",
-                            "description": `Column names user selected to show in chart at Y-axis`,
+                            "description": `Column names user selected to show in chart at Y-axis,the value is strictly from sheet headers`,
                             "items": {
                                 "type": "string"
                             }

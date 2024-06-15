@@ -69,6 +69,49 @@ function getSheetInfo() {
   };
 }
 
+function getSheetInfo() {
+  var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  var sheets = spreadsheet.getSheets();
+  var activeSheet = spreadsheet.getActiveSheet();
+  var current = activeSheet.getName();
+  var names = sheets.map((p) => p.getName());
+  var sheetInfo = [];
+  var activeRange = activeSheet.getActiveRange();
+  var activeRangeAddress = activeRange.getA1Notation();
+
+  sheets.forEach(function (sheet) {
+    var sheetName = sheet.getName();
+    var range = _getActiveRange(sheet);
+    var headers = range.getValues()[0];
+    var dataRange = range.getA1Notation();
+    var row = range.getRow();
+    var col = range.getColumn();
+    // sheet.getActiveRange().getRow()
+
+    var headerInfo = headers.map(function (header, index) {
+      return {
+        name: header,
+        addr: _columnNum2letter(col + index - 1) + (row + ''),
+        row: row,
+        column: col + index,
+      };
+    });
+
+    sheetInfo.push({
+      sheetName: sheetName,
+      headers: headerInfo,
+      dataRangeCells: dataRange,
+    });
+  });
+
+  return {
+    current,
+    sheets: names,
+    sheetInfo,
+    activeRange: activeRangeAddress,
+  };
+}
+
 function getValuesByRange(row, column, numRows, numColumns, sheetName) {
   const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   let sheet;

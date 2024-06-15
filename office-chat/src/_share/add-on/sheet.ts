@@ -351,17 +351,32 @@ export const setValues = async (values: string[][], sheetName?: string) => {
 
 }
 
-export const getRangeA1Notation = async () => {
+export const getRangeA1Notation = async (sheetName: string) => {
     return await Excel.run(async (context) => {
-        const sheet = context.workbook.worksheets.getActiveWorksheet();
-        let range = context.workbook.getSelectedRange();
-
-        range.load(['rowCount', 'columnCount', 'address'])
-        await context.sync();
-        if (range.rowCount > 1 || range.columnCount > 1) {
-            return range.address.split('!')[1];
+        let sheet
+        if (sheetName) {
+            sheet = context.workbook.worksheets.getItemOrNullObject(sheetName);
+            sheet.load(['isNullObject'])
+            await context.sync();
         }
-        range = sheet.getUsedRange();
+
+        if (!sheet || sheet.isNullObject) {
+            sheet = context.workbook.worksheets.getActiveWorksheet();
+        }
+
+        let range
+        if (sheet.name === sheetName) {
+            range = context.workbook.getSelectedRange();
+            range.load(['rowCount', 'columnCount', 'address'])
+            await context.sync();
+            if (range.rowCount > 1 || range.columnCount > 1) {
+                return range.address.split('!')[1];
+            }
+            range = sheet.getUsedRange();
+        } else {
+            range = sheet.getUsedRange();
+        }
+
         range.load('address')
         await context.sync();
         return range.address.split('!')[1];

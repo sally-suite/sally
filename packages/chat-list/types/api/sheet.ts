@@ -52,7 +52,7 @@ export interface ISheetService {
     clearHighlightRows: () => Promise<void>;
     registSelectEvent?: (callback: (args: { address: string, values: string[][] }) => void) => Promise<void>;
     runScript: (code: string) => Promise<any>;
-    getSheetInfo: () => Promise<{ current: string, sheets: string[] }>;
+    getSheetInfo: () => Promise<ISheetInfo>;
     getValuesByRange: (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string) => Promise<string>;
     setValuesByRange: (values: string[][], rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string) => Promise<void>;
     showSidePanel: (name: string, type: string) => Promise<void>;
@@ -60,6 +60,23 @@ export interface ISheetService {
     createPivotTable: (param: { title: string, source_range: string, rows?: string[], columns?: string[], values?: { title: string, summarize_by: string, show_as: string }[], filters?: string[] }) => void;
     copySheet: (sourceSheet: string, targetSheet: string) => string;
     activeSheet: (sheetName: string) => void;
+}
+export interface ISheetHead {
+    "name": string,
+    "addr": string,
+    "row": number,
+    "column": number
+}
+export interface ISheetInfo {
+    current: string,
+    sheets: string[],
+    activeRange?: string,
+    sheetInfo?: {
+        sheetName: string,
+        headers: ISheetHead[],
+        dataRangeCells: string
+    }[],
+
 }
 
 export interface IRangeValue {

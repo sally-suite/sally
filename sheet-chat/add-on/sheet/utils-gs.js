@@ -47,23 +47,32 @@ function _getFirstRow() {
 }
 
 /**
- * 把列号码转成字母，如 7=>H （从0开始计算以方便数组操作）
+ * 把列号码转成字母，如 27 => AA （从0开始计算以方便数组操作）
  * @param {number} n
  * @return {string}
  * @private
  */
 function _columnNum2letter(n) {
-  return String.fromCharCode('A'.charCodeAt(0) + n);
+  let result = '';
+  while (n >= 0) {
+    result = String.fromCharCode((n % 26) + 'A'.charCodeAt(0)) + result;
+    n = Math.floor(n / 26) - 1;
+  }
+  return result;
 }
 
 /**
- * 把字母转成列号，如 H=>7 （从0开始计算以方便数组操作）
+ * 把字母转成列号，如 AA => 27 （从0开始计算以方便数组操作）
  * @param {string} l
  * @return {number}
  * @private
  */
 function _letter2columnNum(l) {
-  return l.charCodeAt(0) - 'A'.charCodeAt(0);
+  let result = 0;
+  for (let i = 0; i < l.length; i++) {
+    result = result * 26 + (l.charCodeAt(i) - 'A'.charCodeAt(0) + 1);
+  }
+  return result - 1;
 }
 
 /**
@@ -263,8 +272,13 @@ function _getActiveRange(activeSheet) {
   }
 }
 
-function getRangeA1Notation() {
-  return _getActiveRange().getA1Notation();
+function getRangeA1Notation(sheetName) {
+  const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet;
+  if (sheetName) {
+    sheet = activeSpreadsheet.getSheetByName(sheetName);
+  }
+  return _getActiveRange(sheet).getA1Notation();
 }
 
 function _convertRangeToMarkdown(range) {
