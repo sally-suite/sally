@@ -44,13 +44,17 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
 
     if (webpage_urls && webpage_urls.length > 0) {
         fileId = webpage_urls.join(',');
-        const ps = await Promise.all(webpage_urls.map(async (url) => {
-            const results = await serApi.search({
-                keyword: url
-            }) as SearchResult[];
-            return results.map(r => (r.content || r.snippet)).join('\n')
-        }))
-        fileContent += ps.join('\n')
+        try {
+            const ps = await Promise.all(webpage_urls.map(async (url) => {
+                const results = await serApi.search({
+                    keyword: url
+                }) as SearchResult[];
+                return results.map(r => (r.content || r.snippet)).join('\n')
+            }))
+            fileContent += ps.join('\n')
+        } catch (e) {
+            return "Searching for web content failed, please try another web link.";
+        }
     }
     const catalog = await generateCatalog(reference, language)
     // const catalog = pptData;
@@ -113,7 +117,7 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
             await docApi.insertTitle(page.title, 1)
             await docApi.insertParagraph(page.paragraphs)
             if (imageBase64) {
-                console.log(imageBase64)
+                // console.log(imageBase64)
                 await docApi.insertImage(imageBase64, size?.width, size?.height, "", "", "End")
             }
             await docApi.insertParagraph('')
