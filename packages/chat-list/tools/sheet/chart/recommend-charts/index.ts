@@ -62,7 +62,7 @@ export async function main({ source_range = '', charts_params = [], context, fro
     if (results.length > 0) {
         const msg = results.join('\n');
         // context.appendMsg(buildChatMessage(msg, 'text', 'assistant', from));
-        return `Here are all charts: \n${msg}`;
+        return `Here are all charts, show them to user : \n${msg}`;
     }
     return `Sorry, I can't create charts for some reasons:**${reason}**,let tool code interpreter do it.`;
 }

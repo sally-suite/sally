@@ -12,14 +12,14 @@ export const func = async ({ input, context }: { input: string, context: ChatSta
     const results = await api.search({
         keyword: input
     }) as SearchResult[];
-    const targets = results.filter(p => p.content);
+    const targets = results.filter(p => p.content || p.snippet);
     if (targets.length == 0) {
         return 'Search result is empty'
     }
     const msg = buildChatMessage(<CardSearch results={targets} />, 'card', 'assistant');
     appendMsg(msg);
     const reply = targets.map((item) => {
-        return `## ${item.title}\n\n${item.content}`
+        return `URL:${item.url}\n\nTITLE:${item.title}\n\nCONTENT:\n${item.content || item.snippet}`
     }).join('\n\n');
 
     return `# SEARCH RESULT:\n\n${reply} `

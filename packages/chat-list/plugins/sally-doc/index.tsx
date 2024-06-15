@@ -15,7 +15,7 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import SallyRender from 'chat-list/components/render-sally'
 import CardIntroduce from 'chat-list/components/card-introduce/index.doc'
 // import introduction from './prompt/introduction.md'
-
+import { func } from 'chat-list/tools/doc/writer/generate_article'
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
@@ -118,62 +118,67 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       // },
       // ...agents
     ];
-    return quickReplies;
+    return [];
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    const { plugins, setPlugin, appendMsg, setTyping, setMode, resetList } = this.context;
-    const plg = plugins.find(p => p.action == item.code);
-    if (plg) {
-      // resetList([])
-      setMode('custom');
-      setPlugin(plg);
-      return;
-    }
+    // const { plugins, setPlugin, appendMsg, setTyping, setMode, resetList } = this.context;
+    // const plg = plugins.find(p => p.action == item.code);
+    // if (plg) {
+    //   // resetList([])
+    //   setMode('custom');
+    //   setPlugin(plg);
+    //   return;
+    // }
 
-    if (item.code == 'chat-context') {
-      setTyping(true);
-      const text = await docApi.getSelectedText();
-      let content;
-      if (text) {
-        content = `${t('doc.selected_text', 'You have selected text:')}\n${text}`
-      } else {
-        content = `${t('doc.not_selected_text', "You didn't select any text.")}`;
-      }
-      const msg = this.buildChatMessage(content, 'text', null, 'assistant')
-      appendMsg(msg);
-    }
-    else if (item.code == 'translate') {
-      this.sendMsg(this.buildChatMessage(<CardTranslate
-        onTranslate={(text) => {
-          this.sendMsg(
-            this.buildChatMessage(text, 'text')
-          );
-        }}
-      />, 'card'));
-    }
-    else {
-      this.context.setTyping(true)
-      const prompt = (promptSetting as any)[item.code];
-      const text = await docApi.getSelectedText();
-      const result = await this.context.chat({
-        messages: [
-          {
-            role: 'system',
-            content: `${prompt}\n Returns the language type entered by the user if the user did not specify one.`
-          },
-          {
-            role: 'user',
-            content: text,
-          }]
-      });
-      this.sendMsg(this.buildChatMessage(result.content, 'text'));
-    }
+    // if (item.code == 'chat-context') {
+    //   setTyping(true);
+    //   const text = await docApi.getSelectedText();
+    //   let content;
+    //   if (text) {
+    //     content = `${t('doc.selected_text', 'You have selected text:')}\n${text}`
+    //   } else {
+    //     content = `${t('doc.not_selected_text', "You didn't select any text.")}`;
+    //   }
+    //   const msg = this.buildChatMessage(content, 'text', null, 'assistant')
+    //   appendMsg(msg);
+    // }
+    // else if (item.code == 'translate') {
+    //   this.sendMsg(this.buildChatMessage(<CardTranslate
+    //     onTranslate={(text) => {
+    //       this.sendMsg(
+    //         this.buildChatMessage(text, 'text')
+    //       );
+    //     }}
+    //   />, 'card'));
+    // }
+    // else {
+    //   this.context.setTyping(true)
+    //   const prompt = (promptSetting as any)[item.code];
+    //   const text = await docApi.getSelectedText();
+    //   const result = await this.context.chat({
+    //     messages: [
+    //       {
+    //         role: 'system',
+    //         content: `${prompt}\n Returns the language type entered by the user if the user did not specify one.`
+    //       },
+    //       {
+    //         role: 'user',
+    //         content: text,
+    //       }]
+    //   });
+    //   this.sendMsg(this.buildChatMessage(result.content, 'text'));
+    // }
+    // await docApi.insertTitle('你好', 0)
+    // await docApi.insertParagraph('你好你好你好你好,你好你好你好\n你好你好你好你好你好你好')
+    // func({
+    //   context: this.context
+    // })
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images', 'get_document_content'];
+  tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images', 'get_document_content', 'generate_article'];
   agents: any[] = ['vision', 'uml', 'formula'];
   injectContext = async () => {
     const text = await docApi.getSelectedText();

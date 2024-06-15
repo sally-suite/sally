@@ -36,7 +36,7 @@ export function searchIndex(targetVector: number[], vectors: number[][], k = 3):
     // 返回排序前的索引
     return distances.slice(0, k).map(item => item.originalIndex);
 }
-
+const CHUNCK_SIZE = 500;
 export const createStore = async (fileId: string, text: string,) => {
     if (!text) {
         return;
@@ -46,7 +46,7 @@ export const createStore = async (fileId: string, text: string,) => {
     }
     const values = [];
     const pageSize = text.length / 20;
-    const chunkSzie = pageSize < 800 ? 800 : Math.round(pageSize);
+    const chunkSzie = pageSize < CHUNCK_SIZE ? CHUNCK_SIZE : Math.round(pageSize);
     const chunks = chunkText(text, chunkSzie);
     for (let j = 0; j < chunks.length; j++) {
         const result = await gptApi.embeddings({

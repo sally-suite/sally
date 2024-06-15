@@ -14,11 +14,14 @@ export interface ICatalog {
     overview: {
         content: string;
     };
-    contents_article: {
-        chapters: {
-            title: string;
-            description: string;
-        }[];
+    chapters: {
+        title: string;
+        description: string;
+    }[];
+    summary: {
+        title: string;
+        content: string,
+        keywords: string[]
     }
 }
 
@@ -37,18 +40,19 @@ export const generateCatalog = async (input: string, language: string): Promise<
 
 export interface ISlidePage {
     title: string;
-    content: string;
+    paragraphs: string[];
     list: string[];
     image?: string;
     speaker_notes: string;
     image_search_keywords: string;
 }
 
-export const generatePage = async (title: string, description: string, reference: string, word_count: number, language: string): Promise<ISlidePage> => {
+export const generatePage = async (title: string, description: string, catalog: string, reference: string, word_count: number, language: string): Promise<ISlidePage> => {
     const result = await chatByTemplate(createPagePrompt, {
         title,
         description,
         word_count: word_count + '',
+        catalog,
         reference: reference || 'no reference',
         language
     }, {

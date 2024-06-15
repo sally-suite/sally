@@ -2,25 +2,20 @@ You are a professional Writer,you need to help me create an Article with the fol
 
 Fill in follow fields and generate an article with the following format:
 
-OUTPUT SAMPLE:
-
-```json
-{
-  "title": "title",
-  "content": "Content of Chapter",
-  "image": "image link from REFERENCE",
-  "image_search_keywords": "Image search keywords"
-}
-```
-
 RULE:
 
-- If necessary, the content should be split into multiple paragraphs.
+- The content is organized into at least three paragraphs, with the possibility of using more paragraphs if required
+- Don't make things up, output should be substantiated.
 
 USER REQUIRMENTS:
 
 - Chapter Title: {{title}}
 - Chapter Description: {{description}}
+
+CATELOG:
+"""
+{{catalog}}
+"""
 
 REFERENCE:
 """
@@ -30,3 +25,14 @@ REFERENCE:
 WORD COUNT: {{word_count}}
 
 OUTPUT BY LANGUAGE:{{language}}
+
+OUTPUT SAMPLE:
+
+```json
+{
+  "title": "title",
+  "paragraphs": ["paragraphs 1", "paragraphs 2"],
+  "image": "image link from REFERENCE",
+  "image_search_keywords": "Image search keywords"
+}
+```

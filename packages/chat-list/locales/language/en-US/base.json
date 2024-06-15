@@ -134,7 +134,7 @@
   "sheet.context.check_data_tip": "Help you check if the current data range is correct and will generate three data analysis suggestions.",
   "sheet.context.no_header_found": "No table headers found",
   "sheet.context.no_data": "No data",
-  "sheet.context.retry": "Plese retry",
+  "sheet.context.retry": "Please retry",
   "sheet.context.close": "No, thanks",
   "sheet.agent.sally.choose_tool": "Hi, I'm Sally. Choose a tool and chat with me.",
   "sheet.agent.sally.choose_formula": "Or choose a GPT Formula:",

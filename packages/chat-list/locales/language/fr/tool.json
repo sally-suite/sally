@@ -34,9 +34,11 @@
     "edit_data.tip": "Saisissez vos besoins de modification des données",
     "generate_function.tip": "Saisissez vos besoins de génération de fonction",
     "generate_table.tip": "Entrez le nom de la table ou un texte non structuré",
-    "get_document_content.tip": "Aidez-moi à résumer ",
+    "get_document_content.tip": "Veuillez saisir vos questions sur ce document",
     "generate_pivot_table.tip": "Veuillez saisir vos besoins en matière de tableau croisé dynamique",
     "complete_table.tip": "Veuillez indiquer quelle colonne extraire les informations et quelle colonne remplir",
     "generate_presentation.tip": "Veuillez entrer le thème du PPT, le nombre de pages et la langue à utiliser",
-    "generate_speaker_notes.tip": "Exemple : Aidez-moi à générer des notes pour les diapositives 2 à 5"
+    "generate_speaker_notes.tip": "Exemple : Aidez-moi à générer des notes pour les diapositives 2 à 5",
+    "generate_article": "Générer un article",
+    "generate_article.tip": "Entrez le sujet de l'article. Vous pouvez télécharger un fichier ou coller un lien comme référence."
 }

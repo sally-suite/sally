@@ -8,7 +8,7 @@ export interface IChatWithPromptOptions {
 export interface IDocService {
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
     insertText: (value: string) => Promise<void>;
-    insertImage: (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string) => Promise<void>;
+    insertImage: (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string, position?: string) => Promise<void>;
     getSelectedText: () => Promise<string>;
     getDocumentContent: () => Promise<string>;
     registSelectEvent?: (callback: (text: string, type?: string) => void) => () => void;
@@ -16,7 +16,7 @@ export interface IDocService {
     getSelectedImageInfo: () => Promise<{ title: string, description: string }>;
     deselect: () => void;
     insertTitle: (title: string, headingLevel: number) => Promise<void>;
-    insertParagraph: (text?: string) => Promise<void>;
+    insertParagraph: (text?: string | string[]) => Promise<void>;
 }
 
 

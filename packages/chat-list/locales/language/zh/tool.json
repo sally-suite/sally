@@ -34,9 +34,11 @@
     "edit_data.tip": "输入你的数据编辑需求",
     "generate_function.tip": "输入你函数生成需求",
     "generate_table.tip": "输入表格名字或者非结构的文本",
-    "get_document_content.tip": "帮我总结 ",
+    "get_document_content.tip": "请输入您关于此文档的问题",
     "generate_pivot_table.tip": "请输入透视图的需求",
     "complete_table.tip": "请输入从哪一列提取信息填充到哪一列",
     "generate_presentation.tip": "请输入PPT的主题，多少页，使用什么语言",
-    "generate_speaker_notes.tip": "例：帮我给第二页到第五页的PPT生成演讲稿"
+    "generate_speaker_notes.tip": "例：帮我给第二页到第五页的PPT生成演讲稿",
+    "generate_article": "生成文章",
+    "generate_article.tip": "请输入文章主题，可以上传文件或粘贴链接作为参考。"
 }

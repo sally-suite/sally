@@ -69,8 +69,9 @@ export async function addChart(agrs: any = {}) {
             isStack: false,
             position: tarPosition
         });
-        const url = image.set(chartImageUrl, `google.chart/${title}`)
-        return `Here is ${title} chart image: [${title}]\n![${title}](${url})\n${explanation}`;
+        console.log(chartImageUrl)
+        const url = image.set(chartImageUrl, `google.chart/${title.replace(/\s+/g, '')}`)
+        return `Here is ${title} chart image link: ![${title}](${url})\n${explanation}`;
     } catch (e) {
         throw new Error(`There are some errors when adding chart,errors:${e.message}`);
     }

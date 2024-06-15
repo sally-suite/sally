@@ -1,5 +1,5 @@
 import { DataValidationColConfig, ITableOption } from "chat-list/types/api/sheet";
-import { columnNum2letter, letter2columnNum, pixelsToPoints, transposeArray } from './utils'
+import { columnNum2letter, pixelsToPoints, transposeArray } from './utils'
 import jwt_decode from "jwt-decode";
 import { DOMAIN_NAME } from './constants'
 import { runCode } from './code'
@@ -29,7 +29,7 @@ export const getEmail = async (): Promise<string> => {
 }
 
 export const getRange = (sheet: Excel.Worksheet, row: number, col: number, rowNum: number, colNum: number): Excel.Range => {
-    const addr = columnNum2letter(col) + row + ':' + columnNum2letter(col + colNum - 1) + (row + rowNum - 1);
+    const addr = columnNum2letter(col - 1) + row + ':' + columnNum2letter(col + colNum - 2) + (row + rowNum - 1);
     const range = sheet.getRange(addr);
     return range;
 }
@@ -45,7 +45,7 @@ export const formatTable = async (options: ITableOption, sheetName?: string) => 
         }
         tarSheet.activate();
         // const sheet = context.workbook.worksheets.getActiveWorksheet();
-        const addr = await getRangeA1Notation();
+        const addr = await getRangeA1Notation(sheetName);
         const range = tarSheet.getRange(addr);
         range.load(['rowIndex', 'columnIndex', 'rowCount', 'columnCount'])
         await context.sync();
@@ -149,7 +149,7 @@ export const initSheet = async (name: string, titles?: string[], options: ITable
             tarSheet.activate();
         }
         if (titles && titles.length > 0) {
-            const col = columnNum2letter(titles.length)
+            const col = columnNum2letter(titles.length - 1)
             const targetRange = tarSheet.getRange(`A1:${col}1`);
             targetRange.values = [titles]
             await context.sync();
@@ -363,7 +363,8 @@ export const getRangeA1Notation = async (sheetName: string) => {
         if (!sheet || sheet.isNullObject) {
             sheet = context.workbook.worksheets.getActiveWorksheet();
         }
-
+        sheet.load(['name'])
+        await context.sync();
         let range
         if (sheet.name === sheetName) {
             range = context.workbook.getSelectedRange();
@@ -829,21 +830,74 @@ export const runScript = runCode;
  * @returns
  *
  */
-export const getSheetInfo = (): Promise<{ current: string, sheets: string[] }> => {
+export const getSheetInfo2 = (): Promise<{ current: string, sheets: string[] }> => {
     return Excel.run(async (context) => {
         const sheet = context.workbook.worksheets.getActiveWorksheet();
         sheet.load('name');
         const sheets = context.workbook.worksheets;
         sheets.load('items/name');
-        return context.sync().then(() => {
-            const sheetNames = sheets.items.map((item) => item.name);
-            return {
-                current: sheet.name,
-                sheets: sheetNames
-            }
-        });
+        await context.sync();
+        const activeRange = sheet.getUsedRange();
+        const sheetNames = sheets.items.map((item) => item.name);
+        return {
+            current: sheet.name,
+            sheets: sheetNames
+        }
     });
 };
+
+
+export async function getSheetInfo() {
+    return await Excel.run(async (context) => {
+        var workbook = context.workbook;
+        var sheets = workbook.worksheets;
+        sheets.load('items/name');
+        var activeSheet = sheets.getActiveWorksheet();
+        activeSheet.load('name')
+        await context.sync();
+
+        var current = activeSheet.name;
+        var names = sheets.items.map((sheet) => sheet.name);
+        var sheetInfo: any = [];
+        let activeRange = workbook.getSelectedRange();
+        activeRange.load("address");
+        await context.sync();
+        var activeRangeAddress = activeRange.address;
+        for (let i = 0; i < sheets.items.length; i++) {
+            var sheet = sheets.items[i];
+            var range = sheet.getUsedRange()
+            range.load(["values", "address", "rowIndex", "columnIndex"]);
+            await context.sync();
+            var headers = range.values[0];
+            var dataRange = range.address;
+            var row = range.rowIndex + 1; // Excel row indexes are 0-based
+            var col = range.columnIndex + 1; // Excel column indexes are 0-based
+
+            var headerInfo = headers.map((header, index) => {
+                return {
+                    name: header,
+                    addr: columnNum2letter(col + index - 1) + row,
+                    row: row,
+                    column: col + index,
+                };
+            });
+
+            sheetInfo.push({
+                sheetName: sheet.name,
+                headers: headerInfo,
+                dataRangeCells: dataRange,
+            });
+        }
+        return {
+            current,
+            sheets: names,
+            sheetInfo,
+            activeRange: activeRangeAddress,
+        };
+    });
+
+}
+
 /**
  *  获取指定范围的值
  * @param rowOrA1Notation 行号或A1表示法

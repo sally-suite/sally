@@ -1,4 +1,5 @@
 import { ITableOption } from "chat-list/types/api/sheet";
+import { pixelsToPoints } from './utils';
 const doc = {
     selectedText: ''
 }
@@ -57,24 +58,51 @@ export const insertText = async (text: string, options: {
 //     return context.sync();
 // }
 
-export const insertImage = async (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string) => {
+
+export const insertImage = async (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string, insertLocation = Word.InsertLocation.after) => {
     return await Word.run(async function (context) {
-        // 获取当前选定的范围
-        var range = context.document.getSelection();
-        // 在选定范围中插入图片
+        // 根据指定的位置获取范围
+        var range;
+        if (insertLocation === Word.InsertLocation.end) {
+            // 获取文档的末尾位置
+            console.log('end')
+            range = context.document.body.getRange(Word.InsertLocation.end);
+        } else {
+            // 获取当前选定的范围
+            range = context.document.getSelection();
+        }
+        // 在指定范围中插入图片
         const img = base64.split(',')[1];
-        const picture = range.insertInlinePictureFromBase64(img, Word.InsertLocation.replace);
-        picture.load(['altTextTitle', 'altTextDescription']);
+        const picture = range.insertInlinePictureFromBase64(img, insertLocation);
+        picture.load(['altTextTitle', 'altTextDescription', 'width', 'height']);
         await context.sync();
         picture.altTextTitle = altTitle;
         picture.altTextDescription = altDescription;
-        picture.width = width;
-        picture.height = height;
+        // console.log(width)
+        // console.log(picture.width)
+        // if (width) {
+        //     const rate = height / width;
+        //     const pointWidth = pixelsToPoints(width)
+        //     const pointHeight = pixelsToPoints(height)
+        //     console.log(pointWidth)
+        //     if (pointWidth > 6) {
+        //         picture.width = 6;
+        //         picture.height = 6 * rate;
+        //     } else {
+        //         picture.width = pointWidth;
+        //         picture.width = pointHeight;
+        //     }
+        // }
+        // if (height) picture.height = height;
+
+        // picture.insertParagraph("", Word.InsertLocation.before).alignment = Word.Alignment.centered;
+        // picture.paragraph.alignment = Word.Alignment.centered;
 
         await context.sync();
         return;
     });
 }
+
 
 export const insertTable = async (values: string[][], options: ITableOption) => {
     const {
@@ -210,5 +238,74 @@ export function deselect() {
 }
 
 export function runScript(code: string) {
-    eval(`(${code})()`);
+    return eval(`(${code})()`);
+}
+
+export async function insertTitle(titleText: string, headingLevel: number) {
+    return await Word.run(async (context) => {
+        const doc = context.document;
+        const body = doc.body;
+
+        let headingStyle: any;
+        switch (headingLevel) {
+            case 0:
+                headingStyle = Word.BuiltInStyleName.title
+                break;
+            case 0.5:
+                headingStyle = Word.BuiltInStyleName.subtitle
+                break;
+            case 1:
+                headingStyle = Word.BuiltInStyleName.heading1;
+                break;
+            case 2:
+                headingStyle = Word.BuiltInStyleName.heading2;
+                break;
+            case 3:
+                headingStyle = Word.BuiltInStyleName.heading3;
+                break;
+            case 4:
+                headingStyle = Word.BuiltInStyleName.heading4;
+                break;
+            case 5:
+                headingStyle = Word.BuiltInStyleName.heading5;
+                break;
+            case 6:
+                headingStyle = Word.BuiltInStyleName.heading6;
+                break;
+            default:
+                headingStyle = Word.BuiltInStyleName.normal;
+        }
+
+        const paragraph = body.insertParagraph(titleText, Word.InsertLocation.end);
+        paragraph.styleBuiltIn = headingStyle;
+        paragraph.spaceAfter = 6;
+        paragraph.spaceBefore = 6;
+        await context.sync();
+    });
+}
+
+export async function insertParagraph(paragraphText: string | string[]) {
+    return await Word.run(async (context) => {
+        const doc = context.document;
+        const body = doc.body;
+        if (typeof paragraphText === 'string') {
+            const ps = paragraphText.split('\n');
+
+            for (let i = 0; i < ps.length; i++) {
+                const paragraph = body.insertParagraph(ps[i], Word.InsertLocation.end);
+                paragraph.styleBuiltIn = 'Normal';
+                paragraph.spaceAfter = 6;
+                paragraph.spaceBefore = 6;
+            }
+        } else if (Array.isArray(paragraphText)) {
+            for (let i = 0; i < paragraphText.length; i++) {
+                const paragraph = body.insertParagraph(paragraphText[i], Word.InsertLocation.end);
+                paragraph.styleBuiltIn = 'Normal';
+                paragraph.spaceAfter = 6;
+                paragraph.spaceBefore = 6;
+            }
+        }
+
+        await context.sync();
+    });
 }

@@ -34,9 +34,11 @@
     "edit_data.tip": "Geben Sie Ihre Datenbearbeitungsanforderungen ein",
     "generate_function.tip": "Geben Sie Ihre Anforderungen zur Funktionserstellung ein",
     "generate_table.tip": "Geben Sie den Tabellennamen oder unstrukturierte Texte ein",
-    "get_document_content.tip": "Helfen Sie mir, zusammenzufassen ",
+    "get_document_content.tip": "Bitte geben Sie Ihre Fragen zu diesem Dokument ein",
     "generate_pivot_table.tip": "Bitte geben Sie Ihre Anforderungen an die Pivot-Tabelle ein",
     "complete_table.tip": "Bitte geben Sie ein, aus welcher Spalte Informationen extrahiert und in welche Spalte eingefügt werden sollen",
     "generate_presentation.tip": "Bitte geben Sie das Thema der PPT, die Anzahl der Seiten und die zu verwendende Sprache ein",
-    "generate_speaker_notes.tip": "Beispiel: Helfen Sie mir, Sprecheranmerkungen für die Folien 2 bis 5 zu erstellen"
+    "generate_speaker_notes.tip": "Beispiel: Helfen Sie mir, Sprecheranmerkungen für die Folien 2 bis 5 zu erstellen",
+    "generate_article": "Artikel generieren",
+    "generate_article.tip": "Geben Sie das Thema des Artikels ein. Sie können eine Datei hochladen oder einen Link als Referenz einfügen."
 }

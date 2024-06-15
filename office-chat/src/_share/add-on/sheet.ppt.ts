@@ -1,11 +1,8 @@
 import { DataValidationColConfig, ITableOption } from "chat-list/types/api/sheet";
-import { columnNum2letter, letter2columnNum, pixelsToPoints, transposeArray } from './utils'
-import jwt_decode from "jwt-decode";
+import { columnNum2letter, pixelsToPoints, transposeArray } from './utils'
 import { DOMAIN_NAME } from './constants'
 import { runCode } from './code'
 
-import { IUserOrderState } from 'chat-list/types/license';
-import { setLocalStore, getLocalStore } from 'chat-list/local/local'
 import XLSX from 'xlsx';
 import { blobToArrayBuffer, numberToLetter } from 'chat-list/utils';
 
@@ -61,7 +58,7 @@ export const initSheet = async (name: string, titles?: string[], options: ITable
             tarSheet.activate();
         }
         if (titles && titles.length > 0) {
-            const col = columnNum2letter(titles.length)
+            const col = columnNum2letter(titles.length - 1)
             const targetRange = tarSheet.getRange(`A1:${col}1`);
             targetRange.values = [titles]
             await context.sync();

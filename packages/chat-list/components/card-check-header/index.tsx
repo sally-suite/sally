@@ -34,7 +34,7 @@ export default function CardCheckHeader(props: ICardCheckHeaderProps) {
     const [status, setStatus] = useState<CheckStatus>(props.status || 'uncheck');
     const [heads, setHeads] = useState(props.heads || []);
     const [questions, setQuestions] = useState<string[]>(memStore.questions);
-    const { sendMsg, plugins } = useChatState();
+    const { sendMsg, plugins, newChat } = useChatState();
     const { user } = useUserState();
     const [show, setShow] = useState(true);
     const { t } = useTranslation(['base']);
@@ -82,7 +82,7 @@ export default function CardCheckHeader(props: ICardCheckHeaderProps) {
         // setOpen(false);
     }
     const onClose = () => {
-        setShow(false)
+        newChat()
     }
     const suggest = async () => {
         const quests = await recommendQuestion(heads);

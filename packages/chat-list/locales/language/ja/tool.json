@@ -34,9 +34,11 @@
     "edit_data.tip": "データ編集の要件を入力してください",
     "generate_function.tip": "関数生成の要件を入力してください",
     "generate_table.tip": "表の名前または非構造化テキストを入力してください",
-    "get_document_content.tip": "要約するのを手伝ってください ",
+    "get_document_content.tip": "このドキュメントに関する質問を入力してください",
     "generate_pivot_table.tip": "ピボットテーブルの要件を入力してください",
     "complete_table.tip": "どの列から情報を抽出してどの列に記入するかを入力してください",
     "generate_presentation.tip": "PPTのテーマ、ページ数、使用する言語を入力してください",
-    "generate_speaker_notes.tip": "例：2ページ目から5ページ目のPPTのスピーカーノートを作成してください"
+    "generate_speaker_notes.tip": "例：2ページ目から5ページ目のPPTのスピーカーノートを作成してください",
+    "generate_article": "記事を生成する",
+    "generate_article.tip": "記事のトピックを入力してください。参考としてファイルをアップロードしたり、リンクを貼り付けたりできます。"
 }

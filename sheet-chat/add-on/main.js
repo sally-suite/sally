@@ -38,8 +38,8 @@ function onSheetOpen() {
   SpreadsheetApp.getUi() // Or DocumentApp or SlidesApp or FormApp.
     .createMenu(APP_NAME)
     // .addItem('Start', 'showMainPanel')
-    .addItem('Launch', 'showChatPanelForSheet')
-    .addItem('Coder(Google Apps Script)', 'showCoderForSheet')
-    .addItem('Python', 'showPythonForSheet')
+    .addItem('🚀 Launch', 'showChatPanelForSheet')
+    .addItem('👩‍💻 Google Apps Script', 'showCoderForSheet')
+    .addItem('🧑‍🔬 Python', 'showPythonForSheet')
     .addToUi();
 }

@@ -33,9 +33,11 @@
     "edit_data.tip": "Enter your data editing requirements",
     "generate_function.tip": "Enter your function generation requirements",
     "generate_table.tip": "Enter the table name or unstructured text",
-    "get_document_content.tip": "Help me summarize ",
+    "get_document_content.tip": "Please enter your questions about this document",
     "generate_pivot_table.tip": "Please enter your pivot table requirements",
     "complete_table.tip": "Please enter which column to extract information from and which column to fill",
     "generate_presentation.tip": "Please enter the theme of the PPT, number of pages, and language to use",
-    "generate_speaker_notes.tip": "Example: Help me generate speaker notes for slides 2 to 5"
+    "generate_speaker_notes.tip": "Example: Help me generate speaker notes for slides 2 to 5",
+    "generate_article": "Generate Article",
+    "generate_article.tip": "Enter the article topic, You can upload a file or paste a link as a reference."
 }

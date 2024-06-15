@@ -9,7 +9,7 @@ import i18n from 'chat-list/locales/i18n';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 // import introduce from './promps/introduce.md'
-// import sheetApi from '@api/sheet'
+import sheetApi from '@api/sheet'
 /**
  * Main service, task split ,plan
  */
@@ -87,16 +87,16 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // });
 
     // return [
-    //   ...agents,
-    //   // {
-    //   //   code: 'test',
-    //   //   name: 'test'
-    //   // }
+    //   // ...agents,
+    //   {
+    //     code: 'test',
+    //     name: 'test'
+    //   }
     // ]
 
     return [];
   };
-  onQuickReply = (item: QuickReplyItem) => {
+  onQuickReply = async (item: QuickReplyItem) => {
     // if (item.code === 'test') {
     //   sheetApi.createPivotTable({
     //     title: 'Sales',
@@ -135,6 +135,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     //   setMode('custom');
     //   setPlugin(plg)
     // }
+    // const result = await sheetApi.get();
+    // console.log(result)
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

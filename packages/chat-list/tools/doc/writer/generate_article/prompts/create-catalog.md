@@ -24,13 +24,16 @@ OUTPUT SAMPLE:
   "overview": {
     "content": "Brief description"
   },
-  "contents_article": {
-    "chapters": [
-      {
-        "title": "Title1",
-        "description": "description of Slide 1"
-      }
-    ]
+  "chapters": [
+    {
+      "title": "Title1",
+      "description": "description of Slide 1"
+    }
+  ],
+  "summary": {
+    "title": "summay",
+    "content": "Article summary",
+    "keywords": ["keyword1", "keyword2"]
   }
 }
 ```
