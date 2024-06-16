@@ -26,12 +26,16 @@ import ChatHeader from '../chat-header';
 import AgentPanel from '../agent-panel';
 import ToolList from 'chat-list/components/tool-list';
 import NewChat from 'chat-list/components/new-chat'
+import { useTranslation } from 'react-i18next'
+
 interface IChatListProps {
   className?: string;
 }
 
 const App = (props: IChatListProps) => {
   const { className } = props;
+  const { t } = useTranslation('base')
+
   // const [mode, setMode] = useState<ModeType>('chat-list')
   const navigate = useNavigate();
   const { agent } = useParams();
@@ -53,7 +57,8 @@ const App = (props: IChatListProps) => {
     platform,
     newChat,
     mode,
-    setMode
+    setMode,
+    placeholder
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -217,7 +222,7 @@ const App = (props: IChatListProps) => {
       <Composer
         canRecord={false}
         text={text}
-        placeholder={'Chat with me Or type @ to let agent help you.'}
+        placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
         onSend={onSendMsg}
         onChange={setText}
         inputOptions={{

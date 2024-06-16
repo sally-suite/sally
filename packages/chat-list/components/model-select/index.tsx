@@ -92,17 +92,9 @@ export const ModelSelect = (props: IModelSelectProps) => {
         setIsEdit(true);
         onChange(value);
     }
-    const onModelChange = async ({ model, apiKey, baseUrl }: any) => {
-        if (models.some(p => p.value === model)) {
-            models.forEach(async ({ value }) => {
-                // const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${value}`;
-                // const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${value}`;
-                // if (apiKey) {
-                //     setLocalStore(apiLocalKey, apiKey)
-                // }
-                // if (baseUrl) {
-                //     setLocalStore(apiBaseUrlKey, baseUrl)
-                // }
+    const onModelChange = async ({ model, apiKey, baseUrl }: { model: string, apiKey: string, baseUrl: string }) => {
+        if (model.startsWith('gpt')) {
+            modelList.filter(p => p.value.startsWith('gpt')).forEach(async ({ value }) => {
                 await setApiConfig(value, apiKey, baseUrl);
             })
             setOpen(false);
@@ -147,6 +139,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
     useEffect(() => {
         loadModels();
     }, [])
+
     return (
         <div className="flex flex-row">
             <Select
@@ -176,15 +169,20 @@ export const ModelSelect = (props: IModelSelectProps) => {
                     </SelectItem>
                 </SelectContent>
             </Select>
-            <Tooltip tip={t('common.set_openai_key', 'Set OpenAI Key')}>
-                <Icon name='openai' className="ml-1" style={{
-                    width: 16,
-                    height: 16
-                }} onClick={() => {
-                    setIsEdit(true);
-                    onOpen(true)
-                }} />
-            </Tooltip>
+            {
+                (!value.startsWith('glm')) && (
+                    <Tooltip tip={t('common.set_openai_key', 'Set OpenAI Key')}>
+                        <Icon name='openai' className="ml-1" style={{
+                            width: 16,
+                            height: 16
+                        }} onClick={() => {
+                            setIsEdit(true);
+                            onOpen(true)
+                        }} />
+                    </Tooltip>
+                )
+            }
+
             {
                 !isEdit && (
                     <ModelSetting isEdit={isEdit} value={{ model: '' }} onOpen={onOpen} open={open} onChange={onModelChange} />

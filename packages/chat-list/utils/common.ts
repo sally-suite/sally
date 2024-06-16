@@ -208,7 +208,7 @@ export const blobToArrayBuffer = async (blob: Blob): Promise<ArrayBuffer> => {
 
 export const blobToBase64Image = async (file: Blob) => {
     const base64 = await blobToBase64(file);
-    return `data:${file.type};base64,${base64}`;
+    return `data:${file.type || 'image/png'};base64,${base64}`;
 }
 
 function getMimeType(base64Url: string) {

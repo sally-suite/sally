@@ -5,19 +5,20 @@ import useChatState from 'chat-list/hook/useChatState';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
-import { base64ToFile, blobToBase64Image, proxyImage } from 'chat-list/utils';
+import { base64ToFile, proxyImage } from 'chat-list/utils';
 import Loading from '../loading';
 import slideApi from '@api/slide';
 import { fail } from 'chat-list/components/ui/use-toast'
 
 export default function Image(props: any) {
-
-    const { docType, plugins, setPlugin, setMode, setFileList, setText } = useChatState();
+    const { src, ...rest } = props;
+    const { docType, plugins, setFileList, setText } = useChatState();
     const image = useRef(null);
     const [loading, setLoading] = useState(true);
     const [hover, setHover] = useState(false);
     const [error, setError] = useState('');
     const [hasVision] = useState(plugins.some(p => p.action === 'vision'))
+    const [imageSrc, setImageSrc] = useState(src);
     const { t } = useTranslation();
 
 
@@ -62,16 +63,40 @@ export default function Image(props: any) {
         }
 
     }
-
+    const loadImage = async () => {
+        const src = props.src;
+        try {
+            let imageData;
+            if (src.startsWith('http')) {
+                try {
+                    // const file = await base64ToFile(props.src, 'iamge.png');
+                    const result = await proxyImage(src);
+                    imageData = result || props.src;
+                } catch (e) {
+                    setError(e.message)
+                    setLoading(false)
+                    return;
+                }
+            }
+            setImageSrc(imageData);
+            setLoading(false)
+        } catch (e) {
+            // fail('Sorry, insert failed. You can try copying the image to this document.')
+            setError(e.message)
+            setLoading(false)
+        }
+    }
     const onMouseEnter = () => {
         setHover(true)
     }
     const onMouseLeave = () => {
         setHover(false)
     }
-    const onError = (e: Error) => {
-        setError(e.message)
-        setLoading(false)
+    const onError = () => {
+
+        // setError(e.message)
+        loadImage();
+        // setLoading(false)
     }
     const insertTitle = useMemo(() => {
         let tip = '';
@@ -83,6 +108,11 @@ export default function Image(props: any) {
         return tip;
     }, [])
 
+
+    if (error) {
+        return null;
+    }
+
     if (docType === 'chat') {
         return (
             <div className='relative'>
@@ -91,7 +121,7 @@ export default function Image(props: any) {
                         <Loading className='h-20' />
                     )
                 }
-                <img ref={image} className='rounded' onError={onError} onLoad={() => setLoading(false)} {...props} />
+                <img ref={image} src={imageSrc} className='rounded' onError={onError} onLoad={() => setLoading(false)} {...rest} />
                 {
                     error && (
                         <p>
@@ -112,7 +142,7 @@ export default function Image(props: any) {
                         <Loading className='h-20' />
                     )
                 }
-                <img ref={image} className='rounded' onError={onError} onLoad={() => setLoading(false)} {...props} />
+                <img ref={image} src={imageSrc} className='rounded' onError={onError} onLoad={() => setLoading(false)} {...rest} />
                 {
                     error && (
                         <p>
@@ -138,7 +168,6 @@ export default function Image(props: any) {
             </div >
         )
     }
-
     return (
         <div className='relative' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
             {
@@ -146,7 +175,7 @@ export default function Image(props: any) {
                     <Loading className='h-20' />
                 )
             }
-            <img ref={image} className='rounded' onError={onError} onLoad={() => setLoading(false)} {...props} />
+            <img ref={image} src={imageSrc} className='rounded' onError={onError} onLoad={() => setLoading(false)} {...rest} />
             {
                 error && (
                     <p>

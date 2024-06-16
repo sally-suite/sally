@@ -134,6 +134,7 @@
     "sheet.context.close": "いいえ、結構です",
     "sheet.agent.sally.choose_tool": "こんにちは、私はSallyです。ツールを選択してチャットしてください。",
     "sheet.agent.sally.choose_formula": "または GPT Formula を選択する：",
+    "agent.sally.placeholder": "質問またはリクエストを入力してください...",
     "agent.translate": "翻訳",
     "agent.translate.short_escription": "選択されたテキストまたはユーザー入力を他の言語に翻訳します。",
     "agent.vision": "ビジョン",

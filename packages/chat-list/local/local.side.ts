@@ -83,7 +83,7 @@ export const setChromeStore = (key: string, value: any = {}) => {
         resolve(null);
       });
     } else {
-      setLocalStore(USER_TOKEN, value);
+      setLocalStore(key, value);
       resolve(null);
     }
   })

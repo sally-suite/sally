@@ -134,6 +134,7 @@
     "sheet.context.close": "Nein, danke",
     "sheet.agent.sally.choose_tool": "Hallo, ich bin Sally. Wählen Sie ein Tool aus und chatten Sie mit mir.",
     "sheet.agent.sally.choose_formula": "Oder wählen Sie eine GPT-Formel:",
+    "agent.sally.placeholder": "Bitte geben Sie Ihre Frage oder Anfrage ein...",
     "agent.translate": "Übersetzen",
     "agent.translate.short_escription": "Übersetzen Sie ausgewählten Text oder Benutzereingaben in andere Sprachen.",
     "agent.vision": "Vision",
