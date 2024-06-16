@@ -35,7 +35,8 @@ export const func = async ({ tone, all_page, from_page, to_page, context }: { to
         }
     }
 
-    return "Task completed, please let user check the generated speaker notes and manually insert the notes into the presentation";
+    return "Task completed, please let user check the generated speaker notes and manually insert the notes into the presentation,and the speaker notes is AI-generated and is not guaranteed to be accurate, so please be sure to proofread";
+
 }
 
 export default {

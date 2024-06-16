@@ -99,7 +99,8 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
     if (slideElements.length > 0) {
         await api.generateSlide(slideElements);
     }
-    return "Task completed,tell user to choose a favorite layout in PPT,and select the right images from image list.";
+    return "Task completed,tell user to choose a favorite layout in PPT,and select the right images from image list,and the PPT is AI-generated and is not guaranteed to be accurate, so please be sure to proofread";
+
 }
 
 export default {

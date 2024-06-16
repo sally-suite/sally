@@ -157,7 +157,7 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
     articleMessage.content = mark;
     updateMsg(messageId, articleMessage);
 
-    return "Task completed,tell user edit the article and select the right images from image list.";
+    return "Task completed, tell the user to please select the appropriate image, and the article is AI-generated and is not guaranteed to be accurate, so please be sure to proofread.";
 }
 
 export default {
