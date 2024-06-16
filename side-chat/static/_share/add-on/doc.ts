@@ -64,6 +64,11 @@ export const deselect = () => {
 }
 
 
-export function runScript(code: string) {
+export function runScript() {
     // eval(`(${code})()`);
 }
+export async function insertTitle() { }
+
+export async function insertParagraph() { }
+
+

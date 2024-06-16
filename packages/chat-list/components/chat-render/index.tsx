@@ -204,14 +204,10 @@ const App = (props: IChatListProps) => {
       }
       {
         (docType === 'doc' || docType == 'slide' || docType == 'side') && (
-          <div className='w-full'>
-            <div className='flex flex-col items-start relative'>
-              <div className='flex flex-row pb-1 ml-1 absolute left-0 bottom-0'>
-                {/* <AgentPanel /> */}
+          <div className='w-full flex flex-col'>
+            <div className='flex flex-col items-start relative mb-1 '>
+              <div className='flex flex-row absolute left-1 bottom-0'>
                 <ToolList />
-              </div>
-              <div className='flex flex-row pb-1 mr-1 absolute right-0 bottom-0'>
-                <NewChat />
               </div>
             </div>
             <SelectText />

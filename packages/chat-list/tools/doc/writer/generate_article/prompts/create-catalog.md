@@ -22,6 +22,7 @@ OUTPUT SAMPLE:
     "author": "Author Name"
   },
   "overview": {
+    "title": "overview",
     "content": "Brief description"
   },
   "chapters": [

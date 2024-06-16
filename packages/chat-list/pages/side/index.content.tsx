@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import cn from 'classnames';
-import { Languages, MessagesSquare, Settings } from 'lucide-react'
+import { ChefHat, Languages, MessagesSquare, Settings, XCircle } from 'lucide-react'
 import Icon from 'chat-list/components/icon';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import TransInput from 'chat-list/components/trans-box';
@@ -17,6 +17,8 @@ const App = () => {
 
     const editorRef = useRef(null);
     const pathname = window.location.pathname;
+    const { value: enable, setValue: setEnable } = useLocalStore(`sally-side_${pathname}`, false);
+
     const { value: transInputEnable, setValue: setTransInputEnable } = useLocalStore(`trans-box_${pathname}`, false);
     const { value: position, setValue: setPosition } = useLocalStore<{ top: number, right: number }>(`trans-pos`, { top: 500, right: 4 });
 
@@ -118,14 +120,33 @@ const App = () => {
             {/* {
                 pageChatEnable && <ChatBox />
             } */}
-            <div ref={editorRef} onMouseDown={handleMouseDown}
+            <div ref={editorRef}
+                onMouseDown={handleMouseDown}
                 className={cn(styles.container,
-                    { [styles.containerExpanded]: transInputEnable })}
+                    { [styles.containerExpanded]: transInputEnable })
+
+                }
                 style={{
                     top: `${position.top}px`,
                     right: `${position.right}px`,
                 }}
             >
+                {/* <div
+                    className={cn(styles.group, {
+                        [styles.groupGreen]: pageChatEnable,
+                        [styles.groupGray]: !pageChatEnable,
+                    })}
+                    onClick={() => setPageChatEnable(!pageChatEnable)}
+                >
+                    <MessagesSquare
+                        height={28}
+                        width={18}
+                        className={cn({
+                            [styles.textGreen]: pageChatEnable,
+                            [styles.textGray]: !pageChatEnable,
+                        })}
+                    />
+                </div> */}
 
                 <div
                     className={cn(styles.group, {
@@ -152,12 +173,11 @@ const App = () => {
                             width: 24,
                             flexShrink: 0,
                             alignItems: 'center',
-                            justifyContent: 'center',
+                            justifyContent: 'center'
                         }}
                     />
                 </div>
             </div>
-
         </div>
     );
 };

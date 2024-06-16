@@ -12,6 +12,7 @@ export interface ICatalog {
         author: string;
     };
     overview: {
+        title: string;
         content: string;
     };
     chapters: {

@@ -42,6 +42,8 @@ const App = (props: IChatListProps) => {
   const { value: transInputEnable } = useLocalStore('trans-box-enable', true);
   const { value: expand, setValue: setExpand } = useLocalStore<boolean>('trans-box-expand', true);
   const { value: emoji, setValue: setEmoji } = useLocalStore<boolean>('trans-box-emoji', true);
+  const { value: grammar, setValue: setGrammar } = useLocalStore<boolean>('trans-box-grammar', true);
+
   const { value: isTranslate, setValue: setIsTranslate } = useLocalStore<boolean>('trans-box-translate', true);
   const { value: lang, setValue: setLang } = useLocalStore<string>('trans-box-lang', pageLanguage);
   const { value: position, setValue: setPosition } = useLocalStore<{ bottom: number, left: number }>(`trans-box-pos`, { bottom: 400, left: 40 });
@@ -53,7 +55,9 @@ const App = (props: IChatListProps) => {
   const [initialTop, setInitialTop] = useState(0);
   const editorRef = useRef(null);
 
-  const handleMouseDown = (e) => {
+  const handleMouseDown = (e: any) => {
+    e.preventDefault();
+    e.stopPropagation();
     setIsDragging(true);
     setStartX(e.pageX);
     setStartY(e.pageY);
@@ -245,6 +249,40 @@ const App = (props: IChatListProps) => {
       setTip('Copied');
     }
   }
+  const insertContent = async (translation: string) => {
+    if (
+      currentEditableElement
+      && (currentEditableElement.tagName.toLowerCase() === 'input' || currentEditableElement.tagName.toLowerCase() === 'textarea')
+    ) {
+      // 对于输入框和文本域，在光标位置插入文本
+      const start = currentEditableElement.selectionStart;
+      const end = currentEditableElement.selectionEnd;
+      const value = currentEditableElement.value;
+      currentEditableElement.value = value.substring(0, start) + translation + value.substring(end);
+      // 更新光标位置
+      currentEditableElement.selectionStart = currentEditableElement.selectionEnd = start + translation.length;
+    } else {
+      // 对于 contenteditable 元素，在光标位置插入文本
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        range.deleteContents();
+        const textNode = document.createTextNode(translation);
+        range.insertNode(textNode);
+        // 移动光标到插入文本的末尾
+        range.setStartAfter(textNode);
+        range.setEndAfter(textNode);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } else {
+        // 如果没有光标位置，将文本追加到内容末尾
+        replaceTextInContentEditable(currentEditableElement, '', translation);
+      }
+    }
+    // 触发 input 事件
+    currentEditableElement.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
   function replaceTextUsingInnerHTML(element: any, searchText: string, replaceText: string) {
     // // 获取当前的HTML内容
     // const html = element.innerHTML;
@@ -296,6 +334,13 @@ const App = (props: IChatListProps) => {
     editor.dispatchEvent(new Event('input', { bubbles: true }));
   }
   function replaceTextInContentEditable(element: any, searchText: string, replaceText: string) {
+    if (searchText === "") {
+      const span = document.createElement('span');
+      span.innerHTML = replaceText;
+      element.appendChild(span);
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
     function walkTree(node: any) {
       let child, next;
 
@@ -437,7 +482,9 @@ const App = (props: IChatListProps) => {
             tone: 'formal',
             isTranslate,
             expand,
-            prompt, emoji
+            prompt,
+            emoji,
+            grammar
           }, (done, result) => {
             const content = result.content;
             if (content) {
@@ -517,11 +564,11 @@ const App = (props: IChatListProps) => {
   }
   const onSent = async () => {
     setRefStatus('translating');
-    const diffText = transTextEle.current.innerText;
+    const diffText = translateText;
     const language = getLanguage(lang)
     await translate({
       text: diffText, language,
-      tone: 'formal', isTranslate, expand, prompt, emoji,
+      tone: 'formal', isTranslate, expand, prompt, emoji, grammar
     }, (done, result) => {
       const content = result.content;
       setTranslateText(content);
@@ -532,15 +579,22 @@ const App = (props: IChatListProps) => {
     });
   }
   const onClear = () => {
-
     reset();
   }
   const onCopy = async () => {
-    const translation = transTextEle.current.innerText;
+    const translation = translateText;
     const content = translation.replace(/^\s+|\s+$/g, '');
     await copyContent(content);
     setTip('Copied');
   }
+  const onInsert = async () => {
+    const translation = translateText;
+    const content = translation.replace(/^\s+|\s+$/g, '');
+    await insertContent(content);
+    setTip('Inserted');
+    reset();
+  }
+
   const toggleEnable = () => {
     reset();
     setEnable(!enable)
@@ -583,7 +637,11 @@ const App = (props: IChatListProps) => {
           left: `${position.left}px`,
         }}
       >
-        <div className={styles.hand} onMouseDown={handleMouseDown}></div>
+        <div className={styles.handBar} onMouseDown={handleMouseDown}>
+          <span className={styles.hand}>
+            ==
+          </span>
+        </div>
 
         <div className={styles.topBar}>
           <input
@@ -609,7 +667,7 @@ const App = (props: IChatListProps) => {
               setExpand(e.target.checked);
             }}
           />
-          <label htmlFor='expand' style={{ cursor: 'pointer' }}>
+          <label htmlFor='expand' className={styles.label}>
             Expand
           </label>
           <input
@@ -624,15 +682,30 @@ const App = (props: IChatListProps) => {
               setEmoji(e.target.checked);
             }}
           />
-          <label htmlFor='emoji' style={{ cursor: 'pointer' }}>
+          <label htmlFor='emoji' className={styles.label}>
             Emoji
+          </label>
+          <input
+            id="grammar"
+            type="checkbox"
+            style={{
+              marginLeft: '10px'
+            }}
+            checked={grammar}
+            className={styles.checkboxInput}
+            onChange={(e) => {
+              setGrammar(e.target.checked);
+            }}
+          />
+          <label htmlFor='grammar' className={styles.label}>
+            Grammar
           </label>
 
           {/* <button className={cn(styles.button, enable ? styles.enable : styles.disable)} onClick={toggleEnable}>
             {enable ? 'Disable' : 'Enable'}
-          </button> */}
-          <div style={{ flex: 1 }}> </div>
-          <Switch checked={enable} className={styles.switch} onChange={toggleEnable} />
+          </button>
+          <div style={{ flex: 1 }}> </div> */}
+          {/* <Switch checked={enable} className={styles.switch} onChange={toggleEnable} /> */}
         </div>
         <div className={styles.textWarper}>
           {
@@ -720,7 +793,7 @@ const App = (props: IChatListProps) => {
             }}
           />
         </div>
-        <div className={styles.inputBar} onMouseDown={handleMouseDown}>
+        <div className={styles.toolBar} >
           {/* <span className={styles.sentButton} onClick={onSent}>
             <SendHorizontal />
           </span> */}
@@ -731,15 +804,30 @@ const App = (props: IChatListProps) => {
           <button className={styles.button} onClick={onClear}>
             Reset
           </button>
-          <button className={styles.button} onClick={onCopy}>
-            Copy
-          </button>
+          {
+            translateText && (
+              <>
+                <button className={styles.button} onClick={onCopy}>
+                  Copy
+                </button>
+                <button className={styles.button} onClick={onInsert}>
+                  Insert
+                </button>
+              </>
+            )
+          }
+
           <div style={{ flex: 1 }}></div>
           <button className={styles.button} onClick={() => {
             onClose?.();
           }}>
             Close
           </button>
+        </div>
+        <div className={styles.handBar} onMouseDown={handleMouseDown}>
+          <span className={styles.hand}>
+            ==
+          </span>
         </div>
         {
           !isAuth && (

@@ -1,7 +1,7 @@
 /* MyComponent.module.css */
 .transBox {
   position: fixed;
-  padding: 0 8px 8px 8px; /* 0.5rem * 16px */
+  padding: 0 8px 0 8px; /* 0.5rem * 16px */
   border-radius: 10px; /* Equivalent to full in Tailwind */
   border: 1px solid #ebebeb; /* border border-gray-100 */
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06); /* shadow */
@@ -26,9 +26,9 @@
   min-height: 20px;
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
+  align-items: stretch;
   justify-content: flex-start;
-  margin: 4px 0;
+  margin: 8px 0;
 }
 
 .close {
@@ -140,19 +140,29 @@
   line-height: 18px;
 }
 
+.label {
+  cursor: pointer;
+  margin-left: 4px;
+}
+
 .inputBar {
   display: flex;
   flex-direction: row;
   align-items: center;
-  margin: 8px 0 0 0;
-  cursor: move;
+  margin: 0 0 8px 0;
 }
 
-.inputBar > * {
+.toolBar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.toolBar > * {
   margin-right: 8px; /* 0.5rem * 16px */
 }
 
-.inputBar > *:last-child {
+.toolBar > *:last-child {
   margin-right: 0; /* 移除最后一个元素的右侧外边距 */
 }
 .sentButton {
@@ -252,14 +262,20 @@
   color: rgba(16, 119, 50, 1);
 }
 
-.hand {
+.handBar {
   /*h-2 w-full cursor-move z-20 bg-red-500*/
-  height: 8px;
+  height: 10px;
   width: 100%;
   z-index: 20;
   cursor: move;
   text-align: center;
   line-height: 8px;
+}
+.handBar:hover .hand {
+  display: block;
+}
+.hand {
+  display: none;
 }
 .switch {
   margin-left: 10px;
@@ -272,7 +288,7 @@
 }
 .selectedTextWarper {
   display: block;
-  max-height: 300px;
+  max-height: 150px;
   overflow-y: scroll;
   background: #f0f1f5;
   border-radius: 10px;
@@ -282,6 +298,7 @@
   font-size: 12px;
   color: red;
   margin-top: 4px;
+  margin-bottom: 8px;
 }
 .placehoder {
   padding: 0 4px;

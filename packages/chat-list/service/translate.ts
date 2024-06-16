@@ -163,9 +163,10 @@ export const translate = async (params: {
     isTranslate: boolean,
     expand: boolean,
     prompt: string,
-    emoji: boolean
+    emoji: boolean,
+    grammar: boolean
 }, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => {
-    const { text, language, tone, isTranslate, expand, emoji, prompt } = params;
+    const { text, language, tone, isTranslate, expand, emoji, prompt, grammar } = params;
     let transDataPrompt = `You are a professional writer,the output needs to correct spelling and grammatical errors.`
 
     const selectText = text ? `TEXT:\n"""\n ${text}\n"""` : '';
@@ -187,6 +188,9 @@ RULE:
 
     if (emoji) {
         transDataPrompt += `\n\nAdd appropriate emoji to the text.`
+    }
+    if (grammar) {
+        transDataPrompt += `\n\nCorrects grammatical and spelling errors.`
     }
     if (prompt) {
         transDataPrompt += `\n\nUser requirement: ${prompt}`

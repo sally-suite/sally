@@ -28,7 +28,7 @@ export interface IMessageEntity {
 export interface IChatMessage {
 
   _id: string;
-  type: ChatMessageType;
+  type?: ChatMessageType;
   content?: string | React.ReactNode | any;
   to?: string;
   mentions?: string[];

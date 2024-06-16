@@ -15,6 +15,7 @@ import catelogData from './catelog.json'
 import pageData from './pagedata.json'
 import serApi from "@api/index";
 import { SearchResult } from 'chat-list/types/search';
+import image from 'chat-list/utils/image';
 
 // import creaetLayoutPrompt from './prompts/create-layout.md'
 // import { chatByPrompt } from 'chat-list/service/message';
@@ -32,7 +33,7 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
     // 生成大纲
     // 根据大纲生成每页内容和配图建议
     // 根据配图建议生成内容
-    const { appendMsg, setTyping } = context;
+    const { appendMsg, setTyping, updateMsg } = context;
     // const slideElements: ISlideItem[] = [];
     // 三页以内不生成首页和Overview 
     let fileId = '', fileContent = '';
@@ -62,20 +63,23 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
     const title = catalog.cover?.title;
     const subTitle = catalog.cover?.subtitle;
     const slides = catalog?.chapters || [];
+    let mark = '';
+    const articleMessage = buildChatMessage('', 'text', 'assistant');
+    const messageId = articleMessage._id;
+    appendMsg(articleMessage);
 
-    const slideElements: IChapterItem[] = [];
-    slideElements.push({
-        type: 'cover',
-        title: title,
-        subtitle: subTitle,
-    });
+    mark += `# ${title}`
+    mark += `\n## ${subTitle}`
+    articleMessage.content = mark;
+    updateMsg(messageId, articleMessage)
     await docApi.insertTitle(title, 0)
     await docApi.insertTitle(subTitle, 0.5)
-    slideElements.push({
-        type: 'overview',
-        title: title,
-        text: catalog.overview.content
-    });
+
+    mark += `\n## ${catalog.overview.title}`
+    mark += `\n ${catalog.overview.content}`
+    articleMessage.content = mark;
+    updateMsg(messageId, articleMessage)
+
     await docApi.insertParagraph('')
     await docApi.insertParagraph(catalog.overview.content)
     await docApi.insertParagraph('')
@@ -94,9 +98,9 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
             const page = await generatePage(item.title, item.description, JSON.stringify(catalog, null, 2), refer, wordCount, language);
             // console.log(page)
             let images: string[] = []
-            if (is_add_image) {
+            if (is_add_image && page.image_search_keywords) {
                 images = await searchImage(page.image_search_keywords, 4)
-                appendMsg(buildChatMessage(<CardSlideImages title={page.title} images={images} />, 'card', 'assistant'))
+                // appendMsg(buildChatMessage(<CardSlideImages title={page.title} images={images} />, 'card', 'assistant'))
             }
             let size;
             let imageBase64;
@@ -116,21 +120,22 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
             await docApi.insertParagraph('')
             await docApi.insertTitle(page.title, 1)
             await docApi.insertParagraph(page.paragraphs)
+
+            mark += `\n## ${page.title}`
+            mark += `\n ${page.paragraphs?.join('\n\n')}`
+
+            articleMessage.content = mark;
+            updateMsg(messageId, articleMessage)
+
+            mark += images?.map((img) => { return `![${page.title}](${img})` })?.join('\n') || '';
+
+            articleMessage.content = mark;
+            updateMsg(messageId, articleMessage);
+
             if (imageBase64) {
-                // console.log(imageBase64)
-                await docApi.insertImage(imageBase64, size?.width, size?.height, "", "", "End")
+                await docApi.insertImage(imageBase64, size?.width, size?.height, "", "", "End");
             }
             await docApi.insertParagraph('')
-            // slideElements.push({
-            //     type: 'page',
-            //     title: page.title,
-            //     text: page.content,
-            //     image: {
-            //         src: imageBase64,
-            //         width: size?.width,
-            //         height: size?.height
-            //     }
-            // })
 
         } catch (e) {
             console.log(e)
@@ -142,7 +147,15 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
     await docApi.insertTitle(catalog.summary.title, 1)
     await docApi.insertParagraph(catalog.summary.content)
     await docApi.insertParagraph('')
-    await docApi.insertParagraph(catalog.summary.keywords.join(', '))
+    await docApi.insertParagraph(catalog.summary?.keywords?.join(', '))
+
+    mark += `\n## ${catalog.summary.title}`
+    mark += `\n ${catalog.summary.content}`
+    mark += '\n';
+    mark += `\n ${catalog.summary?.keywords?.join(', ')}`
+    // appendMsg(buildChatMessage(mark, 'text', 'assistant'));
+    articleMessage.content = mark;
+    updateMsg(messageId, articleMessage);
 
     return "Task completed,tell user edit the article and select the right images from image list.";
 }
