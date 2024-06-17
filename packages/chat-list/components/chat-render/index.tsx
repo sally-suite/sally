@@ -219,6 +219,17 @@ const App = (props: IChatListProps) => {
           </div>
         )
       }
+      {
+        (docType == 'chat') && (
+          <div className='w-full flex flex-col'>
+            <div className='flex flex-col items-start relative mb-1 '>
+              <div className='flex flex-row absolute left-1 bottom-0'>
+                <ToolList />
+              </div>
+            </div>
+          </div>
+        )
+      }
       <Composer
         canRecord={false}
         text={text}

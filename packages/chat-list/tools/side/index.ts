@@ -4,7 +4,8 @@
 
 
 import common from 'chat-list/tools/common';
-import docTool from 'chat-list/tools/doc/writer'
+import docTool from 'chat-list/tools/doc/writer';
+import slideTool from 'chat-list/tools/side/slide'
 import pythonInterpreter from 'chat-list/tools/sheet/python';
 import { ITool } from 'chat-list/types/plugin';
 
@@ -14,7 +15,7 @@ import { ITool } from 'chat-list/types/plugin';
 
 
 export const toolList: ITool[][] = [
-    common, pythonInterpreter, docTool
+    common, pythonInterpreter, docTool, slideTool
 ]
 
 export default toolList;

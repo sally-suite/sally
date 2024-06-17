@@ -64,20 +64,27 @@ export const createStore = async (fileId: string, text: string,) => {
 }
 
 export const searchStore = async (fileId: string, fileContent: string, query: string, k = 3) => {
-    if (!vectorStore.has(fileId)) {
-        await createStore(fileId, fileContent)
-    }
-    if (vectorStore.has(fileId)) {
-        const { vectors, chunks } = vectorStore.get(fileId);
-        if (vectors) {
-            const targetVector = await gptApi.embeddings({
-                model: 'text-embedding-ada-002',
-                input: query
-            })
-            const indexs = searchIndex(targetVector, vectors, k);
+    try {
 
-            return chunks.filter((_, i) => indexs.includes(i));
+
+        if (!vectorStore.has(fileId)) {
+            await createStore(fileId, fileContent)
         }
+        if (vectorStore.has(fileId)) {
+            const { vectors, chunks } = vectorStore.get(fileId);
+            if (vectors) {
+                const targetVector = await gptApi.embeddings({
+                    model: 'text-embedding-ada-002',
+                    input: query
+                })
+                const indexs = searchIndex(targetVector, vectors, k);
+
+                return chunks.filter((_, i) => indexs.includes(i));
+            }
+        }
+        return [];
+    } catch (error) {
+        console.error(error);
+        return [];
     }
-    return [];
 }

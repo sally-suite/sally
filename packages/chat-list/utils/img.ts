@@ -99,21 +99,24 @@ export const isImageLink = (link: string) => {
 
 
 export const searchImage = async (keyword: string, num = 1): Promise<string[]> => {
+    try {
+        const results = await api.searchImages({
+            keyword,
+            num
+        }) as ImageSearchResult[];
 
-    const results = await api.searchImages({
-        keyword,
-        num
-    }) as ImageSearchResult[];
+        const targets = results.filter(p => p.imageUrl);
+        if (targets.length === 0) {
+            return [];
+        }
+        // const url = targets[0].imageUrl;
 
-    const targets = results.filter(p => p.imageUrl);
-    if (targets.length === 0) {
+        // const data = await proxyImage(url)
+        // return data;
+        return targets.map(p => p.imageUrl);
+    } catch (e) {
         return [];
     }
-    // const url = targets[0].imageUrl;
-
-    // const data = await proxyImage(url)
-    // return data;
-    return targets.map(p => p.imageUrl);
 }
 
 export const proxyImage = async (url: string): Promise<string> => {

@@ -64,6 +64,7 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
                 images = await searchImage(page.image_search_keywords, 4)
                 appendMsg(buildChatMessage(<CardSlideImages title={page.title} images={images} />, 'card', 'assistant'))
             }
+            setTyping(true)
             let size;
             let imageBase64;
             for (let i = 0; i < images.length; i++) {

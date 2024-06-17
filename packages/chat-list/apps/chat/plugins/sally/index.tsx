@@ -5,6 +5,8 @@ import { LlmModel, } from 'chat-list/types/chat';
 import { capitalizeFirstLetter } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
+import CardIntroduce from 'chat-list/components/card-introduce';
+import React from 'react';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -14,7 +16,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   action = "sally";
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
   description = "Your AI Assistant, powered by GPT or Gemini.";
-  introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
+  // introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
+  introduce = () => {
+    return <CardIntroduce />
+  }
   instruction = instruction;
   fileConfig = {
     accept: {
@@ -59,7 +64,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'search_images', 'create_images'];
+  tools: any[] = ['search', 'search_images', 'create_images', 'generate_article', 'generate_presentation'];
   agents: any[] = [];
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;

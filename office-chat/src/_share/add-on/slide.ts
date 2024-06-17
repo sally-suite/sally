@@ -1,5 +1,6 @@
 import { ITableOption } from "chat-list/types/api/sheet";
 import { ISlideItem } from "chat-list/types/api/slide";
+import { generateSlides } from 'chat-list/service/slide'
 import pptxgen from "pptxgenjs";
 
 const doc = {
@@ -213,115 +214,8 @@ export const getSelectedImageInfo = (): Promise<{ title: string, description: st
 }
 
 export async function generateSlide(elements: ISlideItem[]) {
-    // createCover(title, subTitle);
-    let pptx = new pptxgen();
 
-    for (let i = 0; i < elements.length; i++) {
-        const item = elements[i];
-        const { type, title, subtitle, image, text, list, notes } = item;
-        let slide = pptx.addSlide();
-
-        if (type == 'cover') {
-            slide.addText(title, { placeholder: 'Title', x: 1, y: 2, w: 8, h: 1, fontSize: 30, fill: null, align: "center" });
-            slide.addText(subtitle, { placeholder: 'Sub Title', x: 1, y: 3, w: 8, h: 0.5, fontSize: 14, fill: null, align: "center" });
-            continue;
-        } else if (type === 'overview') {
-            slide.addText(text, { placeholder: 'Content', x: 1, y: 1, w: 8, h: 0.5, fontSize: 20, fill: null, align: "left" });
-            continue;
-        } else if (type == 'end') {
-            slide.addText(title, { placeholder: 'Title', x: 1, y: 1, w: 8, h: 0.5, fontSize: 30, fill: null, align: "center" });
-            slide.addText(text, { placeholder: 'Content', x: 1, y: 2, w: 8, h: 0.5, fontSize: 15, fill: null, align: "center" });
-            continue;
-        }
-
-
-        let textWidth: any = 8;
-        let isLeft;
-
-        try {
-            if (image && image.src) {
-                let rate = image.height / image.width;
-                let y: any = rate > 0.8 ? 0 : (3 - ((3.8 * rate) / 2));
-                let h: any = rate > 0.8 ? '100%' : (3.8 * rate);
-                if (slideCount++ % 2 == 0) {
-                    isLeft = true;
-                    slide.addImage({
-                        x: 0,
-                        y,
-                        w: 3.8,
-                        h,
-                        path: image.src
-                    });
-                } else {
-                    isLeft = false;
-                    slide.addImage({
-                        x: '62%',
-                        y,
-                        w: 3.8,
-                        h,
-                        path: image.src
-                    });
-                }
-            }
-            if (image && image.src) {
-                textWidth = '56%';
-            }
-        } catch (e) { }
-
-
-        const texts: any = [];
-
-        let x: any;
-        if (isLeft) {
-            x = '40%';
-        } else {
-            x = '7%';
-        }
-
-        slide.addText(title, { placeholder: 'Title', x, y: 1.1, w: textWidth, h: 1, fontSize: 30, fill: null, align: "left" });
-
-        if (text) {
-            texts.push({
-                text: text,
-                options: {
-                    objectName: 'Content', placeholder: '1',
-                    // w: textWidth,
-                    h: 1,
-                    fontSize: 15, bullet: false, fit: 'resize'
-                }
-            })
-        }
-        if (list && list.length > 0) {
-            // texts.push({
-            //     text: '\n',
-            // })
-            texts.push({
-                text: [''].concat(list)?.join('\n'),
-                options: {
-                    objectName: 'Content',
-                    placeholder: '1',
-                    // w: textWidth,
-                    h: 1,
-                    fontSize: 15, bullet: true, fit: 'resize',
-                }
-            })
-        }
-
-        slide.addText(texts, {
-            x, y: 2, w: textWidth, fontSize: 15, h: '60%', fit: 'resize', valign: 'top', align: 'left', lineSpacing: 25
-        });
-
-
-        if (notes) {
-            slide.addNotes(notes);
-        }
-
-
-    }
-    // pptx.writeFile({ fileName: "react-demo.pptx" });
-    const result = await pptx.write({
-        outputType: 'base64'
-    }) as string;
+    const result = await generateSlides(elements, { outputType: 'base64' });
 
     await PowerPoint.run(async function (context) {
 

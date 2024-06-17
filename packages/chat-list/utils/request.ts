@@ -118,8 +118,8 @@ export class Request {
       // 可以在这里处理异常，例如上报错误，显示错误提示等
       console.log(url, error);
       console.error('Request failed:', error.message);
-      fail(error.message)
-      // throw error;
+      // fail(error.message)
+      throw error;
     }
   }
   async interceptFetchByStreamLine(url: string, config: StreamRequestConfig, callback?: StreamCallback) {

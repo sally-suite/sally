@@ -113,7 +113,7 @@ export default function Image(props: any) {
         return null;
     }
 
-    if (docType === 'chat') {
+    if (docType === 'chat' || docType === 'side') {
         return (
             <div className='relative'>
                 {
