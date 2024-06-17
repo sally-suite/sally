@@ -256,6 +256,9 @@ function _getActiveRange(activeSheet) {
   } else {
     const range = sheet.getDataRange();
     const values = range.getValues();
+    if (values.length == 1 && values[0].length === 1 && values[0][0] === '') {
+      return range;
+    }
     // 检查顶部和左侧的空白单元格，找到数据的起始单元格
     for (var i = 0; i < values.length; i++) {
       for (var j = 0; j < values[i].length; j++) {
