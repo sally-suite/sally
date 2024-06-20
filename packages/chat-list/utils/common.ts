@@ -244,15 +244,23 @@ export async function base64ToFile(base64Url: string, fileName: string) {
 }
 
 export const platform = (): Platform => {
+    // @ts-ignore
     if (typeof window.google !== 'undefined') {
         return 'google'
     }
+    // @ts-ignore
     if (typeof window.Office !== 'undefined') {
         return 'office'
     }
+    // @ts-ignore
     if (typeof window.Asc !== 'undefined') {
         return 'only'
     }
+    // @ts-ignore
+    if (typeof window.chrome?.storage !== 'undefined') {
+        return 'chrome'
+    }
+
     return 'other'
 }
 

@@ -523,7 +523,6 @@ async function handleSelectionChanged(): Promise<string[][]> {
     var selectedText = selectedRange.values;
 
     // 处理选择事件，可以输出到控制台或执行其他操作
-    console.log("Selected text: " + selectedText);
     return selectedText;
 }
 export const registSelectEvent = async (callback: (text: string[][]) => void): Promise<void> => {

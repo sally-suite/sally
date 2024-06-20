@@ -19,9 +19,13 @@ export const MODEL_LIST = [
     //     value: 'glm-4-air',
     //     name: 'GLM-4-AIR'
     // },
+    // {
+    //     value: 'glm-4',
+    //     name: 'GLM-4'
+    // },
     {
-        value: 'glm-4',
-        name: 'GLM-4'
+        value: 'deepseek-chat',
+        name: 'DEEPSEAK'
     },
     // {
     //     value: 'gemini-pro',

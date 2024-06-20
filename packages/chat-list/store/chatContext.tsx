@@ -136,17 +136,18 @@ const ChatProvider = ({
       const msg = buildChatMessage(
         <CardPriacy
           onConfirm={() => {
-            setTyping(true);
-            setTimeout(() => {
-              appendMsg(
-                buildChatMessage(
-                  `Welcome Aboard! 🚀 Thank you for confirming our Privacy Policy. We're excited to serve you. If you have any questions or need assistance, feel free to reach out. Let's get started!`,
-                  'text',
-                  'system'
-                )
-              );
-              setTyping(false)
-            }, 1000);
+            // setTyping(true);
+            // setTimeout(() => {
+            //   appendMsg(
+            //     buildChatMessage(
+            //       `Welcome Aboard! 🚀 Thank you for confirming our Privacy Policy. We're excited to serve you. If you have any questions or need assistance, feel free to reach out. Let's get started!`,
+            //       'text',
+            //       'system'
+            //     )
+            //   );
+            //   setTyping(false)
+            // }, 1000);
+            newChat();
           }}
         />,
         'card',

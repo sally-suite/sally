@@ -97,16 +97,16 @@ export default function ToolList(props: IToolListProps) {
     // if (!plugin.tools || plugin.tools.length == 0) {
     //     return null;
     // }
-    useEffect(() => {
-        if (model === 'ERNIE-Speed-128K' || model == 'deepseek-chat') {
-            setCanUseTool(false)
-            if (agentTools.length > 0) {
-                setAgentTools([])
-            }
-        } else {
-            setCanUseTool(true)
-        }
-    }, [model, agentTools])
+    // useEffect(() => {
+    //     if (model === 'ERNIE-Speed-128K' || model == 'deepseek-chat') {
+    //         setCanUseTool(false)
+    //         if (agentTools.length > 0) {
+    //             setAgentTools([])
+    //         }
+    //     } else {
+    //         setCanUseTool(true)
+    //     }
+    // }, [model, agentTools])
     return (
         <>
 

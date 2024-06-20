@@ -8,6 +8,7 @@ import { IUserState } from "./user";
 import { AGENT_AGENT, AGENT_TOOL, getLocalStore } from "chat-list/local/local";
 import i18n from 'chat-list/locales/i18n';
 import userApi from '@api/user';
+import { getTool } from "chat-list/service/intend";
 export interface IModelConfig {
     model?: GptModel;
     temperature?: number;
@@ -22,7 +23,7 @@ export type DocType = 'sheet' | 'doc' | 'slide' | 'chat' | 'side';
  */
 export type ModeType = 'chat' | 'custom' | 'mixed' | string;
 
-export type Platform = 'google' | 'office' | 'only' | 'other';
+export type Platform = 'google' | 'office' | 'only' | 'chrome' | 'other';
 
 export interface FileAccept {
     image?: boolean;
@@ -651,7 +652,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //     }
     // }
     async onReceive(message: IChatMessage, options: IChatOptions = { stream: true }) {
-        const { setTyping, setStatus, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
+        const { setTyping, setStatus, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
         setTyping(true)
         setStatus('typing');
 
@@ -774,8 +775,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
         const stream = options.stream;
-        let loopCount = 20;
+        let loopCount = 10;
         let isStream = false;
+
         // if api dos not support stream,use this var to know if it is stream
         try {
             while (--loopCount > 0) {
@@ -789,8 +791,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     messages: context.concat(this.memory),
                     temperature: 0.7,
                     // functions,
-                    tools: options.tools || tools,
-                    stream
+                    tools: (options.tools || tools),
+                    stream: (options?.tools || tools).length == 0
                 }, async (done: boolean, res: IChatResult, abort) => {
                     this.abort = abort;
                     isStream = true;
@@ -876,6 +878,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             setStatus('done');
         }
     }
+
     async callTool(message: IChatMessage, toolName: string, callback: (content: string) => void, options = { stream: true }) {
         const { model, chat, user } = this.context;
 

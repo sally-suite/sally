@@ -12,14 +12,14 @@ export const MODEL_LIST = [
         value: 'gpt-4o',
         name: 'GPT-4o'
     },
-    {
-        value: 'glm-4',
-        name: 'GLM-4'
-    },
-    {
-        value: 'ERNIE-Speed-128K',
-        name: 'ERNIE'
-    },
+    // {
+    //     value: 'glm-4',
+    //     name: 'GLM-4'
+    // },
+    // {
+    //     value: 'ERNIE-Speed-128K',
+    //     name: 'ERNIE'
+    // },
     {
         value: 'deepseek-chat',
         name: 'DEEPSEAK'

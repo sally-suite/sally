@@ -26,7 +26,7 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
     }
     const catalog = await generateCatalog(reference + '\n\n' + fileContent, pageNum, language)
     // const catalog = pptData;
-    console.log('catelog', catalog)
+    // console.log('catelog', catalog)
     const title = catalog.title_slide?.title;
     const subTitle = catalog.title_slide?.subtitle;
     const slides = catalog.contents_slide?.slides || []

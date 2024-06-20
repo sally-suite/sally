@@ -25,7 +25,7 @@ function getCssLoaders() {
 }
 
 module.exports = {
-  mode: 'development',
+  mode: 'production',
   entry: `./static/${name}/index.tsx`,
   output: {
     path: path.resolve(__dirname, `static/${name}/dist`),
@@ -179,6 +179,7 @@ module.exports = {
       '@api': path.resolve(__dirname, 'static/_share/api'),
       '@codemirror/state': 'chat-list/node_modules/@codemirror/state',
       pdfjsLib: 'pdfjs-dist',
+      'posthog-js': path.resolve(__dirname, 'static/_share/lib/posthog-js'),
     },
   },
   plugins: [

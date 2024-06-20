@@ -137,6 +137,15 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // }
     // const result = await sheetApi.get();
     // console.log(result)
+    // sheetApi.AddChart({
+    //   type: 'Pie',
+    //   title: 'aaa',
+    //   xAxisTitle: 'City',
+    //   yAxisTitle: 'a',
+    //   yAxisTitles: ['Sales'],
+    //   isStack: false,
+    // })
+
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

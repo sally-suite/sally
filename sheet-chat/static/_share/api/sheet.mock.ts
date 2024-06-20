@@ -175,11 +175,49 @@ class SheetServiceMock implements ISheetService {
     console.log(code)
     await this.sleep();
   };
-  getSheetInfo = async (): Promise<{ current: string, sheets: string[] }> => {
+  getSheetInfo = async (): Promise<{ current: string, sheets: string[], sheetInfo: any, activeRange: any }> => {
     await this.sleep();
     return {
-      current: 'Sheet1',
-      sheets: ['Sheet1', 'test']
+      "current": "Sheet193",
+      "sheets": [
+        "Sheet193",
+        "任务列表",
+        "Bug List",
+        "Sheet194"
+      ],
+      "sheetInfo": [
+        {
+          "sheetName": "Sheet193",
+          "headers": [
+            {
+              "name": "City",
+              "addr": "A1",
+              "row": 1,
+              "column": 1
+            },
+            {
+              "name": "Sales",
+              "addr": "B1",
+              "row": 1,
+              "column": 2
+            },
+            {
+              "name": "Orders",
+              "addr": "C1",
+              "row": 1,
+              "column": 3
+            },
+            {
+              "name": "Revenue",
+              "addr": "D1",
+              "row": 1,
+              "column": 4
+            }
+          ],
+          "dataRangeCells": "A1:D11"
+        }
+      ],
+      "activeRange": "A1:D11"
     }
   };
   getValuesByRange = async (): Promise<string> => {

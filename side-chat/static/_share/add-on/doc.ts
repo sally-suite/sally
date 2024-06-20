@@ -20,7 +20,7 @@ export const getDocumentContent = async () => {
 
 export const registSelectEvent = async (callback: (text: string | { src: string, alt: string }, type: 'text' | 'image') => void) => {
     function onMessoange(message: any) {
-        console.log(message)
+        // console.log(message)
         if (message.type === 'text') {
 
             // 在 side panel 中展示选取的内容

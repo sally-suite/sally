@@ -15,7 +15,7 @@ export default function index(props: ISelectedTextProps) {
     const unregist = useRef(null);
     async function init() {
         unregist.current = await docApi.registSelectEvent((text: string | { src: string, alt: string }, type: 'text' | 'image' = 'text') => {
-            console.log('select text', text, type);
+            // console.log('select text', text, type);
             if (type === 'text') {
                 setText(text as string);
                 onSelect?.(text as string);
