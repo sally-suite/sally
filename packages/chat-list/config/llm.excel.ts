@@ -46,10 +46,11 @@ export const VISION_MODEL_LIST = [
     //     value: 'gpt-4-vision-preview',
     //     name: 'GPT-4 VISION'
     // },
+    // {
+    //     value: 'glm-4v',
+    //     name: 'GLM-4V'
+    // }, 
     {
-        value: 'glm-4v',
-        name: 'GLM-4V'
-    }, {
         value: 'gpt-4o',
         name: 'GPT-4o'
     },
