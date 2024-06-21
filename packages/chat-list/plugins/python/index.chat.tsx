@@ -35,10 +35,11 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     multiple: false
   };
   quickReplies = () => {
-    return [{
-      code: 'editor',
-      name: 'Editor'
-    }] as QuickReplyItem[];
+    // return [{
+    //   code: 'editor',
+    //   name: 'Editor'
+    // }] as QuickReplyItem[];
+    return []
   };
   onQuickReply = (quickReply: QuickReplyItem) => {
     const context = this.context;

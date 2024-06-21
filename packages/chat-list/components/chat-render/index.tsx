@@ -25,9 +25,8 @@ import Avatar from 'chat-list/components/avatars'
 import ChatHeader from '../chat-header';
 import AgentPanel from '../agent-panel';
 import ToolList from 'chat-list/components/tool-list';
-import NewChat from 'chat-list/components/new-chat'
 import { useTranslation } from 'react-i18next'
-
+import NewChatButton from 'chat-list/components/new-chat/button'
 interface IChatListProps {
   className?: string;
 }
@@ -184,11 +183,7 @@ const App = (props: IChatListProps) => {
 
   return (
     <div className={cn('flex flex-col h-screen relative bg-white', className)}>
-      {
-        docType !== 'chat' && (
-          <ChatHeader />
-        )
-      }
+      {/* <ChatHeader /> */}
       {
         messages.length == 0 && (renderIntroduction())
       }
@@ -202,6 +197,7 @@ const App = (props: IChatListProps) => {
           />
         )
       }
+      <NewChatButton />
       {
         docType === 'sheet' && (
           <CheckContext />

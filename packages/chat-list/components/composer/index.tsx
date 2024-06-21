@@ -204,7 +204,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // }, [plugins])
 
   return (
-    <div className=' border-t pt-1'>
+    <div className=' pt-1'>
       {/* {!isAccessoryOpen && (
         <Commands
           input={text}

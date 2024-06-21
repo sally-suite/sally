@@ -94,7 +94,7 @@ const App = () => {
                 <div className='w-full fixed left-0 top-0 right-0 sm:hidden'>
                     <Menu onClick={() => setOpen(!open)} />
                 </div>
-                <ChatRender className={cn('border-r h-full flex-1 w-full')} />
+                <ChatRender className={cn('h-full flex-1 w-[758px] mx-auto')} />
             </div>
         </div>
     );

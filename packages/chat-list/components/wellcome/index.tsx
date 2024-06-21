@@ -16,12 +16,12 @@ const WelcomePage = ({ onStart }: IWelcomePageProps) => {
     return (
         <div className="flex flex-col items-center justify-center h-screen p-2">
             {/* Logo at the top */}
-            <Icon name='logo' className="mb-4 text-4xl" />
+            <Icon name='logo' className="mb-4 text-6xl" />
             {/* Introduction text */}
             <div className="text-center mb-8">
-                <h1 className="text-3xl font-bold mb-4">Welcome to Sally Suite</h1>
-                <p className="text-gray-600">Sally Suite is a Spreadsheet Copilot based on Agents. Let the Agent automate your tasks, dramatically enhancing the efficiency of editing <b>Google Sheets</b> and <b>Google Docs</b> . You can find more <a target='_blank' rel="noreferrer" className=' text-blue-500' href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">Video Tutorials</a>  here.</p>
-                <p className="text-gray-600 mt-2">Now, you can enjoy these services for free if you have OpenAI Key or Gemini Key ,Or only need to pay <a target='_blank' rel="noreferrer" className=' text-blue-500 underline' href="https://www.sheet-chat.site/#pricing"> $2/100w </a>tokens to use it.  </p>
+                <h1 className="text-2xl font-bold mb-4">Welcome to Sally Suite</h1>
+                <p className="text-gray-600">Sally Suite is an AI Copilot based on Agents. Let the Agent automate your tasks, You can use it in Google Workspace and Microsoft Office. You can find more <a target='_blank' rel="noreferrer" className=' text-blue-500' href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">Video Tutorials</a>  here.</p>
+                <p className="text-gray-600 mt-2">Now, you can enjoy these services for free if you have OpenAI Key,Or only need to pay <a target='_blank' rel="noreferrer" className=' text-blue-500 underline' href="https://www.sheet-chat.site/#pricing"> $1/100w </a>tokens to use it.  </p>
             </div>
 
             {/* Start Free Trial button */}
@@ -29,7 +29,7 @@ const WelcomePage = ({ onStart }: IWelcomePageProps) => {
                 Start Free Trial
             </button>
             <p className='py-2'>
-                Go to <a target='_blank' rel="noreferrer" className=' text-blue-500 underline' href="https://www.sheet-chat.site">Sheet Chat</a> to learn more
+                Go to <a target='_blank' rel="noreferrer" className=' text-blue-500 underline' href="https://www.sheet-chat.site">Sally Suite</a> to learn more
             </p>
         </div>
     );
