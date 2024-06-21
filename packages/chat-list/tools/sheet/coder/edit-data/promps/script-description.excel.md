@@ -14,20 +14,23 @@ RULE:
 - If have other functions, put them in main
 - do not set parameters for main function
 - Use latest version of Excel JavsaScript API.
+- when read values from range, use range.load('values') to load the range values first.
 
-OUTPUT SAMPLE:
+CODE TEMPLATE:
 
 ```javascript
 function main() {
   return Excel.run(async (context) => {
+    // read data from sheet,do not change the code below
     var sheet = context.workbook.worksheets.getActiveWorksheet();
     var range = sheet.getUsedRange();
     range.load('values');
     await context.sync();
     var data = range.values;
-    // other code for editing data
 
-    // update data to range
+    //javascript code for editing data, you need to generate it add here
+
+    //at last  update data to range
     range.values = data;
     await context.sync();
     return context.sync();

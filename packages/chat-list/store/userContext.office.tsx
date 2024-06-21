@@ -54,7 +54,7 @@ const UserProvider = ({ children }: any) => {
       }
       const userState = await userApi.checkUser();
       const { state, email, version, gpt, exp, gptLimit, noApiKey, interval } = userState;
-      console.log(userState)
+      // console.log(userState)
       setUser({
         ...user,
         email,

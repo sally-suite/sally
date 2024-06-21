@@ -4,7 +4,7 @@ import scriptDescription from './promps/script-description.excel.md'
 
 // import { publish } from 'chat-list/msb/public'
 import sheetApi from '@api/sheet';
-import { buildChatMessage } from "chat-list/utils";
+import { buildChatMessage, extractCodeFromMd } from "chat-list/utils";
 
 /**
  * Code generation and run it in Google Apps Script
@@ -12,14 +12,20 @@ import { buildChatMessage } from "chat-list/utils";
 export const func = async ({ script, explain, context }: { script: string, explain: string, context: ChatState }) => {
     // const code = extractCodeFromMd(script);
     if (script) {
-        const resMsg = buildChatMessage(`${explain}\n\`\`\`javascript\n${script}\n\`\`\``, 'text');
+        let mark = script;
+        if (!script.startsWith('```javascript')) {
+            mark = `\`\`\`javascript\n${script}\n\`\`\``;
+        }
+        const resMsg = buildChatMessage(`${explain}\n${mark}`, 'text');
         context.appendMsg(resMsg);
 
-        const result = await sheetApi.runScript(script);
+        const code = extractCodeFromMd(script)
+
+        const result = await sheetApi.runScript(code);
         if (result) {
-            return 'Script is\n```javascript\n' + script + '\n```\n' + `and the script execution result is ${JSON.stringify(result)}.`
+            return `Script is\n${mark}\n` + `and the script execution result is ${JSON.stringify(result)}.`
         }
-        return 'Script is\n```\n' + script + '\n```\nRun completed.';
+        return `Script is\n${mark}\nRun completed.`;
 
     } else {
         return `Sorry! I can't generate the script code`;
