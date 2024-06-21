@@ -17,6 +17,8 @@ OUTPUT SAMPLE:
 
 ```python
 # import pacakages
+import pandas as pd
+import matplotlib.pyplot as plt
 
 def main():
     file_path = '/input/data.xlsx'
@@ -33,6 +35,8 @@ def main():
 
 ```python
 # import pacakages
+import pandas as pd
+import matplotlib.pyplot as plt
 
 def main():
     file_path = '/input/data.xlsx'
@@ -49,7 +53,7 @@ def main():
 
 ```python
 # import pacakages
-
+import pandas as pd
 def main():
     file_path = '/input/data.xlsx'
     df = pd.read_excel(file_path,sheet_name="<sheet_name>")

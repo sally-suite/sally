@@ -1,5 +1,5 @@
 import { IUserOrderState } from 'chat-list/types/license';
-import { ISheetService, DataValidationColConfig, ITableOption, } from 'chat-list/types/api/sheet';
+import { ISheetService, DataValidationColConfig, ITableOption, ISheetHead, ISheetInfo, } from 'chat-list/types/api/sheet';
 import { setLocalStore, getLocalStore } from 'chat-list/local/local'
 import XLSX from 'xlsx';
 import { blobToArrayBuffer, numberToLetter } from 'chat-list/utils';
@@ -74,16 +74,51 @@ class SheetServiceMock implements ISheetService {
     console.log(code)
     await this.sleep();
   };
-  getSheetInfo = async (): Promise<{ current: string, sheets: string[] }> => {
+  getSheetInfo = async (): Promise<ISheetInfo> => {
     // 使用 XLSX 读取文件，提取sheet名称，不要调用我的函数
     const file: File = window.INPUT_EXCEL_FILE;
     const buffer = await blobToArrayBuffer(file);
     const workbook = XLSX.read(buffer, { type: 'array' });
-    const sheetNames = workbook.SheetNames;
+    // 获取所有工作表的名称
+    const sheetNames = workbook.SheetNames as string[]
+
+    // 当前工作表名称
+    const currentSheetName = sheetNames[0];
+
+    // 获取工作簿中所有工作表的信息
+    const sheetInfo = sheetNames.map(sheetName => {
+      const sheet = workbook.Sheets[sheetName];
+      const data = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+      // 获取表头（假设第一行是表头）
+      const headersRow = data[0];
+      const headers: ISheetHead[] = headersRow.map((header: string, index: number) => {
+        const cellAddress = XLSX.utils.encode_cell({ r: 0, c: index });
+        return {
+          name: header,
+          addr: cellAddress,
+          row: 1,
+          column: index + 1
+        };
+      });
+
+      // 获取数据范围
+      const range = XLSX.utils.decode_range(sheet['!ref']);
+      const dataRangeCells = `${XLSX.utils.encode_cell(range.s)}:${XLSX.utils.encode_cell(range.e)}`;
+
+      return {
+        sheetName: sheetName,
+        headers: headers,
+        dataRangeCells: dataRangeCells
+      };
+    });
+
     return {
-      current: sheetNames[0],
-      sheets: sheetNames
-    }
+      current: currentSheetName,
+      sheets: sheetNames,
+      sheetInfo: sheetInfo,
+      activeRange: 'A1'
+    };
   };
   getValuesByRange = async (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string): Promise<string> => {
     const file: File = window.INPUT_EXCEL_FILE;
