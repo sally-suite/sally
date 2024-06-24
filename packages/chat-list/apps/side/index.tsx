@@ -5,7 +5,7 @@ import { plugins } from 'chat-list/plugins/side';
 import { init } from 'chat-list/service/log'
 import { UserProvider } from 'chat-list/store/userContext';
 import { ChatProvider } from 'chat-list/store/chatContext';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { createMemoryRouter, createHashRouter, RouterProvider } from 'react-router-dom';
 import 'chat-list/components/icon/svg-icons-register';
 import 'chat-list/assets/css/global.css';
 import 'chat-list/assets/css/common.less';
@@ -22,7 +22,7 @@ import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 
-const router = createMemoryRouter(
+const router = createHashRouter(
     [
         {
             path: '/',
@@ -35,6 +35,10 @@ const router = createMemoryRouter(
         {
             path: '/setting/:id',
             element: <CreateAgent />,
+        },
+        {
+            path: '/:agent/*',
+            element: <Chat />
         },
         // {
         //   path: '/agent-store',

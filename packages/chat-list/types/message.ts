@@ -1,4 +1,4 @@
-import { Role, ToolFunction } from "./chat";
+import { GptModel, Role, ToolFunction } from "./chat";
 
 export type Sender = {
   name: string;
@@ -44,6 +44,7 @@ export interface IChatMessage {
 
 
 export interface IChatOptions {
+  model?: GptModel;
   stream: boolean;
   tools?: ToolFunction[];
 }

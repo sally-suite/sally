@@ -40,5 +40,9 @@
     "generate_presentation.tip": "Veuillez entrer le thème du PPT, le nombre de pages et la langue à utiliser",
     "generate_speaker_notes.tip": "Exemple : Aidez-moi à générer des notes pour les diapositives 2 à 5",
     "generate_article": "Générer un article",
-    "generate_article.tip": "Entrez le sujet de l'article. Vous pouvez télécharger un fichier ou coller un lien comme référence."
+    "generate_article.tip": "Entrez le sujet de l'article. Vous pouvez télécharger un fichier ou coller un lien comme référence.",
+    "search_news": "Rechercher des actualités",
+    "search_news.tip": "Entrez un sujet d'actualité et laissez-moi résumer les nouvelles pour vous.",
+    "analyze_indicators": "Analyser les indicateurs",
+    "analyze_indicators.tip": "Entrez le nom de l'action et l'indicateur, tel que MACD, KDJ, EMA, RSI."
 }

@@ -1,15 +1,17 @@
 
 // import Python from 'chat-list/plugins/python'
-// import Vision from 'chat-list/plugins/vision'
+import Vision from 'chat-list/plugins/vision'
 // import Analyst from 'chat-list/plugins/analyst-v2'
 // import Uml from './uml';
-import Formula from './formula'
+// import Formula from './formula'
 import Sally from './sally-side'
+import Stock from './stock'
 export const plugins = [
     Sally,
-    Formula,
+    // Formula,
+    Stock,
     // Uml
-    // Vision,
+    Vision,
     // Python
 ];
 

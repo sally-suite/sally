@@ -3,6 +3,9 @@ import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
 import { TextCursor, TextCursorInput, X } from 'lucide-react'
 import useChatState from 'chat-list/hook/useChatState';
+import { proxyImage } from 'chat-list/utils/img';
+import { base64ToFile } from 'chat-list/utils';
+
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
 }
@@ -11,18 +14,20 @@ export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
     const { t } = useTranslation();
     const [text, setText] = useState('');
-    const { setFileList } = useChatState();
+    const { setFileList, fileList } = useChatState();
     const unregist = useRef(null);
     async function init() {
-        unregist.current = await docApi.registSelectEvent((text: string | { src: string, alt: string }, type: 'text' | 'image' = 'text') => {
+        unregist.current = await docApi.registSelectEvent(async (text: string, type: 'text' | 'image' = 'text') => {
             // console.log('select text', text, type);
             if (type === 'text') {
                 setText(text as string);
                 onSelect?.(text as string);
             } else if (type === 'image') {
                 // url 转 base64
-                const img = text as { src: string, alt: string };
-                setFileList([{ type: 'image/url', url: img.src }])
+                // console.log(text)
+                const imageUrl = await proxyImage(text);
+                const file = await base64ToFile(imageUrl, text)
+                setFileList(fileList.concat([file]))
             }
         })
 

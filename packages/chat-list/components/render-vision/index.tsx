@@ -23,7 +23,7 @@ export interface IVisionRenderProps {
 export default function VisionRender(props: IVisionRenderProps) {
     const { images: sourceImages = [] } = props;
     const { t } = useTranslation(['vision']);
-    const state = useChatState();
+    const { fileList } = useChatState();
     // const { plugin } = useContext(ChatContext);
     const [inputValue, setInputValue] = useState('');
     const [result, setResult] = useState('');
@@ -31,6 +31,7 @@ export default function VisionRender(props: IVisionRenderProps) {
     const { value: model, setValue: setModel } = useLocalStore('vision-model', 'gpt-4o');
     const { value: tipVisible, setValue: setTipVisible } = useLocalStore('sheet-chat-vison-tip', true)
     const [maxTokens, setMaxTokens] = useState(500);
+
     const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         setInputValue(e.target.value);
     };
@@ -147,11 +148,19 @@ export default function VisionRender(props: IVisionRenderProps) {
     const onMaxTokensChange = (e: any) => {
         setMaxTokens(e.target.value)
     }
+    const initImageList = async () => {
+        const imgs = await Promise.all(fileList.map(file => blobToBase64Image(file)));
+        setImages(imgs)
+    }
     useEffect(() => {
         if (sourceImages.length > 0) {
             initQuestions();
         }
     }, [sourceImages])
+
+    useEffect(() => {
+        initImageList();
+    }, [fileList])
     return (
         <div className="flex flex-col p-2">
             {

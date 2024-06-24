@@ -25,7 +25,7 @@ function getCssLoaders() {
 }
 
 module.exports = {
-  mode: 'production',
+  mode: 'development', //'production',
   entry: `./static/${name}/index.tsx`,
   output: {
     path: path.resolve(__dirname, `static/${name}/dist`),
@@ -147,6 +147,7 @@ module.exports = {
     // Tesseract: 'Tesseract',
     // lunr: 'lunr',
     // xlsx: 'XLSX',
+    echarts: 'echarts',
     pdfjsLib: 'pdfjsLib',
   },
   resolve: {

@@ -40,5 +40,9 @@
     "generate_presentation.tip": "PPTのテーマ、ページ数、使用する言語を入力してください",
     "generate_speaker_notes.tip": "例：2ページ目から5ページ目のPPTのスピーカーノートを作成してください",
     "generate_article": "記事を生成する",
-    "generate_article.tip": "記事のトピックを入力してください。参考としてファイルをアップロードしたり、リンクを貼り付けたりできます。"
+    "generate_article.tip": "記事のトピックを入力してください。参考としてファイルをアップロードしたり、リンクを貼り付けたりできます。",
+    "search_news": "ニュース検索",
+    "search_news.tip": "ニュースのトピックを入力し、ニュースを要約してください。",
+    "analyze_indicators": "指標を分析する",
+    "analyze_indicators.tip": "株名とMACD、KDJ、EMA、RSIなどの指標を入力してください。"
 }

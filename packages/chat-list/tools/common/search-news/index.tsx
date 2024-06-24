@@ -7,37 +7,38 @@ import { buildChatMessage } from 'chat-list/utils';
 import CardSearch from 'chat-list/components/card-search'
 import React from 'react';
 
-export const func = async ({ input, context }: { input: string, context: ChatState }) => {
+export const func = async ({ keywords, context }: { keywords: string, context: ChatState }) => {
     const { appendMsg } = context;
     const results = await api.search({
-        keyword: input
+        type: 2,
+        keyword: keywords
     }) as SearchResult[];
-    const targets = results.filter(p => p.content);
+    const targets = results.filter(p => p.content || p.snippet);
     if (targets.length == 0) {
         return 'Search result is empty'
     }
     const msg = buildChatMessage(<CardSearch results={targets} />, 'card', 'assistant');
     appendMsg(msg);
     const reply = targets.map((item) => {
-        return `## ${item.title}\n\n${item.content}`
+        return `## ${item.title}\n\n${item.content || item.snippet}`
     }).join('\n\n');
 
-    return `# SEARCH RESULT:\n\n${reply} `
+    return `# SEARCH NEWS RESULT:\n\n${reply} `
 }
 
 export default {
     type: 'function',
-    name: 'search',
-    description: "Search web page by google",
+    name: 'search_news',
+    description: "Search news by search engine",
     parameters: {
         "type": "object",
         "properties": {
-            "input": {
+            "keywords": {
                 "type": "string",
-                "description": `keywords or url`
+                "description": `Keywords separated by commas`
             },
         },
-        "required": ['input']
+        "required": ['keywords']
     },
     func
 } as unknown as ITool;

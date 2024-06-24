@@ -574,7 +574,6 @@ const App = (props: IChatListProps) => {
       setTranslateText(content);
       if (done && content) {
         setRefStatus('translated');
-        inertOrCopy(content);
       }
     });
   }
@@ -818,6 +817,11 @@ const App = (props: IChatListProps) => {
           }
 
           <div style={{ flex: 1 }}></div>
+          <button className={styles.button} onClick={() => {
+            onClose?.();
+          }}>
+            Ctrl + i
+          </button>
           <button className={styles.button} onClick={() => {
             onClose?.();
           }}>

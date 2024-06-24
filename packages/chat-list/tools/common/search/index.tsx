@@ -7,10 +7,10 @@ import { buildChatMessage } from 'chat-list/utils';
 import CardSearch from 'chat-list/components/card-search'
 import React from 'react';
 
-export const func = async ({ input, context }: { input: string, context: ChatState }) => {
+export const func = async ({ keywords, context }: { keywords: string, context: ChatState }) => {
     const { appendMsg } = context;
     const results = await api.search({
-        keyword: input
+        keyword: keywords
     }) as SearchResult[];
     const targets = results.filter(p => p.content || p.snippet);
     if (targets.length == 0) {
@@ -28,16 +28,16 @@ export const func = async ({ input, context }: { input: string, context: ChatSta
 export default {
     type: 'function',
     name: 'search',
-    description: "Search web page by google",
+    description: "Search web pages by search engine",
     parameters: {
         "type": "object",
         "properties": {
-            "input": {
+            "keywords": {
                 "type": "string",
-                "description": `keywords or url`
+                "description": `Keywords separated by commas`
             },
         },
-        "required": ['input']
+        "required": ['keywords']
     },
     func
 } as unknown as ITool;

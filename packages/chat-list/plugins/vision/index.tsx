@@ -2,7 +2,7 @@ import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin, ModeType } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { GptModel, IMessageBody, LlmModel } from 'chat-list/types/chat';
-import { Image } from 'lucide-react';
+// import { Image } from 'lucide-react';
 import introduce from './prompts/introduce.md'
 import instruction from './prompts/instruction.md'
 import description from './prompts/description.md'
@@ -14,7 +14,7 @@ import i18n from 'chat-list/locales/i18n';
 
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.vision', 'Vision')
-  icon = Image;
+  icon = '🖼️';
   models = [LlmModel.GEMINI_PRO]
   fileConfig = {
     accept: {
@@ -46,7 +46,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
       const base64 = await blobToBase64Image(file);
       const url = await resizeImg(base64, 512, 512)
-      console.log(url)
+      // console.log(url)
       return {
         type: 'image_url',
         image_url: {
@@ -65,77 +65,86 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   text: string;
   images: File[];
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, chat, appendMsg, model, updateMsg } = this.context;
     const { type, text, files } = message;
-    setTyping(true);
-    if (type == 'file') {
-      this.images = files;
-      if (!this.text) {
-        appendMsg(this.buildChatMessage('Could you provide more details about your requirements or questions related to this image?'));
-        return;
-      }
-    }
-    if (type === 'text') {
-      this.text = text;
-      if (!this.images) {
-        return appendMsg(this.buildChatMessage('Could you please upload the image?'));
-      }
-    }
+    let msg: any = message;
     if (type == 'parts') {
-      this.text = text;
-      this.images = files;
+      msg = await this.convertMessage({ text, files, type: 'parts' } as any);
     }
+    return await super.onReceive({ _id: message._id, role: message.role, content: msg.content }, {
+      model: 'gpt-4o',
+      stream: false
+    })
 
-    if (this.text && this.images) {
-      const msg = await this.convertMessage({ text: this.text, files: this.images, type: 'parts' } as any);
-      let vm: GptModel = "gpt-4-vision-preview";
-      if (model.startsWith('gpt')) {
-        vm = "gpt-4o";
-      } else if (model.startsWith('glm')) {
-        vm = "glm-4v";
-      } else if (model.startsWith('gemini')) {
-        vm = "gemini-pro-vision";
-      }
-      let resMsg = this.buildChatMessage('', 'text', message?.from?.name);
-      let isAppend = false;
-      const reuslt = await chat({
-        model: vm,
-        messages: [msg],
-        max_tokens: 1024,
-        stream: true
-      }, (done, res) => {
-        if (!res.content) {
-          return;
-        }
-        if (res.content) {
-          if (!isAppend) {
-            resMsg.content = res.content;
-            appendMsg(resMsg);
-            isAppend = true;
-          } else {
-            resMsg.content = res.content;
-            updateMsg(resMsg._id, resMsg)
-          }
-        }
-        if (done) {
-          if (res.content) {
-            resMsg.content = res.content;
-            updateMsg(resMsg._id, resMsg)
-          }
-          isAppend = false;
-          resMsg = this.buildChatMessage(res.content, 'text');
-        }
+    //const { setTyping, chat, appendMsg, model, updateMsg } = this.context;
+    // setTyping(true);
+    // if (type == 'file') {
+    //   this.images = files;
+    //   if (!this.text) {
+    //     appendMsg(this.buildChatMessage('Could you provide more details about your requirements or questions related to this image?'));
+    //     return;
+    //   }
+    // }
+    // if (type === 'text') {
+    //   this.text = text;
+    //   if (!this.images) {
+    //     return appendMsg(this.buildChatMessage('Could you please upload the image?'));
+    //   }
+    // }
+    // if (type == 'parts') {
+    //   this.text = text;
+    //   this.images = files;
+    // }
 
-      });
-      this.push({
-        role: 'assistant',
-        content: resMsg.content
-      })
-      this.text = '';
-      this.images = null;
-      return resMsg;
-      // return appendMsg(this.buildChatMessage(reuslt.content, 'text', message?.from?.name));
-    }
+    // if (this.text && this.images) {
+    //   const msg = await this.convertMessage({ text: this.text, files: this.images, type: 'parts' } as any);
+    //   let vm: GptModel = "gpt-4-vision-preview";
+    //   if (model.startsWith('gpt')) {
+    //     vm = "gpt-4o";
+    //   } else if (model.startsWith('glm')) {
+    //     vm = "glm-4v";
+    //   } else if (model.startsWith('gemini')) {
+    //     vm = "gemini-pro-vision";
+    //   }
+    //   let resMsg = this.buildChatMessage('', 'text', message?.from?.name);
+    //   let isAppend = false;
+    //   const reuslt = await chat({
+    //     model: vm,
+    //     messages: [msg],
+    //     max_tokens: 1024,
+    //     stream: true
+    //   }, (done, res) => {
+    //     if (!res.content) {
+    //       return;
+    //     }
+    //     if (res.content) {
+    //       if (!isAppend) {
+    //         resMsg.content = res.content;
+    //         appendMsg(resMsg);
+    //         isAppend = true;
+    //       } else {
+    //         resMsg.content = res.content;
+    //         updateMsg(resMsg._id, resMsg)
+    //       }
+    //     }
+    //     if (done) {
+    //       if (res.content) {
+    //         resMsg.content = res.content;
+    //         updateMsg(resMsg._id, resMsg)
+    //       }
+    //       isAppend = false;
+    //       resMsg = this.buildChatMessage(res.content, 'text');
+    //     }
+
+    //   });
+    //   this.push({
+    //     role: 'assistant',
+    //     content: resMsg.content
+    //   })
+    //   this.text = '';
+    //   this.images = null;
+    //   return resMsg;
+    //   // return appendMsg(this.buildChatMessage(reuslt.content, 'text', message?.from?.name));
+    // }
   };
   sourceImages: string[];
   render() {

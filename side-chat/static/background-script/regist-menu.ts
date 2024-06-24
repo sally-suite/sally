@@ -2,7 +2,7 @@
 
 export function registMenu() {
     chrome.contextMenus.onClicked.addListener((info, tab) => {
-
+        console.log(info)
         if (info.menuItemId === 'openPanel') {
             chrome.sidePanel.open({
                 windowId: tab.windowId
@@ -10,6 +10,11 @@ export function registMenu() {
         } else if (info.menuItemId === "getSelectedText") {
             chrome.storage.local.set({ selectedText: info.selectionText });
             chrome.sidePanel.open({ windowId: tab.windowId });
+        } else if (info.menuItemId === "getSelectedImage") {
+            chrome.storage.local.set({ selectedImage: info.srcUrl });
+            chrome.sidePanel.open({ windowId: tab.windowId });
+            chrome.runtime.sendMessage({ type: 'image', src: info.srcUrl, alt: '' });
+
         } else {
             chrome.sidePanel.open({
                 windowId: tab.windowId
@@ -24,9 +29,15 @@ export function registMenu() {
         });
 
         chrome.contextMenus.create({
-            title: 'Sally',
+            title: 'Send to Sally',
             contexts: ['selection'],
             id: 'getSelectedText'
+        });
+
+        chrome.contextMenus.create({
+            id: "getSelectedImage",
+            title: "Send to Sally",
+            contexts: ["image"]
         });
 
         // Create one test item for each context type.

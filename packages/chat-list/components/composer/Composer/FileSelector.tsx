@@ -42,6 +42,11 @@ function buildFileAccept(accept: any) {
     return config;
 }
 
+function bytesToMegabytes(bytes: number) {
+    const megabytes = bytes / (1024 * 1024);
+    return Math.round(megabytes);
+}
+
 const FileSelector = (props: IFileSelectorProps) => {
     const { config, icon = Paperclip, onSelect } = props;
     const [open, setOpen] = useState(false)
@@ -51,7 +56,7 @@ const FileSelector = (props: IFileSelectorProps) => {
     //     // console.log('上传的文件:', acceptedFiles);
     //     onSelect?.(acceptedFiles)
     // };
-
+    const maxSize = config.maxSize || 2 * 1014 * 1024;
     const { getRootProps, getInputProps } = useDropzone({
         accept: buildFileAccept(config.accept),
         onDrop: (acceptedFiles: File[]) => {
@@ -64,7 +69,7 @@ const FileSelector = (props: IFileSelectorProps) => {
             setRejectedFiles(rejectedFiles);
             setOpen(true)
         },
-        maxSize: config.maxSize || 2 * 1014 * 1024,
+        maxSize: maxSize,
         maxFiles: config.maxFiles || 9,
         multiple: (typeof config.multiple === 'undefined' || config.multiple == null) ? false : config.multiple,
         noDrag: true,
@@ -92,7 +97,7 @@ const FileSelector = (props: IFileSelectorProps) => {
                 onClose={handleClose}
                 showConfirm={false}
             >
-                <div className='markdown' onClick={(e) => {
+                <div className='markdown w-full overflow-auto' onClick={(e) => {
                     e.stopPropagation();
                     e.preventDefault();
                 }}>
@@ -106,7 +111,9 @@ const FileSelector = (props: IFileSelectorProps) => {
                                     <div className='mb-1 overflow-hidden text-ellipsis whitespace-nowrap'>
                                         {i + 1}. {fi.file.name}
                                     </div>
-                                    <div className=' text-red-500 pl-4'>{fi.errors[0].message}</div>
+                                    <div className=' text-red-500 pl-4'>
+                                        {fi.errors[0].code == 'file-too-large' ? `File size is over ${bytesToMegabytes(maxSize)} MB` : ''}
+                                    </div>
                                 </div>
                             )
                         })

@@ -481,6 +481,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
             return res;
         } catch (e) {
+            console.error(e)
             toolMsg.failed(`${displayName}:\n ${e.message}`)
             return `${name} tool failed to handle your request:` + e.message;
         }
@@ -651,7 +652,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //         return await this.handleAgentCall(message, result, toolMap, dataContext);
     //     }
     // }
-    async onReceive(message: IChatMessage, options: IChatOptions = { stream: true }) {
+    async onReceive(message: IChatMessage, options: IChatOptions = { stream: false }) {
         const { setTyping, setStatus, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
         setTyping(true)
         setStatus('typing');
@@ -790,9 +791,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     agent: this.action,
                     messages: context.concat(this.memory),
                     temperature: 0.7,
+                    model: options.model || model,
                     // functions,
                     tools: (options.tools || tools),
-                    stream: (options?.tools || tools).length == 0
+                    stream: stream || (options?.tools || tools).length == 0
                 }, async (done: boolean, res: IChatResult, abort) => {
                     this.abort = abort;
                     isStream = true;

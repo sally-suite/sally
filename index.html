@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html style="height: 100%">
+
+<head>
+    <meta charset="utf-8">
+    <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+</head>
+
+<body style="height: 100%; margin: 0">
+    <div id="main" style="height: 80%"></div>
+    <div style="text-align: center">
+        <button onclick="showMACD()">MACD</button>
+        <button onclick="showRSI()">RSI</button>
+        <button onclick="showKDJ()">KDJ</button>
+    </div>
+    <script type="text/javascript">
+        var dom = document.getElementById("main");
+        var myChart = echarts.init(dom);
+
+        var dates = ['2024-01-01', '2024-01-02', '2024-01-03', '2024-01-04', '2024-01-05'];
+        var data = [
+            [120, 130, 110, 115],
+            [115, 125, 110, 120],
+            [120, 135, 115, 130],
+            [130, 140, 120, 135],
+            [135, 145, 125, 140]
+        ];
+
+        function calculateEMA(prices, days) {
+            let k = 2 / (days + 1);
+            let ema = [];
+            ema[0] = prices[0];
+            for (let i = 1; i < prices.length; i++) {
+                ema[i] = prices[i] * k + ema[i - 1] * (1 - k);
+            }
+            return ema;
+        }
+
+        function calculateMACD(prices, shortDays, longDays, signalDays) {
+            let shortEMA = calculateEMA(prices, shortDays);
+            let longEMA = calculateEMA(prices, longDays);
+            let macd = shortEMA.map((value, index) => value - longEMA[index]);
+            let signal = calculateEMA(macd, signalDays);
+            let histogram = macd.map((value, index) => value - signal[index]);
+            return { macd, signal, histogram };
+        }
+
+        function calculateRSI(prices, period) {
+            let rsi = [];
+            for (let i = 0; i < prices.length; i++) {
+                if (i < period) {
+                    rsi.push(0);
+                } else {
+                    let gains = 0, losses = 0;
+                    for (let j = i - period + 1; j <= i; j++) {
+                        let change = prices[j] - prices[j - 1];
+                        if (change > 0) {
+                            gains += change;
+                        } else {
+                            losses -= change;
+                        }
+                    }
+                    let averageGain = gains / period;
+                    let averageLoss = losses / period;
+                    let rs = averageGain / averageLoss;
+                    rsi.push(100 - (100 / (1 + rs)));
+                }
+            }
+            return rsi;
+        }
+
+        function calculateKDJ(prices, period) {
+            let kdj = { K: [], D: [], J: [] };
+            let k = 50, d = 50;
+            for (let i = 0; i < prices.length; i++) {
+                if (i < period) {
+                    kdj.K.push(50);
+                    kdj.D.push(50);
+                    kdj.J.push(50);
+                } else {
+                    let high = Math.max(...prices.slice(i - period, i + 1));
+                    let low = Math.min(...prices.slice(i - period, i + 1));
+                    let rsv = (prices[i] - low) / (high - low) * 100;
+                    k = (2 / 3) * k + (1 / 3) * rsv;
+                    d = (2 / 3) * d + (1 / 3) * k;
+                    let j = 3 * k - 2 * d;
+                    kdj.K.push(k);
+                    kdj.D.push(d);
+                    kdj.J.push(j);
+                }
+            }
+            return kdj;
+        }
+
+        var prices = data.map(item => item[1]); // 取收盘价作为价格
+        var { macd, signal, histogram } = calculateMACD(prices, 12, 26, 9);
+        var rsi = calculateRSI(prices, 14);
+        var kdj = calculateKDJ(prices, 9);
+
+        var option = {
+            title: {
+                text: '技术指标'
+            },
+            tooltip: {
+                trigger: 'axis'
+            },
+            legend: {
+                data: ['K线', 'MACD', 'Signal', 'Histogram', 'RSI', 'K', 'D', 'J']
+            },
+            xAxis: {
+                type: 'category',
+                data: dates
+            },
+            yAxis: [
+                {
+                    type: 'value',
+                    scale: true,
+                    splitArea: {
+                        show: true
+                    }
+                },
+                {
+                    type: 'value',
+                    scale: true,
+                    splitArea: {
+                        show: true
+                    }
+                }
+            ],
+            series: [
+                {
+                    name: 'K线',
+                    type: 'candlestick',
+                    data: data
+                }
+            ]
+        };
+
+        function showMACD() {
+            myChart.setOption({
+                yAxis: [
+                    {
+                        type: 'value',
+                        scale: true,
+                        splitArea: {
+                            show: true
+                        }
+                    },
+                    {
+                        type: 'value',
+                        scale: true,
+                        splitArea: {
+                            show: true
+                        }
+                    }
+                ],
+                series: [
+                    {
+                        name: 'K线',
+                        type: 'candlestick',
+                        data: data
+                    },
+                    { name: 'MACD', type: 'line', data: macd, yAxisIndex: 1 },
+                    { name: 'Signal', type: 'line', data: signal, yAxisIndex: 1 },
+                    { name: 'Histogram', type: 'bar', data: histogram, yAxisIndex: 1 }
+                ]
+            });
+        }
+
+        function showRSI() {
+            myChart.setOption({
+                yAxis: [
+                    {
+                        type: 'value',
+                        scale: true,
+                        splitArea: {
+                            show: true
+                        }
+                    },
+                    {
+                        type: 'value',
+                        scale: true,
+                        splitArea: {
+                            show: true
+                        }
+                    }
+                ],
+                series: [
+                    {
+                        name: 'K线',
+                        type: 'candlestick',
+                        data: data
+                    },
+                    { name: 'RSI', type: 'line', data: rsi, yAxisIndex: 1 }
+                ]
+            });
+        }
+
+        function showKDJ() {
+            myChart.setOption({
+                yAxis: [
+                    {
+                        type: 'value',
+                        scale: true,
+                        splitArea: {
+                            show: true
+                        }
+                    },
+                    {
+                        type: 'value',
+                        scale: true,
+                        splitArea: {
+                            show: true
+                        }
+                    }
+                ],
+                series: [
+                    {
+                        name: 'K线',
+                        type: 'candlestick',
+                        data: data
+                    },
+                    { name: 'K', type: 'line', data: kdj.K, yAxisIndex: 1 },
+                    { name: 'D', type: 'line', data: kdj.D, yAxisIndex: 1 },
+                    { name: 'J', type: 'line', data: kdj.J, yAxisIndex: 1 }
+                ]
+            });
+        }
+
+        // 初始化显示MACD
+        showMACD();
+    </script>
+</body>
+
+</html>

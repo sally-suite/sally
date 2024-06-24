@@ -184,6 +184,17 @@ export const debounce = (func: any, wait = 300) => {
     };
 };
 
+export const blobToDataURL = async (blob: Blob): Promise<string> => {
+    return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = function () {
+            resolve(reader.result as string);
+        };
+        reader.readAsDataURL(blob);
+    });
+}
+
+
 export const blobToBase64 = async (blob: Blob): Promise<string> => {
     return new Promise((resolve) => {
         const reader = new FileReader();
@@ -502,3 +513,4 @@ export const isMobile = () => {
         navigator.userAgent
     )
 }
+

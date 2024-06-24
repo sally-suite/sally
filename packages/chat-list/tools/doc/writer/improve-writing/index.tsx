@@ -11,6 +11,9 @@ import docApi from '@api/doc'
 
 export const main: ITool['func'] = async ({ input, context }: { input: string, context: ChatState }): Promise<any> => {
     const text = await docApi.getSelectedText();
+    if (!text) {
+        return `No text selected`;
+    }
     const resMsg = buildChatMessage('', 'text');
     let isAppend = false;
     const result = await chatByPrompt(`user selected text:\n${text}`, input, { stream: true, temperature: 0.8 }, (done: boolean, res: IChatResult) => {

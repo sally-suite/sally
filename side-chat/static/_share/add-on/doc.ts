@@ -18,20 +18,16 @@ export const getDocumentContent = async () => {
     return '';
 }
 
-export const registSelectEvent = async (callback: (text: string | { src: string, alt: string }, type: 'text' | 'image') => void) => {
+export const registSelectEvent = async (callback: (text: string, type: 'text' | 'image') => void) => {
     function onMessoange(message: any) {
-        // console.log(message)
         if (message.type === 'text') {
-
-            // 在 side panel 中展示选取的内容
-            // document.getElementById('selectedContent').textContent = message.selectedText;
             if (callback) {
                 doc.selectedText = message.selectedText
                 callback(message.selectedText, 'text')
             }
         } else if (message.type === 'image' && message.src) {
             if (callback) {
-                callback({ src: message.src, alt: message.alt }, 'image')
+                callback(message.src, 'image')
             }
         }
     }
@@ -45,6 +41,11 @@ export const registSelectEvent = async (callback: (text: string | { src: string,
                 callback(data.selectedText, 'text');
             }
             chrome.storage.local.remove('selectedText');
+        } else if (data.selectedImage) {
+            if (callback) {
+                callback(data.selectedImage, 'image');
+            }
+            chrome.storage.local.remove('selectedImage');
         }
     });
 

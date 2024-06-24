@@ -26,6 +26,7 @@ const LeftNavigation = () => {
             resetList([]);
         }
         setMode(plg.mode || 'chat');
+        navigate(`/${plg.action}`)
         setPlugin(plg);
     }
 

@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import cn from 'classnames';
-import { ChefHat, Languages, MessagesSquare, Settings, XCircle } from 'lucide-react'
+import { Languages } from 'lucide-react'
 import Icon from 'chat-list/components/icon';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import TransInput from 'chat-list/components/trans-box';
-import ChatBox from 'chat-list/components/chat-box';
+
 import styles from './content.module.css';
+import { getLocalStore } from 'chat-list/local/local';
 
 const App = () => {
     const [open, setOpen] = useState(false);
@@ -88,6 +89,11 @@ const App = () => {
         //@ts-ignore
         chrome?.runtime?.sendMessage({ action: "openSidePanel" });
     }
+    function onScreenshot(file: string) {
+        //eslint-disable-next-line @typescript-eslint/ban-ts-comment
+        //@ts-ignore
+        chrome?.runtime?.sendMessage({ type: 'image', src: file });
+    }
     useEffect(() => {
         const loading = document.getElementById('loading');
         if (loading) {
@@ -112,14 +118,27 @@ const App = () => {
         };
     }, [isDragging]);
 
+    // 添加快捷键监听器
+    useEffect(() => {
+        const handleKeyDown = (e: any) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'i') {
+                const enable = getLocalStore(`trans-box_${pathname}`)
+                setTransInputEnable(!enable);
+                e.preventDefault();
+            }
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, []);
+
     return (
         <div>
             {
                 transInputEnable && <TransInput onClose={onClose} />
             }
-            {/* {
-                pageChatEnable && <ChatBox />
-            } */}
             <div ref={editorRef}
                 onMouseDown={handleMouseDown}
                 className={cn(styles.container,
@@ -148,6 +167,11 @@ const App = () => {
                     />
                 </div> */}
 
+                {/* <div
+                    className={cn(styles.group, styles.groupGray)}
+                >
+                    <ScreenShot onScreenshot={onScreenshot} />
+                </div> */}
                 <div
                     className={cn(styles.group, {
                         [styles.groupGreen]: transInputEnable,

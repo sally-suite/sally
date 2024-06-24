@@ -40,5 +40,9 @@
     "generate_presentation.tip": "请输入PPT的主题，多少页，使用什么语言",
     "generate_speaker_notes.tip": "例：帮我给第二页到第五页的PPT生成演讲稿",
     "generate_article": "生成文章",
-    "generate_article.tip": "请输入文章主题，可以上传文件或粘贴链接作为参考。"
+    "generate_article.tip": "请输入文章主题，可以上传文件或粘贴链接作为参考。",
+    "search_news": "搜索新闻",
+    "search_news.tip": "输入新闻主题，让我为您总结新闻。",
+    "analyze_indicators": "分析指标",
+    "analyze_indicators.tip": "输入股票名称和指标，如MACD、KDJ、EMA、RSI。"
 }
