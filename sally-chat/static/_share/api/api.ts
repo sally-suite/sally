@@ -35,6 +35,7 @@ const api = {
   getPlan: 'POST /plans/get_plan',
   getPlanList: 'POST /plans/get_plans',
   removePlan: 'POST /plans/remove_plan',
+  stockPrices: 'POST /stock/prices',
 };
 
 export default api;
