@@ -24,6 +24,8 @@ import ChatSheet from './chat-sheet'
 import Knowledge from './knowledge'
 import Python from './python'
 import Form from './form'
+import Stock from './stock'
+
 export const plugins = [
   Sally,
   // Function,
@@ -36,6 +38,7 @@ export const plugins = [
   Intelligent,
   // Analyst,
   Vision,
+  Stock
 
   // Form
 ];

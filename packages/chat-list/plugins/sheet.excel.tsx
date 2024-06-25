@@ -17,6 +17,8 @@ import Knowledge from './knowledge'
 import Python from './python'
 import Vba from './vba'
 import Form from './form'
+import Stock from './stock'
+
 export const plugins = [
   Sally,
   // Function,
@@ -29,7 +31,8 @@ export const plugins = [
   // Analyst,
   Vision,
   // Knowledge,
-  Form,
+  Stock,
+  Form
 ];
 
 export const homeQuickReplies = (): any[] => {

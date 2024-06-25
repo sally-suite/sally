@@ -25,7 +25,7 @@ function getCssLoaders() {
 }
 
 module.exports = {
-  mode: 'development', //'production',
+  mode: 'production',
   entry: `./static/${name}/index.tsx`,
   output: {
     path: path.resolve(__dirname, `static/${name}/dist`),

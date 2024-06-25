@@ -14,6 +14,7 @@ import React from 'react';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { renderEChart } from 'chat-list/utils/chart';
 import image from 'chat-list/utils/image';
+import { buildChartOption } from 'chat-list/utils/stock';
 export const func = async ({ stock_code, timespan, user_requirement, context }: { stock_code: string, message: IChatMessage, timespan: string, user_requirement: string, context: ChatState }) => {
     const { appendMsg, setTyping, updateMsg } = context;
     let result: any;
@@ -75,7 +76,7 @@ export const func = async ({ stock_code, timespan, user_requirement, context }: 
             setLocalStore('my-stock-list', list.concat(code))
         }
     }
-    const option = buildOption(result);
+    const option = buildChartOption(result, { zoom: false });
     const base64 = renderEChart(option)
     addToMyStock(stock_code);
 

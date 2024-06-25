@@ -10,7 +10,7 @@ import Button from '../button';
 import Tooltip from 'chat-list/components/tooltip'
 
 export default function index() {
-    const { setPlugin, mode, plugins, plugin, setMode, newChat, messages } = useChatState();
+    const { setPlugin, mode, plugins, plugin, setMode, newChat, messages, docType } = useChatState();
     const { value: open, setValue: setOpen } = useLocalStore('sheet-chat-header-state', true);
     const { t, i18n, } = useTranslation('base');
     const onTabChange = (value: any) => {
@@ -34,7 +34,12 @@ export default function index() {
             <div className={cn(
                 'flex flex-row justify-between items-center w-full px-1 overflow-hidden transition-all h-8'
             )}>
-                <AgentPanel />
+                {
+                    (docType !== 'side' && docType !== 'chat') && (
+                        <AgentPanel />
+                    )
+                }
+
                 {/* {
                     plugin.render && (
                         <Tabs defaultValue="chat" value={mode} className="flex flex-row justify-center w-[150px] py-1 " onChange={onTabChange} >

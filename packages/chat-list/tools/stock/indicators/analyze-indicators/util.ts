@@ -10,5 +10,3 @@ export const analyzeIndicator = async (file: File, input: string, callback: (don
     const result = await chatWithImage(file, prompt, callback)
     return result.content
 }
-
-
