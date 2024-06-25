@@ -183,7 +183,12 @@ const App = (props: IChatListProps) => {
 
   return (
     <div className={cn('flex flex-col h-screen relative bg-white', className)}>
-      <ChatHeader />
+      {
+        docType !== 'chat' && (
+          <ChatHeader />
+        )
+      }
+
       {
         messages.length == 0 && (renderIntroduction())
       }
@@ -197,7 +202,11 @@ const App = (props: IChatListProps) => {
           />
         )
       }
-      {/* <NewChatButton /> */}
+      {
+        docType == 'chat' && (
+          <NewChatButton />
+        )
+      }
       {
         docType === 'sheet' && (
           <CheckContext />
