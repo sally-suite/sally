@@ -5,7 +5,7 @@ import Formula from './formula'
 import Uml from './uml'
 import Vision from './vision'
 // import Python from './python'
-import Stock from './stock'
+// import Stock from './stock'
 
 // import MarkToDoc from './mark-to-doc'
-export const plugins = [Home, Formula, Uml, Vision, Stock];
+export const plugins = [Home, Formula, Uml, Vision];

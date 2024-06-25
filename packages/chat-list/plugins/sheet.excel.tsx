@@ -17,7 +17,6 @@ import Knowledge from './knowledge'
 import Python from './python'
 import Vba from './vba'
 import Form from './form'
-import Stock from './stock'
 
 export const plugins = [
   Sally,
@@ -31,7 +30,6 @@ export const plugins = [
   // Analyst,
   Vision,
   // Knowledge,
-  Stock,
   Form
 ];
 
