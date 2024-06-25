@@ -212,6 +212,7 @@ export default function CardEchart(props: ICardEchartProps) {
         {
           option && (
             <Button
+              className='md:w-auto'
               action="select-range"
               color="primary"
               onClick={onAnalyze}
