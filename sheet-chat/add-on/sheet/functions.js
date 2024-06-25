@@ -111,3 +111,45 @@ Only return result, not output other infor.
   });
   return result?.content;
 }
+
+/**
+ * Translate the content of the selected cell
+ * @param {string} cell The content of the selected cell
+ * @param {string} target The target you want to translate
+ * @return The translated content or an error message
+ * @customfunction
+ */
+function SALLY_TRANS(cell, target) {
+  if (!cell) {
+    return 'Please select a cell first';
+  }
+  if (!target) {
+    return 'Please enter a target language';
+  }
+  const prompt = `hep me translate the text to target langauge
+TEXT:
+"""
+${cell}
+"""
+
+TARGET:
+"""
+${target}
+"""
+
+Only return result, not output other infor.
+  `;
+  // lock.waitLock(interval);
+  // Utilities.sleep(requestInterval);
+  const result = chat({
+    model: 'gpt-3.5-turbo',
+    messages: [
+      {
+        role: 'user',
+        content: prompt,
+      },
+    ],
+    temperature: 0.7,
+  });
+  return result?.content;
+}
