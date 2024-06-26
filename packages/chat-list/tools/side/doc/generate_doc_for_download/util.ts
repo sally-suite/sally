@@ -6,27 +6,29 @@ import api from "@api/index";
 import { ImageSearchResult, SearchResult } from 'chat-list/types/search';
 
 export interface ICatalog {
-    title_slide: {
+    cover: {
         title: string;
         subtitle: string;
         author: string;
     };
-    overview_slide: {
+    overview: {
+        title: string;
         content: string;
     };
-    contents_slide: {
-        slides: {
-            title: string;
-            image_search_keywords: string;
-            description: string;
-        }[];
+    chapters: {
+        title: string;
+        description: string;
+    }[];
+    summary: {
+        title: string;
+        content: string,
+        keywords: string[]
     }
 }
 
-export const generateCatalog = async (input: string, pageNum: string, language: string): Promise<ICatalog> => {
+export const generateCatalog = async (input: string, language: string): Promise<ICatalog> => {
     const result = await await chatByTemplate(cataLogPrompt, {
-        user_powerpoint_requirements: input,
-        page_num: pageNum + '',
+        user_requirements: input,
         language
     }, {
         temperature: 0.8,
@@ -39,17 +41,19 @@ export const generateCatalog = async (input: string, pageNum: string, language: 
 
 export interface ISlidePage {
     title: string;
-    content: string;
+    paragraphs: string[];
     list: string[];
     image?: string;
     speaker_notes: string;
     image_search_keywords: string;
 }
 
-export const generatePage = async (title: string, description: string, reference: string, language: string): Promise<ISlidePage> => {
+export const generatePage = async (title: string, description: string, catalog: string, reference: string, word_count: number, language: string): Promise<ISlidePage> => {
     const result = await chatByTemplate(createPagePrompt, {
         title,
         description,
+        word_count: word_count + '',
+        catalog,
         reference: reference || 'no reference',
         language
     }, {
@@ -75,3 +79,4 @@ export const searchContent = async (keyword: string) => {
 
     return reply;
 }
+

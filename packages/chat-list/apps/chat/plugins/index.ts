@@ -5,16 +5,22 @@ import Analyst from 'chat-list/plugins/analyst-v2'
 // import Planner from 'chat-list/plugins/planner'
 // import Formula from 'chat-list/plugins/formula';
 import Stock from 'chat-list/plugins/stock';
+// import Crypto from 'chat-list/plugins/crypto';
+import PowerPoint from 'chat-list/plugins/ppt';
+import Word from 'chat-list/plugins/word';
 
 import Sally from './sally';
 
 export const plugins = [
     // Planner,
     Sally,
+    Word,
+    PowerPoint,
     Python,
     Analyst,
     Vision,
     Stock,
+    // Crypto
 ];
 
 export const homeQuickReplies = (): any[] => {

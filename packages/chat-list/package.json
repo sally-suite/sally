@@ -62,6 +62,7 @@
     "clsx": "^1.2.1",
     "date-fns": "2.28.0",
     "default-user-agent": "^1.0.0",
+    "docx": "^8.5.0",
     "echarts": "^5.4.3",
     "echarts-for-react": "^3.0.2",
     "ejs": "^3.1.8",

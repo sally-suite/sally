@@ -6,13 +6,13 @@
 import common from 'chat-list/tools/common';
 import docTool from 'chat-list/tools/doc/writer';
 import slideTool from 'chat-list/tools/side/slide'
+// import wordTool from 'chat-list/tools/side/doc'
+
 import pythonInterpreter from 'chat-list/tools/sheet/python';
 import indicatorTool from 'chat-list/tools/stock/indicators'
 import { ITool } from 'chat-list/types/plugin';
 
 // import * as webPage from './web-page';
-
-
 
 
 export const toolList: ITool[][] = [
