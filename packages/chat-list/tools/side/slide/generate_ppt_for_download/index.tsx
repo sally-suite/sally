@@ -108,7 +108,9 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
     // 在浏览器下载这个文件
     const pptFile = new Blob([file], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
 
-    appendMsg(buildChatMessage(<CardDownload file={pptFile} name={`${title}.pptx`} />, 'card', 'assistant'))
+    const newFile = new File([pptFile], `${title}.docx`, { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+
+    appendMsg(buildChatMessage(<CardDownload files={[newFile]} />, 'card', 'assistant'))
 
     return "Task completed,tell user to choose a favorite layout in PPT,and select the right images from image list,and the PPT is AI-generated and is not guaranteed to be accurate, so please be sure to proofread";
 

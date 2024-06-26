@@ -4,6 +4,20 @@ import createPagePrompt from './prompts/create-page.md'
 import { blobToBase64, extractJsonDataFromMd, template } from 'chat-list/utils'
 import api from "@api/index";
 import { ImageSearchResult, SearchResult } from 'chat-list/types/search';
+import { Document, HeadingLevel, ImageRun, Packer, Paragraph, TextRun } from 'docx'
+// import { saveAs } from "file-saver";
+
+export interface IDocElement {
+    title: string,
+    subtitle?: string,
+    paragraphs?: string[],
+    images?: {
+        src: string,
+        alt: string,
+        width: number,
+        height: number,
+    }[]
+}
 
 export interface ICatalog {
     cover: {
@@ -25,6 +39,7 @@ export interface ICatalog {
         keywords: string[]
     }
 }
+
 
 export const generateCatalog = async (input: string, language: string): Promise<ICatalog> => {
     const result = await await chatByTemplate(cataLogPrompt, {
@@ -80,3 +95,89 @@ export const searchContent = async (keyword: string) => {
     return reply;
 }
 
+export const createDoc = async (elements: IDocElement[]) => {
+    const cover = elements[0];
+    const ps = elements.slice(1);
+    const paragraphs: any[] = [];
+    ps.forEach((el) => {
+        paragraphs.push(new Paragraph({
+            text: el.title,
+            heading: HeadingLevel.HEADING_1
+        }));
+        el?.paragraphs?.forEach((p) => {
+            paragraphs.push(new Paragraph({
+                text: p,
+                style: "normal",
+            }));
+        })
+        el?.images?.forEach((img) => {
+            console.log(img)
+            paragraphs.push(new Paragraph({
+                children: [
+                    new ImageRun({
+                        data: img.src,
+                        transformation: {
+                            width: img.width,
+                            height: img.height,
+                        }
+                    })
+                ]
+            }));
+        })
+    })
+    const doc = new Document({
+        styles: {
+            paragraphStyles: [
+                {
+                    id: "Heading1",
+                    name: "Heading 1",
+                    basedOn: "Normal",
+                    next: "Normal",
+                    quickFormat: true,
+                    run: {
+                        size: 28,
+                        bold: true,
+                        color: "#000000",
+                    },
+                    paragraph: {
+                        spacing: {
+                            after: 240,
+                        },
+                    },
+                },
+                {
+                    id: "normal",
+                    name: "Normal",
+                    basedOn: "Normal",
+                    next: "Normal",
+                    paragraph: {
+                        spacing: {
+                            before: 120,
+                            after: 120,
+                            line: 300,
+                        },
+                    },
+                },
+            ]
+        },
+        sections: [{
+            properties: {},
+            children: [
+                new Paragraph({
+                    text: cover.title,
+                    heading: HeadingLevel.TITLE
+                }),
+                new Paragraph({
+                    text: cover.subtitle,
+                }),
+                ...paragraphs
+            ],
+        }],
+    });
+    // Packer.toBlob(doc).then(blob => {
+    //     console.log(blob);
+    //     // saveAs(blob, "example.docx");
+    //     console.log("Document created successfully");
+    // });
+    return await Packer.toBlob(doc);
+}

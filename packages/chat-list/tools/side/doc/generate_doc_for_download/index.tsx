@@ -2,7 +2,7 @@
 import description from './description.md'
 import { ChatState, ITool } from 'chat-list/types/plugin';
 import docApi from '@api/doc'
-import { generateCatalog, generatePage } from './util';
+import { IDocElement, createDoc, generateCatalog, generatePage } from './util';
 // import pptData from './ppt.json'
 import { buildChatMessage, getImgSize, proxyImage, searchImage } from 'chat-list/utils';
 // import imageStore from 'chat-list/utils/image'
@@ -10,9 +10,10 @@ import { IChatMessage } from 'chat-list/types/message';
 import { searchStore } from 'chat-list/utils/vertor'
 import serApi from "@api/index";
 import { SearchResult } from 'chat-list/types/search';
+import React from 'react';
 // import React from 'react';
-// import CardDownload from 'chat-list/components/card-download-file'
-
+import CardDownload from 'chat-list/components/card-download-file'
+// import docData from './data.json'
 
 // import creaetLayoutPrompt from './prompts/create-layout.md'
 // import { chatByPrompt } from 'chat-list/service/message';
@@ -31,6 +32,7 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
     // 根据大纲生成每页内容和配图建议
     // 根据配图建议生成内容
     const { appendMsg, setTyping, updateMsg } = context;
+
     // const slideElements: ISlideItem[] = [];
     // 三页以内不生成首页和Overview 
     let fileId = '', fileContent = '';
@@ -51,12 +53,13 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
             }))
             fileContent += ps.join('\n')
         } catch (e) {
+            // console.log(e)
             return "Searching for web content failed, please try another web link.";
         }
     }
     const catalog = await generateCatalog(reference, language)
-    // const catalog = pptData;
-    // console.log('catelog', catalog)
+    const docElements: IDocElement[] = [];
+
     const title = catalog.cover?.title;
     const subTitle = catalog.cover?.subtitle;
     const slides = catalog?.chapters || [];
@@ -64,16 +67,18 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
     const articleMessage = buildChatMessage('', 'text', 'assistant');
     const messageId = articleMessage._id;
     appendMsg(articleMessage);
+    docElements.push({ title, subtitle: subTitle })
 
     mark += `# ${title}`
-    mark += `\n## ${subTitle}`
+    mark += `\n\n## ${subTitle}`
     articleMessage.content = mark;
     updateMsg(messageId, articleMessage)
     await docApi.insertTitle(title, 0)
     await docApi.insertTitle(subTitle, 0.5)
 
-    mark += `\n## ${catalog.overview.title}`
-    mark += `\n ${catalog.overview.content}`
+    docElements.push({ title: catalog.overview.title, paragraphs: [catalog.overview.content] })
+    mark += `\n\n## ${catalog.overview.title}`
+    mark += `\n\n${catalog.overview.content}`
     articleMessage.content = mark;
     updateMsg(messageId, articleMessage)
 
@@ -118,8 +123,9 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
             await docApi.insertTitle(page.title, 1)
             await docApi.insertParagraph(page.paragraphs)
 
-            mark += `\n## ${page.title}`
-            mark += `\n ${page.paragraphs?.join('\n\n')}`
+
+            mark += `\n\n## ${page.title}`
+            mark += `\n\n${page.paragraphs?.join('\n\n')}`
 
             articleMessage.content = mark;
             updateMsg(messageId, articleMessage)
@@ -129,10 +135,19 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
             articleMessage.content = mark;
             updateMsg(messageId, articleMessage);
 
+            const docImages: any[] = [];
             if (imageBase64) {
                 await docApi.insertImage(imageBase64, size?.width, size?.height, "", "", "End");
+                docImages.push({
+                    src: imageBase64,
+                    width: size?.width,
+                    height: size?.height
+                })
             }
             await docApi.insertParagraph('')
+
+            docElements.push({ title: page.title, paragraphs: page.paragraphs, images: docImages })
+
 
         } catch (e) {
             console.log(e)
@@ -146,21 +161,23 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
     await docApi.insertParagraph('')
     await docApi.insertParagraph(catalog.summary?.keywords?.join(', '))
 
-    mark += `\n## ${catalog.summary.title}`
-    mark += `\n ${catalog.summary.content}`
+    docElements.push({ title: catalog.summary.title, paragraphs: [catalog.summary.content], images: [] })
+
+    mark += `\n\n## ${catalog.summary.title}`
+    mark += `\n\n${catalog.summary.content}`
     mark += '\n';
-    mark += `\n ${catalog.summary?.keywords?.join(', ')}`
+    mark += `\n${catalog.summary?.keywords?.join(', ')}`
     // appendMsg(buildChatMessage(mark, 'text', 'assistant'));
     articleMessage.content = mark;
     updateMsg(messageId, articleMessage);
 
     // // 在浏览器下载这个文件
-    // const blob = new Blob([mark], { type: 'text/plain' });
+    const markBlob = new Blob([mark], { type: 'text/plain' });
+    const markFile = new File([markBlob], `${title}.md`, { type: 'text/plain' });
 
-    // // 使用 Blob 对象创建一个 File 对象
-    // const file = new File([blob], 'example.md', { type: 'text/plain' });
-
-    // appendMsg(buildChatMessage(<CardDownload file={file} name={`${title}.pptx`} />, 'card', 'assistant'))
+    const wordBlob = await createDoc(docElements as any);
+    const wordFile = new File([wordBlob], `${title}.docx`, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    appendMsg(buildChatMessage(<CardDownload files={[markFile, wordFile]} />, 'card', 'assistant'))
 
     return "Task completed, tell the user to please select the appropriate image, and the article is AI-generated and is not guaranteed to be accurate, so please be sure to proofread.";
 }

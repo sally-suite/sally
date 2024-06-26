@@ -6,8 +6,9 @@ import Analyst from 'chat-list/plugins/analyst-v2'
 // import Formula from 'chat-list/plugins/formula';
 import Stock from 'chat-list/plugins/stock';
 // import Crypto from 'chat-list/plugins/crypto';
-import PowerPoint from 'chat-list/plugins/ppt';
-import Word from 'chat-list/plugins/word';
+import PowerPoint from 'chat-list/plugins/presentation';
+import Word from 'chat-list/plugins/article';
+// import Uml from 'chat-list/plugins/uml';
 
 import Sally from './sally';
 
@@ -19,6 +20,7 @@ export const plugins = [
     Python,
     Analyst,
     Vision,
+    // Uml,
     Stock,
     // Crypto
 ];

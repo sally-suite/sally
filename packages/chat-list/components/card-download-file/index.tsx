@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
     Card,
     CardContent,
@@ -6,16 +6,34 @@ import {
 } from "chat-list/components/ui/card";
 
 interface ICardDownLoadProps {
-    file: Blob;
-    name: string;
+    files: File[];
+    // name: string;
 }
 
 export default function CardCreate(props: ICardDownLoadProps) {
-    const { file, name } = props;
-    const url = useRef(URL.createObjectURL(file))
+    const { files } = props;
+    const lk = useRef<HTMLDivElement>(null);
+    const urls = useRef(files.map(file => {
+        return {
+            url: URL.createObjectURL(file),
+            name: file.name
+        }
+    }));
+    // const load = () => {
+    //     lk.current.querySelectorAll('a').forEach((item, index) => {
+    //         item.click();
+    //     })
+    // }
+    // useEffect(() => {
+    //     load();
+    // }, [])
     return (
-        <div className='markdown bubble text'>
-            <a className='link' href={url.current} download={name}>Download File</a>
+        <div ref={lk} className='flex flex-col markdown bubble text'>
+            {
+                urls.current.map((item, index) => (
+                    <a key={index} className='link' href={item.url} download={item.name}>Download {item.name}</a>
+                ))
+            }
         </div>
     );
 }

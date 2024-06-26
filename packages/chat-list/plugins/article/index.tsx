@@ -6,15 +6,15 @@ import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import CardIntroduce from 'chat-list/components/card-introduce'
 import React from 'react';
-import avatar from 'chat-list/assets/img/powerpoint-32.png';
-
+// import avatar from 'chat-list/assets/img/word-32.png';
+import { func } from 'chat-list/tools/side/doc/generate_doc_for_download'
 export class Start extends ChatPluginBase implements IChatPlugin {
-  name = 'PPT';
-  icon = avatar;
+  name = 'Article';
+  icon = '📘';
   models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   // model = null;
-  action = "ppt";
-  placeholder = i18n.t('slide.agent.sally.placeholder', 'Input your message...');;
+  action = "article";
+  placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
   description = "";
   // introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
   introduce = () => {
@@ -42,7 +42,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
 
     // const quickReplies: QuickReplyItem[] = agents;
     // return quickReplies;
-    return [];
+    return [{
+      code: 'test',
+      name: 'test',
+    }];
   };
   onQuickReply = async (item: QuickReplyItem) => {
     // const { plugins, setPlugin, appendMsg, setTyping } = this.context;
@@ -51,12 +54,15 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     //   setPlugin(plg);
     //   return;
     // }
+    func({
+      context: this.context
+    })
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'search_news', 'search_images', 'create_images', 'generate_presentation'];
+  tools: any[] = ['search', 'search_news', 'search_images', 'create_images', 'generate_article'];
   agents: any[] = [];
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
