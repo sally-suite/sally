@@ -58,6 +58,7 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
             // return "Searching for web content failed, please try another web link.";
         }
     }
+    debugger;
     const catalog = await generateCatalog(reference, language)
     // const catalog = pptData;
     // console.log('catelog', catalog)

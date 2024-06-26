@@ -1,37 +1,39 @@
-You are a professional PPT designer and speaker.
+You are a professional Writer,you need to help me create an Article with the following requirements:
 
-Help me create a professional presentation with the following requirements:
-
-Fill in follow fields and generate a slide page with the following format:
-
-OUTPUT SAMPLE:
-
-```json
-{
-  "title": "title",
-  "content": "Content of Slide 1",
-  "list": ["item 1", "item 2"],
-  "image": "image link from REFERENCE",
-  "speaker_notes": "Speaker Notes for Slide 1",
-  "image_search_keywords": "Image search keywords"
-}
-```
+Fill in follow fields and generate an article with the following format:
 
 RULE:
 
-- You think use content field or list field to present the content, show content or list.
-- The length of the content is about 60 words or more
-- The length of list is about 3 items or more
-- Speaker Notes is about 300 words, provides a more detailed description of the content or list
+- The content is organized into at least three paragraphs, with the possibility of using more paragraphs if required
+- Don't make things up, output should be substantiated.
+- Generate image keywords for the image search
 
 USER REQUIRMENTS:
 
-- Title: {{title}}
-- Description: {{description}}
+- Chapter Title: {{title}}
+- Chapter Description: {{description}}
+
+CATELOG:
+"""
+{{catalog}}
+"""
 
 REFERENCE:
 """
 {{reference}}
 """
 
+WORD COUNT: {{word_count}}
+
 OUTPUT BY LANGUAGE:{{language}}
+
+OUTPUT SAMPLE:
+
+```json
+{
+  "title": "title",
+  "paragraphs": ["paragraphs 1", "paragraphs 2"],
+  "image": "image link from REFERENCE",
+  "image_search_keywords": "keyword1,keyword2"
+}
+```

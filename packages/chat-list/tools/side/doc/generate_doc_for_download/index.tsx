@@ -10,8 +10,8 @@ import { IChatMessage } from 'chat-list/types/message';
 import { searchStore } from 'chat-list/utils/vertor'
 import serApi from "@api/index";
 import { SearchResult } from 'chat-list/types/search';
-import React from 'react';
-import CardDownload from 'chat-list/components/card-download-file'
+// import React from 'react';
+// import CardDownload from 'chat-list/components/card-download-file'
 
 
 // import creaetLayoutPrompt from './prompts/create-layout.md'
@@ -154,14 +154,13 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
     articleMessage.content = mark;
     updateMsg(messageId, articleMessage);
 
+    // // 在浏览器下载这个文件
+    // const blob = new Blob([mark], { type: 'text/plain' });
 
-    // 在浏览器下载这个文件
-    const blob = new Blob([mark], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    // // 使用 Blob 对象创建一个 File 对象
+    // const file = new File([blob], 'example.md', { type: 'text/plain' });
 
-    // 使用 Blob 对象创建一个 File 对象
-    const file = new File([blob], 'example.txt', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-
-    appendMsg(buildChatMessage(<CardDownload file={file} name={`${title}.docx`} />, 'card', 'assistant'))
+    // appendMsg(buildChatMessage(<CardDownload file={file} name={`${title}.pptx`} />, 'card', 'assistant'))
 
     return "Task completed, tell the user to please select the appropriate image, and the article is AI-generated and is not guaranteed to be accurate, so please be sure to proofread.";
 }

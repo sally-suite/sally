@@ -6,14 +6,14 @@ import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import CardIntroduce from 'chat-list/components/card-introduce'
 import React from 'react';
-import avatar from 'chat-list/assets/img/word-32.png';
+// import avatar from 'chat-list/assets/img/word-32.png';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
-  name = 'Word';
-  icon = avatar;
+  name = 'Article';
+  icon = '📘';
   models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   // model = null;
-  action = "word";
+  action = "article";
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
   description = "";
   // introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);

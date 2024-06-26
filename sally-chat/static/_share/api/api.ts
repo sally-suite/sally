@@ -28,6 +28,8 @@ const api = {
   getPoints: "POST /user/get_points",
   getConversation: 'POST /message/get_conversation',
   search: 'POST /search',
+  searchImages: 'POST /search/images',
+  generateImages: 'POST /images/generations',
   getModels: 'POST /models/get_models',
   addModel: 'POST /models/add_model',
   removeModel: 'POST /models/remove_model',
@@ -35,6 +37,7 @@ const api = {
   getPlan: 'POST /plans/get_plan',
   getPlanList: 'POST /plans/get_plans',
   removePlan: 'POST /plans/remove_plan',
+  imageProxy: 'PROXY /images/proxy',
   stockPrices: 'POST /stock/prices',
 };
 

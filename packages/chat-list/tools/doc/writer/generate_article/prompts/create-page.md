@@ -6,6 +6,7 @@ RULE:
 
 - The content is organized into at least three paragraphs, with the possibility of using more paragraphs if required
 - Don't make things up, output should be substantiated.
+- Generate image keywords for the image search
 
 USER REQUIRMENTS:
 
@@ -33,6 +34,6 @@ OUTPUT SAMPLE:
   "title": "title",
   "paragraphs": ["paragraphs 1", "paragraphs 2"],
   "image": "image link from REFERENCE",
-  "image_search_keywords": "Image search keywords"
+  "image_search_keywords": "keyword1,keyword2"
 }
 ```
