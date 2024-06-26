@@ -19,8 +19,8 @@ export const func = async ({ keywords, context }: { keywords: string, context: C
     }
     const msg = buildChatMessage(<CardSearch results={targets} />, 'card', 'assistant');
     appendMsg(msg);
-    const reply = targets.map((item) => {
-        return `## ${item.title}\n\n${item.content || item.snippet}`
+    const reply = targets.map((item, i) => {
+        return `${i + 1}. LINK: [${item.title}](${item.url})\n\nCONTENT:\n\n${item.content || item.snippet}`
     }).join('\n\n');
 
     return `# SEARCH NEWS RESULT:\n\n${reply} `

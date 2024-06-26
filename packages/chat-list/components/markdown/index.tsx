@@ -5,7 +5,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math'
 // import rehypeKatex from 'rehype-katex'
-import rehypeMathjax from 'rehype-mathjax/svg'
+import rehypeMathjax from './rehype-mathjax/svg'
 import remarkMermaid from './remark-mermaidjs/browser'
 import BubbleMenu from '../bubble-menu';
 import Table from './table';
@@ -89,7 +89,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
                 if (isImageLink(url)) {
                   return <Image src={url} />;
                 }
-                return <a target='__blank' {...props}></a>;
+                return <a target='_blank' {...props}></a>;
               },
               img: ({ node, ...props }: any) => {
                 // console.log(props)
