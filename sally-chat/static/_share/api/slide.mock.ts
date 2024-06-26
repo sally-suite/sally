@@ -1,45 +1,28 @@
-import { IChatBody, IChatResult, ICompletionsBody } from 'chat-list/types/chat';
-import { ISlideItem, ISlideService } from 'chat-list/types/api/slide';
-import { isProd } from 'chat-list/utils';
-import api from '.';
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-nocheck
+
+import { ISlideService } from 'chat-list/types/api/slide';
 
 class SheetServiceMock implements ISlideService {
-  getSelectedText = async () => {
-    return 'the Users table stores information about each user, such as their username, email, and password. The Tasks table stores information about each task, including its title, description, due date, and status.'
-  }
-  insertTable = async (value: string[][]) => {
-    return;
-  };
-  insertText = async (value: string) => {
-    return;
-  };
-  insertImage = async (value: string, width: number, height: number, altTitle: string, altDescription: string) => {
-    return;
-  };
-  getDocumentContent = async (value: string) => {
-    return 'the Users table stores information about each user, such as their username, email, and password. The Tasks table stores information about each task, including its title, description, due date, and status.'
-  };
-  getSelectedImageInfo = async () => {
-    return {
-      title: 'mermaid',
-      description: `
-stateDiagram
-[*] --> Still
-Still --> [*]
+  insertTable = () => void 0;
+  insertText = () => void 0;
+  insertImage = () => void 0;
+  getSelectedText = () => void 0;
+  getDocumentContent = () => void 0;
+  registSelectEvent = () => void 0;
+  showSidePanel = () => void 0;
+  getSelectedImageInfo = () => void 0;
+  generateSlide = () => void 0;
+  createPage = () => void 0;
+  createCover = () => void 0;
+  createEnd = () => void 0;
+  deselect = () => void 0;
+  getSlidesText = () => void 0;
+  getSlides = () => void 0;
+  setSpeakerNote = () => void 0;
+  getSelectedSlides = () => void 0;
 
-Still --> Moving
-Moving --> Still
-Moving --> Crash
-Crash --> [*]
-      `
-    }
-  }
-  generateSlide = async (title: string, subTitle: string, list: ISlideItem[]) => {
-    return;
-  }
-  createPage = async (title: string, text: string, list: string[], image: string) => {
-    return;
-  }
 
 }
 export default new SheetServiceMock();

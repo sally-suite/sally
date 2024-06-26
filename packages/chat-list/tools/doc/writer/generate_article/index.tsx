@@ -54,7 +54,8 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
             }))
             fileContent += ps.join('\n')
         } catch (e) {
-            return "Searching for web content failed, please try another web link.";
+            console.log(e)
+            // return "Searching for web content failed, please try another web link.";
         }
     }
     const catalog = await generateCatalog(reference, language)
