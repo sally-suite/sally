@@ -4,6 +4,7 @@ import { isProd } from 'chat-list/utils';
 import api from '@api/index';
 import { getApiConfig } from 'chat-list/local/local';
 import * as openai from 'chat-list/service/open-ai'
+import { IGetImagesOptions } from 'chat-list/types/image';
 
 
 class GptService implements IGptService {
@@ -134,6 +135,13 @@ class GptService implements IGptService {
             return res;
         }
     };
+    generateImages = async (body: IGetImagesOptions) => {
+        const { apiKey } = await getApiConfig();
+        if (!apiKey) {
+            return api.generateImages(body);
+        }
+        return openai.generateImages(body);
+    }
     addModel = (model: string, baseUrl: string) => {
         return api.addModel({ model, baseUrl });
     };
