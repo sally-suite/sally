@@ -13,7 +13,7 @@ import { SearchResult } from 'chat-list/types/search';
 import React from 'react';
 // import React from 'react';
 import CardDownload from 'chat-list/components/card-download-file'
-// import docData from './data.json'
+import docData from './data.json'
 
 // import creaetLayoutPrompt from './prompts/create-layout.md'
 // import { chatByPrompt } from 'chat-list/service/message';
@@ -28,13 +28,9 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
     is_use_search: boolean,
     context: ChatState
 }) => {
-    // 生成大纲
-    // 根据大纲生成每页内容和配图建议
-    // 根据配图建议生成内容
+
     const { appendMsg, setTyping, updateMsg } = context;
 
-    // const slideElements: ISlideItem[] = [];
-    // 三页以内不生成首页和Overview 
     let fileId = '', fileContent = '';
     // let wordCount = word_count + '';
     if (message?.files && message?.files.length > 0) {
@@ -177,7 +173,11 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
 
     const wordBlob = await createDoc(docElements as any);
     const wordFile = new File([wordBlob], `${title}.docx`, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-    appendMsg(buildChatMessage(<CardDownload files={[markFile, wordFile]} />, 'card', 'assistant'))
+    appendMsg(buildChatMessage(<CardDownload files={[wordFile, markFile]} />, 'card', 'assistant'))
+
+    // const wordBlob = await createDoc(docData as any);
+    // const wordFile = new File([wordBlob], `aa.docx`, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    // appendMsg(buildChatMessage(<CardDownload files={[wordFile]} />, 'card', 'assistant'))
 
     return "Task completed, tell the user to please select the appropriate image, and the article is AI-generated and is not guaranteed to be accurate, so please be sure to proofread.";
 }

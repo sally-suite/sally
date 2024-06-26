@@ -1,4 +1,4 @@
-import { QuickReplyItem } from 'chat-list/types/message';
+// import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { LlmModel, } from 'chat-list/types/chat';
@@ -7,7 +7,7 @@ import instruction from './prompt/instruction.md';
 import CardIntroduce from 'chat-list/components/card-introduce'
 import React from 'react';
 // import avatar from 'chat-list/assets/img/word-32.png';
-import { func } from 'chat-list/tools/side/doc/generate_doc_for_download'
+// import { func } from 'chat-list/tools/side/doc/generate_doc_for_download'
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Article';
   icon = '📘';
@@ -21,43 +21,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return <CardIntroduce />
   }
   instruction = instruction;
-  quickReplies = () => {
-    // const { colAgents = [], plugins, platform } = this.context;
-    // const agents = (colAgents || []).filter(agent => {
-    //   if (!agent.enable) {
-    //     return false;
-    //   }
-    //   const plg = plugins.find(p => p.action == agent.id);
-    //   if (plg) {
-    //     return plg.render
-    //   }
-    //   return true;
-    // }).map((agent) => {
-    //   return {
-    //     code: agent.id,
-    //     name: capitalizeFirstLetter(i18n.t(`doc.agent.${agent.id}` as any)),
-    //     tip: i18n.t(`doc.agent.${agent.id}.short_escription`, agent.name)
-    //   }
-    // });
-
-    // const quickReplies: QuickReplyItem[] = agents;
-    // return quickReplies;
-    return [{
-      code: 'test',
-      name: 'test',
-    }];
-  };
-  onQuickReply = async (item: QuickReplyItem) => {
-    // const { plugins, setPlugin, appendMsg, setTyping } = this.context;
-    // const plg = plugins.find(p => p.action == item.code);
-    // if (plg) {
-    //   setPlugin(plg);
-    //   return;
-    // }
-    func({
-      context: this.context
-    })
-  };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;

@@ -19,14 +19,12 @@ export default function CardCreate(props: ICardDownLoadProps) {
             name: file.name
         }
     }));
-    // const load = () => {
-    //     lk.current.querySelectorAll('a').forEach((item, index) => {
-    //         item.click();
-    //     })
-    // }
-    // useEffect(() => {
-    //     load();
-    // }, [])
+    const load = () => {
+        lk.current.querySelector('a').click();
+    }
+    useEffect(() => {
+        load();
+    }, [])
     return (
         <div ref={lk} className='flex flex-col markdown bubble text'>
             {

@@ -111,14 +111,15 @@ export const createDoc = async (elements: IDocElement[]) => {
             }));
         })
         el?.images?.forEach((img) => {
-            console.log(img)
+            const width = 600;
+            const height = width / img.width * img.height;
             paragraphs.push(new Paragraph({
                 children: [
                     new ImageRun({
                         data: img.src,
                         transformation: {
-                            width: img.width,
-                            height: img.height,
+                            width,
+                            height
                         }
                     })
                 ]
