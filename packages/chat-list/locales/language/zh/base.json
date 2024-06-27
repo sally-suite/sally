@@ -62,6 +62,7 @@
   "common.analyze_by_vision": "通过视觉分析",
   "common.chat": "聊天",
   "common.tool": "工具",
+  "common.download": "下载",
   "common.tool_placeholder": "输入您的需求并选择要使用的工具",
   "common.gpt_formulas": "GPT公式",
   "common.edit_data": "编辑数据",

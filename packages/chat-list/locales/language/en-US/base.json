@@ -29,6 +29,7 @@
   "common.tools": "Tools",
   "common.agents": "Agents",
   "common.setting": "Setting",
+  "common.download": "Download",
   "common.openai_setting_notes": " You can use Sally Chat by free using your OpenAI Key,you can get one at this link <a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>.",
   "common.openai_setting_placeholder": "Input your OpenAI Key",
   "common.confirm": "Confirm",

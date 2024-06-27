@@ -5,10 +5,12 @@ import slideApi from '@api/slide';
 import colors, { themes } from 'chat-list/data/templates/colors';
 import Modal from 'chat-list/components/modal'
 import useChatState from 'chat-list/hook/useChatState';
-import { ListEnd, Palette, Sheet } from 'lucide-react';
+import { Grid3X3, ListEnd, Palette, Sheet } from 'lucide-react';
 import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next'
+import XLSX from 'xlsx';
+import { ITableOption } from 'chat-list/types/api/sheet';
 
 interface ITableProps {
   className?: string;
@@ -49,13 +51,7 @@ export default React.memo(function Table({
     secondRowColor,
     footerRowColor,
     headerFontColor,
-  }: {
-    headerRowColor: string;
-    firstRowColor: string;
-    secondRowColor: string;
-    footerRowColor: string;
-    headerFontColor: string;
-  }) => {
+  }: ITableOption) => {
     const tb = table.current;
     const thead = tb.tHead;
     if (thead) {
@@ -134,6 +130,12 @@ export default React.memo(function Table({
   const handleClose = () => {
     setOpen(false);
   };
+  const downLoadExcel = async () => {
+    const ws = XLSX.utils.table_to_sheet(table.current);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+    XLSX.writeFile(wb, "SheetJS.xlsx");
+  }
 
   useEffect(() => {
     setTableStyle(colors[0]);
@@ -187,12 +189,24 @@ export default React.memo(function Table({
             >
               {t('common.table.append')}
             </IconButton>
+
+          </div>
+        )
+
+      }
+      {
+        docType === 'chat' && (
+          <div className="flex flex-row mb-2 w-full text-sm justify-start">
+            <IconButton
+              className=' w-auto ml-1 px-1 py-3 '
+              onClick={downLoadExcel}
+              icon={Grid3X3}
+            >
+              {t('common.download')}
+            </IconButton>
           </div>
         )
       }
-
-
-
       <Modal
         open={open}
         title="Table Style"

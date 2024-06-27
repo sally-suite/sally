@@ -61,6 +61,7 @@
     "common.analyze_by_vision": "Analysieren durch Vision",
     "common.chat": "Chat",
     "common.tool": "Werkzeug",
+    "common.download": "Herunterladen",
     "common.tool_placeholder": "Geben Sie Ihre Anforderungen ein und wählen Sie das gewünschte Werkzeug aus",
     "common.gpt_formulas": "GPT-Formeln",
     "common.edit_data": "Daten bearbeiten",
