@@ -16,10 +16,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   action = "sally";
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
   description = "Your AI Assistant, powered by GPT or Gemini.";
-  // introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
-  introduce = () => {
-    return <CardIntroduce />
-  }
+  introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
+  // introduce = () => {
+  //   return <CardIntroduce />
+  // }
   instruction = instruction;
   fileConfig = {
     accept: {
@@ -34,7 +34,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'search_news', 'search_images', 'create_images'];
+  tools: any[] = [];
   agents: any[] = [];
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
