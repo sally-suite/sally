@@ -49,7 +49,11 @@ const router = createMemoryRouter(
     {
       path: '/python-editor',
       element: <PythonEditor />,
-    }
+    },
+    {
+      path: '/:agent/*',
+      element: <ChatList />
+    },
     // {
     //   path: '/agent-store',
     //   element: <AgentStore />,

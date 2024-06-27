@@ -28,6 +28,7 @@ import ToolList from 'chat-list/components/tool-list';
 import AgentPanel from '../agent-panel';
 import NewChat from 'chat-list/components/new-chat'
 import { useTranslation } from 'react-i18next'
+import { useNavigate, useParams } from 'react-router-dom';
 
 interface IChatListProps {
   className?: string;
@@ -36,6 +37,9 @@ interface IChatListProps {
 const App = (props: IChatListProps) => {
   const { className } = props;
   const { t } = useTranslation('base')
+  const navigate = useNavigate();
+  const { agent } = useParams();
+
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
   // const navigate = useNavigate();
@@ -143,6 +147,15 @@ const App = (props: IChatListProps) => {
       }
     }
   }, [loading]);
+
+  useEffect(() => {
+    if (agent) {
+      setPlugin(plugins.find(p => p.action === agent));
+    } else {
+      setPlugin(plugins[0]);
+    }
+
+  }, [agent]);
 
 
   if (loading) {

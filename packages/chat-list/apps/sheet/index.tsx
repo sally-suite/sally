@@ -48,7 +48,11 @@ const router = createMemoryRouter(
     {
       path: '/javascript-editor',
       element: <JavascriptEditor />,
-    }
+    },
+    {
+      path: '/:agent/*',
+      element: <ChatList />
+    },
     // {
     //   path: '/agent-store',
     //   element: <AgentStore />,
