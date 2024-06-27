@@ -126,7 +126,7 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
             articleMessage.content = mark;
             updateMsg(messageId, articleMessage)
 
-            mark += images?.map((img) => { return `![${page.title}](${img})` })?.join('\n') || '';
+            mark += images?.map((img) => { return `![${page.title}](${img})` })?.join('\n\n') || '';
 
             articleMessage.content = mark;
             updateMsg(messageId, articleMessage);
@@ -167,7 +167,7 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
     articleMessage.content = mark;
     updateMsg(messageId, articleMessage);
 
-    // // 在浏览器下载这个文件
+    // 在浏览器下载这个文件
     const markBlob = new Blob([mark], { type: 'text/plain' });
     const markFile = new File([markBlob], `${title}.md`, { type: 'text/plain' });
 

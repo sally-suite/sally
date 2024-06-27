@@ -23,10 +23,12 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
         fileId = message.files[0].name;
         fileContent = message.content;
         pageNum = 'Unlimited, determined based on document content';
+    } else {
+        fileId = 'input-message';
+        fileContent = message.content;
     }
     const catalog = await generateCatalog(reference + '\n\n' + fileContent, pageNum, language)
-    // const catalog = pptData;
-    // console.log('catelog', catalog)
+
     const title = catalog.title_slide?.title;
     const subTitle = catalog.title_slide?.subtitle;
     const slides = catalog.contents_slide?.slides || []
@@ -56,15 +58,15 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
         setTyping(true)
         const item = slides[i];
         try {
-            let refer = '';
-            if (fileId && fileContent) {
-                const result = await searchStore(fileId, fileContent, item.description, 3)
+            let refer = fileContent;
+            if (fileId && fileContent && fileContent.length > 1000) {
+                const result = await searchStore(fileId, fileContent, item.description, 3);
                 refer = result.join('\n');
             }
             const page = await generatePage(item.title, item.description, refer, language);
-            let images: string[] = []
+            let images: string[] = [];
             if (is_add_image) {
-                images = await searchImage(page.image_search_keywords, 4)
+                images = await searchImage(page.image_search_keywords, 4);
                 // appendMsg(buildChatMessage(<CardSlideImages title={page.title} images={images} />, 'card', 'assistant'))
             }
             setTyping(true)
@@ -104,13 +106,15 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
         }
     }
 
+    const markBlob = new Blob([mark], { type: 'text/plain' });
+    const markFile = new File([markBlob], `${title}.md`, { type: 'text/plain' });
+
     const file = await generateSlides(slideElements, { outputType: 'blob', download: true }) as Blob;
     // 在浏览器下载这个文件
     const pptFile = new Blob([file], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+    const newFile = new File([pptFile], `${title}.pptx`, { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
 
-    const newFile = new File([pptFile], `${title}.docx`, { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
-
-    appendMsg(buildChatMessage(<CardDownload files={[newFile]} />, 'card', 'assistant'))
+    appendMsg(buildChatMessage(<CardDownload files={[newFile, markFile]} />, 'card', 'assistant'))
 
     return "Task completed,tell user to choose a favorite layout in PPT,and select the right images from image list,and the PPT is AI-generated and is not guaranteed to be accurate, so please be sure to proofread";
 
@@ -131,10 +135,6 @@ export default {
                 "type": "boolean",
                 "description": `Default is true, set to true if the user wants to add image.`
             },
-            // "is_use_search": {
-            //     "type": "boolean",
-            //     "description": `Default is false, set to true if the user wants to use a search engine.`
-            // },
             "page_num": {
                 "type": "number",
                 "description": `Number of pages of PPT to generate, default is 5`
@@ -147,7 +147,6 @@ export default {
         "required": [
             "reference",
             "is_add_image",
-            // "is_use_search",
             "page_num",
             "language"
         ]

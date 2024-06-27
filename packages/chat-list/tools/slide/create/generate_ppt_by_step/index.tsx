@@ -28,6 +28,9 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
         fileId = message.files[0].name;
         fileContent = message.content;
         pageNum = 'Unlimited, determined based on document content';
+    } else {
+        fileId = 'input-message';
+        fileContent = message.content;
     }
     const catalog = await generateCatalog(reference + '\n\n' + fileContent, pageNum, language)
     // const catalog = pptData;
@@ -53,8 +56,8 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
         setTyping(true)
         const item = slides[i];
         try {
-            let refer = '';
-            if (fileId && fileContent) {
+            let refer = fileContent;
+            if (fileId && fileContent && fileContent.length > 1000) {
                 const result = await searchStore(fileId, fileContent, item.description, 3)
                 refer = result.join('\n');
             }
