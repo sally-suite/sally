@@ -57,7 +57,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   replies: [],
   mode: 'chat',
   mute: false,
-  model: 'gpt-3.5-turbo',
+  model: 'deepseek-chat',
   dataAsContext: true,
   dataContext: '',
   tools: []

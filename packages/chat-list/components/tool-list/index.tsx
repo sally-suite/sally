@@ -107,6 +107,11 @@ export default function ToolList(props: IToolListProps) {
     //         setCanUseTool(true)
     //     }
     // }, [model, agentTools])
+
+    if (plugin?.tools?.length == 0) {
+        return null;
+    }
+
     return (
         <>
 

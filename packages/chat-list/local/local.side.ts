@@ -269,11 +269,11 @@ export const setModel = async (model: string) => {
 }
 export const getModel = async () => {
   const model = await getChromeStore(USER_SET_AI_MODEL);
-  return model || 'gpt-3.5-turbo';
+  return model || 'deepseek-chat';
 }
 
 export async function getApiConfig() {
-  const model = await getChromeStore(USER_SET_AI_MODEL) || 'gpt-3.5-turbo';
+  const model = await getChromeStore(USER_SET_AI_MODEL) || 'deepseek-chat';
   const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;
   const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
   const apiHost = await getChromeStore(apiBaseUrlKey) || 'https://api.openai.com/v1'

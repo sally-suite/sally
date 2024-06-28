@@ -64,6 +64,8 @@ export const render = () => {
     if (!container) {
         container = document.createElement('div');
         container.id = '__sally_chat__';
+        container.style.position = 'relative';
+        container.style.zIndex = 10000000;
         document.body.appendChild(container);
     }
     const root = createRoot(container); // createRoot(container!) if you use TypeScript

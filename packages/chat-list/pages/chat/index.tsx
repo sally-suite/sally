@@ -83,10 +83,8 @@ const App = () => {
                 onClick={() => setOpen(false)}></div>
 
             <div className={cn(
-                'fixed top-0 bottom-0 left-0 w-3/4 z-20 sm:relative  sm:top-auto sm:left-auto sm:bottom-auto sm:w-64',
-                'flex-shrink-0 overflow-x-hidden bg-token-sidebar-surface-primary border-r  bg-white',
-                'transition-all ease-in-out ',
-                open ? 'translate-x-0' : '-translate-x-full sm:translate-x-0'
+                'fixed top-0 bottom-0 left-0 z-20 ',
+                'flex-shrink-0 overflow-x-hidden bg-token-sidebar-surface-primary  bg-white',
             )}>
                 <LeftNavigation onOpen={(open) => setOpen(open)} />
             </div>
