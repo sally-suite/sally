@@ -39,13 +39,8 @@ function setValues(values, sheetName) {
     sheet = activeSpreadsheet.getSheetByName(sheetName);
   }
   const selection = sheet.getActiveRange();
-  let startRow = 1; // 起始行号
-  let startColumn = 1; // 起始列号
-
-  if (selection.getNumRows() > 1 || selection.getNumColumns() > 1) {
-    startRow = selection.getRow();
-    startColumn = selection.getColumn();
-  }
+  const startRow = selection.getRow(); // 起始行号
+  const startColumn = selection.getColumn(); // 起始列号
 
   const numRows = values.length; // 数据行数
   const numColumns = values[0].length; // 数据列数
