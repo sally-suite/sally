@@ -1,13 +1,18 @@
 
 export const MODEL_LIST = [
-    {
-        value: 'gpt-3.5-turbo',
-        name: 'GPT-3.5'
-    },
+
     // {
     //     value: 'gpt-4',
     //     name: 'GPT-4'
     // },
+    {
+        value: 'deepseek-chat',
+        name: 'DEEPSEAK'
+    },
+    {
+        value: 'gpt-3.5-turbo',
+        name: 'GPT-3.5'
+    },
     {
         value: 'gpt-4o',
         name: 'GPT-4o'
@@ -20,10 +25,7 @@ export const MODEL_LIST = [
     //     value: 'ERNIE-Speed-128K',
     //     name: 'ERNIE'
     // },
-    {
-        value: 'deepseek-chat',
-        name: 'DEEPSEAK'
-    },
+
     // {
     //     value: 'glm-4-air',
     //     name: 'GLM-4-AIR'

@@ -163,13 +163,13 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           setMute(!mute)
         },
       },
-      // {
-      //   icon: MessageSquarePlus as any,
-      //   title: t('base:common.new_chat'),
-      //   onClick: () => {
-      //     newChat();
-      //   },
-      // },
+      {
+        icon: MessageSquarePlus as any,
+        title: t('base:common.new_chat'),
+        onClick: () => {
+          newChat();
+        },
+      },
     ];
     return actions;
   }, [mute, plugin]);
@@ -237,8 +237,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           toolbar={toolbars}
           onToolbarClick={onToolbarClick}
           onAccessoryToggle={onAccessoryToggle}
-          mentions={mentions}
-          prompts={(docType === 'doc' || docType === 'side') ? prompt[i18n.resolvedLanguage as any] || prompt['en-US'] : []}
+          mentions={[]}
+          // prompts={(docType === 'doc' || docType === 'side') ? prompt[i18n.resolvedLanguage as any] || prompt['en-US'] : []}
+          prompts={[]}
           files={fileList}
           onFilesChange={onFilesChange}
         // onImageSend={onImageSend}
