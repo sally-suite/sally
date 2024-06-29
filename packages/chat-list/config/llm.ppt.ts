@@ -59,4 +59,7 @@ export const VISION_MODEL_LIST = [
     },
 ];
 
+export const DEFAULT_MODEL = 'deepseek-chat';
+
+
 export default VISION_MODEL_LIST;

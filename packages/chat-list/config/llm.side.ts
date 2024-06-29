@@ -26,10 +26,10 @@ export const MODEL_LIST = [
         value: 'gpt-4o',
         name: 'GPT-4o'
     },
-    // {
-    //     value: 'glm-4-air',
-    //     name: 'GLM-4-AIR'
-    // }
+    {
+        value: 'glm-4-air',
+        name: 'GLM-4-AIR'
+    }
     // {
     //     value: 'gemini-pro',
     //     name: 'GEMINI'
@@ -58,5 +58,7 @@ export const VISION_MODEL_LIST = [
         name: 'GPT-4o'
     },
 ];
+
+export const DEFAULT_MODEL = 'deepseek-chat';
 
 export default VISION_MODEL_LIST;

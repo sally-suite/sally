@@ -110,7 +110,7 @@ export default function LicenseSetting() {
                 {
                     !loading && (
                         <div className="p-1">
-                            <Input placeholder='Input your License' value={licenseKey} onChange={onValueChange} />
+                            <Input placeholder='Input your Access Key' value={licenseKey} onChange={onValueChange} />
                             {
                                 error && (
                                     <p className='p-1 text-red-500'>

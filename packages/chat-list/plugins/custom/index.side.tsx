@@ -1,6 +1,6 @@
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 // import { tools } from 'chat-list/tools/sheet/coder';
-import { getSheetInfo } from "chat-list/service/sheet";
+// import { getSheetInfo } from "chat-list/service/sheet";
 import { IAgent } from "chat-list/types/agent";
 import docApi from "@api/doc";
 
@@ -27,9 +27,9 @@ export class CustomAgent extends ChatPluginBase implements IChatPlugin {
   injectContext = async () => {
     const text = await docApi.getSelectedText();
     if (text) {
-      return `I have selected some text.`
+      return `I HAVE SELECTED TEXT:\n${text}\n`
     }
-    return "I didn't selected some text.";
+    return "NO SELECTED TEXT.";
   }
 }
 

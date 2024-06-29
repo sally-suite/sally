@@ -150,7 +150,13 @@ const App = (props: IChatListProps) => {
 
   useEffect(() => {
     if (agent) {
-      setPlugin(plugins.find(p => p.action === agent));
+      const plg = plugins.find(p => p.action === agent);
+      debugger;
+      if (plg) {
+        setPlugin(plg);
+      } else {
+        navigate('/');
+      }
     } else {
       setPlugin(plugins[0]);
     }

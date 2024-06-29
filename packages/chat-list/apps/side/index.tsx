@@ -22,7 +22,7 @@ import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 
-const router = createHashRouter(
+const router = createMemoryRouter(
     [
         {
             path: '/',

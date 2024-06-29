@@ -1,3 +1,4 @@
+import { DEFAULT_MODEL } from "chat-list/config/llm";
 import { USER_SET_AI_MODEL, USER_SET_MODEL_API_BASE_URL, USER_SET_MODEL_API_KEY } from "chat-list/config/openai";
 import { SHEET_CHAT_FROM_LANG, SHEET_CHAT_TO_LANG, SHEET_CHAT_TRANSLATE_ENGINE } from "chat-list/config/translate";
 import { GptModel } from "chat-list/types/chat";
@@ -179,11 +180,11 @@ export const setModel = async (model: string) => {
   return setLocalStore(USER_SET_AI_MODEL, model);
 }
 export const getModel = async () => {
-  return getLocalStore(USER_SET_AI_MODEL) || 'deepseek-chat';
+  return getLocalStore(USER_SET_AI_MODEL) || DEFAULT_MODEL;
 }
 
 export async function getApiConfig() {
-  const model = getLocalStore(USER_SET_AI_MODEL) || 'deepseek-chat';
+  const model = getLocalStore(USER_SET_AI_MODEL) || DEFAULT_MODEL;
   const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;
   const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
   const apiHost = getLocalStore(apiBaseUrlKey) || 'https://api.openai.com/v1'

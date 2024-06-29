@@ -37,6 +37,7 @@ import userApi from '@api/user';
 import CustomAgent from 'chat-list/plugins/custom';
 import { IAgent } from 'chat-list/types/agent';
 import ToolMessage from 'chat-list/components/tool-message';
+import { DEFAULT_MODEL } from 'chat-list/config/llm';
 // import sheetApi from '@api/sheet';
 // import docApi from '@api/doc';
 // import { getValues } from 'chat-list/service/sheet';
@@ -57,7 +58,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   replies: [],
   mode: 'chat',
   mute: false,
-  model: 'deepseek-chat',
+  model: DEFAULT_MODEL,
   dataAsContext: true,
   dataContext: '',
   tools: []
@@ -430,6 +431,7 @@ const ChatProvider = ({
           return new CustomAgent(agent)
         });
         setPlugins(insidePlugins.concat(customAgents));
+
       }
 
     } catch (e) {
@@ -570,7 +572,9 @@ const ChatProvider = ({
 
   useEffect(() => {
     loadAgents();
-  }, [plugin])
+  }, [])
+
+  // console.log('agent_tools', agentTools)
 
   return (
     <ChatContext.Provider value={context.current}>

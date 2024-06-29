@@ -5,7 +5,7 @@ import { plugins } from 'chat-list/apps/chat/plugins';
 import { init } from 'chat-list/service/log'
 import { UserProvider } from 'chat-list/store/userContext';
 import { ChatProvider } from 'chat-list/store/chatContext';
-import { createHashRouter, RouterProvider } from 'react-router-dom';
+import { createHashRouter, createMemoryRouter, RouterProvider } from 'react-router-dom';
 import 'chat-list/components/icon/svg-icons-register';
 import 'chat-list/assets/css/global.css';
 import 'chat-list/assets/css/common.less';

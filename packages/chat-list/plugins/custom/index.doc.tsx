@@ -34,9 +34,9 @@ export class CustomAgent extends ChatPluginBase implements IChatPlugin {
     } else if (docType == 'doc') {
       const text = await docApi.getSelectedText();
       if (text) {
-        return `I have selected some text.`
+        return `I HAVE SELECTED TEXT:\n${text}\n`
       }
-      return "I didn't selected some text.";
+      return "NO SELECTED TEXT.";
     } else {
       return '';
     }

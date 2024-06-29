@@ -308,6 +308,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     getTools = () => {
         const { docType, agentTools, plugin } = this.context;
+        console.log('agentTools', agentTools)
         // const agentToolKey = `${docType}_${AGENT_TOOL}_${this.action}`;
         const tools = this.tools;
         // const agentTools: IAgentToolItem[] = getLocalStore(agentToolKey)
@@ -328,7 +329,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
             }));
         } else {
-            const newList = agentTools.map((tool) => {
+            const newList = agentTools.filter(p => p.enable).map((tool) => {
                 return {
                     id: tool.id,
                     name: snakeToWords(tool.name),
@@ -435,6 +436,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     })
     buildAllTools = () => {
         const agentTools: IAgentToolItem[] = this.getTools();
+        console.log(agentTools)
         // const colAgents: IAgentToolItem[] = this.getAgents();
         // const { agentTools, colAgents } = this.context;
         // debugger;
@@ -451,7 +453,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { appendMsg, model, showMessage } = this.context;
         // console.log('tool_call.function.arguments', tool_call.function.arguments)
         let args = JSON.parse(tool_call.function.arguments);
-        if (model === 'glm-4') {
+        if (model.startsWith('glm')) {
             args = adaptToolArguments(args)
         }
         const name = tool_call.function.name;
@@ -966,7 +968,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (typeof toolMap[name] === 'function') {
                     // res = await this.handleTools(tool_call, toolMap, message, dataContext)
                     let args = JSON.parse(tool_call.function.arguments);
-                    if (model === 'glm-4') {
+                    if (model.startsWith('glm')) {
                         args = adaptToolArguments(args)
                     }
                     res = await toolMap[name]({

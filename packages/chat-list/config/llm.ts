@@ -6,10 +6,10 @@ export const MODEL_LIST = [
     //     name: 'GPT-4'
     // },
 
-    {
-        value: 'deepseek-chat',
-        name: 'DEEPSEAK'
-    },
+    // {
+    //     value: 'deepseek-chat',
+    //     name: 'DEEPSEAK'
+    // },
     {
         value: 'gpt-3.5-turbo',
         name: 'GPT-3.5'
@@ -46,5 +46,7 @@ export const VISION_MODEL_LIST = [
         name: 'GPT-4o'
     },
 ];
+
+export const DEFAULT_MODEL = 'gpt-3.5-turbo';
 
 export default VISION_MODEL_LIST;

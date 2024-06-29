@@ -8,15 +8,16 @@ import { chatByPrompt } from 'chat-list/service/message';
 import { buildChatMessage } from 'chat-list/utils';
 import { IChatResult } from 'chat-list/types/chat';
 import docApi from '@api/doc'
+import { IChatMessage } from 'chat-list/types/message';
 
-export const main: ITool['func'] = async ({ input, context }: { input: string, context: ChatState }): Promise<any> => {
+export const main: ITool['func'] = async ({ message, context }: { message: IChatMessage, context: ChatState }): Promise<any> => {
     const text = await docApi.getSelectedText();
     if (!text) {
         return `No text selected`;
     }
     const resMsg = buildChatMessage('', 'text');
     let isAppend = false;
-    const result = await chatByPrompt(`user selected text:\n${text}`, input, { stream: true, temperature: 0.8 }, (done: boolean, res: IChatResult) => {
+    const result = await chatByPrompt(`user selected text:\n${text}`, message.content, { stream: true, temperature: 0.8 }, (done: boolean, res: IChatResult) => {
         if (!isAppend) {
             resMsg.content = res.content;
             context.appendMsg(resMsg);
@@ -35,14 +36,12 @@ export default {
     "parameters": {
         "type": "object",
         "properties": {
-            "input": {
+            "empty": {
                 "type": "string",
-                "description": `Content user input`
+                "description": `empty`
             }
         },
-        "required": [
-            "input"
-        ],
+        "required": [],
     },
     func: main
 } as unknown as ITool;

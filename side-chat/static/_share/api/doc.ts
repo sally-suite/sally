@@ -1,12 +1,9 @@
-import { IChatBody, IChatResult, ICompletionsBody, IMessageBody } from 'chat-list/types/chat';
-import { IUserOrderState } from 'chat-list/types/license';
+import { IMessageBody } from 'chat-list/types/chat';
 import { IChatWithPromptOptions, IDocService } from 'chat-list/types/api/doc'
 import {
   insertText, insertTable, getSelectedText, registSelectEvent, runScript,
   insertImage, getDocumentContent, getSelectedImageInfo, deselect, insertTitle, insertParagraph
 } from '../add-on/doc'
-import { isProd } from 'chat-list/utils';
-import api from './index';
 
 class SheetServiceMock implements IDocService {
   insertTable = insertTable;
