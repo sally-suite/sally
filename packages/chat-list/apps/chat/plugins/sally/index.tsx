@@ -1,21 +1,19 @@
-import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { LlmModel, } from 'chat-list/types/chat';
-import { capitalizeFirstLetter } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
-import CardIntroduce from 'chat-list/components/card-introduce';
-import React from 'react';
+import sallyPng from 'chat-list/assets/img/sally-32.png';
+
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
-  icon = "👱‍♀️";
+  icon = sallyPng;
   models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   // model = null;
   action = "sally";
-  placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
-  description = "Your AI Assistant, powered by GPT or Gemini.";
+  placeholder = "Message Sally";
+  description = "Your AI Assistant";
   introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
   // introduce = () => {
   //   return <CardIntroduce />
