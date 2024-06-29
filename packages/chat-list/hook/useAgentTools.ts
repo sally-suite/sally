@@ -129,6 +129,7 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
             }
         }).filter(p => !!p);
         setColAgents(colAgents);
+
     }
     const reset = () => {
         const tools = plugin.tools;
@@ -152,9 +153,9 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
         })
         setColAgents(colAgents);
     }
-    useEffect(() => {
-        init();
-    }, [plugin])
+    // useEffect(() => {
+    //     init();
+    // }, [plugin])
     return {
         agentTools,
         colAgents,
