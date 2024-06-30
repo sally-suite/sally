@@ -1,14 +1,9 @@
-Help user do follow tasks to complete data, only be invoked if the user has selected a data range.
+Complete table data based on user's requiremnts or table heads, only be invoked if the user has selected a data range.
 
-TASK INCLUDES:
+CAN DO FOLLOW TASKs:
 
 - analyze sentiment
 - translition
 - sumarize text
 - generate content
 - extract information
-
-RULES:
-
-- Do not perform data calculation tasks
-- Do not perform tasks about cells
