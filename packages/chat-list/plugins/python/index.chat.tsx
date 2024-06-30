@@ -90,7 +90,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     }
 
     const { setTyping, plugins, appendMsg, updateMsg, agentTools, tools } = this.context;
-
+    setTyping(true);
     if (this.memory.length == 0) {
       const sheetInfo = await getSheetInfo();
       if (sheetInfo) {
