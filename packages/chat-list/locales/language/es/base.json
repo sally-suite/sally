@@ -61,6 +61,7 @@
   "common.analyze_by_vision": "Analizar por Visión",
   "common.chat": "Chat",
   "common.tool": "Herramienta",
+  "common.chat_only": "Solo chat",
   "common.download": "Descargar",
   "common.tool_placeholder": "Ingrese sus requisitos y seleccione la herramienta que desea usar",
   "common.gpt_formulas": "Fórmulas GPT",

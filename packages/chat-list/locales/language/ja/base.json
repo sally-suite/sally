@@ -25,6 +25,7 @@
     "common.create_agent": "エージェントを作成する",
     "common.new_agent_request": "カスタムエージェントリクエスト",
     "common.tools": "ツール",
+    "common.chat_only": "チャットのみ",
     "common.agents": "エージェント",
     "common.openai_setting_notes": "OpenAIキーを使用してSally Chatを無料で利用できます。キーは<a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>こちら</a>から取得できます。",
     "common.openai_setting_placeholder": "OpenAIキーを入力してください",

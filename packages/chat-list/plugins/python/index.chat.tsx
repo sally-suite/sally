@@ -13,6 +13,9 @@ import { initEnv } from "chat-list/tools/sheet/python/util";
 // import avatarPng from 'chat-list/assets/img/python-32.png';
 import CardUpload from 'chat-list/components/card-upload'
 import avatarPng from 'chat-list/assets/img/excel-32.png';
+import { snakeToWords } from "chat-list/utils";
+import { chatByTemplate } from "chat-list/service/message";
+import understandPrompt from './promps/understand.excel.md'
 
 /**
  * Code generation and run it in Google Apps Script
@@ -84,6 +87,39 @@ export class Code extends ChatPluginBase implements IChatPlugin {
       await initEnv();
       toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
       this.initialize = true;
+    }
+
+    const { setTyping, plugins, appendMsg, updateMsg, agentTools, tools } = this.context;
+
+    if (this.memory.length == 0) {
+      const sheetInfo = await getSheetInfo();
+      if (sheetInfo) {
+        this.push({ role: 'user', content: message.content })
+        const newMsg = this.buildChatMessage('', 'text', message.to, 'assistant');
+        let isAppend = false;
+        const result = await chatByTemplate(understandPrompt, {
+          input: message.content,
+          sheet_info: sheetInfo,
+          language: (message.content as string).substring(0, 2)
+        },
+          { stream: true },
+          (done, result) => {
+            if (!result.content) {
+              return;
+            }
+            if (!isAppend) {
+              isAppend = true;
+              newMsg.content = result.content;
+              appendMsg(newMsg)
+            } else {
+              newMsg.content = result.content;
+              updateMsg(newMsg._id, newMsg);
+            }
+          }
+        )
+        this.push({ role: 'assistant', content: result.content })
+        return;
+      }
     }
 
     return await super.onReceive(message, options)

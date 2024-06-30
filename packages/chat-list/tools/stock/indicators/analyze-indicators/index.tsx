@@ -5,12 +5,8 @@ import { IChatMessage } from 'chat-list/types/message';
 import dayjs from 'dayjs'
 import api from '@api/index'
 import { StockData } from 'chat-list/types/stock';
-import CardStockIndicator, { buildOption } from 'chat-list/components/card-stock-indicator'
 import { base64ToFile, buildChatMessage } from 'chat-list/utils';
 import { analyzeIndicator } from './util';
-
-
-import React from 'react';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { renderEChart } from 'chat-list/utils/chart';
 import image from 'chat-list/utils/image';

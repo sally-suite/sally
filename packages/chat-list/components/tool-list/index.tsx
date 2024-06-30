@@ -146,6 +146,13 @@ export default function ToolList(props: IToolListProps) {
                                 </div>
                             )
                         }
+                        {
+                            agentTools?.length == 0 && (
+                                <div className='flex flex-row items-center text-gray-500 text-sm  whitespace-nowrap  px-1 cursor-pointer'>
+                                    {t('common.chat_only')}
+                                </div>
+                            )
+                        }
 
                     </div>
                 </DropdownMenuTrigger>

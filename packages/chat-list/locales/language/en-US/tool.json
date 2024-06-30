@@ -42,6 +42,8 @@
     "generate_article.tip": "Enter the article topic, You can upload a file or paste a link as a reference.",
     "search_news": "Search News",
     "search_news.tip": "Enter a news topic and let me summarize the news for you.",
-    "analyze_indicators": "Analyze Indicators",
-    "analyze_indicators.tip": "Please enter the stock symbol for the US market, as well as and indicators such as macd, kdj, ema, rsi."
+    "analyze_indicators": "Analyze Stock Indicators",
+    "analyze_indicators.tip": "Please enter the stock symbol for the US market, as well as indicators such as macd, kdj, ema, rsi.",
+    "analyze_crypto_indicators": "Analyze Crypto Indicators",
+    "analyze_crypto_indicators.tip": "请输入货币对代码，如 BTCUSD，以及 macd、kdj、ema、rsi 等指标。"
 }

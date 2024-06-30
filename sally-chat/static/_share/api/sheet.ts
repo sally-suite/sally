@@ -109,7 +109,8 @@ class SheetServiceMock implements ISheetService {
       return {
         sheetName: sheetName,
         headers: headers,
-        dataRangeCells: dataRangeCells
+        dataRangeCells: dataRangeCells,
+        firstThreeRowData: data.slice(0, 3)
       };
     });
 

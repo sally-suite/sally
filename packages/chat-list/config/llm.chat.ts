@@ -12,6 +12,10 @@ export const MODEL_LIST = [
         value: 'deepseek-chat',
         name: 'DEEPSEAK'
     },
+    {
+        value: 'gpt-3.5-turbo',
+        name: 'GPT-3.5'
+    },
     // {
     //     value: 'glm-4-air',
     //     name: 'GLM-4-AIR'

@@ -5,6 +5,8 @@ import Analyst from 'chat-list/plugins/analyst-v2'
 // import Planner from 'chat-list/plugins/planner'
 // import Formula from 'chat-list/plugins/formula';
 import Stock from 'chat-list/plugins/stock';
+import Crypto from 'chat-list/plugins/crypto';
+
 // import Crypto from 'chat-list/plugins/crypto';
 import PowerPoint from 'chat-list/plugins/presentation';
 import Word from 'chat-list/plugins/article';
@@ -22,7 +24,7 @@ export const plugins = [
     Vision,
     // Uml,
     Stock,
-    // Crypto
+    Crypto
 ];
 
 export const homeQuickReplies = (): any[] => {

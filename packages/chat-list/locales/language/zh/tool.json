@@ -43,6 +43,8 @@
     "generate_article.tip": "请输入文章主题，可以上传文件或粘贴链接作为参考。",
     "search_news": "搜索新闻",
     "search_news.tip": "输入新闻主题，让我为您总结新闻。",
-    "analyze_indicators": "分析指标",
-    "analyze_indicators.tip": "输入股票名称和指标，如MACD、KDJ、EMA、RSI。"
+    "analyze_indicators": "分析股票指标",
+    "analyze_indicators.tip": "输入股票名称和指标，如MACD、KDJ、EMA、RSI。",
+    "analyze_crypto_indicators": "分析加密货币指标",
+    "analyze_crypto_indicators.tip": "输入股票名称和指标，如MACD、KDJ、EMA、RSI。"
 }

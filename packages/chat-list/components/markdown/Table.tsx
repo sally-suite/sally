@@ -195,7 +195,7 @@ export default React.memo(function Table({
 
       }
       {
-        docType === 'chat' && (
+        (docType === 'chat' || docType == 'side') && (
           <div className="flex flex-row mb-2 w-full text-sm justify-start">
             <IconButton
               className=' w-auto ml-1 px-1 py-3 '

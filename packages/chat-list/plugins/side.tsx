@@ -6,6 +6,7 @@ import Vision from 'chat-list/plugins/vision'
 // import Formula from './formula'
 import Sally from './sally-side'
 import Stock from './stock'
+import Crypto from './crypto'
 import PowerPoint from 'chat-list/plugins/presentation';
 import Article from 'chat-list/plugins/article';
 export const plugins = [
@@ -13,9 +14,10 @@ export const plugins = [
     // Formula,
     Article,
     PowerPoint,
-    Stock,
     // Uml
     Vision,
+    Stock,
+    Crypto
     // Python
 ];
 

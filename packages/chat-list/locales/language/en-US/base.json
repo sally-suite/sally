@@ -71,6 +71,7 @@
   "common.analyze_data": "Analyze Range Data",
   "common.not_support_tools": "Sorry, this model doesn't support using tools.",
   "common.generate_vba_code": "Generate VBA Code",
+  "common.chat_only": "Chat only",
   "doc.translate": "Translate",
   "doc.summarize": "Summarize",
   "doc.optimize": "Rephrase",
