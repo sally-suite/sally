@@ -3,7 +3,7 @@ import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import { IMessageBody, LlmModel } from "chat-list/types/chat";
 import instruction from './promps/instruction.md'
-import { buildChatMessage } from "chat-list/utils";
+import { buildChatMessage, snakeToWords } from "chat-list/utils";
 import { getSheetInfo } from "chat-list/service/sheet";
 import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
@@ -172,10 +172,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     if (this.memory.length == 0 && agentTools.length > 1) {
       const sheetInfo = await getSheetInfo();
       if (sheetInfo) {
-        console.log(tools)
         const toolList = agentTools.map((item) => {
           const tool = tools.find(p => p.name == item.id);
-          return { name: tool.displayName, description: tool.description }
+          return { name: snakeToWords(tool.name), description: tool.description }
         })
         this.push({ role: 'user', content: message.content })
         const newMsg = this.buildChatMessage('', 'text', message.to, 'assistant');
@@ -188,6 +187,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         },
           { stream: true },
           (done, result) => {
+            if (!result.content) {
+              return;
+            }
             if (!isAppend) {
               isAppend = true;
               newMsg.content = result.content;

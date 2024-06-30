@@ -58,7 +58,7 @@ function SALLY_GPT3(...args) {
  */
 function SALLY_GPT4(...args) {
   // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
-  return SALLY_ASK('gpt-4', ...args);
+  return SALLY_ASK('gpt-4o', ...args);
 }
 /**
  * Cal gemini pro model in cell
@@ -84,7 +84,7 @@ function SALLY_EXTRACT(cell, target) {
   if (!target) {
     return 'Please enter a extract target';
   }
-  const prompt = `you can extract information from text
+  const prompt = `Help me extract target information from text
 TEXT:
 """
 ${cell}
@@ -115,7 +115,7 @@ Only return result, not output other infor.
 /**
  * Translate the content of the selected cell
  * @param {string} cell The content of the selected cell
- * @param {string} target The target you want to translate
+ * @param {string} target_language  The target you want to translate
  * @return The translated content or an error message
  * @customfunction
  */
@@ -126,13 +126,13 @@ function SALLY_TRANS(cell, target) {
   if (!target) {
     return 'Please enter a target language';
   }
-  const prompt = `hep me translate the text to target langauge
+  const prompt = `Help me translate the text to target langauge
 TEXT:
 """
 ${cell}
 """
 
-TARGET:
+TARGET LANGUAGE:
 """
 ${target}
 """
