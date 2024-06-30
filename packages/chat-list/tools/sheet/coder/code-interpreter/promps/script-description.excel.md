@@ -1,4 +1,4 @@
-This is Office add-in javascript code to fulfill user's sheet data editing needs.
+This is Office add-in javascript code to fulfill user's sheet data editing needs and data queries needs.
 
 RULE:
 
@@ -14,8 +14,31 @@ RULE:
 - If have other functions, put them in main
 - do not set parameters for main function
 - Use latest version of Excel JavsaScript API.
+- when read values from range, use range.load('values') to load the range values first.
 
-OUTPUT SAMPLE:
+UPDATE DATA CODE TEMPLATE:
+
+```javascript
+function main() {
+  return Excel.run(async (context) => {
+    // read data from sheet,do not change the code below
+    var sheet = context.workbook.worksheets.getActiveWorksheet();
+    var range = sheet.getUsedRange();
+    range.load('values');
+    await context.sync();
+    var data = range.values;
+
+    //javascript code for editing data, you need to generate it add here
+
+    //at last  update data to range
+    range.values = data;
+    await context.sync();
+    return context.sync();
+  });
+}
+```
+
+QUERY DATA CODE TEMPLATE:
 
 ```javascript
 function main() {
@@ -24,11 +47,10 @@ function main() {
     var range = sheet.getUsedRange();
     range.load('values');
     await context.sync();
+    var result = [];
     var data = range.values;
-    // other code for editing data
+    // generate code for query data by condtions,put query result to result variable
 
-    // update data to range
-    range.setValues(data);
     await context.sync();
     return result;
   });

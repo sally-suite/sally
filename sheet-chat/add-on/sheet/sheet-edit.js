@@ -77,7 +77,8 @@ function getSheetInfo() {
   sheets.forEach(function (sheet) {
     var sheetName = sheet.getName();
     var range = _getActiveRange(sheet);
-    var headers = range.getValues()[0];
+    var values = range.getValues();
+    var headers = values[0];
     var dataRange = range.getA1Notation();
     var row = range.getRow();
     var col = range.getColumn();
@@ -96,6 +97,7 @@ function getSheetInfo() {
       sheetName: sheetName,
       headers: headerInfo,
       dataRangeCells: dataRange,
+      firstThreeRowData: values.slice(0, 3),
     });
   });
 

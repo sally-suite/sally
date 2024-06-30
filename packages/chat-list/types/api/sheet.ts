@@ -75,6 +75,7 @@ export interface ISheetInfo {
         sheetName: string,
         headers: ISheetHead[],
         dataRangeCells: string
+        firstThreeRowData: string[][],
     }[],
 
 }

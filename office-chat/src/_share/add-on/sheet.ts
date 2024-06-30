@@ -554,22 +554,28 @@ export const AddChart = async (option: AddChartOption) => {
     return await Excel.run(async (context) => {
         let sheet = context.workbook.worksheets.getActiveWorksheet()
         let activeRange
-        if (address) {
-            activeRange = sheet.getRange(address);
-        } else {
+        // if (address) {
+        //     activeRange = sheet.getRange(address);
+        // } else {
+        try {
             activeRange = context.workbook.getSelectedRange();
-            try {
-                activeRange.load(['rowCount', 'columnCount'])
-                await context.sync();
-                if (activeRange.rowCount <= 1 && activeRange.columnCount <= 1) {
+            activeRange.load(['rowCount', 'columnCount'])
+            await context.sync();
+            if (activeRange.rowCount <= 1 && activeRange.columnCount <= 1) {
+                if (address) {
+                    activeRange = sheet.getRange(address);
+                } else {
                     activeRange = sheet.getUsedRange();
                 }
-            } catch (e) {
-                activeRange = sheet.getUsedRange();
+
             }
+        } catch (e) {
+            activeRange = sheet.getUsedRange();
         }
+        // }
         activeRange.load(['rowCount', 'rowIndex', 'columnIndex', 'columnCount', 'address', 'values'])
         await context.sync();
+
         let headers = activeRange.values[0];
         const row = activeRange.rowIndex + 1;
         const col = activeRange.columnIndex + 1;
@@ -860,15 +866,27 @@ export async function getSheetInfo() {
         var names = sheets.items.map((sheet) => sheet.name);
         var sheetInfo: any = [];
         let activeRange = workbook.getSelectedRange();
-        activeRange.load("address");
+        activeRange.load(["address", "worksheet"]);
         await context.sync();
         var activeRangeAddress = activeRange.address;
         for (let i = 0; i < sheets.items.length; i++) {
             var sheet = sheets.items[i];
-            var range = sheet.getUsedRange()
+            var range;
+            if (sheet.name == activeSheet.name) {
+                activeRange.load(['rowCount', 'columnCount'])
+                await context.sync();
+                if (activeRange.rowCount <= 1 && activeRange.columnCount <= 1) {
+                    activeRange = sheet.getUsedRange();
+                }
+                range = activeRange;
+            } else {
+                range = sheet.getUsedRange()
+            }
+
             range.load(["values", "address", "rowIndex", "columnIndex"]);
             await context.sync();
-            var headers = range.values[0];
+            var values = range.values;
+            var headers = values[0];
             var dataRange = range.address;
             var row = range.rowIndex + 1; // Excel row indexes are 0-based
             var col = range.columnIndex + 1; // Excel column indexes are 0-based
@@ -886,6 +904,7 @@ export async function getSheetInfo() {
                 sheetName: sheet.name,
                 headers: headerInfo,
                 dataRangeCells: dataRange,
+                firstThreeRowData: values.slice(0, 3)
             });
         }
         return {

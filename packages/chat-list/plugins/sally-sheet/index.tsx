@@ -3,14 +3,15 @@ import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import { IMessageBody, LlmModel } from "chat-list/types/chat";
 import instruction from './promps/instruction.md'
-import { buildChatMessage, capitalizeFirstLetter } from "chat-list/utils";
+import { buildChatMessage } from "chat-list/utils";
 import { getSheetInfo } from "chat-list/service/sheet";
 import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce'
-
+import understandPrompt from './promps/understand.md'
+import { chatByTemplate } from "chat-list/service/message";
 // import introduce from './promps/introduce.md'
 /**
  * Main service, task split ,plan
@@ -104,7 +105,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     })
   }
   injectContext = async () => {
-    return await getSheetInfo();
+    const sheetInfo = await getSheetInfo();
+    return `${sheetInfo}`
   }
   tools = ['generate_function', 'recommend_charts', 'generate_table', 'generate_pivot_table', 'complete_table', 'code_interpreter'];
   agents = ['intelligent', 'translate', 'analyst', 'vision', 'coder', 'python'];
@@ -162,12 +164,44 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   //   }
   // }
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, plugins } = this.context;
+    const { setTyping, plugins, appendMsg, updateMsg, agentTools, tools } = this.context;
     setTyping(true);
     if (!message.content) {
       return;
     }
-
+    if (this.memory.length == 0 && agentTools.length > 1) {
+      const sheetInfo = await getSheetInfo();
+      if (sheetInfo) {
+        console.log(tools)
+        const toolList = agentTools.map((item) => {
+          const tool = tools.find(p => p.name == item.id);
+          return { name: tool.displayName, description: tool.description }
+        })
+        this.push({ role: 'user', content: message.content })
+        const newMsg = this.buildChatMessage('', 'text', message.to, 'assistant');
+        let isAppend = false;
+        const result = await chatByTemplate(understandPrompt, {
+          input: message.content,
+          sheet_info: sheetInfo,
+          tool_list: JSON.stringify(toolList, null, 2),
+          language: (message.content as string).substring(0, 2)
+        },
+          { stream: true },
+          (done, result) => {
+            if (!isAppend) {
+              isAppend = true;
+              newMsg.content = result.content;
+              appendMsg(newMsg)
+            } else {
+              newMsg.content = result.content;
+              updateMsg(newMsg._id, newMsg);
+            }
+          }
+        )
+        this.push({ role: 'assistant', content: result.content })
+        return;
+      }
+    }
     return await super.onReceive(message)
   }
 }

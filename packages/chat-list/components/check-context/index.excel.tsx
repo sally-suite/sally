@@ -1,18 +1,15 @@
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { AlertCircle, Grid3X3 } from 'lucide-react';
 import Button from '../button'
-import { getHeaderList, getValuesByRange } from 'chat-list/service/sheet';
 import sheetApi from '@api/sheet'
 import { buildChatMessage } from 'chat-list/utils';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
 import CardCheckHeader from 'chat-list/components/card-check-header'
-import AgentPanel from 'chat-list/components/agent-panel'
 import './index.less';
 import Tooltip from '../tooltip';
-import ToolList from '../tool-list';
 
 const memStore: any = {
     init: false,
@@ -32,20 +29,9 @@ export default function CheckContext({ className = '' }: { className?: string })
         try {
             setStatus('running')
             setQuestions([]);
-            const address = await sheetApi.getRangeA1Notation();
-            setAddress(address)
-            const { row, col, colNum, rowNum } = await sheetApi.getRowColNum();
-            if (row == 1 && col == 1 && colNum == 1 && rowNum == 1) {
-                setStatus('uncheck');
-                return;
-            }
-            let heads;
-            if (!address) {
-                heads = await getHeaderList();
-            } else {
-                const values = await getValuesByRange(address);
-                heads = values ? values[0] : []
-            }
+            const sheetInfo = await sheetApi.getSheetInfo();
+            const currentSheet = sheetInfo.sheetInfo.find(p => p.sheetName == sheetInfo.current)
+            const heads = currentSheet.headers.map(p => p.name);
             if (heads.length <= 0 || (heads.filter(p => !p).length / heads.length) >= 0.5) {
                 setStatus('failed');
                 appendMsg(buildChatMessage(<CardCheckHeader status={'failed'} heads={heads} />, 'card', 'assistant'));

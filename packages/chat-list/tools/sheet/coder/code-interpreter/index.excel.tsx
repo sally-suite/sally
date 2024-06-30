@@ -17,9 +17,9 @@ export const func = async ({ script, explain, context }: { script: string, expla
 
         const result = await sheetApi.runScript(script);
         if (result) {
-            return 'Script is\n```javascript\n' + script + '\n```\n' + `and the script execution result is ${JSON.stringify(result)}.`
+            return `The script execution result is ${JSON.stringify(result)}.`
         }
-        return 'Script is\n```\n' + script + '\n```\nRun completed.';
+        return 'Script run completed.';
 
     } else {
         return `Sorry! I can't generate the script code`;
