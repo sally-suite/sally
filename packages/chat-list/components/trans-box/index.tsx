@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { debounce } from 'chat-list/utils'
 
 import styles from './index.module.css';
-import { translate } from 'chat-list/service/translate';
+import { improveWriting } from 'chat-list/service/translate';
 import { Languages, Loader2 } from 'lucide-react';
 import LanguageList from 'chat-list/components/language-list/selector'
 import useLocalStore from 'chat-list/hook/useLocalStore';
@@ -32,7 +32,8 @@ const App = (props: IChatListProps) => {
   const statusRef = useRef<IStatus>('inputing');
   const transTextEle = useRef<HTMLDivElement>();
   // const [lang, setLang] = useState(pageLanguage)
-  const [prompt, setPrompt] = useState('')
+  const [prompt, setPrompt] = useState('');
+  const [inputText, setInputText] = useState('')
   const [open, setOpen] = useState(true);
   const [isAuth, setIsAuth] = useState(true);
   const [tip, setTip] = useState('Tab');
@@ -46,7 +47,7 @@ const App = (props: IChatListProps) => {
 
   const { value: isTranslate, setValue: setIsTranslate } = useLocalStore<boolean>('trans-box-translate', true);
   const { value: lang, setValue: setLang } = useLocalStore<string>('trans-box-lang', pageLanguage);
-  const { value: position, setValue: setPosition } = useLocalStore<{ bottom: number, left: number }>(`trans-box-pos`, { bottom: 400, left: 40 });
+  const { value: position, setValue: setPosition } = useLocalStore<{ top: number, bottom: number, left: number }>(`trans-box-pos`, { top: 'auto', bottom: 400, left: 40 });
 
   const [isDragging, setIsDragging] = useState(false);
   const [startX, setStartX] = useState(0);
@@ -54,6 +55,7 @@ const App = (props: IChatListProps) => {
   const [initialLeft, setInitialLeft] = useState(0);
   const [initialTop, setInitialTop] = useState(0);
   const editorRef = useRef(null);
+  const inputRef = useRef(null);
 
   const handleMouseDown = (e: any) => {
     e.preventDefault();
@@ -97,7 +99,8 @@ const App = (props: IChatListProps) => {
     isFixed.current = (true)
     const screenHeight = window.innerHeight;
     setPosition({
-      bottom: screenHeight - editorRef.current.offsetTop - editorRef.current.offsetHeight,
+      // bottom: screenHeight - editorRef.current.offsetTop - editorRef.current.offsetHeight,
+      top: editorRef.current.offsetTop,
       left: editorRef.current.offsetLeft
     });
     editorRef.current.style.top = 'auto'
@@ -148,6 +151,7 @@ const App = (props: IChatListProps) => {
     } else {
       historyContent = '';
     }
+    setInputText('')
     setTranslateText('');
     setStatus('inputing')
     statusRef.current = 'inputing';
@@ -412,12 +416,13 @@ const App = (props: IChatListProps) => {
       if (!currentEditableElement) return;
       const newText = currentEditableElement.value || currentEditableElement.textContent.trim();
       if (!newText) {
-        setTranslateText('');
+        setInputText('');
+
         historyContent = '';
         return;
       }
       if (newText.length <= historyContent.length) {
-        // setTranslateText('');
+        // setInputText('');
         historyContent = newText;
         return;
       }
@@ -432,7 +437,7 @@ const App = (props: IChatListProps) => {
 
       if (diffText) {
         try {
-          setTranslateText(diffText);
+          setInputText(diffText);
           setRefStatus('inputing');
           setTip('Tab');
           setMode('input')
@@ -471,13 +476,14 @@ const App = (props: IChatListProps) => {
         return;
       }
       if (event.key === 'Tab') {
+        console.log(event.key)
         event.preventDefault();
         if (statusRef.current === 'inputing') {
           setRefStatus('translating');
 
-          const diffText = transTextEle.current.innerText;
+          const diffText = inputRef.current.value;
           const language = getLanguage(lang)
-          await translate({
+          await improveWriting({
             text: diffText, language,
             tone: 'formal',
             isTranslate,
@@ -518,7 +524,8 @@ const App = (props: IChatListProps) => {
       if (selectedText) {
         setStatus('inputing');
         statusRef.current = 'inputing';
-        setTranslateText(selectedText);
+        // setTranslateText(selectedText);
+        setInputText(selectedText);
 
         // const rect = selections.getRangeAt(0).getBoundingClientRect();
         // if (!isFixed.current) {
@@ -564,9 +571,9 @@ const App = (props: IChatListProps) => {
   }
   const onSent = async () => {
     setRefStatus('translating');
-    const diffText = translateText;
+    const diffText = inputText;
     const language = getLanguage(lang)
-    await translate({
+    await improveWriting({
       text: diffText, language,
       tone: 'formal', isTranslate, expand, prompt, emoji, grammar
     }, (done, result) => {
@@ -632,7 +639,8 @@ const App = (props: IChatListProps) => {
       {/* <textarea className='border' /> */}
       <div ref={editorRef} className={styles.transBox} id="translation-popup"
         style={{
-          bottom: `${position.bottom}px`,
+          top: `${position.top}px`,
+          // bottom: `${position.bottom}px`,
           left: `${position.left}px`,
         }}
       >
@@ -642,112 +650,6 @@ const App = (props: IChatListProps) => {
           </span>
         </div>
 
-        <div className={styles.topBar}>
-          <input
-            id="translate"
-            type="checkbox"
-            checked={isTranslate}
-            className={styles.checkboxInput}
-            onChange={(e) => {
-              setIsTranslate(e.target.checked);
-            }}
-          />
-          <Languages height={16} width={16} style={{ marginRight: '5px' }} />
-          <LanguageList value={lang} onChange={onLanChange} />
-          <input
-            id="expand"
-            type="checkbox"
-            checked={expand}
-            style={{
-              marginLeft: '10px'
-            }}
-            className={styles.checkboxInput}
-            onChange={(e) => {
-              setExpand(e.target.checked);
-            }}
-          />
-          <label htmlFor='expand' className={styles.label}>
-            Expand
-          </label>
-          <input
-            id="emoji"
-            type="checkbox"
-            style={{
-              marginLeft: '10px'
-            }}
-            checked={emoji}
-            className={styles.checkboxInput}
-            onChange={(e) => {
-              setEmoji(e.target.checked);
-            }}
-          />
-          <label htmlFor='emoji' className={styles.label}>
-            Emoji
-          </label>
-          <input
-            id="grammar"
-            type="checkbox"
-            style={{
-              marginLeft: '10px'
-            }}
-            checked={grammar}
-            className={styles.checkboxInput}
-            onChange={(e) => {
-              setGrammar(e.target.checked);
-            }}
-          />
-          <label htmlFor='grammar' className={styles.label}>
-            Grammar
-          </label>
-
-          {/* <button className={cn(styles.button, enable ? styles.enable : styles.disable)} onClick={toggleEnable}>
-            {enable ? 'Disable' : 'Enable'}
-          </button>
-          <div style={{ flex: 1 }}> </div> */}
-          {/* <Switch checked={enable} className={styles.switch} onChange={toggleEnable} /> */}
-        </div>
-        <div className={styles.textWarper}>
-          {
-            status == 'translating' && (
-              <Loader2 height={20} width={20} style={{ flexShrink: 0 }} className={styles.rotate} />
-            )
-          }
-          {
-            (status == 'inputing' || status == 'translated') && (
-              <span className={styles.tab}>
-                {tip}
-              </span>
-            )
-          }{
-            !translateText && (
-              <div className={styles.selectedTextWarper}>
-                <span ref={transTextEle} className={styles.placehoder}  >
-                  Input content in some textbox or select some text.
-                </span>
-              </div>
-
-            )
-          }
-          {
-            translateText && (
-              <div className={styles.selectedTextWarper}>
-                <span style={{
-                  float: 'left'
-                }}>
-                  [{translateText.length}]
-                </span>
-                <span ref={transTextEle} className={styles.selectedText}  >
-                  {translateText}
-                </span>
-              </div>
-
-            )
-          }
-
-          {/* <span onClick={onClose} className={styles.close} >
-            <XCircle height={16} width={16} color='#6b7280' />
-          </span> */}
-        </div>
         {/* {
           mode == 'select' && (
             <div className={styles.inputBar}>
@@ -772,24 +674,84 @@ const App = (props: IChatListProps) => {
             </div>
           )
         } */}
-        <div className={styles.inputBar}>
+        <div className={styles.topBar}>
           <input
+            id="translate"
+            type="checkbox"
+            checked={isTranslate}
+            className={styles.checkboxInput}
+            onChange={(e) => {
+              setIsTranslate(e.target.checked);
+            }}
+          />
+          {/* <Languages height={16} width={16} style={{ marginRight: '5px' }} /> */}
+          <LanguageList value={lang} onChange={onLanChange} />
+          <input
+            id="expand"
+            type="checkbox"
+            checked={expand}
+            style={{
+              marginLeft: '8px'
+            }}
+            className={styles.checkboxInput}
+            onChange={(e) => {
+              setExpand(e.target.checked);
+            }}
+          />
+          <label htmlFor='expand' className={styles.label}>
+            Expand
+          </label>
+          <input
+            id="emoji"
+            type="checkbox"
+            style={{
+              marginLeft: '8px'
+            }}
+            checked={emoji}
+            className={styles.checkboxInput}
+            onChange={(e) => {
+              setEmoji(e.target.checked);
+            }}
+          />
+          <label htmlFor='emoji' className={styles.label}>
+            Emoji
+          </label>
+          <input
+            id="grammar"
+            type="checkbox"
+            style={{
+              marginLeft: '8px'
+            }}
+            checked={grammar}
+            className={styles.checkboxInput}
+            onChange={(e) => {
+              setGrammar(e.target.checked);
+            }}
+          />
+          <label htmlFor='grammar' className={styles.label}>
+            Grammar
+          </label>
+
+          {/* <button className={cn(styles.button, enable ? styles.enable : styles.disable)} onClick={toggleEnable}>
+            {enable ? 'Disable' : 'Enable'}
+          </button>
+          <div style={{ flex: 1 }}> </div> */}
+          {/* <Switch checked={enable} className={styles.switch} onChange={toggleEnable} /> */}
+        </div>
+        <div className={styles.inputBar}>
+          <textarea
+            ref={inputRef}
+            rows={4}
             id="sally-input"
-            value={prompt}
+            value={inputText}
             onChange={e => {
               e.stopPropagation();
-              setPrompt(e.target.value)
+              setInputText(e.target.value)
             }}
-            placeholder='Other tasks (optional)'
-            className={styles.inputField} type="text"
+            placeholder='Input text here or select text from web page'
+            className={styles.inputField}
             onSelect={(e) => e.stopPropagation()}
             onInput={e => e.stopPropagation()}
-            onKeyDown={(e) => {
-              e.stopPropagation();
-              if (e.key == 'Enter') {
-                onSent();
-              }
-            }}
           />
         </div>
         <div className={styles.toolBar} >
@@ -798,7 +760,7 @@ const App = (props: IChatListProps) => {
           </span> */}
 
           <button disabled={status === 'translating'} className={cn(styles.button, styles.primaryButton, status === 'translating' ? styles.disabledButton : '')} onClick={onSent}>
-            Ok
+            Tab
           </button>
           <button className={styles.button} onClick={onClear}>
             Reset
@@ -827,6 +789,49 @@ const App = (props: IChatListProps) => {
           }}>
             Close
           </button>
+        </div>
+        <div className={styles.textWarper}>
+          {
+            status == 'translating' && (
+              <Loader2 height={20} width={20} style={{ flexShrink: 0 }} className={styles.rotate} />
+            )
+          }
+          {/* {
+            (status == 'inputing' || status == 'translated') && (
+              <span className={styles.tab}>
+                {tip}
+              </span>
+            )
+          } */}
+          {/* {
+            !translateText && (
+              <div className={styles.selectedTextWarper}>
+                <span ref={transTextEle} className={styles.placehoder}  >
+                  Input content in some textbox or select some text.
+                </span>
+              </div>
+
+            )
+          } */}
+          {
+            translateText && (
+              <div className={styles.selectedTextWarper}>
+                <span style={{
+                  float: 'left'
+                }}>
+                  [{translateText.length}]
+                </span>
+                <span ref={transTextEle} className={styles.selectedText}  >
+                  {translateText}
+                </span>
+              </div>
+
+            )
+          }
+
+          {/* <span onClick={onClose} className={styles.close} >
+            <XCircle height={16} width={16} color='#6b7280' />
+          </span> */}
         </div>
         <div className={styles.handBar} onMouseDown={handleMouseDown}>
           <span className={styles.hand}>

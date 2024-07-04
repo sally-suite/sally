@@ -1,0 +1,180 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+import React, { useEffect, useRef, useState } from 'react';
+
+
+import styles from './index.module.css';
+import { getToken } from 'chat-list/local/local';
+
+interface IChatListProps {
+    position?: {
+        top: number;
+        left: number;
+    }
+    children: React.ReactNode;
+}
+
+
+const App = (props: IChatListProps) => {
+    const { children, position: boxPosition } = props;
+    // const [lang, setLang] = useState(pageLanguage)
+    const [isAuth, setIsAuth] = useState(true);
+    const isFixed = useRef(false);
+    // const { value: position, setValue: setPosition } = useLocalStore<{ top: number, left: number }>(`trans-box-pos`, { top: boxPosition.top, left: boxPosition.left });
+    const [position, setPosition] = useState<{ top: number, left: number }>({ top: boxPosition.top, left: boxPosition.left })
+    const [isDragging, setIsDragging] = useState(false);
+    const [startX, setStartX] = useState(0);
+    const [startY, setStartY] = useState(0);
+    const [initialLeft, setInitialLeft] = useState(0);
+    const [initialTop, setInitialTop] = useState(0);
+    const editorRef = useRef(null);
+
+    const handleMouseDown = (e: any) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragging(true);
+        setStartX(e.pageX);
+        setStartY(e.pageY);
+        setInitialLeft(editorRef.current.offsetLeft);
+        setInitialTop(editorRef.current.offsetTop);
+        // setStartWidth(editorRef.current.offsetWidth);
+    };
+
+    const handleMouseMove = (e) => {
+        if (!isDragging) return;
+
+        const deltaX = e.pageX - startX;
+        const deltaY = e.pageY - startY;
+
+        editorRef.current.style.left = `${initialLeft + deltaX}px`;
+        editorRef.current.style.top = `${initialTop + deltaY}px`;
+        editorRef.current.style.bottom = 'auto';
+        // 加入边界检查，禁止拖拽到屏幕外
+        if (editorRef.current.offsetLeft < 0) {
+            editorRef.current.style.left = '0px';
+        }
+        if (editorRef.current.offsetTop < 0) {
+            editorRef.current.style.top = '0px';
+        }
+        if (editorRef.current.offsetLeft + editorRef.current.offsetWidth > window.innerWidth) {
+            editorRef.current.style.left = `${window.innerWidth - editorRef.current.offsetWidth}px`;
+        }
+        if (editorRef.current.offsetTop + editorRef.current.offsetHeight > window.innerHeight) {
+            editorRef.current.style.top = `${window.innerHeight - editorRef.current.offsetHeight}px`;
+        }
+
+
+    }
+
+    const handleMouseUp = (e: Event) => {
+        setIsDragging(false);
+        isFixed.current = (true)
+        setPosition({
+            // bottom: screenHeight - editorRef.current.offsetTop - editorRef.current.offsetHeight,
+            top: editorRef.current.offsetTop,
+            left: editorRef.current.offsetLeft
+        });
+        // editorRef.current.style.top = 'auto'
+        isFixed.current = true;
+    };
+
+    // 当鼠标离开编辑器区域时，也停止拖动
+    const handleMouseLeave = () => {
+        setIsDragging(false);
+    };
+
+
+    React.useEffect(() => {
+        if (isDragging) {
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', handleMouseUp);
+            document.addEventListener('mouseleave', handleMouseLeave);
+        } else {
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+            document.removeEventListener('mouseleave', handleMouseLeave);
+        }
+        return () => {
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+            document.removeEventListener('mouseleave', handleMouseLeave);
+        };
+    }, [isDragging]);
+
+    async function checkAuth() {
+        const token = await getToken();
+        if (!token) {
+            setIsAuth(false);
+        } else {
+            setIsAuth(true);
+        }
+    }
+
+    function openSidePanel() {
+        //eslint-disable-next-line @typescript-eslint/ban-ts-comment
+        //@ts-ignore
+        chrome?.runtime?.sendMessage({ action: "openSidePanel" });
+    }
+
+    useEffect(() => {
+        checkAuth();
+    }, [])
+
+    useEffect(() => {
+        const left = window.innerWidth - 450;
+        const top = window.innerHeight - 300;
+
+        setPosition({
+            // bottom: screenHeight - editorRef.current.offsetTop - editorRef.current.offsetHeight,
+            top: boxPosition.top > top ? top : boxPosition.top,
+            left: boxPosition.left > left ? left : boxPosition.left
+        });
+    }, [boxPosition])
+
+    return (
+        <div id="sally-container" onSelect={(e) => e.stopPropagation()}
+            onSelectCapture={e => e.stopPropagation()}
+            onInput={(e) => e.stopPropagation()}
+            // onInputCapture={e => e.stopPropagation()}
+            onFocus={(e) => e.stopPropagation()}
+            onFocusCapture={(e) => e.stopPropagation()}
+        >
+
+            {/* <textarea className='border' /> */}
+            <div ref={editorRef} className={styles.transBox} id="translation-popup"
+                style={{
+                    top: `${position.top}px`,
+                    // bottom: `${position.bottom}px`,
+                    left: `${position.left}px`,
+                }}
+            >
+                <div className={styles.handBar} role="hand" onMouseDown={handleMouseDown}>
+                    <span className={styles.hand}>
+                        ==
+                    </span>
+                </div>
+
+                <div onMouseUp={(e) => {
+                    e.stopPropagation();
+                }}>
+                    {children}
+                </div>
+                {
+                    !isAuth && (
+                        <div className={styles.alert}>
+                            You are not logged in. Please open the Side Panel to log in.  <button className={styles.button} onClick={openSidePanel}>
+                                Open
+                            </button>
+                        </div>
+                    )
+                }
+                <div className={styles.handBar} role="hand" onMouseDown={handleMouseDown}>
+                    <span className={styles.hand}>
+                        ==
+                    </span>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default App;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 
 import { createRoot } from 'react-dom/client';
 import { plugins } from 'chat-list/plugins/sheet';
@@ -6,7 +6,7 @@ import { init } from 'chat-list/service/log'
 import ChatList from 'chat-list/pages/chat-panel';
 import { UserProvider } from 'chat-list/store/userContext';
 import { ChatProvider } from 'chat-list/store/chatContext';
-import { createHashRouter, RouterProvider, createMemoryRouter } from 'react-router-dom';
+import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import 'chat-list/components/icon/svg-icons-register';
 import Wellcome from 'chat-list/components/wellcome'
 import 'chat-list/assets/css/global.css';
@@ -20,8 +20,7 @@ import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { Toaster } from "chat-list/components/ui/toaster";
 import CreateAgent from 'chat-list/pages/create-agent';
 import PythonEditor from 'chat-list/pages/python-editor';
-import JavascriptEditor from 'chat-list/pages/javascript-editor'
-
+import JavascriptEditor from 'chat-list/pages/javascript-editor';
 // import AgentStore from 'chat-list/pages/agent-store';
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import 'chat-list/locales/i18n';

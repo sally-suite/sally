@@ -9,8 +9,7 @@
   flex-direction: column;
   z-index: 1000000000;
   min-width: 370px;
-  max-width: 400px;
-  max-height: 400px;
+  max-width: 450px;
   background: #fff;
   user-select: none; /* 标准 */
   -webkit-user-select: none; /* 适用于 Safari */
@@ -23,12 +22,11 @@
 .textWarper {
   flex: 1;
   font-size: 14px;
-  min-height: 20px;
   display: flex;
   flex-direction: row;
   align-items: stretch;
   justify-content: flex-start;
-  margin: 8px 0;
+  /* margin: 8px 0 8px 0; */
 }
 
 .close {
@@ -74,6 +72,7 @@
   flex-direction: row;
   align-items: center;
   font-size: 14px;
+  margin: 0 0 4px 0;
 }
 
 .languageList {
@@ -100,7 +99,6 @@
 /* Input.module.css */
 .inputField {
   flex: 1;
-  height: 28px; /* 设置高度为32像素 */
   padding: 5px 10px;
   font-size: 14px; /* 调整字体大小 */
   border: 1px solid #ccc; /* 添加边框 */
@@ -108,41 +106,30 @@
   background-color: #f9f9f9; /* 设置背景色 */
   color: #333; /* 设置文字颜色 */
   outline: none !important; /* 移除默认的外轮廓 */
-  transition: border-color 0.3s ease, box-shadow 0.3s ease; /* 添加过渡效果 */
+  box-shadow: none !important;
 }
 
 .inputField:focus {
   outline: none !important; /* 移除默认的外轮廓 */
+  box-shadow: none !important;
+  background-color: #f9f9f9; /* 设置背景色 */
+  border: 1px solid #ccc; /* 添加边框 */
+}
+.inputField:active {
+  outline: none !important; /* 移除默认的外轮廓 */
+  box-shadow: none !important;
+  background-color: #f9f9f9; /* 设置背景色 */
+  border: 1px solid #ccc; /* 添加边框 */
 }
 
 .checkboxInput {
-  width: 18px !important;
-  height: 18px !important;
-  border: 1px solid #ccc;
-  border-radius: 4px !important;
-  appearance: none; /* 移除默认样式 */
-  background-color: #f9f9f9;
-  cursor: pointer;
-  transition: background-color 0.3s ease, border-color 0.3s ease;
-  flex-shrink: 0;
-}
-.checkboxInput:checked {
-  background-color: rgba(16, 119, 50, 1) !important;
-  border-color: rgba(16, 119, 50, 1) !important;
-}
-
-.checkboxInput:checked::after {
-  content: '✓';
-  display: block;
-  color: #fff !important;
-  font-size: 12px !important;
-  text-align: center;
-  line-height: 18px;
+  margin: 0 2px 0 0;
 }
 
 .label {
   cursor: pointer;
-  margin-left: 4px;
+  margin: 0 8px 0 0;
+  font-size: 14px;
 }
 
 .inputBar {
@@ -193,7 +180,9 @@
 }
 
 .button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 5px 10px;
   font-size: 14px;
   font-weight: bold;
@@ -294,6 +283,7 @@
   background: #f0f1f5;
   border-radius: 10px;
   padding: 4px;
+  margin: 8px 0 8px 0;
 }
 .alert {
   font-size: 12px;
@@ -303,4 +293,48 @@
 }
 .placehoder {
   padding: 0 4px;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 4px; /* Assuming space-y-1 is 0.25rem which equals 4px */
+  width: 100%;
+  max-height: 208px; /* Assuming max-h-52 is 13rem which equals 208px */
+  overflow: auto;
+  margin-top: 8px; /* Assuming mt-2 is 0.5rem which equals 8px */
+}
+
+.messageWrapper {
+  /* No specific styles defined in TailwindCSS, add styles here if needed */
+}
+
+.messageItem {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  margin: 8px 0; /* Assuming my-2 is 0.5rem which equals 8px */
+  padding: 4px; /* Assuming p-1 is 0.25rem which equals 4px */
+}
+
+.messageContent {
+  display: inline-block;
+  background-color: #f0f1f5;
+  padding: 4px 8px; /* Assuming p-1 is 0.25rem which equals 4px, px-2 is 0.5rem which equals 8px */
+  font-size: 14px; /* Assuming text-sm is 0.875rem which equals 14px */
+  border-radius: 10px;
+  color: #333333;
+}
+
+.userMessage {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+}
+
+.messageBar {
+  display: flex;
+  margin: 4px; /* Assuming m-1 is 0.25rem which equals 4px */
+  cursor: pointer;
+  width: 32px; /* Assuming w-8 is 2rem which equals 32px */
 }

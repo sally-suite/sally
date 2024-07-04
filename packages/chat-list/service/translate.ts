@@ -161,12 +161,8 @@ export const translate = async (params: {
     text: string, language: string,
     tone: string,
     isTranslate: boolean,
-    expand: boolean,
-    prompt: string,
-    emoji: boolean,
-    grammar: boolean
 }, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => {
-    const { text, language, tone, isTranslate, expand, emoji, prompt, grammar } = params;
+    const { text, language, tone, isTranslate, } = params;
     let transDataPrompt = `You are a professional writer,the output needs to correct spelling and grammatical errors.`
 
     const selectText = text ? `TEXT:\n"""\n ${text}\n"""` : '';
@@ -182,19 +178,6 @@ RULE:
     if (isTranslate) {
         transDataPrompt += `\n\nTranslate the text into ${language} language a ${tone} tone.`
     }
-    if (expand) {
-        transDataPrompt += `\n\nExpand the text for me.`
-    }
-
-    if (emoji) {
-        transDataPrompt += `\n\nAdd appropriate emoji to the text.`
-    }
-    if (grammar) {
-        transDataPrompt += `\n\nCorrects grammatical and spelling errors.`
-    }
-    if (prompt) {
-        transDataPrompt += `\n\nUser requirement: ${prompt}`
-    }
 
     transDataPrompt += `\n\n${rule}`
 
@@ -205,3 +188,54 @@ RULE:
     return result?.content;
     // callback(true, { content: `$${text}$` }, () => void 0);
 }
+
+
+export const improveWriting = async (params: {
+    text: string, language: string,
+    tone: string,
+    isTranslate?: boolean,
+    expand?: boolean,
+    prompt?: string,
+    emoji?: boolean,
+    grammar?: boolean
+}, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => {
+    const { text, language, tone, isTranslate = false, expand = false, emoji = false, grammar = false } = params;
+    let transDataPrompt = `You are a writer who needs to complete the user's requests based on their input and task list.\n\nUSER INPUT:\n${text}`
+
+    const rule = `
+RULE:
+- If no language is specified, then use the same language of user input text
+- Don't use double quotes for output
+- Output result directly, don't add any additional explanation`
+
+
+    let task = 'TASKS:\n';
+
+    if (isTranslate) {
+        task += `\n- Translate the text into ${language} language a ${tone} tone.`
+    }
+    if (expand) {
+        task += `\n- Expand the text for me.`
+    }
+
+    if (emoji) {
+        task += `\n- Add appropriate emoji to the text.`
+    }
+    if (grammar) {
+        task += `\n- Corrects grammatical and spelling errors.`
+    }
+
+    transDataPrompt += `\n\n${task}`
+
+    transDataPrompt += `\n\n${rule}`
+
+    const result = await chatByPrompt(transDataPrompt, null, {
+        temperature: 0.7,
+        stream: true
+    }, callback)
+    return result?.content;
+    // callback(true, { content: `$${text}$` }, () => void 0);
+}
+
+
+
