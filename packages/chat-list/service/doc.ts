@@ -27,11 +27,11 @@ export const chatWithPrompt = async (messages: IMessageBody[], options: IModelOp
 const transDocPrompt = `
 I need you to translate input text to {{targetLanguage}} in a {{style}} style,output new text.
 
-Input:
+INPUT:
 
 {{text}}
 
-`;
+OUTPUT:`;
 
 export function buildTransLateDocMessages(text: string, sourceLanguage: string, targetLanguage: string, style: string): IMessageBody[] {
     const prompt = template(transDocPrompt, {
