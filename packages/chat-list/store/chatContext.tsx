@@ -527,14 +527,17 @@ const ChatProvider = ({
     if (placeholder) {
       setPlaceholder(placeholder);
     }
-    // const tools = plugin.tools.map((id) => {
-    //   return {
-    //     id,
-    //     name: id,
-    //     enable: true
-    //   }
-    // })
-    // setAgentTools(tools);
+    if (docType == 'chat' || docType == 'sheet') {
+      const tools = plugin.tools.map((id) => {
+        return {
+          id,
+          name: id,
+          enable: true
+        }
+      })
+      setAgentTools(tools);
+    }
+
   }, [plugin]);
 
   useEffect(() => {
