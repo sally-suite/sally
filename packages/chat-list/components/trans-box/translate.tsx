@@ -4,7 +4,8 @@ import styles from './index.module.css';
 import { translate } from 'chat-list/service/translate';
 import { Loader2 } from 'lucide-react';
 import LanguageList from 'chat-list/components/language-list/selector'
-import useLocalStore from 'chat-list/hook/useLocalStore';
+import useChromeStore from 'chat-list/hook/useChromeStore';
+
 import cn from 'classnames';
 import { getLanguage } from 'chat-list/data/translate/languages';
 import Checkbox from './checkbox'
@@ -17,11 +18,6 @@ interface IChatListProps {
 
 type IStatus = 'inputing' | 'translating' | 'translated';
 
-const pageLanguage = navigator.language || navigator.userLanguage;
-let currentEditableElement: any = null;
-let historyContent = '';
-
-
 const App = (props: IChatListProps) => {
   const { onClose, selectedText } = props;
   const [translateText, setTranslateText] = useState('');
@@ -31,12 +27,7 @@ const App = (props: IChatListProps) => {
   // const [lang, setLang] = useState(pageLanguage)
   const [inputText, setInputText] = useState(selectedText)
   const [tip, setTip] = useState('Tab');
-  const [enable, setEnable] = useState(true);
-  const { value: transInputEnable } = useLocalStore('trans-box-enable', true);
-  const { value: expand } = useLocalStore<boolean>('trans-box-expand', false);
-  const { value: emoji } = useLocalStore<boolean>('trans-box-emoji', false);
-  const { value: isTranslate, setValue: setIsTranslate } = useLocalStore<boolean>('trans-box-translate', true);
-  const { value: lang, setValue: setLang } = useLocalStore<string>('trans-box-lang', pageLanguage);
+  const { value: lang, setValue: setLang } = useChromeStore<string>('trans-box-lang', 'none');
 
   const inputRef = useRef(null);
 
@@ -69,11 +60,11 @@ const App = (props: IChatListProps) => {
   function init() {
 
     async function onKeydown(event: any) {
-      // console.log('onKeydown')
-      if (!enable) {
-        return;
-      }
+
       if (event.key === 'Tab') {
+        if (!lang || lang === 'none') {
+          return;
+        }
         // console.log(event.key)
         event.preventDefault();
         if (statusRef.current === 'inputing') {
@@ -82,9 +73,10 @@ const App = (props: IChatListProps) => {
           const diffText = inputRef.current.value;
           const language = getLanguage(lang)
           await translate({
-            text: diffText, language,
+            text: diffText,
+            language,
             tone: 'formal',
-            isTranslate
+            isTranslate: true
           }, (done, result) => {
             const content = result.content;
             if (content) {
@@ -114,8 +106,12 @@ const App = (props: IChatListProps) => {
   }
   const onLanChange = (value: string) => {
     setLang(value);
+
   }
   const onSent = async () => {
+    if (!lang || lang === 'none') {
+      return;
+    }
     const inputText = inputRef.current.value;
     if (!inputText) {
       return;
@@ -124,8 +120,10 @@ const App = (props: IChatListProps) => {
     const diffText = inputText;
     const language = getLanguage(lang)
     await translate({
-      text: diffText, language,
-      tone: 'formal', isTranslate
+      text: diffText,
+      language,
+      tone: 'formal',
+      isTranslate: true,
     }, (done, result) => {
       const content = result.content;
       setTranslateText(content);
@@ -136,6 +134,11 @@ const App = (props: IChatListProps) => {
   }
   const onClear = () => {
     reset();
+  }
+  const onOpen = () => {
+    inputRef.current.focus();
+    const textBox = inputRef.current;
+    textBox.selectionStart = textBox.selectionEnd = selectedText.length;
   }
   const onCopy = async () => {
     const translation = translateText;
@@ -150,28 +153,26 @@ const App = (props: IChatListProps) => {
     return () => {
       unregist();
     }
-  }, [isTranslate, expand, lang, enable, emoji])
+  }, [lang])
 
   useEffect(() => {
-    if (selectedText) {
+    if (selectedText && lang !== 'none') {
       onSent();
     }
-  }, [])
+  }, [lang])
+
+  useEffect(() => {
+    onOpen();
+  }, [selectedText])
 
   useEffect(() => {
     setInputText(selectedText)
   }, [selectedText])
 
-  if (!transInputEnable) {
-    return null;
-  }
-
   return (
     <div>
       <div className={styles.topBar}>
-
-        <Checkbox onChange={(checked) => { setIsTranslate(checked); }} checked={isTranslate} />
-        <LanguageList value={lang} onChange={onLanChange} />
+        <LanguageList className={styles.langList} value={lang} onChange={onLanChange} />
       </div>
       <div className={styles.inputBar}>
         <textarea

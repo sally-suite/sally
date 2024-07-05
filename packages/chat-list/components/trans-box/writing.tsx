@@ -7,7 +7,7 @@ import styles from './index.module.css';
 import { improveWriting } from 'chat-list/service/translate';
 import { Loader2 } from 'lucide-react';
 import LanguageList from 'chat-list/components/language-list/selector'
-import useLocalStore from 'chat-list/hook/useLocalStore';
+import useLocalStore from 'chat-list/hook/useChromeStore';
 import cn from 'classnames';
 import { getLanguage } from 'chat-list/data/translate/languages';
 import Checkbox from './checkbox'
@@ -459,7 +459,7 @@ const App = (props: IChatListProps) => {
     document.body.addEventListener('focusout', focusout);
     document.body.addEventListener('input', onInput);
     document.body.addEventListener('keydown', onKeydown);
-    document.addEventListener('selectionchange', onSelection)
+    // document.addEventListener('selectionchange', onSelection)
 
 
     return () => {
@@ -467,7 +467,7 @@ const App = (props: IChatListProps) => {
       document.body.removeEventListener('focusout', focusout);
       document.body.removeEventListener('input', onInput);
       document.body.removeEventListener('keydown', onKeydown);
-      document.removeEventListener('selectionchange', onSelection)
+      // document.removeEventListener('selectionchange', onSelection)
     }
   }
   const onLanChange = (value: string) => {
@@ -494,6 +494,11 @@ const App = (props: IChatListProps) => {
   }
   const onClear = () => {
     reset();
+  }
+  const onOpen = () => {
+    inputRef.current.focus();
+    const textBox = inputRef.current;
+    textBox.selectionStart = textBox.selectionEnd = selectedText.length;
   }
   const onCopy = async () => {
     const translation = translateText;
@@ -527,9 +532,10 @@ const App = (props: IChatListProps) => {
     }
   }, [isTranslate, expand, prompt, lang, enable, emoji])
 
+
   useEffect(() => {
-    reset();
-  }, [])
+    onOpen();
+  }, [selectedText])
 
   useEffect(() => {
     setInputText(selectedText)

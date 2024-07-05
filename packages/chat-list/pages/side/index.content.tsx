@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
 import React, { useEffect, useRef, useState } from 'react';
 import cn from 'classnames';
 import { Languages, MessagesSquare, PencilLine, X, XCircle } from 'lucide-react'
@@ -7,23 +8,15 @@ import TransInput from 'chat-list/components/trans-box/translate';
 import Writing from 'chat-list/components/trans-box/writing';
 import ChatBox from 'chat-list/components/trans-box/chat';
 import styles from './content.module.css';
-import { getLocalStore } from 'chat-list/local/local';
 import Container from 'chat-list/components/trans-box/container';
 
 const App = () => {
-    const [open, setOpen] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
     const [startY, setStartY] = useState(0);
-    const [startWidth, setStartWidth] = useState(0);
-    const [minWidth] = useState(300);
     const [initialTop, setInitialTop] = useState(0);
-
     const editorRef = useRef(null);
-    const pathname = window.location.pathname;
     const [barVisible, setBarVisible] = useState(false);
-    // const { value: enable, setValue: setEnable } = useLocalStore(`sally-side_${pathname}`, true);
     const [enable, setEnable] = useState(true)
-    // const { value: transInputEnable, setValue: setTransInputEnable } = useLocalStore(`trans-box_${pathname}`, false);
     const { value: position, setValue: setPosition } = useLocalStore<{ top: number, right: number }>(`trans-pos`, { top: 500, right: 4 });
     const [boxVisible, setBoxVisible] = useState<{ [x: string]: boolean }>({})
     const [boxPosition, setBoxPosition] = useState({ top: 0, left: 0 })
@@ -36,17 +29,7 @@ const App = () => {
         setInitialTop(editorRef.current.offsetTop);
     };
 
-    // const handleMouseMove = useCallback(throttle((e) => {
-    //     console.log(e)
-    //     if (!isDragging) return;
-
-    //     const newHeight = startWidth + startX - e.pageX;
-
-    //     if (newHeight > minWidth) {
-    //         editorRef.current.style.width = newHeight + 'px';
-    //     }
-    // }, 50), [startX, isDragging])
-    const handleMouseMove = (e) => {
+    const handleMouseMove = (e: MouseEvent) => {
 
         if (!isDragging) return;
 
@@ -92,7 +75,8 @@ const App = () => {
         setBoxVisible({})
     }
     function openSidePanel() {
-        //eslint-disable-next-line @typescript-eslint/ban-ts-comment
+        //@ts-ignore
+        chrome?.storage?.local?.set({ selectedText });
         //@ts-ignore
         chrome?.runtime?.sendMessage({ action: "openSidePanel" });
     }
@@ -184,7 +168,7 @@ const App = () => {
             document.removeEventListener('keydown', handleKeyDown);
 
         };
-    }, []);
+    }, [boxVisible]);
     // 判断父元素是否有id为sally-input的元素
     const isSallyContainer = (element: any): boolean => {
         if (!element) return false;
@@ -195,10 +179,8 @@ const App = () => {
     // 添加快捷键监听器
     useEffect(() => {
         const handleMouseUp = (e: any) => {
-
             const isContainer = isSallyContainer(e.target);
             if (isContainer) {
-                // console.log('isContainer')
                 return;
             }
 
@@ -297,7 +279,19 @@ const App = () => {
                                 className={styles.textGray}
                             />
                         </div>
-
+                        <div className={styles.barItem} onClick={openSidePanel}>
+                            <Icon
+                                name="logo"
+                                style={{
+                                    display: 'flex',
+                                    height: 24,
+                                    width: 24,
+                                    flexShrink: 0,
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                }}
+                            />
+                        </div>
 
                         <div className={styles.barItem} onClick={onClose} >
                             <X height={16}

@@ -1,0 +1,14 @@
+.container {
+  @apply relative  w-full;
+}
+.markdown {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #333333;
+  word-break: break-all;
+  word-wrap: break-word;
+}
+.markdown > p {
+  padding: 0;
+  margin: 4px;
+}

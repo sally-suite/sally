@@ -11,10 +11,6 @@
   min-width: 370px;
   max-width: 450px;
   background: #fff;
-  user-select: none; /* 标准 */
-  -webkit-user-select: none; /* 适用于 Safari */
-  -moz-user-select: none; /* 适用于 Firefox */
-  -ms-user-select: none; /* 适用于 IE10+ 和 Edge */
 }
 .transBox * {
   box-sizing: border-box;
@@ -103,7 +99,7 @@
   font-size: 14px; /* 调整字体大小 */
   border: 1px solid #ccc; /* 添加边框 */
   border-radius: 10px; /* 添加圆角 */
-  background-color: #f9f9f9; /* 设置背景色 */
+  background-color: #fff; /* 设置背景色 */
   color: #333; /* 设置文字颜色 */
   outline: none !important; /* 移除默认的外轮廓 */
   box-shadow: none !important;
@@ -272,6 +268,10 @@
   flex-shrink: 0;
 }
 
+.langList {
+  width: auto !important;
+}
+
 .selectedText {
   /* max-height: 100px;
   overflow-y: scroll; */
@@ -319,11 +319,12 @@
 
 .messageContent {
   display: inline-block;
-  background-color: #f0f1f5;
+  background-color: #f4f4f5;
   padding: 4px 8px; /* Assuming p-1 is 0.25rem which equals 4px, px-2 is 0.5rem which equals 8px */
   font-size: 14px; /* Assuming text-sm is 0.875rem which equals 14px */
   border-radius: 10px;
   color: #333333;
+  max-width: 80%;
 }
 
 .userMessage {

@@ -21,6 +21,9 @@ import Icon from '../icon';
 import { getApiConfig, getLocalStore, setApiConfig, setLocalStore } from "chat-list/local/local";
 import useUserState from "chat-list/hook/useUserState";
 import Modal from "../modal";
+import useChatState from "chat-list/hook/useChatState";
+import { buildChatMessage } from "chat-list/utils";
+import { PointConfig } from 'chat-list/config/price'
 
 // export const VISION_MODEL_LIST = [
 //     {
@@ -44,6 +47,7 @@ interface IModelSelectProps {
 export const ModelSelect = (props: IModelSelectProps) => {
     const { type = 'chat', className, value, onChange } = props;
     const [open, setOpen] = useState(false)
+    const { appendMsg } = useChatState();
     const modelList = type === 'chat' ? MODEL_LIST : VISION_MODEL_LIST;
     const [models, setModels] = useState<{ value: string, name: string }[]>(modelList);
     // const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
@@ -80,6 +84,9 @@ export const ModelSelect = (props: IModelSelectProps) => {
             setOpen(true)
             return;
         }
+        if (value == 'ERNIE-Speed-128K') {
+            appendMsg(buildChatMessage(`This model is free and may be rate-limited, as well as may not be as capable as other models, so if it doesn't meet your requirements, try another model.`, 'text', 'assistant'))
+        }
         // const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${value}`;
         // const apiKey = getLocalStore(apiLocalKey);
         const { apiKey } = await getApiConfig();
@@ -100,6 +107,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
             setOpen(false);
             return;
         }
+
         // const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;
         // const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
         // if (apiKey) {
@@ -157,6 +165,16 @@ export const ModelSelect = (props: IModelSelectProps) => {
                             models.map((item) =>
                                 <SelectItem hideIndicator={false} key={item.value} className="h-6 cursor-pointer" value={item.value}>
                                     {item.name}
+                                    {
+                                        PointConfig[item.value] == 0 && (
+                                            <span className=" text-[10px] text-[#858585] ml-1">free</span>
+                                        )
+                                    }
+                                    {
+                                        PointConfig[item.value] > 0 && (
+                                            <span className=" text-[10px] text-[#858585] ml-1">x{PointConfig[item.value]}</span>
+                                        )
+                                    }
                                 </SelectItem>
                             )
                         )

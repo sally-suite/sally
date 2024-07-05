@@ -44,13 +44,13 @@ export default function ToolList(props: IToolListProps) {
             },
             {
                 code: 'make_longer',
-                name: t('doc.make_longer', 'Make longer'),
+                name: t('doc.make_longer', 'Expand'),
                 tip: t('doc.tip.make_longer', 'Make selected text longer'),
                 icon: '',
             },
             {
                 code: 'make_shorter',
-                name: t('doc.make_shorter', 'Make shorter'),
+                name: t('doc.make_shorter', 'Shorten'),
                 tip: t('doc.tip.make_shorter', 'Make selected text shorter'),
                 icon: '',
             },

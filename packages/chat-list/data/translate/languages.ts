@@ -2,6 +2,7 @@ import { ILangItem } from "chat-list/types/translate";
 
 export const LANGUAGE_MAP: ILangItem[] = [
   { text: 'Detect Language', value: '' },
+  { text: 'Select Language', value: 'none' },
   { text: 'Afrikaans', value: 'af' },
   { text: 'Albanian', value: 'sq' },
   { text: 'Amharic', value: 'am' },

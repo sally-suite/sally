@@ -64,7 +64,7 @@ export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
     // }
 
 
-    const { model: initModel, messages = [], tools, temperature = 0, ...rest } = chatBody;
+    const { model: initModel, messages = [], tools, temperature = 0.5, ...rest } = chatBody;
     let model = initModel; //await getModel();
     if (!model) {
         model = await getModel();
@@ -135,7 +135,7 @@ export const chatStream = async (chatBody: IChatBody, callback?: (done: boolean,
 };
 
 export const completions = async (completionBody: ICompletionsBody) => {
-    const { prompt = '', temperature = 0, ...rest } = completionBody;
+    const { prompt = '', temperature = 0.5, ...rest } = completionBody;
     // console.log('completions input', prompt);
 
     const result = await gptApi.completions({
@@ -198,7 +198,8 @@ export const chatWithImage = async (image: File, input: string, callback?: (done
         model: vm,
         messages: [msg],
         max_tokens: 1024,
-        stream: true
+        stream: true,
+        temperature: 0.7
     }, callback);
     return result;
 }

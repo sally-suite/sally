@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
 import { DEFAULT_MODEL } from "chat-list/config/llm";
 import { USER_SET_AI_MODEL, USER_SET_MODEL_API_BASE_URL, USER_SET_MODEL_API_KEY } from "chat-list/config/openai";
 import { SHEET_CHAT_FROM_LANG, SHEET_CHAT_TO_LANG, SHEET_CHAT_TRANSLATE_ENGINE } from "chat-list/config/translate";
@@ -51,6 +52,30 @@ export const clearStateInLocalStore = () => {
   }
 };
 
+
+export const setChromeStore = (key: string, value: any = {}) => {
+  return new Promise((resolve) => {
+    //@ts-ignore
+    if (chrome?.storage?.sync) {
+      // console.log('getToken', token)
+      let val = value;
+      if (value == null || typeof value === 'undefined') {
+        val = '';
+      } else {
+        val = JSON.stringify(value);
+      }
+      //@ts-ignore
+      chrome.storage.sync.set({ [key]: val }, () => {
+        resolve(null);
+      });
+    } else {
+      setLocalStore(key, value);
+      resolve(null);
+    }
+  })
+}
+
+
 export const setLocalStore = (key: string, value: any = {}) => {
   let localStore: any = window.localStorage;
   if (!localStore) {
@@ -66,6 +91,22 @@ export const setLocalStore = (key: string, value: any = {}) => {
   }
 };
 
+export const getChromeStore = (key: string) => {
+  return new Promise((resolve) => {
+    //@ts-ignore
+    if (chrome?.storage?.sync) {
+      // console.log('getToken')
+      //@ts-ignore
+      chrome.storage.sync.get([key], (result) => {
+        // console.log('Value currently is ' + result[USER_TOKEN]);
+        const value = result[key] ? JSON.parse(result[key]) : undefined;
+        resolve(value)
+      });
+    } else {
+      return resolve(getLocalStore(key) || '');
+    }
+  })
+}
 export const getLocalStore = (key: string) => {
   let localStore: any = window.localStorage;
   if (!localStore) {
