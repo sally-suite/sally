@@ -780,7 +780,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const stream = options.stream;
         let loopCount = 10;
         let isStream = false;
-
         // if api dos not support stream,use this var to know if it is stream
         try {
             while (--loopCount > 0) {
@@ -789,14 +788,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
                 setTyping(true)
                 setStatus('typing');
+                const messages = context.concat(this.memory);
                 const result = await chat({
                     agent: this.action,
-                    messages: context.concat(this.memory),
+                    messages,
                     temperature: 0.7,
                     model: options.model || model,
                     // functions,
                     tools: (options.tools || tools),
-                    stream: stream || (options?.tools || tools).length == 0
+                    stream: stream || ((options?.tools || tools).length == 0) || messages[messages.length - 1].role == 'tool'
                 }, async (done: boolean, res: IChatResult, abort) => {
                     this.abort = abort;
                     isStream = true;

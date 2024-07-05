@@ -97,16 +97,16 @@ export default function ToolList(props: IToolListProps) {
     // if (!plugin.tools || plugin.tools.length == 0) {
     //     return null;
     // }
-    // useEffect(() => {
-    //     if (model === 'ERNIE-Speed-128K' || model == 'deepseek-chat') {
-    //         setCanUseTool(false)
-    //         if (agentTools.length > 0) {
-    //             setAgentTools([])
-    //         }
-    //     } else {
-    //         setCanUseTool(true)
-    //     }
-    // }, [model, agentTools])
+    useEffect(() => {
+        if (model === 'ERNIE-Speed-128K') {
+            setCanUseTool(false)
+            if (agentTools.length > 0) {
+                setAgentTools([])
+            }
+        } else {
+            setCanUseTool(true)
+        }
+    }, [model, agentTools])
 
     if (plugin?.tools?.length == 0) {
         return null;
@@ -138,7 +138,7 @@ export default function ToolList(props: IToolListProps) {
                                         }).join(' | ')
                                     }
                                     {
-                                        agentTools.length > 1 && agentTools.length
+                                        agentTools.length > 1 && `${agentTools.length}`
                                     }
                                     <span onClick={onClear}>
                                         <X height={14} width={14} className='ml-1' />

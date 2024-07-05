@@ -22,7 +22,7 @@ export const func = async ({ keywords, context }: { keywords: string, context: C
         return `URL:${item.url}\n\nTITLE:${item.title}\n\nCONTENT:\n${item.content || item.snippet}`
     }).join('\n\n');
 
-    return `# SEARCH RESULT:\n\n${reply} `
+    return `# SEARCH RESULT:\n\n${reply} \n\nSummarize above pages content, help user add footnotes to the citations.`
 }
 
 export default {

@@ -13,17 +13,17 @@ export const func = async ({ keywords, context }: { keywords: string, context: C
         type: 2,
         keyword: keywords
     }) as SearchResult[];
-    const targets = results.filter(p => p.content || p.snippet);
+    const targets = results.filter(p => p.content || p.snippet || p.title);
     if (targets.length == 0) {
         return 'Search result is empty'
     }
     const msg = buildChatMessage(<CardSearch results={targets} />, 'card', 'assistant');
     appendMsg(msg);
     const reply = targets.map((item, i) => {
-        return `${i + 1}. LINK: [${item.title}](${item.url})\n\nCONTENT:\n\n${item.content || item.snippet}`
+        return `${i + 1}. LINK: [${item.title}](${item.url})\n\nCONTENT:\n\n${item.content || item.snippet || item.title}`
     }).join('\n\n');
 
-    return `# SEARCH NEWS RESULT:\n\n${reply} `
+    return `# SEARCH NEWS RESULT:\n\n${reply} \n\nSummarize news content, help user add footnotes to the citations.`
 }
 
 export default {

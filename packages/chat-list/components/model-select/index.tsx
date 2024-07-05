@@ -167,12 +167,12 @@ export const ModelSelect = (props: IModelSelectProps) => {
                                     {item.name}
                                     {
                                         PointConfig[item.value] == 0 && (
-                                            <span className=" text-[10px] text-[#858585] ml-1">free</span>
+                                            <span className=" text-[12px] text-[#858585] ml-1">free</span>
                                         )
                                     }
                                     {
                                         PointConfig[item.value] > 0 && (
-                                            <span className=" text-[10px] text-[#858585] ml-1">x{PointConfig[item.value]}</span>
+                                            <span className=" text-[12px] text-[#858585] ml-1">x{PointConfig[item.value]}</span>
                                         )
                                     }
                                 </SelectItem>
