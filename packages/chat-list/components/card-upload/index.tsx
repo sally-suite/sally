@@ -10,7 +10,7 @@ import Button from '../button';
 import FileSelector from 'chat-list/components/file-selector'
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
-import { XCircle } from 'lucide-react';
+import { UploadCloud, XCircle } from 'lucide-react';
 
 export interface ICardUpdateConfirmProps {
     onUpload?: (fiels: File[]) => void;
@@ -37,8 +37,8 @@ export default React.memo(function CardSelectRange(
         <Card className="w-card">
             <CardTitle>Upload files</CardTitle>
             <CardContent className="flex flex-col items-start overflow-hidden">
-                <FileSelector config={{ maxFiles: 9, multiple: true }} onSelect={onFileSelect} >
-                    Upload
+                <FileSelector icon={UploadCloud} config={{ maxFiles: 9, multiple: true }} onSelect={onFileSelect} >
+                    Upload from computer
                 </FileSelector>
                 <div className={cn(['w-full flex flex-col py-1'])}>
                     {

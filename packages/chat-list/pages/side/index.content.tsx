@@ -353,27 +353,7 @@ const App = () => {
                 >
                     <ScreenShot onScreenshot={onScreenshot} />
                 </div> */}
-                <div
-                    className={cn(styles.barItem, {
-                        [styles.active]: boxVisible['chat'],
-                    })}
-                    onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setBoxPosition({
-                            top: position.top - 180,
-                            left: window.innerWidth - 400,
-                        })
-                        setBoxVisible({ chat: true })
-                    }}
-                >
-                    <MessagesSquare
-                        height={16}
-                        width={16}
 
-                        className={cn(styles.textGray)}
-                    />
-                </div>
                 <div
                     className={cn(styles.barItem, {
                         [styles.active]: boxVisible['writing'],
@@ -414,6 +394,28 @@ const App = () => {
                         height={16}
                         width={16}
                         className={styles.textGray}
+                    />
+                </div>
+
+                <div
+                    className={cn(styles.barItem, {
+                        [styles.active]: boxVisible['chat'],
+                    })}
+                    onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setBoxPosition({
+                            top: position.top - 180,
+                            left: window.innerWidth - 400,
+                        })
+                        setBoxVisible({ chat: true })
+                    }}
+                >
+                    <MessagesSquare
+                        height={16}
+                        width={16}
+
+                        className={cn(styles.textGray)}
                     />
                 </div>
                 <div className={styles.barItem} onClick={() => setEnable(false)} >

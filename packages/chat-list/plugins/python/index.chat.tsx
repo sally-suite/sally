@@ -6,16 +6,19 @@ import React from "react";
 import instruction from './promps/instruction.md';
 import PythonRender from 'chat-list/components/render-python';
 // import { tools } from 'chat-list/tools/sheet/coder';
-import { getSheetInfo } from "chat-list/service/sheet";
+import { getSheetInfo, getValues } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
-import { initEnv } from "chat-list/tools/sheet/python/util";
+import { initEnv, prepareFolder, writeFile } from "chat-list/tools/sheet/python/util";
 // import avatarPng from 'chat-list/assets/img/python-32.png';
 import CardUpload from 'chat-list/components/card-upload'
 import avatarPng from 'chat-list/assets/img/excel-32.png';
-import { snakeToWords } from "chat-list/utils";
+import { base64ToFile, blobToBase64Image, resizeImg, snakeToWords } from "chat-list/utils";
 import { chatByTemplate } from "chat-list/service/message";
 import understandPrompt from './promps/understand.excel.md'
+import CardTable from 'chat-list/components/card-data-table'
+import { IMessageBody } from "chat-list/types/chat";
+import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 
 /**
  * Code generation and run it in Google Apps Script
@@ -46,84 +49,130 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // }] as QuickReplyItem[];
     return []
   };
-  onQuickReply = (quickReply: QuickReplyItem) => {
-    const context = this.context;
-    if (quickReply.code == 'editor') {
-      context.setMode('custom');
-    }
+  onQuickReply = async (quickReply: QuickReplyItem) => {
+    // const context = this.context;
+    // if (quickReply.code == 'editor') {
+    //   context.setMode('custom');
+    // }
+    // const { appendMsg } = this.context;
+    // const value = await this.getTableImage();
+    // this.uploadFile();
   }
   tools = ['pip_install', 'python_interpreter'];
   injectContext = async () => {
     return await getSheetInfo()
   }
   initialize = false
-  // onLoad = () => {
-  //   const { appendMsg } = this.context;
-  //   if (!window.INPUT_EXCEL_FILE) {
-  //     appendMsg(this.buildChatMessage(<CardUpload />, 'card'))
-  //     return;
-  //   }
-  // };
-  uploadFile = async () => {
-    const { appendMsg } = this.context;
+  uploadFile = async (): Promise<File> => {
+    const { appendMsg, setMode } = this.context;
     return new Promise((resolve, reject) => {
-      appendMsg(this.buildChatMessage(<CardUpload onUpload={(files) => {
-        window.INPUT_EXCEL_FILE = files[0]
+      appendMsg(this.buildChatMessage(<CardUpload onUpload={async (files) => {
+        // window.INPUT_EXCEL_FILE = files[0]
+        // const wboutArrayBuffer = await window.INPUT_EXCEL_FILE.arrayBuffer();
+        // await prepareFolder(['/input'], false)
+        // await prepareFolder(['/output'], true)
+        // await writeFile('/input/data.xlsx', new Uint8Array(wboutArrayBuffer));
+        // setMode('custom');
         resolve(files[0])
       }} />, 'card'))
     })
   }
-  async onReceive(message: IChatMessage, options?: { stream: boolean; }): Promise<any> {
-    const { showMessage } = this.context;
-    const { type, files } = message;
-    if (type == 'parts') {
-      window.INPUT_EXCEL_FILE = files[0]
-    }
-    if (!window.INPUT_EXCEL_FILE) {
-      await this.uploadFile();
-    }
-    if (!this.initialize) {
-      const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
-      await initEnv();
-      toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
-      this.initialize = true;
-    }
-
-    const { setTyping, plugins, appendMsg, updateMsg, agentTools, tools } = this.context;
-    setTyping(true);
-    if (this.memory.length == 0) {
-      const sheetInfo = await getSheetInfo();
-      if (sheetInfo) {
-        this.push({ role: 'user', content: message.content })
-        const newMsg = this.buildChatMessage('', 'text', message.to, 'assistant');
-        let isAppend = false;
-        const result = await chatByTemplate(understandPrompt, {
-          input: message.content,
-          sheet_info: sheetInfo,
-          language: (message.content as string).substring(0, 2)
-        },
-          { stream: true },
-          (done, result) => {
-            if (!result.content) {
-              return;
-            }
-            if (!isAppend) {
-              isAppend = true;
-              newMsg.content = result.content;
-              appendMsg(newMsg)
-            } else {
-              newMsg.content = result.content;
-              updateMsg(newMsg._id, newMsg);
-            }
-          }
-        )
-        this.push({ role: 'assistant', content: result.content })
-        return;
+  convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {
+    const { text, files } = message;
+    const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
+      const base64 = await blobToBase64Image(file);
+      const url = await resizeImg(base64, 512, 512)
+      // console.log(url)
+      return {
+        type: 'image_url',
+        image_url: {
+          url
+        }
       }
-    }
+    });
 
-    return await super.onReceive(message, options)
+    const images = await Promise.all(ps);
+    const msgs: any = [{ type: 'text', text: text }, ...images];
+    return {
+      role: 'user',
+      content: msgs
+    }
   }
+  // getTableImage = async (): Promise<File> => {
+  //   const { appendMsg } = this.context;
+  //   const values = await getValues(5);
+  //   console.log(values)
+  //   return new Promise((resolve) => {
+  //     appendMsg(this.buildChatMessage(
+  //       <CardTable values={values} onScreenshot={async (base64) => {
+  //         const file = await base64ToFile(base64, 'screenshot.png');
+  //         await resolve(file)
+  //       }} />
+  //       , 'card', '', 'assistant'));
+  //   })
+  // }
+  // async onReceive(message: IChatMessage, options?: { stream: boolean; }): Promise<any> {
+  //   const { showMessage } = this.context;
+  //   const { type, files } = message;
+  //   if (type == 'parts') {
+  //     window.INPUT_EXCEL_FILE = files[0]
+  //   }
+  //   if (!window.INPUT_EXCEL_FILE) {
+  //     await this.uploadFile();
+  //   }
+  //   if (!this.initialize) {
+  //     const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
+  //     await initEnv();
+  //     toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
+  //     this.initialize = true;
+  //   }
+
+  //   const { setTyping, model, plugins, appendMsg, updateMsg, agentTools, tools } = this.context;
+  //   setTyping(true);
+
+  //   if (model !== 'gpt-4o' && this.memory.length == 0) {
+  //     const sheetInfo = await getSheetInfo();
+  //     if (sheetInfo) {
+  //       this.push({ role: 'user', content: message.content })
+  //       const newMsg = this.buildChatMessage('', 'text', message.to, 'assistant');
+  //       let isAppend = false;
+  //       const result = await chatByTemplate(understandPrompt, {
+  //         input: message.content,
+  //         sheet_info: sheetInfo,
+  //         language: (message.content as string).substring(0, 2)
+  //       },
+  //         { stream: true },
+  //         (done, result) => {
+  //           if (!result.content) {
+  //             return;
+  //           }
+  //           if (!isAppend) {
+  //             isAppend = true;
+  //             newMsg.content = result.content;
+  //             appendMsg(newMsg)
+  //           } else {
+  //             newMsg.content = result.content;
+  //             updateMsg(newMsg._id, newMsg);
+  //           }
+  //         }
+  //       )
+  //       this.push({ role: 'assistant', content: result.content })
+  //       return;
+  //     }
+  //   } else if (model == 'gpt-4o') {
+  //     let msg: any = message;
+  //     if (this.memory.length == 0) {
+  //       const file = await this.getTableImage();
+  //       msg = await this.convertMessage({ text: message.content, files: [file], type: 'parts' } as any);
+  //     }
+
+  //     return await super.onReceive({ _id: message._id, role: message.role, content: msg.content }, {
+  //       model: 'gpt-4o',
+  //       stream: true
+  //     })
+  //   }
+  //   // return await super.onReceive(message, options)
+  // }
   // text: string;
   // files: File[];
   // onReceive = async (message: IChatMessage) => {
@@ -137,6 +186,40 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   //   }
   //   return super.onReceive(message)
   // };
+  getTableImage: () => Promise<any>;
+  analyzeSheetInfo: (content: string) => Promise<string>;
+  showSheetInfo: (message: IChatMessage) => void;
+  onReceive = async (message: IChatMessage) => {
+    const { setTyping } = this.context;
+    setTyping(true);
+    if (!message.content) {
+      return;
+    }
+    const { showMessage } = this.context;
+    const { type, files } = message;
+    if (type == 'parts') {
+      window.INPUT_EXCEL_FILE = files[0]
+    }
+    if (!window.INPUT_EXCEL_FILE) {
+      window.INPUT_EXCEL_FILE = await this.uploadFile();
+    }
+
+    if (!this.initialize) {
+      const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
+      await initEnv();
+      toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
+      this.initialize = true;
+    }
+    if (this.memory.length == 0) {
+      setTyping(true);
+      this.push({ role: 'user', content: message.content })
+      const sheetInfo = await this.analyzeSheetInfo(message.content);
+      setTyping(true);
+      this.push({ role: 'assistant', content: sheetInfo })
+      return;
+    }
+    return await super.onReceive(message)
+  }
   render = () => {
     return (
       <PythonRender />
@@ -144,4 +227,4 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   }
 }
 
-export default new Code();
+export default new Code(dataRangeAnalyzeMixin);

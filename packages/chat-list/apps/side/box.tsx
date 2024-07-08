@@ -10,31 +10,31 @@ import 'chat-list/components/icon/svg-icons-register';
 
 import 'chat-list/locales/i18n';
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
-import { UserProvider } from 'chat-list/store/userContext';
-import { ChatProvider } from 'chat-list/store/chatContext';
-import { Toaster } from "chat-list/components/ui/toaster";
-import { useTranslation } from 'react-i18next';
-import { plugins } from 'chat-list/plugins/side';
-import { RouterProvider, createMemoryRouter } from 'react-router-dom';
+// import { UserProvider } from 'chat-list/store/userContext';
+// import { ChatProvider } from 'chat-list/store/chatContext';
+// import { Toaster } from "chat-list/components/ui/toaster";
+// import { useTranslation } from 'react-i18next';
+// import { plugins } from 'chat-list/plugins/side';
+// import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 
 
-const router = createMemoryRouter(
-    [
-        {
-            path: '/',
-            element: <App />,
-        },
-    ],
-    {
-        basename: '/',
-    }
-);
+// const router = createMemoryRouter(
+//     [
+//         {
+//             path: '/',
+//             element: <App />,
+//         },
+//     ],
+//     {
+//         basename: '/',
+//     }
+// );
 
 
 export default function Main() {
-    const { t, i18n } = useTranslation('base', {
-        lng: 'en-US',
-    });
+    // const { t, i18n } = useTranslation('base', {
+    //     lng: 'en-US',
+    // });
 
     // useEffect(() => {
     //   const loading = document.getElementById('loading');
@@ -51,7 +51,8 @@ export default function Main() {
                         <Toaster />
                     </ChatProvider>
                 </UserProvider> */}
-                <RouterProvider router={router} />
+                {/* <RouterProvider router={router} /> */}
+                <App />
             </TooltipProvider>
         </React.StrictMode>
     );

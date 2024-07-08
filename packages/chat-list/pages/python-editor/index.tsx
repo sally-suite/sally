@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import CodeEditorPc from 'chat-list/components/code-editor/python-pc';
 import CodeEditor from 'chat-list/components/code-editor/python';
 import sheetApi from '@api/sheet'
 import { getSheetInfo, getValues } from 'chat-list/service/sheet';
@@ -8,6 +9,9 @@ import { initEnv } from 'chat-list/tools/sheet/python/util';
 import { getSessionStore } from 'chat-list/local/session';
 import Header from 'chat-list/components/header';
 import { useNavigate } from 'react-router-dom'
+import { isMobile } from 'chat-list/utils';
+
+const mobile = isMobile();
 
 export default function PythonEditor() {
     const [editorCode, setEditorCode] = useState(getSessionStore('python-code') || ''); // 初始化代码
@@ -18,7 +22,7 @@ export default function PythonEditor() {
     };
 
     const onRun = async (code: string) => {
-        await pushHistory();
+        // await pushHistory();
         const result = await runScript(code);
         return result;
         // setExecutionResult(result);
@@ -27,9 +31,9 @@ export default function PythonEditor() {
         // console.log(code, input)
         const sheetInfo = await getSheetInfo();
         if (!code) {
-            return await createFunction(sheetInfo, input, code);
+            return await createFunction(sheetInfo, input);
         } else {
-            return await editFunction(sheetInfo, input);
+            return await editFunction(sheetInfo, input, code);
         }
 
     };
@@ -48,23 +52,42 @@ export default function PythonEditor() {
         setHistory(history.concat([values]));
     }
     const onBack = () => {
-        navigate('/')
+        // navigate to back
+        navigate(-1);
     }
     useEffect(() => {
         initEnv()
     }, [])
+
     return (
         <div className='flex flex-col w-full h-screen'>
             <Header title='Python' onBack={onBack} />
-            <CodeEditor
-                autoRun={false}
-                code={editorCode}
-                onChange={onCodeChange}
-                onRun={onRun}
-                codeCompletion={codeCompletion}
-                className='flex-1 h-auto overflow-auto'
-                onUndo={onUndo}
-            ></CodeEditor>
+            {
+                mobile && (
+                    <CodeEditor
+                        autoRun={false}
+                        code={editorCode}
+                        onChange={onCodeChange}
+                        onRun={onRun}
+                        codeCompletion={codeCompletion}
+                        className='flex-1 h-auto overflow-auto'
+                        onUndo={onUndo}
+                    ></CodeEditor>
+                )
+            }
+            {
+                !mobile && (
+                    <CodeEditorPc
+                        autoRun={false}
+                        code={editorCode}
+                        onChange={onCodeChange}
+                        onRun={onRun}
+                        codeCompletion={codeCompletion}
+                        className='flex-1 h-auto overflow-auto'
+                        onUndo={onUndo}
+                    ></CodeEditorPc>
+                )
+            }
         </div>
     );
 }

@@ -53,8 +53,17 @@ export const createFunction = async (sheetInfo: string, input: string, oldCode: 
 export const runScript = async (script: string) => {
     try {
         const pyodide = await initEnv();
-        const wboutArrayBuffer = await createXlsxFile();
+        // const wboutArrayBuffer = await createXlsxFile();
         await prepareFolder(['/input', '/output'], false)
+        let wboutArrayBuffer
+
+        if (window.INPUT_EXCEL_FILE) {
+            // 把 File 转成 ArrayBuffer
+            const buffer = await window.INPUT_EXCEL_FILE.arrayBuffer();
+            wboutArrayBuffer = new Uint8Array(buffer)
+        } else {
+            wboutArrayBuffer = await createXlsxFile();
+        }
         await writeFile('/input/data.xlsx', wboutArrayBuffer);
         const result = await runFunction(script, 'main');
         const fileNames = await listFiles('/output');

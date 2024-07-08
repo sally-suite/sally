@@ -58,8 +58,7 @@ class SheetServiceMock implements ISheetService {
     const workbook = XLSX.read(buffer, { type: 'array' });
     const name = workbook.SheetNames.find((n: string) => n === sheetName) || workbook.SheetNames[0];
     const worksheet = workbook.Sheets[name];
-    console.log(worksheet['!ref'])
-    debugger;
+
     const range = XLSX.utils.decode_range(worksheet['!ref']);
     const address = {
       start: { row: range.s.r + 1, col: range.s.c + 1 }, // 起始行和列（从1开始）
@@ -74,6 +73,12 @@ class SheetServiceMock implements ISheetService {
   runScript = async (code: string) => {
     console.log(code)
     await this.sleep();
+  };
+  currentSheet = '';
+  activeRange = '';
+  activeSheet = (sheetName: string, dataRange?: string) => {
+    this.currentSheet = sheetName;
+    this.activeRange = dataRange;
   };
   getSheetInfo = async (): Promise<ISheetInfo> => {
     // 使用 XLSX 读取文件，提取sheet名称，不要调用我的函数

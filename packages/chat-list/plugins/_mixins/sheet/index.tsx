@@ -1,0 +1,201 @@
+import { base64ToFile, buildChatMessage, extractCodeFromMd, isEmpty, parseCellAddress, snakeToWords, template } from "chat-list/utils";
+import { getSheetInfo, getValues } from "chat-list/service/sheet";
+import React from "react";
+import { chatByTemplate, chatWithImage } from "chat-list/service/message";
+import CardTable from 'chat-list/components/card-data-table';
+import screenshotPrompt from './prompts/screenshot.md';
+import screenshotSheetInfoPrompt from './prompts/screenshot_sheetinfo.md';
+
+import sheetApi from '@api/sheet';
+import { ChatState, IChatPlugin } from "chat-list/types/plugin";
+import understandPrompt from './prompts/understand.md'
+import { ISheetInfo } from "chat-list/types/api/sheet";
+
+
+export const dataRangeAnalyzeMixin = {
+    isSelectedRange: function (address: string) {
+        if (!address.includes(':')) {
+            return false;
+        }
+        const [start, end] = address.split(':');
+        const startPosition = parseCellAddress(start);
+        const endPosition = parseCellAddress(end);
+        if (endPosition.row - startPosition.row > 0) {
+            return true;
+        }
+        if (endPosition.column - startPosition.column > 0) {
+            return true;
+        }
+        return false;
+
+    },
+    getTableImage: async function (sheetInfo: ISheetInfo): Promise<{ file: File, address: string, sheetName: string }> {
+        const { appendMsg } = this.context;
+
+        const currentSheet = sheetInfo.sheetInfo.find(p => p.sheetName == sheetInfo.current);
+        const address = currentSheet.dataRangeCells;
+        const values = await getValues(5, currentSheet.sheetName);
+        if (isEmpty(values)) {
+            return;
+        }
+        // console.log(values)
+        const start = parseCellAddress(address.split(':')[0]);
+        // const end = parseCellAddress(address.split(':')[1]);
+        // console.log(start)
+        const range = { row: start.row, column: start.column };
+        let row = 1, column = 1;
+        if (range) {
+            row = range.row;
+            column = range.column;
+        }
+        const valColMax = Math.max(...values.map(p => p.length));
+
+        const rowNum = row + values.length - 1;
+        const colNum = column + valColMax;
+        const fullValues = Array.from({ length: rowNum }, () => new Array(colNum).fill(null));
+        for (let i = 0; i < values.length; i++) {
+            for (let j = 0; j < values[i].length; j++) {
+                const r = i + row - 1;
+                const c = j + column - 1;
+                fullValues[r][c] = values[i][j];
+            }
+        }
+
+        return new Promise((resolve) => {
+            appendMsg(this.buildChatMessage(
+                <CardTable
+                    sheetName={currentSheet.sheetName}
+                    dataRange={currentSheet.dataRangeCells}
+                    values={fullValues}
+                    onScreenshot={async (base64) => {
+                        const file = await base64ToFile(base64, 'screenshot.png');
+                        await resolve({ file, address, sheetName: currentSheet.sheetName });
+                    }} />
+                , 'card', '', 'assistant'));
+        })
+    },
+    /**
+     * use in add-on
+     * @param input 
+     * @returns 
+     */
+    analyzeDataRange: async function (input: string) {
+        const { setTyping, appendMsg, updateMsg, agentTools, tools } = this.context;
+        let isAppend = false;
+        const sheetInfo = await sheetApi.getSheetInfo();
+        const activeRange = sheetInfo.activeRange;
+        if (!this.isSelectedRange(activeRange)) {
+            return;
+        }
+        const tableInfo = await this.getTableImage(sheetInfo);
+        if (tableInfo) {
+            const { file, address, sheetName } = tableInfo;
+            const prompt = template(screenshotPrompt, {
+                address,
+                sheetName,
+                input
+            })
+            setTyping(true);
+            const newMsg = buildChatMessage('', 'text', 'assistant');
+            await chatWithImage(file, prompt, async (done, result) => {
+                if (!result.content) {
+                    return;
+                }
+                if (!isAppend) {
+                    newMsg.content = result.content;
+                    appendMsg(newMsg);
+                    isAppend = true;
+                } else {
+                    newMsg.content = result.content;
+                    updateMsg(newMsg._id, newMsg)
+                }
+                if (done) {
+                    newMsg.content = result.content;
+                    const addr = extractCodeFromMd(result.content);
+                    await sheetApi.activeSheet(sheetName, addr.replace(/[\r\n]/g, ''));
+                    updateMsg(newMsg._id, newMsg)
+                }
+            })
+        }
+    },
+    /**
+     * use in PC
+     * @param input 
+     * @returns 
+     */
+    analyzeSheetInfo: async function (input: string): Promise<string> {
+        const { setTyping, appendMsg, updateMsg, agentTools, tools } = this.context;
+
+        const sheetInfo = await sheetApi.getSheetInfo();
+
+        let isAppend = false;
+        const tableInfo = await this.getTableImage(sheetInfo);
+        if (tableInfo) {
+            const { file, address, sheetName } = tableInfo;
+            const prompt = template(screenshotSheetInfoPrompt, {
+                address,
+                sheetName,
+                input
+            });
+            setTyping(true);
+            const newMsg = buildChatMessage('', 'text', 'assistant');
+            return new Promise((resolve) => {
+                chatWithImage(file, prompt, async (done, result) => {
+                    if (!result.content) {
+                        return;
+                    }
+                    if (!isAppend) {
+                        newMsg.content = result.content;
+                        appendMsg(newMsg);
+                        isAppend = true;
+                    } else {
+                        newMsg.content = result.content;
+                        updateMsg(newMsg._id, newMsg)
+                    }
+                    if (done) {
+                        newMsg.content = result.content;
+                        updateMsg(newMsg._id, newMsg)
+                        resolve(result.content)
+                    }
+                })
+            })
+        }
+    },
+    showSheetInfo: async function (message: any) {
+        const { setTyping, model, plugins, appendMsg, updateMsg, agentTools, tools } = this.context as ChatState;
+        setTyping(true);
+        const sheetInfo = await getSheetInfo();
+        if (sheetInfo) {
+            const toolList = agentTools.map((item) => {
+                const tool = tools.find(p => p.name == item.id);
+                return { name: snakeToWords(tool.name), description: tool.description }
+            })
+            this.push({ role: 'user', content: message.content })
+            const newMsg = this.buildChatMessage('', 'text', message.to, 'assistant');
+            let isAppend = false;
+            const result = await chatByTemplate(understandPrompt, {
+                input: message.content,
+                sheet_info: sheetInfo,
+                tool_list: JSON.stringify(toolList, null, 2),
+                language: (message.content as string).substring(0, 2)
+            },
+                { stream: true },
+                (done, result) => {
+                    if (!result.content) {
+                        return;
+                    }
+                    if (!isAppend) {
+                        isAppend = true;
+                        newMsg.content = result.content;
+                        appendMsg(newMsg)
+                    } else {
+                        newMsg.content = result.content;
+                        updateMsg(newMsg._id, newMsg);
+                    }
+                }
+            )
+            this.push({ role: 'assistant', content: result.content })
+            return;
+        }
+    }
+}

@@ -2,7 +2,6 @@ import { DataValidationColConfig, ITableOption } from "chat-list/types/api/sheet
 import { columnNum2letter, letter2columnNum, transposeArray } from './utils'
 
 import { DOMAIN_NAME } from './constants'
-import { cache } from "webpack";
 export const getEmail = async (): Promise<string> => {
     return '';
 }

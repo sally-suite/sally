@@ -31,7 +31,7 @@ export default {
         "properties": {
             "function_code": {
                 "type": "string",
-                "description": `Google sheets function or formula expression code.`
+                "description": `Google sheets function or formula expression code,think about the exact cell address`
             },
             "explain": {
                 "type": "string",

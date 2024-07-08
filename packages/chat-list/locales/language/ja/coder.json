@@ -15,5 +15,7 @@
     "upload": "アップロード",
     "folder_is_empty": "フォルダーは空です",
     "running": "スクリプト実行中、しばらくお待ちください...",
-    "insert": "挿入"
+    "insert": "挿入",
+    "restore": "復元",
+    "history": "履歴"
 }

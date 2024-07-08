@@ -18,8 +18,14 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
     const resMsg = buildChatMessage(`${explain}\n\`\`\`python\n${code}\n\`\`\``, 'text');
     const { appendMsg } = context;
     appendMsg(resMsg);
-
-    const wboutArrayBuffer = await createXlsxFile();
+    let wboutArrayBuffer
+    if (window.INPUT_EXCEL_FILE) {
+        // 把 File 转成 ArrayBuffer
+        const buffer = await window.INPUT_EXCEL_FILE.arrayBuffer();
+        wboutArrayBuffer = new Uint8Array(buffer)
+    } else {
+        wboutArrayBuffer = await createXlsxFile();
+    }
     await prepareFolder(['/input'], false)
     await prepareFolder(['/output'], true)
     await writeFile('/input/data.xlsx', wboutArrayBuffer);

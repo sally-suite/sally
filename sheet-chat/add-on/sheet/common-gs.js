@@ -116,7 +116,7 @@ function showSuccessToast(msg) {
  * Active sheet by name
  * @param {string} name
  */
-function activeSheet(name) {
+function activeSheet(name, dataRange) {
   const spreadSheet = SpreadsheetApp.getActiveSpreadsheet();
   const activeSheet = spreadSheet.getActiveSheet();
   if (activeSheet.getName() == name) {
@@ -130,6 +130,11 @@ function activeSheet(name) {
     sheet = spreadSheet.insertSheet(name);
   }
   sheet.activate();
+
+  if (dataRange) {
+    sheet.getRange(dataRange).activate();
+  }
+
   return {
     exist: true,
     activate: true,

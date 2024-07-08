@@ -15,5 +15,7 @@
     "upload": "上传",
     "folder_is_empty": "文件夹为空",
     "running": "脚本运行中，请稍候...",
-    "insert": "插入"
+    "insert": "插入",
+    "restore": "恢复",
+    "history": "历史"
 }

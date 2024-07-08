@@ -182,7 +182,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images', 'generate_presentation', 'generate_speaker_notes'];
-  agents: any[] = ['uml', 'formula', 'vision', 'python'];
+  agents: any[] = ['uml', 'formula', 'vision'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();
   //   if (text) {

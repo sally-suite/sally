@@ -1,13 +1,15 @@
 import { arrayToMarkdownTable, extractCodeFromMd, template } from 'chat-list/utils'
 import createPrompt from './prompts/create.md'
+import editPrompt from './prompts/update.md'
 
 import { chat } from 'chat-list/service/message'
 import { IMessageBody } from 'chat-list/types/chat'
 import { initEnv, writeFile, createXlsxFile, prepareFolder, runFunction, listFiles, readXlsxFileToJson, readFileToBase64Image } from 'chat-list/tools/sheet/python/util'
 import image from 'chat-list/utils/image'
 
-export const editFunction = async (sheetInfo: string, input: string) => {
-    const prompt = template(createPrompt, {
+export const editFunction = async (sheetInfo: string, input: string, oldCode: string) => {
+    const prompt = template(editPrompt, {
+        code: oldCode,
         sheetInfo,
     })
     const context: IMessageBody = {
@@ -27,9 +29,8 @@ export const editFunction = async (sheetInfo: string, input: string) => {
     return extractCodeFromMd(result.content)
 }
 
-export const createFunction = async (sheetInfo: string, input: string, oldCode: string) => {
+export const createFunction = async (sheetInfo: string, input: string) => {
     const prompt = template(createPrompt, {
-        code: oldCode,
         sheetInfo,
     })
     const context: IMessageBody = {
@@ -52,10 +53,19 @@ export const createFunction = async (sheetInfo: string, input: string, oldCode: 
 export const runScript = async (script: string) => {
     try {
         const pyodide = await initEnv();
-        const wboutArrayBuffer = await createXlsxFile();
-        await prepareFolder(['/input', '/output'], false)
-        await writeFile('/input/data.xlsx', wboutArrayBuffer);
+        // let wboutArrayBuffer
+
+        // if (window.INPUT_EXCEL_FILE) {
+        //     // 把 File 转成 ArrayBuffer
+        //     const buffer = await window.INPUT_EXCEL_FILE.arrayBuffer();
+        //     wboutArrayBuffer = new Uint8Array(buffer)
+        // } else {
+        //     wboutArrayBuffer = await createXlsxFile();
+        // }
+        // await prepareFolder(['/input', '/output'], false)
+        // await writeFile('/input/data.xlsx', wboutArrayBuffer);
         const result = await runFunction(script, 'main');
+        debugger;
         const fileNames = await listFiles('/output');
         if (!fileNames || fileNames.length <= 0) {
             return `Script run completed,here is execution result:${result}`;

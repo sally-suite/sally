@@ -169,6 +169,23 @@ export interface IChatPlugin {
 }
 
 export abstract class ChatPluginBase implements IChatPlugin {
+    constructor(...mixins: any[]) {
+        // 将传入的mixins应用到当前实例
+        this.applyMixins(this, mixins);
+    }
+    private applyMixins(derivedCtor: any, baseCtors: any[]) {
+        baseCtors.forEach(baseCtor => {
+            Object.getOwnPropertyNames(baseCtor).forEach(name => {
+                if (name !== 'constructor') {
+                    // const descriptor = Object.getOwnPropertyDescriptor(baseCtor, name);
+                    // if (descriptor) {
+                    //     Object.defineProperty(derivedCtor, name, descriptor);
+                    // }
+                    derivedCtor[name] = baseCtor[name];
+                }
+            });
+        });
+    }
     context: ChatState;
     id?: string;
     // models?: GptModel[] = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4]

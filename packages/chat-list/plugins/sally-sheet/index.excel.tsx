@@ -1,7 +1,7 @@
 import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { LlmModel } from "chat-list/types/chat";
+import { IMessageBody, LlmModel } from "chat-list/types/chat";
 import instruction from './promps/instruction.md'
 import { getSheetInfo } from "chat-list/service/sheet";
 import React from "react";
@@ -10,10 +10,9 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 // import introduce from './promps/introduce.md'
 // import sheetApi from '@api/sheet'
-import understandPrompt from './promps/understand.excel.md'
+import { blobToBase64Image, resizeImg } from "chat-list/utils";
+import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 
-import { chatByTemplate } from "chat-list/service/message";
-import { snakeToWords } from "chat-list/utils";
 /**
  * Main service, task split ,plan
  */
@@ -155,59 +154,110 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  injectContext = async () => {
-    return await getSheetInfo();
-  }
   tools = ['generate_function', 'recommend_charts', 'generate_table', 'generate_pivot_table', 'complete_table', 'filter_by_condition', 'code_interpreter'];
   agents = ['intelligent', 'translate', 'vision', 'python', 'vba'];
-  // onLoad = () => {
-  //   // this.agents = this.context.plugins.filter(p => p.action != this.action).map(p => p.action);
-  //   const { appendMsg } = this.context;
-  //   appendMsg(buildChatMessage(<CardIntroduce />, 'card', 'assistant'));
-  // }
+  injectContext = async () => {
+    return await getSheetInfo()
+  }
+  convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {
+    const { text, files } = message;
+    const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
+      const base64 = await blobToBase64Image(file);
+      const url = await resizeImg(base64, 512, 512)
+      // console.log(url)
+      return {
+        type: 'image_url',
+        image_url: {
+          url
+        }
+      }
+    });
 
+    const images = await Promise.all(ps);
+    const msgs: any = [{ type: 'text', text: text }, ...images];
+    return {
+      role: 'user',
+      content: msgs
+    }
+  }
+  getTableImage: () => Promise<any>;
+  analyzeDataRange: (content: string) => Promise<void>;
+  showSheetInfo: (message: IChatMessage) => void;
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, plugins, appendMsg, updateMsg, agentTools, tools } = this.context;
+    const { setTyping } = this.context;
     setTyping(true);
     if (!message.content) {
       return;
     }
-    if (this.memory.length == 0 && agentTools.length > 1) {
-      const sheetInfo = await getSheetInfo();
-      if (sheetInfo) {
-        const toolList = agentTools.map((item) => {
-          const tool = tools.find(p => p.name == item.id);
-          return { name: snakeToWords(tool.name), description: tool.description }
-        })
-        this.push({ role: 'user', content: message.content })
-        const newMsg = this.buildChatMessage('', 'text', message.to, 'assistant');
-        let isAppend = false;
-        const result = await chatByTemplate(understandPrompt, {
-          input: message.content,
-          sheet_info: sheetInfo,
-          tool_list: JSON.stringify(toolList, null, 2),
-          language: (message.content as string).substring(0, 2)
-        },
-          { stream: true },
-          (done, result) => {
-            if (!result.content) {
-              return;
-            }
-            if (!isAppend) {
-              isAppend = true;
-              newMsg.content = result.content;
-              appendMsg(newMsg)
-            } else {
-              newMsg.content = result.content;
-              updateMsg(newMsg._id, newMsg);
-            }
-          }
-        )
-        this.push({ role: 'assistant', content: result.content })
-        return;
-      }
+
+    if (this.memory.length == 0) {
+      await this.analyzeDataRange(message.content);
+      setTyping(true);
+      await this.showSheetInfo(message);
+      return;
     }
     return await super.onReceive(message)
   }
+  // onReceive = async (message: IChatMessage) => {
+  //   const { setTyping, model, plugins, appendMsg, updateMsg, agentTools, tools } = this.context;
+  //   setTyping(true);
+  //   if (!message.content) {
+  //     return;
+  //   }
+
+  //   if (this.memory.length == 0) {
+  //     await this.analyzeDataRange(message.content);
+  //     setTyping(true);
+  //     const sheetInfo = await getSheetInfo();
+  //     if (sheetInfo) {
+  //       const toolList = agentTools.map((item) => {
+  //         const tool = tools.find(p => p.name == item.id);
+  //         return { name: snakeToWords(tool.name), description: tool.description }
+  //       })
+  //       this.push({ role: 'user', content: message.content })
+  //       const newMsg = this.buildChatMessage('', 'text', message.to, 'assistant');
+  //       let isAppend = false;
+  //       const result = await chatByTemplate(understandPrompt, {
+  //         input: message.content,
+  //         sheet_info: sheetInfo,
+  //         tool_list: JSON.stringify(toolList, null, 2),
+  //         language: (message.content as string).substring(0, 2)
+  //       },
+  //         { stream: true },
+  //         (done, result) => {
+  //           if (!result.content) {
+  //             return;
+  //           }
+  //           if (!isAppend) {
+  //             isAppend = true;
+  //             newMsg.content = result.content;
+  //             appendMsg(newMsg)
+  //           } else {
+  //             newMsg.content = result.content;
+  //             updateMsg(newMsg._id, newMsg);
+  //           }
+  //         }
+  //       )
+  //       this.push({ role: 'assistant', content: result.content })
+  //       return;
+  //     }
+  //   }
+  //   // else if (model == 'gpt-4o') {
+  //   //   let msg: any = message;
+  //   //   if (this.memory.length == 0) {
+  //   //     const tableInfo = await this.getTableImage();
+  //   //     if (tableInfo) {
+  //   //       const { file, address, sheetName } = tableInfo;
+  //   //       msg = await this.convertMessage({ text: `SHEET NAME:${sheetName}\nDATA RANGE:${address}\nThis screenshot shows the first five rows of data in the table\n\n${message.content}`, files: [file], type: 'parts' } as any);
+  //   //     }
+  //   //   }
+  //   //   return await super.onReceive({ _id: message._id, role: message.role, content: msg.content }, {
+  //   //     model: 'gpt-4o',
+  //   //     stream: true
+  //   //   })
+  //   // }
+
+  //   return await super.onReceive(message)
+  // }
 }
-export default new Main();
+export default new Main(dataRangeAnalyzeMixin);

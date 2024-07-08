@@ -54,17 +54,6 @@ function setValues(values, sheetName) {
 }
 
 function getSheetInfo() {
-  const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  const current = activeSpreadsheet.getActiveSheet().getName();
-  const sheets = activeSpreadsheet.getSheets().map((p) => p.getName());
-
-  return {
-    current,
-    sheets,
-  };
-}
-
-function getSheetInfo() {
   var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   var sheets = spreadsheet.getSheets();
   var activeSheet = spreadsheet.getActiveSheet();
@@ -101,12 +90,12 @@ function getSheetInfo() {
     });
   });
 
-  return {
+  return JSON.stringify({
     current,
     sheets: names,
     sheetInfo,
     activeRange: activeRangeAddress,
-  };
+  });
 }
 
 function getValuesByRange(row, column, numRows, numColumns, sheetName) {

@@ -1,140 +1,235 @@
 <!DOCTYPE html>
-<html lang="en">
+<html style="height: 100%">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>个人简历</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            line-height: 1.6;
-            color: #333;
-        }
-
-        .resume-container {
-            width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-            border: 1px solid #ccc;
-        }
-
-        .header {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-
-        .header h1 {
-            margin: 0;
-            font-size: 24px;
-        }
-
-        .header p {
-            margin: 0;
-            font-size: 16px;
-            color: #888;
-        }
-
-        .section {
-            margin-bottom: 20px;
-        }
-
-        .section h2 {
-            background-color: #e8e8e8;
-            padding: 10px;
-            margin: 0 -20px;
-            margin-bottom: 10px;
-            font-size: 20px;
-        }
-
-        .info {
-            display: flex;
-            justify-content: space-between;
-        }
-
-        .info div {
-            flex: 1;
-            margin-right: 10px;
-        }
-
-        .info div:last-child {
-            margin-right: 0;
-        }
-
-        .education,
-        .work-experience {
-            padding: 0 20px;
-        }
-
-        .item {
-            margin-bottom: 10px;
-        }
-
-        .item p {
-            margin: 5px 0;
-        }
-    </style>
+    <meta charset="utf-8">
+    <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
 </head>
 
-<body>
-    <div class="resume-container">
-        <div class="header">
-            <h1>个人简历</h1>
-            <p>细心从每一个细节开始</p>
-        </div>
-
-        <div class="section">
-            <h2>基本信息</h2>
-            <div class="info">
-                <div>
-                    <p><strong>姓名：</strong>全民简历</p>
-                    <p><strong>性别：</strong>男</p>
-                    <p><strong>工作年限：</strong>5年经验</p>
-                    <p><strong>电话：</strong>15388888880</p>
-                </div>
-                <div>
-                    <p><strong>年龄：</strong>33岁</p>
-                    <p><strong>籍贯：</strong>上海</p>
-                    <p><strong>求职岗位：</strong>行政专员</p>
-                    <p><strong>邮箱：</strong>qmjianli@qq.com</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="section">
-            <h2>教育背景</h2>
-            <div class="education">
-                <div class="item">
-                    <p><strong>2012-09 ~ 2016-07</strong></p>
-                    <p><strong>学校：</strong>全民简历师范大学</p>
-                    <p><strong>专业：</strong>工商管理（本科）</p>
-                    <p><strong>专业成绩：</strong>GPA 3.66/4（专业前5%）</p>
-                    <p><strong>主修课程：</strong>基础会计学、货币银行学、统计学、经济法概论、财务会计学、管理学原理、组织行为学、市场营销学、国际贸易理论、国际贸易实务、人力资源开发与管理、财务管理学、企业经营战略概论、质量管理学、西方经济学等。
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <div class="section">
-            <h2>工作经验</h2>
-            <div class="work-experience">
-                <div class="item">
-                    <p><strong>2018-09 ~ 至今</strong></p>
-                    <p><strong>公司：</strong>全民简历科技有限公司</p>
-                    <p><strong>职位：</strong>行政专员</p>
-                    <p>职责：拥有负责部门的行政人事管理和日常事务，协助总监搞好各部门之间的综合协调，落实公司规章制度，沟通内外联系，保证上传下达和下情上报，负责对会议文件决定的事项进行催办、查办和落实，负责公司组织系统设计和修订。
-                    </p>
-                </div>
-                <div class="item">
-                    <p><strong>2016-09 ~ 2018-09</strong></p>
-                    <p><strong>公司：</strong>上海掌中网络科技有限公司</p>
-                    <p><strong>职位：</strong>行政专员</p>
-                    <p>职责：负责中心智能协助服务，资产管理等；负责公司总部门的接待工作，负责引导和介绍公司的分布情况；负责中心行政事务，公司班车管理，负责通知员工属假及日常考勤管理；负责部门的，请假手续及材料保管和入补保存。
-                    </p>
-                </div>
-            </div>
-        </div>
+<body style="height: 100%; margin: 0">
+    <div id="main" style="height: 80%"></div>
+    <div style="text-align: center">
+        <button onclick="showMACD()">MACD</button>
+        <button onclick="showRSI()">RSI</button>
+        <button onclick="showKDJ()">KDJ</button>
     </div>
+    <script type="text/javascript">
+        var dom = document.getElementById("main");
+        var myChart = echarts.init(dom);
+
+        var dates = ['2024-01-01', '2024-01-02', '2024-01-03', '2024-01-04', '2024-01-05'];
+        var data = [
+            [120, 130, 110, 115],
+            [115, 125, 110, 120],
+            [120, 135, 115, 130],
+            [130, 140, 120, 135],
+            [135, 145, 125, 140]
+        ];
+
+        function calculateEMA(prices, days) {
+            let k = 2 / (days + 1);
+            let ema = [];
+            ema[0] = prices[0];
+            for (let i = 1; i < prices.length; i++) {
+                ema[i] = prices[i] * k + ema[i - 1] * (1 - k);
+            }
+            return ema;
+        }
+
+        function calculateMACD(prices, shortDays, longDays, signalDays) {
+            let shortEMA = calculateEMA(prices, shortDays);
+            let longEMA = calculateEMA(prices, longDays);
+            let macd = shortEMA.map((value, index) => value - longEMA[index]);
+            let signal = calculateEMA(macd, signalDays);
+            let histogram = macd.map((value, index) => value - signal[index]);
+            return { macd, signal, histogram };
+        }
+
+        function calculateRSI(prices, period) {
+            let rsi = [];
+            for (let i = 0; i < prices.length; i++) {
+                if (i < period) {
+                    rsi.push(0);
+                } else {
+                    let gains = 0, losses = 0;
+                    for (let j = i - period + 1; j <= i; j++) {
+                        let change = prices[j] - prices[j - 1];
+                        if (change > 0) {
+                            gains += change;
+                        } else {
+                            losses -= change;
+                        }
+                    }
+                    let averageGain = gains / period;
+                    let averageLoss = losses / period;
+                    let rs = averageGain / averageLoss;
+                    rsi.push(100 - (100 / (1 + rs)));
+                }
+            }
+            return rsi;
+        }
+
+        function calculateKDJ(prices, period) {
+            let kdj = { K: [], D: [], J: [] };
+            let k = 50, d = 50;
+            for (let i = 0; i < prices.length; i++) {
+                if (i < period) {
+                    kdj.K.push(50);
+                    kdj.D.push(50);
+                    kdj.J.push(50);
+                } else {
+                    let high = Math.max(...prices.slice(i - period, i + 1));
+                    let low = Math.min(...prices.slice(i - period, i + 1));
+                    let rsv = (prices[i] - low) / (high - low) * 100;
+                    k = (2 / 3) * k + (1 / 3) * rsv;
+                    d = (2 / 3) * d + (1 / 3) * k;
+                    let j = 3 * k - 2 * d;
+                    kdj.K.push(k);
+                    kdj.D.push(d);
+                    kdj.J.push(j);
+                }
+            }
+            return kdj;
+        }
+
+        var prices = data.map(item => item[1]); // 取收盘价作为价格
+        var { macd, signal, histogram } = calculateMACD(prices, 12, 26, 9);
+        var rsi = calculateRSI(prices, 14);
+        var kdj = calculateKDJ(prices, 9);
+
+        var option = {
+            title: {
+                text: '技术指标'
+            },
+            tooltip: {
+                trigger: 'axis'
+            },
+            legend: {
+                data: ['K线', 'MACD', 'Signal', 'Histogram', 'RSI', 'K', 'D', 'J']
+            },
+            xAxis: {
+                type: 'category',
+                data: dates
+            },
+            yAxis: [
+                {
+                    type: 'value',
+                    scale: true,
+                    splitArea: {
+                        show: true
+                    }
+                },
+                {
+                    type: 'value',
+                    scale: true,
+                    splitArea: {
+                        show: true
+                    }
+                }
+            ],
+            series: [
+                {
+                    name: 'K线',
+                    type: 'candlestick',
+                    data: data
+                }
+            ]
+        };
+
+        function showMACD() {
+            myChart.setOption({
+                yAxis: [
+                    {
+                        type: 'value',
+                        scale: true,
+                        splitArea: {
+                            show: true
+                        }
+                    },
+                    {
+                        type: 'value',
+                        scale: true,
+                        splitArea: {
+                            show: true
+                        }
+                    }
+                ],
+                series: [
+                    {
+                        name: 'K线',
+                        type: 'candlestick',
+                        data: data
+                    },
+                    { name: 'MACD', type: 'line', data: macd, yAxisIndex: 1 },
+                    { name: 'Signal', type: 'line', data: signal, yAxisIndex: 1 },
+                    { name: 'Histogram', type: 'bar', data: histogram, yAxisIndex: 1 }
+                ]
+            });
+        }
+
+        function showRSI() {
+            myChart.setOption({
+                yAxis: [
+                    {
+                        type: 'value',
+                        scale: true,
+                        splitArea: {
+                            show: true
+                        }
+                    },
+                    {
+                        type: 'value',
+                        scale: true,
+                        splitArea: {
+                            show: true
+                        }
+                    }
+                ],
+                series: [
+                    {
+                        name: 'K线',
+                        type: 'candlestick',
+                        data: data
+                    },
+                    { name: 'RSI', type: 'line', data: rsi, yAxisIndex: 1 }
+                ]
+            });
+        }
+
+        function showKDJ() {
+            myChart.setOption({
+                yAxis: [
+                    {
+                        type: 'value',
+                        scale: true,
+                        splitArea: {
+                            show: true
+                        }
+                    },
+                    {
+                        type: 'value',
+                        scale: true,
+                        splitArea: {
+                            show: true
+                        }
+                    }
+                ],
+                series: [
+                    {
+                        name: 'K线',
+                        type: 'candlestick',
+                        data: data
+                    },
+                    { name: 'K', type: 'line', data: kdj.K, yAxisIndex: 1 },
+                    { name: 'D', type: 'line', data: kdj.D, yAxisIndex: 1 },
+                    { name: 'J', type: 'line', data: kdj.J, yAxisIndex: 1 }
+                ]
+            });
+        }
+
+        // 初始化显示MACD
+        showMACD();
+    </script>
 </body>
 
 </html>

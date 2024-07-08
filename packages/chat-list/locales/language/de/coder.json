@@ -15,5 +15,7 @@
     "upload": "Hochladen",
     "folder_is_empty": "Ordner ist leer",
     "running": "Skript wird ausgeführt, bitte warten...",
-    "insert": "Einfügen"
+    "insert": "Einfügen",
+    "restore": "Wiederherstellen",
+    "history": "Verlauf"
 }

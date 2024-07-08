@@ -7,11 +7,12 @@ import React from "react";
 import instruction from './promps/instruction.md';
 import PythonRender from 'chat-list/components/render-python';
 // import { tools } from 'chat-list/tools/sheet/coder';
-import { getSheetInfo } from "chat-list/service/sheet";
+import { getSheetInfo, getValues } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import { initEnv } from "chat-list/tools/sheet/python/util";
 import avatarPng from 'chat-list/assets/img/python-32.png';
+import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 
 /**
  * Code generation and run it in Google Apps Script
@@ -57,7 +58,25 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     return await getSheetInfo()
   }
   initialize = false
-  async onReceive(message: IChatMessage, options?: { stream: boolean; }): Promise<any> {
+  // async onReceive(message: IChatMessage, options?: { stream: boolean; }): Promise<any> {
+  //   const { showMessage } = this.context;
+  //   if (!this.initialize) {
+  //     const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
+  //     await initEnv();
+  //     toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
+  //     this.initialize = true;
+  //   }
+
+  //   return await super.onReceive(message, options)
+  // }
+  analyzeDataRange: (content: string) => Promise<void>;
+  showSheetInfo: (message: IChatMessage) => void;
+  onReceive = async (message: IChatMessage) => {
+    const { setTyping } = this.context;
+    if (!message.content) {
+      return;
+    }
+    setTyping(true);
     const { showMessage } = this.context;
     if (!this.initialize) {
       const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
@@ -66,7 +85,13 @@ export class Code extends ChatPluginBase implements IChatPlugin {
       this.initialize = true;
     }
 
-    return await super.onReceive(message, options)
+    if (this.memory.length == 0) {
+      await this.analyzeDataRange(message.content);
+      setTyping(true);
+      await this.showSheetInfo(message);
+      return;
+    }
+    return await super.onReceive(message)
   }
   render = () => {
     return (
@@ -75,4 +100,4 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   }
 }
 
-export default new Code();
+export default new Code(dataRangeAnalyzeMixin);

@@ -44,7 +44,7 @@ module.exports = {
   entry: [`./static/${name}/index.tsx`],
   output: {
     path: path.resolve(__dirname, `static/${name}/dist`),
-    filename: 'index.js',
+    filename: 'main.js',
     publicPath: `http://localhost:9000/`,
     // library: {
     //   name: "JiraVersion2",
@@ -172,7 +172,7 @@ module.exports = {
     pdfjsLib: 'pdfjsLib',
     Tesseract: 'Tesseract',
     lunr: 'lunr',
-    xlsx: 'XLSX',
+    // xlsx: 'XLSX',
   },
   resolve: {
     mainFields: ['main', 'module'],

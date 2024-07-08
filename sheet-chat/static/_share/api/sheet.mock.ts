@@ -51,6 +51,7 @@ class SheetServiceMock implements ISheetService {
     //   ['2013年', 102.6, 102.6, 102.8, 101.4, 98.1, 98],
     // ] as unknown as string[][]);
     return Promise.resolve(JSON.stringify([
+      ['', '', 'Sales Table', ''],
       [
         "City",
         "Sales",
@@ -191,33 +192,48 @@ class SheetServiceMock implements ISheetService {
           "headers": [
             {
               "name": "City",
-              "addr": "A1",
+              "addr": "B1",
               "row": 1,
               "column": 1
             },
             {
               "name": "Sales",
-              "addr": "B1",
+              "addr": "C1",
               "row": 1,
               "column": 2
             },
             {
               "name": "Orders",
-              "addr": "C1",
+              "addr": "D1",
               "row": 1,
               "column": 3
             },
             {
               "name": "Revenue",
-              "addr": "D1",
+              "addr": "E1",
               "row": 1,
               "column": 4
             }
           ],
-          "dataRangeCells": "A1:D11"
+          "dataRangeCells": "B2:E15",
+          "firstThreeRowData": [
+            ['', '', 'Sales Table', ''],
+            [
+              "City",
+              "Sales",
+              "Orders",
+              "Revenue"
+            ],
+            [
+              "Denver",
+              "$6,600",
+              33,
+              1800
+            ]
+          ]
         }
       ],
-      "activeRange": "A1:D11"
+      "activeRange": "A1"
     }
   };
   getValuesByRange = async (): Promise<string> => {

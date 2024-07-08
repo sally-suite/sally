@@ -1,17 +1,22 @@
-import { QuickReplyItem } from "chat-list/types/message";
-import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
+import { ChatPluginBase, ChatState, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import { IMessageBody, LlmModel } from "chat-list/types/chat";
 import instruction from './promps/instruction.md'
-import { buildChatMessage, snakeToWords } from "chat-list/utils";
-import { getSheetInfo } from "chat-list/service/sheet";
+import { getSheetInfo, getValues } from "chat-list/service/sheet";
 import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce'
-import understandPrompt from './promps/understand.md'
-import { chatByTemplate } from "chat-list/service/message";
+import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
+// import { chatWithImage, chatByTemplate } from "chat-list/service/message";
+// import { isEmpty, parseCellAddress, base64ToFile, template, buildChatMessage, extractCodeFromMd, snakeToWords } from "chat-list/utils";
+// import screenshotPrompt from './promps/screenshot.md'
+// import sheetApi from '@api/sheet';
+// import understandPrompt from './promps/understand.md'
+// import CardTable from 'chat-list/components/card-data-table';
+
+
 // import introduce from './promps/introduce.md'
 /**
  * Main service, task split ,plan
@@ -69,24 +74,29 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     //   // },
     //   ...agents
     // ]
-    return [];
+    return [{
+      code: 'test',
+      name: 'test'
+    }];
   };
-  onQuickReply = (item: QuickReplyItem) => {
-    const { appendMsg, setDataContext, plugins, setPlugin, setMode } = this.context;
-    if (item.code === 'setting') {
-      appendMsg?.(this.buildChatMessage(
-        <CardFormulaInfo
-          onSubmit={(content: string) => {
-            console.log(content);
-            setDataContext(content);
-            appendMsg(buildChatMessage(content, 'text', 'user'));
-          }}
-        />, 'card'));
-    } else {
-      const plg = plugins.find(p => p.action == item.code);
-      setMode('custom');
-      setPlugin(plg);
-    }
+  onQuickReply = async () => {
+    // const { appendMsg, setDataContext, plugins, setPlugin, setMode } = this.context;
+    // if (item.code === 'setting') {
+    //   appendMsg?.(this.buildChatMessage(
+    //     <CardFormulaInfo
+    //       onSubmit={(content: string) => {
+    //         console.log(content);
+    //         setDataContext(content);
+    //         appendMsg(buildChatMessage(content, 'text', 'user'));
+    //       }}
+    //     />, 'card'));
+    // } else {
+    //   const plg = plugins.find(p => p.action == item.code);
+    //   setMode('custom');
+    //   setPlugin(plg);
+    // }
+    const tableInfo = await this.getTableImage();
+    console.log(tableInfo)
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
@@ -104,107 +114,30 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         }} />, 'card'))
     })
   }
-  injectContext = async () => {
-    const sheetInfo = await getSheetInfo();
-    return `${sheetInfo}`
-  }
   tools = ['generate_function', 'recommend_charts', 'generate_table', 'generate_pivot_table', 'complete_table', 'code_interpreter'];
   agents = ['intelligent', 'translate', 'analyst', 'vision', 'coder', 'python'];
-  onLoad = () => {
-    // this.agents = this.context.plugins.filter(p => p.action != this.action).map(p => p.action);
+  injectContext = async () => {
+    return await getSheetInfo()
   }
-  // handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string) => {
-  //   const { tool_calls } = response;
-  //   this.push({ role: 'assistant', content: response.content, tool_calls: tool_calls })
-  //   for (let i = 0; i < tool_calls.length; i++) {
-  //     const tool_call = tool_calls[i];
-  //     const name = tool_call.function.name;
-  //     try {
-  //       let res;
-  //       if (typeof toolMap[name] === 'function') {
-  //         res = await this.handleTools(tool_call, toolMap, dataContext)
-  //       }
-  //       if (typeof toolMap[name] === 'object') {
-  //         res = await this.handleAgents(message, tool_call, toolMap)
-  //       }
-
-  //       if (typeof res === 'string') {
-
-  //         this.push({
-  //           "tool_call_id": tool_call.id,
-  //           "role": "tool",
-  //           "name": name,
-  //           "content": res,
-  //         })
-  //       } else if (typeof res == 'object' && typeof res.type === 'string') {
-  //         this.push({
-  //           "tool_call_id": tool_call.id,
-  //           "role": "tool",
-  //           "name": name,
-  //           "content": res.content
-  //         })
-  //       } else {
-  //         this.push({
-  //           "tool_call_id": tool_call.id,
-  //           "role": "tool",
-  //           "name": name,
-  //           "content": JSON.stringify(res),
-  //         })
-  //       }
-
-  //     } catch (e) {
-  //       this.push({
-  //         "tool_call_id": tool_call.id,
-  //         "role": "tool",
-  //         "name": name,
-  //         "content": 'Task execution failure',
-  //       })
-  //     }
-
-  //   }
-  // }
+  getTableImage: () => Promise<any>;
+  analyzeDataRange: (content: string) => Promise<void>;
+  showSheetInfo: (message: IChatMessage) => void;
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, plugins, appendMsg, updateMsg, agentTools, tools } = this.context;
+    const { setTyping } = this.context;
     setTyping(true);
     if (!message.content) {
       return;
     }
-    if (this.memory.length == 0 && agentTools.length > 1) {
-      const sheetInfo = await getSheetInfo();
-      if (sheetInfo) {
-        const toolList = agentTools.map((item) => {
-          const tool = tools.find(p => p.name == item.id);
-          return { name: snakeToWords(tool.name), description: tool.description }
-        })
-        this.push({ role: 'user', content: message.content })
-        const newMsg = this.buildChatMessage('', 'text', message.to, 'assistant');
-        let isAppend = false;
-        const result = await chatByTemplate(understandPrompt, {
-          input: message.content,
-          sheet_info: sheetInfo,
-          tool_list: JSON.stringify(toolList, null, 2),
-          language: (message.content as string).substring(0, 2)
-        },
-          { stream: true },
-          (done, result) => {
-            if (!result.content) {
-              return;
-            }
-            if (!isAppend) {
-              isAppend = true;
-              newMsg.content = result.content;
-              appendMsg(newMsg)
-            } else {
-              newMsg.content = result.content;
-              updateMsg(newMsg._id, newMsg);
-            }
-          }
-        )
-        this.push({ role: 'assistant', content: result.content })
-        return;
-      }
+
+    if (this.memory.length == 0) {
+      // check if user select data range, if not select,use gpt-4o to check data range
+
+      await this.analyzeDataRange(message.content);
+      setTyping(true);
+      await this.showSheetInfo(message);
+      return;
     }
     return await super.onReceive(message)
   }
 }
-export default new Main();
+export default new Main(dataRangeAnalyzeMixin);

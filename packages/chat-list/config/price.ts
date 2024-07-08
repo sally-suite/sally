@@ -16,12 +16,12 @@ export const Points = [
 
 export const PointConfig: { [x: string]: number } = {
     'gpt-3.5-turbo': 1,
-    'gpt-4': 10,
-    'gpt-4o': 10,
+    'gpt-4': 8,
+    'gpt-4o': 8,
     // 'gemini-pro': 0,
     // 'gemini-pro-vision': 0,
     'text-embedding-ada-002': 0.5,
-    'gpt-4-vision-preview': 10,
+    'gpt-4-vision-preview': 8,
     'glm-4': 10,
     'glm-4v': 10,
     'embedding-2': 0.5,

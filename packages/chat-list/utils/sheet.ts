@@ -1,7 +1,11 @@
-export const isEmpty = (rows: string[][][]) => {
+export const isEmpty = (rows: string[][][] | string[][]) => {
   return rows.every((row) => {
     return row.every((item) => {
-      return item.every((p) => !p);
+      if (Array.isArray(item)) {
+        return item.every((p) => !p);
+      } else {
+        return !item;
+      }
     });
   });
 };
@@ -53,7 +57,7 @@ export function parseCellAddress(address: string): { row: number, column: number
 
   // 正则表达式匹配字母和数字部分
   const match = address.match(/^([A-Z]+)(\d+)$/);
-
+  console.log(match)
   if (match) {
     const columnLetters = match[1];
     const rowNumber = parseInt(match[2], 10);

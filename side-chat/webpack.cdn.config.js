@@ -30,13 +30,13 @@ module.exports = {
   output: {
     path: path.resolve(__dirname, `static/${name}/dist`),
     // filename: 'index.js',
-    filename: '[name].js',
+    filename: 'main.js',
     publicPath: `./`,
-    chunkFilename: '[id].[contenthash].js',
+    // chunkFilename: '[id].[contenthash].js',
     assetModuleFilename: 'images/[hash][ext][query]', // 输出的图片文件名
     clean: true,
   },
-  devtool: 'cheap-module-source-map',
+  // devtool: 'cheap-module-source-map',
   // optimization: {
   //   minimizer: [
   //     new TerserPlugin({
@@ -45,6 +45,15 @@ module.exports = {
   //       },
   //     }),
   //   ],
+  // },
+  // optimization: {
+  //   splitChunks: {
+  //     cacheGroups: {
+  //       default: false,
+  //       vendors: false,
+  //     },
+  //   },
+  //   runtimeChunk: false,
   // },
   devServer: {
     static: {

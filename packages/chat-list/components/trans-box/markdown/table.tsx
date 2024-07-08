@@ -3,7 +3,6 @@ import colors from 'chat-list/data/templates/colors';
 import useChatState from 'chat-list/hook/useChatState';
 import { Grid3X3 } from 'lucide-react';
 import IconButton from '../button';
-import XLSX from 'xlsx';
 import { ITableOption } from 'chat-list/types/api/sheet';
 
 interface ITableProps {
@@ -23,6 +22,15 @@ export default React.memo(function Table({
   const table = useRef<HTMLTableElement>(null);
   const { docType } = useChatState();
 
+  function arrayToCSV(data: string[][]) {
+    return data.map(row =>
+      row.map(item =>
+        typeof item === 'string' && item.includes(',')
+          ? `"${item.replace(/"/g, '""')}"`
+          : item
+      ).join(',')
+    ).join('\n');
+  }
   const convertToArray = (withHeader = true) => {
     const tb = table.current;
     const data = [];
@@ -97,13 +105,26 @@ export default React.memo(function Table({
       }
     }
   };
+  function downloadCSV(array: string[][], filename = 'data.csv') {
+    const csv = arrayToCSV(array);
+    const bom = '\uFEFF'; // 添加 BOM
+    const blob = new Blob([bom + csv], { type: 'text/csv;charset=utf-8;' });
 
+    const link = document.createElement('a');
+
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+  }
 
   const downLoadExcel = async () => {
-    const ws = XLSX.utils.table_to_sheet(table.current);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
-    XLSX.writeFile(wb, "SheetJS.xlsx");
+    const data = convertToArray(true);
+    downloadCSV(data)
   }
 
   useEffect(() => {

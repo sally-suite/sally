@@ -70,7 +70,18 @@ export const readXlsxFileToJson = async (path: string): Promise<{ name: string, 
     for (let i = 0; i < workbook.SheetNames.length; i++) {
         const name = workbook.SheetNames[i];
         const worksheet = workbook.Sheets[name];
-        const jsonData: string[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+        // 获取工作表的范围
+        const range = XLSX.utils.decode_range(worksheet['!ref']);
+        // 定义范围以包括数据之前和左面的空白单元格
+        const newRange = {
+            s: { r: 0, c: 0 },
+            e: range.e
+        };
+        // 更新工作表的范围
+        worksheet['!ref'] = XLSX.utils.encode_range(newRange);
+        const jsonData: any[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: true, defval: null });
+        console.log(jsonData)
         results.push({
             name,
             data: jsonData

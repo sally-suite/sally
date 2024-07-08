@@ -59,7 +59,7 @@ export interface ISheetService {
     getActiveRange: () => Promise<IRangeValue>;
     createPivotTable: (param: { title: string, source_range: string, rows?: string[], columns?: string[], values?: { title: string, summarize_by: string, show_as: string }[], filters?: string[] }) => void;
     copySheet: (sourceSheet: string, targetSheet: string) => string;
-    activeSheet: (sheetName: string) => void;
+    activeSheet: (sheetName: string, dataRange?: string) => void;
 }
 export interface ISheetHead {
     "name": string,

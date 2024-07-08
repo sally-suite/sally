@@ -15,5 +15,7 @@
     "upload": "Subir",
     "folder_is_empty": "La carpeta está vacía",
     "running": "Ejecutando script, por favor espere...",
-    "insert": "Insertar"
+    "insert": "Insertar",
+    "restore": "Restaurar",
+    "history": "Historial"
 }

@@ -15,7 +15,6 @@ import { useNavigate } from 'react-router-dom'
 import { runFunction } from 'chat-list/tools/sheet/python/util'
 
 export const Code = (props: any) => {
-    console.log(props)
     const { children, } = props;
     const codeProps = children[0].props;
     const script: string = codeProps.children[0];

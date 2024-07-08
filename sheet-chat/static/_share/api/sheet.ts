@@ -23,7 +23,6 @@ const funs = [
   'highlightRowsWithColor',
   'clearHighlightRows',
   'runScript',
-  'getSheetInfo',
   'getValuesByRange',
   'setValuesByRange',
   'showSidePanel',
@@ -31,7 +30,7 @@ const funs = [
   'createPivotTable'
 ];
 
-const obj = funs.reduce((pre, cur) => {
+const obj = funs.reduce((pre: any, cur) => {
   return {
     [cur]: (...args: any[]) =>
       new Promise((resolve, reject) => {
@@ -46,6 +45,24 @@ const obj = funs.reduce((pre, cur) => {
       }),
     ...pre,
   };
-}, {});
+}, {
+  getSheetInfo(...args: any[]) {
+    return new Promise((resolve, reject) => {
+      google.script.run
+        .withSuccessHandler((result: any) => {
+          if (typeof result === 'string') {
+            const json = JSON.parse(result);
+            resolve(json);
+          } else {
+            resolve(result);
+          }
+        })
+        .withFailureHandler((error: any) => {
+          reject(error);
+        })
+        .getSheetInfo(...args);
+    });
+  }
+});
 
 export default obj as ISheetService;
