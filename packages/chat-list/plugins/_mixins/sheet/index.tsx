@@ -34,11 +34,12 @@ export const dataRangeAnalyzeMixin = {
 
         const currentSheet = sheetInfo.sheetInfo.find(p => p.sheetName == sheetInfo.current);
         const address = currentSheet.dataRangeCells;
-        const values = await getValues(5, currentSheet.sheetName);
-        if (isEmpty(values)) {
+        const originValues = await getValues(5, currentSheet.sheetName);
+        if (isEmpty(originValues)) {
             return;
         }
         // console.log(values)
+        // 从originValues去前8列数据
         const start = parseCellAddress(address.split(':')[0]);
         // const end = parseCellAddress(address.split(':')[1]);
         // console.log(start)
@@ -48,6 +49,9 @@ export const dataRangeAnalyzeMixin = {
             row = range.row;
             column = range.column;
         }
+
+        const values = originValues.map(p => p.slice(0, column + 5));
+
         const valColMax = Math.max(...values.map(p => p.length));
 
         const rowNum = row + values.length - 1;
@@ -68,6 +72,7 @@ export const dataRangeAnalyzeMixin = {
                     dataRange={currentSheet.dataRangeCells}
                     values={fullValues}
                     onScreenshot={async (base64) => {
+                        console.log(base64)
                         const file = await base64ToFile(base64, 'screenshot.png');
                         await resolve({ file, address, sheetName: currentSheet.sheetName });
                     }} />

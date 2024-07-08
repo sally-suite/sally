@@ -19,7 +19,7 @@ import understandPrompt from './promps/understand.excel.md'
 import CardTable from 'chat-list/components/card-data-table'
 import { IMessageBody } from "chat-list/types/chat";
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
-
+import sheetApi from '@api/sheet'
 /**
  * Code generation and run it in Google Apps Script
  */
@@ -55,7 +55,9 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     //   context.setMode('custom');
     // }
     // const { appendMsg } = this.context;
-    // const value = await this.getTableImage();
+    // await this.uploadFile();
+    // const sheetInfo = await sheetApi.getSheetInfo();
+    // const value = await this.getTableImage(sheetInfo);
     // this.uploadFile();
   }
   tools = ['pip_install', 'python_interpreter'];
@@ -67,7 +69,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     const { appendMsg, setMode } = this.context;
     return new Promise((resolve, reject) => {
       appendMsg(this.buildChatMessage(<CardUpload onUpload={async (files) => {
-        // window.INPUT_EXCEL_FILE = files[0]
+        window.INPUT_EXCEL_FILE = files[0]
         // const wboutArrayBuffer = await window.INPUT_EXCEL_FILE.arrayBuffer();
         // await prepareFolder(['/input'], false)
         // await prepareFolder(['/output'], true)
@@ -186,7 +188,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   //   }
   //   return super.onReceive(message)
   // };
-  getTableImage: () => Promise<any>;
+  getTableImage: (sheetInfo: any) => Promise<any>;
   analyzeSheetInfo: (content: string) => Promise<string>;
   showSheetInfo: (message: IChatMessage) => void;
   onReceive = async (message: IChatMessage) => {
@@ -210,12 +212,17 @@ export class Code extends ChatPluginBase implements IChatPlugin {
       toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
       this.initialize = true;
     }
+    // if (this.memory.length == 0) {
+    //   setTyping(true);
+    //   this.push({ role: 'user', content: message.content })
+    //   const sheetInfo = await this.analyzeSheetInfo(message.content);
+    //   setTyping(true);
+    //   this.push({ role: 'assistant', content: sheetInfo })
+    //   return;
+    // }
     if (this.memory.length == 0) {
       setTyping(true);
-      this.push({ role: 'user', content: message.content })
-      const sheetInfo = await this.analyzeSheetInfo(message.content);
-      setTyping(true);
-      this.push({ role: 'assistant', content: sheetInfo })
+      await this.showSheetInfo(message);
       return;
     }
     return await super.onReceive(message)

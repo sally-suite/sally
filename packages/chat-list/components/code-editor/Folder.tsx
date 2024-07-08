@@ -9,11 +9,12 @@ import DataSheet from '../data-sheet';
 import IconButton from './IconButton';
 
 interface IFolderProps {
+    showFileContent?: boolean;
     folder: string;
 }
 
 export default React.forwardRef(function Folder(props: IFolderProps, ref) {
-    const { folder } = props;
+    const { folder, showFileContent } = props;
     const [marks, setMarks] = useState<{ type: string, name: string, path: string, data: string | { name: string, data: string[][] }[] }[]>([]);
     const [fileStatus, setFileStatus] = useState<{ [x: string]: boolean }>({})
     const [loading, setLoading] = useState(true)
@@ -114,7 +115,7 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
                                 </div>
                             </div>
                             {
-                                !fileStatus[name] && (
+                                (showFileContent && !fileStatus[name]) && (
                                     <div className='p-2'>
                                         {renderFile({ type, data, name })}
                                     </div>

@@ -37,7 +37,7 @@ export default React.memo(function CardSelectRange(
         <Card className="w-card">
             <CardTitle>Upload files</CardTitle>
             <CardContent className="flex flex-col items-start overflow-hidden">
-                <FileSelector icon={UploadCloud} config={{ maxFiles: 9, multiple: true }} onSelect={onFileSelect} >
+                <FileSelector icon={UploadCloud} config={{ maxSize: 99999999999999, maxFiles: 9, multiple: true }} onSelect={onFileSelect} >
                     Upload from computer
                 </FileSelector>
                 <div className={cn(['w-full flex flex-col py-1'])}>

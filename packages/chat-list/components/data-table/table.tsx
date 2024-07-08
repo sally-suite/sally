@@ -131,7 +131,7 @@ const TableComponent = ((props: ITableProps, ref: any) => {
                 </tr>
             </thead>
             <tbody>
-                {data.map((row, index) => renderRow(row, index, index === 0))}
+                {data.map((row, index) => renderRow(row, index, false))}
             </tbody>
         </table>
     );

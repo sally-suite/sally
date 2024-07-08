@@ -439,7 +439,7 @@ function App({
               ])} >
                 /input
               </div>
-              <div className='action  space-x-1'>
+              {/* <div className='action  space-x-1'>
                 <FileSelector
                   icon={Upload}
                   onSelect={onSelectFile} config={{
@@ -451,10 +451,10 @@ function App({
                     {t('upload', 'Upload')}
                   </span>
                 </FileSelector>
-              </div>
+              </div> */}
             </div>
             <div className='flex-1 overflow-auto'>
-              <Folder ref={inputFolder} folder='/input' />
+              <Folder ref={inputFolder} folder='/input' showFileContent={false} />
             </div>
           </div>
           <div className="panel flex-1 overflow-auto">
