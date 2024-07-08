@@ -106,7 +106,9 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
                         <div key={i} className='border-b'>
                             <div className='flex flex-row items-center justify-between p-1 cursor-pointer hover:bg-gray-100' onClick={onExpand.bind(null, name)} >
                                 <div className='flex flex-row items-center'>
-                                    <ChevronRight className={cn(' text-gray-500 transition-transform', !fileStatus[name] ? 'rotate-90' : '')} height={18} width={18} />
+                                    {showFileContent && (
+                                        <ChevronRight className={cn(' text-gray-500 transition-transform', !fileStatus[name] ? 'rotate-90' : '')} height={18} width={18} />
+                                    )}
                                     {name}.{type}
                                 </div>
                                 <div className='flex flex-row items-center'>
