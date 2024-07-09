@@ -17,6 +17,9 @@ import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
  * Main service, task split ,plan
  */
 export class Main extends ChatPluginBase implements IChatPlugin {
+  constructor(...mixins: any[]) {
+    super(...mixins)
+  }
   name = "Sally";
   icon = sallyPng;
   models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
@@ -180,20 +183,21 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       content: msgs
     }
   }
-  getTableImage: () => Promise<any>;
-  analyzeDataRange: (content: string) => Promise<void>;
-  showSheetInfo: (message: IChatMessage) => void;
+  // getTableImage: () => Promise<any>;
+  // analyzeDataRange: (content: string) => Promise<void>;
+  // showSheetInfo: (message: IChatMessage) => void;
   onReceive = async (message: IChatMessage) => {
     const { setTyping } = this.context;
     setTyping(true);
+
     if (!message.content) {
       return;
     }
 
     if (this.memory.length == 0) {
-      await this.analyzeDataRange(message.content);
+      await (this as any).analyzeDataRange(message.content);
       setTyping(true);
-      await this.showSheetInfo(message);
+      await (this as any).showSheetInfo(message);
       return;
     }
     return await super.onReceive(message)

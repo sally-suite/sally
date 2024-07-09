@@ -76,7 +76,7 @@ const ChatProvider = ({
 }) => {
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
-  const { user, setUserState, updatePoints } = useContext(UserContext);
+  const { user, setUserState, updatePoints, points } = useContext(UserContext);
   const [plugins, setPlugins] = useState(insidePlugins)
   const tools = toolMap[docType];
 
@@ -228,8 +228,25 @@ const ChatProvider = ({
       updateMsg(id, msg)
     }
   }
-
+  const showPointsRunout = async (input: string) => {
+    appendMsg(buildChatMessage(input, 'text', 'user'));
+    setTyping(true);
+    const result = await chat({
+      messages: [{
+        role: 'user',
+        content: input,
+      }],
+      stream: false
+    });
+    if (result) {
+      appendMsg(buildChatMessage(result.content, 'text', 'assistant'));
+    }
+  }
   const sendMsg = useCallback(async (message: IChatMessage) => {
+    if (points <= 0) {
+      await showPointsRunout(message.content);
+      return;
+    }
     if (!message.role || message.role === 'user') {
       // role is null or role is user
       const privacyState = await checkPrivacyState();
@@ -308,7 +325,7 @@ const ChatProvider = ({
       publish(message)
     }, 0)
 
-  }, [conversationId, model, plugins])
+  }, [conversationId, model, plugins, points])
 
 
   const subscribeMessage = useCallback(() => {

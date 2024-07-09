@@ -23,7 +23,7 @@ export function CardDataTable(props: ICardConfirmProps) {
 
     useEffect(() => {
         if (onScreenshot) {
-            html2canvas(table.current.table()).then(canvas => {
+            html2canvas(table.current).then(canvas => {
                 const base64 = canvas.toDataURL();
                 setImgData(base64);
                 onScreenshot(base64)
@@ -33,13 +33,17 @@ export function CardDataTable(props: ICardConfirmProps) {
     return (
         <Card className="w-card">
             <CardContent>
-                <div className='text-sm my-2'>
-                    Sheet: <b>{sheetName}</b>, Data Range: <b>{dataRange}</b>
+                <div ref={table} >
+                    <div className='text-sm my-2'>
+                        Sheet: <b>{sheetName}</b>, Data Range: <b>{dataRange}</b>
+                    </div>
+                    <div className=' text-sm' style={{ margin: '8px 0 0 0' }}>
+                        <p>Screenshot:</p>
+                        <DataTable data={values} />
+                    </div>
                 </div>
-                <div className=' text-sm' style={{ margin: '8px 0 0 0' }}>
-                    <DataTable data={values} ref={table} />
-                </div>
-                {/* <img src={imgData} alt="" /> */}
+
+                <img src={imgData} alt="" />
             </CardContent>
         </Card>
     );

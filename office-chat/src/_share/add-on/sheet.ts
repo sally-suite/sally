@@ -108,12 +108,17 @@ export const formatTableByRange = async (row: number, col: number, rowNum: numbe
     });
 }
 
-export const activeSheet = (sheetName: string) => {
+export const activeSheet = (sheetName: string, dataRange?: string) => {
     return Excel.run(async (context) => {
         let sheets = context.workbook.worksheets;
         sheets.load("items");
         await context.sync();
-        sheets.getItem(sheetName).activate();
+        const sheet = sheets.getItem(sheetName);
+        sheet.activate();
+        if (dataRange) {
+            const range = sheet.getRange(dataRange);
+            range.select();
+        }
     });
 }
 

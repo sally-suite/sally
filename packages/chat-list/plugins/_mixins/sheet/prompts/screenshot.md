@@ -8,7 +8,7 @@ You need to help analyze the data range of data with headers,There may be multip
 
 Output the data range address use a1notation in markdown format and you thinking, respond in the same language as the USER INPUT
 
-This image shows the first five rows of data in the excel,The end position of the data range needs to refer to DATA RANGE:{{address}}
+This Screenshot shows the first five rows of data in the excel,The end position of the data range needs to refer to DATA RANGE:{{address}}
 
 Output Example:
 

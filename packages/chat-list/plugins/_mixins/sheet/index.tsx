@@ -17,7 +17,11 @@ export const dataRangeAnalyzeMixin = {
         if (!address.includes(':')) {
             return false;
         }
-        const [start, end] = address.split(':');
+        let addr = address;
+        if (address.includes('!')) {
+            addr = address.split('!')[1];
+        }
+        const [start, end] = addr.split(':');
         const startPosition = parseCellAddress(start);
         const endPosition = parseCellAddress(end);
         if (endPosition.row - startPosition.row > 0) {
@@ -40,7 +44,11 @@ export const dataRangeAnalyzeMixin = {
         }
         // console.log(values)
         // 从originValues去前8列数据
-        const start = parseCellAddress(address.split(':')[0]);
+        let addr = address;
+        if (address.includes('!')) {
+            addr = address.split('!')[1];
+        }
+        const start = parseCellAddress(addr.split(':')[0]);
         // const end = parseCellAddress(address.split(':')[1]);
         // console.log(start)
         const range = { row: start.row, column: start.column };
@@ -89,7 +97,7 @@ export const dataRangeAnalyzeMixin = {
         let isAppend = false;
         const sheetInfo = await sheetApi.getSheetInfo();
         const activeRange = sheetInfo.activeRange;
-        if (!this.isSelectedRange(activeRange)) {
+        if (this.isSelectedRange(activeRange)) {
             return;
         }
         const tableInfo = await this.getTableImage(sheetInfo);

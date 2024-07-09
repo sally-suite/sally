@@ -8,7 +8,7 @@ import { IUserState } from "./user";
 import { AGENT_AGENT, AGENT_TOOL, getLocalStore } from "chat-list/local/local";
 import i18n from 'chat-list/locales/i18n';
 import userApi from '@api/user';
-import { getTool } from "chat-list/service/intend";
+// import { getTool } from "chat-list/service/intend";
 export interface IModelConfig {
     model?: GptModel;
     temperature?: number;
@@ -181,6 +181,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     // if (descriptor) {
                     //     Object.defineProperty(derivedCtor, name, descriptor);
                     // }
+                    console.log(this.name, name, baseCtor[name])
                     derivedCtor[name] = baseCtor[name];
                 }
             });

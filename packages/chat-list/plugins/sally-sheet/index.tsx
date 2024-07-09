@@ -74,10 +74,10 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     //   // },
     //   ...agents
     // ]
-    return [{
-      code: 'test',
-      name: 'test'
-    }];
+    // return [{
+    //   code: 'test',
+    //   name: 'test'
+    // }];
   };
   onQuickReply = async () => {
     // const { appendMsg, setDataContext, plugins, setPlugin, setMode } = this.context;
@@ -95,8 +95,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     //   setMode('custom');
     //   setPlugin(plg);
     // }
-    const tableInfo = await this.getTableImage();
-    console.log(tableInfo)
+    // const tableInfo = await this.getTableImage();
+    // console.log(tableInfo)
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
@@ -119,22 +119,20 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   injectContext = async () => {
     return await getSheetInfo()
   }
-  getTableImage: () => Promise<any>;
-  analyzeDataRange: (content: string) => Promise<void>;
-  showSheetInfo: (message: IChatMessage) => void;
+  // getTableImage: () => Promise<any>;
+  // analyzeDataRange: (content: string) => Promise<void>;
+  // showSheetInfo: (message: IChatMessage) => void;
   onReceive = async (message: IChatMessage) => {
     const { setTyping } = this.context;
     setTyping(true);
     if (!message.content) {
       return;
     }
-
     if (this.memory.length == 0) {
       // check if user select data range, if not select,use gpt-4o to check data range
-
-      await this.analyzeDataRange(message.content);
+      await (this as any).analyzeDataRange(message.content);
       setTyping(true);
-      await this.showSheetInfo(message);
+      await (this as any).showSheetInfo(message);
       return;
     }
     return await super.onReceive(message)
