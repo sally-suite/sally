@@ -81,7 +81,7 @@ export default function CheckContext({ className = '' }: { className?: string })
         await loopAddress()
     }
     useEffect(() => {
-        // init();
+        init();
         return () => {
             if (timer) {
                 clearTimeout(timer)

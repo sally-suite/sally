@@ -33,17 +33,16 @@ export function CardDataTable(props: ICardConfirmProps) {
     return (
         <Card className="w-card">
             <CardContent>
-                <div ref={table} >
+                <div ref={table}   >
                     <div className='text-sm my-2'>
-                        Sheet: <b>{sheetName}</b>, Data Range: <b>{dataRange}</b>
+                        Sheet: <b>{sheetName}</b>, Used Range: <b>{dataRange}</b>
                     </div>
                     <div className=' text-sm' style={{ margin: '8px 0 0 0' }}>
                         <p>Screenshot:</p>
                         <DataTable data={values} />
                     </div>
                 </div>
-
-                <img src={imgData} alt="" />
+                {/* <img src={imgData} alt="" /> */}
             </CardContent>
         </Card>
     );

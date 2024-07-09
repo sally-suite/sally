@@ -120,6 +120,9 @@ function activeSheet(name, dataRange) {
   const spreadSheet = SpreadsheetApp.getActiveSpreadsheet();
   const activeSheet = spreadSheet.getActiveSheet();
   if (activeSheet.getName() == name) {
+    if (dataRange) {
+      activeSheet.getRange(dataRange).activate();
+    }
     return {
       exist: true,
       activate: true,

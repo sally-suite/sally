@@ -60,7 +60,7 @@ const TableComponent = ((props: ITableProps, ref: any) => {
                     className="px-2 py-1 border border-[#e0e0e0] bg-[#f5f5f5]"
                     style={{
                         width: 26,
-                        padding: 0,
+                        padding: '0 8px',
                         textAlign: 'center',
                     }}
                 >
@@ -111,7 +111,7 @@ const TableComponent = ((props: ITableProps, ref: any) => {
                             width: 26,
                             textAlign: 'center',
                             margin: 0,
-                            padding: 0,
+                            padding: '0 8px',
                         }}
                     ></td>
                     {data[0].map((_, cellIndex) => (

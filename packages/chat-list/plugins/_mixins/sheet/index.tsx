@@ -125,6 +125,7 @@ export const dataRangeAnalyzeMixin = {
                 if (done) {
                     newMsg.content = result.content;
                     const addr = extractCodeFromMd(result.content);
+                    console.log('addr', addr)
                     await sheetApi.activeSheet(sheetName, addr.replace(/[\r\n]/g, ''));
                     updateMsg(newMsg._id, newMsg)
                 }
