@@ -14,7 +14,7 @@ interface IFolderProps {
 }
 
 export default React.forwardRef(function Folder(props: IFolderProps, ref) {
-    const { folder, showFileContent } = props;
+    const { folder, showFileContent = true } = props;
     const [marks, setMarks] = useState<{ type: string, name: string, path: string, data: string | { name: string, data: string[][] }[] }[]>([]);
     const [fileStatus, setFileStatus] = useState<{ [x: string]: boolean }>({})
     const [loading, setLoading] = useState(true)
