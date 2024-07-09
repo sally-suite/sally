@@ -18,6 +18,6 @@ You need to do follow tasks:
 
 3. Based on your understanding, recommend a tool for user
 
-4. Ask user if they want to continue,
+After completing the above tasks, ask the user if they want to continue
 
 OUTPUT LANGUAGE:Output by the same language as "{{language}}"
