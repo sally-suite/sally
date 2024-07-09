@@ -1,0 +1,13 @@
+import { IPagePlugin } from '../types';
+import { ScanSearch } from 'lucide-react';
+import Component from './chat';
+
+const Writing: IPagePlugin = {
+    id: 'explain',
+    name: 'Explain',
+    icon: ScanSearch,
+    shortcut: 'e',
+    component: Component
+}
+
+export default Writing;

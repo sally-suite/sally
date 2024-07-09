@@ -1,7 +1,7 @@
 import { setChromeStore, getChromeStore } from 'chat-list/local/local';
 import { useEffect, useState } from 'react'
 
-export default function useChromeStore<T>(key: string, defaultValue?: any): { value: T, setValue: (value: T) => void } {
+export default function useChromeStore<T>(key: string, defaultValue?: any): { value: T, setValue: (value: T) => void, reload?: () => void } {
     const [value, setValue] = useState(defaultValue);
 
     const setLocalValue = (value: any) => {
@@ -13,11 +13,13 @@ export default function useChromeStore<T>(key: string, defaultValue?: any): { va
         const val = (typeof currentValue === 'undefined' || currentValue == null || currentValue === '') ? defaultValue : currentValue;
         setValue(val);
     }
+
     useEffect(() => {
         init();
     }, [key]);
+
     return {
         value,
-        setValue: setLocalValue
+        setValue: setLocalValue,
     }
 }

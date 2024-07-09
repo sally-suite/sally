@@ -1,27 +1,38 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import React, { useEffect, useRef, useState } from 'react';
 import cn from 'classnames';
-import { Languages, MessagesSquare, PencilLine, X, XCircle } from 'lucide-react'
+import { X } from 'lucide-react'
 import Icon from 'chat-list/components/icon';
 import useLocalStore from 'chat-list/hook/useLocalStore';
-import TransInput from 'chat-list/components/trans-box/translate';
-import Writing from 'chat-list/components/trans-box/writing';
-import ChatBox from 'chat-list/components/trans-box/chat';
 import styles from './content.module.css';
 import Container from 'chat-list/components/trans-box/container';
+// import { IPagePlugin } from 'chat-list/components/trans-box/plugins/types';
+import plugins from 'chat-list/components/trans-box/plugins'
+import { Settings } from 'lucide-react'
+import Toolbar from 'chat-list/components/trans-box/toolbar';
+import Setting from 'chat-list/components/trans-box/setting';
+import useChromeStore from 'chat-list/hook/useChromeStore';
+import { IPagePlugin } from 'chat-list/components/trans-box/plugins/types';
 
 const App = () => {
+    // const [plugins, setPlugins] = useState<IPagePlugin[]>(plgs)
     const [isDragging, setIsDragging] = useState(false);
     const [startY, setStartY] = useState(0);
     const [initialTop, setInitialTop] = useState(0);
     const editorRef = useRef(null);
     const [barVisible, setBarVisible] = useState(false);
     const [enable, setEnable] = useState(true)
+    const [settingVisible, setSettingVisible] = useState(false)
+    const { value: list, setValue: setList } = useChromeStore<{ id: string, name: string }[]>('sally-plugins-setting', [
+        { id: 'translate' }, { id: 'chat' }, { id: 'writing' }, { id: 'side' }
+    ]);
+
     const { value: position, setValue: setPosition } = useLocalStore<{ top: number, right: number }>(`trans-pos`, { top: 500, right: 4 });
     const [boxVisible, setBoxVisible] = useState<{ [x: string]: boolean }>({})
     const [boxPosition, setBoxPosition] = useState({ top: 0, left: 0 })
     const [barPosition, setBarPosition] = useState({ top: 0, left: 0 })
     const [selectedText, setSelectedText] = useState('');
+    const [activePlugins, setActivePlugins] = useState<IPagePlugin[]>([])
 
     const handleMouseDown = (e) => {
         setIsDragging(true);
@@ -99,6 +110,17 @@ const App = () => {
             [key]: true,
         })
     }
+    function showSetting(e: any) {
+        e.preventDefault();
+        e.stopPropagation();
+        const target = e.currentTarget as HTMLElement;
+        const { top, left, height } = target.parentElement.getBoundingClientRect();
+        setBoxPosition({
+            top: top + height + 10 - 300,
+            left: left + 4,
+        })
+        setSettingVisible(true)
+    }
     useEffect(() => {
         const loading = document.getElementById('loading');
         if (loading) {
@@ -127,37 +149,20 @@ const App = () => {
     useEffect(() => {
         const handleKeyDown = (e: any) => {
             if ((e.ctrlKey || e.metaKey)) {
-                if (e.key === 't') {
+                console.log(e.key)
+                console.log(activePlugins)
+                const plg = activePlugins.find(p => p?.shortcut?.toLowerCase() == e.key)
+                console.log(plg)
+                if (plg) {
                     e.preventDefault();
                     setBoxPosition({
                         top: 20,
                         left: window.innerWidth - 400,
                     })
                     setBoxVisible({
-                        translate: !boxVisible['translate']
+                        [plg.id]: !boxVisible[plg.id]
                     })
-                } else if (e.key === 'o') {
-                    e.preventDefault();
-
-                    setBoxPosition({
-                        top: 20,
-                        left: window.innerWidth - 400,
-                    })
-                    setBoxVisible({
-                        chat: !boxVisible['chat']
-                    })
-                } else if (e.key === 'w') {
-                    e.preventDefault();
-                    setBoxPosition({
-                        top: 20,
-                        left: window.innerWidth - 400,
-                    })
-                    setBoxVisible({
-                        writing: !boxVisible['writing']
-                    })
-
                 }
-
             }
         };
 
@@ -168,7 +173,7 @@ const App = () => {
             document.removeEventListener('keydown', handleKeyDown);
 
         };
-    }, [boxVisible]);
+    }, [boxVisible, activePlugins]);
     // 判断父元素是否有id为sally-input的元素
     const isSallyContainer = (element: any): boolean => {
         if (!element) return false;
@@ -209,6 +214,11 @@ const App = () => {
         };
     }, [barVisible]);
 
+    useEffect(() => {
+        const ls = list.map(p => plugins.find(plg => plg.id === p.id));
+        setActivePlugins(ls);
+    }, [list])
+
     // useEffect(() => {
 
     //     const onSelection = (e: any) => {
@@ -231,96 +241,35 @@ const App = () => {
     return (
         <div>
             {
-                barVisible && (
-                    <div className={styles.bar}
-                        style={{
-                            top: `${barPosition.top}px`,
-                            left: `${barPosition.left}px`,
-                        }}
-                        onMouseUp={(e) => {
-                            e.stopPropagation();
-                        }}
-                    >
-                        <div
-                            className={cn(styles.barItem, {
-                                [styles.active]: boxVisible['translate'],
-                            })}
-                            onClick={setBoxVisibleByKey.bind(null, 'translate')}
-
-                        >
-                            <Languages
-                                height={16}
-                                width={16}
-                                className={styles.textGray}
-                            />
-                        </div>
-                        <div
-                            className={cn(styles.barItem, {
-                                [styles.active]: boxVisible['writing'],
-                            })}
-                            onClick={setBoxVisibleByKey.bind(null, 'writing')}
-
-                        >
-                            <PencilLine
-                                height={16}
-                                width={16}
-                                className={styles.textGray}
-                            />
-                        </div>
-                        <div
-                            className={cn(styles.barItem, {
-                                [styles.active]: boxVisible['chat'],
-                            })}
-                            onClick={setBoxVisibleByKey.bind(null, 'chat')}
-                        >
-                            <MessagesSquare
-                                height={16}
-                                width={16}
-                                className={styles.textGray}
-                            />
-                        </div>
-                        <div className={styles.barItem} onClick={openSidePanel}>
-                            <Icon
-                                name="logo"
-                                style={{
-                                    display: 'flex',
-                                    height: 24,
-                                    width: 24,
-                                    flexShrink: 0,
-                                    alignItems: 'center',
-                                    justifyContent: 'center'
-                                }}
-                            />
-                        </div>
-
-                        <div className={styles.barItem} onClick={onClose} >
-                            <X height={16}
-                                width={16} className={styles.textGray} />
-                        </div>
+                barVisible && activePlugins.length > 0 && (
+                    <div style={{
+                        position: 'fixed',
+                        top: barPosition.top,
+                        left: barPosition.left
+                    }}>
+                        <Toolbar
+                            selectedText={selectedText}
+                            onClose={onClose}
+                            onChangeActive={setBoxVisibleByKey}
+                            plugins={activePlugins}
+                            openSidePanel={openSidePanel}
+                            active={''}
+                        />
                     </div>
                 )
             }
+
             {
-                boxVisible['chat'] && (
-                    <Container position={boxPosition} >
-                        <ChatBox selectedText={selectedText} onClose={onClose} />
-                    </Container>
-                )
+                plugins.filter(p => boxVisible[p.id]).map((plg) => {
+                    const Comp = plg.component;
+                    return (
+                        <Container key={plg.id} position={boxPosition} >
+                            <Comp selectedText={selectedText} onClose={onClose} />
+                        </Container>
+                    )
+                })
             }
-            {
-                boxVisible['translate'] && (
-                    <Container position={boxPosition} >
-                        <TransInput selectedText={selectedText} onClose={onClose} />
-                    </Container>
-                )
-            }
-            {
-                boxVisible['writing'] && (
-                    <Container position={boxPosition} >
-                        <Writing selectedText={selectedText} onClose={onClose} />
-                    </Container>
-                )
-            }
+
 
             <div ref={editorRef}
                 onMouseDown={handleMouseDown}
@@ -354,69 +303,39 @@ const App = () => {
                     <ScreenShot onScreenshot={onScreenshot} />
                 </div> */}
 
-                <div
-                    className={cn(styles.barItem, {
-                        [styles.active]: boxVisible['writing'],
-                    })}
-                    onClick={(e) => {
 
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setBoxPosition({
-                            top: position.top - 180,
-                            left: window.innerWidth - 420,
-                        })
-                        setBoxVisible({ writing: true })
+                {/* {
+                    plugins.map((plg) => {
+                        const Icon = plg.icon;
+                        return (
+                            <div
+                                key={plg.id}
+                                className={cn(styles.barItem, {
+                                    [styles.active]: boxVisible[plg.id],
+                                })}
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setBoxPosition({
+                                        top: position.top - 180,
+                                        left: window.innerWidth - 400,
+                                    })
+                                    setBoxVisible({ [plg.id]: true })
+                                }}
+                            >
+                                <Icon
+                                    height={16}
+                                    width={16}
 
-                    }}
-                >
-                    <PencilLine
-                        height={16}
-                        width={16}
-                        className={styles.textGray}
-                    />
-                </div>
-                <div
-                    className={cn(styles.barItem, {
-                        [styles.active]: boxVisible['translate'],
-                    })}
-                    onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setBoxPosition({
-                            top: position.top - 180,
-                            left: window.innerWidth - 400,
-                        })
-                        setBoxVisible({ translate: true })
-                    }}
-                >
-                    <Languages
-                        height={16}
-                        width={16}
-                        className={styles.textGray}
-                    />
-                </div>
-
-                <div
-                    className={cn(styles.barItem, {
-                        [styles.active]: boxVisible['chat'],
-                    })}
-                    onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setBoxPosition({
-                            top: position.top - 180,
-                            left: window.innerWidth - 400,
-                        })
-                        setBoxVisible({ chat: true })
-                    }}
-                >
-                    <MessagesSquare
-                        height={16}
-                        width={16}
-
-                        className={cn(styles.textGray)}
-                    />
+                                    className={cn(styles.textGray)}
+                                />
+                            </div>
+                        )
+                    })
+                } */}
+                <div className={styles.barItem} onClick={showSetting} >
+                    <Settings height={16}
+                        width={16} className={styles.textGray} />
                 </div>
                 <div className={styles.barItem} onClick={() => setEnable(false)} >
                     <X height={16}
@@ -436,6 +355,18 @@ const App = () => {
                     />
                 </div>
             </div>
+            {
+                settingVisible && (
+                    <Container position={boxPosition} >
+                        <Setting list={list} onChange={(value) => {
+                            setList(value);
+                        }} onClose={() => {
+                            setSettingVisible(false);
+                        }} />
+                    </Container>
+                )
+            }
+
         </div>
     );
 };
