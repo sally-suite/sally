@@ -195,10 +195,14 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     }
 
     if (this.memory.length == 0) {
-      await (this as any).analyzeDataRange(message.content);
+      if ((this as any).analyzeDataRange) {
+        await (this as any).analyzeDataRange(message.content);
+      }
       setTyping(true);
-      await (this as any).showSheetInfo(message);
-      return;
+      if ((this as any).showSheetInfo) {
+        await (this as any).showSheetInfo(message);
+        return;
+      }
     }
     return await super.onReceive(message)
   }

@@ -69,8 +69,8 @@ export class Code extends ChatPluginBase implements IChatPlugin {
 
   //   return await super.onReceive(message, options)
   // }
-  analyzeDataRange: (content: string) => Promise<void>;
-  showSheetInfo: (message: IChatMessage) => void;
+  // analyzeDataRange: (content: string) => Promise<void>;
+  // showSheetInfo: (message: IChatMessage) => void;
   onReceive = async (message: IChatMessage) => {
     const { setTyping } = this.context;
     if (!message.content) {
@@ -86,9 +86,9 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     }
 
     if (this.memory.length == 0) {
-      await this.analyzeDataRange(message.content);
+      await (this as any).analyzeDataRange(message.content);
       setTyping(true);
-      await this.showSheetInfo(message);
+      await (this as any).showSheetInfo(message);
       return;
     }
     return await super.onReceive(message)
