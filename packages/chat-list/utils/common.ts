@@ -386,9 +386,9 @@ export function arrayToMarkdownTable(dataArray: (string | number)[][], showHeade
 
     // return markdownTable;
     const headers = dataArray[0];
-    const headerRow = showHeader ? '| ' + headers.map(header => header.toString()).join(' | ') + ' |' : '| ' + headers.map(header => " ").join(' | ') + ' |';
-    const separatorRow = '| ' + Array.from({ length: headers.length }, () => ' --- ').join(' | ') + ' |';
-    const dataRows = dataArray.slice(1).map(row => '| ' + row.map(item => item.toString()).join(' | ') + ' |');
+    const headerRow = showHeader ? '| ' + headers.map(header => header?.toString() || "").join(' | ') + ' |' : '| ' + headers.map(header => " ").join(' | ') + ' |';
+    const separatorRow = '| ' + Array.from({ length: headers?.length }, () => ' --- ').join(' | ') + ' |';
+    const dataRows = dataArray.slice(1).map(row => '| ' + row.map(item => item?.toString() || "").join(' | ') + ' |');
     const markdownTable = [headerRow, separatorRow, ...dataRows];
     return markdownTable.join('\n');
 }

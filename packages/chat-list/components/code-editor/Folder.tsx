@@ -22,7 +22,7 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
     const init = async () => {
         try {
             setLoading(true)
-            const marks = await readFilesToData(folder);
+            const marks = await readFilesToData(folder, showFileContent);
             setMarks(marks);
             setLoading(false)
         } finally {

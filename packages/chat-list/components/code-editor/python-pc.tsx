@@ -259,7 +259,6 @@ function App({
   };
   // 执行代码的函数
   const executeCode = async (editorCode: string) => {
-    console.log(editorCode)
     try {
       await clearOutput();
       setStatus('running')

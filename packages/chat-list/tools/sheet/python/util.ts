@@ -335,7 +335,7 @@ export const runFunction = async (code: string, functionName = 'main', ...args: 
     return func();
 }
 
-export const readFilesToData = async (folder: string): Promise<{
+export const readFilesToData = async (folder: string, showFileContent = true): Promise<{
     type: string,
     name: string,
     path: string;
@@ -358,7 +358,11 @@ export const readFilesToData = async (folder: string): Promise<{
         const ext = path.split('.').pop();
 
         if (ext === 'xlsx') {
-            const datas = await readXlsxFileToJson(path);
+            let datas: any = [];
+            if (showFileContent) {
+                datas = await readXlsxFileToJson(path);
+            }
+
             // const markTable = datas.map(({ data }) => {
             //     return `${arrayToMarkdownTable(data)}`
             // }).join('\n');
@@ -370,7 +374,10 @@ export const readFilesToData = async (folder: string): Promise<{
             });
         }
         else if (ext === 'csv') {
-            const datas = await readCsvFileToJson(path);
+            let datas: any = [];
+            if (showFileContent) {
+                datas = await readCsvFileToJson(path);
+            }
             results.push({
                 type: ext,
                 name: fileName || path,
@@ -380,7 +387,10 @@ export const readFilesToData = async (folder: string): Promise<{
         }
         else if (ext === 'png' || ext == 'jpeg') {
             // render image
-            const base64Image = await readFileToBase64Image(path)
+            let base64Image: any = [];
+            if (showFileContent) {
+                base64Image = await readFileToBase64Image(path)
+            }
             // const url = image.set(base64Image, 'python.chart')
             // const msg = `${fileName}\n![${fileName}](${url})`;
             results.push({
@@ -390,7 +400,11 @@ export const readFilesToData = async (folder: string): Promise<{
                 data: base64Image
             });
         } else if (ext === 'txt') {
-            const text = await readFileToText(path)
+            let text: any = [];
+            if (showFileContent) {
+                text = await readFileToText(path)
+            }
+
             results.push({
                 type: ext,
                 name: fileName || path,
