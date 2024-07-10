@@ -362,43 +362,43 @@ function App({
   //   onChange?.(editorCode);
   // }, [editorCode]);
 
-  // useEffect(() => {
-  //   const log = console.log;
-  //   const error = console.error;
-  //   console.log = (...args) => {
-  //     const texts = args.map((arg) => {
-  //       if (typeof arg === 'object') {
-  //         return JSON.stringify(arg, null, 2);
-  //       } else {
-  //         return arg;
-  //       }
-  //     }).filter(p => !!p)
-  //     appendLog(texts.join(' '), LogType.info);
-  //     // log(...args);
-  //     if (args) {
-  //       console.info(...args)
-  //     }
+  useEffect(() => {
+    const log = console.log;
+    const error = console.error;
+    console.log = (...args) => {
+      const texts = args.map((arg) => {
+        if (typeof arg === 'object') {
+          return JSON.stringify(arg, null, 2);
+        } else {
+          return arg;
+        }
+      }).filter(p => !!p)
+      appendLog(texts.join(' '), LogType.info);
+      // log(...args);
+      if (args) {
+        console.info(...args)
+      }
 
-  //   };
-  //   console.error = (...args) => {
-  //     const texts = args.map((arg) => {
-  //       if (typeof arg === 'object') {
-  //         return JSON.stringify(arg, null, 2);
-  //       } else {
-  //         return arg;
-  //       }
-  //     })
-  //     appendLog(texts.join(' '), LogType.error);
-  //     // error(...args);
-  //     if (args) {
-  //       console.info(...args)
-  //     }
-  //   };
-  //   return () => {
-  //     console.log = log;
-  //     console.error = error;
-  //   };
-  // }, []);
+    };
+    console.error = (...args) => {
+      const texts = args.map((arg) => {
+        if (typeof arg === 'object') {
+          return JSON.stringify(arg, null, 2);
+        } else {
+          return arg;
+        }
+      })
+      appendLog(texts.join(' '), LogType.error);
+      // error(...args);
+      if (args) {
+        console.info(...args)
+      }
+    };
+    return () => {
+      console.log = log;
+      console.error = error;
+    };
+  }, []);
 
   useEffect(() => {
     document.addEventListener('keydown', onKeyDown);
@@ -476,7 +476,7 @@ function App({
               </div>
 
             </div>
-            <Folder ref={outputFolder} folder='/output' />
+            <Folder ref={outputFolder} folder='/output' showFileContent={true} />
           </div>
         </div>
         <div className="flex flex-col border-b overflow-auto flex-[2] shrink-0  border-r border-gray-300"

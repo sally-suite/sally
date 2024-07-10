@@ -116,8 +116,10 @@ export const ModelSelect = (props: IModelSelectProps) => {
         // if (baseUrl) {
         //     setLocalStore(apiBaseUrlKey, baseUrl)
         // }
-        await setApiConfig(model, apiKey, baseUrl);
-        await gptApi.addModel(model)
+        // 去除model首尾的空格
+        const m = model.trim();
+        await setApiConfig(m, apiKey, baseUrl);
+        await gptApi.addModel(m)
         loadModels();
         setOpen(false);
 
