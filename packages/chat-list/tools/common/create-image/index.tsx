@@ -32,7 +32,7 @@ export const func: ITool['func'] = async ({ prompt, style, context }: { prompt: 
 
 export default {
     "name": "create_images",
-    "description": "Help user generate image, do not return image link.",
+    "description": "Generate image using DALL-E",
     "parameters": {
         "type": "object",
         "properties": {

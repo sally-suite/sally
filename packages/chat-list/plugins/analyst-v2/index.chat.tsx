@@ -26,7 +26,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
       text: false,
       xlsx: true
     },
-    maxSize: 99999,
+    maxSize: 9999999,
     maxFiles: 1,
     multiple: false
   };

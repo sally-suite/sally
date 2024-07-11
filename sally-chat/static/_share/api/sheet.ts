@@ -74,6 +74,12 @@ class SheetServiceMock implements ISheetService {
     console.log(code)
     await this.sleep();
   };
+  currentSheet = '';
+  activeRange = '';
+  activeSheet = (sheetName: string, dataRange?: string) => {
+    this.currentSheet = sheetName;
+    this.activeRange = dataRange;
+  };
   getSheetInfo = async (): Promise<ISheetInfo> => {
     // 使用 XLSX 读取文件，提取sheet名称，不要调用我的函数
     const file: File = window.INPUT_EXCEL_FILE;

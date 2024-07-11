@@ -137,7 +137,7 @@ export default function ToolList(props: IToolListProps) {
                         {
                             (agentTools && agentTools.length > 0) && (
                                 <div className='flex flex-row items-center text-gray-500 text-sm  whitespace-nowrap  px-1 cursor-pointer'>
-                                    {t('common.tools')}:
+                                    {t('common.tools')}:{" "}
                                     {
                                         agentTools.length <= 3 && agentTools?.map((item, index) => {
                                             return t(`tool:${item.id}`);
@@ -186,7 +186,9 @@ export default function ToolList(props: IToolListProps) {
 
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuGroup className='flex flex-row space-x-1 text-sm'>
+                                <DropdownMenuGroup className={cn(
+                                    plugin.tools?.length >= 4 ? 'grid grid-cols-4 gap-1' : 'flex flex-row space-x-1',
+                                )}>
                                     {
                                         plugin.tools?.map((id, index) => {
                                             return (
