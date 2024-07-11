@@ -28,7 +28,7 @@ export const func = async ({ keywords, context }: { keywords: string, context: C
 export default {
     type: 'function',
     name: 'search',
-    description: "Search web pages by search engine",
+    description: "Search the internet",
     parameters: {
         "type": "object",
         "properties": {

@@ -44,5 +44,7 @@
     "search_news": "Rechercher des actualités",
     "search_news.tip": "Entrez un sujet d'actualité et laissez-moi résumer les nouvelles pour vous.",
     "analyze_indicators": "Analyser les indicateurs",
-    "analyze_indicators.tip": "Entrez le nom de l'action et l'indicateur, tel que MACD, KDJ, EMA, RSI."
+    "analyze_indicators.tip": "Entrez le nom de l'action et l'indicateur, tel que MACD, KDJ, EMA, RSI.",
+    "get_page_content": "Discuter avec la page",
+    "get_page_content.tip": "Veuillez entrer des questions relatives à la page web actuelle."
 }

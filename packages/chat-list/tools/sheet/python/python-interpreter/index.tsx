@@ -58,7 +58,7 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
 export default {
     type: 'function',
     name: 'python_interpreter',
-    description: "Generate python code to fulfill user's needs.",
+    description: "Run Python to analyze your spreadsheet.",
     parameters: {
         "type": "object",
         "properties": {

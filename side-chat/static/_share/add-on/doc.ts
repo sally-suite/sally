@@ -4,7 +4,18 @@ const doc = {
     selectedText: ''
 }
 
-export const insertText = async (text: string) => { }
+export const insertText = async (text: string) => {
+    const tab = await getCurrentTab();
+    const message = {
+        action: 'insertText',
+        content: text
+    };
+    return new Promise((resolve, reject) => {
+        window.chrome.tabs.sendMessage(tab.id, message, {}, (message: any) => {
+            resolve(message);
+        })
+    })
+}
 
 export const insertImage = async (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string) => { }
 
@@ -14,8 +25,23 @@ export const getSelectedText = async (): Promise<string> => {
     return doc.selectedText
 }
 
+async function getCurrentTab() {
+    const queryOptions = { active: true, lastFocusedWindow: true };
+    // `tab` will either be a `tabs.Tab` instance or `undefined`.
+    const [tab] = await window.chrome.tabs.query(queryOptions);
+    return tab;
+}
+
 export const getDocumentContent = async () => {
-    return '';
+    const tab = await getCurrentTab();
+    const message = {
+        action: 'getPageContent'
+    };
+    return new Promise((resolve, reject) => {
+        window.chrome.tabs.sendMessage(tab.id, message, {}, (message: any) => {
+            resolve(message?.content || "");
+        })
+    })
 }
 
 export const registSelectEvent = async (callback: (text: string, type: 'text' | 'image') => void) => {

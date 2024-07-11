@@ -34,5 +34,7 @@ declare const google: any;
 declare const process: any;
 declare const loadPyodide: any
 interface Window {
-  INPUT_EXCEL_FILE: File
+  INPUT_EXCEL_FILE: File,
+  chrome: any,
 }
+

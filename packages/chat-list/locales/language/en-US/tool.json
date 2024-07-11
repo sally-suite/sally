@@ -14,7 +14,7 @@
     "translate_doc": "Translate Content",
     "write_formula": "Write Formula",
     "write_uml": "Write UML",
-    "search": "Search Web Pages",
+    "search": "Search",
     "search_images": "Search Images",
     "create_images": "Generate Images",
     "python_edit_data": "Edit Data by Python",
@@ -45,5 +45,7 @@
     "analyze_indicators": "Analyze Stock Indicators",
     "analyze_indicators.tip": "Please enter the stock symbol for the US market, as well as indicators such as macd, kdj, ema, rsi.",
     "analyze_crypto_indicators": "Analyze Crypto Indicators",
-    "analyze_crypto_indicators.tip": "请输入货币对代码，如 BTCUSD，以及 macd、kdj、ema、rsi 等指标。"
+    "analyze_crypto_indicators.tip": "Please enter the code of the currency pair, e.g. BTCUSD, as well as indicators such as macd, kdj, ema, rsi.",
+    "get_page_content": "Chat with Page",
+    "get_page_content.tip": "Please enter questions related to the current webpage."
 }

@@ -44,5 +44,7 @@
     "search_news": "ニュース検索",
     "search_news.tip": "ニュースのトピックを入力し、ニュースを要約してください。",
     "analyze_indicators": "指標を分析する",
-    "analyze_indicators.tip": "株名とMACD、KDJ、EMA、RSIなどの指標を入力してください。"
+    "analyze_indicators.tip": "株名とMACD、KDJ、EMA、RSIなどの指標を入力してください。",
+    "get_page_content": "ページとチャット",
+    "get_page_content.tip": "現在のウェブページに関する質問を入力してください。"
 }

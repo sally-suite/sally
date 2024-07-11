@@ -4,6 +4,8 @@ import { LlmModel, } from 'chat-list/types/chat';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
+import { dataRangeAnalyzeMixin } from 'chat-list/plugins/_mixins/sheet';
+import { initEnv, prepareFolder, writeFile } from "chat-list/tools/sheet/python/util";
 
 
 export class Start extends ChatPluginBase implements IChatPlugin {
@@ -32,10 +34,11 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'search_news'];
+  tools: any[] = ['search', 'python_interpreter'];
   agents: any[] = [];
+  initialize = false;
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, plugins } = this.context;
+    const { setTyping, plugins, showMessage } = this.context;
     // const text = message.content as string;
     // no plugin ,chat with GPT
     setTyping(true);
@@ -50,9 +53,29 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         const msg = await agent.onReceive(message);
         return msg;
       }
+      if (message.files.some(p => p.name.includes('xlsx') || p.name.includes('xls'))) {
+
+        const { type, files } = message;
+        if (type == 'parts') {
+          window.INPUT_EXCEL_FILE = files[0]
+        }
+
+        if (!this.initialize) {
+          const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
+          await initEnv();
+          toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
+          this.initialize = true;
+        }
+        if (this.memory.length == 0) {
+          setTyping(true);
+          await (this as any).showSheetInfo(message);
+          return;
+        }
+      }
     }
+
     return await super.onReceive(message)
   }
 }
 
-export default new Start();
+export default new Start(dataRangeAnalyzeMixin);

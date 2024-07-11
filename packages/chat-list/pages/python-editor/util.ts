@@ -65,7 +65,7 @@ export const runScript = async (script: string) => {
         // await prepareFolder(['/input', '/output'], false)
         // await writeFile('/input/data.xlsx', wboutArrayBuffer);
         const result = await runFunction(script, 'main');
-        debugger;
+        // debugger;
         const fileNames = await listFiles('/output');
         if (!fileNames || fileNames.length <= 0) {
             return `Script run completed,here is execution result:${result}`;

@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import colors from 'chat-list/data/templates/colors';
 import useChatState from 'chat-list/hook/useChatState';
-import { Grid3X3 } from 'lucide-react';
+import { Check, Copy, Grid3X3 } from 'lucide-react';
 import IconButton from '../button';
 import { ITableOption } from 'chat-list/types/api/sheet';
-
+import styles from './index.module.css';
+import { copyByClipboard } from 'chat-list/utils';
 interface ITableProps {
   className?: string;
   children?: React.ReactNode;
@@ -17,10 +18,8 @@ export default React.memo(function Table({
   showMenu = true,
   ...props
 }: ITableProps) {
-  const [colorIndex, setColor] = useState(0);
-  const [open, setOpen] = useState(false);
   const table = useRef<HTMLTableElement>(null);
-  const { docType } = useChatState();
+  const [copyOk, setCopyOk] = React.useState(false);
 
   function arrayToCSV(data: string[][]) {
     return data.map(row =>
@@ -126,6 +125,14 @@ export default React.memo(function Table({
     const data = convertToArray(true);
     downloadCSV(data)
   }
+  const copyExcel = async () => {
+    const html = table.current.outerHTML;
+    copyByClipboard(html, html);
+    setCopyOk(true);
+    setTimeout(() => {
+      setCopyOk(false);
+    }, 1000);
+  }
 
   useEffect(() => {
     setTableStyle(colors[0]);
@@ -143,12 +150,20 @@ export default React.memo(function Table({
       <table style={{ borderSpacing: 0, borderCollapse: 'collapse', margin: '4px 0' }} ref={table} className={className} {...props}>
         {children}
       </table>
-      <IconButton
-        onClick={downLoadExcel}
-        icon={Grid3X3}
-      >
-        Download
-      </IconButton>
+      <div className={styles.toolbar}>
+        <IconButton
+          onClick={downLoadExcel}
+          icon={Grid3X3}
+        >
+          Download
+        </IconButton>
+        <IconButton
+          onClick={copyExcel}
+          icon={copyOk ? Check : Copy}
+        >
+          {copyOk ? 'Copied' : 'Copy'}
+        </IconButton>
+      </div>
     </>
   );
 });

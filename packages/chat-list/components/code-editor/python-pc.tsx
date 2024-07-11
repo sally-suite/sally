@@ -431,7 +431,7 @@ function App({
     ])}>
       <div className='flex flex-row items-stretch flex-1 overflow-auto'>
         <div className="flex flex-col flex-1 shrink-0 overflow-auto border-r border-gray-300">
-          <div className="panel flex-1 overflow-auto">
+          <div className={cn(" border-b border-gray-300", "flex-1 overflow-auto")}>
             <div className="toolbar">
               <div className={cn([
                 'px-1  mr-2 cursor-pointer border-b-2 border-b-gray-700',
@@ -456,7 +456,7 @@ function App({
               <Folder ref={inputFolder} folder='/input' showFileContent={false} />
             </div>
           </div>
-          <div className="panel flex-1 overflow-auto">
+          <div className={cn(" border-b border-gray-300", "flex-[3] overflow-auto")}>
             <div className="toolbar">
               <div className={cn([
                 'px-1  mr-2 cursor-pointer border-b-2 border-b-gray-700',

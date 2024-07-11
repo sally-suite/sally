@@ -4,7 +4,7 @@ import Component from './chat';
 
 const Writing: IPagePlugin = {
     id: 'explain',
-    name: 'Explain',
+    name: 'Explanation',
     icon: ScanSearch,
     shortcut: 'e',
     component: Component

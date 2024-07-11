@@ -1,5 +1,6 @@
 .container {
-  @apply relative  w-full;
+  position: relative;
+  width: '100%';
 }
 .markdown {
   font-size: 14px;
@@ -11,4 +12,11 @@
 .markdown > p {
   padding: 0;
   margin: 4px;
+}
+
+.toolbar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
 }

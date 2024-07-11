@@ -4,7 +4,7 @@ import Component from './translate';
 
 const Writing: IPagePlugin = {
     id: 'translate',
-    name: 'Translate',
+    name: 'Translation',
     icon: Languages,
     shortcut: 't',
     component: Component
