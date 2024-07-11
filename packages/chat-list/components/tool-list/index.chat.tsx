@@ -187,7 +187,7 @@ export default function ToolList(props: IToolListProps) {
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuGroup className={cn(
-                                    plugin.tools?.length >= 4 ? 'grid grid-cols-4 gap-1' : 'flex flex-row space-x-1',
+                                    plugin.tools?.length >= 4 ? 'w-[735px] grid grid-cols-4 gap-1' : 'flex flex-row space-x-1',
                                 )}>
                                     {
                                         plugin.tools?.map((id, index) => {
