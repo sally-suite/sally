@@ -100,8 +100,8 @@ export default function ToolList(props: IToolListProps) {
     }
 
     return (
-        <div className='flex flex-col mb-96 w-full  text-sm sm:text-base'>
-            <p className=' py-1 text-sm sm:text-base'>
+        <div className='flex flex-col mb-96 w-full text-sm '>
+            <p className=' py-1 text-sm'>
                 {t('sheet.agent.sally.choose_tool')}
             </p>
             <div className='grid grid-cols-2 gap-2 mt-1 '>

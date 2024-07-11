@@ -176,7 +176,7 @@ export default function ToolList(props: IToolListProps) {
                         canUseTool && plugin.tools && plugin.tools.length > 0 && (
                             <div>
                                 <DropdownMenuLabel className="flex flex-row justify-between">
-                                    <div className='flex flex-row items-center text-base'>
+                                    <div className='flex flex-row items-center text-sm'>
                                         {t('common.tools', 'Tools')}
                                         <Tooltip className='' tip={t('common.tools_tip', 'The tools Sally can use, you can enable or disable them.')}>
                                             <HelpCircle className='text-gray-500 ml-1' onClick={showTools} height={16} width={16} />
@@ -187,7 +187,7 @@ export default function ToolList(props: IToolListProps) {
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuGroup className={cn(
-                                    plugin.tools?.length >= 4 ? 'w-[735px] grid grid-cols-4 gap-1 text-base' : 'flex flex-row space-x-1 text-base',
+                                    plugin.tools?.length >= 4 ? 'w-[735px] grid grid-cols-4 gap-1 text-sm' : 'flex flex-row space-x-1 text-sm',
                                 )}>
                                     {
                                         plugin.tools?.map((id, index) => {

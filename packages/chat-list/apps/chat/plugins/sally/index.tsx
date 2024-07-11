@@ -73,6 +73,19 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         }
       }
     }
+    // else if (window.INPUT_EXCEL_FILE) {
+    //   // 判断 file 是否是xlsx文件
+    //   const file = window.INPUT_EXCEL_FILE as File;
+
+    //   if (file.name.includes('xlsx') || file.name.includes('xls')) {
+    //     if (this.memory.length == 0) {
+    //       setTyping(true);
+    //       await (this as any).showSheetInfo(message);
+    //       return;
+    //     }
+    //   }
+
+    // }
 
     return await super.onReceive(message)
   }
