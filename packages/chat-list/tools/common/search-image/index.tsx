@@ -28,7 +28,7 @@ export const func = async ({ input, num = 5, context }: { input: string, num: nu
 export default {
     type: 'function',
     name: 'search_images',
-    description: "Search image by google",
+    description: "Search images by Google",
     parameters: {
         "type": "object",
         "properties": {

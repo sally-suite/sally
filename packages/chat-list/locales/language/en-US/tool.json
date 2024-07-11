@@ -47,5 +47,19 @@
     "analyze_crypto_indicators": "Analyze Crypto Indicators",
     "analyze_crypto_indicators.tip": "Please enter the code of the currency pair, e.g. BTCUSD, as well as indicators such as macd, kdj, ema, rsi.",
     "get_page_content": "Chat with Page",
-    "get_page_content.tip": "Please enter questions related to the current webpage."
+    "get_page_content.tip": "Please enter questions related to the current webpage.",
+    "create_images.description": "Generate image using DALL-E",
+    "search_images.description": "Search images by Google",
+    "search.description": "Search the internet",
+    "search_news.description": "Search news by Google",
+    "chat_with_site.description": "Chat with the content of site.",
+    "python_interpreter.description": "Run Python to analyze your spreadsheet.",
+    "pip_install.description": "Install Python packages",
+    "python_calculator.description": "Do data calculations based on table data",
+    "python_create_chart.description": "Create charts based on my requirements.",
+    "improve_writing.description": "Improve writing quality of selected texts",
+    "generate_article.description": "Generate Article based on themes or documents",
+    "generate_presentation.description": "Generate PowerPoint based on themes or documents",
+    "analyze_indicators.description": "Analyze stocks with technical indicators",
+    "analyze_crypto_indicators.description": "Analyze Cryptocurrency with technical indicators"
 }

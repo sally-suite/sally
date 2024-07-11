@@ -48,5 +48,19 @@
     "analyze_crypto_indicators": "分析加密货币指标",
     "analyze_crypto_indicators.tip": "输入股票名称和指标，如MACD、KDJ、EMA、RSI。",
     "get_page_content": "与页面聊天",
-    "get_page_content.tip": "请输入与当前网页相关的问题。"
+    "get_page_content.tip": "请输入与当前网页相关的问题。",
+    "create_images.description": "使用DALL-E生成图像",
+    "search_images.description": "通过Google搜索图片",
+    "search.description": "搜索互联网",
+    "search_news.description": "通过Google搜索新闻",
+    "chat_with_site.description": "与网站内容聊天。",
+    "python_interpreter.description": "运行Python分析您的电子表格。",
+    "pip_install.description": "安装Python包",
+    "python_calculator.description": "基于表格数据进行数据计算",
+    "python_create_chart.description": "根据我的需求创建图表。",
+    "improve_writing.description": "提高所选文本的写作质量",
+    "generate_article.description": "根据主题或文档生成文章",
+    "generate_presentation.description": "根据主题或文档生成PowerPoint",
+    "analyze_indicators.description": "使用技术指标分析股票",
+    "analyze_crypto_indicators.description": "使用技术指标分析加密货币"
 }

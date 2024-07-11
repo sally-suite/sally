@@ -46,5 +46,19 @@
     "analyze_indicators": "指標を分析する",
     "analyze_indicators.tip": "株名とMACD、KDJ、EMA、RSIなどの指標を入力してください。",
     "get_page_content": "ページとチャット",
-    "get_page_content.tip": "現在のウェブページに関する質問を入力してください。"
+    "get_page_content.tip": "現在のウェブページに関する質問を入力してください。",
+    "create_images.description": "DALL-Eを使用して画像を生成",
+    "search_images.description": "Googleで画像を検索",
+    "search.description": "インターネットを検索",
+    "search_news.description": "Googleでニュースを検索",
+    "chat_with_site.description": "サイトの内容とチャット。",
+    "python_interpreter.description": "Pythonを実行してスプレッドシートを分析。",
+    "pip_install.description": "Pythonパッケージをインストール",
+    "python_calculator.description": "テーブルデータに基づいてデータ計算を行う",
+    "python_create_chart.description": "要件に基づいてグラフを作成。",
+    "improve_writing.description": "選択したテキストの書き方を改善",
+    "generate_article.description": "テーマやドキュメントに基づいて記事を生成",
+    "generate_presentation.description": "テーマやドキュメントに基づいてPowerPointを生成",
+    "analyze_indicators.description": "技術指標を用いて株式を分析",
+    "analyze_crypto_indicators.description": "技術指標を用いて暗号通貨を分析"
 }

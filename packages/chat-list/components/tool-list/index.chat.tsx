@@ -99,8 +99,8 @@ export default function ToolList(props: IToolListProps) {
     //     return null;
     // }
     const renderToolDescription = (id: string) => {
-        const tool = tools.find(p => p.name == id);
-        return tool.description;
+        // const tool = tools.find(p => p.name == id);
+        return t(`tool:${id}.description`)
     }
     useEffect(() => {
         if (model === 'ERNIE-Speed-128K') {
@@ -176,7 +176,7 @@ export default function ToolList(props: IToolListProps) {
                         canUseTool && plugin.tools && plugin.tools.length > 0 && (
                             <div>
                                 <DropdownMenuLabel className="flex flex-row justify-between">
-                                    <div className='flex flex-row items-center'>
+                                    <div className='flex flex-row items-center text-base'>
                                         {t('common.tools', 'Tools')}
                                         <Tooltip className='' tip={t('common.tools_tip', 'The tools Sally can use, you can enable or disable them.')}>
                                             <HelpCircle className='text-gray-500 ml-1' onClick={showTools} height={16} width={16} />
@@ -187,14 +187,14 @@ export default function ToolList(props: IToolListProps) {
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuGroup className={cn(
-                                    plugin.tools?.length >= 4 ? 'w-[735px] grid grid-cols-4 gap-1' : 'flex flex-row space-x-1',
+                                    plugin.tools?.length >= 4 ? 'w-[735px] grid grid-cols-4 gap-1 text-base' : 'flex flex-row space-x-1 text-base',
                                 )}>
                                     {
                                         plugin.tools?.map((id, index) => {
                                             return (
                                                 <div key={id}
                                                     className={cn(
-                                                        'flex flex-col items-start p-2  max-w-[200px] rounded cursor-pointer border',
+                                                        'flex flex-col items-start p-2  min-w-[160px] max-w-[200px] rounded cursor-pointer border',
                                                         (agentTools.find(p => p.id == id)) ? 'border border-primary' : ''
                                                     )}
                                                     onClick={onToolItemCheckChange.bind(null, id)}
@@ -204,7 +204,7 @@ export default function ToolList(props: IToolListProps) {
                                                     >
                                                         {t(`tool:${id}`)}
                                                     </div>
-                                                    <div className=' overflow-hidden text-gray-500'>
+                                                    <div className=' overflow-hidden text-gray-500 text-sm'>
                                                         {renderToolDescription(id)}
                                                     </div>
                                                 </div>

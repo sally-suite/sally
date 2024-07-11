@@ -46,5 +46,19 @@
     "analyze_indicators": "Analyser les indicateurs",
     "analyze_indicators.tip": "Entrez le nom de l'action et l'indicateur, tel que MACD, KDJ, EMA, RSI.",
     "get_page_content": "Discuter avec la page",
-    "get_page_content.tip": "Veuillez entrer des questions relatives à la page web actuelle."
+    "get_page_content.tip": "Veuillez entrer des questions relatives à la page web actuelle.",
+    "create_images.description": "Générer une image en utilisant DALL-E",
+    "search_images.description": "Rechercher des images avec Google",
+    "search.description": "Rechercher sur Internet",
+    "search_news.description": "Rechercher des actualités avec Google",
+    "chat_with_site.description": "Discuter avec le contenu du site.",
+    "python_interpreter.description": "Exécuter Python pour analyser votre feuille de calcul.",
+    "pip_install.description": "Installer des packages Python",
+    "python_calculator.description": "Effectuer des calculs de données basés sur les données du tableau",
+    "python_create_chart.description": "Créer des graphiques selon mes exigences.",
+    "improve_writing.description": "Améliorer la qualité de l'écriture des textes sélectionnés",
+    "generate_article.description": "Générer un article basé sur des thèmes ou des documents",
+    "generate_presentation.description": "Générer un PowerPoint basé sur des thèmes ou des documents",
+    "analyze_indicators.description": "Analyser les actions avec des indicateurs techniques",
+    "analyze_crypto_indicators.description": "Analyser les crypto-monnaies avec des indicateurs techniques"
 }

@@ -100,11 +100,11 @@ export default function ToolList(props: IToolListProps) {
     }
 
     return (
-        <div className='flex flex-col text-sm mb-96 w-96'>
-            <p className='markdown py-1'>
+        <div className='flex flex-col mb-96 w-full  text-sm sm:text-base'>
+            <p className=' py-1 text-sm sm:text-base'>
                 {t('sheet.agent.sally.choose_tool')}
             </p>
-            <div className='grid grid-cols-2 gap-2 mt-1'>
+            <div className='grid grid-cols-2 gap-2 mt-1 '>
                 {
                     plugin.tools?.map((id) => {
                         return (

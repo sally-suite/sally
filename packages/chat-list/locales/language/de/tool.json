@@ -46,5 +46,19 @@
     "analyze_indicators": "Indikatoren analysieren",
     "analyze_indicators.tip": "Geben Sie den Aktiennamen und den Indikator ein, wie z.B. MACD, KDJ, EMA, RSI.",
     "get_page_content": "Mit Seite chatten",
-    "get_page_content.tip": "Bitte geben Sie Fragen zur aktuellen Webseite ein."
+    "get_page_content.tip": "Bitte geben Sie Fragen zur aktuellen Webseite ein.",
+    "create_images.description": "Bild mit DALL-E generieren",
+    "search_images.description": "Bilder mit Google suchen",
+    "search.description": "Im Internet suchen",
+    "search_news.description": "Nachrichten mit Google suchen",
+    "chat_with_site.description": "Mit dem Inhalt der Website chatten.",
+    "python_interpreter.description": "Python ausführen, um Ihre Tabelle zu analysieren.",
+    "pip_install.description": "Python-Pakete installieren",
+    "python_calculator.description": "Datenberechnungen basierend auf Tabellendaten durchführen",
+    "python_create_chart.description": "Diagramme basierend auf meinen Anforderungen erstellen.",
+    "improve_writing.description": "Schreibqualität der ausgewählten Texte verbessern",
+    "generate_article.description": "Artikel basierend auf Themen oder Dokumenten generieren",
+    "generate_presentation.description": "PowerPoint basierend auf Themen oder Dokumenten generieren",
+    "analyze_indicators.description": "Aktien mit technischen Indikatoren analysieren",
+    "analyze_crypto_indicators.description": "Kryptowährung mit technischen Indikatoren analysieren"
 }

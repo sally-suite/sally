@@ -1,1 +1,1 @@
-Generate PPT or Slide pages based on user's requirements.
+Generate PowerPoint based on themes or documents

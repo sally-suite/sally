@@ -29,7 +29,7 @@ export const func = async ({ keywords, context }: { keywords: string, context: C
 export default {
     type: 'function',
     name: 'search_news',
-    description: "Search news by search engine",
+    description: "Search news by Google",
     parameters: {
         "type": "object",
         "properties": {
