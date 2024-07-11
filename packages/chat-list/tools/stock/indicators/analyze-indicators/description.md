@@ -1,1 +1,1 @@
-Helps users to analyze stocks with technical indicators.
+Analyze stocks with technical indicators.

@@ -1,1 +1,1 @@
-Helps users to analyze Cryptocurrency with technical indicators.
+Analyze Cryptocurrency with technical indicators.
