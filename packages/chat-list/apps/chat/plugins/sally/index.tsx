@@ -6,7 +6,8 @@ import instruction from './prompt/instruction.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import { dataRangeAnalyzeMixin } from 'chat-list/plugins/_mixins/sheet';
 import { initEnv, prepareFolder, writeFile } from "chat-list/tools/sheet/python/util";
-
+import CardIntroduce from 'chat-list/components/card-tools';
+import React from 'react';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -16,10 +17,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   action = "sally";
   placeholder = "Message Sally";
   description = "Your AI Assistant";
-  introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
-  // introduce = () => {
-  //   return <CardIntroduce />
-  // }
+  // introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
+  introduce = () => {
+    return <CardIntroduce introduction={''} />
+  }
   instruction = instruction;
   fileConfig = {
     accept: {

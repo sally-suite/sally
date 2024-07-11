@@ -194,7 +194,7 @@ export default function ToolList(props: IToolListProps) {
                                             return (
                                                 <div key={id}
                                                     className={cn(
-                                                        'flex flex-col items-start p-2  min-w-[160px] max-w-[200px] rounded cursor-pointer border',
+                                                        'flex flex-col items-start p-2  min-w-[160px] max-w-[200px] rounded-md cursor-pointer border',
                                                         (agentTools.find(p => p.id == id)) ? 'border border-primary' : ''
                                                     )}
                                                     onClick={onToolItemCheckChange.bind(null, id)}
