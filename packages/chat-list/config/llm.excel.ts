@@ -23,10 +23,10 @@ export const MODEL_LIST = [
     //     value: 'glm-4',
     //     name: 'GLM-4'
     // },
-    {
-        value: 'deepseek-chat',
-        name: 'DEEPSEAK'
-    },
+    // {
+    //     value: 'deepseek-chat',
+    //     name: 'DEEPSEAK'
+    // },
     // {
     //     value: 'gemini-pro',
     //     name: 'GEMINI'
