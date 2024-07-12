@@ -17,5 +17,6 @@
     "running": "Skript wird ausgeführt, bitte warten...",
     "insert": "Einfügen",
     "restore": "Wiederherstellen",
-    "history": "Verlauf"
+    "history": "Verlauf",
+    "remove": "Entfernen"
 }

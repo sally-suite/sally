@@ -41,14 +41,14 @@ export default function LogTabs(props: ILogTabsProps) {
       >
         {t('log.error', 'Error')}
       </button>
-      <button
+      {/* <button
         key={'action'}
         className={`text-sm cursor-pointer border-b-2 px-1 mx-0 ${active == 'action' ? " border-b-gray-700" : " border-b-white"
           }`}
         onClick={onTabChange.bind(this, 'action')}
       >
         {t('log.actions', 'Actions')}
-      </button>
+      </button> */}
     </div>
   );
 }

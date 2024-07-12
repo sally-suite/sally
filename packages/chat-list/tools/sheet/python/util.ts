@@ -202,21 +202,25 @@ export async function checkFileExists(directoryPath: string) {
 }
 
 export async function emptyDirectory(folder: string, fs: any) {
-    const contents = fs.readdir(folder);
-    for (let i = 0; i < contents.length; i++) {
-        const dir = contents[i];
-        if (dir !== "." && dir !== "..") {
-            const itemPath = `${folder}/${dir}`;
-            console.log(itemPath)
-            const exist = await checkDirectoryExists(itemPath)
-            if (exist) {
-                await emptyDirectory(itemPath, fs); // 递归删除子目录
-                fs.rmdir(itemPath); // 删除空子目录
-            } else {
-                fs.unlink(itemPath); // 删除文件
+    try {
+        const contents = fs.readdir(folder);
+        for (let i = 0; i < contents.length; i++) {
+            const dir = contents[i];
+            if (dir !== "." && dir !== "..") {
+                const itemPath = `${folder}/${dir}`;
+                console.log(itemPath)
+                const exist = await checkDirectoryExists(itemPath)
+                if (exist) {
+                    await emptyDirectory(itemPath, fs); // 递归删除子目录
+                    fs.rmdir(itemPath); // 删除空子目录
+                } else {
+                    fs.unlink(itemPath); // 删除文件
+                }
             }
-        }
 
+        }
+    } catch (e) {
+        console.log(e)
     }
 }
 
@@ -322,17 +326,85 @@ export const listFiles = async (directoryPath: string): Promise<string[]> => {
     return fileNames;
 }
 
-export const runFunction = async (code: string, functionName = 'main', ...args: any[]) => {
+export const runFunction = async (code: string, functionName = 'main', args: any[] = []) => {
     const pyodide = await initEnv();
+    let stdout = '';
+    const captureStdout = (s) => {
+        stdout += s + '\n';
+        // console.log(s);
+    };
+
+    // Set Pyodide's stdout and stderr
+    pyodide.setStdout({
+        batched: (lines) => {
+            if (typeof lines === 'string') {
+                captureStdout(lines)
+            } else if (Array.isArray(lines)) {
+                (lines as string[]).forEach(captureStdout);
+            }
+        }
+    });
+    pyodide.setStderr({
+        batched: (lines) => {
+            if (typeof lines === 'string') {
+                captureStdout(lines)
+            } else if (Array.isArray(lines)) {
+                (lines as string[]).forEach(captureStdout);
+            }
+        }
+    });
     const res = pyodide.runPython(code);
     const func = pyodide.globals.get(functionName);
-    if (!func) {
-        return res;
+    // Execute the function if it exists
+    let result;
+    if (func) {
+        result = args ? func(...args) : func();
+    } else {
+        result = res || '';
     }
-    if (args) {
-        return func(...args);
+    return stdout + '\n\n' + (result || '');
+}
+
+export const runFunctionWithLog = async (code: string, functionName = 'main', args: any[] = []) => {
+    const pyodide = await initEnv();
+    // Create a function to capture stdout
+    let stdout = '';
+    const captureStdout = (s) => {
+        stdout += s + '\n';
+        // console.log(s);
+    };
+
+    // Set Pyodide's stdout and stderr
+    pyodide.setStdout({
+        batched: (lines) => {
+            if (typeof lines === 'string') {
+                captureStdout(lines)
+            } else if (Array.isArray(lines)) {
+                (lines as string[]).forEach(captureStdout);
+            }
+        }
+    });
+    pyodide.setStderr({
+        batched: (lines) => {
+            if (typeof lines === 'string') {
+                captureStdout(lines)
+            } else if (Array.isArray(lines)) {
+                (lines as string[]).forEach(captureStdout);
+            }
+        }
+    });
+    const res = pyodide.runPython(code);
+    const func = pyodide.globals.get(functionName);
+    // Execute the function if it exists
+    let result;
+    if (func) {
+        result = args ? func(...args) : func();
+    } else {
+        result = res;
     }
-    return func();
+
+    // Return both the function result and captured stdout
+    return { result, stdout };
 }
 
 export const readFilesToData = async (folder: string, showFileContent = true): Promise<{

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import CodeEditor from '@uiw/react-codemirror';
 
 // import { javascript } from '@codemirror/lang-javascript';
-import { githubLight, githubDark } from '@uiw/codemirror-theme-github';
+import { githubLight, githubDark, githubLightInit } from '@uiw/codemirror-theme-github';
 import { basicLight } from '@uiw/codemirror-theme-basic'
 import Console from './Console';
 import IconButton from './IconButton';
@@ -21,13 +21,15 @@ import FileSelector from 'chat-list/components/file-selector'
 import { clearFolder, prepareFolder, writeFile } from 'chat-list/tools/sheet/python/util';
 import sheetApi from '@api/sheet'
 import useChatState from 'chat-list/hook/useChatState';
+import Markdown, { replaceImageLinks } from "../markdown";
+
 // import { editFunction } from '../service/edit';
 // import return1 from '../data/return1.md';
 
 interface ICodeEditorProps {
   code: string;
   onChange: (code: string) => void;
-  onRun: (code: string) => Promise<any>;
+  onRun: (code: string, log?: (text: string) => void) => Promise<any>;
   renderPerview?: () => React.ReactNode;
   onSaveToSheet?: () => void;
   codeCompletion: (code: string, input: string) => Promise<string>;
@@ -59,6 +61,7 @@ function App({
   const [logs, setLogs] = useState<ILog[]>([]);
   const [logType, setLogType] = useState<LogType | 'all'>('all');
   const [actions, setActions] = useState<ILog[]>([]);
+  const [currentAction, setCurrentAction] = useState('');
   const [undoActions, setUndoActions] = useState([]);
   const [actionState, setActionState] = useState<IActionState>(null);
   const [waitting, setWaitting] = useState(false);
@@ -96,8 +99,15 @@ function App({
   };
 
 
-  const onCodeChange = (value: string) => {
-    setEditorCode(value);
+  const onCodeChange = (id: string, value: string) => {
+    // setEditorCode(value);
+    setActionState((prev) => ({
+      ...prev,
+      [id]: {
+        ...prev[id],
+        code: value,
+      }
+    }));
   };
   const addLog = (newLog: ILog) => {
     setLogs((prevLogs) => [...prevLogs, newLog]);
@@ -121,30 +131,30 @@ function App({
   };
 
   const undoAction = async () => {
-    const action = actions[actions.length - 1];
-    if (action) {
-      const id = action.id;
-      const newActions = actions.filter((action) => action.id !== id);
-      setActions(newActions);
-      setLogs((prevActions) => {
-        return prevActions.filter((action) => action.id !== id);
-      });
-      addUndoActions(action);
-      // TODO
-      let resultCode = '';
-      if (newActions.length > 0) {
-        resultCode = actionState[newActions[newActions.length - 1].id].code;
-      } else {
-        // TODO
-        resultCode = code;
-      }
-      setEditorCode(resultCode);
-      if (onUndo) {
-        await onUndo(action)
-      } else {
-        await executeCode(resultCode);
-      }
-    }
+    // const action = actions[actions.length - 1];
+    // if (action) {
+    //   const id = action.id;
+    //   const newActions = actions.filter((action) => action.id !== id);
+    //   setActions(newActions);
+    //   setLogs((prevActions) => {
+    //     return prevActions.filter((action) => action.id !== id);
+    //   });
+    //   addUndoActions(action);
+    //   // TODO
+    //   let resultCode = '';
+    //   if (newActions.length > 0) {
+    //     resultCode = actionState[newActions[newActions.length - 1].id].code;
+    //   } else {
+    //     // TODO
+    //     resultCode = code;
+    //   }
+    //   setEditorCode(resultCode);
+    //   if (onUndo) {
+    //     await onUndo(action)
+    //   } else {
+    //     await executeCode(resultCode);
+    //   }
+    // }
   };
   const redoAction = async () => {
     if (undoActions.length <= 0) {
@@ -172,14 +182,11 @@ function App({
   };
   const onClear = () => {
     setLogs([]);
-    setActions([]);
-    setUndoActions([]);
-    setActionState({});
   };
   const onSelectAction = (log: ILog) => {
-    const resultCode = actionState[log.id].code;
-    setEditorCode(resultCode);
-    executeCode(resultCode);
+    // const resultCode = actionState[log.id].code;
+    // setEditorCode(resultCode);
+    // executeCode(resultCode);
   };
   const onEnter = async () => {
     if (waitting) {
@@ -194,6 +201,7 @@ function App({
       content: input,
       time: new Date(),
       status: 'running',
+      result: 'Waitting...',
     };
     setActionState({
       ...actionState,
@@ -202,6 +210,10 @@ function App({
     addLog(log);
     addAction(log);
     setInput('');
+    const editorCode = actionState[currentAction].code;
+    if (!editorCode) {
+      appendLog('Plese select the code block you want to update.', LogType.error);
+    }
     const result = await codeCompletion(editorCode, input);
     if (!result) {
       appendLog('Return code is empty, please try again.', LogType.error);
@@ -209,7 +221,7 @@ function App({
     }
     try {
       setEditorCode(result);
-      await executeCode(result);
+      const execResult = await executeCode(result);
       // const result = code;
       // await sleep(1000);
       setActionState({
@@ -218,8 +230,17 @@ function App({
           ...log,
           status: 'success',
           code: result,
+          result: execResult
         },
       });
+      // 设置 editorRef.current 的滚动条到最底部
+      setTimeout(() => {
+        console.log(editorRef.current)
+        if (editorRef.current) {
+          editorRef.current.scrollTop = editorRef.current.scrollHeight;
+        }
+      }, 1000)
+
     } catch (err) {
       setActionState({
         ...actionState,
@@ -227,6 +248,7 @@ function App({
           ...log,
           status: 'error',
           code: result,
+          result: err.message
         },
       });
     } finally {
@@ -235,44 +257,160 @@ function App({
   };
 
   const onKeyDown = async (e: KeyboardEvent) => {
-    // if (e.key === 'Enter') {
-    //   event.preventDefault();
-    //   await onEnter();
-    // }
+    if (!e.shiftKey && e.key === 'Enter') {
+      e.preventDefault();
+      await onEnter();
+      return;
+    }
     if (e.key === 'Tab') {
       e.preventDefault();
       e.stopPropagation();
       // 在这里执行你的自定义操作，比如缩进文本等
     }
 
-    if (isCtrlPlus(e, 'z')) {
-      event.preventDefault();
-      await undoAction();
-    }
-
-    if (isCtrlPlus(e, 'y')) {
-      event.preventDefault();
-      await redoAction();
-    }
   };
   // 执行代码的函数
   const executeCode = async (editorCode: string) => {
     try {
+      await clearOutput();
       setStatus('running')
       const result = await onRun?.(editorCode);
       if (result) {
-        appendLog(`Script run result:\n${typeof result == 'object' ? JSON.stringify(result) : result}.`, LogType.info);
+        appendLog(`${typeof result == 'object' ? JSON.stringify(result) : result}`, LogType.info);
       } else {
         appendLog(`Script run finished.`, LogType.info);
       }
       setStatus('stop')
+      return `${typeof result == 'object' ? JSON.stringify(result) : result}`;
     } catch (error) {
+      console.error(error)
       appendLog(error.message, LogType.error);
     } finally {
       setStatus('stop')
     }
   };
+  function generateIpynb(data: { result: string, code: string }[]) {
+    const cells: any = [];
 
+    data.forEach(item => {
+      // 添加代码单元格
+      cells.push({
+        cell_type: "code",
+        execution_count: null,
+        metadata: {},
+        outputs: [],
+        source: item.code.split('\n')
+      });
+
+      // 添加Markdown单元格存储结果
+      if (item.result) {
+        cells.push({
+          cell_type: "markdown",
+          metadata: {},
+          source: item.result.split('\n').map(line => `    ${line}`)
+        });
+      }
+    });
+
+    const notebook = {
+      cells: cells,
+      metadata: {
+        kernelspec: {
+          display_name: "Python 3",
+          language: "python",
+          name: "python3"
+        },
+        language_info: {
+          codemirror_mode: {
+            name: "ipython",
+            version: 3
+          },
+          file_extension: ".py",
+          mimetype: "text/x-python",
+          name: "python",
+          nbconvert_exporter: "python",
+          pygments_lexer: "ipython3",
+          version: "3.7.3"
+        }
+      },
+      nbformat: 4,
+      nbformat_minor: 2
+    };
+
+    return JSON.stringify(notebook, null, 2);
+  }
+
+  const runCode = async (id: string) => {
+    let currentId = id
+    if (!id) {
+      currentId = currentAction;
+    }
+    if (!currentId) {
+      return;
+    }
+
+    const code = actionState[currentId].code;
+    const result = await executeCode(code);
+    addCodeLog(currentAction, result);
+  }
+  function download(mark: string, filename = 'script.md') {
+
+    const blob = new Blob([mark], { type: 'text/plain;charset=utf-8;' });
+
+    const link = document.createElement('a');
+
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+  const downloadMark = async () => {
+    const mark = actions.map((p) => {
+      const code = actionState[p.id].code;
+      const result = actionState[p.id].result;
+      return `\`\`\`python\n${code}\n\`\`\`\n\n${result}`
+    }).join('\n\n');
+    const md = replaceImageLinks(mark);
+    download(md);
+  }
+  const downloadJupyter = () => {
+    const list = actions.map((p) => {
+      const code = actionState[p.id].code;
+      const result = actionState[p.id].result;
+      return { code, result: replaceImageLinks(result) }
+    });
+    const ipynb = generateIpynb(list);
+    download(ipynb, 'note.ipynb');
+  }
+
+  const onSelectCodeblock = async (id: string) => {
+    setCurrentAction(id);
+  }
+  const addCodeLog = async (id: string, log: string) => {
+    if (!actionState) {
+      return;
+    }
+    let currentId = id
+    if (!id) {
+      currentId = currentAction;
+    }
+
+    const data = actionState[currentId];
+    if (!data) {
+      return;
+    }
+    setActionState({
+      ...actionState,
+      [currentId]: {
+        ...data,
+        status: 'success',
+        result: log
+      },
+    });
+  }
   const saveToSheet = async () => {
     try {
       await onSaveToSheet?.();
@@ -318,10 +456,45 @@ function App({
     await sheetApi.setFormula(`SL.PY("${editorCode}")`)
   }
 
+  const init = () => {
+    const log: ILog = {
+      id: uuid(),
+      type: LogType.action,
+      content: input,
+      time: new Date(),
+      status: 'success',
+      code: editorCode
+    };
+    setActionState({
+      ...actionState,
+      [log.id]: log,
+    });
+    setCurrentAction(log.id);
+    addAction(log);
+    if (autoRun) {
+      executeCode(editorCode);
+    }
+  }
+
   useEffect(() => {
     // console.log(editorCode);
-    if (autoRun && editorCode) {
-      executeCode(editorCode);
+    if (editorCode) {
+      init();
+    } else {
+      const log: ILog = {
+        id: uuid(),
+        type: LogType.action,
+        content: '',
+        time: new Date(),
+        status: 'success',
+        code: '\n'
+      };
+      setActionState({
+        ...actionState,
+        [log.id]: log,
+      });
+      setCurrentAction(log.id);
+      addAction(log);
     }
 
   }, []);
@@ -330,43 +503,44 @@ function App({
   //   onChange?.(editorCode);
   // }, [editorCode]);
 
-  useEffect(() => {
-    const log = console.log;
-    const error = console.error;
-    console.log = (...args) => {
-      const texts = args.map((arg) => {
-        if (typeof arg === 'object') {
-          return JSON.stringify(arg, null, 2);
-        } else {
-          return arg;
-        }
-      }).filter(p => !!p)
-      appendLog(texts.join(' '), LogType.info);
-      // log(...args);
-      if (args) {
-        console.info(...args)
-      }
+  // useEffect(() => {
+  //   const log = console.log;
+  //   const error = console.error;
+  //   console.log = (...args) => {
+  //     const texts = args.map((arg) => {
+  //       if (typeof arg === 'object') {
+  //         return JSON.stringify(arg, null, 2);
+  //       } else {
+  //         return arg;
+  //       }
+  //     }).filter(p => !!p)
+  //     appendLog(texts.join(' '), LogType.info);
+  //     // log(...args);
+  //     if (args) {
+  //       console.info(...args)
+  //     }
 
-    };
-    console.error = (...args) => {
-      const texts = args.map((arg) => {
-        if (typeof arg === 'object') {
-          return JSON.stringify(arg, null, 2);
-        } else {
-          return arg;
-        }
-      })
-      appendLog(texts.join(' '), LogType.error);
-      // error(...args);
-      if (args) {
-        console.info(...args)
-      }
-    };
-    return () => {
-      console.log = log;
-      console.error = error;
-    };
-  }, []);
+  //   };
+  //   console.error = (...args) => {
+  //     const texts = args.map((arg) => {
+  //       if (typeof arg === 'object') {
+  //         return JSON.stringify(arg, null, 2);
+  //       } else {
+  //         return arg;
+  //       }
+  //     })
+  //     appendLog(texts.join(' '), LogType.error);
+  //     // error(...args);
+  //     if (args) {
+  //       console.info(...args)
+  //     }
+  //   };
+  //   return () => {
+  //     console.log = log;
+  //     console.error = error;
+  //   };
+  // }, []);
+
   useEffect(() => {
     document.addEventListener('keydown', onKeyDown);
     return () => {
@@ -399,9 +573,7 @@ function App({
       status === 'running' ? "pointer-events-none" : ""
     ])}>
       <div className="flex flex-col  flex-1 overflow-auto border-r border-gray-300 ">
-        <div className="flex flex-col  overflow-auto relative" ref={editorRef} style={{
-          height: 400
-        }}>
+        <div className="flex flex-col  overflow-auto relative flex-1" ref={editorRef} >
           <div className="toolbar">
             <div className="title text-sm ">
               <button className={cn([
@@ -456,19 +628,33 @@ function App({
                   <>
                     <IconButton
                       name="Play"
-                      onClick={async () => {
-                        await executeCode(editorCode);
-                      }}
+                      onClick={runCode.bind(null, '')}
                     >
                       <span className=' hidden sm:inline-block'>
                         {t('run', 'Run')}
                       </span>
                     </IconButton>
-                    <CopyButton type='text' content={editorCode} >
+                    <CopyButton type='text' content={actionState?.[currentAction]?.code} >
                       <span className=' hidden sm:inline-block'>
                         {t('copy', 'Copy')}
                       </span>
                     </CopyButton>
+                    <IconButton
+                      name="Code"
+                      onClick={downloadMark.bind(null, '')}
+                    >
+                      <span className=' hidden sm:inline-block'>
+                        {t('markdown', 'Markdown')}
+                      </span>
+                    </IconButton>
+                    <IconButton
+                      name="BookDown"
+                      onClick={downloadJupyter.bind(null, '')}
+                    >
+                      <span className=' hidden sm:inline-block'>
+                        {t('jupyter', 'Jupyter')}
+                      </span>
+                    </IconButton>
                     {
                       platform === 'office' && (
                         <IconButton
@@ -501,7 +687,7 @@ function App({
               </div>
             )
           }
-          {
+          {/* {
             mode === 'code' && (
               <div
                 className="panel overflow-auto"
@@ -526,11 +712,64 @@ function App({
                 />
               </div>
             )
+          } */}
+          {
+            mode === 'code' && (
+              <div ref={editorRef} className='flex flex-col flex-1 overflow-auto items-stretch '>
+                {
+                  actions.map((action, i) => {
+                    const code = actionState[action.id].code;
+                    const result = actionState[action.id].result;
+                    return (
+                      <div key={action.id}
+                        // className='border-t border-b' 
+                        className={cn(
+                          "flex flex-row border items-stretch",
+                          currentAction == action.id ? " border-primary" : ""
+                        )}
+                        onClick={onSelectCodeblock.bind(null, action.id)}
+                      >
+
+                        <div className={cn(['border-r border-gray-300 shrink-0 text-sm text-center text-gray-500 w-8',])} >
+                          [{i + 1}]
+                        </div>
+                        <div className='flex-1 w-full overflow-x-auto'>
+                          <CodeEditor
+                            basicSetup={{
+                              lineNumbers: false,
+                              foldGutter: false,
+
+                            }}
+                            editable={true}
+                            lang="python"
+                            value={code || ""}
+                            extensions={[python()]}
+                            onChange={onCodeChange.bind(null, action.id)}
+                            theme={githubLightInit({
+                              settings: {
+                                background: '#f5f5f5',
+                                foreground: '#333333'
+                              }
+                            })}
+                          />
+                          <Markdown className='p-2' supportMath={false}>
+                            {result}
+                          </Markdown>
+                        </div>
+
+                      </div>
+
+                    )
+                  })
+                }
+              </div>
+            )
           }
-          <div className="h-1 w-full absolute left-0 bottom-0 bg-gray-100 cursor-row-resize " onMouseDown={handleMouseDown}></div>
+
+          {/* <div className="h-1 w-full absolute left-0 bottom-0 bg-gray-100 cursor-row-resize " onMouseDown={handleMouseDown}></div> */}
         </div>
-        <div className="flex flex-col flex-1 overflow-auto" >
-          <div className="toolbar overflow-hidden w-full">
+        <div className="flex flex-col  overflow-auto" >
+          {/* <div className="toolbar overflow-hidden w-full">
             <div className="title">
               {t('console', 'Console')}
             </div>
@@ -551,7 +790,7 @@ function App({
               onUndo={undoAction}
               onSelectAction={onSelectAction}
             />
-          </div>
+          </div> */}
           <div className="flex flex-col relative border border-primary rounded-md m-1 overflow-hidden">
             <textarea
               disabled={status === 'running'}
@@ -562,11 +801,12 @@ function App({
               className=" flex-1 p-1  focus:outline-none resize-none text-sm rounded-md"
               onChange={onInputChange}
               rows={2}
+              onKeyDown={onKeyDown}
             />
-            <div className="flex flex-row justify-between items-center ">
-              <Recorder onOutput={onRecorderOutput} />
-              {/* <Terminal size={16} /> */}
-              <IconSvg
+            {/* <div className="flex flex-row justify-between items-center "> */}
+            {/* <Recorder onOutput={onRecorderOutput} /> */}
+            {/* <Terminal size={16} /> */}
+            {/* <IconSvg
                 name="plane"
                 className='text-primary cursor-pointer'
                 style={{
@@ -575,8 +815,8 @@ function App({
                   width: 18
                 }}
                 onClick={onEnter}
-              ></IconSvg>
-            </div>
+              ></IconSvg> */}
+            {/* </div> */}
 
             {input && (
               // <Icon

@@ -48,6 +48,7 @@ export interface IUserMessage {
   agent: string,
   email?: string,
   model: string,
+  platform?: string
 }
 
 export interface IPlanTask {

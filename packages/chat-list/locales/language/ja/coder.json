@@ -17,5 +17,6 @@
     "running": "スクリプト実行中、しばらくお待ちください...",
     "insert": "挿入",
     "restore": "復元",
-    "history": "履歴"
+    "history": "履歴",
+    "remove": "削除"
 }

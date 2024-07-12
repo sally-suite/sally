@@ -68,7 +68,7 @@ export default function CoderRender() {
     }, [])
     return (
         <CodeEditor
-            autoRun={false}
+            autoRun={true}
             code={editorCode}
             onChange={onCodeChange}
             onRun={onRun}

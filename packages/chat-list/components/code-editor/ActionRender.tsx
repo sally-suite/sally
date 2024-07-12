@@ -60,7 +60,7 @@ export default function ActionRender(props: IActionProps) {
       onClick={onClickAction}
     >
       <span className={`log-${type}`}>[{type}]</span>
-      <span className="log-time">{time.toLocaleTimeString()}</span>
+      {/* <span className="log-time">{time.toLocaleTimeString()}</span> */}
       <span className="pl-1">
         {content} {actionState[log.id].status}
       </span>

@@ -220,14 +220,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
         if (process.env.NODE_ENV === 'development') {
             console.log(this.action, this.memory)
         }
-        const { user } = this.context;
+        const { user, platform } = this.context;
         userApi.sentMessage({
             conversationId: this.conversationId,
             senderId: message.role == 'user' ? user.email : message.role,
             receiverId: this.action,
             content: JSON.stringify(message),
             agent: this.action,
-            model: this.context.model
+            model: this.context.model,
+            platform: platform
         })
     }
     tools: string[] = [];
@@ -673,7 +674,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //     }
     // }
     async onReceive(message: IChatMessage, options: IChatOptions = { stream: false }) {
-        const { setTyping, setStatus, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
+        const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
         setTyping(true)
         setStatus('typing');
 
@@ -778,7 +779,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 receiverId: this.action,
                 content: instruction,
                 agent: this.action,
-                model: this.context.model
+                model: this.context.model,
+                platform
             })
         }
 
@@ -902,7 +904,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
 
     async callTool(message: IChatMessage, toolName: string, callback: (content: string) => void, options = { stream: true }) {
-        const { model, chat, user } = this.context;
+        const { model, chat, user, platform } = this.context;
 
         let instruction = this.instruction;
         let dataContext = this.context.dataContext;
@@ -925,7 +927,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
             receiverId: this.action,
             content: instruction,
             agent: this.action,
-            model: this.context.model
+            model: this.context.model,
+            platform
         })
 
         // const msgs: any = this.buildContextMessage(message.content);

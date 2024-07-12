@@ -8,10 +8,14 @@ import { initEnv, writeFile, createXlsxFile, prepareFolder, runFunction, listFil
 import image from 'chat-list/utils/image'
 
 export const editFunction = async (sheetInfo: string, input: string, oldCode: string) => {
-    const prompt = template(editPrompt, {
-        code: oldCode,
-        sheetInfo,
-    })
+    let prompt = 'You are a Python expert.';
+    if (sheetInfo) {
+        prompt = template(editPrompt, {
+            code: oldCode,
+            sheetInfo,
+        })
+    }
+
     const context: IMessageBody = {
         role: 'system',
         content: prompt
@@ -30,9 +34,12 @@ export const editFunction = async (sheetInfo: string, input: string, oldCode: st
 }
 
 export const createFunction = async (sheetInfo: string, input: string) => {
-    const prompt = template(createPrompt, {
-        sheetInfo,
-    })
+    let prompt = 'You are a Python expert.';
+    if (sheetInfo) {
+        prompt = template(createPrompt, {
+            sheetInfo,
+        })
+    }
     const context: IMessageBody = {
         role: 'system',
         content: prompt
@@ -52,6 +59,7 @@ export const createFunction = async (sheetInfo: string, input: string) => {
 
 export const runScript = async (script: string) => {
     try {
+        debugger;
         const pyodide = await initEnv();
         // let wboutArrayBuffer
 
@@ -64,11 +72,12 @@ export const runScript = async (script: string) => {
         // }
         // await prepareFolder(['/input', '/output'], false)
         // await writeFile('/input/data.xlsx', wboutArrayBuffer);
+        debugger;
         const result = await runFunction(script, 'main');
         // debugger;
         const fileNames = await listFiles('/output');
         if (!fileNames || fileNames.length <= 0) {
-            return `Script run completed,here is execution result:${result}`;
+            return result;
         }
         // JavaScript 从文件系统中读取修改后的文件
         for (let i = 0; i < fileNames.length; i++) {
@@ -83,19 +92,19 @@ export const runScript = async (script: string) => {
                     return `${arrayToMarkdownTable(data)}`
                 }).join('\n');
 
-                return `Here is new data:\n${markTable}`;
+                return `${result}\n${markTable}`;
             } else if (ext === 'png' || ext == 'jpeg') {
                 // render image
                 const base64Image = await readFileToBase64Image(path)
                 const url = image.set(base64Image)
-                const msg = `Here is chart image: ${fileName}\n![${fileName}](${url})`;
+                const msg = `${result}\n\n${fileName}\n![${fileName}](${url})`;
 
                 return msg;
 
             } else if (ext === 'txt') {
                 const modifiedFileData = pyodide.FS.readFile(path, { encoding: "binary" });
                 const text = new TextDecoder("utf-8").decode(modifiedFileData);
-                return text;
+                return `${result}\n\n${text}`;
             }
         }
 

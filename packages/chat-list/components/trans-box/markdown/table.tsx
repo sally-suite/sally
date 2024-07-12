@@ -118,7 +118,6 @@ export default React.memo(function Table({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-
   }
 
   const downLoadExcel = async () => {

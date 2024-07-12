@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import CodeEditor from '@uiw/react-codemirror';
 
 // import { javascript } from '@codemirror/lang-javascript';
-import { githubLight, githubDark } from '@uiw/codemirror-theme-github';
+import { githubLight, githubDark, githubLightInit } from '@uiw/codemirror-theme-github';
 import { basicLight } from '@uiw/codemirror-theme-basic'
 import Console from './Console';
 import IconButton from './IconButton';
@@ -21,6 +21,7 @@ import FileSelector from 'chat-list/components/file-selector'
 import { clearFolder, prepareFolder, writeFile } from 'chat-list/tools/sheet/python/util';
 import sheetApi from '@api/sheet'
 import useChatState from 'chat-list/hook/useChatState';
+import Markdown, { replaceImageLinks } from '../markdown';
 // import { editFunction } from '../service/edit';
 // import return1 from '../data/return1.md';
 
@@ -59,6 +60,8 @@ function App({
   const [logs, setLogs] = useState<ILog[]>([]);
   const [logType, setLogType] = useState<LogType | 'all'>('all');
   const [actions, setActions] = useState<ILog[]>([]);
+  const [currentAction, setCurrentAction] = useState('');
+
   const [undoActions, setUndoActions] = useState([]);
   const [actionState, setActionState] = useState<IActionState>(null);
   const [waitting, setWaitting] = useState(false);
@@ -96,14 +99,28 @@ function App({
   };
 
 
-  const onCodeChange = (value: string) => {
-    setEditorCode(value);
+
+  const onCodeChange = (id: string, value: string) => {
+    // setEditorCode(value);
+    setActionState((prev) => ({
+      ...prev,
+      [id]: {
+        ...prev[id],
+        code: value,
+      }
+    }));
   };
+  const onSelectCodeblock = async (id: string) => {
+    setCurrentAction(id);
+  }
   const addLog = (newLog: ILog) => {
     setLogs((prevLogs) => [...prevLogs, newLog]);
   };
   const addAction = (newAction: ILog) => {
     setActions((prevActions) => [...prevActions, newAction]);
+  };
+  const removeAction = (newAction: ILog) => {
+    setActions((prevActions) => prevActions.filter((action) => action.id !== newAction.id));
   };
   const addUndoActions = (action: ILog) => {
     setUndoActions((prevLogs) => [...prevLogs, action]);
@@ -170,17 +187,17 @@ function App({
   const onLogTypeChange = (type: LogType) => {
     setLogType(type);
   };
+
   const onClear = () => {
     setLogs([]);
-    setActions([]);
-    setUndoActions([]);
-    setActionState({});
   };
+
   const onSelectAction = (log: ILog) => {
     const resultCode = actionState[log.id].code;
     setEditorCode(resultCode);
     executeCode(resultCode);
   };
+
   const onEnter = async () => {
     if (waitting) {
       return;
@@ -194,6 +211,7 @@ function App({
       content: input,
       time: new Date(),
       status: 'running',
+      result: 'Waitting...',
     };
     setActionState({
       ...actionState,
@@ -202,6 +220,10 @@ function App({
     addLog(log);
     addAction(log);
     setInput('');
+    const editorCode = actionState[currentAction].code;
+    if (!editorCode) {
+      appendLog('Plese select the code block you want to update.', LogType.error);
+    }
     const result = await codeCompletion(editorCode, input);
     if (!result) {
       appendLog('Return code is empty, please try again.', LogType.error);
@@ -209,7 +231,7 @@ function App({
     }
     try {
       setEditorCode(result);
-      await executeCode(result);
+      const execResult = await executeCode(result);
       // const result = code;
       // await sleep(1000);
       setActionState({
@@ -218,8 +240,16 @@ function App({
           ...log,
           status: 'success',
           code: result,
+          result: execResult
         },
       });
+      // 设置 editorRef.current 的滚动条到最底部
+      setTimeout(() => {
+        console.log(editorRef.current)
+        if (editorRef.current) {
+          editorRef.current.scrollTop = editorRef.current.scrollHeight;
+        }
+      }, 1000)
 
     } catch (err) {
       setActionState({
@@ -228,6 +258,7 @@ function App({
           ...log,
           status: 'error',
           code: result,
+          result: err.message
         },
       });
     } finally {
@@ -247,15 +278,6 @@ function App({
       // 在这里执行你的自定义操作，比如缩进文本等
     }
 
-    if (isCtrlPlus(e, 'z')) {
-      e.preventDefault();
-      await undoAction();
-    }
-
-    if (isCtrlPlus(e, 'y')) {
-      e.preventDefault();
-      await redoAction();
-    }
   };
   // 执行代码的函数
   const executeCode = async (editorCode: string) => {
@@ -264,14 +286,14 @@ function App({
       setStatus('running')
       const result = await onRun?.(editorCode);
       if (result) {
-        appendLog(`Script run result:\n${typeof result == 'object' ? JSON.stringify(result) : result}.`, LogType.info);
+        appendLog(`${typeof result == 'object' ? JSON.stringify(result) : result}`, LogType.info);
       } else {
         appendLog(`Script run finished.`, LogType.info);
       }
       setStatus('stop')
-      refreshOutput();
+      return `${typeof result == 'object' ? JSON.stringify(result) : result}`;
     } catch (error) {
-      console.log(error);
+      console.error(error)
       appendLog(error.message, LogType.error);
     } finally {
       setStatus('stop')
@@ -316,6 +338,110 @@ function App({
       await inputFolder.current.refresh();
     }
   }
+  function generateIpynb(data: { result: string, code: string }[]) {
+    const cells: any = [];
+
+    data.forEach(item => {
+      // 添加代码单元格
+      cells.push({
+        cell_type: "code",
+        execution_count: null,
+        metadata: {},
+        outputs: [],
+        source: item.code.split('\n')
+      });
+
+      // 添加Markdown单元格存储结果
+      if (item.result) {
+        cells.push({
+          cell_type: "markdown",
+          metadata: {},
+          source: item.result.split('\n').map(line => `    ${line}`)
+        });
+      }
+    });
+
+    const notebook = {
+      cells: cells,
+      metadata: {
+        kernelspec: {
+          display_name: "Python 3",
+          language: "python",
+          name: "python3"
+        },
+        language_info: {
+          codemirror_mode: {
+            name: "ipython",
+            version: 3
+          },
+          file_extension: ".py",
+          mimetype: "text/x-python",
+          name: "python",
+          nbconvert_exporter: "python",
+          pygments_lexer: "ipython3",
+          version: "3.7.3"
+        }
+      },
+      nbformat: 4,
+      nbformat_minor: 2
+    };
+
+    return JSON.stringify(notebook, null, 2);
+  }
+
+  const runCode = async (id: string) => {
+    let currentId = id
+    if (!id) {
+      currentId = currentAction;
+    }
+    if (!currentId) {
+      return;
+    }
+
+    const code = actionState[currentId].code;
+    const result = await executeCode(code);
+    addCodeLog(currentAction, result);
+  }
+  const removeCode = async () => {
+    if (!currentAction) {
+      return;
+    }
+    const action = actions.find(p => p.id === currentAction);
+    removeAction(action)
+
+  }
+  function download(mark: string, filename = 'script.md') {
+
+    const blob = new Blob([mark], { type: 'text/plain;charset=utf-8;' });
+
+    const link = document.createElement('a');
+
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+  const downloadMark = async () => {
+    const mark = actions.map((p) => {
+      const code = actionState[p.id].code;
+      const result = actionState[p.id].result;
+      return `\`\`\`python\n${code}\n\`\`\`\n\n${result}`
+    }).join('\n\n');
+    const md = replaceImageLinks(mark);
+    download(md);
+  }
+  const downloadJupyter = () => {
+    const list = actions.map((p) => {
+      const code = actionState[p.id].code;
+      const result = actionState[p.id].result;
+      return { code, result: replaceImageLinks(result) }
+    });
+    const ipynb = generateIpynb(list);
+    download(ipynb, 'note.ipynb');
+  }
 
   const clearOutput = async () => {
     await clearFolder('/output');
@@ -328,6 +454,28 @@ function App({
   }
   const insertToCell = async () => {
     await sheetApi.setFormula(`SL.PY("${editorCode}")`)
+  }
+  const addCodeLog = async (id: string, log: string) => {
+    if (!actionState) {
+      return;
+    }
+    let currentId = id
+    if (!id) {
+      currentId = currentAction;
+    }
+
+    const data = actionState[currentId];
+    if (!data) {
+      return;
+    }
+    setActionState({
+      ...actionState,
+      [currentId]: {
+        ...data,
+        status: 'success',
+        result: log
+      },
+    });
   }
 
   const init = () => {
@@ -343,6 +491,7 @@ function App({
       ...actionState,
       [log.id]: log,
     });
+    setCurrentAction(log.id);
     addAction(log);
     if (autoRun) {
       executeCode(editorCode);
@@ -353,6 +502,21 @@ function App({
     // console.log(editorCode);
     if (editorCode) {
       init();
+    } else {
+      const log: ILog = {
+        id: uuid(),
+        type: LogType.action,
+        content: '',
+        time: new Date(),
+        status: 'success',
+        code: '\n'
+      };
+      setActionState({
+        ...actionState,
+        [log.id]: log,
+      });
+      setCurrentAction(log.id);
+      addAction(log);
     }
 
   }, []);
@@ -495,15 +659,17 @@ function App({
               <button className={cn([
                 'px-1 mr-2 cursor-pointer border-b-2',
                 mode === 'code' ? " border-b-gray-700" : " border-b-white"
-              ])} onClick={setMode.bind(null, 'code')}>
+              ])}
+              // onClick={setMode.bind(null, 'code')}
+              >
                 {t('code', 'Code')}
               </button>
-              <button className={cn([
+              {/* <button className={cn([
                 'px-1 mr-2 cursor-pointer border-b-2',
                 mode === 'history' ? " border-b-gray-700" : " border-b-white"
               ])} onClick={setMode.bind(null, 'history')}>
                 {t('history', 'History')}
-              </button>
+              </button> */}
             </div>
             <div className='action  space-x-1'>
               {
@@ -511,19 +677,41 @@ function App({
                   <>
                     <IconButton
                       name="Play"
-                      onClick={async () => {
-                        await executeCode(editorCode);
-                      }}
+                      onClick={runCode.bind(null, '')}
                     >
                       <span className=' hidden sm:inline-block'>
                         {t('run', 'Run')}
                       </span>
                     </IconButton>
-                    <CopyButton type='text' content={editorCode} >
+                    <CopyButton type='text' content={actionState?.[currentAction]?.code} >
                       <span className=' hidden sm:inline-block'>
                         {t('copy', 'Copy')}
                       </span>
                     </CopyButton>
+                    <IconButton
+                      name="Trash"
+                      onClick={removeCode.bind(null, '')}
+                    >
+                      <span className=' hidden sm:inline-block'>
+                        {t('remove', 'Remove')}
+                      </span>
+                    </IconButton>
+                    <IconButton
+                      name="Code"
+                      onClick={downloadMark.bind(null, '')}
+                    >
+                      <span className=' hidden sm:inline-block'>
+                        {t('markdown', 'Markdown')}
+                      </span>
+                    </IconButton>
+                    <IconButton
+                      name="BookDown"
+                      onClick={downloadJupyter.bind(null, '')}
+                    >
+                      <span className=' hidden sm:inline-block'>
+                        {t('jupyter', 'Jupyter')}
+                      </span>
+                    </IconButton>
                   </>
                 )
               }
@@ -543,65 +731,49 @@ function App({
             </div>
           </div>
           {
-            mode == 'code' && (
-              <div className='flex flex-col flex-1 overflow-auto'>
-                <CodeEditor
-                  lang="python"
-                  value={editorCode}
-                  extensions={[python()]}
-                  theme={githubLight}
-                  onChange={onCodeChange}
-                />
-              </div>
-            )
-          }
-          {
-            mode == 'history' && (
-              <div className='flex flex-col flex-1 overflow-auto '>
+            mode === 'code' && (
+              <div ref={editorRef} className='flex flex-col flex-1 overflow-auto items-stretch '>
                 {
-                  actions.filter(p => actionState[p.id]?.code).map((action, i) => {
+                  actions.map((action, i) => {
                     const code = actionState[action.id].code;
+                    const result = actionState[action.id].result;
                     return (
-                      <div key={action.id} className='border-t border-b'>
-                        <div className="toolbar">
-                          <div className="title text-sm ">
-                            <div className={cn(['px-1 mr-2',])} >
-                              [{i + 1}]
-                            </div>
-                          </div>
-                          <div className='action  space-x-1'>
-                            <IconButton
-                              name="Play"
-                              onClick={async () => {
-                                await executeCode(code);
-                              }}
-                            >
-                              <span className=' hidden sm:inline-block'>
-                                {t('run', 'Run')}
-                              </span>
-                            </IconButton>
-                            <CopyButton type='text' content={code} >
-                              <span className=' hidden sm:inline-block'>
-                                {t('copy', 'Copy')}
-                              </span>
-                            </CopyButton>
-                            <IconButton
-                              name="ArchiveRestore"
-                              onClick={restore.bind(null, code)}
-                            >
-                              <span className=' hidden sm:inline-block'>
-                                {t('restore', 'Restore')}
-                              </span>
-                            </IconButton>
-                          </div>
+                      <div key={action.id}
+                        // className='border-t border-b' 
+                        className={cn(
+                          "flex flex-row border items-stretch",
+                          currentAction == action.id ? " border-primary" : ""
+                        )}
+                        onClick={onSelectCodeblock.bind(null, action.id)}
+                      >
+
+                        <div className={cn(['border-r border-gray-300 shrink-0 text-sm text-center text-gray-500 w-8',])} >
+                          [{i + 1}]
                         </div>
-                        <CodeEditor
-                          editable={false}
-                          lang="python"
-                          value={code}
-                          extensions={[python()]}
-                          theme={githubLight}
-                        />
+                        <div className='flex-1 w-full overflow-x-auto'>
+                          <CodeEditor
+                            basicSetup={{
+                              lineNumbers: false,
+                              foldGutter: false,
+
+                            }}
+                            editable={true}
+                            lang="python"
+                            value={code || ""}
+                            extensions={[python()]}
+                            onChange={onCodeChange.bind(null, action.id)}
+                            theme={githubLightInit({
+                              settings: {
+                                background: '#f5f5f5',
+                                foreground: '#333333'
+                              }
+                            })}
+                          />
+                          <Markdown className='p-2' supportMath={false}>
+                            {result}
+                          </Markdown>
+                        </div>
+
                       </div>
 
                     )
@@ -610,7 +782,6 @@ function App({
               </div>
             )
           }
-
         </div>
         <div className="flex flex-col flex-1 shrink-0  overflow-auto" >
           <div className="toolbar overflow-hidden w-full">

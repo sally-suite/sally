@@ -17,5 +17,6 @@
     "running": "Script en cours d'exécution, veuillez patienter...",
     "insert": "Insérer",
     "restore": "Restaurer",
-    "history": "Historique"
+    "history": "Historique",
+    "remove": "Supprimer"
 }

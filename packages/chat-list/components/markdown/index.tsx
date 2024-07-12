@@ -22,6 +22,7 @@ import Svg from './svg'
 import './index.less';
 
 interface IMarkdownProps {
+  supportMath?: boolean;
   copyContentBtn?: boolean;
   children: string;
   className?: string;
@@ -30,7 +31,7 @@ interface IMarkdownProps {
 }
 
 
-function replaceImageLinks(markdownText: string,) {
+export function replaceImageLinks(markdownText: string,) {
   if (!markdownText) {
     return markdownText;
   }
@@ -58,7 +59,8 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     children,
     className,
     components = {},
-    showTableMenu = true
+    showTableMenu = true,
+    supportMath = true
   } = props;
   const [root, setRoot] = useState(null)
   const container = useRef();
@@ -66,6 +68,12 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     setRoot(container.current)
   }, []);
   const content = replaceImageLinks(children);
+  let remarkPlugins = [remarkGfm, remarkMermaid]
+  let rehypePlugins = [];
+  if (supportMath) {
+    remarkPlugins = [remarkGfm, remarkMath, remarkMermaid]
+    rehypePlugins = [rehypeMathjax];
+  }
   return (
     <div className={`relative group w-full ${className}`}>
       <div ref={container}>
@@ -100,8 +108,8 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
               },
               ...components
             }}
-            remarkPlugins={[remarkGfm, remarkMath, remarkMermaid]}
-            rehypePlugins={[rehypeMathjax]}
+            remarkPlugins={remarkPlugins}
+            rehypePlugins={rehypePlugins}
           />
         </ErrorBoundary>
 

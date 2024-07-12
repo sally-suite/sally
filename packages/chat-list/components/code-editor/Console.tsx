@@ -68,7 +68,7 @@ const Console = ({
               className={`text-${log.type} flex flex-row items-start even:bg-gray-100 hover:bg-gray-200 `}
             >
               [<span className={`log-${log.type}`}>{log.type}</span>]
-              <span className="log-time">{log.time.toLocaleTimeString()}</span>
+              {/* <span className="log-time">{log.time.toLocaleTimeString()}</span> */}
               <span className="" title={log.content}>
                 {typeof log.content === 'string' && (
                   <Markdown>

@@ -17,5 +17,6 @@
     "running": "脚本运行中，请稍候...",
     "insert": "插入",
     "restore": "恢复",
-    "history": "历史"
+    "history": "历史",
+    "remove": "删除"
 }

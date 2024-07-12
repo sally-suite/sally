@@ -61,6 +61,9 @@ export const getEmailWithCache = memoize(async () => {
 
 export const getSheetInfo = async () => {
     const sheet = await sheetApi.getSheetInfo();
+    if (!sheet) {
+        return '';
+    }
     const sheetData = sheet.sheetInfo;
 
     const content = `
