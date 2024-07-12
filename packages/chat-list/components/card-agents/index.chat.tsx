@@ -63,7 +63,7 @@ export default function ToolList(props: IToolListProps) {
                                     <Avatar icon={plg.icon} name={plg.name} />
                                     {/* {plg.name} */}
                                 </div>
-                                <div className=' overflow-hidden text-gray-500 text-sm'>
+                                <div className=' overflow-hidden text-gray-700 text-sm py-1'>
                                     {plg.shortDescription || plg.description}
                                 </div>
                             </div>

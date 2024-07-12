@@ -56,11 +56,11 @@ export default function ToolList(props: IToolListProps) {
                                 onClick={onSelect.bind(null, id)}
                             >
                                 <div
-                                    className=' font-medium overflow-hidden '
+                                    className='font-medium overflow-hidden '
                                 >
                                     {t(`tool:${id}`)}
                                 </div>
-                                <div className=' overflow-hidden text-gray-500 text-sm'>
+                                <div className=' overflow-hidden text-gray-700 text-sm py-1'>
                                     {renderToolDescription(id)}
                                 </div>
                             </div>
