@@ -88,13 +88,13 @@ export const ModelSelect = (props: IModelSelectProps) => {
             appendMsg(buildChatMessage(`This model is free and may be rate-limited, as well as may not be as capable as other models, so if it doesn't meet your requirements, try another model.`, 'text', 'assistant'))
         }
 
-        // const { apiKey } = await getApiConfig();
-        // if (!apiKey) {
-        //     if (user.state == 'free' && (value === 'gpt-4' || value === 'gpt-4o' || value === 'glm-4')) {
-        //         setIsAlert(true);
-        //         return;
-        //     }
-        // }
+        const { apiKey } = await getApiConfig();
+        if (!apiKey) {
+            if (user.state == 'free' && (value === 'gpt-4' || value === 'gpt-4o' || value === 'glm-4')) {
+                setIsAlert(true);
+                return;
+            }
+        }
 
         setIsEdit(true);
         onChange(value);
@@ -227,13 +227,13 @@ export const ModelSelect = (props: IModelSelectProps) => {
                 confirmText="Ok"
             >
                 <p className="px-1">
-                    Only GPT-3.5 can be used under the free trial status, you can upgrade your plan at <a
+                    Only GPT-3.5 and DeepSeek can be used under the free trial status, you can upgrade your plan at <a
                         className=" text-blue-700"
                         target="_blank"
                         href="https://www.sheet-chat.site/#pricing" rel="noreferrer"
                     >
                         Price & Plan
-                    </a> or use your own API KEY.
+                    </a>.
                 </p>
             </Modal>
             {/* <Modal

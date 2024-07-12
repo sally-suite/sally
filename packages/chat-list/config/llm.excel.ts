@@ -37,7 +37,7 @@ export const MODEL_LIST = [
     // },
 ]
 
-export const DEFAULT_MODEL = 'deepseek-chat';
+export const DEFAULT_MODEL = 'gpt-3.5-turbo';
 
 
 export const VISION_MODEL_LIST = [
