@@ -4,7 +4,7 @@ import { IChatMessage } from 'chat-list/types/message';
 import { LlmModel, } from 'chat-list/types/chat';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
-import CardIntroduce from 'chat-list/components/card-introduce'
+import CardIntroduce from 'chat-list/components/card-tools'
 import React from 'react';
 import avatar from 'chat-list/assets/img/powerpoint-32.png';
 
@@ -15,10 +15,11 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "presentation";
   placeholder = i18n.t('slide.agent.sally.placeholder', 'Input your message...');;
-  description = "";
+  shortDescription = i18n.t('agent.presentation.short_escription');
+  description = "Generate PowerPoint for you";
   // introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
   introduce = () => {
-    return <CardIntroduce />
+    return <CardIntroduce introduction={''} />
   }
   instruction = instruction;
   quickReplies = () => {

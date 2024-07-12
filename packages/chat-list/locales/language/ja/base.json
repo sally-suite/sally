@@ -146,5 +146,9 @@
     "agent.uml": "UML ダイアグラム",
     "agent.uml.short_escription": "UML ダイアグラムの作成を支援します。",
     "agent.python": "Python",
-    "agent.python.short_escription": "Pythonコードを生成し、データの編集やグラフの生成に実行します。"
+    "agent.python.short_escription": "Pythonコードを生成し、データの編集やグラフの生成に実行します。",
+    "agent.article.short_escription": "記事を生成します。",
+    "agent.presentation.short_escription": "PowerPointを生成します。",
+    "agent.stock.short_escription": "AIを使用してテクニックで株式を分析します。",
+    "agent.crypto.short_escription": "AIを使用してテクニックで暗号通貨を分析します。"
 }

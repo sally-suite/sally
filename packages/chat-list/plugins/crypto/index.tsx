@@ -10,6 +10,7 @@ import CardStockIndicator from 'chat-list/components/card-stock-indicator/crypto
 import { IMessageBody } from "chat-list/types/chat";
 import { blobToBase64Image, resizeImg } from "chat-list/utils";
 import avatar from 'chat-list/assets/img/crypto-32.png';
+import i18n from 'chat-list/locales/i18n';
 
 // import StockRender from 'chat-list/components/render-stock';
 // import i18n from 'chat-list/locales/i18n';
@@ -23,7 +24,7 @@ export class Stocker extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "crypto";
   placeholder = "Please enter the cryptocurrency symbol and what techniques need to be used to analyze it?";
-  shortDescription = "Analyze cryptocurrency by techniques using AI.";
+  shortDescription = i18n.t('agent.crypto.short_escription');
   description = instruction;
   instruction = instruction;
   introduce = () => {

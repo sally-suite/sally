@@ -9,6 +9,8 @@ import React from "react";
 import CardStockIndicator from 'chat-list/components/card-stock-indicator'
 import { IMessageBody } from "chat-list/types/chat";
 import { blobToBase64Image, resizeImg } from "chat-list/utils";
+import i18n from 'chat-list/locales/i18n';
+
 // import StockRender from 'chat-list/components/render-stock';
 // import i18n from 'chat-list/locales/i18n';
 
@@ -21,7 +23,7 @@ export class Stocker extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "stock";
   placeholder = "Please enter the stock symbol for the US marke and what techniques need to be used to analyze it?";
-  shortDescription = "Analyze stock by techniques using AI.";
+  shortDescription = i18n.t('agent.stock.short_escription');
   description = instruction;
   instruction = instruction;
   introduce = () => {

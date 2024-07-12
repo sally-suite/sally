@@ -148,5 +148,9 @@
   "agent.vision": "图片信息提取",
   "agent.vision.short_escription": "从图像中提取信息<br/>（表格/公式/图表...）",
   "agent.python": "Python",
-  "agent.python.short_escription": "生成 Python 代码编辑数据或生成图表。"
+  "agent.python.short_escription": "生成 Python 代码编辑数据或生成图表。",
+  "agent.article.short_escription": "为您生成文章。",
+  "agent.presentation.short_escription": "为您生成PowerPoint。",
+  "agent.stock.short_escription": "使用AI分析股票指标。",
+  "agent.crypto.short_escription": "使用AI分析加密货币指标。"
 }

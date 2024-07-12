@@ -22,7 +22,7 @@ export default function ToolList(props: IToolListProps) {
         if (!checked) {
             const tip = t(`tool:${id}.tip`, '');
             setPlaceholder(tip);
-            setAgentTools(agentTools.concat({ id, name: id, enable: true }));
+            setAgentTools([{ id, name: id, enable: true }]);
         } else {
             setPlaceholder('');
             setAgentTools(agentTools.filter(item => item.id !== id))

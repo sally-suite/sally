@@ -146,5 +146,9 @@
   "agent.formula": "Fórmula",
   "agent.formula.short_escription": "Te ayuda a escribir fórmulas.",
   "agent.python": "Python",
-  "agent.python.short_escription": "Generar código Python y ejecutarlo para editar datos o generar gráficos."
+  "agent.python.short_escription": "Generar código Python y ejecutarlo para editar datos o generar gráficos.",
+  "agent.article.short_escription": "Generar artículo para ti.",
+  "agent.presentation.short_escription": "Generar PowerPoint para ti.",
+  "agent.stock.short_escription": "Analizar acciones con técnicas usando IA.",
+  "agent.crypto.short_escription": "Analizar criptomonedas con técnicas usando IA."
 }

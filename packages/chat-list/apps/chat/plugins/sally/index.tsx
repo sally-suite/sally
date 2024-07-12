@@ -6,7 +6,8 @@ import instruction from './prompt/instruction.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import { dataRangeAnalyzeMixin } from 'chat-list/plugins/_mixins/sheet';
 import { initEnv, prepareFolder, writeFile } from "chat-list/tools/sheet/python/util";
-import CardIntroduce from 'chat-list/components/card-tools';
+import CardTools from 'chat-list/components/card-tools';
+import CardAgents from 'chat-list/components/card-agents';
 import React from 'react';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
@@ -19,7 +20,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   description = "Your AI Assistant";
   // introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
   introduce = () => {
-    return <CardIntroduce introduction={''} />
+    return (
+      <>
+        <CardTools introduction={''} />
+        <CardAgents introduction={''} />
+      </>
+    )
   }
   instruction = instruction;
   fileConfig = {
@@ -35,7 +41,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'python_interpreter'];
+  tools: any[] = ['search', 'search_news', 'search_images', 'create_images',];
   agents: any[] = [];
   initialize = false;
   onReceive = async (message: IChatMessage) => {

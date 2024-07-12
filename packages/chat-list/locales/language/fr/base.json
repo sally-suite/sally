@@ -139,5 +139,9 @@
     "agent.uml.short_escription": "Vous aide à rédiger des diagrammes UML.",
     "agent.sally.placeholder": "Veuillez entrer votre question ou demande...",
     "agent.python": "Python",
-    "agent.python.short_escription": "Générer du code Python et l'exécuter pour modifier des données ou générer des graphiques."
+    "agent.python.short_escription": "Générer du code Python et l'exécuter pour modifier des données ou générer des graphiques.",
+    "agent.article.short_escription": "Générer un article pour vous.",
+    "agent.presentation.short_escription": "Générer une PowerPoint pour vous.",
+    "agent.stock.short_escription": "Analyser des actions avec des techniques par IA.",
+    "agent.crypto.short_escription": "Analyser les crypto-monnaies avec des techniques par IA."
 }

@@ -166,5 +166,9 @@
   "agent.coder.short_escription": "Generate code and run it in Google Apps Script.",
   "agent.coder_excel.short_escription": "Generate code and run it in Excel.",
   "agent.vba": "VBA",
-  "agent.vba.short_escription": "Generate VBA code for you."
+  "agent.vba.short_escription": "Generate VBA code for you.",
+  "agent.article.short_escription": "Generate article for you.",
+  "agent.presentation.short_escription": "Generate PowerPoint for you.",
+  "agent.stock.short_escription": "Analyze stock by techniques using AI.",
+  "agent.crypto.short_escription": "Analyze cryptocurrency by techniques using AI."
 }
