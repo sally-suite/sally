@@ -544,7 +544,8 @@ const ChatProvider = ({
     if (placeholder) {
       setPlaceholder(placeholder);
     }
-    if (docType == 'sheet') {
+
+    if (plugin.action != plugins[0].action) {
       const tools = plugin.tools.map((id) => {
         return {
           id,
@@ -553,7 +554,10 @@ const ChatProvider = ({
         }
       })
       setAgentTools(tools);
+    } else {
+      setAgentTools([]);
     }
+
   }, [plugin]);
 
   useEffect(() => {

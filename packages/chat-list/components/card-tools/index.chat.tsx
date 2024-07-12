@@ -17,16 +17,16 @@ export default function ToolList(props: IToolListProps) {
 
     const onSelect = (id: string) => {
 
-        const checked = !!agentTools.find(p => p.id == id);
-        setAgentTools([])
-        if (!checked) {
-            const tip = t(`tool:${id}.tip`, '');
-            setPlaceholder(tip);
-            setAgentTools([{ id, name: id, enable: true }]);
-        } else {
-            setPlaceholder('');
-            setAgentTools(agentTools.filter(item => item.id !== id))
-        }
+        // const checked = !!agentTools.find(p => p.id == id);
+        // setAgentTools([])
+        // if (!checked) {
+        const tip = t(`tool:${id}.tip`, '');
+        setPlaceholder(tip);
+        setAgentTools([{ id, name: id, enable: true }]);
+        // } else {
+        //     setPlaceholder('');
+        //     setAgentTools(agentTools.filter(item => item.id !== id))
+        // }
 
     }
 

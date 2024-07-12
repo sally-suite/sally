@@ -146,7 +146,7 @@
     "agent.uml": "UML-Diagramm",
     "agent.uml.short_escription": "Hilft Ihnen beim Schreiben von UML-Diagrammen.",
     "agent.python": "Python",
-    "agent.python.short_escription": "Generieren Sie Python-Code und führen Sie ihn aus, um Daten zu bearbeiten oder Diagramme zu erstellen.",
+    "agent.python.short_escription": "Python ausführen, um Tabellenkalkulationen zu bearbeiten oder zu analysieren.",
     "agent.article.short_escription": "Artikel für Sie generieren.",
     "agent.presentation.short_escription": "PowerPoint für Sie erstellen.",
     "agent.stock.short_escription": "Aktienanalyse mit Techniken durch KI.",

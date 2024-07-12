@@ -125,7 +125,7 @@
   "sheet.agent.coder.short_escription": "Generate code and run it in Google Apps Script.",
   "sheet.agent.coder_excel.short_escription": "Generate code and run it in Excel.",
   "sheet.agent.python": "Python",
-  "sheet.agent.python.short_escription": "Generate python code and run it to edit data or generate charts.",
+  "sheet.agent.python.short_escription": "Run Python to edit or analyze spreadsheets.",
   "sheet.agent.vba": "VBA",
   "sheet.agent.vba.short_escription": "Generate VBA code for you.",
   "sheet.context.check_data": "Check Headers",
