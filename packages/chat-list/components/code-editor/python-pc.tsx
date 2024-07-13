@@ -563,29 +563,29 @@ function App({
     };
   }, []);
 
-  useEffect(() => {
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [onKeyDown]);
+  // useEffect(() => {
+  //   document.addEventListener('keydown', onKeyDown);
+  //   return () => {
+  //     document.removeEventListener('keydown', onKeyDown);
+  //   };
+  // }, [onKeyDown]);
 
-  React.useEffect(() => {
-    if (isDragging) {
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
-      document.addEventListener('mouseleave', handleMouseLeave);
-    } else {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-      document.removeEventListener('mouseleave', handleMouseLeave);
-    }
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-      document.removeEventListener('mouseleave', handleMouseLeave);
-    };
-  }, [isDragging]);
+  // React.useEffect(() => {
+  //   if (isDragging) {
+  //     document.addEventListener('mousemove', handleMouseMove);
+  //     document.addEventListener('mouseup', handleMouseUp);
+  //     document.addEventListener('mouseleave', handleMouseLeave);
+  //   } else {
+  //     document.removeEventListener('mousemove', handleMouseMove);
+  //     document.removeEventListener('mouseup', handleMouseUp);
+  //     document.removeEventListener('mouseleave', handleMouseLeave);
+  //   }
+  //   return () => {
+  //     document.removeEventListener('mousemove', handleMouseMove);
+  //     document.removeEventListener('mouseup', handleMouseUp);
+  //     document.removeEventListener('mouseleave', handleMouseLeave);
+  //   };
+  // }, [isDragging]);
 
   return (
     <div className={cn([

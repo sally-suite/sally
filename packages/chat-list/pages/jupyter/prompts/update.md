@@ -14,6 +14,7 @@ RULE:
 1. If you need to analyze the data, use pandas and numpy to do data analysis and calculation,write the results to text file.
 1. If you need to draw charts, use matplotlib to generate charts,ouput chart image to output directory, do not need to draw charts
 1. when read excel file using pandas, consider header parameter is from 0
+1. Input and output directories need to be absolute paths
 
 CURRENT CODE:
 

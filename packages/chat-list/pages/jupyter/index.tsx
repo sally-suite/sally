@@ -20,6 +20,7 @@ export default function PythonEditor() {
 
     const onRun = async (code: string) => {
         // await pushHistory();
+        await initData();
         const result = await runScript(code);
         return result;
         // setExecutionResult(result);
@@ -62,7 +63,7 @@ export default function PythonEditor() {
         } else {
             wboutArrayBuffer = await createXlsxFile();
         }
-        await prepareFolder(['/input', '/output'], false)
+        await prepareFolder(['/input', '/output'], true);
         await writeFile('/input/data.xlsx', wboutArrayBuffer);
     }
     const init = async () => {
