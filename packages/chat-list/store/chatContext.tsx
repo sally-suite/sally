@@ -545,18 +545,18 @@ const ChatProvider = ({
       setPlaceholder(placeholder);
     }
 
-    if (plugin.action != plugins[0].action) {
-      const tools = plugin.tools.map((id) => {
-        return {
-          id,
-          name: id,
-          enable: true
-        }
-      })
-      setAgentTools(tools);
-    } else {
-      setAgentTools([]);
-    }
+    // if (plugin.action != plugins[0].action) {
+    const tools = plugin.tools.map((id) => {
+      return {
+        id,
+        name: id,
+        enable: true
+      }
+    })
+    setAgentTools(tools);
+    // } else {
+    //   setAgentTools([]);
+    // }
 
   }, [plugin]);
 
