@@ -18,5 +18,7 @@
     "insert": "Einfügen",
     "restore": "Wiederherstellen",
     "history": "Verlauf",
-    "remove": "Entfernen"
+    "remove": "Entfernen",
+    "add": "Hinzufügen",
+    "download": "Herunterladen"
 }

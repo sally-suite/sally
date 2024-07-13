@@ -34,6 +34,7 @@ const ExtConfig = {
   vba: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
   "doc-chat": [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts"],
   "slide-chat": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
+  jupyter: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
 };
 
 const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];

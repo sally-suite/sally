@@ -4,7 +4,7 @@ import editPrompt from './prompts/update.md'
 
 import { chat } from 'chat-list/service/message'
 import { IMessageBody } from 'chat-list/types/chat'
-import { initEnv, writeFile, createXlsxFile, prepareFolder, runFunction, listFiles, readXlsxFileToJson, readFileToBase64Image } from 'chat-list/tools/sheet/python/util'
+import { initEnv, runFunction, listFiles, readXlsxFileToJson, readFileToBase64Image } from 'chat-list/tools/sheet/python/util'
 import image from 'chat-list/utils/image'
 
 export const editFunction = async (sheetInfo: string, input: string, oldCode: string) => {
@@ -61,18 +61,7 @@ export const runScript = async (script: string) => {
     try {
         debugger;
         const pyodide = await initEnv();
-        // let wboutArrayBuffer
 
-        // if (window.INPUT_EXCEL_FILE) {
-        //     // 把 File 转成 ArrayBuffer
-        //     const buffer = await window.INPUT_EXCEL_FILE.arrayBuffer();
-        //     wboutArrayBuffer = new Uint8Array(buffer)
-        // } else {
-        //     wboutArrayBuffer = await createXlsxFile();
-        // }
-        // await prepareFolder(['/input', '/output'], false)
-        // await writeFile('/input/data.xlsx', wboutArrayBuffer);
-        debugger;
         const result = await runFunction(script, 'main');
         // debugger;
         const fileNames = await listFiles('/output');

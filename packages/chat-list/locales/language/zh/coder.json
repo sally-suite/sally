@@ -18,5 +18,7 @@
     "insert": "插入",
     "restore": "恢复",
     "history": "历史",
-    "remove": "删除"
+    "remove": "删除",
+    "add": "添加",
+    "download": "下载"
 }

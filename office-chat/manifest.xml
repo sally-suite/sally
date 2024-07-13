@@ -99,6 +99,22 @@
                     <SourceLocation resid="Vba.Url"/>
                   </Action>
                 </Control>
+                <Control xsi:type="Button" id="TaskpaneButton4">
+                  <Label resid="Jupyter.Label"/>
+                  <Supertip>
+                    <Title resid="Jupyter.Label"/>
+                    <Description resid="SheetChatButton.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="jupyter-16" />
+                    <bt:Image size="32" resid="jupyter-32" />
+                    <bt:Image size="80" resid="jupyter-80" />
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>JupyterButton</TaskpaneId>
+                    <SourceLocation resid="Jupyter.Url"/>
+                  </Action>
+                </Control>
               </Group>
             </OfficeTab>
           </ExtensionPoint>
@@ -211,6 +227,9 @@
         <bt:Image id="vba-16" DefaultValue="https://localhost:3001/assets/icons/vba-16.png"/>
         <bt:Image id="vba-32" DefaultValue="https://localhost:3001/assets/icons/vba-32.png"/>
         <bt:Image id="vba-80" DefaultValue="https://localhost:3001/assets/icons/vba-80.png"/>
+        <bt:Image id="jupyter-16" DefaultValue="https://localhost:3001/assets/icons/jupyter-16.png"/>
+        <bt:Image id="jupyter-32" DefaultValue="https://localhost:3001/assets/icons/jupyter-32.png"/>
+        <bt:Image id="jupyter-80" DefaultValue="https://localhost:3001/assets/icons/jupyter-80.png"/>
         <bt:Image id="openai-16" DefaultValue="https://localhost:3001/assets/icons/openai-16.png"/>
         <bt:Image id="openai-32" DefaultValue="https://localhost:3001/assets/icons/openai-32.png"/>
         <bt:Image id="openai-80" DefaultValue="https://localhost:3001/assets/icons/openai-80.png"/>
@@ -224,6 +243,7 @@
         <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheet-chat/index.html"/>
         <bt:Url id="Python.Url" DefaultValue="https://localhost:3001/python/index.html"/>
         <bt:Url id="Vba.Url" DefaultValue="https://localhost:3001/vba/index.html"/>
+        <bt:Url id="Jupyter.Url" DefaultValue="https://localhost:3001/jupyter/index.html"/>
         <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3001/doc-chat/index.html"/>
         <bt:Url id="DocCommands.Url" DefaultValue="https://localhost:3001/doc-commands/index.html"/>
         <bt:Url id="PPTChat.Url" DefaultValue="https://localhost:3001/slide-chat/index.html"/>
@@ -236,6 +256,7 @@
         <bt:String id="SheetChatButton.Label" DefaultValue="Sally"/>
         <bt:String id="Python.Label" DefaultValue="Python"/>
         <bt:String id="Vba.Label" DefaultValue="VBA"/>
+        <bt:String id="Jupyter.Label" DefaultValue="Jupyter"/>
         <bt:String id="Functions.Label" DefaultValue="GPT Formulas"/>
         <bt:String id="WordChatGroup" DefaultValue="Word Chat"/>
         <bt:String id="WordWritingGroup" DefaultValue="Writing"/>

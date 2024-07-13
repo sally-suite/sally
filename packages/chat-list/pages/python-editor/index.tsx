@@ -23,7 +23,6 @@ export default function PythonEditor() {
 
     const onRun = async (code: string) => {
         // await pushHistory();
-        console.log('1')
         const result = await runScript(code);
         return result;
         // setExecutionResult(result);

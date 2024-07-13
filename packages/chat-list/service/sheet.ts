@@ -60,13 +60,14 @@ export const getEmailWithCache = memoize(async () => {
 });
 
 export const getSheetInfo = async () => {
-    const sheet = await sheetApi.getSheetInfo();
-    if (!sheet) {
-        return '';
-    }
-    const sheetData = sheet.sheetInfo;
+    try {
+        const sheet = await sheetApi.getSheetInfo();
+        if (!sheet) {
+            return '';
+        }
+        const sheetData = sheet.sheetInfo;
 
-    const content = `
+        const content = `
 [ACTIVE SHEET]
 ${sheet.current}
 
@@ -78,5 +79,8 @@ ${sheet.activeRange}
 ${JSON.stringify(sheetData, null, 2)}
 \`\`\`
 `;
-    return content;
+        return content;
+    } catch (e) {
+        return '';
+    }
 }

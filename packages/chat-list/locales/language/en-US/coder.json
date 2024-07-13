@@ -18,5 +18,7 @@
     "running": "Script running, please wait...",
     "restore": "Restore",
     "history": "History",
-    "remove": "Remove"
+    "remove": "Remove",
+    "add": "Add",
+    "download": "Download"
 }

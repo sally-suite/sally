@@ -16,10 +16,27 @@ export interface ILog {
 
 }
 
+export type CellType = 'code' | 'markdown'
+
+export interface ICell {
+    [x: string]: any;
+    id: string;
+    type: CellType;
+    // time: Date;
+    content?: string | React.ReactNode | any;
+    status?: ActionStatus;
+    code?: string;
+    result?: string
+}
+
 export type ActionStatus = 'running' | 'success' | 'error';
 
 export interface IActionState {
     [id: string]: ILog;
+}
+
+export interface ICellState {
+    [id: string]: ICell;
 }
 
 export type LogTypes = keyof LogType;

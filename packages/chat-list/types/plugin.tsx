@@ -181,7 +181,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     // if (descriptor) {
                     //     Object.defineProperty(derivedCtor, name, descriptor);
                     // }
-                    console.log(this.name, name, baseCtor[name])
                     derivedCtor[name] = baseCtor[name];
                 }
             });

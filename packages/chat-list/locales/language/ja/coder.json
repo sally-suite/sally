@@ -18,5 +18,7 @@
     "insert": "挿入",
     "restore": "復元",
     "history": "履歴",
-    "remove": "削除"
+    "remove": "削除",
+    "add": "追加",
+    "download": "ダウンロード"
 }
