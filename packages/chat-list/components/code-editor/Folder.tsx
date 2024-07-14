@@ -102,12 +102,13 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
             }
             {
                 marks.map(({ name, path, data, type }, i) => {
+                    const fileName = `${name}.${type}`;
                     return (
                         <div key={i} className='border-b'>
-                            <div className='flex flex-row items-center justify-between p-1 cursor-pointer hover:bg-gray-100' onClick={onExpand.bind(null, name)} >
+                            <div className='flex flex-row items-center justify-between p-1 cursor-pointer hover:bg-gray-100' onClick={onExpand.bind(null, fileName)} >
                                 <div className='flex flex-row items-center'>
                                     {showFileContent && (
-                                        <ChevronRight className={cn(' text-gray-500 transition-transform', !fileStatus[name] ? 'rotate-90' : '')} height={18} width={18} />
+                                        <ChevronRight className={cn(' text-gray-500 transition-transform', !fileStatus[fileName] ? 'rotate-90' : '')} height={18} width={18} />
                                     )}
                                     {name}.{type}
                                 </div>
@@ -117,7 +118,7 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
                                 </div>
                             </div>
                             {
-                                (showFileContent && !fileStatus[name]) && (
+                                (showFileContent && !fileStatus[fileName]) && (
                                     <div className='p-2'>
                                         {renderFile({ type, data, name })}
                                     </div>
