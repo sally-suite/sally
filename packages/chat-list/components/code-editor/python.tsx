@@ -859,7 +859,7 @@ function App({
           {
             mode === 'input' && (
               <div className="panel flex-1 overflow-auto">
-                <Folder ref={inputFolder} folder='/input' />
+                <Folder ref={inputFolder} folder='/input' showFileContent={false} />
               </div>
             )
           }

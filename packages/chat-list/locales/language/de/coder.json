@@ -20,5 +20,7 @@
     "history": "Verlauf",
     "remove": "Entfernen",
     "add": "Hinzufügen",
-    "download": "Herunterladen"
+    "download": "Herunterladen",
+    "init_python": "Python-Umgebung wird initialisiert...",
+    "prepare_data": "Tabellendaten werden vorbereitet..."
 }

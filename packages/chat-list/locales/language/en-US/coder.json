@@ -20,5 +20,7 @@
     "history": "History",
     "remove": "Remove",
     "add": "Add",
-    "download": "Download"
+    "download": "Download",
+    "init_python": "Initializing Python Environment...",
+    "prepare_data": "Preparing spreadsheet data..."
 }

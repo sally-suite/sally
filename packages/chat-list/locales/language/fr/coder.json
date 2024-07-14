@@ -20,5 +20,7 @@
     "history": "Historique",
     "remove": "Supprimer",
     "add": "Ajouter",
-    "download": "Télécharger"
+    "download": "Télécharger",
+    "init_python": "Initialisation de l'environnement Python...",
+    "prepare_data": "Préparation des données de la feuille de calcul..."
 }

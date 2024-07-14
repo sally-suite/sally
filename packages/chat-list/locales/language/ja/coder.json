@@ -20,5 +20,7 @@
     "history": "履歴",
     "remove": "削除",
     "add": "追加",
-    "download": "ダウンロード"
+    "download": "ダウンロード",
+    "init_python": "Python環境を初期化しています...",
+    "prepare_data": "スプレッドシートのデータを準備しています..."
 }

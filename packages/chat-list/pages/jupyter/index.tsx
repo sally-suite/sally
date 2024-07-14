@@ -6,6 +6,9 @@ import { editFunction, createFunction, } from './util';
 import { runScript } from 'chat-list/tools/sheet/python/util';
 import { createXlsxFile, initEnv, prepareFolder, writeFile } from 'chat-list/tools/sheet/python/util';
 import { getSessionStore } from 'chat-list/local/session';
+import Loading from 'chat-list/components/loading';
+import { cn } from 'chat-list/lib/utils';
+import { useTranslation } from 'react-i18next'
 // import Header from 'chat-list/components/header';
 // import { useNavigate } from 'react-router-dom'
 
@@ -14,6 +17,7 @@ export default function PythonEditor() {
     const [message, setMessage] = useState('');
     const [loading, setLoading] = useState(true);
     const [history, setHistory] = useState<any[]>([]);
+    const { t } = useTranslation(['coder']);
     const onCodeChange = (code: string) => {
         setEditorCode(code);
     };
@@ -68,9 +72,9 @@ export default function PythonEditor() {
     }
     const init = async () => {
         setLoading(true);
-        setMessage('Initializing....');
+        setMessage(t('init_python'));
         await initEnv()
-        setMessage('Preparing data....');
+        setMessage(t('prepare_data'));
         await initData();
         setLoading(false);
     }
@@ -78,28 +82,27 @@ export default function PythonEditor() {
         init();
     }, [])
 
+    if (loading) {
+        return (
+            <div className={cn('flex flex-col items-center justify-center h-screen relative bg-white')}>
+                <Loading className='h-8' />
+                <span>
+                    {message}
+                </span>
+            </div>
+        );
+    }
     return (
         <div className='flex flex-col w-full h-screen '>
-            {
-                loading && (
-                    <div className='flex-1 flex justify-center items-center text-base text-gray-500'>
-                        {message}
-                    </div>
-                )
-            }
-            {
-                !loading && (
-                    <CodeEditor
-                        autoRun={false}
-                        code={editorCode}
-                        onChange={onCodeChange}
-                        onRun={onRun}
-                        codeCompletion={codeCompletion}
-                        className='flex-1 h-auto overflow-auto'
-                        onUndo={onUndo}
-                    ></CodeEditor>
-                )
-            }
+            <CodeEditor
+                autoRun={false}
+                code={editorCode}
+                onChange={onCodeChange}
+                onRun={onRun}
+                codeCompletion={codeCompletion}
+                className='flex-1 h-auto overflow-auto'
+                onUndo={onUndo}
+            ></CodeEditor>
 
         </div>
     );

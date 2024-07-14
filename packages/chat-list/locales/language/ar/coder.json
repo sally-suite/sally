@@ -20,5 +20,7 @@
     "history": "التاريخ",
     "remove": "إزالة",
     "add": "إضافة",
-    "download": "تنزيل"
+    "download": "تنزيل",
+    "init_python": "جارٍ تهيئة بيئة Python...",
+    "prepare_data": "جارٍ تحضير بيانات جدول البيانات..."
 }
