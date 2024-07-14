@@ -1,23 +1,31 @@
 import React, { useEffect, useState } from 'react'
+import CodeEditorPc from 'chat-list/components/code-editor/python-pc';
 import CodeEditor from 'chat-list/components/code-editor/python';
 import sheetApi from '@api/sheet'
 import { getSheetInfo, getValues } from 'chat-list/service/sheet';
 import { editFunction, createFunction, } from './util';
 import { runScript } from 'chat-list/tools/sheet/python/util';
 import { createXlsxFile, initEnv, prepareFolder, writeFile } from 'chat-list/tools/sheet/python/util';
-import { getSessionStore } from 'chat-list/local/session';
+// import { getSessionStore } from 'chat-list/local/session';
 import Loading from 'chat-list/components/loading';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next'
+import { isMobile } from 'chat-list/utils';
+import Header from 'chat-list/components/header';
+import { useNavigate } from 'react-router-dom'
+
 // import Header from 'chat-list/components/header';
 // import { useNavigate } from 'react-router-dom'
+const mobile = isMobile();
 
 export default function PythonEditor() {
-    const [editorCode, setEditorCode] = useState(getSessionStore('python-code') || ''); // 初始化代码
+    const [editorCode, setEditorCode] = useState(''); // 初始化代码
     const [message, setMessage] = useState('');
     const [loading, setLoading] = useState(true);
     const [history, setHistory] = useState<any[]>([]);
     const { t } = useTranslation(['coder']);
+    const navigate = useNavigate();
+
     const onCodeChange = (code: string) => {
         setEditorCode(code);
     };
@@ -55,19 +63,16 @@ export default function PythonEditor() {
     }
     const onBack = () => {
         // navigate to back
-        // navigate(-1);
+        navigate('/');
     }
     const initData = async () => {
-        let wboutArrayBuffer
-
-        if (window.INPUT_EXCEL_FILE) {
-            // 把 File 转成 ArrayBuffer
-            const buffer = await window.INPUT_EXCEL_FILE.arrayBuffer();
-            wboutArrayBuffer = new Uint8Array(buffer)
-        } else {
-            wboutArrayBuffer = await createXlsxFile();
-        }
         await prepareFolder(['/input', '/output'], true);
+
+        const wboutArrayBuffer = await createXlsxFile();
+        if (!wboutArrayBuffer) {
+            return;
+        }
+
         await writeFile('/input/data.xlsx', wboutArrayBuffer);
     }
     const init = async () => {
@@ -94,16 +99,33 @@ export default function PythonEditor() {
     }
     return (
         <div className='flex flex-col w-full h-screen '>
-            <CodeEditor
-                autoRun={false}
-                code={editorCode}
-                onChange={onCodeChange}
-                onRun={onRun}
-                codeCompletion={codeCompletion}
-                className='flex-1 h-auto overflow-auto'
-                onUndo={onUndo}
-            ></CodeEditor>
-
+            <Header title='Jupyter' onBack={onBack} />
+            {
+                mobile && (
+                    <CodeEditor
+                        autoRun={false}
+                        code={editorCode}
+                        onChange={onCodeChange}
+                        onRun={onRun}
+                        codeCompletion={codeCompletion}
+                        className='flex-1 h-auto overflow-auto'
+                        onUndo={onUndo}
+                    ></CodeEditor>
+                )
+            }
+            {
+                !mobile && (
+                    <CodeEditorPc
+                        autoRun={false}
+                        code={editorCode}
+                        onChange={onCodeChange}
+                        onRun={onRun}
+                        codeCompletion={codeCompletion}
+                        className='flex-1 h-auto overflow-auto'
+                        onUndo={onUndo}
+                    ></CodeEditorPc>
+                )
+            }
         </div>
     );
 }

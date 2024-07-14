@@ -170,5 +170,6 @@
   "agent.article.short_escription": "توليد مقالة لك.",
   "agent.presentation.short_escription": "توليد عرض تقديمي لك.",
   "agent.stock.short_escription": "تحليل الأسهم باستخدام تقنيات الذكاء الاصطناعي.",
-  "agent.crypto.short_escription": "تحليل العملات المشفرة باستخدام تقنيات الذكاء الاصطناعي."
+  "agent.crypto.short_escription": "تحليل العملات المشفرة باستخدام تقنيات الذكاء الاصطناعي.",
+  "agent.jupyter.short_escription": "دفتر ملاحظات Jupyter خفيف الوزن قائم على الذكاء الاصطناعي."
 }

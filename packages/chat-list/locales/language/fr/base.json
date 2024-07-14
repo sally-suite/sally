@@ -143,5 +143,6 @@
     "agent.article.short_escription": "Générer un article pour vous.",
     "agent.presentation.short_escription": "Générer une PowerPoint pour vous.",
     "agent.stock.short_escription": "Analyser des actions avec des techniques par IA.",
-    "agent.crypto.short_escription": "Analyser les crypto-monnaies avec des techniques par IA."
+    "agent.crypto.short_escription": "Analyser les crypto-monnaies avec des techniques par IA.",
+    "agent.jupyter.short_escription": "Un notebook Jupyter léger basé sur l'IA."
 }

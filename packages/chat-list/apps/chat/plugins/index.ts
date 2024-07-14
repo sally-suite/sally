@@ -10,6 +10,7 @@ import Crypto from 'chat-list/plugins/crypto';
 // import Crypto from 'chat-list/plugins/crypto';
 import PowerPoint from 'chat-list/plugins/presentation';
 import Word from 'chat-list/plugins/article';
+import Jupyter from 'chat-list/plugins/jupyter';
 // import Uml from 'chat-list/plugins/uml';
 
 import Sally from './sally';
@@ -20,6 +21,7 @@ export const plugins = [
     Word,
     PowerPoint,
     Python,
+    Jupyter,
     // Analyst,
     Vision,
     // Uml,
