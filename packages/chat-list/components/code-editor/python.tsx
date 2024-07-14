@@ -208,7 +208,6 @@ function App({
             status: 'success',
           })
         }
-        return;
       } else if (actionState[currentCell].type === 'markdown') {
         const content = actionState[currentCell].content;
         const result = await codeCompletion(content, input);
@@ -246,11 +245,8 @@ function App({
           })
         }
       }
-
-
       // 设置 editorRef.current 的滚动条到最底部
       setTimeout(() => {
-        console.log(editorRef.current)
         if (editorRef.current) {
           editorRef.current.scrollTop = editorRef.current.scrollHeight;
         }
@@ -291,6 +287,7 @@ function App({
         appendLog(`Script run finished.`, LogType.info);
       }
       setWaitting(false)
+      await refreshOutput();
       return `${typeof result == 'object' ? JSON.stringify(result) : result}`;
     } catch (error) {
       console.error(error)
@@ -554,6 +551,10 @@ function App({
 
   const clearOutput = async () => {
     await clearFolder('/output');
+    await refreshOutput();
+  }
+
+  const refreshOutput = async () => {
     if (outputFolder.current) {
       outputFolder.current.refresh();
     }

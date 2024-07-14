@@ -5,16 +5,16 @@ import Markdown from "../markdown";
 interface IConsoleProps {
   logs: ILog[];
   logType: LogType | "all";
-  actions: ILog[];
-  actionState: IActionState;
+  actions?: ILog[];
+  actionState?: IActionState;
   onUndo: (log: ILog) => void;
   onSelectAction: (log: ILog) => void;
 }
 
 const Console = ({
   logs,
-  actions,
-  actionState,
+  actions = [],
+  actionState = {},
   onUndo,
   logType,
   onSelectAction,
@@ -71,7 +71,7 @@ const Console = ({
               {/* <span className="log-time">{log.time.toLocaleTimeString()}</span> */}
               <span className="" title={log.content}>
                 {typeof log.content === 'string' && (
-                  <Markdown>
+                  <Markdown copyContentBtn={false}>
                     {log.content}
                   </Markdown>
                 )}

@@ -74,9 +74,22 @@ function App({
   };
 
   const appendLog = (content: string, type: LogType) => {
-    const newLog: ILog = { id: uuid(), content, type, time: new Date() };
+    const id = uuid();
+    const newLog: ILog = { id, content, type, time: new Date() };
     addLog(newLog);
+    return id;
   };
+
+  const updateLog = (id: string, content: string) => {
+    setLogs((prevLogs) => {
+      return prevLogs.map((log) => {
+        if (log.id === id) {
+          return { ...log, content };
+        }
+        return log;
+      });
+    });
+  }
 
   const onInputChange: React.ChangeEventHandler<HTMLTextAreaElement> = (
     e: React.ChangeEvent<HTMLTextAreaElement>

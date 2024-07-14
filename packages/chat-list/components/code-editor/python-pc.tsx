@@ -1,34 +1,33 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import CodeEditor from '@uiw/react-codemirror';
 
 // import { javascript } from '@codemirror/lang-javascript';
-import { githubLight, githubDark, githubLightInit } from '@uiw/codemirror-theme-github';
-import { basicLight } from '@uiw/codemirror-theme-basic'
-import Console from './Console';
+import { githubLightInit } from '@uiw/codemirror-theme-github';
 import IconButton from './IconButton';
 import CopyButton from './CopyButton';
-import LogTabs from './LogTabs';
-import { Terminal, Upload, XCircle } from 'lucide-react';
-import { IActionState, ILog, LogType } from 'chat-list/types/log';
-import { blobToArrayBuffer, isCtrlPlus, uuid } from 'chat-list/utils';
+import { XCircle, Code, X, Upload } from 'lucide-react';
+import { ILog, LogType, ICell, CellType, ICellState } from 'chat-list/types/log';
+import { blobToArrayBuffer, copyByClipboard, uuid } from 'chat-list/utils';
 import { cn } from 'chat-list/lib/utils';
-import { Recorder } from 'chat-list/components/composer/Composer/Recorder';
 import { useTranslation } from 'react-i18next';
-import IconSvg from 'chat-list/components/icon';
 import { python } from '@codemirror/lang-python';
 import Folder from './Folder'
-import FileSelector from 'chat-list/components/file-selector'
-import { clearFolder, prepareFolder, writeFile } from 'chat-list/tools/sheet/python/util';
-import sheetApi from '@api/sheet'
-import useChatState from 'chat-list/hook/useChatState';
-import Markdown, { replaceImageLinks } from '../markdown';
+import { clearFolder, createXlsxFile, prepareFolder, writeFile } from 'chat-list/tools/sheet/python/util';
+import Markdown, { replaceImageLinks } from "../markdown/plain";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
+import MarkEdit from './MarkEdit'
+import Console from './Console';
+import LogTabs from './LogTabs';
+import { Recorder } from '../composer/Composer/Recorder';
+import IconSvg from 'chat-list/components/icon';
+import FileSelector from '../file-selector';
 // import { editFunction } from '../service/edit';
 // import return1 from '../data/return1.md';
 
 interface ICodeEditorProps {
   code: string;
   onChange: (code: string) => void;
-  onRun: (code: string) => Promise<any>;
+  onRun: (code: string, log?: (text: string) => void) => Promise<any>;
   renderPerview?: () => React.ReactNode;
   onSaveToSheet?: () => void;
   codeCompletion: (code: string, input: string) => Promise<string>;
@@ -38,6 +37,7 @@ interface ICodeEditorProps {
   onUndo?: (log: ILog) => void;
   autoRun?: boolean;
 }
+
 
 function App({
   code,
@@ -53,52 +53,19 @@ function App({
   autoRun = true,
 }: ICodeEditorProps) {
   const { t } = useTranslation(['coder']);
-  const [editorHeight, setEditorHeight] = useState('50%'); // 初始化编辑器高度
-  const [consoleHeight, setConsoleHeight] = useState(100); // 初始化控制台高度
   const [editorCode, setEditorCode] = useState(code || ''); // 初始化代码
   const [input, setInput] = useState('');
   const [logs, setLogs] = useState<ILog[]>([]);
   const [logType, setLogType] = useState<LogType | 'all'>('all');
-  const [actions, setActions] = useState<ILog[]>([]);
-  const [currentAction, setCurrentAction] = useState('');
-
-  const [undoActions, setUndoActions] = useState([]);
-  const [actionState, setActionState] = useState<IActionState>(null);
+  const [cells, setCells] = useState<ICell[]>([]);
+  const [currentCell, setCurrentAction] = useState('');
+  const [currentCellIndex, setCurrentCellIndex] = useState(0);
+  const [actionState, setActionState] = useState<ICellState>(null);
   const [waitting, setWaitting] = useState(false);
-  const [mode, setMode] = useState<'input' | 'output' | 'code' | 'history'>('code');
-  const [status, setStatus] = useState<'running' | 'stop'>('stop')
+  const [mode, setMode] = useState<'input' | 'output' | 'code'>('code');
   const inputFolder = useRef(null);
   const outputFolder = useRef(null);
   const editorRef = useRef(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const [startY, setStartY] = useState(0);
-  const [startHeight, setStartHeight] = useState(0);
-  const [minHeight] = useState(200); // 最小高度限制
-  const { platform } = useChatState();
-  const handleMouseDown = (e) => {
-    setIsDragging(true);
-    setStartY(e.pageY);
-    setStartHeight(editorRef.current.offsetHeight);
-  };
-
-  const handleMouseMove = (e) => {
-    if (!isDragging) return;
-    const newHeight = startHeight + e.pageY - startY;
-    if (newHeight > minHeight) {
-      editorRef.current.style.height = newHeight + 'px';
-    }
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
-  // 当鼠标离开编辑器区域时，也停止拖动
-  const handleMouseLeave = () => {
-    setIsDragging(false);
-  };
-
-
 
   const onCodeChange = (id: string, value: string) => {
     // setEditorCode(value);
@@ -110,26 +77,55 @@ function App({
       }
     }));
   };
-  const onSelectCodeblock = async (id: string) => {
-    setCurrentAction(id);
-  }
   const addLog = (newLog: ILog) => {
     setLogs((prevLogs) => [...prevLogs, newLog]);
   };
-  const addAction = (newAction: ILog) => {
-    setActions((prevActions) => [...prevActions, newAction]);
-  };
-  const removeAction = (newAction: ILog) => {
-    setActions((prevActions) => prevActions.filter((action) => action.id !== newAction.id));
-  };
-  const addUndoActions = (action: ILog) => {
-    setUndoActions((prevLogs) => [...prevLogs, action]);
+  const addCell = (newAction: ICell) => {
+    setCells((prevActions) => [...prevActions, newAction]);
+    setActionState({
+      ...actionState,
+      [newAction.id]: newAction,
+    });
   };
 
+  const updateCell = (id: string, newCell: Partial<ICell>) => {
+    setActionState((prev) => ({
+      ...prev,
+      [id]: {
+        ...prev[id],
+        ...newCell
+      }
+    }));
+  }
+  const removeCell = (id: string) => {
+    setCurrentAction('');
+    setCurrentCellIndex(-1);
+    setCells((prevActions) => {
+      return prevActions.filter((action) => action.id !== id);
+    });
+    setActionState((prev) => {
+      const { [id]: _, ...rest } = prev;
+      return rest;
+    });
+  }
+
   const appendLog = (content: string, type: LogType) => {
-    const newLog: ILog = { id: uuid(), content, type, time: new Date() };
+    const id = uuid();
+    const newLog: ILog = { id, content, type, time: new Date() };
     addLog(newLog);
+    return id;
   };
+
+  const updateLog = (id: string, content: string) => {
+    setLogs((prevLogs) => {
+      return prevLogs.map((log) => {
+        if (log.id === id) {
+          return { ...log, content };
+        }
+        return log;
+      });
+    });
+  }
 
   const onInputChange: React.ChangeEventHandler<HTMLTextAreaElement> = (
     e: React.ChangeEvent<HTMLTextAreaElement>
@@ -137,65 +133,12 @@ function App({
     setInput(e.target.value);
   };
 
-  const undoAction = async () => {
-    const action = actions[actions.length - 1];
-    if (action) {
-      const id = action.id;
-      const newActions = actions.filter((action) => action.id !== id);
-      setActions(newActions);
-      setLogs((prevActions) => {
-        return prevActions.filter((action) => action.id !== id);
-      });
-      addUndoActions(action);
-      // TODO
-      let resultCode = '';
-      if (newActions.length > 0) {
-        resultCode = actionState[newActions[newActions.length - 1].id].code;
-      } else {
-        // TODO
-        resultCode = code;
-      }
-      setEditorCode(resultCode);
-      if (onUndo) {
-        await onUndo(action)
-      } else {
-        await executeCode(resultCode);
-      }
-    }
-  };
-  const redoAction = async () => {
-    if (undoActions.length <= 0) {
-      return;
-    }
-    const action = undoActions[undoActions.length - 1];
-    if (action) {
-      addAction(action);
-      addLog(action);
-      setUndoActions(undoActions.filter((action) => action.id !== action.id));
 
-      // TODO
-      const resultCode = actionState[action.id].code;
-      setEditorCode(resultCode);
-
-      if (onRedo) {
-        await onRedo(action);
-      } else {
-        await executeCode(resultCode);
-      }
-    }
-  };
   const onLogTypeChange = (type: LogType) => {
     setLogType(type);
   };
-
   const onClear = () => {
     setLogs([]);
-  };
-
-  const onSelectAction = (log: ILog) => {
-    const resultCode = actionState[log.id].code;
-    setEditorCode(resultCode);
-    executeCode(resultCode);
   };
 
   const onEnter = async () => {
@@ -205,44 +148,73 @@ function App({
     setWaitting(true);
     // executeCode();
     if (!input.trim()) return;
-    const log: ILog = {
-      id: uuid(),
-      type: LogType.action,
-      content: input,
-      time: new Date(),
-      status: 'running',
-      result: 'Waitting...',
-    };
-    setActionState({
-      ...actionState,
-      [log.id]: log,
-    });
-    addLog(log);
-    addAction(log);
+    const id = uuid();
+    addCell({
+      id,
+      type: 'markdown',
+      content: 'Waitting',
+      status: 'success',
+    })
     setInput('');
-    const editorCode = actionState[currentAction].code;
-    if (!editorCode) {
-      appendLog('Plese select the code block you want to update.', LogType.error);
-    }
-    const result = await codeCompletion(editorCode, input);
-    if (!result) {
-      appendLog('Return code is empty, please try again.', LogType.error);
-      return;
-    }
+    appendLog(input, LogType.info);
+    const genId = appendLog(`Script generating.`, LogType.info);
     try {
-      setEditorCode(result);
-      const execResult = await executeCode(result);
-      // const result = code;
-      // await sleep(1000);
-      setActionState({
-        ...actionState,
-        [log.id]: {
-          ...log,
-          status: 'success',
-          code: result,
-          result: execResult
-        },
-      });
+      if (!currentCell) {
+        const result = await codeCompletion('', input);
+        updateLog(genId, 'Script generation completed.');
+        if (result) {
+          updateCell(id, {
+            content: result,
+            status: 'success',
+            type: 'code'
+          })
+        } else {
+          updateCell(id, {
+            content: 'No response',
+            status: 'success',
+          })
+        }
+      } else if (actionState[currentCell].type === 'markdown') {
+        const content = actionState[currentCell].content;
+        const result = await codeCompletion(content, input);
+        updateLog(genId, 'Script generation completed.');
+        if (result) {
+          const execResult = await executeCode(result);
+          updateCell(id, {
+            code: result,
+            content: result,
+            result: execResult,
+            type: 'code'
+          })
+        } else {
+          updateCell(id, {
+            content: 'No response',
+            status: 'success',
+          })
+        }
+
+      } else if (actionState[currentCell].type == 'code') {
+        const code = actionState[currentCell].code;
+        const result = await codeCompletion(code, input);
+        updateLog(genId, 'Script generation completed.');
+        if (result) {
+          const execResult = await executeCode(result);
+          updateCell(id, {
+            code: result,
+            content: result,
+            result: execResult,
+            id: currentCell,
+            type: 'code'
+          })
+        } else {
+          updateCell(id, {
+            content: 'No response',
+            status: 'success',
+          })
+        }
+      }
+
+
       // 设置 editorRef.current 的滚动条到最底部
       setTimeout(() => {
         console.log(editorRef.current)
@@ -252,15 +224,10 @@ function App({
       }, 1000)
 
     } catch (err) {
-      setActionState({
-        ...actionState,
-        [log.id]: {
-          ...log,
-          status: 'error',
-          code: result,
-          result: err.message
-        },
-      });
+      updateCell(id, {
+        content: err.message,
+        status: 'error',
+      })
     } finally {
       setWaitting(false);
     }
@@ -279,78 +246,42 @@ function App({
     }
 
   };
+  const sleep = () => {
+    return new Promise(resolve => setTimeout(resolve, 500));
+  }
   // 执行代码的函数
   const executeCode = async (editorCode: string) => {
     try {
       await clearOutput();
-      setStatus('running')
+      setWaitting(true)
+      const id = appendLog(`Script running.`, LogType.info);
+      await sleep();
       const result = await onRun?.(editorCode);
-      if (result) {
-        appendLog(`${typeof result == 'object' ? JSON.stringify(result) : result}`, LogType.info);
-      } else {
-        appendLog(`Script run finished.`, LogType.info);
-      }
-      setStatus('stop')
+      updateLog(id, `Script run finished.`);
+      setWaitting(false)
+      await refreshOutput();
       return `${typeof result == 'object' ? JSON.stringify(result) : result}`;
     } catch (error) {
       console.error(error)
       appendLog(error.message, LogType.error);
     } finally {
-      setStatus('stop')
+      setWaitting(false)
     }
   };
-
-  const restore = (code: string) => {
-    setEditorCode(code);
-    setMode('code')
-  }
-
-  const saveToSheet = async () => {
-    try {
-      await onSaveToSheet?.();
-      // await sheetApi.setValues(executionResult);
-      // appendLog('Update successfully!', LogType.info);
-    } catch (err) {
-      appendLog(err.message, LogType.error);
-    }
-  };
-
-  const onRecorderOutput = (text: string) => {
-    setInput(input + text);
-  }
-
-  const onClearInput = () => {
-    setInput('')
-  }
-  // const toggleMode = (mode) => {
-  //   setMode(mode === 'code' ? 'output' : 'code');
-  // }
-
-  const onSelectFile = async (files: File[]) => {
-    await prepareFolder(['/input'], false);
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      const buffer = await blobToArrayBuffer(file)
-      const uint8View = new Uint8Array(buffer);
-      await writeFile(`/input/${file.name}`, uint8View)
-    }
-    if (inputFolder.current) {
-      await inputFolder.current.refresh();
-    }
-  }
   function generateIpynb(data: { result: string, code: string }[]) {
     const cells: any = [];
 
     data.forEach(item => {
       // 添加代码单元格
-      cells.push({
-        cell_type: "code",
-        execution_count: null,
-        metadata: {},
-        outputs: [],
-        source: item.code.split('\n')
-      });
-
+      if (item.code) {
+        cells.push({
+          cell_type: "code",
+          execution_count: null,
+          metadata: {},
+          outputs: [],
+          source: item.code.split('\n')
+        });
+      }
       // 添加Markdown单元格存储结果
       if (item.result) {
         cells.push({
@@ -392,22 +323,46 @@ function App({
   const runCode = async (id: string) => {
     let currentId = id
     if (!id) {
-      currentId = currentAction;
+      currentId = currentCell;
     }
     if (!currentId) {
       return;
     }
-
-    const code = actionState[currentId].code;
-    const result = await executeCode(code);
-    addCodeLog(currentAction, result);
+    const type = actionState[currentId].type;
+    if (type == 'code') {
+      const code = actionState[currentId].code;
+      const result = await executeCode(code);
+      addCodeLog(currentCell, result);
+    }
   }
   const removeCode = async () => {
-    if (!currentAction) {
+    if (!currentCell) {
       return;
     }
-    const action = actions.find(p => p.id === currentAction);
-    removeAction(action)
+    removeCell(currentCell);
+  }
+  const onAddCell = (type: CellType) => {
+
+    const id = uuid();
+    setActionState({
+      ...actionState,
+      [id]: {
+        id,
+        type,
+        status: 'success',
+        code: '\n\n',
+        result: ''
+      },
+    })
+    // 插入当前焦点cell的下面
+    const index = cells.findIndex(cell => cell.id === currentCell);
+    if (index !== -1) {
+      cells.splice(index + 1, 0, { id, type });
+    } else {
+      cells.push({ id, type });
+    }
+    // setCells([...cells, { id, type }]);
+    setCurrentAction(id);
 
   }
   function download(mark: string, filename = 'script.md') {
@@ -425,35 +380,80 @@ function App({
     document.body.removeChild(link);
   }
   const downloadMark = async () => {
-    const mark = actions.map((p) => {
-      const code = actionState[p.id].code;
-      const result = actionState[p.id].result;
-      return `\`\`\`python\n${code}\n\`\`\`\n\n${result}`
+    const mark = cells.map((p) => {
+      const type = actionState[p.id].type;
+      if (type == 'code') {
+        const code = actionState[p.id].code;
+        const result = actionState[p.id].result;
+        return `\`\`\`python\n${code}\n\`\`\`\n\n${result}`
+      } else if (type == 'markdown') {
+        return actionState[p.id].content
+      }
     }).join('\n\n');
     const md = replaceImageLinks(mark);
     download(md);
   }
   const downloadJupyter = () => {
-    const list = actions.map((p) => {
-      const code = actionState[p.id].code;
-      const result = actionState[p.id].result;
-      return { code, result: replaceImageLinks(result) }
+    const list = cells.map((p) => {
+      const type = actionState[p.id].type;
+      if (type == 'code') {
+        const code = actionState[p.id].code;
+        const result = actionState[p.id].result;
+        return { code, result: replaceImageLinks(result) }
+      } else if (type == 'markdown') {
+        return { code: '', result: replaceImageLinks(actionState[p.id].content) }
+      }
     });
     const ipynb = generateIpynb(list);
     download(ipynb, 'note.ipynb');
   }
+  const copyMark = async () => {
+    const mark = cells.map((p) => {
+      const type = actionState[p.id].type;
+      if (type == 'code') {
+        const code = actionState[p.id].code || '';
+        const result = actionState[p.id].result || '';
+        return `\`\`\`python\n${code}\n\`\`\`\n\n${result}`
+      } else if (type == 'markdown') {
+        return actionState[p.id].content
+      }
+    }).join('\n\n');
+    const md = replaceImageLinks(mark);
+    copyByClipboard(md)
+  }
+  const copyJupyter = () => {
+    const list = cells.map((p) => {
+      const type = actionState[p.id].type;
+      if (type == 'code') {
+        const code = actionState[p.id].code || '';
+        const result = actionState[p.id].result || '';
+        return { code, result: replaceImageLinks(result) }
+      } else if (type == 'markdown') {
+        return { code: '', result: replaceImageLinks(actionState[p.id].content) }
+      }
+    });
+    const ipynb = generateIpynb(list);
+    // download(ipynb, 'note.ipynb');
+    copyByClipboard(ipynb)
+  }
 
-  const clearOutput = async () => {
-    await clearFolder('/output');
-    refreshOutput();
+  const onSelectCodeblock = async (id: string) => {
+    const index = cells.findIndex(p => p.id == id)
+    setCurrentCellIndex(index);
+    setCurrentAction(id)
   }
-  const refreshOutput = async () => {
-    if (outputFolder.current) {
-      outputFolder.current.refresh();
-    }
+  const onDeselect = () => {
+    setCurrentAction('');
+    setCurrentCellIndex(-1);
   }
-  const insertToCell = async () => {
-    await sheetApi.setFormula(`SL.PY("${editorCode}")`)
+  const onMarkChange = (id: string, content: string) => {
+    setActionState({
+      ...actionState,
+      [id]: {
+        ...actionState[id],
+        content
+      },
+    });
   }
   const addCodeLog = async (id: string, log: string) => {
     if (!actionState) {
@@ -461,7 +461,7 @@ function App({
     }
     let currentId = id
     if (!id) {
-      currentId = currentAction;
+      currentId = currentCell;
     }
 
     const data = actionState[currentId];
@@ -477,22 +477,74 @@ function App({
       },
     });
   }
+  const saveToSheet = async () => {
+    try {
+      await onSaveToSheet?.();
+      // await sheetApi.setValues(executionResult);
+      // appendLog('Update successfully!', LogType.info);
+    } catch (err) {
+      appendLog(err.message, LogType.error);
+    }
+  };
+
+  const onRecorderOutput = (text: string) => {
+    setInput(input + text);
+  }
+
+  const renderSelectedCodeBlock = () => {
+    if (!currentCell) {
+      return 'No code selected'
+    }
+    if (actionState[currentCell].type !== 'code') {
+      return 'No code selected'
+    }
+    return `[${(currentCellIndex + 1)} ]`
+  }
+
+  const onClearInput = () => {
+    setInput('')
+  }
+  // const toggleMode = (mode) => {
+  //   setMode(mode === 'code' ? 'output' : 'code');
+  // }
+
+  const onSelectFile = async (files: File[]) => {
+    await prepareFolder(['/input'], true);
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      // const buffer = await blobToArrayBuffer(file)
+      // const uint8View = new Uint8Array(buffer);
+      window.INPUT_EXCEL_FILE = file;
+      const wboutArrayBuffer = await createXlsxFile();
+      await writeFile(`/input/data.xlsx`, wboutArrayBuffer)
+    }
+    if (inputFolder.current) {
+      await inputFolder.current.refresh();
+    }
+  }
+
+  const clearOutput = async () => {
+    await clearFolder('/output');
+    await refreshOutput();
+  }
+
+  const refreshOutput = async () => {
+    if (outputFolder.current) {
+      outputFolder.current.refresh();
+    }
+  }
 
   const init = () => {
-    const log: ILog = {
+    const log: ICell = {
       id: uuid(),
-      type: LogType.action,
+      type: 'code',
       content: input,
       time: new Date(),
       status: 'success',
       code: editorCode
     };
-    setActionState({
-      ...actionState,
-      [log.id]: log,
-    });
     setCurrentAction(log.id);
-    addAction(log);
+    addCell(log);
     if (autoRun) {
       executeCode(editorCode);
     }
@@ -503,65 +555,20 @@ function App({
     if (editorCode) {
       init();
     } else {
-      const log: ILog = {
+      const log: ICell = {
         id: uuid(),
-        type: LogType.action,
+        type: 'code',
         content: '',
         time: new Date(),
         status: 'success',
         code: '\n'
       };
-      setActionState({
-        ...actionState,
-        [log.id]: log,
-      });
+      addCell(log);
       setCurrentAction(log.id);
-      addAction(log);
     }
 
   }, []);
 
-  // useEffect(() => {
-  //   onChange?.(editorCode);
-  // }, [editorCode]);
-
-  useEffect(() => {
-    const log = console.log;
-    const error = console.error;
-    console.log = (...args) => {
-      const texts = args.map((arg) => {
-        if (typeof arg === 'object') {
-          return JSON.stringify(arg, null, 2);
-        } else {
-          return arg;
-        }
-      }).filter(p => !!p)
-      appendLog(texts.join(' '), LogType.info);
-      // log(...args);
-      if (args) {
-        console.info(...args)
-      }
-
-    };
-    console.error = (...args) => {
-      const texts = args.map((arg) => {
-        if (typeof arg === 'object') {
-          return JSON.stringify(arg, null, 2);
-        } else {
-          return arg;
-        }
-      })
-      appendLog(texts.join(' '), LogType.error);
-      // error(...args);
-      if (args) {
-        console.info(...args)
-      }
-    };
-    return () => {
-      console.log = log;
-      console.error = error;
-    };
-  }, []);
 
   // useEffect(() => {
   //   document.addEventListener('keydown', onKeyDown);
@@ -591,7 +598,6 @@ function App({
     <div className={cn([
       "flex flex-row items-stretch h-screen border border-gray-300",
       className,
-      status === 'running' ? "pointer-events-none" : ""
     ])}>
       <div className='flex flex-row items-stretch flex-1 overflow-auto'>
         <div className="flex flex-col flex-1 shrink-0 overflow-auto border-r border-gray-300">
@@ -602,10 +608,13 @@ function App({
               ])} >
                 /input
               </div>
-              {/* <div className='action  space-x-1'>
+              <div className='action  space-x-1'>
                 <FileSelector
                   icon={Upload}
-                  onSelect={onSelectFile} config={{
+                  onSelect={onSelectFile}
+                  config={{
+                    maxSize: 100000000,
+                    maxFiles: 1,
                     accept: {
                       xlsx: true
                     }
@@ -614,7 +623,7 @@ function App({
                     {t('upload', 'Upload')}
                   </span>
                 </FileSelector>
-              </div> */}
+              </div>
             </div>
             <div className='flex-1 overflow-auto'>
               <Folder ref={inputFolder} folder='/input' showFileContent={false} />
@@ -645,9 +654,7 @@ function App({
         <div className="flex flex-col border-b overflow-auto flex-[2] shrink-0  border-r border-gray-300"
           onKeyDown={(e) => {
             if (
-              e.key === 'Enter' ||
-              isCtrlPlus(e, 'z') ||
-              isCtrlPlus(e, 'y')
+              e.key === 'Enter'
             ) {
               e.preventDefault();
               e.stopPropagation();
@@ -683,100 +690,181 @@ function App({
                         {t('run', 'Run')}
                       </span>
                     </IconButton>
-                    <CopyButton type='text' content={actionState?.[currentAction]?.code} >
-                      <span className=' hidden sm:inline-block'>
-                        {t('copy', 'Copy')}
-                      </span>
-                    </CopyButton>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger>
+                        <IconButton
+                          name="Plus"
+                        >
+                          <span className=' hidden sm:inline-block'>
+                            {t('add', 'Add')}
+                          </span>
+                        </IconButton>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        <DropdownMenuItem onClick={onAddCell.bind(null, 'code')}>
+                          Code
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={onAddCell.bind(null, 'markdown')}>
+                          Markdown
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                     <IconButton
                       name="Trash"
-                      onClick={removeCode.bind(null, '')}
+                      onClick={removeCode}
                     >
                       <span className=' hidden sm:inline-block'>
                         {t('remove', 'Remove')}
                       </span>
                     </IconButton>
-                    <IconButton
-                      name="Code"
-                      onClick={downloadMark.bind(null, '')}
-                    >
-                      <span className=' hidden sm:inline-block'>
-                        {t('markdown', 'Markdown')}
-                      </span>
-                    </IconButton>
-                    <IconButton
-                      name="BookDown"
-                      onClick={downloadJupyter.bind(null, '')}
-                    >
-                      <span className=' hidden sm:inline-block'>
-                        {t('jupyter', 'Jupyter')}
-                      </span>
-                    </IconButton>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger>
+                        <IconButton
+                          name="Copy"
+                        >
+                          <span className=' hidden sm:inline-block'>
+                            {t('copy', 'Copy')}
+                          </span>
+                        </IconButton>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        <DropdownMenuItem>
+                          <IconButton
+                            name="Code"
+                            onClick={copyMark}
+                          >
+                            <span className='inline-block'>
+                              {t('markdown', 'Markdown')}
+                            </span>
+                          </IconButton>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem>
+                          <IconButton
+                            name="BookDown"
+                            onClick={copyJupyter}
+                          >
+                            <span className='inline-block'>
+                              {t('jupyter', 'Jupyter')}
+                            </span>
+                          </IconButton>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger>
+                        <IconButton
+                          name="Download"
+                        >
+                          <span className=' hidden sm:inline-block'>
+                            {t('download', 'Download')}
+                          </span>
+                        </IconButton>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        <DropdownMenuItem>
+                          <IconButton
+                            name="Code"
+                            onClick={downloadMark.bind(null, '')}
+                          >
+                            <span className='inline-block'>
+                              {t('markdown', 'Markdown')}
+                            </span>
+                          </IconButton>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem>
+                          <IconButton
+                            name="BookDown"
+                            onClick={downloadJupyter.bind(null, '')}
+                          >
+                            <span className='inline-block'>
+                              {t('jupyter', 'Jupyter')}
+                            </span>
+                          </IconButton>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </>
-                )
-              }
-
-              {
-                platform === 'office' && (
-                  <IconButton
-                    name="SquareEqual"
-                    onClick={insertToCell}
-                  >
-                    <span className=' hidden sm:inline-block'>
-                      {t('insert', 'Insert')}
-                    </span>
-                  </IconButton>
                 )
               }
             </div>
           </div>
           {
             mode === 'code' && (
-              <div ref={editorRef} className='flex flex-col flex-1 overflow-auto items-stretch '>
+              <div ref={editorRef} className='flex flex-col flex-1 overflow-auto items-stretch min-h-8'>
                 {
-                  actions.map((action, i) => {
-                    const code = actionState[action.id].code;
-                    const result = actionState[action.id].result;
-                    return (
-                      <div key={action.id}
-                        // className='border-t border-b' 
-                        className={cn(
-                          "flex flex-row border items-stretch",
-                          currentAction == action.id ? " border-primary" : ""
-                        )}
-                        onClick={onSelectCodeblock.bind(null, action.id)}
-                      >
+                  cells.map((action, i) => {
+                    const type = actionState[action.id].type;
+                    if (type === 'code') {
+                      const code = actionState[action.id].code;
+                      const result = actionState[action.id].result;
+                      return (
+                        <div key={action.id}
+                          // className='border-t border-b' 
+                          className={cn(
+                            "flex flex-row border-b items-stretch min-h-8",
+                          )}
+                          onClick={onSelectCodeblock.bind(null, action.id)}
+                        >
 
-                        <div className={cn(['border-r border-gray-300 shrink-0 text-sm text-center text-gray-500 w-8',])} >
-                          [{i + 1}]
+                          <div className={cn(['border-r border-gray-300 shrink-0 text-sm text-center text-gray-500 w-8',])} >
+                            [{i + 1}]
+                          </div>
+                          <div
+                            className={cn(
+                              "flex-1 w-full overflow-x-auto ",
+                              currentCell == action.id ? "border border-primary" : ""
+                            )}
+                          >
+                            <CodeEditor
+                              basicSetup={{
+                                lineNumbers: false,
+                                foldGutter: false,
+
+                              }}
+                              editable={true}
+                              lang="python"
+                              value={code || ""}
+                              extensions={[python()]}
+                              onChange={onCodeChange.bind(null, action.id)}
+                              theme={githubLightInit({
+                                settings: {
+                                  background: '#f5f5f5',
+                                  foreground: '#333333'
+                                }
+                              })}
+                            />
+                            <Markdown className='p-2'>
+                              {result}
+                            </Markdown>
+                          </div>
+
                         </div>
-                        <div className='flex-1 w-full overflow-x-auto'>
-                          <CodeEditor
-                            basicSetup={{
-                              lineNumbers: false,
-                              foldGutter: false,
 
-                            }}
-                            editable={true}
-                            lang="python"
-                            value={code || ""}
-                            extensions={[python()]}
-                            onChange={onCodeChange.bind(null, action.id)}
-                            theme={githubLightInit({
-                              settings: {
-                                background: '#f5f5f5',
-                                foreground: '#333333'
-                              }
-                            })}
-                          />
-                          <Markdown className='p-2' supportMath={false}>
-                            {result}
-                          </Markdown>
+                      )
+                    } else if (type === 'markdown') {
+                      return (
+                        <div key={action.id}
+                          // className='border-t border-b' 
+                          className={cn(
+                            "flex flex-row border-b items-stretch min-h-8",
+                          )}
+                          onClick={onSelectCodeblock.bind(null, action.id)}
+                        >
+
+                          <div className={cn(['border-r border-gray-300 shrink-0 text-sm text-center text-gray-500 w-8',])} >
+                            [{i + 1}]
+                          </div>
+                          <div className={cn(
+                            "flex-1 w-full overflow-x-auto ",
+                            currentCell == action.id ? "border border-primary" : ""
+                          )}>
+                            <MarkEdit value={actionState[action.id].content} onChange={onMarkChange.bind(null, action.id)} >
+                            </MarkEdit>
+                          </div>
                         </div>
+                      )
+                    }
 
-                      </div>
-
-                    )
                   })
                 }
               </div>
@@ -796,22 +884,31 @@ function App({
               </IconButton>
             </div>
           </div>
-          <div className="panel border-b-0" style={{ height: consoleHeight }}>
+          <div className="panel border-b-0" >
             <Console
               logType={logType}
               logs={logs}
-              actions={actions}
-              actionState={actionState}
-              onUndo={undoAction}
-              onSelectAction={onSelectAction}
+              actions={[]}
+              actionState={{}}
+              onUndo={null}
+              onSelectAction={null}
             />
+          </div>
+          <div className='flex flex-row items-center h-6  pl-1 pr-2 w-auto m-1 text-sm bg-white border justify-start sm:w-auto rounded-full '>
+            <Code height={14} width={14} className='text-gray-500' />
+            <div className='flex-1 ml-1 text-gray-500'>
+              {renderSelectedCodeBlock()}
+            </div>
+            <span className='cursor-pointer' onClick={onDeselect}>
+              <X height={16} width={16} className='text-gray-500' />
+            </span>
           </div>
           <div className="flex flex-col relative border border-primary rounded-md m-1 overflow-hidden">
             <textarea
-              disabled={status === 'running'}
+              disabled={waitting}
               value={input}
               placeholder={
-                status === 'running' ? t('running', "Script running, please wait...") : t('input_placeholder', "Input your update requirments and press enter.")
+                waitting ? t('running', "Script running, please wait...") : t('input_placeholder', "Please enter data analysis requirements or code update requirements.")
               }
               className=" flex-1 p-1  focus:outline-none resize-none text-sm rounded-md"
               onChange={onInputChange}

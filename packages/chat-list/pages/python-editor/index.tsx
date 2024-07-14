@@ -4,19 +4,27 @@ import CodeEditor from 'chat-list/components/code-editor/python';
 import sheetApi from '@api/sheet'
 import { getSheetInfo, getValues } from 'chat-list/service/sheet';
 import { editFunction, createFunction } from './util';
-import { runScript } from 'chat-list/tools/sheet/python/util';
+import { createXlsxFile, prepareFolder, runScript, writeFile } from 'chat-list/tools/sheet/python/util';
 
 import { initEnv } from 'chat-list/tools/sheet/python/util';
 import { getSessionStore } from 'chat-list/local/session';
 import Header from 'chat-list/components/header';
 import { useNavigate } from 'react-router-dom'
 import { isMobile } from 'chat-list/utils';
+import { useTranslation } from 'react-i18next'
+import { cn } from 'chat-list/lib/utils';
+import Loading from 'chat-list/components/loading';
 
 const mobile = isMobile();
 
 export default function PythonEditor() {
     const [editorCode, setEditorCode] = useState(getSessionStore('python-code') || ''); // 初始化代码
     const [history, setHistory] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [message, setMessage] = useState('');
+    const { t } = useTranslation(['coder']);
+
+
     const navigate = useNavigate();
     const onCodeChange = (code: string) => {
         setEditorCode(code);
@@ -56,10 +64,38 @@ export default function PythonEditor() {
         // navigate to back
         navigate(-1);
     }
+    const initData = async () => {
+        await prepareFolder(['/input', '/output'], true);
+
+        const wboutArrayBuffer = await createXlsxFile();
+        if (!wboutArrayBuffer) {
+            return;
+        }
+
+        await writeFile('/input/data.xlsx', wboutArrayBuffer);
+    }
+    const init = async () => {
+        setLoading(true);
+        setMessage(t('init_python'));
+        await initEnv()
+        setMessage(t('prepare_data'));
+        await initData();
+        setLoading(false);
+    }
     useEffect(() => {
-        initEnv()
+        init();
     }, [])
 
+    if (loading) {
+        return (
+            <div className={cn('flex flex-col items-center justify-center h-screen relative bg-white')}>
+                <Loading className='h-8' />
+                <span>
+                    {message}
+                </span>
+            </div>
+        );
+    }
     return (
         <div className='flex flex-col w-full h-screen'>
             <Header title='Python' onBack={onBack} />

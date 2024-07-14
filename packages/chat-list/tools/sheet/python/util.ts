@@ -8,6 +8,9 @@ import { getLocalStore, setLocalStore } from "chat-list/local/local";
 
 export const createXlsxFile = async (sheetName?: string) => {
     const sheetInfo = await sheetApi.getSheetInfo();
+
+    if (!sheetInfo) return;
+
     let sheets = sheetInfo.sheets;
     if (sheetName) {
         if (sheets.includes(sheetName)) {

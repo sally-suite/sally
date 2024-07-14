@@ -52,5 +52,9 @@ export const createFunction = async (sheetInfo: string, input: string) => {
         ],
         temperature: 0.5
     })
-    return extractCodeFromMd(result.content)
+    const code = extractCodeFromMd(result.content);
+    if (code) {
+        return code;
+    }
+    return result?.content
 }

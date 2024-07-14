@@ -11,12 +11,12 @@ const OPENAI_API_KEY_GPT4 = '';
 const OPENAI_API_HOST_GPT4 = 'https://sheet-chat-gpt4.openai.azure.com';
 const OPENAI_API_KEY_GPT3 = '';
 const OPENAI_API_HOST_GPT3 = 'https://sheet-chat-gpt4.openai.azure.com';
-const AIGCTO_API_KEY = 'sk-asifBjAV6nCxgaE71kHlxvNRcBh5I6SLIkxXMJPJB8gW6ceI';
+const AIGCTO_API_KEY = '';
 const AIGCTO_API_HOST = 'https://api.ioii.cn';
 
 const OPENAI_API_HOST_OFFICIAL = 'https://api.openai.com';
 
-const GEMINI_API_KEY = 'AIzaSyApjM-Cex91bXIZiiIr3WuSETt2P4_fw6s';
+const GEMINI_API_KEY = '';
 
 const SHEET_CHAT_BASE_URL = 'https://www.sheet-chat.site';
 const SHEET_CHAT_API_KEY =
