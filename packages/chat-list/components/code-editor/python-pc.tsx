@@ -601,7 +601,7 @@ function App({
     ])}>
       <div className='flex flex-row items-stretch flex-1 overflow-auto'>
         <div className="flex flex-col flex-1 shrink-0 overflow-auto border-r border-gray-300">
-          <div className={cn(" border-b border-gray-300", "flex-1 overflow-auto")}>
+          <div className={cn("flex flex-col border-b border-gray-300", "flex-1 overflow-auto")}>
             <div className="toolbar">
               <div className={cn([
                 'px-1  mr-2 cursor-pointer border-b-2 border-b-gray-700',
@@ -625,11 +625,11 @@ function App({
                 </FileSelector>
               </div>
             </div>
-            <div className='flex-1 overflow-auto'>
+            <div className='flex overflow-auto flex-1 flex-col text-sm'>
               <Folder ref={inputFolder} folder='/input' showFileContent={false} />
             </div>
           </div>
-          <div className={cn(" border-b border-gray-300", "flex-[3] overflow-auto")}>
+          <div className={cn("flex flex-col border-b border-gray-300", "flex-[3] overflow-auto")}>
             <div className="toolbar">
               <div className={cn([
                 'px-1  mr-2 cursor-pointer border-b-2 border-b-gray-700',
@@ -648,7 +648,9 @@ function App({
               </div>
 
             </div>
-            <Folder ref={outputFolder} folder='/output' showFileContent={true} />
+            <div className='flex overflow-auto flex-1 flex-col text-sm'>
+              <Folder ref={outputFolder} folder='/output' showFileContent={true} />
+            </div>
           </div>
         </div>
         <div className="flex flex-col border-b overflow-auto flex-[2] shrink-0  border-r border-gray-300"

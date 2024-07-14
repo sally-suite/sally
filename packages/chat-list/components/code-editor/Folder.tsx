@@ -1,6 +1,6 @@
 import { clearFolder, removeFile, readFilesToData, downloadFile } from 'chat-list/tools/sheet/python/util'
 import React, { useEffect, useImperativeHandle, useState } from 'react'
-import Markdown from '../markdown';
+import Markdown from '../markdown/plain';
 import Loading from '../loading';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -48,7 +48,7 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
         } else if (type === 'png' || type === 'jpg' || type === 'jpeg') {
             return (
                 <div className='p-2'>
-                    <Markdown copyContentBtn={false} >
+                    <Markdown   >
                         {
                             `![${name}](${data})`
                         }
@@ -58,7 +58,7 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
         } else {
             return (
                 <div className='p-2'>
-                    <Markdown copyContentBtn={false} >
+                    <Markdown  >
                         {data as string}
                     </Markdown>
                 </div>
