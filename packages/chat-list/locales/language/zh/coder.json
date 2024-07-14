@@ -9,7 +9,7 @@
     "log.actions": "命令",
     "log.all": "全部",
     "log.error": "异常",
-    "input_placeholder": "请输入您的更新需求。",
+    "input_placeholder": "请输入数据分析需求或代码更新需求。",
     "input": "输入",
     "output": "输出",
     "upload": "上传",

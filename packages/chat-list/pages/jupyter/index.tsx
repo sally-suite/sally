@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react'
 import CodeEditor from 'chat-list/components/code-editor/python';
 import sheetApi from '@api/sheet'
 import { getSheetInfo, getValues } from 'chat-list/service/sheet';
-import { editFunction, createFunction, runScript } from './util';
-
+import { editFunction, createFunction, } from './util';
+import { runScript } from 'chat-list/tools/sheet/python/util';
 import { createXlsxFile, initEnv, prepareFolder, writeFile } from 'chat-list/tools/sheet/python/util';
 import { getSessionStore } from 'chat-list/local/session';
 // import Header from 'chat-list/components/header';

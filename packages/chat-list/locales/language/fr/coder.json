@@ -9,7 +9,7 @@
     "log.actions": "Actions",
     "log.all": "Tous",
     "log.error": "Erreurs",
-    "input_placeholder": "Saisissez vos exigences de mise à jour",
+    "input_placeholder": "Veuillez entrer les exigences d'analyse de données ou les exigences de mise à jour du code.",
     "input": "Entrée",
     "output": "Sortie",
     "upload": "Télécharger",

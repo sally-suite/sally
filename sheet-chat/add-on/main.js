@@ -27,6 +27,10 @@ function showPythonForSheet() {
   showSidePanel('python', 'sheet');
 }
 
+function showJupyterForSheet() {
+  showSidePanel('jupyter', 'sheet');
+}
+
 function showModalDialog(file, title, width = 1500, height = 900) {
   var html = HtmlService.createHtmlOutputFromFile(file)
     .setWidth(width)
@@ -41,5 +45,6 @@ function onSheetOpen() {
     .addItem('🚀 Launch', 'showChatPanelForSheet')
     .addItem('👩‍💻 Google Apps Script', 'showCoderForSheet')
     .addItem('🧑‍🔬 Python', 'showPythonForSheet')
+    .addItem('📓 Jupyter', 'showJupyterForSheet')
     .addToUi();
 }

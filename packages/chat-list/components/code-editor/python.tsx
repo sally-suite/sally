@@ -7,13 +7,13 @@ import IconButton from './IconButton';
 import CopyButton from './CopyButton';
 import { XCircle, Code, X } from 'lucide-react';
 import { ILog, LogType, ICell, CellType, ICellState } from 'chat-list/types/log';
-import { blobToArrayBuffer, uuid } from 'chat-list/utils';
+import { blobToArrayBuffer, copyByClipboard, uuid } from 'chat-list/utils';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { python } from '@codemirror/lang-python';
 import Folder from './Folder'
 import { clearFolder, prepareFolder, writeFile } from 'chat-list/tools/sheet/python/util';
-import Markdown, { replaceImageLinks } from "../markdown";
+import Markdown, { replaceImageLinks } from "../markdown/plain";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import MarkEdit from './MarkEdit'
 // import { editFunction } from '../service/edit';
@@ -438,6 +438,35 @@ function App({
     const ipynb = generateIpynb(list);
     download(ipynb, 'note.ipynb');
   }
+  const copyMark = async () => {
+    const mark = cells.map((p) => {
+      const type = actionState[p.id].type;
+      if (type == 'code') {
+        const code = actionState[p.id].code || '';
+        const result = actionState[p.id].result || '';
+        return `\`\`\`python\n${code}\n\`\`\`\n\n${result}`
+      } else if (type == 'markdown') {
+        return actionState[p.id].content
+      }
+    }).join('\n\n');
+    const md = replaceImageLinks(mark);
+    copyByClipboard(md)
+  }
+  const copyJupyter = () => {
+    const list = cells.map((p) => {
+      const type = actionState[p.id].type;
+      if (type == 'code') {
+        const code = actionState[p.id].code || '';
+        const result = actionState[p.id].result || '';
+        return { code, result: replaceImageLinks(result) }
+      } else if (type == 'markdown') {
+        return { code: '', result: replaceImageLinks(actionState[p.id].content) }
+      }
+    });
+    const ipynb = generateIpynb(list);
+    // download(ipynb, 'note.ipynb');
+    copyByClipboard(ipynb)
+  }
 
   const onSelectCodeblock = async (id: string) => {
     const index = cells.findIndex(p => p.id == id)
@@ -636,7 +665,6 @@ function App({
     <div className={cn([
       "flex flex-row items-stretch h-screen border border-gray-300",
       className,
-      waitting ? "pointer-events-none" : ""
     ])}>
       <div className="flex flex-col  flex-1 overflow-auto border-r border-gray-300 ">
         <div className="flex flex-col  overflow-auto relative flex-1" ref={editorRef} >
@@ -701,19 +729,6 @@ function App({
                         {t('run', 'Run')}
                       </span>
                     </IconButton>
-                    <CopyButton type='text' content={actionState?.[currentCell]?.code} >
-                      <span className=' hidden sm:inline-block'>
-                        {t('copy', 'Copy')}
-                      </span>
-                    </CopyButton>
-                    <IconButton
-                      name="Trash"
-                      onClick={removeCode}
-                    >
-                      <span className=' hidden sm:inline-block'>
-                        {t('remove', 'Remove')}
-                      </span>
-                    </IconButton>
                     <DropdownMenu>
                       <DropdownMenuTrigger>
                         <IconButton
@@ -730,6 +745,47 @@ function App({
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={onAddCell.bind(null, 'markdown')}>
                           Markdown
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <IconButton
+                      name="Trash"
+                      onClick={removeCode}
+                    >
+                      <span className=' hidden sm:inline-block'>
+                        {t('remove', 'Remove')}
+                      </span>
+                    </IconButton>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger>
+                        <IconButton
+                          name="Copy"
+                        >
+                          <span className=' hidden sm:inline-block'>
+                            {t('copy', 'Copy')}
+                          </span>
+                        </IconButton>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        <DropdownMenuItem>
+                          <IconButton
+                            name="Code"
+                            onClick={copyMark}
+                          >
+                            <span className='inline-block'>
+                              {t('markdown', 'Markdown')}
+                            </span>
+                          </IconButton>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem>
+                          <IconButton
+                            name="BookDown"
+                            onClick={copyJupyter}
+                          >
+                            <span className='inline-block'>
+                              {t('jupyter', 'Jupyter')}
+                            </span>
+                          </IconButton>
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -885,7 +941,7 @@ function App({
                                 }
                               })}
                             />
-                            <Markdown className='p-2' supportMath={false} copyContentBtn={false} >
+                            <Markdown className='p-2'>
                               {result}
                             </Markdown>
                           </div>
@@ -962,7 +1018,7 @@ function App({
               disabled={waitting}
               value={input}
               placeholder={
-                waitting ? t('running', "Script running, please wait...") : t('input_placeholder', "Input your update requirments and press enter.")
+                waitting ? t('running', "Script running, please wait...") : t('input_placeholder', "Please enter data analysis requirements or code update requirements.")
               }
               className=" flex-1 p-1  focus:outline-none resize-none text-sm rounded-md"
               onChange={onInputChange}

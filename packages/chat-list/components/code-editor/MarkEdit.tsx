@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, ChangeEvent } from 'react';
-import Markdown from '../markdown';
+import Markdown from '../markdown/plain';
 
 type MarkdownEditorProps = {
     value?: string;
@@ -50,7 +50,7 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({ value, onChange }) => {
                 />
             ) : (
                 <div onDoubleClick={handleDoubleClick} style={{ minHeight: '32px' }}>
-                    <Markdown supportMath={false} copyContentBtn={false}>
+                    <Markdown >
                         {(text)}
                     </Markdown>
                 </div>

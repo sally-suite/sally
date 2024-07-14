@@ -9,7 +9,7 @@
     "log.actions": "アクション",
     "log.all": "すべて",
     "log.error": "エラー",
-    "input_placeholder": "更新要件を入力してください",
+    "input_placeholder": "データ分析の要件またはコード更新の要件を入力してください。",
     "input": "入力",
     "output": "出力",
     "upload": "アップロード",
