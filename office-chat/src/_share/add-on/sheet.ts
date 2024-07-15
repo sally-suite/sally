@@ -891,6 +891,10 @@ export async function getSheetInfo() {
             range.load(["values", "address", "rowIndex", "columnIndex"]);
             await context.sync();
             var values = range.values;
+
+            if (values.length == 0)
+                continue;
+
             var headers = values[0];
             var dataRange = range.address;
             var row = range.rowIndex + 1; // Excel row indexes are 0-based
@@ -905,11 +909,13 @@ export async function getSheetInfo() {
                 };
             });
 
+            var rowDataSample = values.slice(1, 3);
+
             sheetInfo.push({
                 sheetName: sheet.name,
                 headers: headerInfo,
                 dataRangeCells: dataRange,
-                firstThreeRowData: values.slice(0, 3)
+                rowDataSample
             });
         }
         return {
