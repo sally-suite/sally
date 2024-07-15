@@ -509,6 +509,7 @@ function App({
   // }
 
   const onSelectFile = async (files: File[]) => {
+    appendLog('Uploading file...', LogType.info);
     await prepareFolder(['/input'], true);
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
@@ -521,6 +522,7 @@ function App({
     if (inputFolder.current) {
       await inputFolder.current.refresh();
     }
+    appendLog(`Upload file successfully`, LogType.info);
   }
 
   const clearOutput = async () => {
@@ -613,14 +615,14 @@ function App({
                   icon={Upload}
                   onSelect={onSelectFile}
                   config={{
-                    maxSize: 100000000,
+                    maxSize: 10000000,
                     maxFiles: 1,
                     accept: {
                       xlsx: true
                     }
                   }}>
                   <span className=' hidden sm:inline-block'>
-                    {t('upload', 'Upload')}
+                    {t('upload', 'Upload')} Excel
                   </span>
                 </FileSelector>
               </div>
@@ -917,8 +919,23 @@ function App({
               rows={2}
               onKeyDown={onKeyDown}
             />
-            <div className="flex flex-row justify-between items-center ">
-              <Recorder onOutput={onRecorderOutput} />
+
+            <div className="flex flex-row justify-between items-center text-gray-500 p-1 ">
+              {/* <Recorder onOutput={onRecorderOutput} /> */}
+              <FileSelector
+                icon={Upload}
+                onSelect={onSelectFile}
+                config={{
+                  maxSize: 10000000,
+                  maxFiles: 1,
+                  accept: {
+                    xlsx: true
+                  }
+                }}>
+                <span className=' hidden sm:inline-block'>
+                  {t('upload', 'Upload')} Excel
+                </span>
+              </FileSelector>
               {/* <Terminal size={16} /> */}
               <IconSvg
                 name="plane"

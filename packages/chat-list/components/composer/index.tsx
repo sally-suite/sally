@@ -24,6 +24,8 @@ import GoogleDrive from 'chat-list/components/drive-google'
 // eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {
   canRecord: boolean;
+  hideMute?: boolean;
+  hideNewChat?: boolean;
 };
 
 type IChatComposerProps = ComposerProps &
@@ -37,7 +39,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     onChange,
     placeholder,
     canRecord,
-    hideMention,
+    hideMute = false,
+    hideNewChat = false,
     ...rest
   } = props;
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
@@ -146,8 +149,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
 
   const rightActions: IconButtonProps[] = useMemo(() => {
-    const actions: IconButtonProps[] = [
-      {
+    const actions: IconButtonProps[] = [];
+    if (!hideMute) {
+      actions.push({
         icon: mute ? VolumeX : Volume2,
         title: mute ? t('base:common.mute') : t('base:common.mute'),
         onClick: () => {
@@ -162,15 +166,17 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           })
           setMute(!mute)
         },
-      },
-      {
+      })
+    }
+    if (!hideNewChat) {
+      actions.push({
         icon: MessageSquarePlus as any,
         title: t('base:common.new_chat'),
         onClick: () => {
           newChat();
         },
-      },
-    ];
+      })
+    }
     return actions;
   }, [mute, plugin]);
 
