@@ -17,6 +17,7 @@ import Knowledge from './knowledge'
 import Python from './python'
 import Vba from './vba'
 import Form from './form'
+import Jupyter from './jupyter'
 
 export const plugins = [
   Sally,
@@ -24,6 +25,7 @@ export const plugins = [
   // Filter,
   // Chart,
   Python,
+  Jupyter,
   Vba,
   Translate,
   Intelligent,
