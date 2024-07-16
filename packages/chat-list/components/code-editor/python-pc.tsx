@@ -21,6 +21,8 @@ import LogTabs from './LogTabs';
 import { Recorder } from '../composer/Composer/Recorder';
 import IconSvg from 'chat-list/components/icon';
 import FileSelector from '../file-selector';
+import sheetApi from '@api/sheet'
+
 // import { editFunction } from '../service/edit';
 // import return1 from '../data/return1.md';
 
@@ -509,7 +511,11 @@ function App({
   // }
 
   const onSelectFile = async (files: File[]) => {
+
+
+
     appendLog('Uploading file...', LogType.info);
+
     await prepareFolder(['/input'], true);
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
@@ -517,12 +523,25 @@ function App({
       // const uint8View = new Uint8Array(buffer);
       window.INPUT_EXCEL_FILE = file;
       const wboutArrayBuffer = await createXlsxFile();
-      await writeFile(`/input/data.xlsx`, wboutArrayBuffer)
+      await writeFile(`/input/data.xlsx`, wboutArrayBuffer);
     }
     if (inputFolder.current) {
       await inputFolder.current.refresh();
     }
+
     appendLog(`Upload file successfully`, LogType.info);
+
+    appendLog(`Parsing your Excel`, LogType.info);
+
+    const sheetInfo = await sheetApi.getSheetInfo();
+    appendLog('This file contains the following sheets:', LogType.info);
+    sheetInfo.sheetInfo.forEach((sheet, i) => {
+      appendLog(`${i + 1}. **Sheet Name**:${sheet.sheetName}\n**Headers**: ${sheet.headers.map(p => p.name).join(' , ')}`, LogType.info);
+    })
+
+    appendLog(`Please **check these table headers** above, if they are incorrect the generated code may not be accurate.`, LogType.info);
+
+
   }
 
   const clearOutput = async () => {
