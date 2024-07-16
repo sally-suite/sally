@@ -81,12 +81,12 @@ function getSheetInfo() {
         column: col + index,
       };
     });
-
+    var dataRowExample = values.slice(1, 3);
     sheetInfo.push({
       sheetName: sheetName,
       headers: headerInfo,
       dataRangeCells: dataRange,
-      firstThreeRowData: values.slice(0, 3),
+      dataRowExample,
     });
   });
 

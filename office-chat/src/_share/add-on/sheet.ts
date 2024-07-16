@@ -909,13 +909,13 @@ export async function getSheetInfo() {
                 };
             });
 
-            var rowDataSample = values.slice(1, 3);
+            var dataRowExample = values.slice(1, 3);
 
             sheetInfo.push({
                 sheetName: sheet.name,
                 headers: headerInfo,
                 dataRangeCells: dataRange,
-                rowDataSample
+                dataRowExample
             });
         }
         return {

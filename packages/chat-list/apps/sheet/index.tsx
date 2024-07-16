@@ -25,6 +25,7 @@ import JavascriptEditor from 'chat-list/pages/javascript-editor';
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
+import Jupyter from 'chat-list/pages/jupyter'
 
 const router = createMemoryRouter(
   [
@@ -43,6 +44,10 @@ const router = createMemoryRouter(
     {
       path: '/python-editor',
       element: <PythonEditor />,
+    },
+    {
+      path: '/jupyter',
+      element: <Jupyter />,
     },
     {
       path: '/javascript-editor',

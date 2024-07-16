@@ -24,6 +24,7 @@ import ChatSheet from './chat-sheet'
 import Knowledge from './knowledge'
 import Python from './python'
 import Form from './form'
+import Jupyter from './jupyter'
 
 export const plugins = [
   Sally,
@@ -33,6 +34,7 @@ export const plugins = [
   Coder,
   // Knowledge,
   Python,
+  Jupyter,
   Translate,
   Intelligent,
   // Analyst,
