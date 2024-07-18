@@ -200,7 +200,7 @@ const App = (props: IChatListProps) => {
           <>
             {renderIntroduction()}
             <div className=' relative'>
-              <div className="absolute bottom-0 right-0 p-4 pt-12 w-full z-50 bg-gradient-to-t from-white via-white via-60% to-white/0 pointer-events-none  md:w-9/12">
+              <div className="absolute bottom-0 right-0 p-4 pt-6 w-full z-50 bg-gradient-to-t from-white via-white via-0% to-white/0 pointer-events-none  md:w-9/12">
               </div>
             </div>
           </>
