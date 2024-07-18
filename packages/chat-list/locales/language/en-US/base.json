@@ -116,7 +116,7 @@
   "sheet.agent.chart.short_escription": "Create charts by your requirements.",
   "sheet.agent.function.short_escription": "Help you write Google Sheets function.",
   "sheet.agent.intelligent.short_escription": "Build prompt with row data to generate content, do summaries, Q&A, sentiment analysis and other tasks.",
-  "sheet.agent.sally.placeholder": "Please confirm the data range first, then tell me your requirements",
+  "sheet.agent.sally.placeholder": "Please select the data range first, then tell me your requirements",
   "sheet.agent.vision": "Vision",
   "sheet.agent.vision.short_escription": "Extract information from images.",
   "sheet.agent.filter": "Filter",

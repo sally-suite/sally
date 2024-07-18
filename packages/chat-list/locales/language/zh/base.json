@@ -106,7 +106,7 @@
   "sheet.agent.function.short_escription": "帮助您编写Google Sheets函数。",
   "sheet.agent.coder.short_escription": "生成代码并在Google Apps Script中运行",
   "sheet.agent.intelligent.short_escription": "按行数据构建提示词，做摘要、问答、情感分析等任务",
-  "sheet.agent.sally.placeholder": "请先确认数据区域，然后告诉我你的需求",
+  "sheet.agent.sally.placeholder": "请先选择数据区域，然后告诉我你的需求",
   "sheet.agent.filter": "数据筛选",
   "sheet.agent.filter.short_escription": "帮助您按条件筛选数据，将数据存储到其他工作表中",
   "sheet.agent.python": "Python",

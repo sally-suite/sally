@@ -48,7 +48,7 @@
     "analyze_crypto_indicators.tip": "Please enter the code of the currency pair, e.g. BTCUSD, as well as indicators such as macd, kdj, ema, rsi.",
     "get_page_content": "Chat with Page",
     "get_page_content.tip": "Enter questions related to the current webpage.",
-    "code_interpreter.tip": "Eter your data editing or filtering requirements.",
+    "code_interpreter.tip": "Enter your data editing or filtering requirements.",
     "create_images.description": "Generate image using DALL-E",
     "search_images.description": "Search images by Google",
     "search.description": "Search the internet",
