@@ -4,6 +4,7 @@ import description from './description.md';
 import { addChart } from '../add-chart'
 import { getHeaderList } from 'chat-list/service/sheet';
 import { buildChatMessage } from 'chat-list/utils';
+import { LineChart } from 'lucide-react'
 // import { buildChatMessage } from 'chat-list/utils';
 // import { buildChatMessage } from 'chat-list/utils';
 export async function main({ source_range = '', charts_params = [], context, from }: { source_range: string, charts_params: any[], from: any, context: ChatState }) {
@@ -72,6 +73,7 @@ export default {
     "name": "recommend_charts",
     "description": description + '\n' + `Chart type value include :${ChartTypes.join(',')}`,
     "tip": "Help me create the charts I want to ",
+    "icon": LineChart,
     "parameters": {
         "type": "object",
         "properties": {

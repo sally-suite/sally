@@ -196,8 +196,17 @@ const App = (props: IChatListProps) => {
     <div className={cn('flex flex-col h-screen relative bg-white', className)}>
       <ChatHeader />
       {
-        messages.length == 0 && (renderIntroduction())
+        messages.length == 0 && (
+          <>
+            {renderIntroduction()}
+            <div className=' relative'>
+              <div className="absolute bottom-0 right-0 p-4 pt-12 w-full z-50 bg-gradient-to-t from-white via-white via-60% to-white/0 pointer-events-none  md:w-9/12">
+              </div>
+            </div>
+          </>
+        )
       }
+
       {
         messages.length > 0 && (
           <MessageList
@@ -228,6 +237,7 @@ const App = (props: IChatListProps) => {
           </div>
         )
       }
+
       <div>
         <Composer
           canRecord={false}

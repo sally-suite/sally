@@ -1,11 +1,15 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState'
 
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Grid3X3, Wrench } from 'lucide-react'
 import sheetApi from '@api/sheet';
 import Button from '../button';
 import second from 'chat-list/tools'
+import { cn } from 'chat-list/lib/utils';
+import Avatar from '../avatars';
+import { useNavigate } from 'react-router-dom';
+import { IChatPlugin } from 'chat-list/types/plugin';
 
 interface IToolListProps {
     className?: string;
@@ -31,12 +35,19 @@ const GPT_FUNCTION: { [x: string]: { name: string, functions: string[], examples
     }
 }
 
-export default function ToolList(props: IToolListProps) {
+const AGENTS: { [x: string]: string[] } = {
+    google: ['python', 'coder', 'jupyter'],
+    office: ['python', 'vba', 'jupyter']
+}
+
+export default React.memo(function ToolList(props: IToolListProps) {
 
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
     const { plugin, setAgentTools, platform, setText, tools, setPlugin, plugins, setPlaceholder } = useChatState();
     const formula = GPT_FUNCTION[platform] || GPT_FUNCTION['google']
+    const [agents, setAgents] = useState([])
+    const navigate = useNavigate();
 
     const onSelect = (id: string) => {
         // const tool = tools.find(p => p.name == id);
@@ -47,29 +58,52 @@ export default function ToolList(props: IToolListProps) {
     const onSelectFunction = async (index: number) => {
         await sheetApi.insertText(formula.examples[index])
     }
-    const onSelectAgent = (agent: string) => {
-        const plg = plugins.find(p => p.action == agent);
-        setPlugin(plg)
+    const onSelectAgent = (plg: IChatPlugin) => {
+        // const plg = plugins.find(p => p.action == agent);
+        // setPlugin(plg)
+        navigate(`/${plg.action}`)
     }
 
+    const init = () => {
+        const map = AGENTS[platform];
+        const agents = plugins?.filter(p => map.includes(p.action));
+        setAgents(agents);
+    }
+
+    useEffect(() => {
+        init();
+    }, [])
     return (
-        <div className='flex flex-col text-sm mb-96'>
+        <div className='flex flex-col text-sm mb-32 relative'>
             {/* <p className='markdown py-1'>
                 {t('sheet.agent.sally.choose_tool')}
             </p> */}
             <p className='text-base mt-3 mb-1'>
                 {t('common.tools', 'Tools')}:
             </p>
-            <div className='grid 2xs:grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-2 mt-1'>
+            <div className='grid 2xs:grid-cols-1 xs:grid-cols-1 sm:grid-cols-2 gap-2 mt-1'>
                 {
                     plugin.tools?.map((id) => {
+                        const plg: any = tools.find(p => p.name == id);
+                        const Icon = plg.icon || Wrench;
                         return (
                             <div
-                                className='w-full p-1 rounded-full border text-center font-bold cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis select-none hover:bg-gray-100  transform transition-transform duration-200 hover:scale-102 active:scale-[98%]'
+                                className='flex items-center py-2 px-4 cursor-pointer rounded-2xl border border-slate-200 bg-white select-none hover:bg-slate-100 hover:border-slate-100 transform transition-transform duration-200 hover:scale-102 active:scale-[98%] overflow-hidden'
                                 key={id}
                                 onClick={onSelect.bind(null, id)}
                             >
-                                {t(`tool:${id}`)}
+                                <div className=' w-9 shrink-0' >
+                                    <Icon width={20} height={20} />
+                                </div>
+                                <div className='flex flex-col items-start text-sm overflow-hidden'>
+                                    <div className='font-bold text-gray-900 max-w-fit'>
+                                        {t(`tool:${id}`)}
+                                    </div>
+                                    <div className=' text-gray-700 w-full overflow-hidden truncate overflow-ellipsis whitespace-nowrap'>
+                                        {t(`tool:${id}.tip`)}
+                                    </div>
+                                </div>
+
                             </div>
                         )
                     })
@@ -94,34 +128,30 @@ export default function ToolList(props: IToolListProps) {
             </p>
             <div className='grid grid-cols-1 sm:grid-cols-1 gap-2 mt-1'>
                 {
-                    platform === 'google' && (
-                        <div
-                            className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis transform transition-transform duration-200 hover:scale-102 active:scale-[98%]'
+                    agents.map((plg) => {
+                        return (
+                            <div
+                                className='flex items-center py-2 px-4 cursor-pointer rounded-2xl border border-slate-200 bg-white select-none hover:bg-slate-100 hover:border-slate-100 transform transition-transform duration-200 hover:scale-102 active:scale-[98%] overflow-hidden'
 
-                            onClick={onSelectAgent.bind(null, 'coder')}
-                        >
-                            Coder: {t("common.edit_data")}
-                        </div>
-                    )
+                                key={plg.action}
+                                onClick={onSelectAgent.bind(null, plg)}
+                            >
+
+                                <div className=' w-9 shrink-0' >
+                                    <Avatar icon={plg.icon} />
+                                </div>
+                                <div className='flex flex-col items-start text-sm overflow-hidden'>
+                                    <div className='font-bold text-gray-900 max-w-fit'>
+                                        {plg.name}
+                                    </div>
+                                    <div className=' text-gray-700 w-full overflow-hidden truncate overflow-ellipsis whitespace-nowrap'>
+                                        {plg.shortDescription || plg.description}
+                                    </div>
+                                </div>
+                            </div>
+                        )
+                    })
                 }
-                {
-                    platform === 'office' && (
-                        <div
-                            className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis transform transition-transform duration-200 hover:scale-102 active:scale-[98%]'
-
-                            onClick={onSelectAgent.bind(null, 'vba')}
-                        >
-                            VBA: {t("common.generate_vba_code")}
-                        </div>
-                    )
-                }
-                <div
-                    className='w-full p-1 rounded-full border text-center font-bold hover:bg-gray-100 cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis transform transition-transform duration-200 hover:scale-102 active:scale-[98%]'
-
-                    onClick={onSelectAgent.bind(null, 'python')}
-                >
-                    Python: {t("common.analyze_data")}
-                </div>
             </div>
             {
                 platform == 'google' && formula && (
@@ -135,7 +165,7 @@ export default function ToolList(props: IToolListProps) {
                                     return (
                                         <Button key={index} icon={ArrowLeft} variant='outline'
                                             iconClassName='absolute top-2 left-2 group-hover:-translate-x-1 transition-all'
-                                            className='relative group rounded-full sm:w-auto font-bold transform transition-transform duration-200 hover:scale-102 active:scale-[98%]'
+                                            className='relative group rounded-full sm:w-auto font-bold transform transition-transform duration-200 hover:scale-102 active:scale-[98%] hover:bg-slate-100 hover:border-slate-100'
                                             onClick={onSelectFunction.bind(null, index)}
                                         >
                                             <span className='ml-2  whitespace-nowrap overflow-hidden text-ellipsis'>{item}</span>
@@ -147,7 +177,9 @@ export default function ToolList(props: IToolListProps) {
                     </>
                 )
             }
+            {/* <div className="absolute bottom-0 right-0 p-4 pt-12 w-full z-50 bg-gradient-to-t from-white via-white via-60% to-white/0 pointer-events-none  md:w-9/12">
+            </div> */}
         </div>
 
     )
-}
+});

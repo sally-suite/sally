@@ -4,7 +4,7 @@ import scriptDescription from './promps/script-description.md'
 // import { publish } from 'chat-list/msb/public'
 import sheetApi from '@api/sheet';
 import { buildChatMessage } from "chat-list/utils";
-
+import { Code } from 'lucide-react'
 /**
  * Code generation and run it in Google Apps Script
  */
@@ -29,6 +29,7 @@ export default {
     name: 'code_interpreter',
     description: instruction,
     tip: 'I want to update data,',
+    icon: Code,
     parameters: {
         "type": "object",
         "properties": {

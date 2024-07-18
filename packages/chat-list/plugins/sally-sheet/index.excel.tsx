@@ -157,7 +157,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = ['generate_function', 'recommend_charts', 'generate_table', 'generate_pivot_table', 'complete_table', 'filter_by_condition', 'code_interpreter'];
+  tools = ['generate_table', 'generate_function', 'recommend_charts', 'code_interpreter'];
   agents = ['intelligent', 'translate', 'vision', 'python', 'vba'];
   injectContext = async () => {
     return await getSheetInfo()
@@ -199,10 +199,10 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         await (this as any).analyzeDataRange(message.content);
       }
       setTyping(true);
-      if ((this as any).showSheetInfo) {
-        await (this as any).showSheetInfo(message);
-        return;
-      }
+      // if ((this as any).showSheetInfo) {
+      //   await (this as any).showSheetInfo(message);
+      //   return;
+      // }
     }
     return await super.onReceive(message)
   }

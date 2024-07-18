@@ -7,6 +7,7 @@ import { arrayToMarkdownTable, buildChatMessage } from 'chat-list/utils';
 import { Sender } from 'chat-list/types/message';
 import { FieldConfig } from 'chat-list/types/field';
 import { DataValidationColConfig } from 'chat-list/types/api/sheet';
+import { Grid3X3 } from 'lucide-react'
 
 
 interface ICreateByNameParams {
@@ -67,6 +68,7 @@ export default {
     name: 'generate_table',
     description: instruction,
     tip: 'create a table about ',
+    icon: Grid3X3,
     parameters: {
         "type": "object",
         "properties": {

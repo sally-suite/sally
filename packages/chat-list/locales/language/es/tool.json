@@ -60,5 +60,6 @@
     "generate_article.description": "Generar un artículo basado en temas o documentos",
     "generate_presentation.description": "Generar un PowerPoint basado en temas o documentos",
     "analyze_indicators.description": "Analizar acciones con indicadores técnicos",
-    "analyze_crypto_indicators.description": "Analizar criptomonedas con indicadores técnicos"
+    "analyze_crypto_indicators.description": "Analizar criptomonedas con indicadores técnicos",
+    "code_interpreter.tip": "Por favor, ingrese sus requisitos de edición o filtrado de datos."
 }

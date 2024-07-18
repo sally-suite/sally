@@ -24,6 +24,7 @@ import Tooltip from '../tooltip';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import Avatar from '../avatars';
 import { IChatPlugin } from 'chat-list/types/plugin';
+
 // import { plugins } from 'chat-list/plugins/sheet';
 interface IToolListProps {
     className?: string;
@@ -55,12 +56,13 @@ export default function ToolList(props: IToolListProps) {
         // } else {
         //     resetList([]);
         // }
-        resetList([]);
-        setPlugin(item)
-        if (item.mode) {
-            setMode(item.mode)
-        }
+        // resetList([]);
+        // setPlugin(item)
+        // if (item.mode) {
+        //     setMode(item.mode)
+        // }
         setOpen(false)
+        navigate(`/${item.action}`);
     }
     const showAgents = () => {
         window.open(`${SHEET_CHAT_SITE}/guide/agents`, '_blank')

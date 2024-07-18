@@ -60,5 +60,6 @@
     "generate_article.description": "テーマやドキュメントに基づいて記事を生成",
     "generate_presentation.description": "テーマやドキュメントに基づいてPowerPointを生成",
     "analyze_indicators.description": "技術指標を用いて株式を分析",
-    "analyze_crypto_indicators.description": "技術指標を用いて暗号通貨を分析"
+    "analyze_crypto_indicators.description": "技術指標を用いて暗号通貨を分析",
+    "code_interpreter.tip": "データ編集またはフィルタリングの要件を入力してください。"
 }

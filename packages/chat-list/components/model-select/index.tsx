@@ -88,13 +88,13 @@ export const ModelSelect = (props: IModelSelectProps) => {
             appendMsg(buildChatMessage(`This model is free and may be rate-limited, as well as may not be as capable as other models, so if it doesn't meet your requirements, try another model.`, 'text', 'assistant'))
         }
 
-        const { apiKey } = await getApiConfig();
-        if (!apiKey) {
-            if (user.state == 'free' && (value === 'gpt-4' || value === 'gpt-4o' || value === 'glm-4')) {
-                setIsAlert(true);
-                return;
-            }
-        }
+        // const { apiKey } = await getApiConfig();
+        // if (!apiKey) {
+        //     if (user.state == 'free' && (value === 'gpt-4' || value === 'gpt-4o' || value === 'glm-4')) {
+        //         setIsAlert(true);
+        //         return;
+        //     }
+        // }
 
         setIsEdit(true);
         onChange(value);

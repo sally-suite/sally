@@ -50,8 +50,8 @@ export const getValues = async (limit?: number, sheetName?: string, options: { r
     return JSON.parse(result);
 }
 
-export const getValuesByRange = async (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number): Promise<string[][]> => {
-    const result = await sheetApi.getValuesByRange(rowOrA1Notation, column, numRows, numColumns);
+export const getValuesByRange = async (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string): Promise<string[][]> => {
+    const result = await sheetApi.getValuesByRange(rowOrA1Notation, column, numRows, numColumns, sheetName);
     return JSON.parse(result);
 }
 

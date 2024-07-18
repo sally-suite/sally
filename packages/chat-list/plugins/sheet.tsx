@@ -35,10 +35,11 @@ export const plugins = [
   // Knowledge,
   Python,
   Jupyter,
+  Vision,
   Translate,
   Intelligent,
   // Analyst,
-  Vision
+
 
   // Form
 ];

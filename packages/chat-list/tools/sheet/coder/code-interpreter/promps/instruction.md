@@ -1,4 +1,4 @@
-Generate Google Apps Scripts to fulfill user's sheet data editing needs.
+Generate Google Apps Scripts to fulfill user's sheet data editing and filtring needs.
 
 User input like this:
 

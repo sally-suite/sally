@@ -11,6 +11,7 @@ import plugins from 'chat-list/components/trans-box/plugins'
 import { Settings } from 'lucide-react'
 import Toolbar from 'chat-list/components/trans-box/toolbar';
 import Setting from 'chat-list/components/trans-box/setting';
+import DisableSetting from 'chat-list/components/trans-box/disable';
 import useChromeStore from 'chat-list/hook/useChromeStore';
 import { IPagePlugin } from 'chat-list/components/trans-box/plugins/types';
 
@@ -22,7 +23,12 @@ const App = () => {
     const editorRef = useRef(null);
     const [barVisible, setBarVisible] = useState(false);
     const [enable, setEnable] = useState(true)
-    const [settingVisible, setSettingVisible] = useState(false)
+    const pathname = window.location.pathname;
+    const { value: localDisable, setValue: setLocalDisable } = useLocalStore<boolean>('sally-box-local-disalbe_' + pathname, false);
+    const { value: globalDisable, setValue: setGlobalDisable } = useChromeStore<boolean>('sally-box-global-disalbe', false);
+    const [settingVisible, setSettingVisible] = useState(false);
+    const [disableVisible, setDisableVisible] = useState(false);
+
     const { value: list, setValue: setList } = useChromeStore<{ id: string, name: string }[]>('sally-plugins-setting', [
         { id: 'translate' }, { id: 'chat' }, { id: 'writing' }, { id: 'side' }
     ]);
@@ -121,6 +127,17 @@ const App = () => {
         })
         setSettingVisible(true)
     }
+    function showDisableSetting(e: any) {
+        e.preventDefault();
+        e.stopPropagation();
+        const target = e.currentTarget as HTMLElement;
+        const { top, left, height } = target.parentElement.getBoundingClientRect();
+        setBoxPosition({
+            top: top + height + 10 - 300,
+            left: left + 4,
+        })
+        setDisableVisible(true)
+    }
     useEffect(() => {
         const loading = document.getElementById('loading');
         if (loading) {
@@ -184,6 +201,16 @@ const App = () => {
     // 添加快捷键监听器
     useEffect(() => {
         const handleMouseUp = (e: any) => {
+
+            if (globalDisable) {
+                return;
+            }
+
+            if (localDisable) {
+                return;
+            }
+
+
             const isContainer = isSallyContainer(e.target);
             if (isContainer) {
                 return;
@@ -212,7 +239,7 @@ const App = () => {
             document.removeEventListener('mouseup', handleMouseUp);
 
         };
-    }, [barVisible]);
+    }, [barVisible, localDisable, globalDisable]);
 
     useEffect(() => {
         const ls = list.map(p => plugins.find(plg => plg.id === p.id));
@@ -337,7 +364,7 @@ const App = () => {
                     <Settings height={16}
                         width={16} className={styles.textGray} />
                 </div>
-                <div className={styles.barItem} onClick={() => setEnable(false)} >
+                <div className={styles.barItem} onClick={showDisableSetting} >
                     <X height={16}
                         width={16} className={styles.textGray} />
                 </div>
@@ -363,6 +390,19 @@ const App = () => {
                         }} onClose={() => {
                             setSettingVisible(false);
                         }} />
+                    </Container>
+                )
+            }
+            {
+                disableVisible && (
+                    <Container position={boxPosition} >
+                        <DisableSetting value={{ localDisable, globalDisable }} onChange={(value) => {
+                            setLocalDisable(value.localDisable);
+                            setGlobalDisable(value.globalDisable);
+                        }} onClose={() => {
+                            setDisableVisible(false);
+                        }} >
+                        </DisableSetting>
                     </Container>
                 )
             }

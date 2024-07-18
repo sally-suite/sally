@@ -78,6 +78,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     //   code: 'test',
     //   name: 'test'
     // }];
+    return [];
   };
   onQuickReply = async () => {
     // const { appendMsg, setDataContext, plugins, setPlugin, setMode } = this.context;
@@ -114,7 +115,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         }} />, 'card'))
     })
   }
-  tools = ['generate_function', 'recommend_charts', 'generate_table', 'generate_pivot_table', 'complete_table', 'code_interpreter'];
+  tools = ['generate_table', 'generate_function', 'recommend_charts', 'code_interpreter'];
   agents = ['intelligent', 'translate', 'analyst', 'vision', 'coder', 'python'];
   injectContext = async () => {
     return await getSheetInfo()

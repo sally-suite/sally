@@ -8,7 +8,7 @@ import codeInterpreter from './coder';
 import pythonInterpreter from './python';
 import pivot from './pivot';
 
-// import * as common from './common'
+// import common from './common'
 // import * as func from './function'
 import calculator from './calculator'
 import { ITool } from 'chat-list/types/plugin';
