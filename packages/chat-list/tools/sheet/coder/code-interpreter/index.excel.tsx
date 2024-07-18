@@ -5,6 +5,7 @@ import scriptDescription from './promps/script-description.excel.md'
 // import { publish } from 'chat-list/msb/public'
 import sheetApi from '@api/sheet';
 import { buildChatMessage } from "chat-list/utils";
+import { Code } from 'lucide-react'
 
 /**
  * Code generation and run it in Google Apps Script
@@ -29,6 +30,7 @@ export const func = async ({ script, explain, context }: { script: string, expla
 export default {
     type: 'function',
     name: 'code_interpreter',
+    icon: Code,
     description: instruction,
     parameters: {
         "type": "object",

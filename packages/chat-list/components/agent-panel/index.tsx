@@ -46,23 +46,19 @@ export default function ToolList(props: IToolListProps) {
         navigate("/create-agent");
     }
 
-    const onSelectAgent = (item: IChatPlugin) => {
-        // if (plugin) {
-        //     (plugin as any)['messages'] = messages;
-        // }
-        // const msgs = (item as any)['messages'];
-        // if (msgs) {
-        //     resetList(msgs);
-        // } else {
-        //     resetList([]);
-        // }
-        // resetList([]);
-        // setPlugin(item)
-        // if (item.mode) {
-        //     setMode(item.mode)
-        // }
-        setOpen(false)
-        navigate(`/${item.action}`);
+    const onSelectAgent = (plg: IChatPlugin) => {
+        if (plugin) {
+            (plugin as any)['messages'] = messages;
+        }
+        const msgs = (plg as any)['messages'];
+        if (msgs) {
+            resetList(msgs);
+        } else {
+            resetList([]);
+        }
+        setMode(plg.mode || 'chat');
+        navigate(`/${plg.action}`)
+        setPlugin(plg);
     }
     const showAgents = () => {
         window.open(`${SHEET_CHAT_SITE}/guide/agents`, '_blank')

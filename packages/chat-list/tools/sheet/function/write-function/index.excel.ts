@@ -1,6 +1,7 @@
 import instruction from './instruction.excel.md'
 import { ChatState, ITool, IToolFunction } from 'chat-list/types/plugin';
 import { buildChatMessage } from 'chat-list/utils';
+import { Sigma } from 'lucide-react'
 
 export const func: IToolFunction = async ({ function_code, explain, dataContext, context }: { function_code: string, explain: string, dataContext: string, context: ChatState }) => {
     // const promp = template(genExp, {
@@ -26,6 +27,7 @@ export default {
     name: 'generate_function',
     description: instruction,
     tip: 'help me write a function:',
+    icon: Sigma,
     parameters: {
         "type": "object",
         "properties": {
