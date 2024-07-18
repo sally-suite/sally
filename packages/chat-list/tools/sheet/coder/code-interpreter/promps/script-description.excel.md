@@ -2,7 +2,7 @@ This is Office add-in javascript code to fulfill user's sheet data editing needs
 
 RULE:
 
-- Generate the code directly, no need for an installation process.
+- Generate the code directly based on TEMPLATE, no need for an installation process.
 - Do not generate the Office.onReady code.
 - Directly return the code for Excel.run.
 - Remember to execute context.sync() when obtaining property values.
@@ -38,7 +38,7 @@ function main() {
 }
 ```
 
-QUERY DATA CODE TEMPLATE:
+QUERY OR FILTER DATA CODE TEMPLATE:
 
 ```javascript
 function main() {
@@ -51,7 +51,17 @@ function main() {
     var data = range.values;
     // generate code for query data by condtions,put query result to result variable
 
+    // put data to new sheet
+    var newSheet = context.workbook.worksheets.add('<new seet name>');
+    var newRange = newSheet.getRangeByIndexes(
+      0,
+      0,
+      result.length,
+      result[0].length
+    );
+    newRange.values = result;
     await context.sync();
+    // return filter or query result
     return result;
   });
 }
