@@ -22,6 +22,11 @@ import { Recorder } from '../composer/Composer/Recorder';
 import IconSvg from 'chat-list/components/icon';
 import FileSelector from '../file-selector';
 import sheetApi from '@api/sheet'
+import Notes from './Notes'
+import Modal from '../modal';
+import Button from '../button';
+import { Input } from '../ui/input';
+import api from '@api/index';
 
 // import { editFunction } from '../service/edit';
 // import return1 from '../data/return1.md';
@@ -64,11 +69,12 @@ function App({
   const [currentCellIndex, setCurrentCellIndex] = useState(0);
   const [actionState, setActionState] = useState<ICellState>(null);
   const [waitting, setWaitting] = useState(false);
-  const [mode, setMode] = useState<'input' | 'output' | 'code'>('code');
+  const [mode, setMode] = useState<'input' | 'output' | 'code' | 'notes'>('code');
   const inputFolder = useRef(null);
   const outputFolder = useRef(null);
   const editorRef = useRef(null);
-
+  const [noteName, setNoteName] = useState('')
+  const [markOpen, setMarkOpen] = useState(false)
   const onCodeChange = (id: string, value: string) => {
     // setEditorCode(value);
     setActionState((prev) => ({
@@ -555,6 +561,37 @@ function App({
     }
   }
 
+  const saveNote = async () => {
+    const notes = cells.map((p) => {
+      return {
+        ...p,
+        ...actionState[p.id]
+      }
+    })
+    console.log(notes)
+    await api.addBookmark({
+      name: noteName || 'notes-' + new Date().toLocaleString(),
+      type: 'sheet',
+      agent: 'jupyter',
+      data: JSON.stringify(notes),
+    })
+    setMarkOpen(false)
+  }
+
+  const onNoteSelect = (data: string) => {
+    const cells = JSON.parse(data);
+    const state = cells.reduce((prev: any, p: any) => {
+      return {
+        ...prev,
+        [p.id]: p
+      }
+    }, {})
+    setCells(cells);
+    setActionState(state);
+    setCurrentAction(cells[0].id);
+    setMode('code');
+  }
+
   const init = () => {
     const log: ICell = {
       id: uuid(),
@@ -622,7 +659,7 @@ function App({
     ])}>
       <div className='flex flex-row items-stretch flex-1 overflow-auto'>
         <div className="flex flex-col flex-1 shrink-0 overflow-auto border-r border-gray-300">
-          <div className={cn("flex flex-col border-b border-gray-300", "flex-1 overflow-auto")}>
+          {/* <div className={cn("flex flex-col border-b border-gray-300", "flex-1 overflow-auto")}>
             <div className="toolbar">
               <div className={cn([
                 'px-1  mr-2 cursor-pointer border-b-2 border-b-gray-700',
@@ -649,8 +686,8 @@ function App({
             <div className='flex overflow-auto flex-1 flex-col text-sm'>
               <Folder ref={inputFolder} folder='/input' showFileContent={false} />
             </div>
-          </div>
-          <div className={cn("flex flex-col border-b border-gray-300", "flex-[3] overflow-auto")}>
+          </div> */}
+          {/* <div className={cn("flex flex-col border-b border-gray-300", "flex-[3] overflow-auto")}>
             <div className="toolbar">
               <div className={cn([
                 'px-1  mr-2 cursor-pointer border-b-2 border-b-gray-700',
@@ -672,7 +709,37 @@ function App({
             <div className='flex overflow-auto flex-1 flex-col text-sm'>
               <Folder ref={outputFolder} folder='/output' showFileContent={true} />
             </div>
+          </div> */}
+          <div className={cn("flex flex-col border-b border-gray-300", "flex-1 overflow-auto")}>
+            <div className="toolbar">
+              <div className={cn([
+                'px-1 text-sm  mr-2 cursor-pointer border-b-2 border-b-gray-700',
+              ])} >
+                {t('folder', 'Folder')}
+              </div>
+              <div className='action  space-x-1'>
+                <FileSelector
+                  icon={Upload}
+                  onSelect={onSelectFile}
+                  config={{
+                    maxSize: 10000000,
+                    maxFiles: 1,
+                    accept: {
+                      xlsx: true
+                    }
+                  }}>
+                  <span className=' hidden sm:inline-block'>
+                    {t('upload', 'Upload')} Excel
+                  </span>
+                </FileSelector>
+              </div>
+            </div>
+            <div className="flex flex-col flex-1 shrink-0 overflow-auto border-r border-gray-300">
+              <Folder ref={inputFolder} folder='/input' showFileContent={false} />
+              <Folder ref={outputFolder} folder='/output' showFileContent={true} />
+            </div>
           </div>
+
         </div>
         <div className="flex flex-col border-b overflow-auto flex-[2] shrink-0  border-r border-gray-300"
           onKeyDown={(e) => {
@@ -690,9 +757,15 @@ function App({
                 'px-1 mr-2 cursor-pointer border-b-2',
                 mode === 'code' ? " border-b-gray-700" : " border-b-white"
               ])}
-              // onClick={setMode.bind(null, 'code')}
+                onClick={setMode.bind(null, 'code')}
               >
                 {t('code', 'Code')}
+              </button>
+              <button className={cn([
+                'px-1  mr-2 cursor-pointer border-b-2',
+                mode === 'notes' ? " border-b-gray-700" : " border-b-white"
+              ])} onClick={setMode.bind(null, 'notes')}>
+                {t('notes', 'Notes')}
               </button>
               {/* <button className={cn([
                 'px-1 mr-2 cursor-pointer border-b-2',
@@ -738,6 +811,14 @@ function App({
                     >
                       <span className=' hidden sm:inline-block'>
                         {t('remove', 'Remove')}
+                      </span>
+                    </IconButton>
+                    <IconButton
+                      name="Save"
+                      onClick={() => setMarkOpen(true)}
+                    >
+                      <span className=' hidden sm:inline-block'>
+                        {t('save', 'Save')}
                       </span>
                     </IconButton>
                     <DropdownMenu>
@@ -893,6 +974,13 @@ function App({
               </div>
             )
           }
+          {
+            mode == 'notes' && (
+              <div>
+                <Notes onSelect={onNoteSelect} />
+              </div>
+            )
+          }
         </div>
         <div className="flex flex-col flex-1 shrink-0  overflow-auto" >
           <div className="toolbar overflow-hidden w-full">
@@ -980,6 +1068,26 @@ function App({
           </div>
         </div>
       </div>
+      <Modal
+        title={t('save', 'Save')}
+        open={markOpen}
+        showConfirm={false}
+        showClose={false}
+        onClose={() => setMarkOpen(false)}
+      >
+        <div className="p-1 space-y-1">
+          <h3 className="input-label">  {t('note_name', 'Note name')}</h3>
+          <Input value={noteName} onChange={(e) => setNoteName(e.target.value)} />
+        </div>
+        <div className='p-1 flex flex-row space-x-1'>
+          <Button onClick={saveNote}>
+            {t('save', 'Save')}
+          </Button>
+          <Button variant="secondary" onClick={() => setMarkOpen(false)} >
+            {t('close', 'Close')}
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }

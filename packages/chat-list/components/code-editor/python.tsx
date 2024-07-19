@@ -16,6 +16,11 @@ import { clearFolder, prepareFolder, writeFile } from 'chat-list/tools/sheet/pyt
 import Markdown, { replaceImageLinks } from "../markdown/plain";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import MarkEdit from './MarkEdit'
+import Modal from '../modal';
+import Button from '../button';
+import { Input } from '../ui/input';
+import api from '@api/index';
+import Notes from './Notes';
 // import { editFunction } from '../service/edit';
 // import return1 from '../data/return1.md';
 
@@ -57,11 +62,12 @@ function App({
   const [undoActions, setUndoActions] = useState([]);
   const [actionState, setActionState] = useState<ICellState>(null);
   const [waitting, setWaitting] = useState(false);
-  const [mode, setMode] = useState<'input' | 'output' | 'code'>('code');
+  const [mode, setMode] = useState<'input' | 'output' | 'code' | 'folder' | 'notes'>('code');
   const inputFolder = useRef(null);
   const outputFolder = useRef(null);
   const editorRef = useRef(null);
-
+  const [noteName, setNoteName] = useState('')
+  const [markOpen, setMarkOpen] = useState(false)
   const onCodeChange = (id: string, value: string) => {
     // setEditorCode(value);
     setActionState((prev) => ({
@@ -560,6 +566,37 @@ function App({
     }
   }
 
+  const saveNote = async () => {
+    const notes = cells.map((p) => {
+      return {
+        ...p,
+        ...actionState[p.id]
+      }
+    })
+    console.log(notes)
+    await api.addBookmark({
+      name: noteName || 'notes-' + new Date().toLocaleString(),
+      type: 'sheet',
+      agent: 'jupyter',
+      data: JSON.stringify(notes),
+    })
+    setMarkOpen(false)
+  }
+
+  const onNoteSelect = (data: string) => {
+    const cells = JSON.parse(data);
+    const state = cells.reduce((prev: any, p: any) => {
+      return {
+        ...prev,
+        [p.id]: p
+      }
+    }, {})
+    setCells(cells);
+    setActionState(state);
+    setCurrentAction(cells[0].id);
+    setMode('code');
+  }
+
   const init = () => {
     const log: ICell = {
       id: uuid(),
@@ -679,16 +716,22 @@ function App({
               </button>
               <button className={cn([
                 'px-1  mr-2 cursor-pointer border-b-2',
-                mode === 'input' ? " border-b-gray-700" : " border-b-white"
-              ])} onClick={setMode.bind(null, 'input')}>
-                /input
+                mode === 'folder' ? " border-b-gray-700" : " border-b-white"
+              ])} onClick={setMode.bind(null, 'folder')}>
+                {t('folder', 'Folder')}
               </button>
               <button className={cn([
+                'px-1  mr-2 cursor-pointer border-b-2',
+                mode === 'notes' ? " border-b-gray-700" : " border-b-white"
+              ])} onClick={setMode.bind(null, 'notes')}>
+                {t('notes', 'Notes')}
+              </button>
+              {/* <button className={cn([
                 'px-1  mr-2 cursor-pointer border-b-2',
                 mode === 'output' ? " border-b-gray-700" : " border-b-white"
               ])} onClick={setMode.bind(null, 'output')}>
                 /output
-              </button>
+              </button> */}
             </div>
             <div className="action  space-x-1">
               {/* {
@@ -757,7 +800,15 @@ function App({
                         {t('remove', 'Remove')}
                       </span>
                     </IconButton>
-                    <DropdownMenu>
+                    <IconButton
+                      name="Save"
+                      onClick={() => setMarkOpen(true)}
+                    >
+                      <span className=' hidden sm:inline-block'>
+                        {t('save', 'Save')}
+                      </span>
+                    </IconButton>
+                    {/* <DropdownMenu>
                       <DropdownMenuTrigger>
                         <IconButton
                           name="Copy"
@@ -789,7 +840,7 @@ function App({
                           </IconButton>
                         </DropdownMenuItem>
                       </DropdownMenuContent>
-                    </DropdownMenu>
+                    </DropdownMenu> */}
                     <DropdownMenu>
                       <DropdownMenuTrigger>
                         <IconButton
@@ -857,20 +908,35 @@ function App({
 
             </div>
           </div>
-          {
+          {/* {
             mode === 'input' && (
               <div className="panel flex-1 overflow-auto">
                 <Folder ref={inputFolder} folder='/input' showFileContent={false} />
               </div>
             )
+          } */}
+          {
+            mode == 'folder' && (
+              <div className="flex flex-col flex-1 shrink-0 overflow-auto border-r border-gray-300">
+                <Folder ref={inputFolder} folder='/input' showFileContent={false} />
+                <Folder ref={outputFolder} folder='/output' showFileContent={true} />
+              </div>
+            )
           }
           {
+            mode == 'notes' && (
+              <div>
+                <Notes onSelect={onNoteSelect} />
+              </div>
+            )
+          }
+          {/* {
             mode === 'output' && (
               <div className="panel flex-1 overflow-auto">
                 <Folder ref={outputFolder} folder='/output' />
               </div>
             )
-          }
+          } */}
           {/* {
             mode === 'code' && (
               <div
@@ -1079,7 +1145,26 @@ function App({
           </div>
         )
       } */}
-
+      <Modal
+        title={t('save', 'Save')}
+        open={markOpen}
+        showConfirm={false}
+        showClose={false}
+        onClose={() => setMarkOpen(false)}
+      >
+        <div className="p-1 space-y-1">
+          <h3 className="input-label">  {t('note_name', 'Note name')}</h3>
+          <Input value={noteName} onChange={(e) => setNoteName(e.target.value)} />
+        </div>
+        <div className='p-1 flex flex-row space-x-1'>
+          <Button onClick={saveNote}>
+            {t('save', 'Save')}
+          </Button>
+          <Button variant="secondary" onClick={() => setMarkOpen(false)} >
+            {t('close', 'Close')}
+          </Button>
+        </div>
+      </Modal>
     </div >
   );
 }

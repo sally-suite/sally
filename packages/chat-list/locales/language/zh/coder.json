@@ -22,5 +22,10 @@
     "add": "添加",
     "download": "下载",
     "init_python": "正在初始化Python环境...",
-    "prepare_data": "正在准备电子表格数据..."
+    "prepare_data": "正在准备电子表格数据...",
+    "folder": "文件夹",
+    "notes": "笔记",
+    "note_name": "笔记名称",
+    "save": "保存",
+    "close": "关闭"
 }

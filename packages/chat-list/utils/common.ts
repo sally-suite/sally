@@ -513,4 +513,3 @@ export const isMobile = () => {
         navigator.userAgent
     )
 }
-

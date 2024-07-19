@@ -1,18 +1,21 @@
 import React, { useState } from 'react'
 import { Tabs, TabsList, TabsTrigger } from "chat-list/components/ui/tabs"
 import useChatState from 'chat-list/hook/useChatState'
-import { ChevronDown, HelpCircle, Twitter, Youtube } from 'lucide-react';
+import { Bookmark, ChevronDown, HelpCircle, Twitter, Youtube } from 'lucide-react';
 import AgentPanel from 'chat-list/components/agent-panel'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'chat-list/lib/utils';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import Button from '../button';
 import Tooltip from 'chat-list/components/tooltip'
+import IconButton from '../icon-button';
+import { useNavigate } from "react-router-dom";
 
 export default function index() {
     const { setPlugin, mode, plugins, plugin, setMode, newChat, messages, docType } = useChatState();
     const { value: open, setValue: setOpen } = useLocalStore('sheet-chat-header-state', true);
     const { t, i18n, } = useTranslation('base');
+    const navigate = useNavigate();
     const onTabChange = (value: any) => {
         // console.log('onTabChange', value)
         // resetList([]);
@@ -21,7 +24,9 @@ export default function index() {
         // }
         setMode(value);
     }
-
+    const onClickBookmark = () => {
+        navigate(`/bookmarks/${plugin.action}`)
+    }
     return (
         <div className={cn('w-full relative z-20 border-b shadow',
             // (open) ? "h-10" : " h-0"
@@ -59,6 +64,12 @@ export default function index() {
                         <div></div>
                     )
                 } */}
+                <div
+                    className=' w-auto border-none px-1 py-3 cursor-pointer '
+                    onClick={onClickBookmark}
+                >
+                    <Bookmark height={18} width={18} />
+                </div>
                 <div className='flex-1'></div>
                 {
                     messages.length > 0 && (

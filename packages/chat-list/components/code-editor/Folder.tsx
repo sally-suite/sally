@@ -2,7 +2,7 @@ import { clearFolder, removeFile, readFilesToData, downloadFile } from 'chat-lis
 import React, { useEffect, useImperativeHandle, useState } from 'react'
 import Markdown from '../markdown/plain';
 import Loading from '../loading';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, ChevronUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
 import DataSheet from '../data-sheet';
@@ -16,7 +16,8 @@ interface IFolderProps {
 export default React.forwardRef(function Folder(props: IFolderProps, ref) {
     const { folder, showFileContent = true } = props;
     const [marks, setMarks] = useState<{ type: string, name: string, path: string, data: string | { name: string, data: string[][] }[] }[]>([]);
-    const [fileStatus, setFileStatus] = useState<{ [x: string]: boolean }>({})
+    const [fileStatus, setFileStatus] = useState<{ [x: string]: boolean }>({});
+    const [folderStatus, setFolderStatus] = useState(false);
     const [loading, setLoading] = useState(true)
     const { t } = useTranslation('coder');
     const init = async () => {
@@ -34,6 +35,9 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
             ...fileStatus,
             [name]: !fileStatus[name]
         });
+    }
+    const onFolderExpand = (e) => {
+        setFolderStatus(!folderStatus)
     }
     const refresh = async () => {
         await init();
@@ -93,41 +97,56 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
 
     return (
         <div className='flex flex-col text-sm'>
+            <div className='flex flex-row items-center justify-start p-1 cursor-pointer hover:bg-gray-100 border-b ' onClick={onFolderExpand}>
+                <ChevronRight height={16} width={16} className={cn(
+                    'text-gray-500 cursor-pointer transition-all pointer-events-auto',
+                    folderStatus ? 'rotate-90' : ''
+                )} />
+                {folder}
+            </div>
             {
-                marks.length == 0 && (
-                    <div className=' text-sm py-4 text-gray-500 text-center'>
-                        {t("folder_is_empty")}
+                folderStatus && (
+                    <div className='pl-5'>
+                        {
+                            marks.length == 0 && (
+                                <div className=' text-sm py-4 text-gray-500 text-center'>
+                                    {t("folder_is_empty")}
+                                </div>
+                            )
+                        }
+                        {
+                            marks.map(({ name, path, data, type }, i) => {
+                                const fileName = `${name}.${type}`;
+                                return (
+                                    <div key={i} className='border-b'>
+                                        <div className='flex flex-row items-center justify-between p-1 cursor-pointer hover:bg-gray-100' onClick={onExpand.bind(null, fileName)} >
+                                            <div className='flex flex-row items-center'>
+                                                {showFileContent && (
+                                                    <ChevronRight className={cn(' text-gray-500 transition-transform', !fileStatus[fileName] ? 'rotate-90' : '')} height={18} width={18} />
+                                                )}
+                                                {name}.{type}
+                                            </div>
+                                            <div className='flex flex-row items-center'>
+                                                <IconButton name="Download" onClick={downloadFileByPath.bind(null, path)} />
+                                                <IconButton name="Trash" onClick={removeFileByPath.bind(null, path)} />
+                                            </div>
+                                        </div>
+                                        {
+                                            (showFileContent && !fileStatus[fileName]) && (
+                                                <div className='p-2'>
+                                                    {renderFile({ type, data, name })}
+                                                </div>
+                                            )
+                                        }
+                                    </div>
+                                )
+                            })
+                        }
                     </div>
                 )
             }
-            {
-                marks.map(({ name, path, data, type }, i) => {
-                    const fileName = `${name}.${type}`;
-                    return (
-                        <div key={i} className='border-b'>
-                            <div className='flex flex-row items-center justify-between p-1 cursor-pointer hover:bg-gray-100' onClick={onExpand.bind(null, fileName)} >
-                                <div className='flex flex-row items-center'>
-                                    {showFileContent && (
-                                        <ChevronRight className={cn(' text-gray-500 transition-transform', !fileStatus[fileName] ? 'rotate-90' : '')} height={18} width={18} />
-                                    )}
-                                    {name}.{type}
-                                </div>
-                                <div className='flex flex-row items-center'>
-                                    <IconButton name="Download" onClick={downloadFileByPath.bind(null, path)} />
-                                    <IconButton name="Trash" onClick={removeFileByPath.bind(null, path)} />
-                                </div>
-                            </div>
-                            {
-                                (showFileContent && !fileStatus[fileName]) && (
-                                    <div className='p-2'>
-                                        {renderFile({ type, data, name })}
-                                    </div>
-                                )
-                            }
-                        </div>
-                    )
-                })
-            }
+
+
         </div>
     )
 });

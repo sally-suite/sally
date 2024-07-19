@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import slideApi from '@api/slide';
-
+import api from '@api/index';
 // import rehypeSanitize from 'rehype-sanitize'
 import rehypeStringify from 'rehype-stringify';
 import remarkParse from 'remark-parse';
@@ -15,10 +15,11 @@ import remarkGfm from 'remark-gfm';
 import { unified } from 'unified';
 import { copyByClipboard, removeMentions } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
-import { Check, Code, Copy, FileOutput } from 'lucide-react';
+import { Check, Code, Copy, FileOutput, Bookmark, BookmarkCheck } from 'lucide-react';
 import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils'
 import { useTranslation } from 'react-i18next';
+
 interface IBubbleMenuProps {
   element?: HTMLElement;
   content: string;
@@ -26,14 +27,16 @@ interface IBubbleMenuProps {
   showCopy?: boolean;
   showCopyMark?: boolean;
   showInsert?: boolean;
+  showBookmark?: boolean;
 }
 
 export default React.memo(function index(props: IBubbleMenuProps) {
-  const { element, content, showCopy = true, showCopyMark = true, showInsert = true, className } = props;
+  const { element, content, showCopy = true, showCopyMark = true, showBookmark = true, showInsert = true, className } = props;
   const [waiting, setWaiting] = useState(false);
-  const { docType, platform } = useChatState();
+  const { docType, platform, plugin } = useChatState();
   const [copyOk, setCopyOk] = React.useState(false);
   const [copyMarkOk, setCopyMarkOk] = React.useState(false);
+  const [isMarked, setIsMarked] = useState(false);
   const container = useRef(null)
   const { t } = useTranslation();
   const onInsertCell = async () => {
@@ -58,7 +61,14 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     }
     setWaiting(false);
   };
-
+  const onAddBookmark = async () => {
+    await api.addBookmark({
+      type: docType,
+      agent: plugin.action,
+      data: content
+    })
+    setIsMarked(true);
+  }
   const buildHtml = async (text: string) => {
     const processor = unified()
       .use(remarkParse)
@@ -148,6 +158,16 @@ export default React.memo(function index(props: IBubbleMenuProps) {
           />
         )
       }
+      {
+        showBookmark && (
+          <IconButton
+            onClick={onAddBookmark}
+            className={cn('ml-1 ', isMarked ? 'text-primary' : '')}
+            icon={isMarked ? BookmarkCheck : Bookmark}
+          />
+        )
+      }
+
     </div>
   );
 });

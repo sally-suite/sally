@@ -22,5 +22,10 @@
     "add": "Add",
     "download": "Download",
     "init_python": "Initializing Python Environment...",
-    "prepare_data": "Preparing spreadsheet data..."
+    "prepare_data": "Preparing spreadsheet data...",
+    "folder": "Folder",
+    "notes": "Notes",
+    "note_name": "Note name",
+    "save": "Save",
+    "close": "Close"
 }

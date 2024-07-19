@@ -25,13 +25,13 @@ import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import Avatar from '../avatars';
 import { IChatPlugin } from 'chat-list/types/plugin';
 
-// import { plugins } from 'chat-list/plugins/sheet';
 interface IToolListProps {
+    onAgentSelect?: (agent: IChatPlugin) => void;
     className?: string;
 }
 
-export default function ToolList(props: IToolListProps) {
-    const { className } = props;
+export default function AgentPanel(props: IToolListProps) {
+    const { className, onAgentSelect } = props;
     const { t } = useTranslation(['base', 'tool']);
     const { plugin, setPlugin, messages, plugins, resetList, docType, setMode } = useChatState();
 
@@ -59,6 +59,9 @@ export default function ToolList(props: IToolListProps) {
         setMode(plg.mode || 'chat');
         navigate(`/${plg.action}`)
         setPlugin(plg);
+        if (onAgentSelect) {
+            onAgentSelect(plg);
+        }
     }
     const showAgents = () => {
         window.open(`${SHEET_CHAT_SITE}/guide/agents`, '_blank')

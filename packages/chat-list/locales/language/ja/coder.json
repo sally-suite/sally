@@ -22,5 +22,10 @@
     "add": "追加",
     "download": "ダウンロード",
     "init_python": "Python環境を初期化しています...",
-    "prepare_data": "スプレッドシートのデータを準備しています..."
+    "prepare_data": "スプレッドシートのデータを準備しています...",
+    "folder": "フォルダー",
+    "notes": "ノート",
+    "note_name": "ノート名",
+    "save": "保存",
+    "close": "閉じる"
 }

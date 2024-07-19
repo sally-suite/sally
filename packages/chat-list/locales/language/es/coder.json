@@ -22,5 +22,10 @@
     "add": "Agregar",
     "download": "Descargar",
     "init_python": "Inicializando el entorno de Python...",
-    "prepare_data": "Preparando datos de la hoja de cálculo..."
+    "prepare_data": "Preparando datos de la hoja de cálculo...",
+    "folder": "Carpeta",
+    "notes": "Notas",
+    "note_name": "Nombre de la nota",
+    "save": "Guardar",
+    "close": "Cerrar"
 }

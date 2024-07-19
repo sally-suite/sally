@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { plugins } from 'chat-list/plugins/sheet';
 import { init } from 'chat-list/service/log'
 import ChatList from 'chat-list/pages/chat-panel';
+import Bookmarks from 'chat-list/components/bookmarks';
 import { UserProvider } from 'chat-list/store/userContext';
 import { ChatProvider } from 'chat-list/store/chatContext';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
@@ -54,9 +55,14 @@ const router = createMemoryRouter(
       element: <JavascriptEditor />,
     },
     {
+      path: '/bookmarks/:agent',
+      element: <Bookmarks />
+    },
+    {
       path: '/:agent/*',
       element: <ChatList />
     },
+
     // {
     //   path: '/agent-store',
     //   element: <AgentStore />,

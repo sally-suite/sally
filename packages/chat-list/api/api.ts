@@ -42,6 +42,9 @@ const api = {
   imageProxy: 'PROXY /images/proxy',
   stockIndicators: 'POST /stock/indicators',
   stockPrices: 'POST /stock/prices',
+  addBookmark: 'POST /bookmark/add_bookmark',
+  getBookmarkList: 'POST /bookmark/get_bookmarks',
+  removeBookmark: 'POST /bookmark/remove_bookmark',
 };
 
 export default api;

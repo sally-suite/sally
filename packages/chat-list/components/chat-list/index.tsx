@@ -25,8 +25,6 @@ import SelectText from 'chat-list/components/selected-text';
 import Avatar from 'chat-list/components/avatars';
 import ChatHeader from 'chat-list/components/chat-header';
 import ToolList from 'chat-list/components/tool-list';
-import AgentPanel from '../agent-panel';
-import NewChat from 'chat-list/components/new-chat'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom';
 

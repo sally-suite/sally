@@ -22,5 +22,10 @@
     "add": "Hinzufügen",
     "download": "Herunterladen",
     "init_python": "Python-Umgebung wird initialisiert...",
-    "prepare_data": "Tabellendaten werden vorbereitet..."
+    "prepare_data": "Tabellendaten werden vorbereitet...",
+    "folder": "Ordner",
+    "notes": "Notizen",
+    "note_name": "Notizname",
+    "save": "Speichern",
+    "close": "Schließen"
 }

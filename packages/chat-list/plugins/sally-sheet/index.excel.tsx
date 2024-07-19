@@ -9,7 +9,7 @@ import i18n from 'chat-list/locales/i18n';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 // import introduce from './promps/introduce.md'
-// import sheetApi from '@api/sheet'
+import sheetApi from '@api/sheet'
 import { blobToBase64Image, resizeImg } from "chat-list/utils";
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 

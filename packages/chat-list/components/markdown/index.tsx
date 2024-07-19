@@ -28,6 +28,7 @@ interface IMarkdownProps {
   className?: string;
   components?: Partial<Omit<NormalComponents, keyof SpecialComponents> & SpecialComponents>;
   showTableMenu?: boolean;
+  showBookmark?: boolean;
 }
 
 
@@ -60,7 +61,8 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     className,
     components = {},
     showTableMenu = true,
-    supportMath = true
+    supportMath = true,
+    showBookmark = true
   } = props;
   const [root, setRoot] = useState(null)
   const container = useRef();
@@ -115,9 +117,11 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
 
       </div>
       {copyContentBtn && (
-        <BubbleMenu className="absolute bottom-1 right-1 hidden group-hover:flex"
+        <BubbleMenu
+          className="absolute bottom-1 right-1 hidden group-hover:flex"
           element={root}
           content={content}
+          showBookmark={showBookmark}
         />
       )}
     </div>
