@@ -39,6 +39,9 @@ const api = {
   removePlan: 'POST /plans/remove_plan',
   imageProxy: 'PROXY /images/proxy',
   stockPrices: 'POST /stock/prices',
+  addBookmark: 'POST /bookmark/add_bookmark',
+  getBookmarkList: 'POST /bookmark/get_bookmarks',
+  removeBookmark: 'POST /bookmark/remove_bookmark',
 };
 
 export default api;
