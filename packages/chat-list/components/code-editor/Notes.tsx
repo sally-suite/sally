@@ -53,7 +53,7 @@ export default function BookMarks(props: INoteListProps) {
         )
     }
     return (
-        <div className='flex flex-col flex-1 overflow-y-auto bg-white'>
+        <div className='flex flex-col flex-1 overflow-y-auto bg-white text-sm'>
             {
                 list.map((item: { id: string, name: string }) => {
                     return (

@@ -59,9 +59,9 @@ export default function BookMarks() {
         await api.removeBookmark({ id });
         await loadMarks(current)
     }
-    function renderMessageContent(msg: IChatMessage) {
+    function renderMessageContent(msg) {
 
-        const { type, content, card, files, text, role } = msg;
+        const { type, content, text, } = msg;
 
         let contentNode;
 
@@ -104,7 +104,7 @@ export default function BookMarks() {
                 <ChatHeader onBack={onBack} title="Bookmarks" />
                 <div className='flex flex-row space-x-1 space-y-1 text-sm px-2 py-1 flex-wrap w-full'>
                     <div className={cn(
-                        'px-2 py-1 rounded-md bg-gray-100 text-center cursor-pointer',
+                        'px-2 py-1 rounded-md bg-gray-100 text-center cursor-pointer ',
                         current === 'all' && ' bg-primary text-white'
                     )}
                         onClick={loadMarks.bind(null, 'all')}
@@ -131,7 +131,7 @@ export default function BookMarks() {
         )
     }
     return (
-        <div className='flex flex-col flex-1 overflow-y-auto bg-white'>
+        <div className='flex flex-col flex-1 overflow-y-auto bg-white h-screen'>
             <ChatHeader onBack={onBack} title="Bookmarks" />
             <div className='flex flex-row space-x-1 space-y-1 text-sm px-2 py-1 flex-wrap w-full'>
                 <div className={cn(
@@ -157,12 +157,23 @@ export default function BookMarks() {
                     })
                 }
             </div>
-            <MessageList
+            {/* <MessageList
                 className='flex-1 flex flex-col overflow-auto'
 
                 messages={list}
                 renderMessageContent={renderMessageContent}
-            />
+            /> */}
+            <div className='message-list pb-14 flex-1 flex flex-col space-y-2 p-2 overflow-auto'>
+                {
+                    list.map((item) => {
+                        return (
+                            <div key={item.id}>
+                                {renderMessageContent(item)}
+                            </div>
+                        )
+                    })
+                }
+            </div>
             {
                 list.length === 0 && <div className='flex justify-center items-center h-full'>No Bookmarks</div>
             }

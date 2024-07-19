@@ -925,7 +925,7 @@ function App({
           }
           {
             mode == 'notes' && (
-              <div>
+              <div className='flex-1 overflow-auto'>
                 <Notes onSelect={onNoteSelect} />
               </div>
             )
