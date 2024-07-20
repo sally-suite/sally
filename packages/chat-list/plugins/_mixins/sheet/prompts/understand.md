@@ -16,7 +16,7 @@ You need to do follow tasks:
 
 2. Output your understanding of the current spreadsheet info based on SHEET INFO and the user's requirement, check if there is enough information to help user, do not output sheet data.
 
-3. Based on your understanding, recommend tools for user, and steps for user to use these tools.
+3. Based on your understanding, recommend a tool for user
 
 Ask the user if they want to continue
 
