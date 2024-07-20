@@ -37,6 +37,9 @@ const api = {
   getPlan: 'POST /plans/get_plan',
   getPlanList: 'POST /plans/get_plans',
   removePlan: 'POST /plans/remove_plan',
+  addBookmark: 'POST /bookmark/add_bookmark',
+  getBookmarkList: 'POST /bookmark/get_bookmarks',
+  removeBookmark: 'POST /bookmark/remove_bookmark',
 };
 
 export default api;
