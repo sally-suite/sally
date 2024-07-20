@@ -197,8 +197,8 @@ const App = (props: IChatListProps) => {
         messages.length == 0 && (
           <>
             {renderIntroduction()}
-            <div className=' relative'>
-              <div className="absolute bottom-0 right-0 p-4 pt-6 w-full z-50 bg-gradient-to-t from-white via-white via-0% to-white/0 pointer-events-none  md:w-9/12">
+            <div className=' relative z-10'>
+              <div className="absolute bottom-0 right-0 p-4 pt-6 w-full z-10 bg-gradient-to-t from-white via-white via-0% to-white/0 pointer-events-none  md:w-9/12">
               </div>
             </div>
           </>
@@ -217,7 +217,7 @@ const App = (props: IChatListProps) => {
       }
       {
         docType === 'sheet' && (
-          <div className=' w-full flex flex-row items-center z-[60]'>
+          <div className=' w-full flex flex-row items-center z-20'>
             <CheckContext />
             <ToolList />
           </div>
@@ -225,7 +225,7 @@ const App = (props: IChatListProps) => {
       }
       {
         (docType === 'doc' || docType == 'slide') && (
-          <div className='w-full flex flex-col z-[60]'>
+          <div className='w-full flex flex-col z-20'>
             <div className='flex flex-col items-start relative mb-1 '>
               <div className='flex flex-row absolute left-1 bottom-0'>
                 <ToolList />
