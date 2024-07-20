@@ -217,7 +217,7 @@ const App = (props: IChatListProps) => {
       }
       {
         docType === 'sheet' && (
-          <div className=' w-full flex flex-row items-center'>
+          <div className=' w-full flex flex-row items-center z-[60]'>
             <CheckContext />
             <ToolList />
           </div>
@@ -225,7 +225,7 @@ const App = (props: IChatListProps) => {
       }
       {
         (docType === 'doc' || docType == 'slide') && (
-          <div className='w-full flex flex-col'>
+          <div className='w-full flex flex-col z-[60]'>
             <div className='flex flex-col items-start relative mb-1 '>
               <div className='flex flex-row absolute left-1 bottom-0'>
                 <ToolList />

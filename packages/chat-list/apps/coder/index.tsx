@@ -24,6 +24,7 @@ import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 import JavascriptEditor from 'chat-list/pages/javascript-editor'
+import Bookmarks from 'chat-list/components/bookmarks';
 
 
 const router = createMemoryRouter(
@@ -43,7 +44,11 @@ const router = createMemoryRouter(
     {
       path: '/javascript-editor',
       element: <JavascriptEditor />,
-    }
+    },
+    {
+      path: '/bookmarks/:agent',
+      element: <Bookmarks />
+    },
     // {
     //   path: '/agent-store',
     //   element: <AgentStore />,
