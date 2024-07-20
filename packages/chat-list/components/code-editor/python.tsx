@@ -241,7 +241,6 @@ function App({
             code: result,
             content: result,
             result: execResult,
-            id: currentCell,
             type: 'code'
           })
         } else {
