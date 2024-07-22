@@ -353,11 +353,8 @@ function App({
     return JSON.stringify(notebook, null, 2);
   }
 
-  const runCode = async (id: string) => {
-    let currentId = id
-    if (!id) {
-      currentId = currentCell;
-    }
+  const runCode = async (e: any) => {
+    const currentId = currentCell
     if (!currentId) {
       return;
     }
@@ -766,7 +763,7 @@ function App({
 
                     <IconButton
                       name="Play"
-                      onClick={runCode.bind(null, '')}
+                      onClick={runCode}
                     >
                       <span className=' hidden sm:inline-block'>
                         {t('run', 'Run')}
