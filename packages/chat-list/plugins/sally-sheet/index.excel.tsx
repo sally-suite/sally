@@ -3,7 +3,7 @@ import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import { IMessageBody, LlmModel } from "chat-list/types/chat";
 import instruction from './promps/instruction.md'
-import { getSheetInfo } from "chat-list/service/sheet";
+import { getHeaderList, getSheetInfo } from "chat-list/service/sheet";
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
@@ -97,6 +97,10 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     //   {
     //     code: 'test',
     //     name: 'test'
+    //   },
+    //   {
+    //     code: 'head',
+    //     name: 'head'
     //   }
     // ]
 
@@ -143,14 +147,21 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // }
     // const result = await sheetApi.get();
     // console.log(result)
-    // sheetApi.AddChart({
-    //   type: 'Pie',
-    //   title: 'aaa',
-    //   xAxisTitle: 'City',
-    //   yAxisTitle: 'a',
-    //   yAxisTitles: ['Sales'],
-    //   isStack: false,
-    // })
+    // if (item.code === 'test') {
+    //   await sheetApi.AddChart({
+    //     type: 'Pie',
+    //     title: 'aaa',
+    //     xAxisTitle: 'City',
+    //     yAxisTitle: 'a',
+    //     yAxisTitles: ['Sales'],
+    //     isStack: false,
+    //   })
+    // } else {
+    //   const h = await getHeaderList();
+    //   console.log(h)
+    // }
+
+
 
   };
   onSend = (input: IChatMessage) => {

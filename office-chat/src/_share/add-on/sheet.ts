@@ -667,9 +667,11 @@ export const AddChart = async (option: AddChartOption) => {
         chart.top = pixelsToPoints(position?.[1] || 50)
         chart.width = pixelsToPoints(360)
         chart.height = pixelsToPoints(240)
+
         await context.sync();
         const base64 = await chart.getImage(600, 400, 'FitAndCenter')
         await context.sync();
+        activeRange.select();
         return `data:image/jpeg;base64,${base64.value}`;
     });
 }

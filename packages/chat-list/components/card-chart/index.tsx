@@ -16,6 +16,8 @@ import { CheckboxGroup } from 'chat-list/components/ui/checkbox'
 import { ChartTypes } from 'chat-list/types/chart';
 import Loading from 'chat-list/components/loading'
 import useChatState from 'chat-list/hook/useChatState';
+import { useTranslation } from 'react-i18next';
+
 interface ICardFormatProps {
   autoAdd?: boolean;
   options: {
@@ -47,6 +49,7 @@ function CardChart(props: ICardFormatProps) {
   const [title, setTitle] = useState(options.title || '');
   const [isStacked, setIsStacked] = useState<'false' | 'true'>('false');
   const [loading, setLoading] = useState(true);
+  const { t } = useTranslation(['chart']);
   const onAddChart = async () => {
     console.log(options)
     await sheetService.AddChart({
@@ -175,13 +178,13 @@ function CardChart(props: ICardFormatProps) {
           <Input
             value={title}
             onChange={onTitleChange}
-            placeholder="Please input chart title"
+            placeholder="Chart title"
           />
         </div>
       </CardContent>
       <CardActions>
         <Button action="create" color="primary" onClick={onAddChart}>
-          Ok
+          {t('chart.create_chart')}
         </Button>
       </CardActions>
     </Card>
