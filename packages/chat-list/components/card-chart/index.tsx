@@ -18,11 +18,13 @@ import Loading from 'chat-list/components/loading'
 interface ICardFormatProps {
   autoAdd?: boolean;
   options: {
+    address?: string;
     type: string;
     title?: string;
-    x_axis_title?: string;
-    y_axis_title?: string;
-    y_axis_titles?: string[];
+    xAxisTitle?: string;
+    yAxisTitle?: string;
+    yAxisTitles?: string[];
+    position?: number[];
   };
 }
 
@@ -35,24 +37,25 @@ const chartOptions = ChartTypes.map((name) => {
 
 function CardChart(props: ICardFormatProps) {
   const { options, autoAdd = false } = props;
-  const { type = 'Line' } = options;
+  const { type = 'Line', position = [1, 1], address } = options;
   const [chartType, setChartType] = useState(type);
   const [titles, setTitles] = useState([]);
-  const [xValue, setXValue] = useState(options.x_axis_title || '');
-  const [yValues, setYValues] = useState(options.y_axis_titles || []);
+  const [xValue, setXValue] = useState(options.xAxisTitle || '');
+  const [yValues, setYValues] = useState(options.yAxisTitles || []);
   const [title, setTitle] = useState(options.title || '');
   const [isStacked, setIsStacked] = useState<'false' | 'true'>('false');
   const [loading, setLoading] = useState(true);
   const onAddChart = async () => {
+    console.log(options)
     await sheetService.AddChart({
-      address: '',
+      address,
       type: chartType,
       title,
       xAxisTitle: xValue,
       yAxisTitle: '',
       yAxisTitles: yValues,
       isStack: isStacked === 'true',
-      position: []
+      position
     });
   };
   const onSelectChart = (value: string) => {
@@ -90,20 +93,20 @@ function CardChart(props: ICardFormatProps) {
   useEffect(() => {
     if (autoAdd) {
       sheetService.AddChart({
-        address: '',
+        address,
         type: chartType,
         title,
         xAxisTitle: xValue,
         yAxisTitle: '',
         yAxisTitles: yValues,
         isStack: isStacked === 'true',
-        position: []
+        position
       });
     }
   }, []);
   return (
     <Card className=" w-card">
-      <CardTitle>Add Chart (Powered by Google)</CardTitle>
+      <CardTitle>{title}</CardTitle>
       <CardContent className=" flex flex-col  justify-center">
         <h3 className="input-label">Chart Type:</h3>
         <div className='mb-2'>

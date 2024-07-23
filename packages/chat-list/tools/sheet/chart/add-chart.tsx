@@ -43,7 +43,8 @@ export async function addChart(agrs: any = {}) {
         y_axis_title = '',
         y_axis_titles = [],
         position = undefined,
-        explanation = ''
+        explanation = '',
+        context
     } = agrs;
 
     let tarPosition = position;
@@ -59,7 +60,7 @@ export async function addChart(agrs: any = {}) {
         if (!address) {
             address = await sheetApi.getRangeA1Notation();
         }
-        const chartImageUrl = await sheetApi.AddChart({
+        const option = {
             address,
             type,
             title,
@@ -68,7 +69,13 @@ export async function addChart(agrs: any = {}) {
             yAxisTitles: y_axis_titles,
             isStack: false,
             position: tarPosition
-        });
+        };
+        const chartImageUrl = await sheetApi.AddChart(option);
+        context.appendMsg(buildChatMessage(
+            <CardChart options={option} autoAdd={false} />,
+            'card',
+            'assistant'
+        ));
         // console.log(chartImageUrl)
         const url = image.set(chartImageUrl, `google.chart/${title.replace(/\s+/g, '')}`)
         return `Here is ${title} chart image link: ![${title}](${url})\n${explanation}`;

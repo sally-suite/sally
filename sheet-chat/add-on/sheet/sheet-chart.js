@@ -28,7 +28,7 @@ function AddChart({
   xAxisTitle = '',
   yAxisTitle = '',
   yAxisTitles = [],
-  isStacked = true,
+  isStack = true,
   position = [2, 2],
 }) {
   const sheet = SpreadsheetApp.getActiveSheet();
@@ -38,7 +38,9 @@ function AddChart({
   const numRows = range.getNumRows();
   const numCols = range.getNumColumns();
   const values = range.getValues()[0];
-
+  const chartPostionCol = col + numCols + 1;
+  const chartPostionRow = row;
+  const chartPosition = position.length > 0 ? position : [2, 2];
   const yCols = yAxisTitles.map((title) => {
     const idx = values.findIndex((val) => {
       if (!val) {
@@ -94,7 +96,7 @@ function AddChart({
     .setNumHeaders(1)
     .setHiddenDimensionStrategy(Charts.ChartHiddenDimensionStrategy.IGNORE_BOTH)
     .setOption('useFirstColumnAsDomain', true)
-    .setOption('isStacked', isStacked ? 'true' : 'false')
+    .setOption('isStacked', isStack)
     .setOption('title', chartTitle)
     .setOption('applyAggregateData', 0)
     .setOption('series.0.aggregateFunction', 'sum');
@@ -109,7 +111,7 @@ function AddChart({
   chart = chart
     .setOption('height', 240)
     .setOption('width', 360)
-    .setPosition(1, 1, ...position)
+    .setPosition(chartPostionRow, chartPostionCol, ...chartPosition)
     .build();
   sheet.insertChart(chart);
   const blob = chart.getAs('image/jpeg');
