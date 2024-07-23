@@ -154,7 +154,7 @@ export const cacheInTime = (fn: (...arg: any[]) => void, time: number) => {
  * @param delay 
  * @returns 
  */
-export default function throttle(fn: (arg: any) => void, delay = 300) {
+export function throttle(fn: (...arg: any) => void, delay = 300) {
     let ready = true;
 
     return (...args: any) => {

@@ -1,10 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import SiderNav from 'chat-list/components/nav-sider';
 import ChatRender from 'chat-list/components/chat-render'
 import { cn } from 'chat-list/lib/utils';
-import { Move, X } from 'lucide-react'
-import Icon from 'chat-list/components/icon';
-import throttle from 'chat-list/utils/common';
 
 
 const App = () => {

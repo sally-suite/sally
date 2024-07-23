@@ -15,6 +15,7 @@ import { RadioGroup, RadioGroupItem } from 'chat-list/components/ui/radio-group'
 import { CheckboxGroup } from 'chat-list/components/ui/checkbox'
 import { ChartTypes } from 'chat-list/types/chart';
 import Loading from 'chat-list/components/loading'
+import useChatState from 'chat-list/hook/useChatState';
 interface ICardFormatProps {
   autoAdd?: boolean;
   options: {
@@ -39,6 +40,7 @@ function CardChart(props: ICardFormatProps) {
   const { options, autoAdd = false } = props;
   const { type = 'Line', position = [1, 1], address } = options;
   const [chartType, setChartType] = useState(type);
+  const { platform } = useChatState();
   const [titles, setTitles] = useState([]);
   const [xValue, setXValue] = useState(options.xAxisTitle || '');
   const [yValues, setYValues] = useState(options.yAxisTitles || []);
@@ -148,19 +150,26 @@ function CardChart(props: ICardFormatProps) {
             />
           )}
         </div>
-        <h3 className="input-label">Stacked:</h3>
-        <div className='mb-2'>
-          <RadioGroup className="flex flex-row" defaultValue={isStacked} onValueChange={onStackedChange}>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="true" id="r1" />
-              <label htmlFor="r1">Yes</label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="false" id="r2" />
-              <label htmlFor="r2">No</label>
-            </div>
-          </RadioGroup>
-        </div>
+        {
+          platform == 'google' && (
+            <>
+              <h3 className="input-label">Stacked:</h3>
+              <div className='mb-2'>
+                <RadioGroup className="flex flex-row" defaultValue={isStacked} onValueChange={onStackedChange}>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="true" id="r1" />
+                    <label htmlFor="r1">Yes</label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="false" id="r2" />
+                    <label htmlFor="r2">No</label>
+                  </div>
+                </RadioGroup>
+              </div>
+            </>
+          )
+        }
+
         <h3 className="input-label">Title:</h3>
         <div className='mb-2'>
           <Input

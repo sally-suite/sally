@@ -4,7 +4,7 @@ import Message from '../message';
 import { IChatMessage } from 'chat-list/types/message';
 import { cn } from 'chat-list/lib/utils';
 import { ChevronsDown, Eraser } from 'lucide-react';
-import throttle from 'chat-list/utils/common';
+import { throttle } from 'chat-list/utils/common';
 import Tooltip from 'chat-list/components/tooltip';
 import { useTranslation } from 'react-i18next';
 
@@ -30,6 +30,23 @@ function isDivNearBottom(targetDiv: HTMLElement) {
     const threshold = 600;
     return targetDiv.scrollHeight - targetDiv.scrollTop <= targetDiv.clientHeight + threshold;
 }
+
+
+const scrollToBottom = throttle((messagesEndRef: any, wrapper: any) => {
+    if (!messagesEndRef.current) {
+        return;
+    }
+    if (messagesEndRef.current) {
+        if (!wrapper.current) {
+            return;
+        }
+        wrapper.current.scroll({
+            top: wrapper.current.scrollHeight,
+            behavior: 'smooth'
+        });
+    }
+    return;
+}, 1000)
 
 
 const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages, renderMessageContent }) => {
@@ -70,25 +87,6 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
         //   onScroll(e);
         // }
     };
-    const scrollToBottom = () => {
-        if (!messagesEndRef.current) {
-            return;
-        }
-        if (messagesEndRef.current) {
-            setTimeout(() => {
-                // console.log('scrollIntoView')
-                // messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
-                // wrapper.current.scrollTop = wrapper.current.scrollHeight;
-                if (!wrapper.current) {
-                    return;
-                }
-                wrapper.current.scroll({
-                    top: wrapper.current.scrollHeight,
-                    behavior: 'smooth'
-                });
-            }, 100)
-        }
-    }
 
     const showNewMessage = () => {
         scrollToBottom();
@@ -113,12 +111,12 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
         if (lastMessage.position === 'right') {
             // console.log('right')
             // 自己发的消息，强制滚动到底部
-            scrollToBottom();
+            scrollToBottom(messagesEndRef, wrapper);
             setShowBackBottom(false);
         }
         else if (isNearBottom(wrapper.current, 1)) {
             // console.log('isNearBottom')
-            scrollToBottom();
+            scrollToBottom(messagesEndRef, wrapper);
             setShowBackBottom(false);
         } else {
             setNewCount((c) => c + 1);

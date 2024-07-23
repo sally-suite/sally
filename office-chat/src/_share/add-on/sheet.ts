@@ -613,30 +613,53 @@ export const AddChart = async (option: AddChartOption) => {
             throw new Error("Plese input right title.");
         }
         const ranges = titleCols.map(({ col, title }) => {
+            const addr = columnNum2letter(col - 1) + (row + 1) + ':' + columnNum2letter(col + 1 - 2) + ((row + 1) + numRows - 1);
+            const range = sheet.getRange(addr);
             return {
                 title,
-                range: getRange(sheet, row, col, numRows, 1)
+                addr,
+                range
             }
         });
 
-        let chart = sheet.charts.add(
-            'Line',
-            ranges[0].range,
-            Excel.ChartSeriesBy.auto);
-        chart.series.load(['count', 'items', 'name']);
-        await context.sync();
-        if (chart.series.count > 0) {
-            const first = chart.series.items[0];
-            first.delete();
-        }
-
+        // let chart = sheet.charts.add(
+        //     'Line',
+        //     ranges[0].range,
+        //     Excel.ChartSeriesBy.auto);
+        // chart.series.load(['count', 'items', 'name']);
+        // await context.sync();
+        // if (chart.series.count > 0) {
+        //     const first = chart.series.items[0];
+        //     first.delete();
+        // }
+        let chart;
         for (let i = 1; i < ranges.length; i++) {
-            let serie = chart.series.add(ranges[i].title);
+            let serie
+            if (i == 1) {
+                chart = sheet.charts.add(
+                    chartMap[type] || 'Line',
+                    ranges[0].range,
+                    Excel.ChartSeriesBy.auto);
+                chart.series.load(['count', 'items', 'name']);
+                await context.sync();
+                serie = chart.series.items[0];
+            } else {
+                serie = chart.series.add(ranges[i].title);
+            }
             serie.setXAxisValues(ranges[0].range);
             serie.chartType = chartMap[type] || 'Line';
             serie.setValues(ranges[i].range)
 
         }
+        // const addrs = ranges.map(p => p.addr).join(',')
+        // console.log(addrs)
+        // const allrange = sheet.getRanges(addrs);
+        // let chart = sheet.charts.add(
+        //     chartMap[type] || 'Line',
+        //     allrange,
+        //     Excel.ChartSeriesBy.auto);
+        // chart.series.load(['count', 'items', 'name']);
+        // await context.sync();
 
         chart.title.text = title;
         chart.legend.format.fill.setSolidColor("white");
