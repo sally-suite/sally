@@ -578,7 +578,7 @@ export const AddChart = async (option: AddChartOption) => {
             activeRange = sheet.getUsedRange();
         }
         // }
-        activeRange.load(['rowCount', 'rowIndex', 'columnIndex', 'columnCount', 'address', 'values'])
+        activeRange.load(['rowCount', 'rowIndex', 'columnIndex', 'columnCount', 'address', 'values', 'left', 'width'])
         await context.sync();
 
         let headers = activeRange.values[0];
@@ -622,6 +622,8 @@ export const AddChart = async (option: AddChartOption) => {
             }
         });
 
+
+        const dataRangeLeft = activeRange.left + activeRange.width;
         // let chart = sheet.charts.add(
         //     'Line',
         //     ranges[0].range,
@@ -663,7 +665,7 @@ export const AddChart = async (option: AddChartOption) => {
 
         chart.title.text = title;
         chart.legend.format.fill.setSolidColor("white");
-        chart.left = pixelsToPoints(position?.[0] || 50)
+        chart.left = dataRangeLeft + pixelsToPoints(position?.[0] || 50)
         chart.top = pixelsToPoints(position?.[1] || 50)
         chart.width = pixelsToPoints(360)
         chart.height = pixelsToPoints(240)
@@ -672,6 +674,7 @@ export const AddChart = async (option: AddChartOption) => {
         const base64 = await chart.getImage(600, 400, 'FitAndCenter')
         await context.sync();
         activeRange.select();
+
         return `data:image/jpeg;base64,${base64.value}`;
     });
 }
