@@ -347,15 +347,15 @@ export const runFunction = async (code: string, functionName = 'main', args: any
             }
         }
     });
-    pyodide.setStderr({
-        batched: (lines) => {
-            if (typeof lines === 'string') {
-                captureStdout(lines)
-            } else if (Array.isArray(lines)) {
-                (lines as string[]).forEach(captureStdout);
-            }
-        }
-    });
+    // pyodide.setStderr({
+    //     batched: (lines) => {
+    //         if (typeof lines === 'string') {
+    //             captureStdout(lines)
+    //         } else if (Array.isArray(lines)) {
+    //             (lines as string[]).forEach(captureStdout);
+    //         }
+    //     }
+    // });
     const res = pyodide.runPython(code);
     const func = pyodide.globals.get(functionName);
     // Execute the function if it exists
