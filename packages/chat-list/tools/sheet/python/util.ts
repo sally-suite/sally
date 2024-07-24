@@ -1,4 +1,4 @@
-import { arrayToMarkdownTable, letter2columnNum, memoize, numberToLetter } from "chat-list/utils";
+import { arrayToMarkdownTable, letter2columnNum, loadScript, memoize, numberToLetter } from "chat-list/utils";
 import { PyodideInterface } from 'pyodide'
 import XLSX from 'xlsx';
 import sheetApi from '@api/sheet'

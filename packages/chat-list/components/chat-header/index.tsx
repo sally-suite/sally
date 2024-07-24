@@ -92,8 +92,8 @@ export default function index() {
                                     <Youtube width={16} height={16} className="ml-2" />
                                 </a>
                             </Tooltip>
-                            <Tooltip tip={t('common.follow_sheet_chat', 'Follow Sheet Chat')}>
-                                <a target='_blank' rel="noreferrer" href="https://twitter.com/sheetchat_x">
+                            <Tooltip tip={"Follow Sally Suite"}>
+                                <a target='_blank' rel="noreferrer" href="https://x.com/sally_suite">
                                     <Twitter width={16} height={16} className="ml-2" />
                                 </a>
                             </Tooltip>

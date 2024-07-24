@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { Platform } from 'chat-list/types/plugin';
 
@@ -512,4 +513,33 @@ export const isMobile = () => {
     return /mobile|Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
         navigator.userAgent
     )
+}
+
+export function loadScript(url: string) {
+    return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.type = "text/javascript";
+        //@ts-ignore
+        if (script?.readyState) {  // 仅限IE
+            //@ts-ignore
+            script.onreadystatechange = function () {
+                //@ts-ignore
+                if (script.readyState == "loaded" || script.readyState == "complete") {
+                    //@ts-ignore
+                    script.onreadystatechange = null;
+                    resolve(null);
+                }
+            };
+        } else {  // 其他浏览器
+            script.onload = function () {
+                resolve(null);
+            };
+        }
+        // 设置脚本URL
+        script.src = url;
+
+        // 将脚本元素插入到HTML中
+        document.getElementsByTagName("head")[0].appendChild(script);
+    })
+
 }
