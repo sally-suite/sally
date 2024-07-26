@@ -88,12 +88,16 @@ export function svgAsPng(svgElement: SVGElement, superScaling = 1) {
 }
 
 export const isImageLink = (link: string) => {
-    if (link.startsWith('http')) {
-        const url = new URL(link);
-        const ext = url.pathname.split('.').pop();
-        if (ext === 'png' || ext === 'jpg' || ext === 'jpeg' || ext === 'gif' || ext === 'svg') {
-            return true;
+    try {
+        if (link.startsWith('http')) {
+            const url = new URL(link);
+            const ext = url.pathname.split('.').pop();
+            if (ext === 'png' || ext === 'jpg' || ext === 'jpeg' || ext === 'gif' || ext === 'svg') {
+                return true;
+            }
         }
+    } catch (e) {
+        return false;
     }
 }
 

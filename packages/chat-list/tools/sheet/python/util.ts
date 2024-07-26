@@ -578,12 +578,12 @@ export async function updateFileToSheet(activeSheet: string, fileDatas: {
 
 export const runScript = async (script: string) => {
     try {
-
         const pyodide = await initEnv();
 
         const result = await runFunction(script, 'main');
         // debugger;
         const fileNames = await listFiles('/output');
+
         if (!fileNames || fileNames.length <= 0) {
             return result;
         }

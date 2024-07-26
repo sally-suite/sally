@@ -116,11 +116,11 @@ export default function Image(props: any) {
     if (docType === 'chat' || docType === 'side') {
         return (
             <div className='relative'>
-                {
+                {/* {
                     loading && (
                         <Loading className='h-20' />
                     )
-                }
+                } */}
                 <img ref={image} src={imageSrc} className='rounded' onError={onError} onLoad={() => setLoading(false)} {...rest} />
                 {
                     error && (
@@ -137,11 +137,11 @@ export default function Image(props: any) {
 
         return (
             <div className='relative' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
-                {
+                {/* {
                     loading && (
                         <Loading className='h-20' />
                     )
-                }
+                } */}
                 <img ref={image} src={imageSrc} className='rounded' onError={onError} onLoad={() => setLoading(false)} {...rest} />
                 {
                     error && (
@@ -170,11 +170,11 @@ export default function Image(props: any) {
     }
     return (
         <div className='relative' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
-            {
+            {/* {
                 loading && (
                     <Loading className='h-20' />
                 )
-            }
+            } */}
             <img ref={image} src={imageSrc} className='rounded' onError={onError} onLoad={() => setLoading(false)} {...rest} />
             {
                 error && (

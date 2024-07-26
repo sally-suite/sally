@@ -22,7 +22,12 @@ export const func = async ({ input, num = 5, context }: { input: string, num: nu
     const msg = buildChatMessage(content, 'text', 'assistant');
     appendMsg(msg);
 
-    return `Task completed, Tell the user to select the picture aboved to insert into the document.`
+    // const images = results.map(({ title, imageUrl }) => {
+    //     return { title, imageUrl };
+    // });
+
+    // return JSON.stringify(images, null, 2);
+    return `The pictures has been shown to the user. You don't have to return it, Tell the user to select the picture aboved to insert into the document.`
 }
 
 export default {

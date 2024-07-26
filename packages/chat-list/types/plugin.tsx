@@ -672,7 +672,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //         return await this.handleAgentCall(message, result, toolMap, dataContext);
     //     }
     // }
-    async onReceive(message: IChatMessage, options: IChatOptions = { stream: false }) {
+    async onReceive(message: IChatMessage, options: IChatOptions = { stream: true }) {
         const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
         setTyping(true)
         setStatus('typing');
@@ -815,7 +815,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     model: options.model || model,
                     // functions,
                     tools: (options.tools || tools),
-                    stream: model == 'deepseek-chat' ? (((options?.tools || tools).length == 0) || messages[messages.length - 1].role == 'tool') : true
+                    stream: stream//model == 'deepseek-chat' ? (((options?.tools || tools).length == 0) || messages[messages.length - 1].role == 'tool') : true
                 }, async (done: boolean, res: IChatResult, abort) => {
                     this.abort = abort;
                     isStream = true;

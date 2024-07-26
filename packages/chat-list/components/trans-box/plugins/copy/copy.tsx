@@ -9,7 +9,7 @@ export default function CodeCopyBtn(props: IPluginComponentProps) {
   const { selectedText, className = '', } = props;
   const [copyOk, setCopyOk] = React.useState(false);
   const handleClick = () => {
-    copyByClipboard(selectedText);
+    copyByClipboard(selectedText.trim());
 
     setCopyOk(true);
     setTimeout(() => {

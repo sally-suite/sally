@@ -10,12 +10,13 @@ interface IChatListProps {
         top: number;
         left: number;
     }
+    onPositionChange?: (position: { top: number, left: number }) => void;
     children: React.ReactNode;
 }
 
 
 const App = (props: IChatListProps) => {
-    const { children, position: boxPosition } = props;
+    const { children, position: boxPosition, onPositionChange } = props;
     // const [lang, setLang] = useState(pageLanguage)
     const [isAuth, setIsAuth] = useState(true);
     const isFixed = useRef(false);
@@ -75,6 +76,12 @@ const App = (props: IChatListProps) => {
         });
         // editorRef.current.style.top = 'auto'
         isFixed.current = true;
+        if (onPositionChange) {
+            onPositionChange({
+                top: editorRef.current.offsetTop,
+                left: editorRef.current.offsetLeft
+            })
+        }
     };
 
     // 当鼠标离开编辑器区域时，也停止拖动

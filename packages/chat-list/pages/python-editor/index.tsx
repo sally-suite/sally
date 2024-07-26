@@ -36,10 +36,10 @@ export default function PythonEditor() {
         return result;
         // setExecutionResult(result);
     };
-    const codeCompletion = async (code: string, input: string) => {
+    const codeCompletion = async (code = '', input: string) => {
         // console.log(code, input)
         const sheetInfo = await getSheetInfo();
-        if (!code) {
+        if (!code.trim()) {
             return await createFunction(sheetInfo, input);
         } else {
             return await editFunction(sheetInfo, input, code);

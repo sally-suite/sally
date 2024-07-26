@@ -281,10 +281,10 @@ export const copyTextByCommand = (type: 'text' | 'html', html: string) => {
     let textarea;
     if (type == 'html') {
         textarea = document.createElement('div');
-        textarea.innerHTML = html;
+        textarea.innerHTML = html.trim();
     } else {
         textarea = document.createElement('textarea');
-        textarea.value = html;
+        textarea.value = html.trim();
     }
     textarea.setAttribute('readonly', '');
     textarea.style.position = 'absolute';
@@ -320,8 +320,6 @@ export const copyByClipboard = async (content: string, html?: string) => {
         }
     } else {
         try {
-            copyTextByCommand('text', content)
-        } catch (e) {
             const textBlob = new Blob([content], {
                 type: 'text/plain',
             });
@@ -330,6 +328,8 @@ export const copyByClipboard = async (content: string, html?: string) => {
                     [textBlob.type]: textBlob,
                 }),
             ]);
+        } catch (e) {
+            copyTextByCommand('text', content)
         }
     }
 }

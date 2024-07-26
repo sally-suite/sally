@@ -200,22 +200,20 @@ export const improveWriting = async (params: {
     grammar?: boolean
 }, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => {
     const { text, language, tone, isTranslate = false, expand = false, emoji = false, grammar = false } = params;
-    let transDataPrompt = `You are a writer who needs to complete the user's requests based on their input and task list.\n\nUSER INPUT:\n${text}`
+    let transDataPrompt = `You are a writer, You need to perform the following tasks and follow the rules to process the text entered by the user, and output result.`
 
     const rule = `
-RULE:
+<RULES>
 - If no language is specified, then use the same language of user input text
-- Don't use double quotes for output
-- Output result directly, don't add any additional explanation`
+- Don't use double quotes for output`
 
-
-    let task = 'TASKS:\n';
+    let task = '<TASKS>';
 
     if (isTranslate) {
         task += `\n- Translate the text into ${language} language a ${tone} tone.`
     }
     if (expand) {
-        task += `\n- Expand the text for me.`
+        task += `\n- Make the text user input longer.`
     }
 
     if (emoji) {
@@ -229,8 +227,14 @@ RULE:
 
     transDataPrompt += `\n\n${rule}`
 
-    const result = await chatByPrompt(transDataPrompt, null, {
-        temperature: 0.7,
+    transDataPrompt += `\n\nUSER INPUT:\n${text}`
+
+    transDataPrompt += `\n\nOutput result directly, Don't output the task execution process.`;
+
+    transDataPrompt += `\n\nOUTPUT:`;
+
+    const result = await chatByPrompt('', transDataPrompt, {
+        temperature: 0.5,
         stream: true
     }, callback)
     return result?.content;

@@ -6,7 +6,7 @@ SHEET INFO:
 
 RULE:
 
-1. Generate a function named "main as the main function.
+1. Generate a function named "main" as the main function.
 1. Input Excel file in the directory "/input", the file name is data.xlsx
 1. Save the modified file in the "/output" directory.
 1. Output result should be saved into the "/output" directory, the output can be xlsx file, picture, or text
@@ -47,7 +47,7 @@ def main():
 
     output_file = '/output/<chart name>.png'
     plt.savefig(output_file)
-
+    # plt.show() and plt.close # do not call these functions
 ```
 
 [CACULATION]
@@ -62,6 +62,7 @@ def main():
     # other code
 
     output_file = '/output/<name>.txt'
-    plt.savefig(output_file)
+    with open(output_file, 'w') as file:
+        file.write(f'<result>')
 
 ```

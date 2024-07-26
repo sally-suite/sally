@@ -532,9 +532,9 @@ const App = (props: IChatListProps) => {
   }, [isTranslate, expand, prompt, lang, enable, emoji])
 
 
-  useEffect(() => {
-    onOpen();
-  }, [selectedText])
+  // useEffect(() => {
+  //   onOpen();
+  // }, [selectedText])
 
   useEffect(() => {
     setInputText(selectedText)

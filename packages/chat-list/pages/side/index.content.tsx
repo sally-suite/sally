@@ -106,15 +106,23 @@ const App = () => {
     function setBoxVisibleByKey(key: string, e: Event) {
         e.preventDefault();
         e.stopPropagation();
-        const target = e.currentTarget as HTMLElement;
-        const { top, left, height } = target.parentElement.getBoundingClientRect();
-        setBoxPosition({
-            top: top + height + 10,
-            left: left + 4,
-        })
+        // boxVisible 中
+        if (!plugins.some(p => boxVisible[p.id])) {
+            const target = e.currentTarget as HTMLElement;
+            const { top, left, height } = target.parentElement.getBoundingClientRect();
+            setBoxPosition({
+                top: top + height + 10,
+                left: left + 4,
+            })
+
+        }
         setBoxVisible({
             [key]: true,
         })
+
+    }
+    function onPositionChange(position: any) {
+        setBoxPosition(position)
     }
     function showSetting(e: any) {
         e.preventDefault();
@@ -166,10 +174,7 @@ const App = () => {
     useEffect(() => {
         const handleKeyDown = (e: any) => {
             if ((e.ctrlKey || e.metaKey)) {
-                console.log(e.key)
-                console.log(activePlugins)
                 const plg = activePlugins.find(p => p?.shortcut?.toLowerCase() == e.key)
-                console.log(plg)
                 if (plg) {
                     e.preventDefault();
                     setBoxPosition({
@@ -219,7 +224,8 @@ const App = () => {
             const selectedText = window.getSelection().toString().trim();
             if (!selectedText) {
                 if (barVisible) {
-                    onClose();
+                    // onClose();
+                    setBarVisible(false);
                     return;
                 }
                 return;
@@ -290,7 +296,7 @@ const App = () => {
                 plugins.filter(p => boxVisible[p.id]).map((plg) => {
                     const Comp = plg.component;
                     return (
-                        <Container key={plg.id} position={boxPosition} >
+                        <Container key={plg.id} position={boxPosition} onPositionChange={onPositionChange} >
                             <Comp selectedText={selectedText} onClose={onClose} />
                         </Container>
                     )

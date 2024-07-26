@@ -45,9 +45,10 @@ export const chat = async (chatBody: IChatBody, callback?: (done: boolean, resul
 };
 //tools?: ToolFunction[], temperature = 0.5
 export const chatByPrompt = async (prompt = '', input = '', options: Partial<IChatBody> = {}, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => {
-    const messages: IMessageBody[] = [
-        { role: 'system', content: prompt }
-    ];
+    const messages: IMessageBody[] = [];
+    if (prompt) {
+        messages.push({ role: 'system', content: prompt });
+    }
     if (input) {
         messages.push({ role: 'user', content: input });
     }

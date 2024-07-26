@@ -46,7 +46,7 @@ const scrollToBottom = throttle((messagesEndRef: any, wrapper: any) => {
         });
     }
     return;
-}, 1000)
+}, 300)
 
 
 const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages, renderMessageContent }) => {
