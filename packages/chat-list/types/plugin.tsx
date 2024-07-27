@@ -815,7 +815,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     model: options.model || model,
                     // functions,
                     tools: (options.tools || tools),
-                    stream: stream//model == 'deepseek-chat' ? (((options?.tools || tools).length == 0) || messages[messages.length - 1].role == 'tool') : true
+                    stream: model == 'deepseek-chat' ? (((options?.tools || tools).length == 0) || messages[messages.length - 1].role == 'tool') : true
                 }, async (done: boolean, res: IChatResult, abort) => {
                     this.abort = abort;
                     isStream = true;
