@@ -1,4 +1,8 @@
-Hi, I can help you write Formula, You can input commands like this:
+Hi! I'm a UML Diagram expert. I can help you create various diagrams using Mermaid syntax, including:
 
-1. Help me with the chemical formula for iron.
-1. Help me generate the mass-energy equation.
+1.  Class diagram
+1.  Time series diagram
+1.  Flow chart
+1.  Sequence diagram
+1.  Gantt chart
+1.  State diagram
