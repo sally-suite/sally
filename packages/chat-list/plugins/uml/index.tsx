@@ -9,7 +9,7 @@ import description from './prompts/description.md'
 import i18n from 'chat-list/locales/i18n';
 import RenderUml from 'chat-list/components/render-uml'
 export class UML extends ChatPluginBase implements IChatPlugin {
-  name = i18n.t('doc.agent.uml', 'UML Diagram')
+  name = i18n.t('doc.agent.uml', 'Diagram')
   icon = PieChart;
   action = 'uml';
   shortDescription = i18n.t('doc.agent.uml.short_escription', "Help you write UML Diagram.");

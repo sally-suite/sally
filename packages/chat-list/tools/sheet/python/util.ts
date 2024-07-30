@@ -156,17 +156,17 @@ export const addPackages = (packages: string[] = []) => {
     setLocalStore('python_packages', mergedPackages)
 }
 
-export const initEnv = memoize<(onComplete?: () => void) => Promise<PyodideInterface>>(async (onComplete): Promise<PyodideInterface> => {
+export const initEnv = memoize<(packages?: string[]) => Promise<PyodideInterface>>(async (packages: string[] = []): Promise<PyodideInterface> => {
     console.log('Initializing Python environment, please wait for a moment...')
     const pyodide = await loadPyodide();
     await pyodide.loadPackage("micropip");
     const micropip = pyodide.pyimport("micropip");
     const pkgs = getPackages();
+    if (packages.length > 0) {
+        pkgs.push(...packages)
+    }
     await micropip.install(pkgs);
     console.log('Initializing Python environment ends.')
-    if (onComplete) {
-        onComplete();
-    }
     return pyodide;
 });
 
@@ -263,6 +263,8 @@ export const downloadFile = async (filePath: string) => {
         mimeType = 'image/png';
     } else if (filePath.endsWith('.jpeg') || filePath.endsWith('.jpg')) {
         mimeType = 'image/jpeg';
+    } else if (filePath.endsWith('.pptx')) {
+        mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
     } else {
         throw new Error('Unsupported file format');
     }
@@ -486,6 +488,20 @@ export const readFilesToData = async (folder: string, showFileContent = true): P
                 path,
                 data: text
             });
+        } else if (ext === 'pptx') {
+            results.push({
+                type: ext,
+                name: fileName || path,
+                path,
+                data: ''
+            });
+        } else {
+            results.push({
+                type: ext,
+                name: fileName || path,
+                path,
+                data: ''
+            });
         }
     }
     return results;
@@ -621,4 +637,23 @@ export const runScript = async (script: string) => {
         console.error(e);
         return `Script run failed, Exception:${e.message}`;
     }
+}
+
+export const readFileToBase64 = async (path: string, type = ''): Promise<string> => {
+    const pyodide = await initEnv();
+
+    const fileArrayBuffer = pyodide.FS.readFile(path, { encoding: 'binary' });
+
+    const fileBlob = new Blob([new Uint8Array(fileArrayBuffer)], { type });
+
+    const fileReader = new FileReader();
+    return new Promise((resolve, reject) => {
+        fileReader.onload = function (event: ProgressEvent<FileReader>) {
+            resolve(event.target.result.split(',')[1]);
+        };
+        fileReader.onerror = function (error) {
+            reject(error);
+        };
+        fileReader.readAsDataURL(fileBlob);
+    });
 }

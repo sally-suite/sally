@@ -3,7 +3,6 @@ import { Check, ChevronDown, ChevronUp, Copy, Edit, FileOutput, Play, } from 'lu
 import sheetApi from '@api/sheet';
 import IconButton from 'chat-list/components/icon-button'
 // import docApi from '@api/doc';
-import { ChatContext } from 'chat-list/store/chatContext';
 import sheetService from '@api/sheet';
 import { buildChatMessage, copyByClipboard } from 'chat-list/utils';
 import docApi from '@api/doc';
@@ -12,7 +11,8 @@ import { useTranslation } from 'react-i18next';
 import { setSessionStore } from 'chat-list/local/session';
 import { useNavigate } from 'react-router-dom'
 // import rehypeSanitize from 'rehype-sanitize'
-import { runFunction } from 'chat-list/tools/sheet/python/util'
+import { runFunction } from 'chat-list/tools/sheet/python/util';
+import useChatState from 'chat-list/hook/useChatState';
 
 export const Code = (props: any) => {
     const { children, } = props;
@@ -25,7 +25,7 @@ export const Code = (props: any) => {
         const lng = match ? match[1] : '';
         return lng;
     }, [])
-    const { docType, appendMsg, status } = useContext(ChatContext)
+    const { docType, appendMsg, status } = useChatState();
     const [copyOk, setCopyOk] = React.useState(false);
     const [running, setRunning] = useState(false);
     const [language, setLanguage] = useState(lng);
@@ -37,6 +37,7 @@ export const Code = (props: any) => {
     const onRun = async () => {
         try {
             setRunning(true);
+
             let result;
             if (language === 'python') {
                 result = await runFunction(script, 'main')
@@ -49,6 +50,7 @@ export const Code = (props: any) => {
             } else {
                 appendMsg(buildChatMessage(`Script run finished.`, 'text', 'assistant'))
             }
+
         } catch (e) {
             if (e) {
                 appendMsg(buildChatMessage(`Exception: ${e.message}`, 'text', 'assistant'))

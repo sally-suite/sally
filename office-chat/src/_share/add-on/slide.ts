@@ -648,3 +648,12 @@ export async function getSlidesText(id?: string): Promise<{ id: string, texts: s
 export const setSpeakerNote = async (id: string) => {
     return;
 }
+
+export async function insertSlidesFromBase64(base64: string) {
+    await PowerPoint.run(async function (context) {
+        context.presentation.insertSlidesFromBase64(base64, {
+            formatting: 'UseDestinationTheme'
+        });
+        await context.sync();
+    })
+}

@@ -606,6 +606,10 @@ export const runScript = runCode;
  */
 export const getSheetInfo = async (): Promise<{ current: string, sheets: string[] }> => {
     const file: File = window.INPUT_EXCEL_FILE;
+
+    if (!file) {
+        return null;
+    }
     const buffer = await blobToArrayBuffer(file);
     const workbook = XLSX.read(buffer, { type: 'array' });
     const sheetNames = workbook.SheetNames;

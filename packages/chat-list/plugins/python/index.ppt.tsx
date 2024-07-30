@@ -1,17 +1,13 @@
 import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import introduce from './promps/introduce.chat.md'
-import React from "react";
+import introduce from './promps/introduce.ppt.md'
 import instruction from './promps/instruction.md';
-import PythonRender from 'chat-list/components/render-python';
 // import { tools } from 'chat-list/tools/sheet/coder';
-import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import { initEnv } from "chat-list/tools/sheet/python/util";
 import avatarPng from 'chat-list/assets/img/python-32.png';
-import CardUpload from 'chat-list/components/card-upload';
 
 /**
  * Code generation and run it in Google Apps Script
@@ -21,8 +17,8 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   icon = avatarPng;
   // model = null;
   action = "python";
-  placeholder = "Tell me your tasks";
-  shortDescription = i18n.t('sheet.agent.python.short_escription', "Generate python code and run it to edit data or generate charts.");
+  placeholder = "Please enter your slide requirements";
+  shortDescription = "Generate python code to create Powerpoint.";
   description = description;
   instruction = instruction;
   introduce = introduce;
@@ -49,28 +45,9 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     }
   }
   tools = ['pip_install', 'python_interpreter'];
-  injectContext = async () => {
-    return await getSheetInfo()
-  }
   initialize = false
-  uploadFile = async () => {
-    const { appendMsg } = this.context;
-    return new Promise((resolve, reject) => {
-      appendMsg(this.buildChatMessage(<CardUpload onUpload={(files) => {
-        window.INPUT_EXCEL_FILE = files[0]
-        resolve(files[0])
-      }} />, 'card'))
-    })
-  }
   async onReceive(message: IChatMessage, options?: { stream: boolean; }): Promise<any> {
     const { showMessage } = this.context;
-    const { type, files } = message;
-    if (type == 'parts') {
-      window.INPUT_EXCEL_FILE = files[0]
-    }
-    if (!window.INPUT_EXCEL_FILE) {
-      await this.uploadFile();
-    }
     if (!this.initialize) {
       const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
       await initEnv();
@@ -79,24 +56,6 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     }
 
     return await super.onReceive(message, options)
-  }
-  // text: string;
-  // files: File[];
-  // onReceive = async (message: IChatMessage) => {
-  //   const { setTyping } = this.context;
-  //   const { type, text, files } = message;
-  //   setTyping(true);
-
-  //   if (type == 'parts') {
-  //     this.text = text;
-  //     window.INPUT_EXCEL_FILE = files[0]
-  //   }
-  //   return super.onReceive(message)
-  // };
-  render = () => {
-    return (
-      <PythonRender />
-    )
   }
 }
 

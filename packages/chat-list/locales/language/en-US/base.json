@@ -85,7 +85,7 @@
   "doc.agent.vision": "Vision",
   "doc.agent.vision.short_escription": "Extract information from images.",
   "doc.agent.formula": "Formula",
-  "doc.agent.uml": "UML Diagram",
+  "doc.agent.uml": "Diagram",
   "doc.agent.uml.short_escription": "Help you write UML Diagram.",
   "doc.agent.function.short_escription": "Help you write formula.",
   "doc.agent.sally.placeholder": "Please enter your question or request...",

@@ -79,41 +79,41 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   return (
     <div className={`relative group w-full ${className}`}>
       <div ref={container}>
-        <ErrorBoundary fallback={content}>
-          <ReactMarkdown
-            className={`markdown`}
-            children={content}
-            components={{
-              pre: Code,
-              // "mjx-container": ({ node, ...props }: any) => {
-              //   // console.log(node)
-              //   return <MathMark {...props} />
-              // },
-              code: CodeInline,
-              svg: ({ node, ...props }: any) => {
-                // console.log(node)
-                return <Svg {...props}></Svg>;
-              },
-              a: ({ node, ...props }: any) => {
-                const url = props.href;
-                if (isImageLink(url)) {
-                  return <Image src={url} />;
-                }
-                return <a target='_blank' {...props}></a>;
-              },
-              img: ({ node, ...props }: any) => {
-                // console.log(props)
-                return <Image {...props}></Image>;
-              },
-              table: ({ node, ...props }: any) => {
-                return <Table showMenu={showTableMenu} {...props}></Table>;
-              },
-              ...components
-            }}
-            remarkPlugins={remarkPlugins}
-            rehypePlugins={rehypePlugins}
-          />
-        </ErrorBoundary>
+        {/* <ErrorBoundary fallback={content}> */}
+        <ReactMarkdown
+          className={`markdown`}
+          children={content}
+          components={{
+            pre: Code,
+            // "mjx-container": ({ node, ...props }: any) => {
+            //   // console.log(node)
+            //   return <MathMark {...props} />
+            // },
+            code: CodeInline,
+            svg: ({ node, ...props }: any) => {
+              // console.log(node)
+              return <Svg {...props}></Svg>;
+            },
+            a: ({ node, ...props }: any) => {
+              const url = props.href;
+              if (isImageLink(url)) {
+                return <Image src={url} />;
+              }
+              return <a target='_blank' {...props}></a>;
+            },
+            img: ({ node, ...props }: any) => {
+              // console.log(props)
+              return <Image {...props}></Image>;
+            },
+            table: ({ node, ...props }: any) => {
+              return <Table showMenu={showTableMenu} {...props}></Table>;
+            },
+            ...components
+          }}
+          remarkPlugins={remarkPlugins}
+          rehypePlugins={rehypePlugins}
+        />
+        {/* </ErrorBoundary> */}
 
       </div>
       {copyContentBtn && (

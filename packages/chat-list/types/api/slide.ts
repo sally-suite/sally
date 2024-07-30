@@ -38,4 +38,5 @@ export interface ISlideService {
     getSlides: (isSelected: boolean) => Promise<{ id: string }[]>;
     setSpeakerNote: (id: string, content: string) => Promise<void>;
     getSelectedSlides: () => Promise<{ id: string, num: number, texts: string[] }[]>;
+    insertSlidesFromBase64?: (bae64: string) => Promise<void>;
 }

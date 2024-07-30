@@ -11,10 +11,11 @@ import IconButton from './IconButton';
 interface IFolderProps {
     showFileContent?: boolean;
     folder: string;
+    folderName?: string;
 }
 
 export default React.forwardRef(function Folder(props: IFolderProps, ref) {
-    const { folder, showFileContent = true } = props;
+    const { folder, folderName, showFileContent = true } = props;
     const [marks, setMarks] = useState<{ type: string, name: string, path: string, data: string | { name: string, data: string[][] }[] }[]>([]);
     const [fileStatus, setFileStatus] = useState<{ [x: string]: boolean }>({});
     const [folderStatus, setFolderStatus] = useState(false);
@@ -102,7 +103,7 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
                     'text-gray-500 cursor-pointer transition-all pointer-events-auto',
                     folderStatus ? 'rotate-90' : ''
                 )} />
-                {folder}
+                {folderName || folder}
             </div>
             {
                 folderStatus && (
@@ -121,7 +122,7 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
                                     <div key={i} className='border-b'>
                                         <div className='flex flex-row items-center justify-between p-1 cursor-pointer hover:bg-gray-100' onClick={onExpand.bind(null, fileName)} >
                                             <div className='flex flex-row items-center'>
-                                                {showFileContent && (
+                                                {(showFileContent && data) && (
                                                     <ChevronRight className={cn(' text-gray-500 transition-transform', !fileStatus[fileName] ? 'rotate-90' : '')} height={18} width={18} />
                                                 )}
                                                 {name}.{type}
@@ -132,7 +133,7 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
                                             </div>
                                         </div>
                                         {
-                                            (showFileContent && !fileStatus[fileName]) && (
+                                            (showFileContent && data && !fileStatus[fileName]) && (
                                                 <div className='p-2'>
                                                     {renderFile({ type, data, name })}
                                                 </div>

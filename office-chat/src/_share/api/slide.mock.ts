@@ -1,14 +1,11 @@
-import { IChatBody, IChatResult, ICompletionsBody, IMessageBody } from 'chat-list/types/chat';
-import { IUserOrderState } from 'chat-list/types/license';
-import { IChatWithPromptOptions, ISlideItem, ISlideService } from 'chat-list/types/api/slide'
+import { IMessageBody } from 'chat-list/types/chat';
+import { IChatWithPromptOptions, ISlideService } from 'chat-list/types/api/slide'
 import {
   insertText, insertTable, getSelectedText,
   registSelectEvent, runScript, insertImage, getDocumentContent,
   getSelectedImageInfo, createPage, generateSlide, deselect, createCover, createEnd, getSlidesText, getSlides,
-  setSpeakerNote, getSelectedSlides
+  setSpeakerNote, getSelectedSlides, insertSlidesFromBase64
 } from '../add-on/slide'
-import { isProd } from 'chat-list/utils';
-import api from './index';
 
 class SheetServiceMock implements ISlideService {
   showSidePanel: (name: string, type: string) => Promise<void>;
@@ -31,6 +28,7 @@ class SheetServiceMock implements ISlideService {
   getSlidesText = getSlidesText;
   getSlides = getSlides;
   setSpeakerNote = setSpeakerNote;
-  getSelectedSlides = getSelectedSlides
+  getSelectedSlides = getSelectedSlides;
+  insertSlidesFromBase64 = insertSlidesFromBase64;
 }
 export default new SheetServiceMock();

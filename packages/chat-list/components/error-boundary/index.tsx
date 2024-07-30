@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ErrorBoundary } from "react-error-boundary";
 import { logEvent } from 'chat-list/service/log'
 export interface ErrorWarperProps {
@@ -20,6 +20,9 @@ export default React.memo(function ErrorWraper(props: ErrorWarperProps) {
             </div>
         );
     }
+    // useEffect(()=>{
+
+    // },[children])
     return (
         <ErrorBoundary fallbackRender={fallbackRender} >
             {children}

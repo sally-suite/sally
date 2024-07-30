@@ -4,8 +4,11 @@ import { ITool } from 'chat-list/types/plugin';
 import generate_ppt_by_step from './generate_ppt_by_step'
 import generate_speaker_notes from './generate_speaker_notes'
 // import caclulateByRequirement from './calculate-by-requirement';
+import python_interpreter from './python-interpreter-slide';
+import python_install from 'chat-list/tools/sheet/python/pip-install';
 
 export const tools: ITool[] = [
-    generate_ppt_by_step, generate_speaker_notes
+    generate_ppt_by_step, generate_speaker_notes, python_interpreter, python_install
 ];
+
 export default tools;

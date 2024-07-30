@@ -736,6 +736,7 @@ function App({
             <div className="flex flex-col flex-1 shrink-0 overflow-auto border-r border-gray-300">
               <Folder ref={inputFolder} folder='/input' showFileContent={false} />
               <Folder ref={outputFolder} folder='/output' showFileContent={true} />
+              <Folder folder='/home/pyodide' folderName="" showFileContent={false} />
             </div>
           </div>
 
