@@ -50,7 +50,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     const { showMessage } = this.context;
     if (!this.initialize) {
       const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
-      await initEnv();
+      await initEnv(['python-pptx']);
       toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
       this.initialize = true;
     }
