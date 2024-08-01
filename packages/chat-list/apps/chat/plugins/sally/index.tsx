@@ -9,6 +9,7 @@ import { initEnv, prepareFolder, writeFile } from "chat-list/tools/sheet/python/
 import CardTools from 'chat-list/components/card-tools';
 import CardAgents from 'chat-list/components/card-agents';
 import React from 'react';
+import { getSheetInfo } from 'chat-list/service/sheet';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -44,6 +45,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   tools: any[] = ['search', 'python_interpreter'];
   agents: any[] = [];
   initialize = false;
+  injectContext = async () => {
+    return await getSheetInfo()
+  }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins, showMessage } = this.context;
     // const text = message.content as string;
