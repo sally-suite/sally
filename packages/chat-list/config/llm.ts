@@ -11,8 +11,8 @@ export const MODEL_LIST = [
         name: 'DEEPSEAK'
     },
     {
-        value: 'gpt-3.5-turbo',
-        name: 'GPT-3.5'
+        value: 'gpt-4o-mini',
+        name: 'GPT-4o-mini'
     },
     {
         value: 'gpt-4o',
@@ -45,8 +45,12 @@ export const VISION_MODEL_LIST = [
         value: 'gpt-4o',
         name: 'GPT-4o'
     },
+    {
+        value: 'gpt-4o-mini',
+        name: 'GPT-4o-mini'
+    },
 ];
 
-export const DEFAULT_MODEL = 'gpt-3.5-turbo';
+export const DEFAULT_MODEL = 'gpt-4o-mini';
 
 export default VISION_MODEL_LIST;

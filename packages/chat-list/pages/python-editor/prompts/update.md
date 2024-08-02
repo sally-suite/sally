@@ -54,7 +54,7 @@ def main():
 
     output_file = '/output/<chart name>.png'
     plt.savefig(output_file)
-
+    # plt.close # do not call close functions
 ```
 
 [CACULATION]
@@ -69,6 +69,7 @@ def main():
     # other code
 
     output_file = '/output/<name>.txt'
-    plt.savefig(output_file)
+    with open(output_file, 'w') as file:
+        file.write(f'<result>')
 
 ```

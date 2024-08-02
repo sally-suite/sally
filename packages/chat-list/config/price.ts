@@ -16,6 +16,7 @@ export const Points = [
 
 export const PointConfig: { [x: string]: number } = {
     'gpt-3.5-turbo': 1,
+    'gpt-4o-mini': 1,
     'gpt-4': 8,
     'gpt-4o': 8,
     // 'gemini-pro': 0,
