@@ -4,13 +4,14 @@ import plugins from '../plugins'
 // import useChromeStore from 'chat-list/hook/useChromeStore';
 import Toolbar from '../toolbar';
 import Checkbox from '../checkbox';
+import Button from '../button';
 
 export interface ISettingProps {
     value: {
         localDisable: boolean;
         globalDisable: boolean;
     }
-    onClose: () => void;
+    onClose?: () => void;
     onChange: (value: {
         localDisable: boolean;
         globalDisable: boolean;
@@ -39,13 +40,6 @@ export default function Setting(props: ISettingProps) {
                     <Checkbox checked={value.globalDisable} onChange={() => void 0} />
                     Disable Globally
                 </div>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px' }}>
-                <button className={styles.button} onClick={() => {
-                    onClose?.();
-                }}>
-                    Close
-                </button>
             </div>
         </div>
     )

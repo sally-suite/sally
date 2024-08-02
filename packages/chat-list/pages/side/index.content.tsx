@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import React, { useEffect, useRef, useState } from 'react';
 import cn from 'classnames';
-import { X } from 'lucide-react'
+import { Wrench, X } from 'lucide-react'
 import Icon from 'chat-list/components/icon';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import styles from './content.module.css';
@@ -135,6 +135,18 @@ const App = () => {
         })
         setSettingVisible(true)
     }
+    function showToolbar(e: any) {
+        e.preventDefault();
+        e.stopPropagation();
+        const target = e.currentTarget as HTMLElement;
+        const { top, left, height } = target.parentElement.getBoundingClientRect();
+        setBarPosition({
+            top: top + -10 - height,
+            left: left - 200,
+        })
+        setBarVisible(true)
+
+    }
     function showDisableSetting(e: any) {
         e.preventDefault();
         e.stopPropagation();
@@ -173,8 +185,11 @@ const App = () => {
     // 添加快捷键监听器
     useEffect(() => {
         const handleKeyDown = (e: any) => {
+
             if ((e.ctrlKey || e.metaKey)) {
+                console.log(e.key)
                 const plg = activePlugins.find(p => p?.shortcut?.toLowerCase() == e.key)
+                console.log(activePlugins)
                 if (plg) {
                     e.preventDefault();
                     setBoxPosition({
@@ -197,10 +212,10 @@ const App = () => {
         };
     }, [boxVisible, activePlugins]);
     // 判断父元素是否有id为sally-input的元素
-    const isSallyContainer = (element: any): boolean => {
+    const isParentContain = (element: any, id: string): boolean => {
         if (!element) return false;
-        if (element.id === 'sally-container') return true;
-        return isSallyContainer(element.parentElement);
+        if (element.id === id) return true;
+        return isParentContain(element.parentElement, id);
     }
 
     // 添加快捷键监听器
@@ -216,34 +231,51 @@ const App = () => {
             }
 
 
-            const isContainer = isSallyContainer(e.target);
+            const isContainer = isParentContain(e.target, 'sally-container');
             if (isContainer) {
                 return;
             }
-
-            const selectedText = window.getSelection().toString().trim();
-            if (!selectedText) {
-                if (barVisible) {
-                    // onClose();
-                    setBarVisible(false);
+            setTimeout(() => {
+                const selectedText = window.getSelection().toString().trim();
+                if (!selectedText) {
+                    if (barVisible) {
+                        // onClose();
+                        setBarVisible(false);
+                        return;
+                    }
                     return;
                 }
+                setSelectedText(selectedText);
+                setBarVisible(true);
+                const left = window.innerWidth - 150;
+                setBarPosition({
+                    top: e.clientY - 60,
+                    left: e.clientX > left ? left : e.clientX
+                });
+            }, 200)
+
+        };
+        const handleMouseDown = (e) => {
+            if (globalDisable) {
                 return;
             }
-            setSelectedText(selectedText);
-            setBarVisible(true);
-            const left = window.innerWidth - 150;
-            setBarPosition({
-                top: e.clientY - 60,
-                left: e.clientX > left ? left : e.clientX
-            });
-        };
 
+            if (localDisable) {
+                return;
+            }
+
+            const isContainer = isParentContain(e.target, 'sally-toolbar');
+            if (isContainer) {
+                return;
+            }
+            setBarVisible(false);
+        }
+        document.addEventListener('mousedown', handleMouseDown);
         document.addEventListener('mouseup', handleMouseUp);
 
         return () => {
+            document.removeEventListener('mousedown', handleMouseDown);
             document.removeEventListener('mouseup', handleMouseUp);
-
         };
     }, [barVisible, localDisable, globalDisable]);
 
@@ -275,11 +307,13 @@ const App = () => {
         <div>
             {
                 barVisible && activePlugins.length > 0 && (
-                    <div style={{
-                        position: 'fixed',
-                        top: barPosition.top,
-                        left: barPosition.left
-                    }}>
+                    <div
+                        id="sally-toolbar"
+                        style={{
+                            position: 'fixed',
+                            top: barPosition.top,
+                            left: barPosition.left
+                        }}>
                         <Toolbar
                             selectedText={selectedText}
                             onClose={onClose}
@@ -296,8 +330,8 @@ const App = () => {
                 plugins.filter(p => boxVisible[p.id]).map((plg) => {
                     const Comp = plg.component;
                     return (
-                        <Container key={plg.id} position={boxPosition} onPositionChange={onPositionChange} >
-                            <Comp selectedText={selectedText} onClose={onClose} />
+                        <Container key={plg.id} position={boxPosition} onPositionChange={onPositionChange} onClose={onClose}>
+                            <Comp selectedText={selectedText} />
                         </Container>
                     )
                 })
@@ -366,12 +400,17 @@ const App = () => {
                         )
                     })
                 } */}
+
+                <div className={styles.barItem} onClick={showDisableSetting} >
+                    <X height={16}
+                        width={16} className={styles.textGray} />
+                </div>
                 <div className={styles.barItem} onClick={showSetting} >
                     <Settings height={16}
                         width={16} className={styles.textGray} />
                 </div>
-                <div className={styles.barItem} onClick={showDisableSetting} >
-                    <X height={16}
+                <div className={styles.barItem} onClick={showToolbar} >
+                    <Wrench height={16}
                         width={16} className={styles.textGray} />
                 </div>
                 <div className={styles.barItem} onClick={openSidePanel}>
@@ -390,7 +429,9 @@ const App = () => {
             </div>
             {
                 settingVisible && (
-                    <Container position={boxPosition} >
+                    <Container position={boxPosition} onClose={() => {
+                        setSettingVisible(false);
+                    }}  >
                         <Setting list={list} onChange={(value) => {
                             setList(value);
                         }} onClose={() => {
@@ -401,13 +442,13 @@ const App = () => {
             }
             {
                 disableVisible && (
-                    <Container position={boxPosition} >
+                    <Container position={boxPosition} onClose={() => {
+                        setDisableVisible(false);
+                    }} >
                         <DisableSetting value={{ localDisable, globalDisable }} onChange={(value) => {
                             setLocalDisable(value.localDisable);
                             setGlobalDisable(value.globalDisable);
-                        }} onClose={() => {
-                            setDisableVisible(false);
-                        }} >
+                        }}>
                         </DisableSetting>
                     </Container>
                 )

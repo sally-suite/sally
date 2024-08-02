@@ -5,9 +5,13 @@
   flex-direction: column;
 }
 
+.container * {
+  box-sizing: border-box;
+}
 .select {
   width: 120px;
-  height: 24px; /* 设置高度为32像素 */
+  height: 24px;
+  line-height: 16px;
   padding: 3px 5px;
   font-size: 14px; /* 调整字体大小 */
   border: 1px solid #ccc; /* 添加边框 */

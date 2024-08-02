@@ -9,8 +9,8 @@ import LanguageList from 'chat-list/components/language-list/selector'
 import useLocalStore from 'chat-list/hook/useChromeStore';
 import cn from 'classnames';
 import { getLanguage } from 'chat-list/data/translate/languages';
-import Checkbox from '../../checkbox'
-
+import Checkbox from '../../checkbox';
+import Button from '../../button';
 interface IChatListProps {
   position?: {
     top: number;
@@ -634,7 +634,7 @@ const App = (props: IChatListProps) => {
       <div className={styles.inputBar}>
         <textarea
           ref={inputRef}
-          rows={4}
+          rows={3}
           id="sally-input"
           value={inputText}
           onChange={e => {
@@ -652,43 +652,31 @@ const App = (props: IChatListProps) => {
             <SendHorizontal />
           </span> */}
 
-        <button disabled={status === 'translating'} className={cn(styles.button, styles.primaryButton, status === 'translating' ? styles.disabledButton : '')} onClick={onSent}>
-          {
-            status == 'translating' && (
-              <Loader2 height={16} width={16} style={{ flexShrink: 0 }} className={styles.rotate} />
-            )
-          }
+        <Button loading={status == 'translating'} disabled={status === 'translating'} className={cn(styles.primaryButton, status === 'translating' ? styles.disabledButton : '')} onClick={onSent}>
           Tab
-        </button>
-        <button className={styles.button} onClick={onClear}>
+        </Button>
+        <Button onClick={onClear}>
           Reset
-        </button>
+        </Button>
         {
           translateText && (
             <>
-              <button className={styles.button} onClick={onCopy}>
+              <Button onClick={onCopy}>
                 {
                   tip === 'Copied' ? 'Copied' : 'Copy'
                 }
-              </button>
-              <button className={styles.button} onClick={onInsert}>
+              </Button>
+              <Button onClick={onInsert}>
                 Insert
-              </button>
+              </Button>
             </>
           )
         }
 
         <div style={{ flex: 1 }}></div>
-        <button className={styles.button} onClick={() => {
-          onClose?.();
-        }}>
+        <div className={styles.shortcut}>
           Ctrl + W
-        </button>
-        <button className={styles.button} onClick={() => {
-          onClose?.();
-        }}>
-          Close
-        </button>
+        </div>
       </div>
       <div className={styles.textWarper}>
         {

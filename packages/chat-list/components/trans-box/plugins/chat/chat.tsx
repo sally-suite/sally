@@ -12,6 +12,7 @@ import { chat } from 'chat-list/service/message';
 import { ChatMessageWithoutId } from 'chat-list/types/message';
 import Checkbox from '../../checkbox'
 import Markdown from '../../markdown';
+import Button from '../../button';
 // import test from './test.md'
 
 interface IChatListProps {
@@ -30,7 +31,7 @@ const App = (props: IChatListProps) => {
   const [inputText, setInputText] = useState(selectedText)
 
   const { value: chatWithPage, setValue: setChatWithPage } = useLocalStore<boolean>('chat-with-page', false);
-  const { messages, appendMsg, updateMsg, resetList } = useMessages([]);
+  const { messages, setTyping, appendMsg, updateMsg, resetList } = useMessages([]);
 
   const inputRef = useRef(null);
   const messagesRef = useRef(null);
@@ -116,6 +117,7 @@ const App = (props: IChatListProps) => {
     }
     setRefStatus('waitting');
     appendMsg(buildChatMessage(inputText, 'text', 'user'));
+    setTyping(true);
     setInputText('')
     const msgs = messages.map((item) => {
       return {
@@ -206,7 +208,7 @@ const App = (props: IChatListProps) => {
       <div className={styles.inputBar}>
         <textarea
           ref={inputRef}
-          rows={4}
+          rows={3}
           id="sally-input"
           value={inputText}
           onChange={e => {
@@ -220,33 +222,30 @@ const App = (props: IChatListProps) => {
         />
       </div>
       <div className={styles.toolBar} >
-        <button disabled={status === 'waitting'} className={cn(styles.button, styles.primaryButton, status === 'waitting' ? styles.disabledButton : '')} onClick={onSent}>
-          {
-            status == 'waitting' && (
-              <Loader2 height={16} width={16} style={{ flexShrink: 0 }} className={styles.rotate} />
-            )
-          }
+        <Button disabled={status === 'waitting'} className={cn(styles.primaryButton, status === 'waitting' ? styles.disabledButton : '')} onClick={onSent}>
           Tab
-        </button>
-        <button className={styles.button} onClick={onClear}>
+        </Button>
+        <Button onClick={onClear}>
           New chat
-        </button>
+        </Button>
 
         <div style={{ flex: 1 }}></div>
-        <button className={styles.button} onClick={() => {
-          onClose?.();
-        }}>
+        <div className={styles.shortcut} >
           Ctrl + O
-        </button>
-        <button className={styles.button} onClick={() => {
-          onClose?.();
-        }}>
-          Close
-        </button>
+        </div>
       </div>
       <div ref={messagesRef} className={styles.messages}>
         {
           messages.map((item) => {
+            if (item.type === 'typing') {
+              return (
+                <div key={item._id} className={cn(styles.messageItem)}>
+                  <div className={styles.messageContent}>
+                    <Loader2 height={16} width={16} className={styles.rotate} />
+                  </div>
+                </div>
+              )
+            }
             return (
               <div key={item._id} className={cn(styles.messageItem, item.role == 'user' ? styles.userMessage : '')}>
                 <div className={styles.messageContent}>

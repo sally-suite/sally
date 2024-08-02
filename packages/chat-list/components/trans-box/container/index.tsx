@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import styles from './index.module.css';
 import { getToken } from 'chat-list/local/local';
+import Button from '../button';
+import { X } from 'lucide-react';
 
 interface IChatListProps {
     position?: {
@@ -12,11 +14,12 @@ interface IChatListProps {
     }
     onPositionChange?: (position: { top: number, left: number }) => void;
     children: React.ReactNode;
+    onClose?: () => void;
 }
 
 
 const App = (props: IChatListProps) => {
-    const { children, position: boxPosition, onPositionChange } = props;
+    const { children, position: boxPosition, onPositionChange, onClose } = props;
     // const [lang, setLang] = useState(pageLanguage)
     const [isAuth, setIsAuth] = useState(true);
     const isFixed = useRef(false);
@@ -147,7 +150,7 @@ const App = (props: IChatListProps) => {
         >
 
             {/* <textarea className='border' /> */}
-            <div ref={editorRef} className={styles.transBox} id="translation-popup"
+            <div ref={editorRef} className={styles.container} id="translation-popup"
                 style={{
                     top: `${position.top}px`,
                     // bottom: `${position.bottom}px`,
@@ -168,9 +171,9 @@ const App = (props: IChatListProps) => {
                 {
                     !isAuth && (
                         <div className={styles.alert}>
-                            You are not logged in. Please open the Side Panel to log in.  <button className={styles.button} onClick={openSidePanel}>
+                            You are not logged in. Please open the Side Panel to log in.  <Button onClick={openSidePanel}>
                                 Open
-                            </button>
+                            </Button>
                         </div>
                     )
                 }
@@ -178,6 +181,9 @@ const App = (props: IChatListProps) => {
                     <span className={styles.hand}>
                         ==
                     </span>
+                </div>
+                <div className={styles.close} onClick={onClose}>
+                    <X height={16} width={16}></X>
                 </div>
             </div>
         </div>

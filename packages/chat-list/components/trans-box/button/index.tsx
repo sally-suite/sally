@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import styles from './index.module.css';
 import { Loader2, LucideIcon } from 'lucide-react';
+import cn from 'classnames';
 
 interface IButtonProps {
     title?: string;
@@ -8,11 +9,13 @@ interface IButtonProps {
     children?: React.ReactNode;
     loading?: boolean;
     disabled?: boolean;
-    onClick?: (e: any) => Promise<void>;
+    onClick?: (e?: any) => void;
+    className?: string;
+
 }
 
 export default function Button(props: IButtonProps = {}) {
-    const { loading, icon, disabled, onClick, children, ...rest } = props;
+    const { loading, icon, disabled, onClick, children = '', className, ...rest } = props;
     const [waiting, setWaiting] = useState(loading);
     const onBtnClick = async (e: any) => {
         try {
@@ -34,9 +37,9 @@ export default function Button(props: IButtonProps = {}) {
     const Icon: any = icon;
 
     return (
-        <button className={styles.button} onClick={onBtnClick} disabled={disabled} {...rest}>
-            {waiting && <Loader2 height={14} width={14} className='rotate' />}
-            {!waiting && <Icon height={14} width={14} />}
+        <button className={cn(styles.button, className)} onClick={onBtnClick} disabled={disabled} {...rest}>
+            {waiting && <Loader2 height={14} width={14} className={styles.rotate} />}
+            {!waiting && Icon && <Icon height={14} width={14} />}
             {children}
         </button>
     )

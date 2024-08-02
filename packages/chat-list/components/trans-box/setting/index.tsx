@@ -4,6 +4,7 @@ import plugins from '../plugins'
 // import useChromeStore from 'chat-list/hook/useChromeStore';
 import Toolbar from '../toolbar';
 import Checkbox from '../checkbox';
+import Button from '../button';
 
 export interface ISettingProps {
     list: { id: string, name: string }[]
@@ -54,13 +55,6 @@ export default function Setting(props: ISettingProps) {
                         )
                     })
                 }
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px' }}>
-                <button className={styles.button} onClick={() => {
-                    onClose?.();
-                }}>
-                    Close
-                </button>
             </div>
         </div>
     )

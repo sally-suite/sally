@@ -5,7 +5,7 @@ import { translate } from 'chat-list/service/translate';
 import { Loader2 } from 'lucide-react';
 import LanguageList from 'chat-list/components/language-list/selector'
 import useChromeStore from 'chat-list/hook/useChromeStore';
-
+import Button from '../../button'
 import cn from 'classnames';
 import { getLanguage } from 'chat-list/data/translate/languages';
 
@@ -176,7 +176,6 @@ const App = (props: IChatListProps) => {
       <div className={styles.inputBar}>
         <textarea
           ref={inputRef}
-          rows={4}
           id="sally-input"
           value={inputText}
           onChange={e => {
@@ -190,59 +189,34 @@ const App = (props: IChatListProps) => {
         />
       </div>
       <div className={styles.toolBar} >
-        <button disabled={status === 'translating'} className={cn(styles.button, styles.primaryButton, status === 'translating' ? styles.disabledButton : '')} onClick={onSent}>
-          {
-            status == 'translating' && (
-              <Loader2 height={16} width={16} style={{ flexShrink: 0 }} className={styles.rotate} />
-            )
-          }
+        <Button loading={status == 'translating'} disabled={status === 'translating'} className={cn(styles.primaryButton, status === 'translating' ? styles.disabledButton : '')} onClick={onSent}>
           Tab
-        </button>
-        <button className={styles.button} onClick={onClear}>
-          Reset
-        </button>
+        </Button>
         {
           translateText && (
             <>
-              <button className={styles.button} onClick={onCopy}>
+              <Button onClick={onCopy}>
                 {tip === 'Copied' ? tip : 'Copy'}
-              </button>
+              </Button>
             </>
           )
         }
 
         <div style={{ flex: 1 }}></div>
-        <button className={styles.button} onClick={() => {
-          onClose?.();
-        }}>
+        <div className={styles.shortcut}>
           Ctrl + T
-        </button>
-        <button className={styles.button} onClick={() => {
-          onClose?.();
-        }}>
-          Close
-        </button>
+        </div>
       </div>
       <div className={styles.textWarper}>
         {
           translateText && (
             <div className={styles.selectedTextWarper}>
-              <span style={{
-                float: 'left'
-              }}>
-                [{translateText.length}]
-              </span>
               <span ref={transTextEle} className={styles.selectedText}  >
-                {translateText}
+                {translateText || ''}
               </span>
             </div>
-
           )
         }
-
-        {/* <span onClick={onClose} className={styles.close} >
-            <XCircle height={16} width={16} color='#6b7280' />
-          </span> */}
       </div>
     </div>
   );
