@@ -168,7 +168,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = ['generate_table', 'generate_function', 'recommend_charts', 'code_interpreter'];
+  tools = ['generate_table', 'complete_table', 'generate_function', 'recommend_charts', 'code_interpreter'];
   agents = ['intelligent', 'translate', 'vision', 'python', 'vba'];
   injectContext = async () => {
     return await getSheetInfo()

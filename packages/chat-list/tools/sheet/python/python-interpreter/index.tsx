@@ -72,7 +72,7 @@ export default {
             },
             'explain': {
                 "type": "string",
-                "description": `Explain the python code`
+                "description": `Explain the python code using user's language`
             },
         },
         "required": ["active_sheet", 'script', 'explain']

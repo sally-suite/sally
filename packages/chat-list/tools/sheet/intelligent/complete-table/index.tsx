@@ -7,6 +7,7 @@ import { chatByPrompt } from "chat-list/service/message";
 import answerDataTmp from './answer-data.md'
 import { IChatMessage } from "chat-list/types/message";
 import { getValues } from "chat-list/service/sheet";
+import { Puzzle } from "lucide-react";
 
 /**
  * Code generation and run it in Google Apps Script
@@ -88,7 +89,8 @@ export default {
     type: 'function',
     name: 'complete_table',
     description,
-    tip: 'Complete the table based on the header ',
+    tip: '',
+    icon: Puzzle,
     parameters: {
         "type": "object",
         "properties": {

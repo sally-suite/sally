@@ -41,7 +41,8 @@ export default {
             },
             'explain': {
                 "type": "string",
-                "description": `Explain the script`
+                "description": `Explain the python code using user's language`
+
             },
         },
         "required": ['script', 'explain']

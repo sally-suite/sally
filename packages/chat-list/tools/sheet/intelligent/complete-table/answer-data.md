@@ -1,6 +1,6 @@
-This is JSON format data , I need you to edit or complete the data by batch,
+Complete table data with missing data.
 
-JSON DATA:
+TABLE DATA:
 
 ```json
 {{tableData}}
@@ -8,6 +8,5 @@ JSON DATA:
 
 RULES:
 
-- Do not overwrite the original data.
-- Output new data in JSON format with same structure as the original data.
-- Complete each row of data based on table header
+- Output new data in JSON format with same structure as the original data
+- Fill in missing data in empty cells
