@@ -35,11 +35,16 @@ export default function PythonEditor() {
         if (script.startsWith('!') || script.startsWith('pip')) {
             // input is "!pip install numpy",write code to extract package name
             const packages = extractPackageNames(script);
+            console.log('packages', packages)
             if (packages && packages.length > 0) {
-                await pipInstall(packages);
-                return `Install ${packages.join(', ')} successfully`;
+                try {
+                    await pipInstall(packages);
+                    return `Install ${packages.join(', ')} successfully`;
+                } catch (e) {
+                    return e.message;
+                }
             } else {
-                return `No packages found`;
+                return `No packages found in command.`;
             }
         }
         // await pushHistory();
