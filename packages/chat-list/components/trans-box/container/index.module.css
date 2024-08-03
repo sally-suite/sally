@@ -12,6 +12,9 @@
   min-width: 400px;
   max-width: 500px;
   box-shadow: 0 14px 40px -4px #00000014, 0 12px 40px -4px #00000014;
+  font-family: -apple-system, 'system-ui', Helvetica Neue, Tahoma, PingFang SC,
+    Microsoft Yahei, Arial, Hiragino Sans GB, sans-serif, Apple Color Emoji,
+    Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
 }
 .transBox * {
   box-sizing: border-box;
@@ -73,9 +76,12 @@
   height: 20px;
   width: 100%;
   z-index: 20;
-  cursor: move;
+  cursor: grab;
   text-align: center;
   line-height: 20px;
+}
+.handBar:active {
+  cursor: grabbing;
 }
 .handBar:hover .hand {
   display: block;

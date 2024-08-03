@@ -103,7 +103,7 @@ const App = (props: IChatListProps) => {
         element.focus();
       }
     } catch (e) {
-      // console.log(e)
+      console.log(e)
     }
 
   }
@@ -141,29 +141,21 @@ const App = (props: IChatListProps) => {
       setTip('Inserted');
 
     }
-    else if (currentEditableElement && currentEditableElement.contentEditable) {
+    else if (currentEditableElement && currentEditableElement.contentEditable === true) {
       const newText = currentEditableElement.textContent.trim();
 
       const diffText = getDiffText(historyContent, newText);
 
-      // replaceTextUsingInnerHTML(currentEditableElement, diffText, translation)
-      // insertTextAtCursor(currentEditableElement, replacedText || translation)
       replaceTextInContentEditable(currentEditableElement, diffText, translation)
       historyContent = currentEditableElement.textContent.trim(); // 更新历史内容
-      // console.log(historyContent)
-      // console.log('historyContent', historyContent)
       moveCursorToEnd(currentEditableElement);
       await copyContent(translation);
       setTip('Copied');
     }
     else {
-
       const content = translation.replace(/^\s+|\s+$/g, '');
       await copyContent(content);
-
-      historyContent = currentEditableElement?.value || currentEditableElement?.textContent.trim() || ''; // 更新历史内容
-      // console.log(historyContent)
-      moveCursorToEnd(currentEditableElement);
+      historyContent = '';
       setTip('Copied');
     }
   }
@@ -299,18 +291,19 @@ const App = (props: IChatListProps) => {
   function init() {
     const translationPopup = editorRef.current;
     function focusin(event: any) {
-      // console.log('focusin')
       if (!enable) {
         return;
       }
+      console.log(event.target.id)
       if (event.target.id === 'sally-input') {
         return;
       }
       const tagName = event.target.tagName.toLowerCase();
-      if (tagName === 'input' || tagName === 'textarea' || event.target.isContentEditable) {
-        // console.log(event.target.isContentEditable)
+      if (tagName === 'input' || tagName === 'textarea' || event.target.isContentEditable === true) {
+
         currentEditableElement = event.target;
         historyContent = currentEditableElement.value || currentEditableElement.textContent.trim(); // 更新历史内容
+        console.log('focusin', currentEditableElement)
       }
     }
     function focusout(event: any) {
@@ -322,11 +315,11 @@ const App = (props: IChatListProps) => {
     }
 
     const onInput = debounce(async () => {
-      // console.log('input')
+
       if (!enable) {
         return;
       }
-      // console.log(currentEditableElement)
+
       if (!currentEditableElement) return;
       const newText = currentEditableElement.value || currentEditableElement.textContent.trim();
       if (!newText) {
@@ -340,12 +333,7 @@ const App = (props: IChatListProps) => {
         historyContent = newText;
         return;
       }
-      // const cursorPosition = getCursorPosition(currentEditableElement);
 
-      // const isAtEnd = cursorPosition >= newText.length;
-      // console.log(isAtEnd)
-      //if (isAtEnd) { // 只有在光标在元素末尾时触发翻译
-      // console.log('dif', historyContent, newText)
 
       const diffText = getDiffText(historyContent, newText);
 
@@ -385,12 +373,12 @@ const App = (props: IChatListProps) => {
     }, 100);
 
     async function onKeydown(event: any) {
-      // console.log('onKeydown')
+
       if (!enable) {
         return;
       }
       if (event.key === 'Tab') {
-        console.log(event.key)
+
         event.preventDefault();
         if (statusRef.current === 'inputing') {
           setRefStatus('translating');
@@ -453,7 +441,6 @@ const App = (props: IChatListProps) => {
       }
     }
 
-
     document.body.addEventListener('focusin', focusin);
     document.body.addEventListener('focusout', focusout);
     document.body.addEventListener('input', onInput);
@@ -461,6 +448,8 @@ const App = (props: IChatListProps) => {
     // document.addEventListener('selectionchange', onSelection)
 
 
+    currentEditableElement = document.activeElement;
+    historyContent = currentEditableElement.value || currentEditableElement.textContent.trim(); // 更新历史内容
     return () => {
       document.body.removeEventListener('focusin', focusin);
       document.body.removeEventListener('focusout', focusout);
@@ -639,7 +628,13 @@ const App = (props: IChatListProps) => {
           value={inputText}
           onChange={e => {
             e.stopPropagation();
-            setInputText(e.target.value)
+            setInputText(e.target.value);
+            if (status !== 'inputing') {
+              setTranslateText('');
+              setStatus('inputing')
+              statusRef.current = 'inputing';
+              setTip('Tab');
+            }
           }}
           placeholder='Input text here or select text from web page'
           className={styles.inputField}

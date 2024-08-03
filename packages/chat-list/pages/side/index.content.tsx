@@ -187,11 +187,12 @@ const App = () => {
         const handleKeyDown = (e: any) => {
 
             if ((e.ctrlKey || e.metaKey)) {
-                console.log(e.key)
+
                 const plg = activePlugins.find(p => p?.shortcut?.toLowerCase() == e.key)
-                console.log(activePlugins)
+
                 if (plg) {
                     e.preventDefault();
+                    e.stopPropagation();
                     setBoxPosition({
                         top: 20,
                         left: window.innerWidth - 400,

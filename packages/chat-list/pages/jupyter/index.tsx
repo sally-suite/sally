@@ -4,8 +4,8 @@ import CodeEditor from 'chat-list/components/code-editor/python';
 import sheetApi from '@api/sheet'
 import { getSheetInfo, getValues } from 'chat-list/service/sheet';
 import { editFunction, createFunction, } from './util';
-import { runScript } from 'chat-list/tools/sheet/python/util';
-import { createXlsxFile, initEnv, prepareFolder, writeFile } from 'chat-list/tools/sheet/python/util';
+import { pipInstall, runScript } from 'chat-list/tools/sheet/python/util';
+import { createXlsxFile, initEnv, prepareFolder, writeFile, extractPackageNames } from 'chat-list/tools/sheet/python/util';
 // import { getSessionStore } from 'chat-list/local/session';
 import Loading from 'chat-list/components/loading';
 import { cn } from 'chat-list/lib/utils';
@@ -32,6 +32,17 @@ export default function PythonEditor() {
 
     const onRun = async (code: string) => {
         // await pushHistory();
+        const script = code.trim();
+        if (script.startsWith('!') || script.startsWith('pip')) {
+            // input is "!pip install numpy",write code to extract package name
+            const packages = extractPackageNames(script);
+            if (packages && packages.length > 0) {
+                await pipInstall(packages);
+                return `Install ${packages.join(', ')} successfully`;
+            } else {
+                return `No packages found`;
+            }
+        }
         await initData();
         const result = await runScript(code);
         return result;

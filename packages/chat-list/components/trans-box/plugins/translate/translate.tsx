@@ -64,7 +64,7 @@ const App = (props: IChatListProps) => {
         if (!lang || lang === 'none') {
           return;
         }
-        // console.log(event.key)
+
         event.preventDefault();
         if (statusRef.current === 'inputing') {
           setRefStatus('translating');

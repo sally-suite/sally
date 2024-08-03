@@ -657,3 +657,12 @@ export const readFileToBase64 = async (path: string, type = ''): Promise<string>
         fileReader.readAsDataURL(fileBlob);
     });
 }
+
+export function extractPackageNames(command: string) {
+    const regex = /^!?(\s*pip install (.+))/;
+    const match = command.match(regex);
+    if (match) {
+        return match[1].split(/\s+/).filter(pkg => pkg.length > 0);
+    }
+    return [];
+}
