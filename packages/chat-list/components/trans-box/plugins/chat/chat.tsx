@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import React, { useEffect, useRef, useState } from 'react';
 
-import { buildChatMessage, debounce, uuid } from 'chat-list/utils'
+import { buildChatMessage, uuid } from 'chat-list/utils'
 
 import styles from '../../index.module.css';
-import { Loader2 } from 'lucide-react';
+import { CornerDownRight, Loader2, X } from 'lucide-react';
 import useLocalStore from 'chat-list/hook/useChromeStore';
 import cn from 'classnames';
 import useMessages from 'chat-list/hook/useMesssages';
@@ -13,25 +13,24 @@ import { ChatMessageWithoutId } from 'chat-list/types/message';
 import Checkbox from '../../checkbox'
 import Markdown from '../../markdown';
 import Button from '../../button';
+import { Input } from 'chat-list/components/ui/input';
+import { SendButton } from 'chat-list/components/composer/Composer/SendButton';
+import { IChatBoxProps } from '../../types';
+import { useTranslation } from 'react-i18next';
 // import test from './test.md'
-
-interface IChatListProps {
-  selectedText?: string;
-  className?: string;
-  onClose: () => void;
-}
 
 type IStatus = 'inputing' | 'waitting' | 'done';
 
-const App = (props: IChatListProps) => {
-  const { onClose, selectedText } = props;
+const App = (props: IChatBoxProps) => {
+  const { onClose, selectedText: text } = props;
   const [status, setStatus] = useState<IStatus>('inputing');
   const statusRef = useRef<IStatus>('inputing');
   // const [lang, setLang] = useState(pageLanguage)
-  const [inputText, setInputText] = useState(selectedText)
-
+  const [inputText, setInputText] = useState('')
+  const [selectedText, setSelectedText] = useState(text);
   const { value: chatWithPage, setValue: setChatWithPage } = useLocalStore<boolean>('chat-with-page', false);
   const { messages, setTyping, appendMsg, updateMsg, resetList } = useMessages([]);
+  const { t } = useTranslation('side')
 
   const inputRef = useRef(null);
   const messagesRef = useRef(null);
@@ -64,51 +63,6 @@ const App = (props: IChatListProps) => {
     return pageContent;
   }
 
-  function init() {
-
-    async function onKeydown(event: any) {
-      // console.log('onKeydown')
-
-      if (event.key === 'Tab') {
-        event.preventDefault();
-        onSent();
-      }
-
-    }
-    // 判断父元素是否有id为sally-input的元素
-    const isSallyContainer = (element: any): boolean => {
-      if (!element) return false;
-      if (element.id === 'sally-container') return true;
-      return isSallyContainer(element.parentElement);
-    }
-    const onSelection = debounce(() => {
-      const activeElement = document.activeElement;
-      if (activeElement && (activeElement.id == ('sally-input'))) {
-        return;
-      }
-
-      const selections = window.getSelection();
-      const isContainer = isSallyContainer(selections.anchorNode);
-      if (isContainer) {
-        return;
-      }
-      const selectedText = selections.toString().trim();
-      if (selectedText) {
-        setStatus('inputing');
-        statusRef.current = 'inputing';
-        setInputText(selectedText);
-      }
-    }, 500);
-
-    document.body.addEventListener('keydown', onKeydown);
-    // document.addEventListener('selectionchange', onSelection)
-
-
-    return () => {
-      document.body.removeEventListener('keydown', onKeydown);
-      // document.removeEventListener('selectionchange', onSelection)
-    }
-  }
 
   const onSent = async () => {
     const inputText = inputRef.current.value;
@@ -173,22 +127,15 @@ const App = (props: IChatListProps) => {
   }
 
   useEffect(() => {
-    const unregist = init();
-    return () => {
-      unregist();
-    }
-  }, [messages, chatWithPage])
-
-  useEffect(() => {
     onOpen();
   }, [])
 
   useEffect(() => {
-    setInputText(selectedText)
-  }, [selectedText])
+    setSelectedText(text)
+  }, [text])
 
   return (
-    <div>
+    <div className='text-base flex flex-col w-full'>
       <div className={styles.topBar}>
         <Checkbox
           checked={chatWithPage}
@@ -202,26 +149,56 @@ const App = (props: IChatListProps) => {
             setChatWithPage(!chatWithPage);
           }}
         >
-          Chat with page
+          {t('chat')}
         </label>
       </div>
-      <div className={styles.inputBar}>
-        <textarea
+      {
+        selectedText.length > 0 && (
+          <div className='flex flex-row items-center px-1 w-full text-sm text-gray-500 h-6'>
+            <CornerDownRight width={16} height={16} className='inline-block' />
+            <span className='flex-1  whitespace-nowrap overflow-hidden overflow-ellipsis'>
+              [{selectedText.length}] {selectedText}
+            </span>
+            <X height={16} width={16} className='inline-block cursor-pointer' onClick={() => {
+              setSelectedText('')
+            }} />
+          </div>
+        )
+      }
+      <div className=" relative flex flex-row items-center justify-center space-x-1">
+        <Input
           ref={inputRef}
-          rows={3}
+          className='h-8 outline-none focus:outline-none pr-6 rounded-sm'
           id="sally-input"
           value={inputText}
           onChange={e => {
             e.stopPropagation();
-            setInputText(e.target.value)
+            setInputText(e.target.value);
+            if (status !== 'inputing') {
+              setStatus('inputing')
+              statusRef.current = 'inputing';
+            }
           }}
           placeholder='Message Sally'
-          className={styles.inputField}
           onSelect={(e) => e.stopPropagation()}
           onInput={e => e.stopPropagation()}
+          onKeyDown={(e) => {
+            if (!e.shiftKey && e.key === 'Enter') {
+              e.preventDefault();
+              e.stopPropagation();
+              onSent();
+            }
+          }}
+        ></Input>
+        <SendButton
+          onClick={onSent}
+          disabled={!(inputText)}
+          className=' absolute right-1 top-1/2 -translate-y-1/2'
         />
       </div>
-      <div className={styles.toolBar} >
+
+
+      {/* <div className={styles.toolBar} >
         <Button disabled={status === 'waitting'} className={cn(styles.primaryButton, status === 'waitting' ? styles.disabledButton : '')} onClick={onSent}>
           Tab
         </Button>
@@ -233,7 +210,7 @@ const App = (props: IChatListProps) => {
         <div className={styles.shortcut} >
           Ctrl + O
         </div>
-      </div>
+      </div> */}
       <div ref={messagesRef} className={styles.messages}>
         {
           messages.map((item) => {
@@ -263,6 +240,15 @@ const App = (props: IChatListProps) => {
           )
         }
       </div>
+      {
+        status == 'done' && (
+          <div className='flex flex-row items-center justify-center space-x-1'>
+            <Button onClick={onClear}>
+              {t('new_chat')}
+            </Button>
+          </div>
+        )
+      }
     </div>
   );
 };

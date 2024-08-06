@@ -12,7 +12,7 @@ function openSidePanel(selectedText: string) {
 }
 
 const SidePanel: IPagePlugin = {
-    id: 'side',
+    id: 'side_panel',
     name: 'Side Panel',
     icon: ({ selectedText }: any) => {
         return (

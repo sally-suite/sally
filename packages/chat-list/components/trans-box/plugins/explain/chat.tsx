@@ -1,10 +1,9 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import React, { useEffect, useRef, useState } from 'react';
 
-import { buildChatMessage, debounce, uuid } from 'chat-list/utils'
+import { buildChatMessage, uuid } from 'chat-list/utils'
 
 import styles from '../../index.module.css';
-import { Loader2 } from 'lucide-react';
 import useLocalStore from 'chat-list/hook/useChromeStore';
 import cn from 'classnames';
 import useMessages from 'chat-list/hook/useMesssages';
@@ -14,17 +13,15 @@ import Checkbox from '../../checkbox'
 import Markdown from '../../markdown';
 import api from '@api/index'
 import { SearchResult } from 'chat-list/types/search';
+import { IChatBoxProps } from '../../types';
+import { Textarea } from 'chat-list/components/ui/textarea';
+import { SendButton } from 'chat-list/components/composer/Composer/SendButton';
 // import test from './test.md'
 
-interface IChatListProps {
-  selectedText?: string;
-  className?: string;
-  onClose: () => void;
-}
 
 type IStatus = 'inputing' | 'waitting' | 'done';
 
-const App = (props: IChatListProps) => {
+const App = (props: IChatBoxProps) => {
   const { onClose, selectedText } = props;
   const [status, setStatus] = useState<IStatus>('inputing');
   const statusRef = useRef<IStatus>('inputing');
@@ -66,33 +63,6 @@ const App = (props: IChatListProps) => {
     return `# SEARCH RESULT:\n\n${reply}`
   }
 
-  function init() {
-
-    async function onKeydown(event: any) {
-      // console.log('onKeydown')
-
-      if (event.key === 'Tab') {
-        event.preventDefault();
-        onSent();
-      }
-
-    }
-    // 判断父元素是否有id为sally-input的元素
-    const isSallyContainer = (element: any): boolean => {
-      if (!element) return false;
-      if (element.id === 'sally-container') return true;
-      return isSallyContainer(element.parentElement);
-    }
-
-    document.body.addEventListener('keydown', onKeydown);
-    // document.addEventListener('selectionchange', onSelection)
-
-
-    return () => {
-      document.body.removeEventListener('keydown', onKeydown);
-      // document.removeEventListener('selectionchange', onSelection)
-    }
-  }
 
   const onSent = async () => {
     const inputText = inputRef.current.value;
@@ -169,12 +139,6 @@ const App = (props: IChatListProps) => {
       setSource(from);
     }
   }
-  useEffect(() => {
-    const unregist = init();
-    return () => {
-      unregist();
-    }
-  }, [messages, source])
 
   useEffect(() => {
     onOpen();
@@ -191,7 +155,7 @@ const App = (props: IChatListProps) => {
   }, [selectedText])
 
   return (
-    <div>
+    <div className='text-base flex flex-col w-full'>
       <div className={styles.topBar}>
         <Checkbox
           checked={source == 'search'}
@@ -222,45 +186,41 @@ const App = (props: IChatListProps) => {
           Wiki
         </label>
       </div>
-      <div className={styles.inputBar}>
-        <textarea
+      <div className=" relative flex flex-row items-center justify-center space-x-1">
+        <Textarea
+          rows={2}
           ref={inputRef}
-          rows={4}
+          className='h-8 outline-none focus:outline-none pr-6 rounded-sm'
           id="sally-input"
           value={inputText}
           onChange={e => {
             e.stopPropagation();
-            setInputText(e.target.value)
+            setInputText(e.target.value);
+            if (status !== 'inputing') {
+              setStatus('inputing')
+              statusRef.current = 'inputing';
+            }
           }}
-          placeholder='Message Sally'
-          className={styles.inputField}
+          placeholder='Ask Sally to...'
           onSelect={(e) => e.stopPropagation()}
           onInput={e => e.stopPropagation()}
+          onKeyDown={(e) => {
+            if ((!e.ctrlKey && !e.metaKey) && e.key === 'Enter') {
+              e.preventDefault();
+              e.stopPropagation();
+              onSent();
+            }
+          }}
+        ></Textarea>
+        <SendButton
+          onClick={onSent}
+          disabled={!(inputText)}
+          className=' absolute right-1 bottom-1'
         />
       </div>
-      <div className={styles.toolBar} >
-        <button disabled={status === 'waitting'} className={cn(styles.button, styles.primaryButton, status === 'waitting' ? styles.disabledButton : '')} onClick={onSent}>
-          {
-            status == 'waitting' && (
-              <Loader2 height={16} width={16} style={{ flexShrink: 0 }} className={styles.rotate} />
-            )
-          }
-          Tab
-        </button>
+      <div className="py-1" >
         <button className={styles.button} onClick={onClear}>
           New chat
-        </button>
-
-        <div style={{ flex: 1 }}></div>
-        <button className={styles.button} onClick={() => {
-          onClose?.();
-        }}>
-          Ctrl + E
-        </button>
-        <button className={styles.button} onClick={() => {
-          onClose?.();
-        }}>
-          Close
         </button>
       </div>
       <div ref={messagesRef} className={styles.messages}>

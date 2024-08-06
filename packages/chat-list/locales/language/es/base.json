@@ -124,6 +124,8 @@
   "doc.tip.make_shorter": "Hacer más corto el texto seleccionado",
   "doc.tip.make_titles": "Crear títulos para documento",
   "doc.tip.formula": "Escribir fórmula LaTeX",
+  "doc.grammar": "Corregir errores ortográficos y gramaticales",
+  "doc.tip.grammar": "Corregir errores ortográficos y gramaticales",
   "sheet.context.check_data": "Verificar encabezados",
   "sheet.context.checking_data": "Verificando encabezados",
   "sheet.context.suggestions": "Sugerencias",

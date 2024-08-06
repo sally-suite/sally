@@ -10,9 +10,8 @@ const BundleAnalyzerPlugin =
   require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
 const FileManagerPlugin = require('filemanager-webpack-plugin');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
-
 const package = require('./package.json');
-
+const tag = 'sally-assistant';
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 const mock = process.env.MOCK === 'true';
@@ -35,8 +34,45 @@ function buildMock() {
   return [];
 }
 
+function insertStyle(element) {
+  function setWritelyStyle() {
+    // console.log(CLIENT_NAME);
+    if (CLIENT_NAME == 'content-script') {
+      try {
+        var root =
+          document.getElementsByTagName(ROOT_ELEMENT_TAG)[0].shadowRoot;
+        root.appendChild(element);
+        // var tags = document.getElementsByTagName(ROOT_ELEMENT_TAG);
+        // if (tags.length == 0) {
+        //   const root =
+        //     document.head || document.getElementsByTagName('head')[0];
+        //   root.appendChild(style);
+        // }
+      } catch (e) {
+        setTimeout(() => {
+          setWritelyStyle();
+        }, 500);
+      }
+    } else {
+      const root = document.head || document.getElementsByTagName('head')[0];
+      root.appendChild(element);
+    }
+  }
+  setWritelyStyle();
+}
+
 function getCssLoaders() {
-  return ['style-loader', 'css-loader', 'postcss-loader'];
+  return [
+    {
+      loader: 'style-loader',
+      options: {
+        injectType: 'singletonStyleTag',
+        insert: insertStyle,
+      },
+    },
+    'css-loader',
+    'postcss-loader',
+  ];
 }
 
 module.exports = {
@@ -144,6 +180,7 @@ module.exports = {
               symbolId: (filePath) => {
                 return `icon-${path.basename(filePath, '.svg')}`;
               },
+              spriteModule: path.resolve(__dirname, 'script/sprite'),
             },
           },
           'svg-transform-loader',
@@ -210,6 +247,8 @@ module.exports = {
   plugins: [
     new webpack.DefinePlugin({
       VERSION: JSON.stringify(package.version),
+      CLIENT_NAME: JSON.stringify(name),
+      ROOT_ELEMENT_TAG: JSON.stringify(tag),
     }),
     new CopyWebpackPlugin({
       patterns: [

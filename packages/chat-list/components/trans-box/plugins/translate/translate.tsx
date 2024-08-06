@@ -2,23 +2,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import styles from '../../index.module.css';
 import { translate } from 'chat-list/service/translate';
-import { Loader2 } from 'lucide-react';
 import LanguageList from 'chat-list/components/language-list/selector'
 import useChromeStore from 'chat-list/hook/useChromeStore';
-import Button from '../../button'
-import cn from 'classnames';
 import { getLanguage } from 'chat-list/data/translate/languages';
-
-interface IChatListProps {
-  selectedText: string;
-  className?: string;
-  onClose: () => void;
-}
+import Loading from 'chat-list/components/loading';
+import ReplaceAction from '../../actions/Replace';
+import CopyAction from '../../actions/Copy';
+import InsertAction from '../../actions/Insert';
+import ReplayAction from '../../actions/Replay';
+import { IPluginComponentProps } from '../types';
+import { SendButton } from 'chat-list/components/composer/Composer/SendButton';
+import { Textarea } from 'chat-list/components/ui/textarea';
 
 type IStatus = 'inputing' | 'translating' | 'translated';
 
-const App = (props: IChatListProps) => {
-  const { onClose, selectedText } = props;
+const App = (props: IPluginComponentProps) => {
+  const { selectedRange, selectedText } = props;
   const [translateText, setTranslateText] = useState('');
   const [status, setStatus] = useState<IStatus>('inputing');
   const statusRef = useRef<IStatus>('inputing');
@@ -35,16 +34,6 @@ const App = (props: IChatListProps) => {
     setStatus(sta)
   }
 
-
-  function reset() {
-    setInputText('')
-    setTranslateText('');
-    setStatus('inputing')
-    statusRef.current = 'inputing';
-    setTip('Tab');
-    inputRef.current.focus();
-  }
-
   async function copyContent(content: string) {
     const textBlob = new Blob([content], {
       type: 'text/plain',
@@ -56,53 +45,6 @@ const App = (props: IChatListProps) => {
     ]);
   }
 
-  function init() {
-
-    async function onKeydown(event: any) {
-
-      if (event.key === 'Tab') {
-        if (!lang || lang === 'none') {
-          return;
-        }
-
-        event.preventDefault();
-        if (statusRef.current === 'inputing') {
-          setRefStatus('translating');
-
-          const diffText = inputRef.current.value;
-          const language = getLanguage(lang)
-          await translate({
-            text: diffText,
-            language,
-            tone: 'formal',
-            isTranslate: true
-          }, (done, result) => {
-            const content = result.content;
-            if (content) {
-              setTranslateText(content);
-            }
-            if (done && content) {
-              setRefStatus('translated');
-            }
-          });
-
-          return;
-        }
-        const translation = transTextEle.current.innerText;
-        await copyContent(translation);
-        setTip('Copied');
-      }
-
-    }
-
-
-    document.body.addEventListener('keydown', onKeydown);
-
-    return () => {
-
-      document.body.removeEventListener('keydown', onKeydown);
-    }
-  }
   const onLanChange = (value: string) => {
     setLang(value);
 
@@ -111,10 +53,7 @@ const App = (props: IChatListProps) => {
     if (!lang || lang === 'none') {
       return;
     }
-    const inputText = inputRef.current.value;
-    if (!inputText) {
-      return;
-    }
+
     setRefStatus('translating');
     const diffText = inputText;
     const language = getLanguage(lang)
@@ -131,28 +70,7 @@ const App = (props: IChatListProps) => {
       }
     });
   }
-  const onClear = () => {
-    reset();
-  }
-  const onOpen = () => {
-    inputRef.current.focus();
-    const textBox = inputRef.current;
-    textBox.selectionStart = textBox.selectionEnd = selectedText.length;
-  }
-  const onCopy = async () => {
-    const translation = translateText;
-    const content = translation.replace(/^\s+|\s+$/g, '');
-    await copyContent(content);
-    setTip('Copied');
-  }
 
-
-  useEffect(() => {
-    const unregist = init();
-    return () => {
-      unregist();
-    }
-  }, [lang])
 
   useEffect(() => {
     if (selectedText && lang !== 'none') {
@@ -161,55 +79,67 @@ const App = (props: IChatListProps) => {
   }, [lang])
 
   useEffect(() => {
-    onOpen();
-  }, [selectedText])
-
-  useEffect(() => {
-    setInputText(selectedText)
+    setInputText(selectedText);
   }, [selectedText])
 
   return (
-    <div>
+    <div className='text-base flex flex-col w-full'>
       <div className={styles.topBar}>
         <LanguageList className={styles.langList} value={lang} onChange={onLanChange} />
       </div>
-      <div className={styles.inputBar}>
-        <textarea
+      {/* {
+        selectedText.length > 0 && (
+          <div className='p-1 my-1 rounded-sm h-8 flex flex-row items-center px-1 w-full text-sm text-gray-500  max-h-12 bg-gray-100'>
+            <CornerDownRight width={16} height={16} className='inline-block' />
+            <span className='flex-1 whitespace-nowrap overflow-hidden overflow-ellipsis'>
+              [{selectedText.length}] {selectedText}
+            </span>
+          </div>
+        )
+      } */}
+      <div className=" relative flex flex-row items-center justify-center space-x-1">
+        <Textarea
+          rows={2}
           ref={inputRef}
+          className='h-8 outline-none focus:outline-none pr-6 rounded-sm'
           id="sally-input"
           value={inputText}
           onChange={e => {
             e.stopPropagation();
-            setInputText(e.target.value)
+            setInputText(e.target.value);
+            if (status !== 'inputing') {
+              setStatus('inputing')
+              statusRef.current = 'inputing';
+            }
           }}
-          placeholder='Input text here or select text from web page'
-          className={styles.inputField}
+          placeholder='Ask Sally to...'
           onSelect={(e) => e.stopPropagation()}
           onInput={e => e.stopPropagation()}
+          onKeyDown={(e) => {
+            if ((!e.ctrlKey && !e.metaKey) && e.key === 'Enter') {
+              e.preventDefault();
+              e.stopPropagation();
+              onSent();
+            }
+          }}
+        ></Textarea>
+        <SendButton
+          onClick={onSent}
+          disabled={!(inputText)}
+          className=' absolute right-1 bottom-1'
         />
       </div>
-      <div className={styles.toolBar} >
-        <Button loading={status == 'translating'} disabled={status === 'translating'} className={cn(styles.primaryButton, status === 'translating' ? styles.disabledButton : '')} onClick={onSent}>
-          Tab
-        </Button>
+
+      <div className="flex flex-col">
         {
-          translateText && (
-            <>
-              <Button onClick={onCopy}>
-                {tip === 'Copied' ? tip : 'Copy'}
-              </Button>
-            </>
+          status === 'translating' && (
+            <div className='flex w-full flex-row items-center justify-center'>
+              <Loading className='h-8' />
+            </div>
           )
         }
-
-        <div style={{ flex: 1 }}></div>
-        <div className={styles.shortcut}>
-          Ctrl + T
-        </div>
-      </div>
-      <div className={styles.textWarper}>
         {
-          translateText && (
+          (status == 'translated' && translateText) && (
             <div className={styles.selectedTextWarper}>
               <span ref={transTextEle} className={styles.selectedText}  >
                 {translateText || ''}
@@ -218,6 +148,16 @@ const App = (props: IChatListProps) => {
           )
         }
       </div>
+      {
+        status === 'translated' && (
+          <div className='flex flex-row space-x-2 items-center justify-center'>
+            <ReplaceAction selectedRange={selectedRange} text={translateText} />
+            <InsertAction selectedRange={selectedRange} text={translateText} />
+            <CopyAction text={translateText} />
+            <ReplayAction onClick={onSent} />
+          </div>
+        )
+      }
     </div>
   );
 };

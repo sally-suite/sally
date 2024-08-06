@@ -6,12 +6,12 @@ import cn from 'classnames';
 interface ICheckbox {
     className?: string;
     checked: boolean;
-    onChange: (checked: boolean) => void;
+    onChange?: (checked: boolean) => void;
 }
 export default function Checkbox(props: ICheckbox) {
     const { checked, onChange, className = '' } = props;
     const handleChange = () => {
-        onChange(!checked);
+        onChange?.(!checked);
     }
     if (checked) {
         return (

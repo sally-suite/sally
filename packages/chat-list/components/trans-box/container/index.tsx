@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import styles from './index.module.css';
 import { getToken } from 'chat-list/local/local';
 import Button from '../button';
-import { X } from 'lucide-react';
+import { X, XCircle } from 'lucide-react';
 
 interface IChatListProps {
     position?: {
@@ -165,7 +165,9 @@ const App = (props: IChatListProps) => {
 
                 <div onMouseUp={(e) => {
                     e.stopPropagation();
-                }}>
+                }}
+                    className='flex flex-col items-center justify-center w-full'
+                >
                     {children}
                 </div>
                 {
@@ -182,7 +184,7 @@ const App = (props: IChatListProps) => {
                         ==
                     </span>
                 </div>
-                <div className={styles.close} onClick={onClose}>
+                <div className="absolute top-1 right-1 text-slate-400 z-50 cursor-pointer" onClick={onClose}>
                     <X height={16} width={16}></X>
                 </div>
             </div>

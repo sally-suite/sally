@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import React, { useEffect, useRef, useState } from 'react';
 import cn from 'classnames';
-import { Wrench, X } from 'lucide-react'
+import { Ban, MessagesSquare, Wrench, X } from 'lucide-react'
 import Icon from 'chat-list/components/icon';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import styles from './content.module.css';
@@ -13,7 +13,9 @@ import Toolbar from 'chat-list/components/trans-box/toolbar';
 import Setting from 'chat-list/components/trans-box/setting';
 import DisableSetting from 'chat-list/components/trans-box/disable';
 import useChromeStore from 'chat-list/hook/useChromeStore';
-import { IPagePlugin } from 'chat-list/components/trans-box/plugins/types';
+import { IPagePlugin, SelectedRange } from 'chat-list/components/trans-box/plugins/types';
+import { SALLY_ROOT_TAG } from 'chat-list/config/side';
+// import { tag } from 'chat-list/apps/side/shadow-dom';
 
 const App = () => {
     // const [plugins, setPlugins] = useState<IPagePlugin[]>(plgs)
@@ -29,8 +31,8 @@ const App = () => {
     const [settingVisible, setSettingVisible] = useState(false);
     const [disableVisible, setDisableVisible] = useState(false);
 
-    const { value: list, setValue: setList } = useChromeStore<{ id: string, name: string }[]>('sally-plugins-setting', [
-        { id: 'translate' }, { id: 'chat' }, { id: 'writing' }, { id: 'side' }
+    const { value: list, setValue: setList } = useChromeStore<{ id: string, name: string }[]>('sally-tool-setting', [
+        { id: 'translation' }, { id: 'chat' }, { id: 'writing' }, { id: 'side_panel' }
     ]);
 
     const { value: position, setValue: setPosition } = useLocalStore<{ top: number, right: number }>(`trans-pos`, { top: 500, right: 4 });
@@ -38,6 +40,7 @@ const App = () => {
     const [boxPosition, setBoxPosition] = useState({ top: 0, left: 0 })
     const [barPosition, setBarPosition] = useState({ top: 0, left: 0 })
     const [selectedText, setSelectedText] = useState('');
+    const [selectedRange, setSelectedRange] = useState<SelectedRange>(null);
     const [activePlugins, setActivePlugins] = useState<IPagePlugin[]>([])
 
     const handleMouseDown = (e) => {
@@ -104,6 +107,7 @@ const App = () => {
     }
 
     function setBoxVisibleByKey(key: string, e: Event) {
+        console.log(key);
         e.preventDefault();
         e.stopPropagation();
         // boxVisible 中
@@ -146,6 +150,19 @@ const App = () => {
         })
         setBarVisible(true)
 
+    }
+    function showChat(e: any) {
+        e.preventDefault();
+        e.stopPropagation();
+        const target = e.currentTarget as HTMLElement;
+        const { top, left, height } = target.parentElement.getBoundingClientRect();
+        setBoxPosition({
+            top: 10,
+            left: left - 200,
+        })
+        setBoxVisible({
+            chat: true,
+        })
     }
     function showDisableSetting(e: any) {
         e.preventDefault();
@@ -231,28 +248,64 @@ const App = () => {
                 return;
             }
 
-
             const isContainer = isParentContain(e.target, 'sally-container');
+
             if (isContainer) {
                 return;
             }
             setTimeout(() => {
-                const selectedText = window.getSelection().toString().trim();
+                const selection = window.getSelection();
+                const selectedText = selection.toString().trim();
                 if (!selectedText) {
                     if (barVisible) {
                         // onClose();
                         setBarVisible(false);
                         return;
                     }
+
+                    // set focus element
+                    const activeElement = document.activeElement as HTMLElement;
+                    let range;
+                    if (activeElement.isContentEditable) {
+                        const selection = document.getSelection();
+                        if (selection.rangeCount > 0) {
+                            range = selection.getRangeAt(0).cloneRange();
+                        }
+                    } else if (activeElement.tagName === 'TEXTAREA' || activeElement.tagName === 'INPUT') {
+                        range = {
+                            element: activeElement,
+                            start: (activeElement as HTMLInputElement).selectionStart,
+                            end: (activeElement as HTMLInputElement).selectionEnd
+                        };
+                    }
+                    setSelectedRange(range);
                     return;
+                } else {
+                    setSelectedText(selectedText);
+                    const activeElement = document.activeElement as HTMLElement;
+                    let range;
+                    if (activeElement.isContentEditable) {
+                        const selection = document.getSelection();
+                        if (selection.rangeCount > 0) {
+                            range = selection.getRangeAt(0).cloneRange();
+                        }
+                    } else if (activeElement.tagName === 'TEXTAREA' || activeElement.tagName === 'INPUT') {
+                        range = {
+                            element: activeElement,
+                            start: (activeElement as HTMLInputElement).selectionStart,
+                            end: (activeElement as HTMLInputElement).selectionEnd
+                        };
+                    }
+
+                    setSelectedRange(range);
+                    setBarVisible(true);
+                    const left = window.innerWidth - 150;
+                    setBarPosition({
+                        top: e.clientY - 60,
+                        left: e.clientX > left ? left : e.clientX
+                    });
                 }
-                setSelectedText(selectedText);
-                setBarVisible(true);
-                const left = window.innerWidth - 150;
-                setBarPosition({
-                    top: e.clientY - 60,
-                    left: e.clientX > left ? left : e.clientX
-                });
+
             }, 200)
 
         };
@@ -265,7 +318,7 @@ const App = () => {
                 return;
             }
 
-            const isContainer = isParentContain(e.target, 'sally-toolbar');
+            const isContainer = isParentContain(e.target, SALLY_ROOT_TAG);
             if (isContainer) {
                 return;
             }
@@ -332,7 +385,7 @@ const App = () => {
                     const Comp = plg.component;
                     return (
                         <Container key={plg.id} position={boxPosition} onPositionChange={onPositionChange} onClose={onClose}>
-                            <Comp selectedText={selectedText} />
+                            <Comp selectedText={selectedText} selectedRange={selectedRange} />
                         </Container>
                     )
                 })
@@ -403,15 +456,15 @@ const App = () => {
                 } */}
 
                 <div className={styles.barItem} onClick={showDisableSetting} >
-                    <X height={16}
+                    <Ban height={16}
                         width={16} className={styles.textGray} />
                 </div>
                 <div className={styles.barItem} onClick={showSetting} >
                     <Settings height={16}
                         width={16} className={styles.textGray} />
                 </div>
-                <div className={styles.barItem} onClick={showToolbar} >
-                    <Wrench height={16}
+                <div className={styles.barItem} onClick={showChat} >
+                    <MessagesSquare height={16}
                         width={16} className={styles.textGray} />
                 </div>
                 <div className={styles.barItem} onClick={openSidePanel}>

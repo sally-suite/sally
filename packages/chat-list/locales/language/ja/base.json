@@ -124,6 +124,8 @@
     "doc.tip.make_shorter": "選択したテキストを短くする",
     "doc.tip.make_titles": "ドキュメントのタイトルを作成する",
     "doc.tip.formula": "LaTeXの数式を書く",
+    "doc.grammar": "スペルと文法の誤りを修正する",
+    "doc.tip.grammar": "スペルと文法の誤りを修正する",
     "sheet.context.check_data": "ヘッダーを確認",
     "sheet.context.checking_data": "ヘッダーを確認中",
     "sheet.context.suggestions": "提案",

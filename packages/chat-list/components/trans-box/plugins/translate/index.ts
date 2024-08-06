@@ -3,7 +3,7 @@ import { Languages } from 'lucide-react';
 import Component from './translate';
 
 const Writing: IPagePlugin = {
-    id: 'translate',
+    id: 'translation',
     name: 'Translation',
     icon: Languages,
     shortcut: 't',

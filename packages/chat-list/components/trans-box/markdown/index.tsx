@@ -12,6 +12,7 @@ import { SpecialComponents } from 'react-markdown/lib/ast-to-react';
 import ErrorBoundary from 'chat-list/components/error-boundary'
 import styles from './index.module.css';
 import cn from 'classnames';
+import Image from './image'
 
 interface IMarkdownProps {
   copyContentBtn?: boolean;
@@ -19,6 +20,7 @@ interface IMarkdownProps {
   className?: string;
   components?: Partial<Omit<NormalComponents, keyof SpecialComponents> & SpecialComponents>;
   showTableMenu?: boolean;
+  onInsertImage?: (img: HTMLImageElement) => void;
 }
 
 
@@ -50,7 +52,8 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     children,
     className,
     components = {},
-    showTableMenu = true
+    showTableMenu = true,
+    onInsertImage
   } = props;
   const [root, setRoot] = useState(null)
   const container = useRef();
@@ -68,6 +71,10 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
             components={{
               a: ({ ...props }: any) => {
                 return <a target='_blank' {...props}></a>;
+              },
+              img: ({ node, ...props }: any) => {
+                // console.log(props)
+                return <Image {...props} onInsert={onInsertImage}></Image>;
               },
               table: ({ node, ...props }: any) => {
                 return <Table showMenu={showTableMenu} {...props}></Table>;

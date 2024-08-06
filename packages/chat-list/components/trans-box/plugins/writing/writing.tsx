@@ -11,15 +11,7 @@ import cn from 'classnames';
 import { getLanguage } from 'chat-list/data/translate/languages';
 import Checkbox from '../../checkbox';
 import Button from '../../button';
-interface IChatListProps {
-  position?: {
-    top: number;
-    left: number;
-  }
-  selectedText: string;
-  className?: string;
-  onClose: () => void;
-}
+import { IChatBoxProps } from '../../types';
 
 type IStatus = 'inputing' | 'translating' | 'translated';
 
@@ -28,8 +20,8 @@ let currentEditableElement: any = null;
 let historyContent = '';
 
 
-const App = (props: IChatListProps) => {
-  const { onClose, selectedText, position: boxPosition = { top: 0, left: 0 } } = props;
+const App = (props: IChatBoxProps) => {
+  const { onClose, selectedText, selection } = props;
   const [translateText, setTranslateText] = useState('');
   const [status, setStatus] = useState<IStatus>('inputing');
   const statusRef = useRef<IStatus>('inputing');
@@ -125,7 +117,7 @@ const App = (props: IChatListProps) => {
     const diffTextRegex = new RegExp(`${diffText}$`);
     return newText.replace(diffTextRegex, translationText);
   }
-  const inertOrCopy = async (translation: string) => {
+  const inertOrCopy = async (translation: string, replace: boolean) => {
     if (
       currentEditableElement
       && (currentEditableElement.tagName.toLowerCase() === 'input' || currentEditableElement.tagName.toLowerCase() === 'textarea')
@@ -133,23 +125,21 @@ const App = (props: IChatListProps) => {
     ) {
       const newText = currentEditableElement.value;
       const replacedText = replaceDiffText(historyContent, newText, translation);
-      currentEditableElement.value = replacedText || translation;
-      // editorRef.current.style.display = 'none';
-      historyContent = currentEditableElement.value; // 更新历史内容
-
-      moveCursorToEnd(currentEditableElement);
+      currentEditableElement.value = "";
+      currentEditableElement.focus();
+      document.execCommand('insertText', false, replacedText)
       setTip('Inserted');
-
+      historyContent = currentEditableElement.value; // 更新历史内容
     }
-    else if (currentEditableElement && currentEditableElement.contentEditable === true) {
+    else if (currentEditableElement && currentEditableElement.isContentEditable === true) {
       const newText = currentEditableElement.textContent.trim();
-
       const diffText = getDiffText(historyContent, newText);
-
+      await copyContent(translation);
+      console.log(diffText, translation)
       replaceTextInContentEditable(currentEditableElement, diffText, translation)
       historyContent = currentEditableElement.textContent.trim(); // 更新历史内容
-      moveCursorToEnd(currentEditableElement);
-      await copyContent(translation);
+      // moveCursorToEnd(currentEditableElement);
+
       setTip('Copied');
     }
     else {
@@ -158,99 +148,58 @@ const App = (props: IChatListProps) => {
       historyContent = '';
       setTip('Copied');
     }
+
+
+
+
   }
   const insertContent = async (translation: string) => {
-    if (
-      currentEditableElement
-      && (currentEditableElement.tagName.toLowerCase() === 'input' || currentEditableElement.tagName.toLowerCase() === 'textarea')
-    ) {
-      // 对于输入框和文本域，在光标位置插入文本
-      const start = currentEditableElement.selectionStart;
-      const end = currentEditableElement.selectionEnd;
-      const value = currentEditableElement.value;
-      currentEditableElement.value = value.substring(0, start) + translation + value.substring(end);
-      // 更新光标位置
-      currentEditableElement.selectionStart = currentEditableElement.selectionEnd = start + translation.length;
-      currentEditableElement.dispatchEvent(new Event('input', { bubbles: true }));
-    } else if (currentEditableElement && currentEditableElement.contentEditable) {
-      // 对于 contenteditable 元素，在光标位置插入文本
-      const sel = window.getSelection();
-      if (sel && sel.rangeCount > 0) {
-        const range = sel.getRangeAt(0);
-        range.deleteContents();
-        const textNode = document.createTextNode(translation);
-        range.insertNode(textNode);
-        // 移动光标到插入文本的末尾
-        range.setStartAfter(textNode);
-        range.setEndAfter(textNode);
-        sel.removeAllRanges();
-        sel.addRange(range);
-      } else {
-        // 如果没有光标位置，将文本追加到内容末尾
-        replaceTextInContentEditable(currentEditableElement, '', translation);
-      }
-      currentEditableElement.dispatchEvent(new Event('input', { bubbles: true }));
-    }
+    // if (
+    //   currentEditableElement
+    //   && (currentEditableElement.tagName.toLowerCase() === 'input' || currentEditableElement.tagName.toLowerCase() === 'textarea')
+    // ) {
+    //   // 对于输入框和文本域，在光标位置插入文本
+    //   const start = currentEditableElement.selectionStart;
+    //   const end = currentEditableElement.selectionEnd;
+    //   const value = currentEditableElement.value;
+    //   currentEditableElement.value = value.substring(0, start) + translation + value.substring(end);
+    //   // 更新光标位置
+    //   currentEditableElement.selectionStart = currentEditableElement.selectionEnd = start + translation.length;
+    //   currentEditableElement.dispatchEvent(new Event('input', { bubbles: true }));
+    // } else if (currentEditableElement && currentEditableElement.contentEditable) {
+    //   // 对于 contenteditable 元素，在光标位置插入文本
+    //   const sel = window.getSelection();
+    //   if (sel && sel.rangeCount > 0) {
+    //     const range = sel.getRangeAt(0);
+    //     range.deleteContents();
+    //     const textNode = document.createTextNode(translation);
+    //     range.insertNode(textNode);
+    //     // 移动光标到插入文本的末尾
+    //     range.setStartAfter(textNode);
+    //     range.setEndAfter(textNode);
+    //     sel.removeAllRanges();
+    //     sel.addRange(range);
+    //   } else {
+    //     // 如果没有光标位置，将文本追加到内容末尾
+    //     replaceTextInContentEditable(currentEditableElement, '', translation);
+    //   }
+    //   currentEditableElement.dispatchEvent(new Event('input', { bubbles: true }));
+    // }
   }
 
-  function replaceTextUsingInnerHTML(element: any, searchText: string, replaceText: string) {
-    // // 获取当前的HTML内容
-    // const html = element.innerHTML;
-
-    // // 使用正则表达式替换文本
-    // console.log(searchText)
-    // console.log(replaceText)
-    // const regex = new RegExp(searchText, 'g');
-    // const newHtml = html.replace(regex, replaceText);
-
-    // // 设置替换后的HTML内容
-    // element.innerHTML = newHtml;
-
-    const html = element.innerHTML;
-
-    // 逆向查找并替换，只替换一次
-    const lastIndex = html.lastIndexOf(searchText);
-    if (lastIndex !== -1) {
-      const before = html.substring(0, lastIndex);
-      const after = html.substring(lastIndex + searchText.length);
-      const newHtml = before + replaceText + after;
-
-      // 设置替换后的HTML内容
-      element.innerHTML = newHtml;
-    }
-
-    element.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  function insertTextAtCursor(editor: any, text: string) {
-    // 创建一个range对象并设置为编辑器的结尾
-    const range = document.createRange();
-    range.selectNodeContents(editor);
-    range.collapse(false);
-
-    // 创建一个text节点并插入到range中
-    const textNode = document.createTextNode(text);
-    range.insertNode(textNode);
-
-    // 移动光标到新文本的结尾
-    range.setStartAfter(textNode);
-    range.setEndAfter(textNode);
-
-    // 将range应用到selection对象
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-
-    // 触发input事件，以便编辑器可以更新其状态
-    editor.dispatchEvent(new Event('input', { bubbles: true }));
-  }
   function replaceTextInContentEditable(element: any, searchText: string, replaceText: string) {
+    // element.focus();
+    // document.execCommand('insertText', false, replaceText)
     if (searchText === "") {
-      const span = document.createElement('span');
-      span.innerHTML = replaceText;
-      element.appendChild(span);
-      element.dispatchEvent(new Event('input', { bubbles: true }));
+      // const span = document.createElement('span');
+      // span.innerHTML = replaceText;
+      // element.appendChild(span);
+      // element.dispatchEvent(new Event('input', { bubbles: true }));
+      element.focus();
+      document.execCommand('insertText', false, replaceText)
       return;
     }
+
     function walkTree(node: any) {
       let child, next;
 
@@ -272,7 +221,7 @@ const App = (props: IChatListProps) => {
       }
     }
 
-    function handleText(textNode: any) {
+    function handleText(textNode: HTMLDivElement) {
       const value = textNode.nodeValue;
       const index = value.indexOf(searchText);
       if (index === -1) return;
@@ -280,12 +229,17 @@ const App = (props: IChatListProps) => {
       const span = document.createElement('span');
       span.innerHTML = value.split(searchText).join(replaceText);
 
-      // Replace the text node with the span node
-      textNode.parentNode.replaceChild(span, textNode);
+      const range = document.createRange();
+      range.selectNodeContents(textNode);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+
+      document.execCommand('insertHtml', false, span.outerHTML)
     }
 
     walkTree(element);
-    element.dispatchEvent(new Event('input', { bubbles: true }));
+    // element.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
   function init() {
@@ -405,8 +359,10 @@ const App = (props: IChatListProps) => {
 
           return;
         }
-        const translation = transTextEle.current.innerText;
-        await inertOrCopy(translation);
+        if (transTextEle.current) {
+          const translation = transTextEle.current.innerText;
+          await inertOrCopy(translation);
+        }
       }
 
     }

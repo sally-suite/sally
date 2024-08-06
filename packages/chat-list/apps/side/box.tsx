@@ -4,9 +4,9 @@ import { createRoot } from 'react-dom/client';
 import App from 'chat-list/pages/side/index.content';
 import { init } from 'chat-list/service/log'
 import 'chat-list/components/icon/svg-icons-register';
-// import 'chat-list/assets/css/global.css';
-// import 'chat-list/assets/css/common.less';
-// import 'chat-list/assets/css/markdown.less';
+import 'chat-list/assets/css/global.css';
+import 'chat-list/assets/css/common.less';
+import 'chat-list/assets/css/markdown.less';
 
 import 'chat-list/locales/i18n';
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
@@ -16,7 +16,8 @@ import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 // import { useTranslation } from 'react-i18next';
 // import { plugins } from 'chat-list/plugins/side';
 // import { RouterProvider, createMemoryRouter } from 'react-router-dom';
-
+import './shadow-dom'
+import { SALLY_ROOT_TAG, SALLY_ROOT_ID } from "chat-list/config/side"
 
 // const router = createMemoryRouter(
 //     [
@@ -58,17 +59,29 @@ export default function Main() {
     );
 }
 
-export const render = () => {
+export const render = async () => {
 
     init();
-    let container: any = document.getElementById('__sally_chat__');
-    if (!container) {
-        container = document.createElement('div');
-        container.id = '__sally_chat__';
-        container.style.position = 'relative';
-        container.style.zIndex = 10000000;
-        document.body.appendChild(container);
-    }
-    const root = createRoot(container); // createRoot(container!) if you use TypeScript
+
+    // let container: any = document.getElementById('__sally_chat__');
+    // if (!container) {
+    //     container = document.createElement('div');
+    //     container.id = '__sally_chat__';
+    //     document.body.appendChild(container);
+    // }
+
+    // const root = createRoot(container); // createRoot(container!) if you use TypeScript
+    // root.render(<Main />);
+
+    const container = document.createElement(SALLY_ROOT_TAG)
+    container.id = SALLY_ROOT_TAG;
+    container.className = SALLY_ROOT_TAG
+    // container.style.position = 'relative';
+    container.style.zIndex = "10000000";
+    container.style.fontSize = "16px";
+    document.documentElement.style.fontSize = "16px";
+    document.documentElement.append(container)
+
+    const root = createRoot(container.shadowRoot.querySelector(`#${SALLY_ROOT_ID}`)); // createRoot(container!) if you use TypeScript
     root.render(<Main />);
 };

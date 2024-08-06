@@ -17,6 +17,11 @@ export interface IToolbarProps {
 export default function Toolbar(props: IToolbarProps) {
 
     const { selectedText, plugins, active, onChangeActive = () => void 0, onClose, openSidePanel } = props;
+    const onToolItemClick = (id: string, e: Event) => {
+        console.log(id, e)
+        e.stopPropagation();
+        onChangeActive?.(id, e);
+    }
     return (
         <div className={styles.bar}
             onMouseUp={(e) => {
@@ -34,7 +39,7 @@ export default function Toolbar(props: IToolbarProps) {
                                 className={cn(styles.barItem, {
                                     [styles.active]: active == plg.id,
                                 })}
-                                onClick={onChangeActive.bind(null, plg.id)}
+                                onClick={onToolItemClick.bind(null, plg.id)}
                             >
                                 <Icon
                                     height={16}

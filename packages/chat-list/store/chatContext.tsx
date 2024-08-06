@@ -457,26 +457,56 @@ const ChatProvider = ({
     }
   }
 
-  const showMessage = (message: string) => {
-    const msg = buildChatMessage(<ToolMessage status='running' content={`${message}`} />, 'card', 'assistant')
-    appendMsg(msg);
-    return {
-      delete() {
-        deleteMsg(msg._id);
-      },
-      update(message: string) {
-        const result = buildChatMessage(<ToolMessage status='running' content={`${message}`} />, 'card', 'assistant',)
-        updateMsg(msg._id, result);
-      },
-      succeeded(message: string) {
-        const result = buildChatMessage(<ToolMessage status='success' content={`${message}`} />, 'card', 'assistant',)
-        updateMsg(msg._id, result);
-      },
-      failed(error: string) {
-        const result = buildChatMessage(<ToolMessage status='failed' content={`${error}`} />, 'card', 'assistant',)
-        updateMsg(msg._id, result);
+  const showMessage = (message: string, type: 'tool' | 'assistant' = 'tool') => {
+    if (type === 'tool') {
+      const msg = buildChatMessage(<ToolMessage status='running' content={`${message}`} />, 'card', 'assistant')
+      appendMsg(msg);
+      return {
+        delete() {
+          deleteMsg(msg._id);
+        },
+        update(message: string) {
+          const result = buildChatMessage(<ToolMessage status='running' content={`${message}`} />, 'card', 'assistant',)
+          result._id = msg._id;
+          updateMsg(msg._id, result);
+        },
+        succeeded(message: string) {
+          const result = buildChatMessage(<ToolMessage status='success' content={`${message}`} />, 'card', 'assistant',)
+          result._id = msg._id;
+          updateMsg(msg._id, result);
+        },
+        failed(error: string) {
+          const result = buildChatMessage(<ToolMessage status='failed' content={`${error}`} />, 'card', 'assistant',)
+          result._id = msg._id;
+          updateMsg(msg._id, result);
+        }
+      }
+    } else if (type === 'assistant') {
+      const msg = buildChatMessage(message, 'text', 'assistant');
+      let isAppend = false;
+      if (!message) {
+        isAppend = false;
+        setTyping(true)
+      } else {
+        isAppend = true;
+        appendMsg(msg);
+      }
+      return {
+        delete() {
+          deleteMsg(msg._id);
+        },
+        update(message: string) {
+          msg.content = message;
+          if (isAppend) {
+            updateMsg(msg._id, msg);
+          } else {
+            isAppend = true;
+            appendMsg(msg);
+          }
+        }
       }
     }
+
   }
 
   context.current = {

@@ -118,6 +118,8 @@
     "doc.tip.make_shorter": "Rendre le texte sélectionné plus court",
     "doc.tip.make_titles": "Créer des titres pour le document",
     "doc.tip.formula": "Écrire une formule LaTeX",
+    "doc.grammar": "Corriger les fautes d'orthographe et de grammaire",
+    "doc.tip.grammar": "Corriger les fautes d'orthographe et de grammaire",
     "sheet.context.check_data": "Vérifier les en-têtes",
     "sheet.context.checking_data": "Vérification des en-têtes",
     "sheet.context.suggestions": "Suggestions",

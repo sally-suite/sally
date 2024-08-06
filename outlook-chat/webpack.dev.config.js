@@ -35,6 +35,8 @@ const ExtConfig = {
     ".email.ts",
     ".word.tsx",
     ".word.ts",
+    ".doc.tsx",
+    ".doc.ts",
     ".office.ts",
     ".office.tsx",
   ],

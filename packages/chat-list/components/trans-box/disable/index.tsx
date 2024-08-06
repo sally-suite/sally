@@ -1,10 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import styles from './index.module.css';
-import plugins from '../plugins'
+import React, { } from 'react';
 // import useChromeStore from 'chat-list/hook/useChromeStore';
-import Toolbar from '../toolbar';
 import Checkbox from '../checkbox';
-import Button from '../button';
+import { useTranslation } from 'react-i18next';
 
 export interface ISettingProps {
     value: {
@@ -20,6 +17,8 @@ export interface ISettingProps {
 
 export default function Setting(props: ISettingProps) {
     const { onClose, value = { localDisable: false, globalDisable: false }, onChange } = props;
+    const { t } = useTranslation('side')
+
     const onCheckChange = (name: string) => {
         const v: any = { ...value };
         v[name] = !v[name];
@@ -27,18 +26,18 @@ export default function Setting(props: ISettingProps) {
     }
 
     return (
-        <div className={styles.setting}>
-            <div className={styles.title}>
-                Disable Setting
+        <div className="flex flex-col items-start w-full text-sm">
+            <div className="text-base font-bold mb-5">
+                {t('disable_setting')}
             </div>
-            <div className={styles.options}>
-                <div className={styles.optionItem} onClick={onCheckChange.bind(null, 'localDisable')}>
+            <div className="flex flex-col items-start">
+                <div className="flex flex-row items-center justify-center cursor-pointer" onClick={onCheckChange.bind(null, 'localDisable')}>
                     <Checkbox checked={value.localDisable} onChange={() => void 0} />
-                    Disable on Current Page
+                    {t('disable_on_current_page')}
                 </div>
-                <div className={styles.optionItem} onClick={onCheckChange.bind(null, 'globalDisable')}>
+                <div className="flex flex-row items-center justify-center cursor-pointer" onClick={onCheckChange.bind(null, 'globalDisable')}>
                     <Checkbox checked={value.globalDisable} onChange={() => void 0} />
-                    Disable Globally
+                    {t('disable_globally')}
                 </div>
             </div>
         </div>

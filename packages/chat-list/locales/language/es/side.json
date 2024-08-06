@@ -1,0 +1,19 @@
+{
+    "replace": "Reemplazar",
+    "copy": "Copiar",
+    "clear": "Limpiar",
+    "insert": "Insertar",
+    "back": "Atrás",
+    "regenerate": "Regenerar",
+    "toolbar_setting": "Configuración de la barra de herramientas",
+    "disable_setting": "Desactivar configuración",
+    "chat": "Chatear con la página",
+    "translation": "Traducción",
+    "writing": "Escritura",
+    "explanation": "Explicación",
+    "side_panel": "Panel lateral",
+    "disable_on_current_page": "Desactivar en la página actual",
+    "disable_globally": "Desactivar globalmente",
+    "new_chat": "Nuevo Chat",
+    "setting": "Configuración"
+}

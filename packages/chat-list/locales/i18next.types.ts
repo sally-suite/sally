@@ -16,6 +16,8 @@ import intelligent from './language/en-US/intelligent.json';
 import prompt from './language/en-US/prompt';
 import vba from './language/en-US/vba.json'
 import python from './language/en-US/python.json'
+import side from './language/en-US/side.json'
+import language from './language/en-US/language.json'
 
 // import { languages } from './i18n'
 // import enDoc from './language/en/doc.json'
@@ -37,7 +39,9 @@ const languageModules = {
   formula,
   prompt,
   vba,
-  python
+  python,
+  side,
+  language
 };
 
 declare module 'i18next' {

@@ -1,6 +1,6 @@
 window.pdfjsLib = {}
 window.XLSX = {}
-
+import '@webcomponents/webcomponentsjs/webcomponents-bundle'
 import { debounce } from 'chat-list/utils'
 import { render } from 'chat-list/apps/side/box'
 

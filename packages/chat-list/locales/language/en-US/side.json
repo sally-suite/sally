@@ -1,0 +1,22 @@
+{
+    "replace": "Replace",
+    "copy": "Copy",
+    "clear": "Clear",
+    "insert": "Insert",
+    "back": "Back",
+    "regenerate": "Regenerate",
+    "toolbar_setting": "Toolbar Setting",
+    "disable_setting": "Disable Setting",
+    "chat": "Chat with Page",
+    "translation": "Translation",
+    "writing": "Writing",
+    "explanation": "Explanation",
+    "side_panel": "Side Panel",
+    "disable_on_current_page": "Disable on Current Page",
+    "disable_globally": "Disable Globally",
+    "new_chat": "New Chat",
+    "setting": "Setting",
+    "language_setting": "🌎 Language",
+    "search_image": "Search Images",
+    "generate_image": "Generate Images"
+}

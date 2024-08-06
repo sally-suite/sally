@@ -13,9 +13,9 @@ interface LanguageListProps {
 }
 
 export default function LanguageList(props: LanguageListProps) {
-  const { value = '', languages = LANGUAGE_MAP, placeholder = 'Select language', onChange, className } = props;
+  const { value = '-', languages = LANGUAGE_MAP, placeholder = 'Select language', onChange, className } = props;
   const [open, setOpen] = useState(false);
-  const { t } = useTranslation('translate');
+  const { t } = useTranslation(['translate', 'language']);
   const [current, setCurrent] = useState<ILangItem>(null);
   function handleClose() {
     setOpen(false);
@@ -40,12 +40,12 @@ export default function LanguageList(props: LanguageListProps) {
     <>
       <div className={cn("px-3 py-1 cursor-pointer rounded-md shadow-sm border border-input whitespace-nowrap", className)} onClick={showList}>
         {!current && <span className=" text-gray-300">{t('select_language', "Select Languate") || placeholder}</span>}
-        {current && current.text}
+        {current && t(`language:${current.value || "-"}`)}
       </div>
       <Modal
         open={open}
-        title={t('select_language', "Select Languate")}
-        closeText={t('close', "Close")}
+        title={t('translate:select_language', "Select Languate")}
+        closeText={t('translate:close', "Close")}
         showClose={true}
         onClose={handleClose}
         showConfirm={false}
@@ -60,7 +60,8 @@ export default function LanguageList(props: LanguageListProps) {
                 content={lng.text}
                 onClick={onLngSelect.bind(this, lng)}
               >
-                {lng.text}
+                <span className='text-sm'>{t(`language:${lng.value || "-"}`)}</span>
+                <span className='text-xs text-gray-600'>{lng.text}</span>
               </div>
             );
           })}

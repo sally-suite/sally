@@ -11,11 +11,10 @@ interface IToolListProps {
     className?: string;
 }
 
-
 export default function ToolList(props: IToolListProps) {
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder } = useChatState();
+    const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage } = useChatState();
     const tooList = useMemo(() => {
         return [
             {
@@ -44,13 +43,13 @@ export default function ToolList(props: IToolListProps) {
             },
             {
                 code: 'make_longer',
-                name: t('doc.make_longer', 'Make longer'),
+                name: t('doc.make_longer', 'Expand'),
                 tip: t('doc.tip.make_longer', 'Make selected text longer'),
                 icon: '',
             },
             {
                 code: 'make_shorter',
-                name: t('doc.make_shorter', 'Make shorter'),
+                name: t('doc.make_shorter', 'Shorten'),
                 tip: t('doc.tip.make_shorter', 'Make selected text shorter'),
                 icon: '',
             },
@@ -84,18 +83,21 @@ export default function ToolList(props: IToolListProps) {
                 appendMsg(buildChatMessage(t('doc.no_text_selected'), 'text', 'assistant'))
                 return;
             }
-            const result = await chat({
+            const msg = showMessage('', 'assistant');
+            await chat({
+                stream: true,
+                temperature: 0.7,
                 messages: [
                     {
-                        role: 'system',
-                        content: `${prompt}\n Output language type as language of the original text.`
-                    },
-                    {
                         role: 'user',
-                        content: text,
+                        content: `${prompt}\n\nUSER INPUT:\n${text}\n\nOUTPUT:`
                     }]
+            }, (done, result) => {
+                if (!result.content) {
+                    return;
+                }
+                msg.update(result.content);
             });
-            appendMsg(buildChatMessage(result.content, 'text', 'assistant'))
         }
     }
 

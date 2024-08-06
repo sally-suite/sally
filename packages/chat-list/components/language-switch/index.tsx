@@ -17,6 +17,7 @@ import { languages } from 'chat-list/locales/i18n'
 import useChatState from 'chat-list/hook/useChatState'
 export default function index() {
     const { platform, docType } = useChatState();
+
     const { t, i18n } = useTranslation();
     const onCheckChange = async (lng: string) => {
         i18n.changeLanguage(lng);

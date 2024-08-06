@@ -3,7 +3,7 @@ import { ScanSearch } from 'lucide-react';
 import Component from './chat';
 
 const Writing: IPagePlugin = {
-    id: 'explain',
+    id: 'explanation',
     name: 'Explanation',
     icon: ScanSearch,
     shortcut: 'e',

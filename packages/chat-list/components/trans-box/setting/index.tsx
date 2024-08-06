@@ -4,8 +4,8 @@ import plugins from '../plugins'
 // import useChromeStore from 'chat-list/hook/useChromeStore';
 import Toolbar from '../toolbar';
 import Checkbox from '../checkbox';
-import Button from '../button';
-
+import { useTranslation } from 'react-i18next';
+import LanguageSwitch from '../language-switch'
 export interface ISettingProps {
     list: { id: string, name: string }[]
     onClose: () => void;
@@ -13,9 +13,8 @@ export interface ISettingProps {
 }
 
 export default function Setting(props: ISettingProps) {
-    const { onClose, list, onChange } = props;
-    // const { value: list, setValue: setList } = useChromeStore<{ id: string, name: string }[]>('sally-plugins-setting', []);
-    // const [list, setList] = useState(value);
+    const { list, onChange } = props;
+    const { t } = useTranslation('side')
     const [plgs, setPlgs] = useState([])
     const onCheckPlugins = (id: string) => {
         const checked = list.find(p => p.id === id) ? true : false;
@@ -38,23 +37,40 @@ export default function Setting(props: ISettingProps) {
 
     return (
         <div className={styles.setting}>
-            <div className={styles.title}>
-                Toolbar Setting
+            <div className=" text-base font-bold">
+                {t('setting')}
             </div>
-            <div className={styles.toolbar}>
-                <Toolbar plugins={plgs} openSidePanel={null} />
+            <div className='mt-4'>
+                <div className="text-sm font-bold">
+                    {t('toolbar_setting')}
+                </div>
+                <div className={styles.toolbar}>
+                    <Toolbar plugins={plgs} openSidePanel={null} />
+                </div>
+                <div className={styles.plugins}>
+                    {
+                        plugins.map((item, index) => {
+                            const Icon = item.icon;
+                            return (
+                                <div key={index} className="flex flex-row items-center justify-center mx-1 cursor-pointer" onClick={onCheckPlugins.bind(null, item.id)}>
+                                    <Checkbox checked={list.find(p => p.id === item.id) ? true : false} onChange={() => void 0} />
+                                    <Icon height={16} width={16} className=' flex-shrink-0' />
+                                    <span className='ml-1 text-sm whitespace-nowrap'>
+                                        {t(item.id, item.name)}
+                                    </span>
+                                </div>
+                            )
+                        })
+                    }
+                </div>
             </div>
-            <div className={styles.plugins}>
-                {
-                    plugins.map((item, index) => {
-                        return (
-                            <div key={index} className={styles.plgitem} onClick={onCheckPlugins.bind(null, item.id)}>
-                                <Checkbox checked={list.find(p => p.id === item.id) ? true : false} onChange={() => void 0} />
-                                {item.name}
-                            </div>
-                        )
-                    })
-                }
+            <div className='mt-4'>
+                <div className="text-sm font-bold">
+                    {t('language_setting')}
+                </div>
+                <div className={styles.toolbar}>
+                    <LanguageSwitch />
+                </div>
             </div>
         </div>
     )

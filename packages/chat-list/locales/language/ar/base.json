@@ -100,6 +100,8 @@
   "doc.tip.make_shorter": "تقليص النص المحدد",
   "doc.tip.make_titles": "إنشاء عناوين للمستند",
   "doc.tip.formula": "كتابة صيغة LaTeX",
+  "doc.grammar": "تصحيح الأخطاء الإملائية والنحوية",
+  "doc.tip.grammar": "تصحيح الأخطاء الإملائية والنحوية",
   "doc.wellcome_message": "مرحبًا، أنا سالي، يمكنك الدردشة معي أو تحديد النص وإدخال رسالتك.",
   "doc.no_text_selected": "لم يتم تحديد أي نص",
   "sheet.menu.data_context": "سياق البيانات",

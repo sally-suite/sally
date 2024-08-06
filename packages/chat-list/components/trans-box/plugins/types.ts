@@ -2,9 +2,9 @@ import { LucideIcon } from "lucide-react";
 
 
 export interface IPluginComponentProps {
-    selectedText: string;
+    selectedText?: string;
+    selectedRange?: SelectedRange;
     className?: string;
-    onClose: () => void;
 }
 export interface IPagePlugin {
     id: string;
@@ -13,3 +13,5 @@ export interface IPagePlugin {
     shortcut?: string;
     component?: React.FC<IPluginComponentProps>;
 }
+
+export type SelectedRange = Range | { element: HTMLElement, start: number, end: number }
