@@ -18,7 +18,7 @@ export const PointConfig: { [x: string]: number } = {
     'gpt-3.5-turbo': 1,
     'gpt-4o-mini': 0.25,
     'gpt-4': 8,
-    'gpt-4o': 2.5,
+    'gpt-4o': 3,
     // 'gemini-pro': 0,
     // 'gemini-pro-vision': 0,
     'text-embedding-ada-002': 0.5,

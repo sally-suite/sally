@@ -9,11 +9,12 @@ import {
 } from "chat-list/components/ui/hover-card"
 import { cn } from 'chat-list/lib/utils';
 import { formatNumber, formatNumberWithCommas } from 'chat-list/utils';
+import { PointConfig } from 'chat-list/config/price';
 
 const priceTime: any = {
     "2": '12',
-    "5": '2',
-    "10": '4'
+    "5": '4',
+    "10": '8'
 }
 
 export default function PriceCard() {
@@ -47,10 +48,10 @@ export default function PriceCard() {
                                     1M <span className=' text-gray-500'>credits</span>
                                 </div>
                                 <div>
-                                    =400K GPT-4o <span className=' text-gray-500'>tokens</span>
+                                    ={(1 / PointConfig['gpt-4o']).toFixed(1)}M GPT-4o <span className=' text-gray-500'>tokens</span>
                                 </div>
                                 <div>
-                                    =4M GPT-4o-mini <span className=' text-gray-500'>tokens</span>
+                                    ={(1 / PointConfig['gpt-4o-mini']).toFixed(1)}M GPT-4o-mini <span className=' text-gray-500'>tokens</span>
                                 </div>
                             </div>
                             <hr className='my-2' />

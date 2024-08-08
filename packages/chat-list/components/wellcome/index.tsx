@@ -21,7 +21,7 @@ const WelcomePage = ({ onStart }: IWelcomePageProps) => {
             <div className="text-center mb-8">
                 <h1 className="text-2xl font-bold mb-4">Welcome to Sally Suite</h1>
                 <p className="text-gray-600">Sally Suite is an AI Copilot based on Agents. Let the Agent automate your tasks, You can use it in Google Workspace and Microsoft Office. You can find more <a target='_blank' rel="noreferrer" className=' text-blue-500' href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">Video Tutorials</a>  here.</p>
-                <p className="text-gray-600 mt-2">Now, you can enjoy these services for free if you have OpenAI Key,Or only need to pay <a target='_blank' rel="noreferrer" className=' text-blue-500 underline' href="https://www.sally.bot/#pricing"> $1/100w </a>tokens to use it.  </p>
+                <p className="text-gray-600 mt-2">Now, you can enjoy these services for free if you have OpenAI Key,Or only need to pay <a target='_blank' rel="noreferrer" className=' text-blue-500 underline' href="https://www.sally.bot/#pricing"> $5/month </a> to use it.  </p>
             </div>
 
             {/* Start Free Trial button */}
