@@ -28,5 +28,5 @@ def main():
     # write execute result to output_file
     output_file = '/output/<chart name>.png'
     plt.savefig(output_file)
-
+    # plt.close # do not call plt.close functions
 ```

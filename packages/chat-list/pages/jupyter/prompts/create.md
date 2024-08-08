@@ -47,7 +47,7 @@ def main():
 
     output_file = '/output/<chart name>.png'
     plt.savefig(output_file)
-    # plt.show() and plt.close # do not call these functions
+    # plt.close # do not call plt.close functions
 ```
 
 [CACULATION]

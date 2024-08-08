@@ -10,18 +10,19 @@ RULE:
 
 OUTPUT SAMPLE:
 
+[CACULATION]
+
 ```python
 # import pacakages
 
 def main():
-    # data is in data.xlsx
     file_path = '/input/data.xlsx'
-    # read data from data.xlsx
+    df = pd.read_excel(file_path,sheet_name="<sheet_name>")
 
     # other code
 
-    # result is in modified_data.xlsx
-    output_file = '/output/result.txt'
-    # write execute result to output_file
+    output_file = '/output/<name>.txt'
+    with open(output_file, 'w') as file:
+        file.write(f'<result>')
 
 ```

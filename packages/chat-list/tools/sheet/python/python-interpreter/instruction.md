@@ -18,12 +18,10 @@ OUTPUT SAMPLE:
 
 ```python
 # import pacakages
-import pandas as pd
-import matplotlib.pyplot as plt
 
 def main():
     file_path = '/input/data.xlsx'
-    df = pd.read_excel(file_path,sheet_name="<sheet_name>", header="<header_row>")
+    df = pd.read_excel(file_path,sheet_name="<sheet_name>")
 
     # other code
 
@@ -36,32 +34,31 @@ def main():
 
 ```python
 # import pacakages
-import pandas as pd
-import matplotlib.pyplot as plt
 
 def main():
     file_path = '/input/data.xlsx'
-    df = pd.read_excel(file_path,sheet_name="<sheet_name>", header="<header_row>")
+    df = pd.read_excel(file_path,sheet_name="<sheet_name>")
 
     # other code
 
     output_file = '/output/<chart name>.png'
     plt.savefig(output_file)
-
+    # plt.close # do not call plt.close functions
 ```
 
 [CACULATION]
 
 ```python
 # import pacakages
-import pandas as pd
+
 def main():
     file_path = '/input/data.xlsx'
-    df = pd.read_excel(file_path,sheet_name="<sheet_name>", header="<header_row>")
+    df = pd.read_excel(file_path,sheet_name="<sheet_name>")
 
     # other code
 
     output_file = '/output/<name>.txt'
-    plt.savefig(output_file)
+    with open(output_file, 'w') as file:
+        file.write(f'<result>')
 
 ```
