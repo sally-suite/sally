@@ -16,6 +16,10 @@ import { SearchResult } from 'chat-list/types/search';
 import { IChatBoxProps } from '../../types';
 import { Textarea } from 'chat-list/components/ui/textarea';
 import { SendButton } from 'chat-list/components/composer/Composer/SendButton';
+import { StopCircle } from 'lucide-react';
+import Button from '../../button';
+import { useTranslation } from 'react-i18next';
+
 // import test from './test.md'
 
 
@@ -30,6 +34,8 @@ const App = (props: IChatBoxProps) => {
 
   const { value: source, setValue: setSource } = useLocalStore<'search' | 'wiki' | ''>('sally-explain-search', '');
   const { messages, appendMsg, updateMsg, resetList } = useMessages([]);
+  const stopRef = useRef(null);
+  const { t } = useTranslation('side')
 
   const inputRef = useRef(null);
   const messagesRef = useRef(null);
@@ -101,7 +107,8 @@ const App = (props: IChatBoxProps) => {
       messages: newMsgs,
       temperature: 0.7,
       stream: true,
-    }, (done, result) => {
+    }, (done, result, stop) => {
+      stopRef.current = stop;
       const content = result.content;
       if (!content) {
         return;
@@ -138,6 +145,13 @@ const App = (props: IChatBoxProps) => {
     } else {
       setSource(from);
     }
+  }
+
+  const stopGen = () => {
+    if (stopRef.current) {
+      stopRef.current();
+    }
+    setRefStatus('done');
   }
 
   useEffect(() => {
@@ -218,11 +232,6 @@ const App = (props: IChatBoxProps) => {
           className=' absolute right-1 bottom-1'
         />
       </div>
-      <div className="py-1" >
-        <button className={styles.button} onClick={onClear}>
-          New chat
-        </button>
-      </div>
       <div ref={messagesRef} className={styles.messages}>
         {
           messages.map((item) => {
@@ -243,6 +252,22 @@ const App = (props: IChatBoxProps) => {
           )
         }
       </div>
+      {
+        status == 'waitting' && (
+          <div className='flex flex-row justify-center'>
+            <StopCircle className='text-primary h-8 cursor-pointer pulse' onClick={stopGen} />
+          </div>
+        )
+      }
+      {
+        status == 'done' && (
+          <div className='flex flex-row items-center justify-center space-x-1'>
+            <Button onClick={onClear}>
+              {t('new_chat')}
+            </Button>
+          </div>
+        )
+      }
     </div>
   );
 };

@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { buildChatMessage, uuid } from 'chat-list/utils'
 
 import styles from '../../index.module.css';
-import { CornerDownRight, Loader2, X } from 'lucide-react';
+import { CornerDownRight, Loader2, StopCircle, X } from 'lucide-react';
 import useLocalStore from 'chat-list/hook/useChromeStore';
 import cn from 'classnames';
 import useMessages from 'chat-list/hook/useMesssages';
@@ -31,6 +31,7 @@ const App = (props: IChatBoxProps) => {
   const { value: chatWithPage, setValue: setChatWithPage } = useLocalStore<boolean>('chat-with-page', false);
   const { messages, setTyping, appendMsg, updateMsg, resetList } = useMessages([]);
   const { t } = useTranslation('side')
+  const stopRef = useRef(null);
 
   const inputRef = useRef(null);
   const messagesRef = useRef(null);
@@ -94,7 +95,8 @@ const App = (props: IChatBoxProps) => {
       messages: newMsgs,
       temperature: 0.7,
       stream: true,
-    }, (done, result) => {
+    }, (done, result, stop) => {
+      stopRef.current = stop;
       const content = result.content;
       if (!content) {
         return;
@@ -118,6 +120,12 @@ const App = (props: IChatBoxProps) => {
   }
   const onClear = () => {
     reset();
+  }
+  const stopGen = () => {
+    if (stopRef.current) {
+      stopRef.current();
+    }
+    setRefStatus('done');
   }
 
   const onOpen = () => {
@@ -240,6 +248,13 @@ const App = (props: IChatBoxProps) => {
           )
         }
       </div>
+      {
+        status == 'waitting' && (
+          <div className='flex flex-row justify-center'>
+            <StopCircle className='text-primary h-8 cursor-pointer pulse' onClick={stopGen} />
+          </div>
+        )
+      }
       {
         status == 'done' && (
           <div className='flex flex-row items-center justify-center space-x-1'>

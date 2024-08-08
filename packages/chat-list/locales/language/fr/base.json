@@ -35,7 +35,7 @@
     "common.tool_success": "opération réussie.",
     "common.tool_failed": "opération échouée, veuillez réessayer.",
     "common.license.title": "Définir la clé d'accès",
-    "common.license.desc": "Vous pouvez vous inscrire sur notre site Web pour obtenir une <b>clé d'accès</b>. Allez voir ! <a class='text-blue-700 underline' target='_blank' href='https://www.sheet-chat.site' rel='noreferrer'>Sally Suite 🚀.</a> Merci beaucoup ! 😊",
+    "common.license.desc": "Vous pouvez vous inscrire sur notre site Web pour obtenir une <b>clé d'accès</b>. Allez voir ! <a class='text-blue-700 underline' target='_blank' href='https://www.sally.bot' rel='noreferrer'>Sally Suite 🚀.</a> Merci beaucoup ! 😊",
     "common.license.input_placeholder": "Entrez votre clé d'accès",
     "common.clear": "Effacer",
     "common.table.set_style": "Définir le style",

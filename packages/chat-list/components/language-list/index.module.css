@@ -9,9 +9,8 @@
   box-sizing: border-box;
 }
 .select {
-  width: 120px;
-  height: 32px;
-  line-height: 24px;
+  height: 28px;
+  line-height: 20px;
   padding: 3px 5px;
   font-size: 14px; /* 调整字体大小 */
   border: 1px solid #ccc; /* 添加边框 */

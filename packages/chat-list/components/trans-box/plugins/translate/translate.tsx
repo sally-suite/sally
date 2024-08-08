@@ -2,7 +2,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import styles from '../../index.module.css';
 import { translate } from 'chat-list/service/translate';
-import LanguageList from 'chat-list/components/language-list/selector'
+import LanguageList from 'chat-list/components/language-list/selector';
+import ToneList from 'chat-list/components/trans-style-list/selector';
 import useChromeStore from 'chat-list/hook/useChromeStore';
 import { getLanguage } from 'chat-list/data/translate/languages';
 import Loading from 'chat-list/components/loading';
@@ -13,6 +14,8 @@ import ReplayAction from '../../actions/Replay';
 import { IPluginComponentProps } from '../types';
 import { SendButton } from 'chat-list/components/composer/Composer/SendButton';
 import { Textarea } from 'chat-list/components/ui/textarea';
+import { ArrowRightLeft, StopCircle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 type IStatus = 'inputing' | 'translating' | 'translated';
 
@@ -23,9 +26,14 @@ const App = (props: IPluginComponentProps) => {
   const statusRef = useRef<IStatus>('inputing');
   const transTextEle = useRef<HTMLDivElement>();
   // const [lang, setLang] = useState(pageLanguage)
+  const { t, i18n } = useTranslation(['translate']);
+  const stopRef = useRef(null);
+
   const [inputText, setInputText] = useState(selectedText)
-  const [tip, setTip] = useState('Tab');
-  const { value: lang, setValue: setLang } = useChromeStore<string>('trans-box-lang', 'none');
+
+  const { value: lang, setValue: setLang } = useChromeStore<string>('trans-box-to-lang', i18n.resolvedLanguage);
+  const { value: fromLang, setValue: setFromLang } = useChromeStore<string>('trans-box-from-ang', '');
+  const { value: tone, setValue: setTone } = useChromeStore<string>('trans-box-tone', '');
 
   const inputRef = useRef(null);
 
@@ -34,20 +42,25 @@ const App = (props: IPluginComponentProps) => {
     setStatus(sta)
   }
 
-  async function copyContent(content: string) {
-    const textBlob = new Blob([content], {
-      type: 'text/plain',
-    });
-    await navigator.clipboard.write([
-      new ClipboardItem({
-        [textBlob.type]: textBlob,
-      }),
-    ]);
-  }
-
   const onLanChange = (value: string) => {
     setLang(value);
-
+  }
+  const onFromLanChange = (value: string) => {
+    setFromLang(value);
+  }
+  const onToneChange = (value: string) => {
+    setTone(value);
+  }
+  const switchLang = () => {
+    const temp = fromLang;
+    setFromLang(lang);
+    setLang(temp);
+  }
+  const stopGen = () => {
+    if (stopRef.current) {
+      stopRef.current();
+    }
+    setRefStatus('translated');
   }
   const onSent = async () => {
     if (!lang || lang === 'none') {
@@ -60,9 +73,10 @@ const App = (props: IPluginComponentProps) => {
     await translate({
       text: diffText,
       language,
-      tone: 'formal',
+      tone: tone || 'formal',
       isTranslate: true,
-    }, (done, result) => {
+    }, (done: boolean, result, stop) => {
+      stopRef.current = stop;
       const content = result.content;
       setTranslateText(content);
       if (done && content) {
@@ -73,7 +87,7 @@ const App = (props: IPluginComponentProps) => {
 
 
   useEffect(() => {
-    if (selectedText && lang !== 'none') {
+    if (selectedText && lang !== '') {
       onSent();
     }
   }, [lang])
@@ -84,19 +98,25 @@ const App = (props: IPluginComponentProps) => {
 
   return (
     <div className='text-base flex flex-col w-full'>
-      <div className={styles.topBar}>
-        <LanguageList className={styles.langList} value={lang} onChange={onLanChange} />
-      </div>
-      {/* {
-        selectedText.length > 0 && (
-          <div className='p-1 my-1 rounded-sm h-8 flex flex-row items-center px-1 w-full text-sm text-gray-500  max-h-12 bg-gray-100'>
-            <CornerDownRight width={16} height={16} className='inline-block' />
-            <span className='flex-1 whitespace-nowrap overflow-hidden overflow-ellipsis'>
-              [{selectedText.length}] {selectedText}
-            </span>
+      <div className="flex flex-row items-center w-full mb-2 space-x-2 text-sm">
+        <div className='flex flex-row items-center justify-between flex-1'>
+          <div className='flex flex-col items-start'>
+            <span>{t('from_language_label')}</span>
+            <LanguageList className="w-32" value={fromLang} onChange={onFromLanChange} />
           </div>
-        )
-      } */}
+          <div className='w-4 cursor-pointer' onClick={switchLang}>
+            <ArrowRightLeft className='' height={16} width={16} />
+          </div>
+          <div className='flex flex-col items-start'>
+            <span>{t('to_language_label')}</span>
+            <LanguageList className="w-32" value={lang} onChange={onLanChange} />
+          </div>
+        </div>
+        <div className='w-24 flex flex-col items-start'>
+          <span>{t('tone_label')}</span>
+          <ToneList value={tone} className=" w-24" onChange={onToneChange} />
+        </div>
+      </div>
       <div className=" relative flex flex-row items-center justify-center space-x-1">
         <Textarea
           rows={2}
@@ -132,9 +152,9 @@ const App = (props: IPluginComponentProps) => {
 
       <div className="flex flex-col">
         {
-          status === 'translating' && (
-            <div className='flex w-full flex-row items-center justify-center'>
-              <Loading className='h-8' />
+          status == 'translating' && (
+            <div className='flex flex-row justify-center'>
+              <StopCircle className='text-primary h-8 cursor-pointer pulse' onClick={stopGen} />
             </div>
           )
         }

@@ -12,8 +12,8 @@ import { formatNumber, formatNumberWithCommas } from 'chat-list/utils';
 
 const priceTime: any = {
     "2": '12',
-    "5": '1',
-    "10": '2'
+    "5": '2',
+    "10": '4'
 }
 
 export default function PriceCard() {
@@ -25,7 +25,7 @@ export default function PriceCard() {
     return (
         <HoverCard >
             <HoverCardTrigger asChild>
-                <a href='https://www.sheet-chat.site/profile' target='_blank' className={cn('block text-xs mr-2 rounded-full border px-2 cursor-pointer', points <= 1000 ? 'border-red-500' : 'border-primary')} rel="noreferrer">
+                <a href='https://www.sally.bot/profile' target='_blank' className={cn('block text-xs mr-2 rounded-full border px-2 cursor-pointer', points <= 1000 ? 'border-red-500' : 'border-primary')} rel="noreferrer">
                     {formatNumber(points)}
                 </a>
             </HoverCardTrigger>
@@ -34,7 +34,7 @@ export default function PriceCard() {
                     points >= 1000 && (
                         <p className='text-sm'>
                             {
-                                t('common.remaining_calls', 'Remaining:{num} points', { 'num': formatNumberWithCommas(points) })
+                                t('common.remaining_calls', 'Remaining:{num} credits', { 'num': formatNumberWithCommas(points) })
                             }
                         </p>
                     )
@@ -44,13 +44,13 @@ export default function PriceCard() {
                         <>
                             <div className='text-sm text-left'>
                                 <div>
-                                    1M <span className=' text-gray-500'>points</span>
+                                    1M <span className=' text-gray-500'>credits</span>
                                 </div>
                                 <div>
-                                    =1M GPT3.5 <span className=' text-gray-500'>tokens</span>
+                                    =400K GPT-4o <span className=' text-gray-500'>tokens</span>
                                 </div>
                                 <div>
-                                    =0.1M GPT4o <span className=' text-gray-500'>tokens</span>
+                                    =4M GPT-4o-mini <span className=' text-gray-500'>tokens</span>
                                 </div>
                             </div>
                             <hr className='my-2' />
@@ -78,9 +78,6 @@ export default function PriceCard() {
                                                     {priceTime[item.price + ""]}
                                                     <span className=' text-gray-500 ml-1'>
                                                         {
-                                                            item.price == 2 && t('common.days', 'days')
-                                                        }
-                                                        {
                                                             item.price > 2 && t('common.months', 'months')
                                                         }
                                                     </span>
@@ -91,7 +88,7 @@ export default function PriceCard() {
                                 }
                             </div>
                             <div className='text-sm text-center mt-2'>
-                                <a className='link' target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/#pricing" >
+                                <a className='link' target='_blank' rel="noreferrer" href="https://www.sally.bot/#pricing" >
                                     {
                                         t('common.plans_pricing', 'Plans & Pricing')
                                     }

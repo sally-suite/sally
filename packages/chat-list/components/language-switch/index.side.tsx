@@ -38,7 +38,7 @@ export default function index() {
     }
     useEffect(() => {
         i18n.changeLanguage(value);
-    }, [])
+    }, [value])
     return (
         <>
             <DropdownMenu>

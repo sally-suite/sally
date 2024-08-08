@@ -36,7 +36,7 @@
   "common.tool_success": "操作成功。",
   "common.tool_failed": "操作失败。",
   "common.license.title": "设置密钥",
-  "common.license.desc": "您可以在我们的网站上注册获取一个<b>密钥</b>，<a class='text-blue-700 underline' target='_blank' href='https://www.sheet-chat.site' rel='noreferrer'>去注册 🚀。</a> 非常感谢！😊",
+  "common.license.desc": "您可以在我们的网站上注册获取一个<b>密钥</b>，<a class='text-blue-700 underline' target='_blank' href='https://www.sally.bot' rel='noreferrer'>去注册 🚀。</a> 非常感谢！😊",
   "common.license.input_placeholder": "输入您的访问密钥",
   "common.clear": "清除",
   "common.table.set_style": "设置样式",

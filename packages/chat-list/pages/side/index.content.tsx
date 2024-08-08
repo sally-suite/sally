@@ -15,6 +15,8 @@ import DisableSetting from 'chat-list/components/trans-box/disable';
 import useChromeStore from 'chat-list/hook/useChromeStore';
 import { IPagePlugin, SelectedRange } from 'chat-list/components/trans-box/plugins/types';
 import { SALLY_ROOT_TAG } from 'chat-list/config/side';
+import i18n from 'chat-list/locales/i18n';
+import { getChromeStore } from 'chat-list/local/local';
 // import { tag } from 'chat-list/apps/side/shadow-dom';
 
 const App = () => {
@@ -30,11 +32,10 @@ const App = () => {
     const { value: globalDisable, setValue: setGlobalDisable } = useChromeStore<boolean>('sally-box-global-disalbe', false);
     const [settingVisible, setSettingVisible] = useState(false);
     const [disableVisible, setDisableVisible] = useState(false);
-
+    const [isPined, setIsPined] = useState(false)
     const { value: list, setValue: setList } = useChromeStore<{ id: string, name: string }[]>('sally-tool-setting', [
         { id: 'translation' }, { id: 'chat' }, { id: 'writing' }, { id: 'side_panel' }
     ]);
-
     const { value: position, setValue: setPosition } = useLocalStore<{ top: number, right: number }>(`trans-pos`, { top: 500, right: 4 });
     const [boxVisible, setBoxVisible] = useState<{ [x: string]: boolean }>({})
     const [boxPosition, setBoxPosition] = useState({ top: 0, left: 0 })
@@ -86,13 +87,13 @@ const App = () => {
     const handleMouseLeave = () => {
         setIsDragging(false);
     };
-    const back = () => {
-        window.location.href = '/';
-    }
 
     const onClose = () => {
         setBarVisible(false);
         setBoxVisible({})
+        setSelectedText('');
+        setSelectedRange(null);
+        setIsPined(false);
     }
     function openSidePanel() {
         //@ts-ignore
@@ -127,6 +128,9 @@ const App = () => {
     }
     function onPositionChange(position: any) {
         setBoxPosition(position)
+    }
+    const onPinPanel = (pined: boolean) => {
+        setIsPined(pined);
     }
     function showSetting(e: any) {
         e.preventDefault();
@@ -175,6 +179,13 @@ const App = () => {
         })
         setDisableVisible(true)
     }
+
+    const initLanguage = async () => {
+        const lang: string = await getChromeStore('sally-extention-language') as string;
+        i18n.changeLanguage(lang);
+    }
+
+
     useEffect(() => {
         const loading = document.getElementById('loading');
         if (loading) {
@@ -248,7 +259,7 @@ const App = () => {
                 return;
             }
 
-            const isContainer = isParentContain(e.target, 'sally-container');
+            const isContainer = isParentContain(e.target, SALLY_ROOT_TAG);
 
             if (isContainer) {
                 return;
@@ -258,9 +269,15 @@ const App = () => {
                 const selectedText = selection.toString().trim();
                 if (!selectedText) {
                     if (barVisible) {
-                        // onClose();
+                        if (!isPined) {
+                            onClose();
+                        }
                         setBarVisible(false);
                         return;
+                    }
+
+                    if (!isPined) {
+                        onClose();
                     }
 
                     // set focus element
@@ -331,12 +348,16 @@ const App = () => {
             document.removeEventListener('mousedown', handleMouseDown);
             document.removeEventListener('mouseup', handleMouseUp);
         };
-    }, [barVisible, localDisable, globalDisable]);
+    }, [barVisible, localDisable, globalDisable, isPined]);
 
     useEffect(() => {
         const ls = list.map(p => plugins.find(plg => plg.id === p.id));
         setActivePlugins(ls);
     }, [list])
+
+    useEffect(() => {
+        initLanguage();
+    }, []);
 
     // useEffect(() => {
 
@@ -384,7 +405,7 @@ const App = () => {
                 plugins.filter(p => boxVisible[p.id]).map((plg) => {
                     const Comp = plg.component;
                     return (
-                        <Container key={plg.id} position={boxPosition} onPositionChange={onPositionChange} onClose={onClose}>
+                        <Container key={plg.id} pin={isPined} onPin={onPinPanel} position={boxPosition} onPositionChange={onPositionChange} onClose={onClose}>
                             <Comp selectedText={selectedText} selectedRange={selectedRange} />
                         </Container>
                     )

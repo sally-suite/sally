@@ -36,7 +36,7 @@
     "common.tool_success": "操作は成功しました。",
     "common.tool_failed": "操作が失敗しました、もう一度お試しください。",
     "common.license.title": "アクセスキーを設定する",
-    "common.license.desc": "Webサイトで<b>アクセスキー</b>にサインアップすることができます。詳細はこちら！ <a class='text-blue-700 underline' target='_blank' href='https://www.sheet-chat.site' rel='noreferrer'>Sally Suite 🚀.</a> ありがとうございます！ 😊",
+    "common.license.desc": "Webサイトで<b>アクセスキー</b>にサインアップすることができます。詳細はこちら！ <a class='text-blue-700 underline' target='_blank' href='https://www.sally.bot' rel='noreferrer'>Sally Suite 🚀.</a> ありがとうございます！ 😊",
     "common.license.input_placeholder": "アクセスキーを入力してください",
     "common.clear": "クリア",
     "common.table.set_style": "スタイルを設定",

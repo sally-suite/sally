@@ -29,7 +29,7 @@ export default function CardPrivacy(props: ICardPrivacyProps) {
           Hello there! 🌟 We care about your privacy. Before we get started,
           please take a moment to read our{" "}
           <a
-            href="https://www.sheet-chat.site/legal/privacy"
+            href="https://www.sally.bot/legal/privacy"
             target="_blank"
             rel="noreferrer"
           >

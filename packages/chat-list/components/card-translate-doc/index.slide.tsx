@@ -11,7 +11,7 @@ interface ICardTranslateDocProps {
 }
 
 export default React.memo(function CardTranslate({ onTranslate }: ICardTranslateDocProps) {
-  const { chat, platform } = useChatState();
+  const { chat, platform, showMessage, setTyping } = useChatState();
   async function translateDocByGpt(sourceLanguage: string, targetLanguage: string, mode: string, style: string) {
     const text = await docApi.getSelectedText();
 
@@ -21,10 +21,19 @@ export default React.memo(function CardTranslate({ onTranslate }: ICardTranslate
       targetLanguage,
       style
     ) as IMessageBody[];
-
+    const msg = showMessage('', 'assistant');
     const result = await chat({
       messages,
-      temperature: 0,
+      temperature: 0.7,
+      stream: true,
+    }, (done, result, stop) => {
+      if (!result.content) {
+        return;
+      }
+      msg.update(result.content);
+      if (done) {
+        msg.update(result.content)
+      }
     });
 
     return result.content;
@@ -43,6 +52,11 @@ export default React.memo(function CardTranslate({ onTranslate }: ICardTranslate
     mode: 'overwrite' | 'new-sheet';
     style: string;
   }) => {
+    // console.log('source', source)
+    // console.log('target', target)
+    // console.log('engine', engine)
+    // console.log('mode', mode)
+    // console.log('style', style)
     if (!target) {
       toast.fail('Please select target language');
       return;
@@ -50,17 +64,18 @@ export default React.memo(function CardTranslate({ onTranslate }: ICardTranslate
     let result = '';
     if (platform == 'google' && (!engine || engine === 'google')) {
       result = await translateDocByGoogle(source?.value || '', target.value);
+      if (result) {
+        onTranslate?.(result);
+      }
     } else {
-      result = await translateDocByGpt(
+      await translateDocByGpt(
         source?.text || '',
         target.text,
         mode,
         style
       );
     }
-    if (result) {
-      onTranslate?.(result);
-    }
+
   };
   return (
     <Setting

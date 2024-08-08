@@ -14,7 +14,7 @@ export default function index() {
     }
     useEffect(() => {
         i18n.changeLanguage(value);
-    }, [])
+    }, [value])
     return (
         <div className=' grid grid-cols-3 gap-1 w-full '>
             {
@@ -22,7 +22,7 @@ export default function index() {
                     return (
                         <div key={key} className='flex flex-row items-center' onClick={onCheckChange.bind(null, key)}  >
                             <Checkbox
-                                checked={i18n.resolvedLanguage == key}
+                                checked={value == key}
                             >
                             </Checkbox>
                             <span >

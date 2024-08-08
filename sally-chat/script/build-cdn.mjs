@@ -50,7 +50,7 @@ function createClaspConfig() {
 }
 
 async function main() {
-  await createClaspConfig();
+  // await createClaspConfig();
   const projects = getProjects();
   // const spinner = ora({
   //   text: `Building`,

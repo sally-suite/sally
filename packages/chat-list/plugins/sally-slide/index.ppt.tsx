@@ -8,7 +8,7 @@ import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 // import SallyAvatar from 'chat-list/components/avatars/sally'
 import sallyPng from 'chat-list/assets/img/sally-32.png';
-import CardIntroduce from 'chat-list/components/card-introduce/index'
+import CardIntroduce from 'chat-list/components/card-introduce'
 // import { func } from 'chat-list/tools/slide/create/generate_speaker_notes'
 // import introduction from './prompt/introduction.md'
 

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
-import React, { useRef, useState } from 'react';
-import { ChevronLeft, CornerDownRight } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, CornerDownRight, StopCircle, X } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
 import { SendButton } from 'chat-list/components/composer/Composer/SendButton';
 import writing, { tools, searchImage, generateImage } from 'chat-list/service/writing'
@@ -20,14 +20,17 @@ type IStatus = 'inputing' | 'processing' | 'completed';
 
 
 const App = (props: IPluginComponentProps) => {
-  const { selectedText = '', selectedRange } = props;
+  const { selectedText: text, selectedRange } = props;
   const [outputText, setOutputText] = useState('');
   const [status, setStatus] = useState<IStatus>('inputing');
   const statusRef = useRef<IStatus>('inputing');
   const [inputText, setInputText] = useState('')
+  const [selectedText, setSelectedText] = useState(text);
+
   const resultRef = useRef(null);
   const [currentAction, setCurrentAction] = useState<string>(null);
   const inputRef = useRef(null);
+  const stopRef = useRef(null);
   const { t } = useTranslation(['side'])
 
   const onSent = async () => {
@@ -36,7 +39,8 @@ const App = (props: IPluginComponentProps) => {
     }
     setStatus('processing');
 
-    await writing(selectedText, inputText, (done, result) => {
+    await writing(selectedText, inputText, (done, result, stop) => {
+      stopRef.current = stop;
       setOutputText(result.content);
       scrollToEnd();
       if (done) {
@@ -69,7 +73,8 @@ const App = (props: IPluginComponentProps) => {
     }
 
     const prompt = (prompts as any)?.[tool.code];
-    await writing(selectedText, prompt, (done, result) => {
+    await writing(selectedText, prompt, (done, result, stop) => {
+      stopRef.current = stop;
       if (!result.content) {
         return;
       }
@@ -88,7 +93,8 @@ const App = (props: IPluginComponentProps) => {
     setOutputText('');
     const action = currentAction;
     const prompt = (prompts as any)?.[action];
-    await writing(selectedText, prompt, (done, result) => {
+    await writing(selectedText, prompt, (done, result, stop) => {
+      stopRef.current = stop;
       if (!result.content) {
         return;
       }
@@ -101,6 +107,17 @@ const App = (props: IPluginComponentProps) => {
     // console.log(tool)
   }
 
+  const stopGen = () => {
+    if (stopRef.current) {
+      stopRef.current();
+    }
+    setStatus('completed');
+  }
+
+  useEffect(() => {
+    setSelectedText(text)
+  }, [text])
+
   return (
     <div className='text-base flex flex-col w-full'>
       {
@@ -108,8 +125,14 @@ const App = (props: IPluginComponentProps) => {
           <>
             {
               selectedText.length > 0 && (
-                <div className='px-1 text-sm text-gray-500 h-6 whitespace-nowrap overflow-hidden overflow-ellipsis'>
-                  <CornerDownRight width={16} height={16} className='inline-block' />  [{selectedText.length}] {selectedText}
+                <div className='flex flex-row items-center px-1 w-full text-sm text-gray-500 h-6'>
+                  <CornerDownRight width={16} height={16} className='inline-block' />
+                  <span className='flex-1  whitespace-nowrap overflow-hidden overflow-ellipsis'>
+                    [{selectedText.length}] {selectedText}
+                  </span>
+                  <X height={16} width={16} className='inline-block cursor-pointer' onClick={() => {
+                    setSelectedText('')
+                  }} />
                 </div>
               )
             }
@@ -167,6 +190,7 @@ const App = (props: IPluginComponentProps) => {
 
         )
       }
+
       {
         (status === 'processing' || status == 'completed') && (
           <div className='py-1 flex flex-col max-h-96'>
@@ -179,11 +203,10 @@ const App = (props: IPluginComponentProps) => {
                 {t('side:back')}
               </span>
             </div>
-
             {
-              !outputText && (
-                <div className='flex flex-row items-center justify-center'>
-                  <Loading className='h-8' />
+              status == 'processing' && (
+                <div className='flex flex-row justify-center'>
+                  <StopCircle className='text-primary h-8 cursor-pointer pulse' onClick={stopGen} />
                 </div>
               )
             }
@@ -200,6 +223,7 @@ const App = (props: IPluginComponentProps) => {
           </div>
         )
       }
+
       {
         status === 'completed' && (
           <div className='flex flex-row space-x-2 items-center justify-center'>

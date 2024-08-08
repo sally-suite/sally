@@ -5,7 +5,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import styles from './index.module.css';
 import { getToken } from 'chat-list/local/local';
 import Button from '../button';
-import { X, XCircle } from 'lucide-react';
+import { Pin, X, XCircle } from 'lucide-react';
+import { cn } from 'chat-list/lib/utils';
 
 interface IChatListProps {
     position?: {
@@ -15,11 +16,13 @@ interface IChatListProps {
     onPositionChange?: (position: { top: number, left: number }) => void;
     children: React.ReactNode;
     onClose?: () => void;
+    pin?: boolean;
+    onPin?: (pin?: boolean) => void;
 }
 
 
 const App = (props: IChatListProps) => {
-    const { children, position: boxPosition, onPositionChange, onClose } = props;
+    const { children, pin, onPin, position: boxPosition, onPositionChange, onClose } = props;
     // const [lang, setLang] = useState(pageLanguage)
     const [isAuth, setIsAuth] = useState(true);
     const isFixed = useRef(false);
@@ -125,6 +128,10 @@ const App = (props: IChatListProps) => {
         chrome?.runtime?.sendMessage({ action: "openSidePanel" });
     }
 
+    const onPinCick = () => {
+        onPin?.(!pin);
+    }
+
     useEffect(() => {
         checkAuth();
     }, [])
@@ -147,6 +154,8 @@ const App = (props: IChatListProps) => {
             // onInputCapture={e => e.stopPropagation()}
             onFocus={(e) => e.stopPropagation()}
             onFocusCapture={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            onKeyUp={(e) => e.stopPropagation()}
         >
 
             {/* <textarea className='border' /> */}
@@ -184,8 +193,13 @@ const App = (props: IChatListProps) => {
                         ==
                     </span>
                 </div>
-                <div className="absolute top-1 right-1 text-slate-400 z-50 cursor-pointer" onClick={onClose}>
-                    <X height={16} width={16}></X>
+                <div className="flex flex-row items-center absolute top-1 right-1 space-x-2 text-slate-400 z-50 cursor-pointer" >
+                    {
+                        pin !== undefined && (
+                            <Pin height={15} width={15} className={cn('transition-all rotate-45', { 'rotate-0 text-primary': pin })} onClick={onPinCick} />
+                        )
+                    }
+                    <X height={16} width={16} onClick={onClose}></X>
                 </div>
             </div>
         </div>

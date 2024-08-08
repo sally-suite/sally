@@ -37,7 +37,7 @@ const LeftNavigation = () => {
     return (
         <div className="flex flex-col h-full overflow-y-auto w-10 ">
             <div className="flex flex-row justify-center items-center w-full h-10 ">
-                <a href="https://www.sheet-chat.site/" target='_blank' rel="noreferrer">
+                <a href="https://www.sally.bot/" target='_blank' rel="noreferrer">
                     <Icon
                         name="logo"
                         style={{

@@ -64,7 +64,7 @@ export default function index() {
                                     <p>
                                         Remaining:{Number((GPT_LIMIT_NUM - gptFreelimit).toFixed(0))} calls
                                     </p>
-                                    <a className='link' target='_blank' rel="noreferrer" href="https://www.sheet-chat.site/#pricing" > Plans & Pricing </a>
+                                    <a className='link' target='_blank' rel="noreferrer" href="https://www.sally.bot/#pricing" > Plans & Pricing </a>
                                 </div>}>
                                 <span className=' block text-xs mr-2 rounded-full border px-2'>
                                     {Number((GPT_LIMIT_NUM - gptFreelimit).toFixed(0))}
