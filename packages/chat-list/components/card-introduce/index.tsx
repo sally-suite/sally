@@ -108,20 +108,6 @@ export default React.memo(function ToolList(props: IToolListProps) {
                         )
                     })
                 }
-
-                {/* {
-                    plugin.agents?.map((id) => {
-                        return (
-                            <div
-                                className='w-full p-1 rounded-full border text-center hover:bg-gray-100 cursor-pointer'
-                                key={id}
-                                onClick={onSelect.bind(null, id)}
-                            >
-                                @{t(`agent.${id}`)}
-                            </div>
-                        )
-                    })
-                } */}
             </div>
             <p className='text-base mt-3 mb-1'>
                 {t('common.agents', 'Agents')}:
@@ -177,8 +163,6 @@ export default React.memo(function ToolList(props: IToolListProps) {
                     </>
                 )
             }
-            {/* <div className="absolute bottom-0 right-0 p-4 pt-12 w-full z-50 bg-gradient-to-t from-white via-white via-60% to-white/0 pointer-events-none  md:w-9/12">
-            </div> */}
         </div>
 
     )

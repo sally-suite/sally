@@ -1,4 +1,4 @@
-import { copyByClipboard } from "chat-list/utils";
+import { base64ToFile, blobToBase64Image, copyByClipboard } from "chat-list/utils";
 import { SelectedRange } from "../plugins/types";
 
 
@@ -55,21 +55,26 @@ export const insert = async (selectedRange: SelectedRange, text?: string) => {
     }
 }
 
-export const insertImage = (selectedRange: SelectedRange, img: HTMLDivElement) => {
+export const insertImage = (selectedRange: SelectedRange, img: HTMLDivElement, base64: string) => {
 
-    if (!img) {
+    if (!img || !base64) {
         return;
     }
-
-    const s = window.getSelection();
-    s.removeAllRanges();
-    s.addRange(new Range());
-    s.getRangeAt(0).selectNode(img);
-
-    // TODO: use clipboard to copy
-    document.execCommand('copy');
-
-    s.removeAllRanges();
+    if (base64) {
+        // 创建一个新的ClipboardItem
+        const blob = base64ToFile(base64, 'image.png');
+        const clipboardItem = new ClipboardItem({ 'image/png': blob });
+        // 写入剪贴板
+        navigator.clipboard.write([clipboardItem])
+    } else {
+        const s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(new Range());
+        s.getRangeAt(0).selectNode(img);
+        // TODO: use clipboard to copy
+        document.execCommand('copy');
+        s.removeAllRanges();
+    }
 
     const inputNode = restoreRange(selectedRange)
 

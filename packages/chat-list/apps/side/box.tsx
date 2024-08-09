@@ -76,10 +76,9 @@ export const render = async () => {
     const container = document.createElement(SALLY_ROOT_TAG)
     container.id = SALLY_ROOT_TAG;
     container.className = SALLY_ROOT_TAG
-    // container.style.position = 'relative';
-    container.style.zIndex = "10000000";
+    container.style.position = 'relative';
+    container.style.zIndex = "10000000000";
     container.style.fontSize = "16px";
-    document.documentElement.style.fontSize = "16px";
     document.documentElement.append(container)
 
     const root = createRoot(container.shadowRoot.querySelector(`#${SALLY_ROOT_ID}`)); // createRoot(container!) if you use TypeScript

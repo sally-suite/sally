@@ -100,3 +100,4 @@ export const render = () => {
     const root = createRoot(container); // createRoot(container!) if you use TypeScript
     root.render(<Main docType='side' plugins={plugins} />);
 };
+

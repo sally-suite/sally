@@ -4,18 +4,26 @@ import { FileOutput } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { proxyImage } from 'chat-list/utils';
 
-export default function Image(props: any) {
+export default React.memo(function Image(props: any) {
     const { src, onInsert, ...rest } = props;
     const image = useRef(null);
     const [loading, setLoading] = useState(true);
     const [hover, setHover] = useState(false);
     const [error, setError] = useState('');
-    const [imageSrc, setImageSrc] = useState(src);
+    const [imageSrc, setImageSrc] = useState<string>(src);
     const { t } = useTranslation();
 
-
     const onInsertCell = async () => {
-        onInsert?.(image.current);
+        if (!imageSrc.startsWith('data:image')) {
+            const result = await proxyImage(src);
+            if (result) {
+                onInsert?.(image.current, result);
+            } else {
+                onInsert?.(image.current);
+            }
+        } else {
+            onInsert?.(image.current, imageSrc);
+        }
     };
 
     const loadImage = async () => {
@@ -77,4 +85,4 @@ export default function Image(props: any) {
 
         </div>
     )
-}
+})

@@ -20,7 +20,7 @@ interface IMarkdownProps {
   className?: string;
   components?: Partial<Omit<NormalComponents, keyof SpecialComponents> & SpecialComponents>;
   showTableMenu?: boolean;
-  onInsertImage?: (img: HTMLImageElement) => void;
+  onInsertImage?: (img: HTMLImageElement, base64?: string) => void;
 }
 
 

@@ -71,7 +71,11 @@ const App = (props: IChatBoxProps) => {
       return;
     }
     setRefStatus('waitting');
-    appendMsg(buildChatMessage(inputText, 'text', 'user'));
+    let content = inputText;
+    if (selectedText) {
+      content = `> ${selectedText}\n\n${inputText}`;
+    }
+    appendMsg(buildChatMessage(content, 'text', 'user'));
     setTyping(true);
     setInputText('')
     const msgs = messages.map((item) => {
@@ -81,7 +85,7 @@ const App = (props: IChatBoxProps) => {
       }
     });
 
-    let newMsgs: any = msgs.concat([{ role: 'user', content: inputText }]);
+    let newMsgs: any = msgs.concat([{ role: 'user', content }]);
     if (chatWithPage) {
       const content = getPageContent();
       const systemMsg = { role: 'system', content: `You need answer quesitons based on current web page content.\nWEB PAGE CONTENT:\n"""${content}\n"""` };
@@ -225,7 +229,7 @@ const App = (props: IChatBoxProps) => {
             if (item.type === 'typing') {
               return (
                 <div key={item._id} className={cn(styles.messageItem)}>
-                  <div className={styles.messageContent}>
+                  <div className=" inline-flex justify-center bg-gray-100 p-1 px-2 text-sm rounded-[10px] text-gray-800 w-10 max-w-[80%]">
                     <Loader2 height={16} width={16} className={styles.rotate} />
                   </div>
                 </div>
@@ -257,7 +261,7 @@ const App = (props: IChatBoxProps) => {
       }
       {
         status == 'done' && (
-          <div className='flex flex-row items-center justify-center space-x-1'>
+          <div className='flex flex-row items-center justify-center space-x-1 mt-1'>
             <Button onClick={onClear}>
               {t('new_chat')}
             </Button>

@@ -19,25 +19,26 @@ export const main: ITool['func'] = async ({
     message: IChatMessage,
     context: ChatState
 }): Promise<any> => {
-    const { appendMsg } = context;
-    const content = message.content;
+    // const { appendMsg } = context;
+    // const content = message.content;
     const text = await docApi.getDocumentContent();
+    return text;
+    // let result = '';
+    // if (text.length > 1500) {
+    //     const texts = await searchStore('article', text, content, 3);
+    //     result = texts.join('\n');
+    //     const refer = `#### Reference:\n\n` + result;
+    //     appendMsg(buildChatMessage(refer, 'text', 'assistant'));
+    // } else {
+    //     result = text;
+    // }
+    // return result
 
-    let result = '';
-    if (text.length > 1500) {
-        const texts = await searchStore('article', text, content, 3);
-        result = texts.join('\n');
-        const refer = `#### Reference:\n\n` + result;
-        appendMsg(buildChatMessage(refer, 'text', 'assistant'));
-    } else {
-        result = text;
-    }
-    return result
 }
 
 export default {
     "name": "get_document_content",
-    "description": "Get document content if the user wants to process it,such as:sumarize this docuemnt,make titles for this docuemnt,etc.",
+    "description": "Get document content if the user wants to process it, such as: summarize, translate, make titles, ask some questions,etc.",
     "parameters": {
         "type": "object",
         "properties": {

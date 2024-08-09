@@ -10,10 +10,10 @@ export const MODEL_LIST = [
     //     value: 'glm-4',
     //     name: 'GLM-4'
     // },
-    {
-        value: 'ERNIE-Speed-128K',
-        name: 'ERNIE'
-    },
+    // {
+    //     value: 'ERNIE-Speed-128K',
+    //     name: 'ERNIE'
+    // },
     {
         value: 'deepseek-chat',
         name: 'DEEPSEAK'

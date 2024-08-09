@@ -97,7 +97,7 @@ export const searchImage = async (text: string): Promise<string> => {
     if (!text) {
         return;
     }
-    const input = `Help me generate image search keywords\n\nUSER INPUT:\n${text}\n\nOUTPUT:`
+    const input = `Help me generate image search keywords,only output keywords\n\nUSER INPUT:\n${text}\n\nOUTPUT:`
 
     const result = await chatByPrompt("", input, {
         temperature: 0.7,
@@ -113,7 +113,7 @@ export const searchImage = async (text: string): Promise<string> => {
         return `![${title}](${imageUrl})`;
     }).join('\n\n');
 
-    return content;
+    return keywords + '\n\n' + content;
 }
 
 export const generateImage = async (prompt: string): Promise<string> => {

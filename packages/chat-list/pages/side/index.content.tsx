@@ -14,7 +14,7 @@ import Setting from 'chat-list/components/trans-box/setting';
 import DisableSetting from 'chat-list/components/trans-box/disable';
 import useChromeStore from 'chat-list/hook/useChromeStore';
 import { IPagePlugin, SelectedRange } from 'chat-list/components/trans-box/plugins/types';
-import { SALLY_ROOT_TAG } from 'chat-list/config/side';
+import { SALLY_ROOT_ID, SALLY_ROOT_TAG } from 'chat-list/config/side';
 import i18n from 'chat-list/locales/i18n';
 import { getChromeStore } from 'chat-list/local/local';
 // import { tag } from 'chat-list/apps/side/shadow-dom';
@@ -276,10 +276,6 @@ const App = () => {
                         return;
                     }
 
-                    if (!isPined) {
-                        onClose();
-                    }
-
                     // set focus element
                     const activeElement = document.activeElement as HTMLElement;
                     let range;
@@ -288,14 +284,19 @@ const App = () => {
                         if (selection.rangeCount > 0) {
                             range = selection.getRangeAt(0).cloneRange();
                         }
+                        setSelectedRange(range);
                     } else if (activeElement.tagName === 'TEXTAREA' || activeElement.tagName === 'INPUT') {
                         range = {
                             element: activeElement,
                             start: (activeElement as HTMLInputElement).selectionStart,
                             end: (activeElement as HTMLInputElement).selectionEnd
                         };
+                        setSelectedRange(range);
+                    } else {
+                        if (!isPined) {
+                            onClose();
+                        }
                     }
-                    setSelectedRange(range);
                     return;
                 } else {
                     setSelectedText(selectedText);
@@ -318,7 +319,7 @@ const App = () => {
                     setBarVisible(true);
                     const left = window.innerWidth - 150;
                     setBarPosition({
-                        top: e.clientY - 60,
+                        top: e.clientY - 110,
                         left: e.clientX > left ? left : e.clientX
                     });
                 }
@@ -362,7 +363,13 @@ const App = () => {
     // useEffect(() => {
 
     //     const onSelection = (e: any) => {
+    //         console.log(e)
+    //         const activeElement = document.activeElement;
+    //         if (activeElement.id == SALLY_ROOT_ID) {
+    //             return;
+    //         }
     //         const selectedText = window.getSelection().toString().trim();
+    //         console.log(selectedText)
     //         if (!selectedText) {
     //             return;
     //         }
@@ -379,7 +386,7 @@ const App = () => {
     if (!enable) return null;
 
     return (
-        <div>
+        <div onSelect={(e) => e.stopPropagation()}>
             {
                 barVisible && activePlugins.length > 0 && (
                     <div
@@ -482,6 +489,10 @@ const App = () => {
                 </div>
                 <div className={styles.barItem} onClick={showSetting} >
                     <Settings height={16}
+                        width={16} className={styles.textGray} />
+                </div>
+                <div className={styles.barItem} onClick={showToolbar} >
+                    <Wrench height={16}
                         width={16} className={styles.textGray} />
                 </div>
                 <div className={styles.barItem} onClick={showChat} >

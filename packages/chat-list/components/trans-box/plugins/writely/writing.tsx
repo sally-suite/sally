@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, CornerDownRight, StopCircle, X } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
 import { SendButton } from 'chat-list/components/composer/Composer/SendButton';
@@ -15,6 +15,8 @@ import ReplayAction from '../../actions/Replay';
 import { IPluginComponentProps } from '../types';
 import { useTranslation } from 'react-i18next';
 import { insertImage } from '../../utils/selection';
+import { debounce, throttle } from 'chat-list/utils';
+import { chatByPrompt } from 'chat-list/service/message';
 
 type IStatus = 'inputing' | 'processing' | 'completed';
 
@@ -37,8 +39,22 @@ const App = (props: IPluginComponentProps) => {
     if (!inputText) {
       return;
     }
+    setCurrentAction('');
     setStatus('processing');
-
+    if (!selectedText) {
+      await chatByPrompt("", inputText, {
+        temperature: 0.7,
+        stream: true
+      }, (done, result, stop) => {
+        stopRef.current = stop;
+        setOutputText(result.content);
+        scrollToEnd();
+        if (done) {
+          setStatus('completed');
+        }
+      });
+      return;
+    }
     await writing(selectedText, inputText, (done, result, stop) => {
       stopRef.current = stop;
       setOutputText(result.content);
@@ -49,61 +65,52 @@ const App = (props: IPluginComponentProps) => {
     })
   }
 
-  const scrollToEnd = () => {
+  const scrollToEnd = useCallback(throttle(() => {
     resultRef.current?.scrollTo({ top: resultRef.current?.scrollHeight, behavior: 'smooth' });
-  }
+  }, 200), [resultRef.current]);
 
-  const onInsertImage = async (img: HTMLImageElement) => {
-    await insertImage(selectedRange, img)
+  const onInsertImage = async (img: HTMLImageElement, base64: string) => {
+    await insertImage(selectedRange, img, base64);
   }
-
-  const onToolClick = async (tool: any) => {
+  const execAction = async (code: any) => {
     setStatus('processing');
-    setCurrentAction(tool.code);
-    if (tool.code == 'search_image') {
+
+    if (code == 'search_image') {
       const content = await searchImage(selectedText);
       setOutputText(content);
       setStatus('completed');
       return;
-    } else if (tool.code == 'generate_image') {
+    } else if (code == 'generate_image') {
       const content = await generateImage(selectedText);
       setOutputText(content);
       setStatus('completed');
       return;
     }
 
-    const prompt = (prompts as any)?.[tool.code];
+    const prompt = (prompts as any)?.[code];
     await writing(selectedText, prompt, (done, result, stop) => {
       stopRef.current = stop;
       if (!result.content) {
         return;
       }
-      console.log(result.content)
+
       setOutputText(result.content);
       scrollToEnd();
       if (done) {
         setStatus('completed');
       }
     })
-    // console.log(tool)
+  }
+  const onToolClick = async (tool: any) => {
+    setCurrentAction(tool.code);
+    await execAction(tool.code);
   }
 
   const regenerate = async () => {
     setStatus('processing');
     setOutputText('');
     const action = currentAction;
-    const prompt = (prompts as any)?.[action];
-    await writing(selectedText, prompt, (done, result, stop) => {
-      stopRef.current = stop;
-      if (!result.content) {
-        return;
-      }
-      setOutputText(result.content);
-      scrollToEnd();
-      if (done) {
-        setStatus('completed');
-      }
-    })
+    await execAction(action);
     // console.log(tool)
   }
 

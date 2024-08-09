@@ -55,7 +55,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
     // const { apiKey, baseUrl, setApiKey, setBaseUrl } = useModel();
     const [isEdit, setIsEdit] = useState(true);
     const { t } = useTranslation();
-    const { user } = useUserState();
+    // const { user } = useUserState();
     const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${value}`;
     const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${value}`;
     const apiKey = getLocalStore(apiLocalKey);

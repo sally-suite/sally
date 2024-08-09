@@ -7,7 +7,6 @@ import { getToken } from 'chat-list/local/local';
 import Button from '../button';
 import { Pin, X, XCircle } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
-
 interface IChatListProps {
     position?: {
         top: number;

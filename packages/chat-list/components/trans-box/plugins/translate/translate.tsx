@@ -31,7 +31,7 @@ const App = (props: IPluginComponentProps) => {
 
   const [inputText, setInputText] = useState(selectedText)
 
-  const { value: lang, setValue: setLang } = useChromeStore<string>('trans-box-to-lang', i18n.resolvedLanguage);
+  const { value: lang, setValue: setLang, loading: langLoading } = useChromeStore<string>('trans-box-to-lang', '');
   const { value: fromLang, setValue: setFromLang } = useChromeStore<string>('trans-box-from-ang', '');
   const { value: tone, setValue: setTone } = useChromeStore<string>('trans-box-tone', '');
 
@@ -62,11 +62,7 @@ const App = (props: IPluginComponentProps) => {
     }
     setRefStatus('translated');
   }
-  const onSent = async () => {
-    if (!lang || lang === 'none') {
-      return;
-    }
-
+  const translateToLang = async (lang: string) => {
     setRefStatus('translating');
     const diffText = inputText;
     const language = getLanguage(lang)
@@ -84,13 +80,20 @@ const App = (props: IPluginComponentProps) => {
       }
     });
   }
+  const onSent = async () => {
+    await translateToLang(lang || i18n.resolvedLanguage)
+  }
 
 
   useEffect(() => {
-    if (selectedText && lang !== '') {
-      onSent();
+    if (!langLoading) {
+      if (selectedText) {
+        console.log(i18n)
+        translateToLang(lang || i18n.resolvedLanguage);
+      }
+
     }
-  }, [lang])
+  }, [lang, langLoading])
 
   useEffect(() => {
     setInputText(selectedText);
@@ -159,7 +162,7 @@ const App = (props: IPluginComponentProps) => {
           )
         }
         {
-          (status == 'translated' && translateText) && (
+          ((status == 'translating' || status == 'translated') && translateText) && (
             <div className={styles.selectedTextWarper}>
               <span ref={transTextEle} className={styles.selectedText}  >
                 {translateText || ''}
