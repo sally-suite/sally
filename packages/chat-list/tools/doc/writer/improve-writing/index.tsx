@@ -15,19 +15,20 @@ export const main: ITool['func'] = async ({ message, context }: { message: IChat
     if (!text) {
         return `No text selected`;
     }
-    const resMsg = buildChatMessage('', 'text');
-    let isAppend = false;
-    const result = await chatByPrompt(`user selected text:\n${text}`, message.content, { stream: true, temperature: 0.8 }, (done: boolean, res: IChatResult) => {
-        if (!isAppend) {
-            resMsg.content = res.content;
-            context.appendMsg(resMsg);
-            isAppend = true;
-        } else {
-            resMsg.content = res.content;
-            context.updateMsg(resMsg._id, resMsg)
-        }
-    });
-    return result.content;
+    return text;
+    // const resMsg = buildChatMessage('', 'text');
+    // let isAppend = false;
+    // const result = await chatByPrompt(`user selected text:\n${text}`, message.content, { stream: true, temperature: 0.8 }, (done: boolean, res: IChatResult) => {
+    //     if (!isAppend) {
+    //         resMsg.content = res.content;
+    //         context.appendMsg(resMsg);
+    //         isAppend = true;
+    //     } else {
+    //         resMsg.content = res.content;
+    //         context.updateMsg(resMsg._id, resMsg)
+    //     }
+    // });
+    // return result.content;
 }
 
 export default {
