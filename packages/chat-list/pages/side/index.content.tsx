@@ -43,7 +43,6 @@ const App = () => {
     const [selectedText, setSelectedText] = useState('');
     const [selectedRange, setSelectedRange] = useState<SelectedRange>(null);
     const [activePlugins, setActivePlugins] = useState<IPagePlugin[]>([])
-
     const handleMouseDown = (e) => {
         setIsDragging(true);
         setStartY(e.pageY);
@@ -317,9 +316,12 @@ const App = () => {
 
                     setSelectedRange(range);
                     setBarVisible(true);
-                    const left = window.innerWidth - 150;
+                    const toolWidth = (activePlugins.length + 2) * 32;
+                    const left = window.innerWidth - toolWidth;
+                    const top = e.clientY - 110;
+
                     setBarPosition({
-                        top: e.clientY - 110,
+                        top: top > 0 ? top : 0,
                         left: e.clientX > left ? left : e.clientX
                     });
                 }

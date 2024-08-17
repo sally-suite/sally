@@ -16,13 +16,15 @@
     "disable_globally": "تعطيل عالمي",
     "new_chat": "دردشة جديدة",
     "setting": "إعداد",
-    "search_image": "بحث عن الصور",
-    "generate_image": "إنشاء صور",
+    "language_setting": "🌎 اللغة",
+    "search_image": "البحث عن الصور",
+    "generate_image": "إنشاء الصور",
     "summarize": "تلخيص",
-    "grammar": "تصحيح التهجئة والنحو",
-    "optimize": "إعادة صياغة",
+    "grammar": "تصحيح الإملاء والقواعد",
+    "optimize": "تحسين الكتابة",
     "contine_write": "مواصلة الكتابة",
     "make_longer": "توسيع",
-    "make_shorter": "اختصار",
-    "make_titles": "إنشاء عناوين"
+    "make_shorter": "تقليل",
+    "make_titles": "إنشاء عناوين",
+    "visualize_as_table": "عرض كجدول"
 }

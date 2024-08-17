@@ -47,7 +47,7 @@ interface IModelSelectProps {
 export const ModelSelect = (props: IModelSelectProps) => {
     const { type = 'chat', className, value, onChange } = props;
     const [open, setOpen] = useState(false)
-    const { appendMsg } = useChatState();
+    const { appendMsg, setAgentTools, plugin } = useChatState();
     const modelList = type === 'chat' ? MODEL_LIST : VISION_MODEL_LIST;
     const [models, setModels] = useState<{ value: string, name: string }[]>(modelList);
     // const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
@@ -84,8 +84,8 @@ export const ModelSelect = (props: IModelSelectProps) => {
             setOpen(true)
             return;
         }
-        if (value == 'ERNIE-Speed-128K') {
-            appendMsg(buildChatMessage(`This model is free and may be rate-limited, as well as may not be as capable as other models, so if it doesn't meet your requirements, try another model.`, 'text', 'assistant'))
+        if (value == 'free') {
+            appendMsg(buildChatMessage(`This model is free and may have rate limits and cannot use tools, so if it doesn't meet your requirements, try another model.`, 'text', 'assistant'))
         }
 
         // const { apiKey } = await getApiConfig();
@@ -129,7 +129,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
     }
     const onRemove = async (model: string) => {
         await gptApi.removeModel(model)
-        onChange('gpt-3.5-turbo')
+        onChange('gpt-4o-mini')
         await loadModels();
         setOpen(false);
     }
@@ -150,6 +150,20 @@ export const ModelSelect = (props: IModelSelectProps) => {
         loadModels();
     }, [])
 
+    useEffect(() => {
+        if (value === 'free') {
+            setAgentTools([])
+        } else {
+            const tools = plugin.tools.map((id) => {
+                return {
+                    id,
+                    name: id,
+                    enable: true
+                }
+            })
+            setAgentTools(tools);
+        }
+    }, [value])
     return (
         <div className="flex flex-row">
             <Select

@@ -5,11 +5,17 @@ import { IChatResult } from 'chat-list/types/chat';
 import api from "@api/index";
 import gpt from '@api/gpt'
 
-import { Heading, ImagePlus, Image, ListEnd, Maximize2, Minimize2, Pen, SmilePlus, SpellCheck2, Wand2, Wrench, Sparkles } from 'lucide-react';
+import { Heading, ImagePlus, Image, ListEnd, Maximize2, Minimize2, Pen, SmilePlus, SpellCheck2, Wand2, Table, Sparkles } from 'lucide-react';
 import { ImageSearchResult } from 'chat-list/types/search';
 import { ImageGenerations } from 'chat-list/types/image';
 
 export const tools = [
+    {
+        code: 'optimize',
+        name: 'Improve writing',
+        tip: 'Optimize selected text',
+        icon: Wand2
+    },
     {
         code: 'contine_write',
         name: 'Contine writing',
@@ -35,12 +41,6 @@ export const tools = [
     //     icon: Languages
     // },
     {
-        code: 'optimize',
-        name: 'Optimize',
-        tip: 'Optimize selected text',
-        icon: Wand2
-    },
-    {
         code: 'make_titles',
         name: 'Make titles',
         tip: 'Make titles for document',
@@ -53,16 +53,22 @@ export const tools = [
         icon: Pen
     },
     {
+        code: 'grammar',
+        name: 'Fix spelling and grammar',
+        tip: 'Fix spelling and grammar',
+        icon: SpellCheck2
+    },
+    {
+        code: 'visualize_as_table',
+        name: 'Visualize as Table',
+        tip: 'Visualize as Table',
+        icon: Table
+    },
+    {
         code: 'emoji',
         name: "Emoji",
         tip: 'Add emoji to selected text',
         icon: SmilePlus
-    },
-    {
-        code: 'grammar',
-        name: 'Fix spelling and grammar',
-        tip: i18n.t('doc.tip.grammer', 'Fix spelling and grammar'),
-        icon: SpellCheck2
     },
     {
         code: 'search_image',

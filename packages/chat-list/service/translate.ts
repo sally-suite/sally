@@ -163,14 +163,14 @@ export const translate = async (params: {
     isTranslate: boolean,
 }, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => {
     const { text, language, tone, isTranslate, } = params;
-    let transDataPrompt = `You are a professional translator`
+    let transDataPrompt = `You are a world class Translation Specialists.`
 
-    const selectText = text ? `TEXT:\n"""\n ${text}\n"""` : '';
+    const selectText = text ? `\n<text>\n${text}\n</text>` : '';
 
     transDataPrompt += `\n\n${selectText}`
 
     if (isTranslate) {
-        transDataPrompt += `\n\nTranslate the text into ${language} language in a ${tone} tone,Translate strictly from the text without expanding it.`
+        transDataPrompt += `\n\nTranslate the text in XML tag <text></text> into ${language} language in a ${tone} tone,Translate strictly from the text without expanding it, retaining the original format,output result without tag.`
     }
 
     const result = await chatByPrompt(transDataPrompt, null, {

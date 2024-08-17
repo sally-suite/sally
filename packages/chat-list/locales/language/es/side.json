@@ -15,5 +15,16 @@
     "disable_on_current_page": "Desactivar en la página actual",
     "disable_globally": "Desactivar globalmente",
     "new_chat": "Nuevo Chat",
-    "setting": "Configuración"
+    "setting": "Configuración",
+    "language_setting": "🌎 Idioma",
+    "search_image": "Buscar imágenes",
+    "generate_image": "Generar imágenes",
+    "summarize": "Resumir",
+    "grammar": "Corregir ortografía y gramática",
+    "optimize": "Mejorar la escritura",
+    "contine_write": "Seguir escribiendo",
+    "make_longer": "Expandir",
+    "make_shorter": "Reducir",
+    "make_titles": "Crear títulos",
+    "visualize_as_table": "Visualizar como tabla"
 }

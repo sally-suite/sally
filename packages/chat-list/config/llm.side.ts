@@ -15,6 +15,10 @@ export const MODEL_LIST = [
     //     name: 'ERNIE'
     // },
     {
+        value: 'free',
+        name: 'FREE'
+    },
+    {
         value: 'deepseek-chat',
         name: 'DEEPSEAK'
     },

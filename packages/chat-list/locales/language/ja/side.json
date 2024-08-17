@@ -16,13 +16,15 @@
     "disable_globally": "グローバルに無効にする",
     "new_chat": "新しいチャット",
     "setting": "設定",
+    "language_setting": "🌎 言語設定",
     "search_image": "画像検索",
-    "generate_image": "画像生成",
+    "generate_image": "画像を生成",
     "summarize": "要約",
     "grammar": "スペルと文法を修正",
-    "optimize": "言い換え",
-    "contine_write": "続けて書く",
+    "optimize": "文章を改善",
+    "contine_write": "書き続ける",
     "make_longer": "拡張",
     "make_shorter": "短縮",
-    "make_titles": "タイトルを作成"
+    "make_titles": "タイトルを作成",
+    "visualize_as_table": "表として視覚化"
 }

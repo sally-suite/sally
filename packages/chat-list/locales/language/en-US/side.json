@@ -18,5 +18,13 @@
     "setting": "Setting",
     "language_setting": "🌎 Language",
     "search_image": "Search Images",
-    "generate_image": "Generate Images"
+    "generate_image": "Generate Images",
+    "summarize": "Summarize",
+    "grammar": "Fix spelling and grammar",
+    "optimize": "Improve Writing",
+    "contine_write": "Contine Writing",
+    "make_longer": "Expand",
+    "make_shorter": "Shoten",
+    "make_titles": "Make Titles",
+    "visualize_as_table": "Visualize as Table"
 }

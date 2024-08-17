@@ -77,7 +77,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     return html;
   }
   const handleClick = async () => {
-    const result = removeMentions(content)
+    const result = content;
     let html = await buildHtml(result);
     console.log(container.current)
     if (container.current) {
@@ -90,7 +90,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     }, 1000);
   };
   const onCopyMark = async () => {
-    const result = removeMentions(content)
+    const result = content;
     await copyByClipboard(result, result);
     setCopyMarkOk(true);
     setTimeout(() => {

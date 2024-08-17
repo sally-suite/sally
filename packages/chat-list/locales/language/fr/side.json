@@ -16,13 +16,15 @@
     "disable_globally": "Désactiver globalement",
     "new_chat": "Nouveau Chat",
     "setting": "Paramètre",
+    "language_setting": "🌎 Langue",
     "search_image": "Rechercher des images",
     "generate_image": "Générer des images",
     "summarize": "Résumer",
     "grammar": "Corriger l'orthographe et la grammaire",
-    "optimize": "Reformuler",
+    "optimize": "Améliorer l'écriture",
     "contine_write": "Continuer à écrire",
-    "make_longer": "Allonger",
+    "make_longer": "Étendre",
     "make_shorter": "Raccourcir",
-    "make_titles": "Créer des titres"
+    "make_titles": "Créer des titres",
+    "visualize_as_table": "Visualiser sous forme de tableau"
 }

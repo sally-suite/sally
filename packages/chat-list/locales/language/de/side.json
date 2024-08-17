@@ -16,13 +16,15 @@
     "disable_globally": "Global deaktivieren",
     "new_chat": "Neuer Chat",
     "setting": "Einstellung",
+    "language_setting": "🌎 Sprache",
     "search_image": "Bilder suchen",
-    "generate_image": "Bilder generieren",
+    "generate_image": "Bilder erstellen",
     "summarize": "Zusammenfassen",
     "grammar": "Rechtschreibung und Grammatik korrigieren",
-    "optimize": "Umformulieren",
+    "optimize": "Schrift verbessern",
     "contine_write": "Weiter schreiben",
     "make_longer": "Erweitern",
     "make_shorter": "Verkürzen",
-    "make_titles": "Titel erstellen"
+    "make_titles": "Titel erstellen",
+    "visualize_as_table": "Als Tabelle visualisieren"
 }
