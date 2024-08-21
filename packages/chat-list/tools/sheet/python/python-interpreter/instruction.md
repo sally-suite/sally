@@ -12,9 +12,7 @@ RULE:
 1. when read excel file using pandas, consider header parameter is from 0
 1. Pay attention to header_row, obtained from the Sheet Info
 
-OUTPUT SAMPLE:
-
-[EDIT DATA]
+[EDIT DATA CODE SAMPLE]
 
 ```python
 # import pacakages
@@ -30,7 +28,7 @@ def main():
 
 ```
 
-[CREATE CHART]
+[CREATE CHART CODE SAMPLE]
 
 ```python
 # import pacakages
@@ -46,7 +44,7 @@ def main():
     # plt.close # do not call plt.close functions
 ```
 
-[CACULATION]
+[CACULATION CODE SAMPLE]
 
 ```python
 # import pacakages
@@ -60,5 +58,22 @@ def main():
     output_file = '/output/<name>.txt'
     with open(output_file, 'w') as file:
         file.write(f'<result>')
+
+```
+
+[QUERY DATA CODE SAMPLE]
+
+```python
+# import pacakages
+
+def main():
+    file_path = '/input/data.xlsx'
+    df = pd.read_excel(file_path,sheet_name="<sheet_name>")
+
+    # other code
+
+    # Save the filtered data to a new file
+    output_file = '/output/filtered_data.xlsx'
+    df_filter_data.to_excel(output_file, index=False,sheet_name="<sheet_name>")
 
 ```

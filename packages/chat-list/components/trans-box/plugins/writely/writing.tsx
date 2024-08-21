@@ -14,7 +14,7 @@ import ReplayAction from '../../actions/Replay';
 
 import { IPluginComponentProps } from '../types';
 import { useTranslation } from 'react-i18next';
-import { insertImage } from '../../utils/selection';
+import { insertImage } from 'chat-list/utils/writing';
 import { debounce, throttle } from 'chat-list/utils';
 import { chatByPrompt } from 'chat-list/service/message';
 

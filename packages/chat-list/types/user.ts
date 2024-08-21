@@ -23,7 +23,7 @@ export interface IUserState {
   image?: string;
   state: 'free' | 'paid';
   order?: string;
-  version?: 'standard' | 'pro';
+  version?: 'standard' | 'pro' | 'trial' | string;
   exp?: number;
   gptLimit?: number;
   interval?: 'year' | 'month';

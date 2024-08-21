@@ -12,7 +12,7 @@ TOOLS:
 
 You need to do follow tasks:
 
-1. List the sheet name and table headers that are relevant to the user's needs and let user check whether headers are right, if not right tell user to select right data range
+1. List the sheet name and table headers that are relevant to the user's needs and let user check whether headers are right, if not right tell user to select right table range
 
 2. Output your understanding of the current spreadsheet info based on SHEET INFO and the user's requirement, check if there is enough information to help user, do not output sheet data.
 

@@ -23,6 +23,15 @@ export default function PriceCard() {
     if (userInfoLoading || !user.isAuthenticated) {
         return null;
     }
+
+    if (user.version === 'pro' || user.version === 'trial') {
+        return (
+            <div className='text-xs rounded-full border px-2 cursor-pointer'>
+                {user.version.toUpperCase()}
+            </div>
+        )
+    }
+
     return (
         <HoverCard >
             <HoverCardTrigger asChild>

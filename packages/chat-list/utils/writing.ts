@@ -1,7 +1,6 @@
-import { base64ToFile, blobToBase64Image, copyByClipboard } from "chat-list/utils";
-import { SelectedRange } from "../plugins/types";
+import { base64ToFile, copyByClipboard } from "chat-list/utils";
 
-
+export type SelectedRange = Range | { element: HTMLElement, start: number, end: number }
 
 const restoreRange = (selectedRange: SelectedRange) => {
     const selection = window.getSelection()
@@ -11,6 +10,7 @@ const restoreRange = (selectedRange: SelectedRange) => {
         return 'range';
     } else {
         const element = selectedRange.element as HTMLInputElement;
+        console.log('element', element)
         const start = selectedRange.start;
         const end = selectedRange.end;
         element.setSelectionRange(start, end);
@@ -19,7 +19,7 @@ const restoreRange = (selectedRange: SelectedRange) => {
     }
 }
 
-export const replace = async (selectedRange: SelectedRange, text?: string) => {
+export const replaceText = async (selectedRange: SelectedRange, text?: string) => {
     await copyByClipboard(text);
     const selection = restoreRange(selectedRange)
     if (selection == 'input') {
@@ -38,24 +38,29 @@ export const replace = async (selectedRange: SelectedRange, text?: string) => {
     }
 }
 
-export const insert = async (selectedRange: SelectedRange, text?: string) => {
-    await copyByClipboard(text);
+export const insertText = async (selectedRange: SelectedRange, text?: string) => {
+    await copyByClipboard(text, text);
     const inputNode = restoreRange(selectedRange)
-
+    console.log('inputNode', inputNode)
     if (inputNode == 'input') {
+
         const selection = window.getSelection()
         selection.collapseToEnd()
+        console.log('insertText', text)
+
         return document.execCommand('insertText', false, text)
     } else {
         const selection = window.getSelection()
         selection.collapseToEnd()
+        console.log('paste', text)
+
         setTimeout(() => {
             document.execCommand('paste', true, text)
         }, 100)
     }
 }
 
-export const insertImage = (selectedRange: SelectedRange, img: HTMLDivElement, base64: string) => {
+export const insertImage = (selectedRange: SelectedRange, img?: HTMLDivElement, base64?: string) => {
 
     if (!img || !base64) {
         return;
@@ -77,7 +82,7 @@ export const insertImage = (selectedRange: SelectedRange, img: HTMLDivElement, b
     }
 
     const inputNode = restoreRange(selectedRange)
-
+    console.log('inputNode', inputNode)
     if (inputNode == 'range') {
         const selection = window.getSelection()
         selection.collapseToEnd()

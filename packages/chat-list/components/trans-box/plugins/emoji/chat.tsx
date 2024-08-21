@@ -6,13 +6,13 @@ import Picker from '@emoji-mart/react'
 
 
 import { IPluginComponentProps } from '../types';
-import { insert } from '../../utils/selection';
+import { insertText } from 'chat-list/utils/writing';
 
 const App = (props: IPluginComponentProps) => {
   const { selectedRange } = props;
 
   const onChange = async (emoji: any) => {
-    insert(selectedRange, emoji.native);
+    insertText(selectedRange, emoji.native);
   };
   useEffect(() => {
     const emojiPicker = document.querySelector('sally-assistant').shadowRoot.querySelector('em-emoji-picker') as HTMLElement;

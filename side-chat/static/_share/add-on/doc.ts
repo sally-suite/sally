@@ -17,7 +17,18 @@ export const insertText = async (text: string) => {
     })
 }
 
-export const insertImage = async (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string) => { }
+export const insertImage = async (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string) => {
+    const tab = await getCurrentTab();
+    const message = {
+        action: 'insertImage',
+        content: base64
+    };
+    return new Promise((resolve, reject) => {
+        window.chrome.tabs.sendMessage(tab.id, message, {}, (message: any) => {
+            resolve(message);
+        })
+    })
+}
 
 export const insertTable = async (values: string[][], options: ITableOption) => { }
 

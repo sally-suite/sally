@@ -44,6 +44,8 @@ export default function Image(props: any) {
                 await docApi.insertImage(imageData, width, height)
             } else if (docType === 'slide') {
                 await slideApi.insertImage(imageData, width, height)
+            } else if (docType == 'side') {
+                await docApi.insertImage(imageData, width, height)
             }
         } catch (e) {
             fail('Sorry, insert failed. You can try copying the image to this document.')
@@ -113,7 +115,7 @@ export default function Image(props: any) {
         return null;
     }
 
-    if (docType === 'chat' || docType === 'side') {
+    if (docType === 'chat') {
         return (
             <div className='relative'>
                 {/* {

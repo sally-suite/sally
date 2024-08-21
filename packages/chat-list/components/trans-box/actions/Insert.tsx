@@ -2,7 +2,7 @@ import React from 'react'
 import BaseAction from './base-action';
 import { ArrowLeftToLine } from 'lucide-react';
 import { SelectedRange } from '../plugins/types';
-import { insert } from '../utils/selection';
+import { insertText } from 'chat-list/utils/writing';
 import { useTranslation } from 'react-i18next';
 
 interface IReplaceActionProps {
@@ -16,7 +16,7 @@ export default function ReplaceAction(props: IReplaceActionProps) {
     const { t } = useTranslation('side')
 
     const onReplace = async () => {
-        await insert(selectedRange, text);
+        await insertText(selectedRange, text);
     }
     return (
         <BaseAction icon={ArrowLeftToLine} tip={t("insert")} onClick={onReplace} />

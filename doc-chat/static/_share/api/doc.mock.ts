@@ -34,6 +34,8 @@ Crash --> [*]
       `
     }
   }
-
+  deselect = async () => {
+    return;
+  }
 }
 export default new SheetServiceMock();

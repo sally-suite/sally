@@ -19,11 +19,11 @@ import { useTranslation } from 'react-i18next';
 import Tooltip from '../tooltip';
 import Icon from '../icon';
 import { getApiConfig, getLocalStore, setApiConfig, setLocalStore } from "chat-list/local/local";
-import useUserState from "chat-list/hook/useUserState";
+// import useUserState from "chat-list/hook/useUserState";
 import Modal from "../modal";
 import useChatState from "chat-list/hook/useChatState";
 import { buildChatMessage } from "chat-list/utils";
-import { PointConfig } from 'chat-list/config/price'
+// import { PointConfig } from 'chat-list/config/price'
 
 // export const VISION_MODEL_LIST = [
 //     {
@@ -181,7 +181,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
                             models.map((item) =>
                                 <SelectItem hideIndicator={false} key={item.value} className="h-6 cursor-pointer" value={item.value}>
                                     {item.name}
-                                    {
+                                    {/* {
                                         PointConfig[item.value] == 0 && (
                                             <span className=" text-[12px] text-[#858585] ml-1">free</span>
                                         )
@@ -190,7 +190,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
                                         PointConfig[item.value] > 0 && (
                                             <span className=" text-[12px] text-[#858585] ml-1">x{PointConfig[item.value]}</span>
                                         )
-                                    }
+                                    } */}
                                 </SelectItem>
                             )
                         )

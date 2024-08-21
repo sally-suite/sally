@@ -7,6 +7,7 @@ import instruction from './prompt/instruction.md';
 import CardIntroduce from 'chat-list/components/card-tools'
 import React from 'react';
 import avatar from 'chat-list/assets/img/powerpoint-32.png';
+import docApi from '@api/doc'
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Presentation';
@@ -59,6 +60,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   tools: any[] = ['search', 'search_news', 'search_images', 'create_images', 'generate_presentation'];
   agents: any[] = [];
+  injectContext = async () => {
+    const text = await docApi.getSelectedText();
+    if (text) {
+      return `USER SELECTED TEXT:\n\n${text}`
+    }
+    return "";
+  }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     // const text = message.content as string;

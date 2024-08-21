@@ -1,9 +1,8 @@
 import React, { useRef } from 'react'
 import BaseAction from './base-action';
 import { Replace } from 'lucide-react';
-import { copyByClipboard } from 'chat-list/utils';
 import { SelectedRange } from '../plugins/types';
-import { replace } from '../utils/selection';
+import { replaceText } from 'chat-list/utils/writing';
 import { useTranslation } from 'react-i18next';
 
 interface IReplaceActionProps {
@@ -17,7 +16,7 @@ export default function ReplaceAction(props: IReplaceActionProps) {
     const { t } = useTranslation('side')
 
     const onReplace = async () => {
-        await replace(selectedRange, text);
+        await replaceText(selectedRange, text);
     }
     return (
         <BaseAction icon={Replace} tip={t('replace')} onClick={onReplace} />

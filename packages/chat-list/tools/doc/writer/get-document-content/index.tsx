@@ -9,31 +9,42 @@ import { IChatMessage } from 'chat-list/types/message';
 import { buildChatMessage } from 'chat-list/utils';
 // import getSelectTextDesc from './get-selected-text.md'
 export const main: ITool['func'] = async ({
-    // is_summarize = false,
-    // is_make_titles = false,
+    is_summarize = false,
+    is_make_titles = false,
+    is_ask_questions = false,
     message,
     context
 }: {
     is_summarize: boolean,
     is_make_titles: boolean,
+    is_ask_questions: boolean,
     message: IChatMessage,
     context: ChatState
 }): Promise<any> => {
-    // const { appendMsg } = context;
-    // const content = message.content;
-    const text = await docApi.getDocumentContent();
-    return text;
-    // let result = '';
-    // if (text.length > 1500) {
-    //     const texts = await searchStore('article', text, content, 3);
-    //     result = texts.join('\n');
-    //     const refer = `#### Reference:\n\n` + result;
-    //     appendMsg(buildChatMessage(refer, 'text', 'assistant'));
-    // } else {
-    //     result = text;
-    // }
-    // return result
+    const { appendMsg } = context;
+    const content = message.content;
 
+    const text = await docApi.getDocumentContent();
+
+    if (is_make_titles || is_summarize) {
+        if (text.length > 20000) {
+            const texts = await searchStore('article', text, content, 3);
+            const result = texts.join('\n');
+            return `# Reference:\n\n` + result;
+        }
+        return text;
+    }
+
+    let result = '';
+    if (text.length > 1500) {
+        const texts = await searchStore('article', text, content, 3);
+        result = texts.join('\n');
+        // const refer = `#### Reference:\n\n` + result;
+        // appendMsg(buildChatMessage(refer, 'text', 'assistant'));
+    } else {
+        result = text;
+    }
+    return `# Reference:\n\n` + result;
 }
 
 export default {
@@ -42,18 +53,23 @@ export default {
     "parameters": {
         "type": "object",
         "properties": {
-            // "is_summarize": {
-            //     "type": "boolean",
-            //     "description": "Whether to summarize the document"
-            // },
-            // "is_make_titles": {
-            //     "type": "boolean",
-            //     "description": "Whether to make titles for the document"
-            // }
+            "is_summarize": {
+                "type": "boolean",
+                "description": "Whether user want to summarize the document"
+            },
+            "is_make_titles": {
+                "type": "boolean",
+                "description": "Whether user to make titles for the document"
+            },
+            "is_ask_questions": {
+                "type": "boolean",
+                "description": "Whether user to ask questions about the document detail"
+            }
         },
         "required": [
-            // "is_summarize",
-            // "is_make_titles"
+            "is_summarize",
+            "is_make_titles",
+            "is_ask_questions"
         ]
     },
     func: main
