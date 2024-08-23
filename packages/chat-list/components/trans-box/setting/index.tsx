@@ -37,12 +37,12 @@ export default function Setting(props: ISettingProps) {
 
     return (
         <div className={styles.setting}>
-            <div className=" text-base font-bold">
+            {/* <div className=" text-base font-bold">
                 {t('setting')}
-            </div>
+            </div> */}
             <div className='mt-4'>
                 <div className="text-sm font-bold">
-                    {t('toolbar_setting')}
+                    🛠️ {t('toolbar_setting')}
                 </div>
                 <div className={styles.toolbar}>
                     <Toolbar plugins={plgs} openSidePanel={null} />

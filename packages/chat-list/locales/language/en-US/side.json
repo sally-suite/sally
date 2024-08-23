@@ -26,5 +26,9 @@
     "make_longer": "Expand",
     "make_shorter": "Shoten",
     "make_titles": "Make Titles",
-    "visualize_as_table": "Visualize as Table"
+    "visualize_as_table": "Visualize as Table",
+    "input": "Input Method",
+    "input.placeholder": "Try typing text in the page's text box or editor, then press the Tab key.",
+    "login.alert": "You are not logged in. Please open the Side Panel to log in.",
+    "open": "Open"
 }

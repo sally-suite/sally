@@ -1,12 +1,12 @@
 import { IPagePlugin } from '../types';
-import { PencilLine } from 'lucide-react';
+import { Type } from 'lucide-react';
 import WritingComponent from './writing';
 
 const Writing: IPagePlugin = {
-    id: 'writing',
-    name: 'Writing',
-    icon: PencilLine,
-    shortcut: 'w',
+    id: 'input',
+    name: 'Input',
+    icon: Type,
+    shortcut: 'i',
     component: WritingComponent
 }
 

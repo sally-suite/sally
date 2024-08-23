@@ -1,4 +1,5 @@
 import { ITableOption } from "chat-list/types/api/sheet";
+import { base64ToFile } from "chat-list/utils";
 
 const doc = {
     selectedText: ''
@@ -10,6 +11,7 @@ export const insertText = async (text: string) => {
         action: 'insertText',
         content: text
     };
+
     return new Promise((resolve, reject) => {
         window.chrome.tabs.sendMessage(tab.id, message, {}, (message: any) => {
             resolve(message);
@@ -23,6 +25,9 @@ export const insertImage = async (base64: string, width?: number, height?: numbe
         action: 'insertImage',
         content: base64
     };
+    const blob = base64ToFile(base64, 'image.png');
+    const clipboardItem = new ClipboardItem({ 'image/png': blob });
+    navigator.clipboard.write([clipboardItem])
     return new Promise((resolve, reject) => {
         window.chrome.tabs.sendMessage(tab.id, message, {}, (message: any) => {
             resolve(message);

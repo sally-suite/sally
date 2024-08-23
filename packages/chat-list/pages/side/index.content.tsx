@@ -17,10 +17,13 @@ import { IPagePlugin, SelectedRange } from 'chat-list/components/trans-box/plugi
 import { SALLY_ROOT_ID, SALLY_ROOT_TAG } from 'chat-list/config/side';
 import i18n from 'chat-list/locales/i18n';
 import { getChromeStore } from 'chat-list/local/local';
+import { useTranslation } from 'react-i18next';
 // import { tag } from 'chat-list/apps/side/shadow-dom';
 
 const App = () => {
     // const [plugins, setPlugins] = useState<IPagePlugin[]>(plgs)
+    const { t } = useTranslation(['side'])
+
     const [isDragging, setIsDragging] = useState(false);
     const [startY, setStartY] = useState(0);
     const [initialTop, setInitialTop] = useState(0);
@@ -414,7 +417,7 @@ const App = () => {
                 plugins.filter(p => boxVisible[p.id]).map((plg) => {
                     const Comp = plg.component;
                     return (
-                        <Container key={plg.id} pin={isPined} onPin={onPinPanel} position={boxPosition} onPositionChange={onPositionChange} onClose={onClose}>
+                        <Container title={`${t(plg.id)} (Ctrl+${plg.shortcut})`} key={plg.id} pin={isPined} onPin={onPinPanel} position={boxPosition} onPositionChange={onPositionChange} onClose={onClose}>
                             <Comp selectedText={selectedText} selectedRange={selectedRange} />
                         </Container>
                     )
@@ -517,7 +520,7 @@ const App = () => {
             </div>
             {
                 settingVisible && (
-                    <Container position={boxPosition} onClose={() => {
+                    <Container title={t('setting')} position={boxPosition} onClose={() => {
                         setSettingVisible(false);
                     }}  >
                         <Setting list={list} onChange={(value) => {
@@ -530,7 +533,7 @@ const App = () => {
             }
             {
                 disableVisible && (
-                    <Container position={boxPosition} onClose={() => {
+                    <Container title={t('disable_setting')} position={boxPosition} onClose={() => {
                         setDisableVisible(false);
                     }} >
                         <DisableSetting value={{ localDisable, globalDisable }} onChange={(value) => {

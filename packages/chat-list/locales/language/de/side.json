@@ -26,5 +26,9 @@
     "make_longer": "Erweitern",
     "make_shorter": "Verkürzen",
     "make_titles": "Titel erstellen",
-    "visualize_as_table": "Als Tabelle visualisieren"
+    "visualize_as_table": "Als Tabelle visualisieren",
+    "input": "Eingabemethode",
+    "input.placeholder": "Versuchen Sie, Text in das Textfeld oder den Editor der Seite einzugeben, und drücken Sie dann die Tabulatortaste.",
+    "login.alert": "Sie sind nicht eingeloggt. Bitte öffnen Sie das Seitenpanel, um sich einzuloggen.",
+    "open": "Öffnen"
 }

@@ -27,9 +27,9 @@ export default function Setting(props: ISettingProps) {
 
     return (
         <div className="flex flex-col items-start w-full text-sm">
-            <div className="text-base font-bold mb-5">
+            {/* <div className="text-base font-bold mb-5">
                 {t('disable_setting')}
-            </div>
+            </div> */}
             <div className="flex flex-col items-start">
                 <div className="flex flex-row items-center justify-center cursor-pointer" onClick={onCheckChange.bind(null, 'localDisable')}>
                     <Checkbox checked={value.localDisable} onChange={() => void 0} />

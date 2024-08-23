@@ -4,6 +4,8 @@ import { IPagePlugin, IPluginComponentProps } from '../plugins/types';
 import cn from 'classnames';
 import Icon from 'chat-list/components/icon';
 import { LucideIcon, X } from 'lucide-react';
+import Tooltip from 'chat-list/components/tooltip';
+import { useTranslation } from 'react-i18next';
 
 export interface IToolbarProps {
     selectedText?: string;
@@ -17,6 +19,8 @@ export interface IToolbarProps {
 export default function Toolbar(props: IToolbarProps) {
 
     const { selectedText, plugins, active, onChangeActive = () => void 0, onClose, openSidePanel } = props;
+    const { t } = useTranslation(['side'])
+
     const onToolItemClick = (id: string, e: Event) => {
         console.log(id, e)
         e.stopPropagation();
@@ -34,35 +38,39 @@ export default function Toolbar(props: IToolbarProps) {
                     if (plg.component) {
                         const Icon = plg.icon as LucideIcon;
                         return (
-                            <div
-                                key={plg.id}
-                                className={cn(styles.barItem, {
-                                    [styles.active]: active == plg.id,
-                                })}
-                                onClick={onToolItemClick.bind(null, plg.id)}
-                            >
-                                <Icon
-                                    height={16}
-                                    width={16}
-                                    className={cn(styles.textGray)}
-                                />
-                            </div>
+                            <Tooltip tip={t(plg.id)} key={plg.id}>
+                                <div
+                                    key={plg.id}
+                                    className={cn(styles.barItem, {
+                                        [styles.active]: active == plg.id,
+                                    })}
+                                    onClick={onToolItemClick.bind(null, plg.id)}
+                                >
+                                    <Icon
+                                        height={16}
+                                        width={16}
+                                        className={cn(styles.textGray)}
+                                    />
+                                </div>
+                            </Tooltip>
                         )
                     } else {
                         const Icon = plg.icon as React.FC<IPluginComponentProps>;
                         return (
-                            <div
-                                key={plg.id}
-                                className={cn(styles.barItem, {
-                                    [styles.active]: active == plg.id,
-                                })}
-                            >
-                                <Icon
-                                    selectedText={selectedText}
-                                    className={cn(styles.textGray)} onClose={function (): void {
-                                        throw new Error('Function not implemented.');
-                                    }} />
-                            </div>
+                            <Tooltip tip={t(plg.id)} key={plg.id}>
+                                <div
+                                    key={plg.id}
+                                    className={cn(styles.barItem, {
+                                        [styles.active]: active == plg.id,
+                                    })}
+                                >
+                                    <Icon
+                                        selectedText={selectedText}
+                                        className={cn(styles.textGray)} onClose={function (): void {
+                                            throw new Error('Function not implemented.');
+                                        }} />
+                                </div>
+                            </Tooltip>
                         )
                     }
 

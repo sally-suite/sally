@@ -16,7 +16,7 @@ export default function index() {
         i18n.changeLanguage(value);
     }, [value])
     return (
-        <div className=' grid grid-cols-3 gap-1 w-full '>
+        <div className=' text-sm grid grid-cols-3 gap-1 w-full '>
             {
                 Object.keys(languages).map((key) => {
                     return (

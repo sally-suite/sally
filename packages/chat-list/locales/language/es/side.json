@@ -26,5 +26,9 @@
     "make_longer": "Expandir",
     "make_shorter": "Reducir",
     "make_titles": "Crear títulos",
-    "visualize_as_table": "Visualizar como tabla"
+    "visualize_as_table": "Visualizar como tabla",
+    "input": "Método de entrada",
+    "input.placeholder": "Intente escribir texto en el cuadro de texto o editor de la página, luego presione la tecla Tab.",
+    "login.alert": "No has iniciado sesión. Por favor, abre el panel lateral para iniciar sesión.",
+    "open": "Abrir"
 }

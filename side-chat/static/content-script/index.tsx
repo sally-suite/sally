@@ -5,6 +5,8 @@ import { debounce } from 'chat-list/utils'
 import { render } from 'chat-list/apps/side/box'
 import { insertText as insertTextToPage, insertImage as insertImageToPage } from 'chat-list/utils/writing'
 
+let cloneRange: Range | null = null;
+
 function getPageContent() {
     // 获取页面的文本内容,获取main获取artcile
     const article = document.querySelector('article');
@@ -20,27 +22,35 @@ function getPageContent() {
 }
 
 const sendMessage = debounce(() => {
+    const selection = window.getSelection();
+    if (selection.rangeCount > 0) {
+        cloneRange = selection.getRangeAt(0).cloneRange();
+    }
     const selectedText = window.getSelection().toString().trim();
     chrome?.runtime?.sendMessage({ type: 'text', selectedText: selectedText });
 }, 500)
 
 function registSelectEvent() {
     document.addEventListener('selectionchange', function (event) {
-        console.log(event)
         sendMessage();
     })
-
+    document.addEventListener('mouseup', function (event) {
+        const selection = window.getSelection();
+        if (selection.rangeCount > 0) {
+            cloneRange = selection.getRangeAt(0).cloneRange();
+        }
+    })
 }
 
 
 async function insertText(text: string) {
-    console.log(text)
+    // console.log(text)
     const selection = window.getSelection();
-    console.log(selection)
+    // console.log(selection)
     if (selection.rangeCount > 0) {
-        console.log('selected')
-        const range = selection.getRangeAt(0).cloneRange();
-        await insertTextToPage(range, text);
+        // console.log('selected')
+        // const range = selection.getRangeAt(0).cloneRange();
+        await insertTextToPage(cloneRange, text);
     }
 
     // const focusedElement = document.activeElement as any;
@@ -100,14 +110,15 @@ async function insertText(text: string) {
 }
 
 async function insertImage(base64Image: string) {
-    console.log(base64Image)
-    const selection = window.getSelection();
-    if (selection.rangeCount > 0) {
-        console.log('selected')
-        const range = selection.getRangeAt(0).cloneRange();
-        // const range = selection.getRangeAt(0);
-        await insertImageToPage(range, null, base64Image);
-    }
+    // console.log(base64Image)
+    // const selection = window.getSelection();
+    // if (selection.rangeCount > 0) {
+    //     // console.log('selected')
+    //     // const range = selection.getRangeAt(0).cloneRange();
+    //     // const range = selection.getRangeAt(0);
+
+    // }
+    await insertImageToPage(cloneRange, null, base64Image);
 }
 
 function registGetDomEvent() {

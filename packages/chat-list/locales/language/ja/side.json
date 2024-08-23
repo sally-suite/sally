@@ -26,5 +26,9 @@
     "make_longer": "拡張",
     "make_shorter": "短縮",
     "make_titles": "タイトルを作成",
-    "visualize_as_table": "表として視覚化"
+    "visualize_as_table": "表として視覚化",
+    "input": "入力方法",
+    "input.placeholder": "ページのテキストボックスやエディタにテキストを入力してから、Tabキーを押してください。",
+    "login.alert": "ログインしていません。サイドパネルを開いてログインしてください。",
+    "open": "開く"
 }

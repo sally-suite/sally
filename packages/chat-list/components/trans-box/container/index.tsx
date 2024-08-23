@@ -7,7 +7,9 @@ import { getToken } from 'chat-list/local/local';
 import Button from '../button';
 import { Pin, X, XCircle } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
+import { useTranslation } from 'react-i18next';
 interface IChatListProps {
+    title?: string;
     position?: {
         top: number;
         left: number;
@@ -21,10 +23,12 @@ interface IChatListProps {
 
 
 const App = (props: IChatListProps) => {
-    const { children, pin, onPin, position: boxPosition, onPositionChange, onClose } = props;
+    const { title, children, pin, onPin, position: boxPosition, onPositionChange, onClose } = props;
     // const [lang, setLang] = useState(pageLanguage)
     const [isAuth, setIsAuth] = useState(true);
     const isFixed = useRef(false);
+    const { t } = useTranslation(['side'])
+
     // const { value: position, setValue: setPosition } = useLocalStore<{ top: number, left: number }>(`trans-box-pos`, { top: boxPosition.top, left: boxPosition.left });
     const [position, setPosition] = useState<{ top: number, left: number }>({ top: boxPosition.top, left: boxPosition.left })
     const [isDragging, setIsDragging] = useState(false);
@@ -170,7 +174,9 @@ const App = (props: IChatListProps) => {
                         ==
                     </span>
                 </div>
-
+                <div className='flex flex-row text-sm absolute top-1 left-2 font-medium'>
+                    {title}
+                </div>
                 <div onMouseUp={(e) => {
                     e.stopPropagation();
                 }}
@@ -181,8 +187,8 @@ const App = (props: IChatListProps) => {
                 {
                     !isAuth && (
                         <div className={styles.alert}>
-                            You are not logged in. Please open the Side Panel to log in.  <Button onClick={openSidePanel}>
-                                Open
+                            {t('login.alert')}  <Button onClick={openSidePanel}>
+                                {t('open')}
                             </Button>
                         </div>
                     )
@@ -192,7 +198,7 @@ const App = (props: IChatListProps) => {
                         ==
                     </span>
                 </div>
-                <div className="flex flex-row items-center absolute top-1 right-1 space-x-2 text-slate-400 z-50 cursor-pointer" >
+                <div className="flex flex-row items-center absolute top-2 right-2 space-x-2 text-slate-400 z-50 cursor-pointer" >
                     {
                         pin !== undefined && (
                             <Pin height={15} width={15} className={cn('transition-all rotate-45', { 'rotate-0 text-primary': pin })} onClick={onPinCick} />

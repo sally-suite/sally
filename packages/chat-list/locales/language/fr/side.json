@@ -26,5 +26,9 @@
     "make_longer": "Étendre",
     "make_shorter": "Raccourcir",
     "make_titles": "Créer des titres",
-    "visualize_as_table": "Visualiser sous forme de tableau"
+    "visualize_as_table": "Visualiser sous forme de tableau",
+    "input": "Méthode de saisie",
+    "input.placeholder": "Essayez de taper du texte dans la zone de texte ou l'éditeur de la page, puis appuyez sur la touche Tab.",
+    "login.alert": "Vous n'êtes pas connecté. Veuillez ouvrir le panneau latéral pour vous connecter.",
+    "open": "Ouvrir"
 }

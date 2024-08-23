@@ -187,7 +187,6 @@ export const improveWriting = async (params: {
     tone: string,
     isTranslate?: boolean,
     expand?: boolean,
-    prompt?: string,
     emoji?: boolean,
     grammar?: boolean
 }, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => {
@@ -229,6 +228,7 @@ export const improveWriting = async (params: {
         temperature: 0.5,
         stream: true
     }, callback)
+
     return result?.content;
     // callback(true, { content: `$${text}$` }, () => void 0);
 }
