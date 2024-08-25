@@ -22,7 +22,6 @@ export default function Toolbar(props: IToolbarProps) {
     const { t } = useTranslation(['side'])
 
     const onToolItemClick = (id: string, e: Event) => {
-        console.log(id, e)
         e.stopPropagation();
         onChangeActive?.(id, e);
     }

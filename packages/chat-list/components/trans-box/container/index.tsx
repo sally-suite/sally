@@ -159,6 +159,7 @@ const App = (props: IChatListProps) => {
             onFocusCapture={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
             onKeyUp={(e) => e.stopPropagation()}
+
         >
 
             {/* <textarea className='border' /> */}
@@ -180,7 +181,7 @@ const App = (props: IChatListProps) => {
                 <div onMouseUp={(e) => {
                     e.stopPropagation();
                 }}
-                    className='flex flex-col items-center justify-center w-full'
+                    className='flex flex-col items-center justify-center w-full bg-white rounded p-2'
                 >
                     {children}
                 </div>
@@ -193,7 +194,7 @@ const App = (props: IChatListProps) => {
                         </div>
                     )
                 }
-                <div className={styles.handBar} role="hand" onMouseDown={handleMouseDown}>
+                <div className="h-2" role="hand" onMouseDown={handleMouseDown}>
                     <span className={styles.hand}>
                         ==
                     </span>

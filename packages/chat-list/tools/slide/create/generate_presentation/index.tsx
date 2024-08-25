@@ -125,7 +125,7 @@ export default {
             },
             "is_add_image": {
                 "type": "boolean",
-                "description": `Default is true, set to true if the user wants to add image.`
+                "description": `Set to true if the user wants to add image, default value is true.`
             },
             // "is_use_search": {
             //     "type": "boolean",

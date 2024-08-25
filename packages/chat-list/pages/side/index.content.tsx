@@ -97,6 +97,14 @@ const App = () => {
         setSelectedRange(null);
         setIsPined(false);
     }
+    const onToolbarClose = () => {
+        setBarVisible(false);
+        if (!isPined) {
+            setBoxVisible({})
+        }
+        setSelectedText('');
+        setSelectedRange(null);
+    }
     function openSidePanel() {
         //@ts-ignore
         chrome?.storage?.local?.set({ selectedText });
@@ -403,7 +411,7 @@ const App = () => {
                         }}>
                         <Toolbar
                             selectedText={selectedText}
-                            onClose={onClose}
+                            onClose={onToolbarClose}
                             onChangeActive={setBoxVisibleByKey}
                             plugins={activePlugins}
                             openSidePanel={openSidePanel}

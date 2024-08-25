@@ -17,6 +17,7 @@ import InsertAction from '../../actions/Insert';
 import ReplayAction from '../../actions/Replay';
 import { useTranslation } from 'react-i18next';
 import { replaceText } from 'chat-list/utils/writing';
+import { Textarea } from 'chat-list/components/ui/textarea';
 
 type IStatus = 'inputing' | 'translating' | 'translated';
 
@@ -208,6 +209,44 @@ const App = (props: IChatBoxProps) => {
   function isInput(element: any) {
     return element.tagName.toLowerCase() === 'input' || element.tagName.toLowerCase() === 'textarea';
   }
+  const onTab = async (event: any) => {
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      if (statusRef.current === 'inputing') {
+        setRefStatus('translating');
+
+        const diffText = inputRef.current.value;
+        const language = getLanguage(lang)
+        await improveWriting({
+          text: diffText, language,
+          tone: 'formal',
+          isTranslate,
+          expand,
+          emoji,
+          grammar
+        }, (done, result) => {
+          const content = result.content;
+          if (content) {
+            setTranslateText(content);
+          }
+          if (done && content) {
+            setRefStatus('translated');
+          }
+        });
+
+        return;
+      }
+      if (transTextEle.current) {
+        const translation = transTextEle.current.innerText;
+        await inertOrCopy(translation);
+      }
+      reset();
+    } else if (event.key === 'Enter') {
+      setTimeout(() => {
+        setStartPosition();
+      }, 0);
+    }
+  }
 
   function init() {
     function focusin(event: any) {
@@ -247,45 +286,7 @@ const App = (props: IChatBoxProps) => {
     }, 100);
 
     async function onKeydown(event: any) {
-
-      if (event.key === 'Tab') {
-
-        event.preventDefault();
-        if (statusRef.current === 'inputing') {
-          setRefStatus('translating');
-
-          const diffText = inputRef.current.value;
-          const language = getLanguage(lang)
-          await improveWriting({
-            text: diffText, language,
-            tone: 'formal',
-            isTranslate,
-            expand,
-            emoji,
-            grammar
-          }, (done, result) => {
-            const content = result.content;
-            if (content) {
-              setTranslateText(content);
-            }
-            if (done && content) {
-              setRefStatus('translated');
-            }
-          });
-
-          return;
-        }
-        if (transTextEle.current) {
-          const translation = transTextEle.current.innerText;
-          await inertOrCopy(translation);
-        }
-        reset();
-      } else if (event.key === 'Enter') {
-        setTimeout(() => {
-          setStartPosition();
-        }, 0);
-      }
-
+      onTab(event);
     }
 
     function onMouseDown(event: any) {
@@ -392,7 +393,7 @@ const App = (props: IChatBoxProps) => {
         </label>
       </div>
       <div className={styles.inputBar}>
-        <textarea
+        <Textarea
           ref={inputRef}
           rows={3}
           id="sally-input"
@@ -406,10 +407,11 @@ const App = (props: IChatBoxProps) => {
               statusRef.current = 'inputing';
             }
           }}
+          className=' rounded'
           placeholder={t('input.placeholder')}
-          className={styles.inputField}
           onSelect={(e) => e.stopPropagation()}
           onInput={e => e.stopPropagation()}
+          onKeyDown={onTab}
         />
       </div>
       <div className={styles.toolBar} >
