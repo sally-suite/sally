@@ -132,16 +132,17 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
         }
       ]);
     }
-    if (platform === 'google' || platform == 'other') {
-      leftActions = leftActions.concat([
-        {
-          title: 'Attach Drive file',
-          children: (
-            <GoogleDrive onSelect={onFileSelect} />
-          )
-        }
-      ]);
-    }
+
+    // if (platform === 'google' || platform == 'other') {
+    //   leftActions = leftActions.concat([
+    //     {
+    //       title: 'Attach Drive file',
+    //       children: (
+    //         <GoogleDrive onSelect={onFileSelect} />
+    //       )
+    //     }
+    //   ]);
+    // }
 
 
     return leftActions;
