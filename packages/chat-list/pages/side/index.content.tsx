@@ -28,6 +28,7 @@ const App = () => {
     const [startY, setStartY] = useState(0);
     const [initialTop, setInitialTop] = useState(0);
     const editorRef = useRef(null);
+    const containerRef = useRef(null);
     const [barVisible, setBarVisible] = useState(false);
     const [enable, setEnable] = useState(true)
     const pathname = window.location.pathname;
@@ -201,6 +202,9 @@ const App = () => {
         if (loading) {
             loading.remove();
         }
+        setTimeout(() => {
+            containerRef.current.style.display = 'block';
+        }, 1000);
     }, []);
 
     React.useEffect(() => {
@@ -237,7 +241,8 @@ const App = () => {
                     })
                     setBoxVisible({
                         [plg.id]: !boxVisible[plg.id]
-                    })
+                    });
+                    setIsPined(true);
                 }
             }
         };
@@ -399,7 +404,7 @@ const App = () => {
     if (!enable) return null;
 
     return (
-        <div onSelect={(e) => e.stopPropagation()}>
+        <div onSelect={(e) => e.stopPropagation()} ref={containerRef} style={{ display: 'none' }}>
             {
                 barVisible && activePlugins.length > 0 && (
                     <div

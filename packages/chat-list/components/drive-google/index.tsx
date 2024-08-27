@@ -6,9 +6,9 @@ import Icon from 'chat-list/components/icon'
 const SCOPES = 'https://www.googleapis.com/auth/drive.metadata.readonly https://www.googleapis.com/auth/drive';
 
 // TODO(developer): Set to client ID and API key from the Developer Console
-const CLIENT_ID = '454410839385-47q6uv1q9ln4vbgrtcj7s0qb280g2n3d.apps.googleusercontent.com';
-const API_KEY = 'AIzaSyCndhQrCa58XmcKFMrEMfU2HhkEPizd9As';
-const APP_ID = "454410839385";
+const CLIENT_ID = '174177061365-f8pgmk5vt92rhbvihrp53vcdh30v3g14.apps.googleusercontent.com';
+const API_KEY = 'AIzaSyAfs56d42wF0UzPywCMvjJzeGofxYIPmO8';
+const APP_ID = "174177061365";
 let tokenClient: any;
 let accessToken: any = null;
 let pickerInited = false;

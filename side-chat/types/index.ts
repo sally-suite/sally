@@ -28,3 +28,8 @@ declare module 'pdfjsLib' {
     const value: any;
     export default value;
 }
+
+declare module 'gapi' {
+    const value: any;
+    export default value;
+}

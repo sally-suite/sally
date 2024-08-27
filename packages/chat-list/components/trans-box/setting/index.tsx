@@ -54,7 +54,11 @@ export default function Setting(props: ISettingProps) {
                             return (
                                 <div key={index} className="flex flex-row items-center justify-center mx-1 cursor-pointer" onClick={onCheckPlugins.bind(null, item.id)}>
                                     <Checkbox checked={list.find(p => p.id === item.id) ? true : false} onChange={() => void 0} />
-                                    <span onClickCapture={(e) => e.stopPropagation()}>
+                                    <span onClickCapture={(e) => {
+                                        e.stopPropagation();
+                                        e.preventDefault();
+                                        onCheckPlugins(item.id)
+                                    }}>
                                         <Icon height={16} width={16} className=' flex-shrink-0' />
                                     </span>
                                     <span className='ml-1 text-sm whitespace-nowrap'>

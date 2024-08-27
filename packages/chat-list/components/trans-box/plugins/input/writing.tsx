@@ -213,12 +213,16 @@ const App = (props: IChatBoxProps) => {
     if (event.key === 'Tab') {
       event.preventDefault();
       if (statusRef.current === 'inputing') {
-        setRefStatus('translating');
 
-        const diffText = inputRef.current.value;
+        const inputText = inputRef.current.value;
+        if (!inputText.trim()) {
+          return;
+        }
+
+        setRefStatus('translating');
         const language = getLanguage(lang)
         await improveWriting({
-          text: diffText, language,
+          text: inputText, language,
           tone: 'formal',
           isTranslate,
           expand,
@@ -235,12 +239,14 @@ const App = (props: IChatBoxProps) => {
         });
 
         return;
+      } else if (statusRef.current === 'translated') {
+        if (transTextEle.current) {
+          const translation = transTextEle.current.innerText;
+          await inertOrCopy(translation);
+        }
+        reset();
       }
-      if (transTextEle.current) {
-        const translation = transTextEle.current.innerText;
-        await inertOrCopy(translation);
-      }
-      reset();
+
     } else if (event.key === 'Enter') {
       setTimeout(() => {
         setStartPosition();
@@ -271,10 +277,9 @@ const App = (props: IChatBoxProps) => {
       // 每次输入时，更新endOffset
       endOffset = position.endOffset;
       startContainer = position.startContainer;
-
-      if (endOffset < startOffset) {
+      if ((endOffset <= startOffset)) {
         startOffset = endOffset;
-        setInputText('');
+        reset();
         return;
       }
 
