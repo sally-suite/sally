@@ -161,6 +161,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
       {
         showBookmark && (
           <IconButton
+            title={t('common.bookmark')}
             onClick={onAddBookmark}
             className={cn('ml-1 ', isMarked ? 'text-primary' : '')}
             icon={isMarked ? BookmarkCheck : Bookmark}

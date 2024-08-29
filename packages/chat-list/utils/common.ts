@@ -241,14 +241,17 @@ function getMimeType(base64Url: string) {
     }
     return null;
 }
-export async function base64ToFile(base64Url: string, fileName: string) {
-    const mimeType = getMimeType(base64Url);
-
-    if (!mimeType) {
-        console.error('无法解析MIME类型');
-        return null;
+export async function base64ToFile(base64Url: string, fileName: string, mime?: string) {
+    let mimeType;
+    if (!mime) {
+        mimeType = getMimeType(base64Url);
+        if (!mimeType) {
+            console.error('无法解析MIME类型');
+            return null;
+        }
+    } else {
+        mimeType = mime
     }
-
     const response = await fetch(base64Url);
     const blob = await response.blob();
 

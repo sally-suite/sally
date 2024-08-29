@@ -1,7 +1,22 @@
 import gapi from 'gapi';
-import { FileSearch2, LucideIcon } from 'lucide-react'
-import React, { useEffect, useRef } from 'react'
+import { LucideIcon } from 'lucide-react'
+import React, { useEffect } from 'react'
 import Icon from 'chat-list/components/icon'
+import { base64ToFile } from 'chat-list/utils';
+
+const mimeToExtensionMap: any = {
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx',
+    'application/pdf': '.pdf',
+    // 可以根据需要添加更多 MIME 类型和扩展名的映射
+};
+
+function getFileExtension(mimeType: string) {
+    return mimeToExtensionMap[mimeType] || ''; // 如果 MIME 类型未映射，返回空字符串
+}
+
+
 
 const SCOPES = 'https://www.googleapis.com/auth/drive.metadata.readonly https://www.googleapis.com/auth/drive';
 
@@ -9,6 +24,7 @@ const SCOPES = 'https://www.googleapis.com/auth/drive.metadata.readonly https://
 const CLIENT_ID = '174177061365-f8pgmk5vt92rhbvihrp53vcdh30v3g14.apps.googleusercontent.com';
 const API_KEY = 'AIzaSyAfs56d42wF0UzPywCMvjJzeGofxYIPmO8';
 const APP_ID = "174177061365";
+
 let tokenClient: any;
 let accessToken: any = null;
 let pickerInited = false;
@@ -75,10 +91,23 @@ export default function index(props: IGoogleDrive) {
             .build();
         picker.setVisible(true);
     }
+    function getOAuthToken() {
+        return new Promise((resolve, reject) => {
+            google.script.run
+                .withSuccessHandler((result: any) => {
+                    resolve(result);
+                })
+                .withFailureHandler((error: any) => {
+                    reject(error);
+                })
+                .getOAuthToken();
+        })
+    }
     /**
- *  Sign in the user upon button click.
- */
-    function handleAuthClick() {
+     *  Sign in the user upon button click.
+     */
+    async function handleAuthClick() {
+
         tokenClient.callback = async (response: any) => {
             if (response.error !== undefined) {
                 throw (response);
@@ -86,7 +115,7 @@ export default function index(props: IGoogleDrive) {
             accessToken = response.access_token;
             await createPicker();
         };
-
+        // console.log(accessToken)
         if (accessToken === null) {
             // Prompt the user to select a Google Account and ask for consent to share their data
             // when establishing a new session.
@@ -96,13 +125,14 @@ export default function index(props: IGoogleDrive) {
             tokenClient.requestAccessToken({ prompt: '' });
         }
     }
+
     /**
-  * Displays the file details of the user's selection.
-  * @param {object} data - Containers the user selection from the picker
-  */
+     * Displays the file details of the user's selection.
+     * @param {object} data - Containers the user selection from the picker
+     */
     async function pickerCallback(data: any) {
         if (data.action === google.picker.Action.PICKED) {
-            let text = `Picker response: \n${JSON.stringify(data, null, 2)}\n`;
+            // let text = `Picker response: \n${JSON.stringify(data, null, 2)}\n`;
             const document = data[google.picker.Response.DOCUMENTS][0];
             const fileId = document[google.picker.Document.ID];
             console.log(fileId);
@@ -111,18 +141,44 @@ export default function index(props: IGoogleDrive) {
                 fields: 'id, name, mimeType'
             });
             const file = response.result;
-            if (file.mimeType.includes('application/vnd.google-apps')) {
+            if (file.mimeType.includes('application/vnd.google-apps')
+                || file.mimeType.includes('application/vnd.google-apps.spreadsheet')
+                || file.mimeType.includes('application/vnd.google-apps.document')
+            ) {
                 exportFile(fileId, file.name, file.mimeType);
             } else {
-                getFileContent(fileId);
+                getFileContent(fileId, file.name, file.mimeType);
             }
-            // console.log(response.body)
-            text += `Drive API response for first document: \n${JSON.stringify(response.result, null, 2)}\n`;
-            console.log(text)
         }
     }
-    function exportFile(fileId: string, name: string, mimeType: string) {
-        let exportMimeType: string;
+
+    async function exportFileFromDrive(fileId: string, name: string, mimeType: string) {
+        try {
+            const url = `https://content.googleapis.com/drive/v3/files/${fileId}/export?mimeType=${encodeURIComponent(mimeType)}`;
+            const accessToken = gapi.auth.getToken().access_token
+            const response = await fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${accessToken}`  // 替换为你的 OAuth 2.0 访问令牌
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! Status: ${response.status}`);
+            }
+
+            const fileExtension = getFileExtension(mimeType);
+            const arrayBuffer = await response.arrayBuffer();
+            const fileBlob = new Blob([arrayBuffer], { type: mimeType });
+            const file = new File([fileBlob], `${name}.${fileExtension}`, { type: mimeType });
+            return file;
+        } catch (error) {
+            console.error('Error exporting file:', error);
+            throw error;
+        }
+    }
+    async function exportFile(fileId: string, name: string, mimeType: string) {
+        let exportMimeType: string = mimeType;
         if (mimeType === 'application/vnd.google-apps.document') {
             exportMimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' // 'application/pdf';
         } else if (mimeType === 'application/vnd.google-apps.spreadsheet') {
@@ -130,51 +186,19 @@ export default function index(props: IGoogleDrive) {
         } else if (mimeType === 'application/vnd.google-apps.presentation') {
             exportMimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
         }
+        const file = await exportFileFromDrive(fileId, name, exportMimeType);
+        onSelect?.([file])
 
-        gapi.client.drive.files.export({
-            fileId: fileId,
-            mimeType: exportMimeType
-        }).then(function (response: any) {
-
-            const blob = new Blob([response.body], { type: exportMimeType });
-
-            const file = new File([blob], name, { type: exportMimeType });
-            console.log(file)
-            onSelect?.([file])
-        }, function (error: Error) {
-            console.error('Error exporting file', error);
-        });
     }
-    function getFileContent(fileId: string) {
-        gapi.client.drive.files.get({
+    async function getFileContent(fileId: string, name: string, mimeType: string) {
+        const response = await gapi.client.drive.files.get({
             fileId: fileId,
             alt: 'media'
-        }).then(function (response: any) {
-            const base64String = btoa(response.body);
-            console.log(base64String);
-        }, function (error) {
-            console.error('Error downloading file', error);
         });
+        const base64String = btoa(response.body);
+        const file = await base64ToFile(`data:${mimeType};base64,${base64String}`, name,)
+        onSelect?.([file])
     }
-    function downloadFileUsingFetch(fileId: string) {
-        const accessToken = gapi.auth.getToken().access_token;
-        const url = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`;
-
-        fetch(url, {
-            headers: new Headers({ 'Authorization': 'Bearer ' + accessToken })
-        }).then(response => response.blob())
-            .then(blob => {
-                // 创建 File 对象
-                const file = new File([blob], 'downloaded_file', { type: blob.type });
-                console.log(file)
-                // 可以将 File 对象传递给其他处理函数
-                onSelect?.([file])
-            })
-            .catch(error => {
-                console.error('Error fetching file', error);
-            });
-    }
-
 
     const init = async () => {
         gapiLoaded();

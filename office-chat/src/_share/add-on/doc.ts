@@ -78,25 +78,15 @@ export const insertImage = async (base64: string, width?: number, height?: numbe
         await context.sync();
         picture.altTextTitle = altTitle;
         picture.altTextDescription = altDescription;
-        // console.log(width)
-        // console.log(picture.width)
-        // if (width) {
-        //     const rate = height / width;
-        //     const pointWidth = pixelsToPoints(width)
-        //     const pointHeight = pixelsToPoints(height)
-        //     console.log(pointWidth)
-        //     if (pointWidth > 6) {
-        //         picture.width = 6;
-        //         picture.height = 6 * rate;
-        //     } else {
-        //         picture.width = pointWidth;
-        //         picture.width = pointHeight;
-        //     }
-        // }
+        if (width && height) {
+            picture.width = Math.round(pixelsToPoints(width));
+            picture.height = Math.round(pixelsToPoints(height));
+        }
+
         // if (height) picture.height = height;
 
         // picture.insertParagraph("", Word.InsertLocation.before).alignment = Word.Alignment.centered;
-        // picture.paragraph.alignment = Word.Alignment.centered;
+        // picture.paragraph.alignment = Word.Alignment.mixed;
 
         await context.sync();
         return;

@@ -15,6 +15,7 @@ export default function Svg(props: any) {
     const { docType } = useChatState();
     const container = useRef<HTMLElement>(null);
     const [imageData, setImageData] = useState({});
+    const [showMenu, setShowMenu] = useState(false)
     const { t } = useTranslation();
 
     const onInsert = async () => {
@@ -59,15 +60,23 @@ export default function Svg(props: any) {
             console.log(e)
         }
     }
+    const onMouseEnter = () => {
+        setShowMenu(true)
+    }
+    const onMouseLeave = () => {
+        setShowMenu(false)
+    }
     useEffect(() => {
         initImage();
     }, [])
     return (
 
-        <div className='flex flex-row items-start justify-center'>
+        <div className='flex flex-row items-start justify-center relative ' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
             {
                 !imageData.dataUrl && (
-                    <svg ref={container} {...props} >
+                    <svg ref={container} style={{
+                        display: 'inline-block'
+                    }} {...props} >
                     </svg>
                 )
             }
@@ -75,15 +84,16 @@ export default function Svg(props: any) {
                 imageData.dataUrl && (
                     <img src={imageData.dataUrl} alt="" style={{
                         width: imageData.width,
-                        height: imageData.height
+                        height: imageData.height,
+                        display: 'inline-block'
                     }} />
                 )
             }
             {
-                (docType === 'doc' || docType === 'sheet' || docType === 'slide') && (
+                (docType === 'doc' || docType === 'sheet' || docType === 'slide') && showMenu && (
                     <IconButton
                         title={t('common.insert_to_doc')}
-                        className='ml-0 p-0 w-4 h-4 '
+                        className='ml-0 p-0 w-4 h-4 absolute top-0 right-0 hidden group-hover:block'
                         onClick={onInsert}
                         icon={Plus}
                     >

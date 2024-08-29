@@ -5,3 +5,4 @@ export * from './img';
 export * from './chat';
 export * from './code';
 export * from './mutex'
+export * from './mark';

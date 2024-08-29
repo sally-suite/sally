@@ -12,7 +12,7 @@ import PowerPoint from 'chat-list/plugins/presentation';
 import Word from 'chat-list/plugins/article';
 import Jupyter from 'chat-list/plugins/jupyter';
 // import Uml from 'chat-list/plugins/uml';
-
+import Image from 'chat-list/plugins/image'
 import Sally from './sally';
 
 export const plugins = [
@@ -24,6 +24,7 @@ export const plugins = [
     Jupyter,
     // Analyst,
     Vision,
+    Image,
     // Uml,
     Stock,
     Crypto

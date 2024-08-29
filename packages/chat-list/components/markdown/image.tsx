@@ -38,14 +38,16 @@ export default function Image(props: any) {
                     imageData = props.src;
                 }
             }
+            const tarWidth = width < 500 ? 0 : width;
+            const tarHeight = tarWidth > 0 ? height * (width / tarWidth) : 0;
             if (docType === 'sheet') {
-                await sheetApi.insertImage(imageData, width, height)
+                await sheetApi.insertImage(imageData, tarWidth, tarHeight)
             } else if (docType === 'doc') {
-                await docApi.insertImage(imageData, width, height)
+                await docApi.insertImage(imageData, tarWidth, tarHeight)
             } else if (docType === 'slide') {
-                await slideApi.insertImage(imageData, width, height)
+                await slideApi.insertImage(imageData, tarWidth, tarHeight)
             } else if (docType == 'side') {
-                await docApi.insertImage(imageData, width, height)
+                await docApi.insertImage(imageData, tarWidth, tarHeight)
             }
         } catch (e) {
             fail('Sorry, insert failed. You can try copying the image to this document.')

@@ -2,14 +2,10 @@ import userApi from '@api/user';
 
 import React, { createContext, useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { IUserContextState, IUserState } from 'chat-list/types/user';
-import useUserProperty from 'chat-list/hook/useUserProperty'
-import { GPT_API_LIMIT_KEY } from 'chat-list/config/constant';
 import { getLicenseConfig, getToken, getTokenExpireTime, setToken } from 'chat-list/local/local';
 import { login } from 'chat-list/service/auth';
 const UserContext = createContext<IUserContextState>(null);
-const timestampKey = 'SHEET_CHAT_TIMESTAMP';
-// const gpt4key = `gpt4-limit-num`;
-// const gpt3key = `gpt3-limit-num`
+
 const UserProvider = ({ children }: any) => {
   const [user, setUser] = useState<IUserState>(null);
   const [points, setPoints] = useState(0);

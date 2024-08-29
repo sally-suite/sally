@@ -71,6 +71,8 @@ export function parseWord(file: File): Promise<string> {
         const fileReader = new FileReader();
 
         fileReader.onload = async function (e) {
+            console.log('==========')
+            debugger;
             const result = await mammoth.extractRawText({ arrayBuffer: e.target.result });
             resolve(result.value);
         };

@@ -1,26 +1,31 @@
 import useChatState from 'chat-list/hook/useChatState';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import api from '@api/index';
 import ChatHeader from 'chat-list/components/header';
 import { useNavigate, useParams } from 'react-router-dom'
 import ReactMarkdown from 'chat-list/components/markdown';
-import MessageList from 'chat-list/components/message-list';
-import { IChatMessage } from 'chat-list/types/message';
 import { cn } from 'chat-list/lib/utils';
 import IconButton from '../icon-button';
-import CopyButton from '../copy-button'
-import { Trash } from 'lucide-react';
-import Button from '../button';
+import { Check, Copy, FileOutput, Trash } from 'lucide-react';
 import Loading from '../loading';
+import { useTranslation } from 'react-i18next'
+import sheetApi from '@api/sheet';
+import docApi from '@api/doc';
+import slideApi from '@api/slide';
+import { buildHtml, copyByClipboard, removeMentions } from 'chat-list/utils';
 // import plugins from '../trans-box/plugins';
 
 export default function BookMarks() {
+    const { t } = useTranslation('base')
     const [list, setList] = useState([])
     const navigate = useNavigate();
     const params = useParams();
     const [current, setCurrent] = useState(params.agent)
     const [loading, setLoading] = useState(true)
-    const { docType, plugins } = useChatState();
+    const { docType, plugins, platform } = useChatState();
+    const contentRef = useRef(null);
+    const [copyOk, setCopyOk] = React.useState(false);
+
     const init = async () => {
         setLoading(true);
         const list = await api.getBookmarkList({
@@ -59,6 +64,36 @@ export default function BookMarks() {
         await api.removeBookmark({ id });
         await loadMarks(current)
     }
+    const onInsertCell = async (content: string) => {
+        const result = removeMentions(content)
+        let html = await buildHtml(result);
+        if (contentRef.current) {
+            html = contentRef.current.innerHTML;
+        }
+        if (docType === 'sheet') {
+            await sheetApi.insertText(result);
+        } else if (docType === 'slide') {
+            await slideApi.insertText(result);
+        } else {
+            if (platform === 'only' || platform == 'office') {
+                await docApi.insertText(html);
+            } else {
+                await docApi.insertText(result);
+            }
+        }
+    };
+    const onCopy = async (content: string) => {
+        const result = removeMentions(content)
+        let html = await buildHtml(result);
+        if (contentRef.current) {
+            html = contentRef.current.innerHTML;
+        }
+        await copyByClipboard(result, `<div class="markdown" style="background-color: #fff;">${html}</div>`);
+        setCopyOk(true);
+        setTimeout(() => {
+            setCopyOk(false);
+        }, 1000);
+    }
     function renderMessageContent(msg) {
 
         const { type, content, text, } = msg;
@@ -69,15 +104,33 @@ export default function BookMarks() {
         if (type === 'text') {
             contentNode = (
                 <div className="relative bubble text group pb-4">
-                    <ReactMarkdown copyContentBtn={false} >{(content || text) + ''}</ReactMarkdown>
+                    <div ref={contentRef}>
+                        <ReactMarkdown copyContentBtn={false} >{(content || text) + ''}</ReactMarkdown>
+                    </div>
                     <div
                         className="absolute bottom-1 right-1 hidden group-hover:flex flex-row items-center"
                     >
+
                         <div
                             className="flex justify-center items-center w-5 h-5 flex-shrink-0 border bg-white rounded"
-
                         >
-                            <CopyButton content={content} />
+                            {/* <CopyButton content={content} /> */}
+                            <IconButton
+                                onClick={onCopy.bind(null, content)}
+                                className='ml-1'
+                                icon={(
+                                    copyOk ? Check : Copy
+                                )}
+                            />
+                        </div>
+                        <div
+                            className="flex justify-center items-center w-5 h-5 flex-shrink-0 border bg-white rounded"
+                        >
+                            <IconButton
+                                onClick={onInsertCell.bind(null, content)}
+                                className='ml-1'
+                                icon={FileOutput}
+                            />
                         </div>
                         <IconButton
                             onClick={onRemove.bind(null, msg._id)}
@@ -101,21 +154,21 @@ export default function BookMarks() {
     if (loading) {
         return (
             <div className='flex flex-col flex-1 overflow-y-auto bg-white'>
-                <ChatHeader onBack={onBack} title="Bookmarks" />
-                <div className='flex flex-row space-x-1 space-y-1 text-sm px-2 py-1 flex-wrap w-full'>
+                <ChatHeader onBack={onBack} title={t('common.bookmarks')} />
+                <div className='flex flex-row text-sm px-2 py-1 flex-wrap w-full'>
                     <div className={cn(
-                        'px-2 py-1 rounded-md bg-gray-100 text-center cursor-pointer ',
+                        'px-2 py-1 mr-1 mb-1 rounded-md bg-gray-100 text-center cursor-pointer',
                         current === 'all' && ' bg-primary text-white'
                     )}
                         onClick={loadMarks.bind(null, 'all')}
                     >
-                        All
+                        {t('common.all')}
                     </div>
                     {
-                        plugins.map((plg) => {
+                        plugins.map((plg, i) => {
                             return (
                                 <div key={plg.action} className={cn(
-                                    'px-2 py-1 rounded-md bg-gray-100 text-center cursor-pointer',
+                                    'px-2 py-1 mr-1 mb-1 rounded-md bg-gray-100 text-center cursor-pointer',
                                     current === plg.action && ' bg-primary text-white'
                                 )}
                                     onClick={loadMarks.bind(null, plg.action)}
@@ -132,21 +185,21 @@ export default function BookMarks() {
     }
     return (
         <div className='flex flex-col flex-1 overflow-y-auto bg-white h-screen'>
-            <ChatHeader onBack={onBack} title="Bookmarks" />
-            <div className='flex flex-row space-x-1 space-y-1 text-sm px-2 py-1 flex-wrap w-full'>
+            <ChatHeader onBack={onBack} title={t('common.bookmarks')} />
+            <div className='flex flex-row text-sm px-2 py-1 flex-wrap w-full'>
                 <div className={cn(
-                    'px-2 py-1 rounded-md bg-gray-100 text-center cursor-pointer',
+                    'px-2 py-1 mr-1 mb-1 rounded-md bg-gray-100 text-center cursor-pointer',
                     current === 'all' && ' bg-primary text-white'
                 )}
                     onClick={loadMarks.bind(null, 'all')}
                 >
-                    All
+                    {t('common.all')}
                 </div>
                 {
-                    plugins.map((plg) => {
+                    plugins.map((plg, i) => {
                         return (
                             <div key={plg.action} className={cn(
-                                'px-2 py-1 rounded-md bg-gray-100 text-center cursor-pointer',
+                                'px-2 py-1 mr-1 mb-1 rounded-md bg-gray-100 text-center cursor-pointer',
                                 current === plg.action && ' bg-primary text-white'
                             )}
                                 onClick={loadMarks.bind(null, plg.action)}

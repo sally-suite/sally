@@ -53,7 +53,9 @@ export default function MathMark(props: any) {
         <div className='flex flex-row items-center'>
             {
                 !imageData.dataUrl && (
-                    <mjx-container ref={container} {...props} >
+                    <mjx-container style={{
+                        display: 'inline-block'
+                    }} ref={container} {...props} >
                     </mjx-container>
                 )
             }
@@ -61,7 +63,8 @@ export default function MathMark(props: any) {
                 imageData.dataUrl && (
                     <img src={imageData.dataUrl} alt="" style={{
                         width: imageData.width,
-                        height: imageData.height
+                        height: imageData.height,
+                        display: 'inline-block'
                     }} />
                 )
             }

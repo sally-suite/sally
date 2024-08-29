@@ -160,6 +160,7 @@ module.exports = {
     pdfjsLib: 'pdfjsLib',
     Tesseract: 'Tesseract',
     lunr: 'lunr',
+    gapi: 'gapi',
   },
   resolve: {
     mainFields: ['main', 'module'],

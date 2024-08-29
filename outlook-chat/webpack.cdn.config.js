@@ -105,6 +105,7 @@ module.exports = async (env, options) => {
         constants: false,
         events: false,
         cluster: false,
+        gapi: false,
       },
       alias: {
         "@api": path.resolve(__dirname, "src/_share/api"),

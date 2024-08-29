@@ -64,12 +64,16 @@ export default function index() {
                         <div></div>
                     )
                 } */}
-                <div
-                    className=' w-auto border-none px-1 py-3 cursor-pointer '
-                    onClick={onClickBookmark}
-                >
-                    <Bookmark height={18} width={18} />
-                </div>
+                <Tooltip tip={t('common.bookmarks', 'Bookmarks')}>
+                    <div
+                        className=' w-auto border-none px-1 py-3 cursor-pointer '
+                        onClick={onClickBookmark}
+                    >
+
+                        <Bookmark height={18} width={18} />
+
+                    </div>
+                </Tooltip>
                 <div className='flex-1'></div>
                 {
                     messages.length > 0 && (

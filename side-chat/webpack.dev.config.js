@@ -236,6 +236,7 @@ module.exports = {
       constants: false,
       events: false,
       cluster: false,
+      gapi: false,
     },
     alias: {
       '@api': path.resolve(__dirname, 'static/_share/api'),

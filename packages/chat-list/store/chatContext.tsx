@@ -39,9 +39,6 @@ import { IAgent } from 'chat-list/types/agent';
 import ToolMessage from 'chat-list/components/tool-message';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 
-// import sheetApi from '@api/sheet';
-// import docApi from '@api/doc';
-// import { getValues } from 'chat-list/service/sheet';
 const PLATFORM = platform();
 const memStore = {
   privateState: false
