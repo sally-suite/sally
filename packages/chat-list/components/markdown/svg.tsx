@@ -50,7 +50,7 @@ export default function Svg(props: any) {
             const rect = svg.getBoundingClientRect();
             const width = rect.width;
             const height = rect.height;
-            const { data: dataUrl } = await svgAsPng(svg, 4);
+            const { data: dataUrl } = await svgAsPng(svg, 1);
             setImageData({
                 dataUrl,
                 width,
