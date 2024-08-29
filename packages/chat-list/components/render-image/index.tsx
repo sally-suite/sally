@@ -7,7 +7,7 @@ import { ImageGenerations } from 'chat-list/types/image';
 import gpt from '@api/gpt'
 
 export default function VisionRender() {
-    const { t } = useTranslation(['tool']);
+    const { t } = useTranslation(['base', 'image']);
     // const { plugin } = useContext(ChatContext);
     const [inputValue, setInputValue] = useState('');
     const [messages, setMessages] = useState([]);
@@ -39,7 +39,7 @@ export default function VisionRender() {
             const content = `![image](${result.data[0].url})`
             setMessages([...messages, content])
         } else {
-            setError('Failed to generate image')
+            setError(t('image:fail'))
         }
     }
 
@@ -50,7 +50,7 @@ export default function VisionRender() {
                 value={inputValue}
                 onChange={handleInputChange}
                 className="border p-2 mt-2"
-                placeholder={t('create_images.description')}
+                placeholder={t('image:placeholder')}
             />
             <div className=' text-red-500 mt-2'>
                 {error}
@@ -60,7 +60,7 @@ export default function VisionRender() {
                     className='mt-2 sm:w-auto'
                     onClick={ask}
                 >
-                    {t('create_images')}
+                    {t('image:generate')}
                 </Button>
             </div>
             <div className='flex-1 mt-4 overflow-auto'>

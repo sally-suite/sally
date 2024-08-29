@@ -29,5 +29,7 @@
     "form.only_letters_numbers_underscore": "يرجى إدخال الحروف والأرقام والشرطة السفلية فقط.",
     "form.description_least_10char": "يجب أن يكون الوصف مكونًا من 10 أحرف على الأقل.",
     "form.description_max_100char": "يجب أن يكون الوصف بحد أقصى 100 حرف.",
-    "form.not_allowd_space": "لا يسمح بالمسافات في الاسم."
+    "form.not_allowd_space": "لا يسمح بالمسافات في الاسم.",
+    "agent.image": "توليد صورة",
+    "agent.image.short_description": "توليد صورة بناءً على وصفك."
 }

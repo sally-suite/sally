@@ -157,5 +157,7 @@
     "agent.presentation.short_escription": "PowerPointを生成します。",
     "agent.stock.short_escription": "AIを使用してテクニックで株式を分析します。",
     "agent.crypto.short_escription": "AIを使用してテクニックで暗号通貨を分析します。",
-    "agent.jupyter.short_escription": "軽量なAIベースのJupyterノートブック。"
+    "agent.jupyter.short_escription": "軽量なAIベースのJupyterノートブック。",
+    "agent.image": "画像を生成",
+    "agent.image.short_description": "あなたの説明に基づいて画像を生成します。"
 }

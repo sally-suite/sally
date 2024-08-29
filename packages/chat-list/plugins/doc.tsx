@@ -5,6 +5,8 @@ import Home from './sally-doc';
 import Formula from './formula'
 import Uml from './uml'
 import Vision from './vision'
+import Image from './image'
+
 // import Stock from './stock'
 // import MarkToDoc from './mark-to-doc'
-export const plugins = [Home, Vision, Uml, Formula];
+export const plugins = [Home, Vision, Image, Uml, Formula];

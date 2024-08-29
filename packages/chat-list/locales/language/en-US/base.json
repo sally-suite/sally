@@ -177,5 +177,7 @@
   "agent.presentation.short_escription": "Generate PowerPoint for you.",
   "agent.stock.short_escription": "Analyze stock by techniques using AI.",
   "agent.crypto.short_escription": "Analyze cryptocurrency by techniques using AI.",
-  "agent.jupyter.short_escription": "A lightweight AI-based Jupiter notebook."
+  "agent.jupyter.short_escription": "A lightweight AI-based Jupiter notebook.",
+  "agent.image": "Generate Image",
+  "agent.image.short_escription": " Generate image by your description."
 }

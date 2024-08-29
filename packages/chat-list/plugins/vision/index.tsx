@@ -15,7 +15,6 @@ import i18n from 'chat-list/locales/i18n';
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.vision', 'Vision')
   icon = '🖼️';
-  models = [LlmModel.GEMINI_PRO]
   fileConfig = {
     accept: {
       image: true

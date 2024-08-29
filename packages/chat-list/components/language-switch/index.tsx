@@ -21,7 +21,6 @@ export default function index() {
     const { t, i18n } = useTranslation();
     const onCheckChange = async (lng: string) => {
         i18n.changeLanguage(lng);
-
         if (platform === 'google') {
             if (docType === 'sheet') {
                 // console.log('showSidePanel', docType)

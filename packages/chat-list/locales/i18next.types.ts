@@ -17,6 +17,8 @@ import prompt from './language/en-US/prompt';
 import vba from './language/en-US/vba.json'
 import python from './language/en-US/python.json'
 import side from './language/en-US/side.json'
+import image from './language/en-US/image.json'
+
 import language from './language/en-US/language.json'
 
 // import { languages } from './i18n'
@@ -41,6 +43,7 @@ const languageModules = {
   vba,
   python,
   side,
+  image,
   language
 };
 

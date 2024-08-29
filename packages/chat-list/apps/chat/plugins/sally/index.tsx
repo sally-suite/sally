@@ -43,7 +43,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools: any[] = ['search', 'python_interpreter'];
-  agents: any[] = [];
+  agents: any[] = ['vision'];
   initialize = false;
   injectContext = async () => {
     return await getSheetInfo()

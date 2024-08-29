@@ -1,13 +1,11 @@
 import { QuickReplyItem } from 'chat-list/types/message';
-import { ChatPluginBase, IChatPlugin, ModeType } from 'chat-list/types/plugin';
+import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { GptModel, IMessageBody, LlmModel } from 'chat-list/types/chat';
 // import { Image } from 'lucide-react';
 import introduce from './prompts/introduce.md'
 import instruction from './prompts/instruction.md'
 import description from './prompts/description.md'
 
-import { blobToBase64Image, resizeImg } from 'chat-list/utils';
 import ImageRender from 'chat-list/components/render-image'
 import React from 'react';
 import i18n from 'chat-list/locales/i18n';
@@ -15,15 +13,15 @@ import { ImageGenerations } from 'chat-list/types/image';
 import gpt from '@api/gpt'
 
 export class Vision extends ChatPluginBase implements IChatPlugin {
-  name = i18n.t('agent.image', 'Image')
+  name = i18n.t('agent.image', 'Generate Image')
   icon = '🎨';
   mode = 'custom';
   action = 'image';
   // mode?: ModeType = 'custom'
-  shortDescription = 'Input image';
+  shortDescription = i18n.t('agent.image.short_description');
   description = description;
   instruction = instruction;
-  placeholder = 'Input your image generation prompt';
+  placeholder = i18n.t('agent.image.short_description');
   introduce = introduce;
   onQuickReply = async (item: QuickReplyItem): Promise<any> => {
     return [];

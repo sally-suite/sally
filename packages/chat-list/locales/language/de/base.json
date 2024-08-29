@@ -157,5 +157,7 @@
     "agent.presentation.short_escription": "PowerPoint für Sie erstellen.",
     "agent.stock.short_escription": "Aktienanalyse mit Techniken durch KI.",
     "agent.crypto.short_escription": "Kryptowährungsanalyse mit Techniken durch KI.",
-    "agent.jupyter.short_escription": "Ein leichtgewichtiges, KI-basiertes Jupyter-Notebook."
+    "agent.jupyter.short_escription": "Ein leichtgewichtiges, KI-basiertes Jupyter-Notebook.",
+    "agent.image": "Bild generieren",
+    "agent.image.short_description": "Bild anhand Ihrer Beschreibung generieren."
 }

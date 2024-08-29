@@ -156,5 +156,7 @@
   "agent.presentation.short_escription": "Generar PowerPoint para ti.",
   "agent.stock.short_escription": "Analizar acciones con técnicas usando IA.",
   "agent.crypto.short_escription": "Analizar criptomonedas con técnicas usando IA.",
-  "agent.jupyter.short_escription": "Un notebook Jupyter ligero basado en IA."
+  "agent.jupyter.short_escription": "Un notebook Jupyter ligero basado en IA.",
+  "agent.image": "Generar imagen",
+  "agent.image.short_description": "Generar imagen según tu descripción."
 }

@@ -1,5 +1,9 @@
 Extract information from images like infographics, charts, figures, tables.
 
+RULE:
+
+- Use $ wrap the formula
+
 User input sample:
 
 - Help me extract tables from the image.
