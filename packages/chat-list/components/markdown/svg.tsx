@@ -28,7 +28,7 @@ export default function Svg(props: any) {
             width = rect.width;
             height = rect.height;
 
-            const { data } = await svgAsPng(svg, 4);
+            const { data } = await svgAsPng(svg, 1);
             setImageData({
                 dataUrl: data,
                 width,
