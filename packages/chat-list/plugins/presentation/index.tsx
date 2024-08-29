@@ -23,6 +23,16 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return <CardIntroduce introduction={''} />
   }
   instruction = instruction;
+  fileConfig = {
+    accept: {
+      text: true,
+      image: false,
+      xlsx: false,
+    },
+    maxSize: 2 * 1014 * 1024,
+    maxFiles: 1,
+    multiple: false,
+  };
   quickReplies = () => {
     // const { colAgents = [], plugins, platform } = this.context;
     // const agents = (colAgents || []).filter(agent => {

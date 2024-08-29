@@ -24,6 +24,16 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return <CardIntroduce introduction={''} />
   }
   instruction = instruction;
+  fileConfig = {
+    accept: {
+      text: true,
+      image: false,
+      xlsx: false,
+    },
+    maxSize: 2 * 1014 * 1024,
+    maxFiles: 1,
+    multiple: false,
+  };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
