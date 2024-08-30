@@ -3,7 +3,8 @@ import { ChatState, ITool } from "chat-list/types/plugin";
 import instruction from './instruction.md';
 import { buildChatMessage, extractCodeFromMd } from "chat-list/utils";
 import { createXlsxFile, prepareFolder, writeFile, runFunction, readFilesToData, convertFileToMark, updateFileToSheet } from '../util';
-
+import CardDownloadFile from 'chat-list/components/card-download-from-python';
+import React from "react";
 
 /**
  * Code generation and run it in Python
@@ -41,12 +42,15 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
     }
     let summary = '';
     for (let i = 0; i < fileContents.length; i++) {
-        const { name, content } = fileContents[i];
+        const { type, name, content } = fileContents[i];
         const resMsg = buildChatMessage(`${content}`, 'text');
-        context?.appendMsg(resMsg);
-
-        if (name.endsWith('xlsx')) {
-            summary += `Task completed, let user check result and update data to sheet.`;
+        appendMsg(resMsg);
+        if (type == 'xlsx') {
+            // display a card to show download link
+            const files = await readFilesToData('/output', false);
+            const downMsg = buildChatMessage(<CardDownloadFile files={files} />, 'card', 'assistant');
+            appendMsg(downMsg);
+            summary += `Task completed, let user check result and click insert button to insert data to sheet.`;
         } else {
             summary += `Task completed, result is ${content}`;
         }

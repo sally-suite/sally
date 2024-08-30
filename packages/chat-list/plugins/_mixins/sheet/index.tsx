@@ -80,7 +80,7 @@ export const dataRangeAnalyzeMixin = {
                     dataRange={currentSheet.dataRangeCells}
                     values={fullValues}
                     onScreenshot={async (base64) => {
-                        console.log(base64)
+                        // console.log(base64)
                         const file = await base64ToFile(base64, 'screenshot.png');
                         await resolve({ file, address, sheetName: currentSheet.sheetName });
                     }} />

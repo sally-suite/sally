@@ -4,6 +4,7 @@ import {
     CardContent,
     // RadioGroup,
 } from "chat-list/components/ui/card";
+import { useTranslation } from 'react-i18next'
 
 interface ICardDownLoadProps {
     files: File[];
@@ -12,6 +13,8 @@ interface ICardDownLoadProps {
 
 export default function CardCreate(props: ICardDownLoadProps) {
     const { files } = props;
+    const { t } = useTranslation(['base']);
+
     const lk = useRef<HTMLDivElement>(null);
     const urls = useRef(files.map(file => {
         return {
@@ -29,7 +32,7 @@ export default function CardCreate(props: ICardDownLoadProps) {
         <div ref={lk} className='flex flex-col markdown bubble text'>
             {
                 urls.current.map((item, index) => (
-                    <a key={index} className='link' href={item.url} download={item.name}>Download {item.name}</a>
+                    <a key={index} className='link' href={item.url} download={item.name}>{t('common.download')} {item.name}</a>
                 ))
             }
         </div>

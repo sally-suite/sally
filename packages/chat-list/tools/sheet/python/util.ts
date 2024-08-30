@@ -416,7 +416,7 @@ export const readFilesToData = async (folder: string, showFileContent = true): P
     type: string,
     name: string,
     path: string;
-    data: string | ({
+    data?: string | ({
         name: string;
 
         data: any[][];
@@ -510,7 +510,7 @@ export const readFilesToData = async (folder: string, showFileContent = true): P
 export const convertFileToMark = (files: {
     type: string;
     name: string;
-    data: string | ({
+    data?: string | ({
         name: string;
         data: any[][];
     }[]);
