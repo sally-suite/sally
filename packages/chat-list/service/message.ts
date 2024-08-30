@@ -194,7 +194,7 @@ const convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {
 }
 export const chatWithImage = async (image: File, input: string, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => {
     const msg = await convertMessage({ text: input, files: [image], type: 'parts' } as any);
-    const vm: GptModel = "gpt-4o-mini";
+    const vm: GptModel = "gpt-4o";
     const result = await chat({
         model: vm,
         messages: [msg],
