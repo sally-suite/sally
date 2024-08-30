@@ -31,6 +31,63 @@ export const insertText = async (text: string, options: {
     // // }
 
     // return context.sync();
+    // if (type == 'html') {
+    //     console.log(text)
+    //     console.log('====')
+    //     const context = await Word.run(async (context) => context);
+    //     var tempDiv = document.createElement('div');
+    //     tempDiv.innerHTML = text;
+    //     const body = context.document.getSelection();
+    //     // 遍历解析后的 HTML 元素
+
+    //     function processNode(node) {
+    //         if (node.nodeType === Node.TEXT_NODE) {
+    //             // 插入文本
+    //             body.insertText(node.textContent, Word.InsertLocation.end);
+    //         } else if (node.nodeType === Node.ELEMENT_NODE) {
+    //             // 处理不同类型的元素
+    //             switch (node.tagName.toLowerCase()) {
+    //                 case 'p':
+    //                     body.insertParagraph(node.textContent, Word.InsertLocation.after);
+    //                     break;
+    //                 case 'strong':
+    //                     // 插入加粗文本
+    //                     var boldText = body.insertText(node.textContent, Word.InsertLocation.end);
+    //                     boldText.font.bold = true;
+    //                     break;
+    //                 case 'em':
+    //                     // 插入斜体文本
+    //                     var italicText = body.insertText(node.textContent, Word.InsertLocation.end);
+    //                     italicText.font.italic = true;
+    //                     break;
+    //                 case 'img':
+    //                     // 插入图片
+    //                     var imageBase64 = node.getAttribute('src'); // 获取图片的Base64编码
+    //                     var picture = body.insertInlinePictureFromBase64(imageBase64, Word.InsertLocation.end);
+
+    //                     // 设置图片环绕方式为紧密型
+    //                     // picture.floatingObject.textWrapping = "tight";
+    //                     break;
+    //                 case 'div':
+    //                     // 插入段落表示嵌套 div 内容
+    //                     body.insertParagraph(node.textContent, Word.InsertLocation.after);
+    //                     break;
+    //                 case 'mjx-container':
+    //                     Array.from(node.childNodes).forEach(processNode);
+    //                     break;
+    //                 default:
+    //                     // 对于其他元素类型，递归处理子节点
+    //                     Array.from(node.childNodes).forEach(processNode);
+    //                     break;
+    //             }
+    //         }
+    //     }
+
+    //     // 遍历顶级节点并处理
+    //     Array.from(tempDiv.childNodes).forEach(processNode);
+    //     return context.sync();
+    // }
+
 
     return new Promise((resolve, reject) => {
         Office.context.document.setSelectedDataAsync(
