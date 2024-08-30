@@ -12,9 +12,9 @@ export const getEmail = async (): Promise<string> => {
         debugger;
         let userToken: any = jwt_decode(userTokenEncoded); // Using the https://www.npmjs.com/package/jwt-decode library.
         alert(userToken.name);
-        console.log(userToken.name); // user name
-        console.log(userToken.preferred_username); // email
-        console.log(userToken.oid); // user id
+        // console.log(userToken.name); // user name
+        // console.log(userToken.preferred_username); // email
+        // console.log(userToken.oid); // user id
     } catch (exception) {
         console.error(exception)
         debugger;
@@ -49,10 +49,12 @@ export const formatTable = async (options: ITableOption, sheetName?: string) => 
         const range = tarSheet.getRange(addr);
         range.load(['rowIndex', 'columnIndex', 'rowCount', 'columnCount'])
         await context.sync();
+
         const row = range.rowIndex + 1;
         const col = range.columnIndex + 1;
         const rowNum = range.rowCount
         const colNum = range.columnCount;
+        // console.log(row, col, rowNum, colNum)
         await formatTableByRange(row, col, rowNum, colNum, options, sheetName)
     })
 }
@@ -324,7 +326,7 @@ export const setValues = async (values: string[][], sheetName?: string) => {
             await context.sync();
             let startRow = 1, startColumn = 1;
             if (tarSheet.name === range.worksheet.name) {
-                if (range.rowCount > 1 || range.columnCount > 1) {
+                if (range.rowCount > 0 || range.columnCount > 0) {
                     startRow = range.rowIndex + 1;
                     startColumn = range.columnIndex + 1;
                     // range.clear('Contents')
@@ -347,6 +349,7 @@ export const setValues = async (values: string[][], sheetName?: string) => {
 
             if (numRows > 0 && numColumns > 0) {
                 dataRange.values = values;
+                dataRange.select();
             }
             await context.sync();
         } catch (err) {
@@ -358,34 +361,73 @@ export const setValues = async (values: string[][], sheetName?: string) => {
 
 export const getRangeA1Notation = async (sheetName: string) => {
     return await Excel.run(async (context) => {
-        let sheet
-        if (sheetName) {
-            sheet = context.workbook.worksheets.getItemOrNullObject(sheetName);
-            sheet.load(['isNullObject'])
-            await context.sync();
-        }
-
-        if (!sheet || sheet.isNullObject) {
-            sheet = context.workbook.worksheets.getActiveWorksheet();
-        }
-        sheet.load(['name'])
+        // check if sheet Name is current sheet, if it is current sheet, check select range
+        // if not current sheet, check used range
+        let activeSheet = context.workbook.worksheets.getActiveWorksheet();
+        activeSheet.load(['name']);
         await context.sync();
-        let range
-        if (sheet.name === sheetName) {
-            range = context.workbook.getSelectedRange();
-            range.load(['rowCount', 'columnCount', 'address'])
+        if (sheetName && activeSheet.name != sheetName) {
+            const tarSheet = context.workbook.worksheets.getItemOrNullObject(sheetName);
+            tarSheet.load(['isNullObject'])
             await context.sync();
-            if (range.rowCount > 1 || range.columnCount > 1) {
-                return range.address.split('!')[1];
+            if (!tarSheet.isNullObject) {
+                const usedRange = tarSheet.getUsedRange();
+                usedRange.load('address')
+                await context.sync();
+                return usedRange.address.split('!')[1];
+            } else {
+                return '';
             }
-            range = sheet.getUsedRange();
+        }
+        const selectedRange = context.workbook.getSelectedRange();
+        selectedRange.load(['rowCount', 'columnCount', 'address'])
+        await context.sync();
+        if (selectedRange.rowCount > 1 || selectedRange.columnCount > 1) {
+            return selectedRange.address.split('!')[1];
         } else {
-            range = sheet.getUsedRange();
+            const usedRange = activeSheet.getUsedRange();
+            usedRange.load('address')
+            await context.sync();
+            return usedRange.address.split('!')[1];
         }
 
-        range.load('address')
-        await context.sync();
-        return range.address.split('!')[1];
+
+        // let sheet
+        // if (sheetName) {
+        //     sheet = context.workbook.worksheets.getItemOrNullObject(sheetName);
+        //     sheet.load(['isNullObject'])
+        //     await context.sync();
+        // }
+
+        // if (!sheet || sheet.isNullObject) {
+        //     sheet = context.workbook.worksheets.getActiveWorksheet();
+        // }
+        // sheet.load(['name'])
+        // await context.sync();
+        // let range
+        // if (sheetName) {
+        //     if (sheet.name === sheetName) {
+        //         range = context.workbook.getSelectedRange();
+        //         range.load(['rowCount', 'columnCount', 'address'])
+        //         await context.sync();
+        //         if (range.rowCount > 1 || range.columnCount > 1) {
+        //             return range.address.split('!')[1];
+        //         }
+        //     }
+        //     range = sheet.getUsedRange();
+        // } else {
+        //     range = context.workbook.getSelectedRange();
+        //     range.load(['rowCount', 'columnCount', 'address'])
+        //     await context.sync();
+        //     if (range.rowCount > 1 || range.columnCount > 1) {
+        //         return range.address.split('!')[1];
+        //     }
+        //     range = sheet.getUsedRange();
+        // }
+
+        // range.load('address')
+        // await context.sync();
+        // return range.address.split('!')[1];
     });
 }
 
@@ -437,8 +479,8 @@ export const getRowColNum = async (sheetName?: string, rangeAddress?: string): P
         range.load(['rowIndex', 'rowCount', 'columnIndex', 'columnCount', 'address'])
         await context.sync();
         if (range.rowCount > 1 || range.columnCount > 1) {
-            console.log('range.rowIndex', range.rowIndex)
-            console.log('range.columnIndex', range.columnIndex)
+            // console.log('range.rowIndex', range.rowIndex)
+            // console.log('range.columnIndex', range.columnIndex)
             return {
                 row: range.rowIndex + 1,
                 col: range.columnIndex + 1,
@@ -716,7 +758,7 @@ export const insertText = async (text: string) => {
 
 export const insertTable = async (values: string[][], options: ITableOption) => {
     await setValues(values);
-    await formatTable(options)
+    await formatTable(options);
 }
 
 
@@ -1078,7 +1120,7 @@ export function createPivotTable({
         // debugger;
         // sheets.load('items');
         // await context.sync();
-        console.log(title)
+        // console.log(title)
         let pivotSheet = sheets.getItemOrNullObject(title);
         pivotSheet.load(['isNullObject'])
         await context.sync();
