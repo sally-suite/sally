@@ -45,6 +45,8 @@
   "common.table.set_style_tip": "设置表格样式",
   "common.table.insert_tip": "插入文档",
   "common.table.append_tip": "添加行到工作表",
+  "common.table.new_sheet": "新建",
+  "common.table.new_sheet_tip": "创建一个新表格",
   "common.days": "天",
   "common.months": "月",
   "common.reference": "参考",

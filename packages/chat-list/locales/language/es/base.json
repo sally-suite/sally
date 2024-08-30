@@ -44,6 +44,8 @@
   "common.table.set_style_tip": "Establecer estilo de tabla",
   "common.table.insert_tip": "Insertar con encabezados",
   "common.table.append_tip": "Agregar filas a la hoja",
+  "common.table.new_sheet": "Nueva hoja",
+  "common.table.new_sheet_tip": "Crear una nueva hoja",
   "common.days": "días",
   "common.months": "meses",
   "common.reference": "Referencia",

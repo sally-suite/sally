@@ -45,6 +45,8 @@
     "common.table.set_style_tip": "テーブルのスタイルを設定",
     "common.table.insert_tip": "ヘッダー付きで挿入",
     "common.table.append_tip": "シートに行を追加",
+    "common.table.new_sheet": "新しいシート",
+    "common.table.new_sheet_tip": "新しいシートを作成",
     "common.days": "日",
     "common.months": "月",
     "common.reference": "参照",

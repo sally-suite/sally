@@ -48,6 +48,8 @@
   "common.table.set_style_tip": "تعيين نمط الجدول",
   "common.table.insert_tip": "إدراج مع الرؤوس",
   "common.table.append_tip": "إلحاق الصفوف بالورقة",
+  "common.table.new_sheet": "ورقة جديدة",
+  "common.table.new_sheet_tip": "إنشاء ورقة جديدة",
   "common.days": "أيام",
   "common.months": "أشهر",
   "common.reference": "مرجع",

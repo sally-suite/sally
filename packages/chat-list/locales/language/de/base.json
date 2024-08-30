@@ -45,6 +45,8 @@
     "common.table.set_style_tip": "Tabellenstil festlegen",
     "common.table.insert_tip": "Mit Überschriften einfügen",
     "common.table.append_tip": "Zeilen an Tabelle anhängen",
+    "common.table.new_sheet": "Neues Blatt",
+    "common.table.new_sheet_tip": "Neues Blatt erstellen",
     "common.days": "Tage",
     "common.months": "Monate",
     "common.reference": "Referenz",

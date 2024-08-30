@@ -5,7 +5,7 @@ import slideApi from '@api/slide';
 import colors, { themes } from 'chat-list/data/templates/colors';
 import Modal from 'chat-list/components/modal'
 import useChatState from 'chat-list/hook/useChatState';
-import { Grid3X3, ListEnd, Palette, Sheet } from 'lucide-react';
+import { Grid3X3, ListEnd, Palette, Sheet, Layers3 } from 'lucide-react';
 import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next'
@@ -118,6 +118,14 @@ export default React.memo(function Table({
       ...colors[colorIndex],
     });
   };
+  const onNewsheet = async () => {
+    const theme = themes[colorIndex];
+    await sheetApi.initSheet('Sheet', [], { active: true });
+    await sheetApi.insertTable(convertToArray(), {
+      theme,
+      ...colors[colorIndex],
+    });
+  }
   const onAppend = async () => {
     await sheetApi.appendRows(convertToArray(false))
   }
@@ -181,6 +189,18 @@ export default React.memo(function Table({
             >
               {t('common.table.insert')}
             </IconButton>
+            {
+              docType === 'sheet' && (
+                <IconButton
+                  title={t('common.table.new_sheet_tip')}
+                  className=' w-auto ml-1 px-1 py-3 '
+                  onClick={onNewsheet}
+                  icon={Layers3}
+                >
+                  {t('common.table.new_sheet')}
+                </IconButton>
+              )
+            }
             <IconButton
               title={t('common.table.append_tip')}
               className=' w-auto ml-1 px-1 py-3 '

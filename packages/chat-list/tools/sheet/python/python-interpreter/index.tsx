@@ -17,7 +17,7 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
     }
     const code = extractCodeFromMd(script);
     const resMsg = buildChatMessage(`${explain}\n\`\`\`python\n${code}\n\`\`\``, 'text');
-    const { appendMsg } = context;
+    const { appendMsg, docType, platform } = context;
     appendMsg(resMsg);
 
     // let wboutArrayBuffer
@@ -47,9 +47,11 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
         appendMsg(resMsg);
         if (type == 'xlsx') {
             // display a card to show download link
-            const files = await readFilesToData('/output', false);
-            const downMsg = buildChatMessage(<CardDownloadFile files={files} />, 'card', 'assistant');
-            appendMsg(downMsg);
+            if (docType === 'sheet' && platform == 'google') {
+                const files = await readFilesToData('/output', false);
+                const downMsg = buildChatMessage(<CardDownloadFile files={files} />, 'card', 'assistant');
+                appendMsg(downMsg);
+            }
             summary += `Task completed, let user check result and click insert button to insert data to sheet.`;
         } else {
             summary += `Task completed, result is ${content}`;
