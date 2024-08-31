@@ -23,7 +23,6 @@ export default function BookMarks() {
     const [current, setCurrent] = useState(params.agent)
     const [loading, setLoading] = useState(true)
     const { docType, plugins, platform } = useChatState();
-    const contentRef = useRef(null);
     const [copyOk, setCopyOk] = React.useState(false);
 
     const init = async () => {
@@ -34,7 +33,7 @@ export default function BookMarks() {
         })
         const msgs = list.map((item: any) => {
             return {
-                _id: item.id,
+                id: item.id,
                 content: item.data,
                 type: 'text',
             }
@@ -51,7 +50,7 @@ export default function BookMarks() {
         })
         const msgs = list.map((item: any) => {
             return {
-                _id: item.id,
+                id: item.id,
                 content: item.data,
                 type: 'text',
             }
@@ -64,11 +63,12 @@ export default function BookMarks() {
         await api.removeBookmark({ id });
         await loadMarks(current)
     }
-    const onInsertCell = async (content: string) => {
+    const onInsertCell = async (id: string, content: string) => {
         const result = removeMentions(content)
         let html = await buildHtml(result);
-        if (contentRef.current) {
-            html = contentRef.current.innerHTML;
+        const el = document.querySelector(`#${id}`);
+        if (el) {
+            html = el.innerHTML;
         }
         if (docType === 'sheet') {
             await sheetApi.insertText(result);
@@ -82,11 +82,12 @@ export default function BookMarks() {
             }
         }
     };
-    const onCopy = async (content: string) => {
+    const onCopy = async (id: string, content: string) => {
         const result = removeMentions(content)
         let html = await buildHtml(result);
-        if (contentRef.current) {
-            html = contentRef.current.innerHTML;
+        const el = document.querySelector(`#${id}`);
+        if (el) {
+            html = el.innerHTML;
         }
         await copyByClipboard(result, `<div class="markdown" style="background-color: #fff;">${html}</div>`);
         setCopyOk(true);
@@ -94,9 +95,9 @@ export default function BookMarks() {
             setCopyOk(false);
         }, 1000);
     }
-    function renderMessageContent(msg) {
+    function renderMessageContent(msg: { id: string, content: string, type: string, text: string }) {
 
-        const { type, content, text, } = msg;
+        const { type, content, text, id, } = msg;
 
         let contentNode;
 
@@ -104,7 +105,7 @@ export default function BookMarks() {
         if (type === 'text') {
             contentNode = (
                 <div className="relative bubble text group pb-4">
-                    <div ref={contentRef}>
+                    <div id={msg.id}>
                         <ReactMarkdown copyContentBtn={false} >{(content || text) + ''}</ReactMarkdown>
                     </div>
                     <div
@@ -116,7 +117,7 @@ export default function BookMarks() {
                         >
                             {/* <CopyButton content={content} /> */}
                             <IconButton
-                                onClick={onCopy.bind(null, content)}
+                                onClick={onCopy.bind(null, id, content)}
                                 className='ml-1'
                                 icon={(
                                     copyOk ? Check : Copy
@@ -127,13 +128,13 @@ export default function BookMarks() {
                             className="flex justify-center items-center w-5 h-5 flex-shrink-0 border bg-white rounded"
                         >
                             <IconButton
-                                onClick={onInsertCell.bind(null, content)}
+                                onClick={onInsertCell.bind(null, id, content)}
                                 className='ml-1'
                                 icon={FileOutput}
                             />
                         </div>
                         <IconButton
-                            onClick={onRemove.bind(null, msg._id)}
+                            onClick={onRemove.bind(null, msg.id)}
                             className='ml-1'
                             icon={Trash}
                         />
