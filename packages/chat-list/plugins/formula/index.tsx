@@ -18,6 +18,14 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
   placeholder = 'Help me write a math formula.';
   instruction = instruction;
   introduce = introduce;
+  fileConfig = {
+    accept: {
+      image: true
+    },
+    maxSize: 2 * 1014 * 1024,
+    maxFiles: 1,
+    multiple: false,
+  };
   quickReplies = (): any => {
     return [];
   };
