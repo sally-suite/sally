@@ -199,8 +199,26 @@ export default function index(props: IGoogleDrive) {
         const file = await base64ToFile(`data:${mimeType};base64,${base64String}`, name,)
         onSelect?.([file])
     }
-
+    function loadScript(src: string) {
+        return new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = src;
+            script.defer = true;
+            script.onload = () => resolve(null);
+            script.onerror = () => reject(new Error(`Failed to load script: ${src}`));
+            document.head.appendChild(script);
+        });
+    }
+    const loadGapiScript = async () => {
+        try {
+            await loadScript('https://apis.google.com/js/api.js');
+            await loadScript('https://accounts.google.com/gsi/client');
+        } catch (error) {
+            console.error(error);
+        }
+    }
     const init = async () => {
+        await loadGapiScript()
         gapiLoaded();
         gisLoaded();
     }

@@ -2,4 +2,5 @@ Extract information from images like infographics, charts, figures, tables.
 
 RULE:
 
-- Use $ to wrap formulas in laTeX format.
+- Extract formulas in LaTeX format.
+- Use $ to wrap formulas in LaTeX format.
