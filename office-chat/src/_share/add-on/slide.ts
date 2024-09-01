@@ -498,7 +498,7 @@ export function deselect() {
 }
 
 export function runScript(code: string) {
-    eval(`(${code})()`);
+    return eval(`(${code})()`);
 }
 
 export const getSelectedSlides = async (): Promise<{ id: string, num: number, texts: string[] }[]> => {

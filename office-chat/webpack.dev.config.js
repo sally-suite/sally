@@ -31,6 +31,7 @@ const isProd = process.env.NODE_ENV === "production";
 const ExtConfig = {
   "sheet-chat": [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
   python: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
+  "python-slide": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
   vba: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
   "doc-chat": [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts"],
   "slide-chat": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],

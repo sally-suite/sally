@@ -78,6 +78,9 @@ class SheetServiceMock implements ISheetService {
   getSheetInfo = async (): Promise<{ current: string, sheets: string[] }> => {
     // 使用 XLSX 读取文件，提取sheet名称，不要调用我的函数
     const file: File = window.INPUT_EXCEL_FILE;
+    if (!file) {
+      return null;
+    }
     const buffer = await blobToArrayBuffer(file);
     const workbook = XLSX.read(buffer, { type: 'array' });
     const sheetNames = workbook.SheetNames;

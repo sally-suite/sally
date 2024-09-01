@@ -62,6 +62,7 @@ export default function AgentPanel(props: IToolListProps) {
         if (onAgentSelect) {
             onAgentSelect(plg);
         }
+        onToggle();
     }
     const showAgents = () => {
         window.open(`${SHEET_CHAT_SITE}/guide/agents`, '_blank')

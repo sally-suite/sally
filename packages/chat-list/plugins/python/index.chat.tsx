@@ -6,22 +6,19 @@ import React from "react";
 import instruction from './promps/instruction.md';
 import PythonRender from 'chat-list/components/render-python';
 // import { tools } from 'chat-list/tools/sheet/coder';
-import { getSheetInfo, getValues } from "chat-list/service/sheet";
+import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
-import { initEnv, prepareFolder, writeFile } from "chat-list/tools/sheet/python/util";
+import { initEnv } from "chat-list/tools/sheet/python/util";
 // import avatarPng from 'chat-list/assets/img/python-32.png';
 import CardUpload from 'chat-list/components/card-upload'
 import avatarPng from 'chat-list/assets/img/excel-32.png';
-import { base64ToFile, blobToBase64Image, resizeImg, snakeToWords } from "chat-list/utils";
-import { chatByTemplate } from "chat-list/service/message";
-import understandPrompt from './promps/understand.excel.md'
-import CardTable from 'chat-list/components/card-data-table'
+import { blobToBase64Image, resizeImg } from "chat-list/utils";
 import { IMessageBody } from "chat-list/types/chat";
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
-import sheetApi from '@api/sheet'
+
 /**
- * Code generation and run it in Google Apps Script
+ * Generate python code and run it to browser to edit Excel
  */
 export class Code extends ChatPluginBase implements IChatPlugin {
   name = 'Excel'

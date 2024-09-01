@@ -1080,7 +1080,7 @@ export type ChatState = {
     newChat?: () => void;
     status?: IChatStatus;
     setStatus?: (status: IChatStatus) => void;
-    showMessage?: (message: string, type: 'tool' | 'assistant') => ({
+    showMessage?: (message: string, type?: 'tool' | 'assistant') => ({
         delete: () => void,
         update: (message: string) => void,
         succeeded: (message: string) => void,

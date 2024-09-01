@@ -14,7 +14,11 @@ function showSidePanel(name) {
 }
 
 function showChatPanelForDoc() {
-  showSidePanel('slide-chat', 'slide');
+  showSidePanel('slide-chat');
+}
+
+function showPythonForSlide() {
+  showSidePanel('python');
 }
 
 function showModalDialog(file, title, width = 1500, height = 900) {
@@ -28,8 +32,7 @@ function onDocOpen() {
   SlidesApp.getUi() // Or DocumentApp or SlidesApp or FormApp.
     .createMenu(APP_NAME)
     // .addItem('Start', 'showMainPanel')
-    .addItem('Launch', 'showChatPanelForDoc')
-    // .addItem('OpenAI Setting', 'showOpenAIPanelForDoc')
-    // .addItem('Profile', 'showLicensePanelForDoc')
+    .addItem('🚀 Launch', 'showChatPanelForDoc')
+    .addItem('🧑‍🔬 Python', 'showPythonForSlide')
     .addToUi();
 }

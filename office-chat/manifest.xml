@@ -152,6 +152,7 @@
                     <SourceLocation resid="WordChat.Url" />
                   </Action>
                 </Control>
+
               </Group>
             </OfficeTab>
           </ExtensionPoint>
@@ -187,6 +188,23 @@
                   <Action xsi:type="ShowTaskpane">
                     <TaskpaneId>PowerPointChatPanel</TaskpaneId>
                     <SourceLocation resid="PPTChat.Url"/>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="TaskpaneButton2">
+                  <Label resid="Python.Label"/>
+                  <Supertip>
+                    <Title resid="Python.Label"/>
+                    <Description resid="SheetChatButton.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+
+                    <bt:Image size="16" resid="python-16"/>
+                    <bt:Image size="32" resid="python-32"/>
+                    <bt:Image size="80" resid="python-80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>PythonButton</TaskpaneId>
+                    <SourceLocation resid="PythonSlide.Url"/>
                   </Action>
                 </Control>
               </Group>
@@ -242,6 +260,7 @@
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://www.sheet-chat.site"/>
         <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheet-chat/index.html"/>
         <bt:Url id="Python.Url" DefaultValue="https://localhost:3001/python/index.html"/>
+        <bt:Url id="PythonSlide.Url" DefaultValue="https://localhost:3001/python-slide/index.html"/>
         <bt:Url id="Vba.Url" DefaultValue="https://localhost:3001/vba/index.html"/>
         <bt:Url id="Jupyter.Url" DefaultValue="https://localhost:3001/jupyter/index.html"/>
         <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3001/doc-chat/index.html"/>

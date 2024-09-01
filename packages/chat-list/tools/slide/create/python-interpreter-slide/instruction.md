@@ -6,7 +6,7 @@ RULE:
 1. Must save the presentation file to the "/output" directory.
 1. Output result should be saved into the "/output" directory, the output file is pptx file.
 1. "/output" directory is an absolute path.
-1. content
+1. The default aspect ratio is 16:9.
 
 OUTPUT SAMPLE:
 
@@ -19,6 +19,10 @@ from pptx import Presentation
 def main():
 # Create a PowerPoint presentation object
     prs = Presentation()
+    # Set the slide width and height to 16:9 aspect ratio
+    prs.slide_width = Inches(13.33)
+    prs.slide_height = Inches(7.5)
+
     # Define slide layout (1 is the title slide, 5 is the title and content)
     title_slide_layout = prs.slide_layouts[0]
     content_slide_layout = prs.slide_layouts[1]

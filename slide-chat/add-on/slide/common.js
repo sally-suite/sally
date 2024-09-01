@@ -556,3 +556,7 @@ function getSelectedSlides() {
   }
   return allTexts;
 }
+
+function insertSlidesFromBase64() {
+  // TODO
+}

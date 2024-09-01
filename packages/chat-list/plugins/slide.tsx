@@ -5,9 +5,10 @@ import Home from './sally-slide';
 import Uml from './uml'
 import Vision from './vision'
 import Image from './image'
+import Python from './python'
 
 // import Python from './python'
 // import Stock from './stock'
 
 // import MarkToDoc from './mark-to-doc'
-export const plugins = [Home, Vision, Image, Uml,];
+export const plugins = [Home, Vision, Python, Image, Uml,];
