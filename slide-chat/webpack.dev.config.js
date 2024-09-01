@@ -18,6 +18,7 @@ const ExtConfig = {
   'sheet-chat': ['.sheet.tsx', '.sheet.ts'],
   'doc-chat': ['.doc.tsx', '.doc.ts'],
   'slide-chat': ['.slide.tsx', '.slide.ts'],
+  python: ['.slide.tsx', '.slide.ts'],
 };
 
 const ExtArray = ExtConfig[name] || [];
