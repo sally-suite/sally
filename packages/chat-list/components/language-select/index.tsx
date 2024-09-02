@@ -5,6 +5,9 @@ import { useTranslation } from 'react-i18next'
 import { languages } from 'chat-list/locales/i18n'
 import useChatState from 'chat-list/hook/useChatState';
 import useLocalStore from 'chat-list/hook/useLocalStore';
+import sheetApi from '@api/sheet'
+import docApi from '@api/doc'
+import slideApi from '@api/slide'
 
 interface LanguageListProps {
   value?: string;
@@ -36,8 +39,13 @@ export default function LanguageList(props: LanguageListProps) {
     if (platform === 'google') {
       if (docType === 'sheet') {
         // console.log('showSidePanel', docType)
+        await sheetApi.showSidePanel('sheet-chat', 'sheet')
       } else if (docType === 'doc') {
         // console.log('showSidePanel', docType)
+        await docApi.showSidePanel('doc-chat', 'doc')
+      } else if (docType === 'slide') {
+        // console.log('showSidePanel', docType)
+        await slideApi.showSidePanel('slide-chat', 'slide')
       }
     } else {
       window.location.reload();

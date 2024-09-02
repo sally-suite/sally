@@ -3,6 +3,7 @@ import { Globe } from 'lucide-react'
 
 import sheetApi from '@api/sheet'
 import docApi from '@api/doc'
+import slideApi from '@api/slide'
 
 import {
     DropdownMenu,
@@ -28,6 +29,9 @@ export default function index() {
             } else if (docType === 'doc') {
                 // console.log('showSidePanel', docType)
                 await docApi.showSidePanel('doc-chat', 'doc')
+            } else if (docType === 'slide') {
+                // console.log('showSidePanel', docType)
+                await slideApi.showSidePanel('slide-chat', 'doc')
             }
         } else {
             window.location.reload();
