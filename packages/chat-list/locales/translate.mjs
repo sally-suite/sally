@@ -84,7 +84,7 @@ async function translate(lng) {
 async function main() {
   // const result = await translateContent('Hello, how are you?', 'zh-CN');
   // console.log(result);
-  const targetLangs = ['zh-TW'];
+  const targetLangs = ['ar', 'de', 'es', 'fr', 'ja', 'ko', 'zh-CN', 'vi'];
   for await (const lng of targetLangs) {
     await translate(lng);
   }

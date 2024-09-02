@@ -25,7 +25,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   shortDescription = i18n.t('sheet.agent.vba.short_escription', "Generate VBA code for you.");
   description = description;
   instruction = instruction;
-  introduce = introduce;
+  introduce = i18n.t('prompt:vba_introduction', "How can I assist you today?");
   quickReplies = (input: string) => {
     return [] as QuickReplyItem[];
   };
@@ -46,8 +46,6 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     }
     setTyping(true);
     if (this.memory.length == 0) {
-      await this.analyzeDataRange(message.content);
-      setTyping(true);
       await this.showSheetInfo(message);
       return;
     }
