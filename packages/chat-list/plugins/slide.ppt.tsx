@@ -4,7 +4,7 @@ import Home from './sally-slide';
 // import Formula from './formula'
 import Uml from './uml'
 import Vision from './vision'
-import Python from './python'
+import Python from './python-slide'
 import Image from './image'
 
 // import Stock from './stock'

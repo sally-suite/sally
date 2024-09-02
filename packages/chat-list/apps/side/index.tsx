@@ -77,7 +77,7 @@ export default function Main({ docType, plugins }: IMainProps) {
         <React.StrictMode>
             <TooltipProvider>
                 <UserProvider>
-                    <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
+                    <ChatProvider docType={docType} plugins={plugins}>
                         <RouterProvider router={router} />
                         <Toaster />
                     </ChatProvider>

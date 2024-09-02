@@ -1036,7 +1036,6 @@ export type IChatStatus = 'typing' | 'processing' | 'done';
 export type ChatState = {
     platform: Platform;
     text: string;
-
     loading: boolean;
     typing: boolean;
     plugins: IChatPlugin[];
@@ -1081,10 +1080,10 @@ export type ChatState = {
     status?: IChatStatus;
     setStatus?: (status: IChatStatus) => void;
     showMessage?: (message: string, type?: 'tool' | 'assistant') => ({
-        delete: () => void,
-        update: (message: string) => void,
-        succeeded: (message: string) => void,
-        failed: (error: string) => void
+        delete?: () => void,
+        update?: (message: string) => void,
+        succeeded?: (message: string) => void,
+        failed?: (error: string) => void
     });
     fileList?: File[];
     setFileList?: (fileList: File[]) => void;

@@ -1,14 +1,14 @@
-Hello! I'm Sally, your AI assistant. Feel free to chat with me or let me assist you with tasks like:
+مرحبًا! أنا سالي، مساعدك الذكي. لا تتردد في الدردشة معي أو دعني أساعدك في المهام مثل:
 
-1. Help me create a task list
-1. Write a function to compute the sum of <column>
-1. Create charts for me
-1. Filter out rows where the <column> is greater than 50
-1. **@Analyst** Generate a data analysis report
-1. **@Other Agent** help you with <question>
+1. ساعدني في إنشاء قائمة مهام
+2. اكتب دالة لحساب مجموع <العمود>
+3. أنشئ مخططات لي
+4. قم بتصفية الصفوف حيث يكون <العمود> أكبر من 50
+5. **@محلل** إصدار تقرير تحليل البيانات
+6. **@وكيل آخر** مساعدتك في <السؤال>
 
-Or,you can use **custom function** in **Cell**, such as
+أو يمكنك استخدام **دالة مخصصة** في **خلية**، مثلًا
 
-1. `=SALLY_GPT3("What's your name?")`
-1. `=SALLY_GPT4("What's your name?")`
-1. `=SALLY_GEMINI(A1,B1,"Your question")`
+1. `=SALLY_GPT3("ما اسمك؟")`
+2. `=SALLY_GPT4("ما اسمك؟")`
+3. `=SALLY_GEMINI(A1,B1,"سؤالك")`

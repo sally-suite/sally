@@ -59,7 +59,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   model: DEFAULT_MODEL,
   dataAsContext: true,
   dataContext: '',
-  tools: []
+  tools: [],
 });
 
 const ChatProvider = ({
@@ -90,7 +90,7 @@ const ChatProvider = ({
     deleteMsg
   } = useMessages([]);
   const context = useRef<ChatState>(null);
-  const { value: mode, setValue: setMode } = useLocalStore<ModeType>('sheet-chat-mode', 'chat')
+  const { value: mode, setValue: setMode } = useLocalStore<ModeType>('sheet-chat-mode', 'chat');
   const [mute, setMute] = useState(false);
   const { model, setModel } = useModel();
   const [conversationId, setConversationId] = useState(uuid());
@@ -127,7 +127,6 @@ const ChatProvider = ({
       }
       return false;
     }, [plugin, plugins])
-
 
   const checkPrivacyState = useCallback(async () => {
     const privacyState = await getUserPrivacyState();

@@ -140,8 +140,8 @@ const App = (props: IChatListProps) => {
     }, [])
 
     useEffect(() => {
-        const left = window.innerWidth - 450;
-        const top = window.innerHeight - 300;
+        const left = window.innerWidth - 500;
+        const top = window.innerHeight - 500;
 
         setPosition({
             // bottom: screenHeight - editorRef.current.offsetTop - editorRef.current.offsetHeight,

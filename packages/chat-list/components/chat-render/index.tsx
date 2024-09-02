@@ -27,6 +27,7 @@ import AgentPanel from '../agent-panel';
 import ToolList from 'chat-list/components/tool-list';
 import { useTranslation } from 'react-i18next'
 import NewChatButton from 'chat-list/components/new-chat/button'
+import LanguageSelect from '../language-select';
 interface IChatListProps {
   className?: string;
 }
@@ -247,6 +248,7 @@ const App = (props: IChatListProps) => {
           autoSize: true,
         }} />
       <ChatFooter />
+      <LanguageSelect />
     </div>
   );
 };

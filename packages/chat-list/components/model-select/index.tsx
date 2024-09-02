@@ -134,16 +134,20 @@ export const ModelSelect = (props: IModelSelectProps) => {
         setOpen(false);
     }
     const loadModels = async () => {
-        const list = await gptApi.getModels();
-        if (list) {
-            const ls = list.map(item => {
-                return {
-                    custom: true,
-                    value: item.model,
-                    name: item.model
-                }
-            });
-            setModels(modelList.concat(ls))
+        try {
+            const list = await gptApi.getModels();
+            if (list) {
+                const ls = list.map(item => {
+                    return {
+                        custom: true,
+                        value: item.model,
+                        name: item.model
+                    }
+                });
+                setModels(modelList.concat(ls))
+            }
+        } catch (e) {
+            console.log(e)
         }
     }
     useEffect(() => {

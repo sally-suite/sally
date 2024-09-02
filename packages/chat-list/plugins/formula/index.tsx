@@ -17,7 +17,7 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
   description = description;
   placeholder = 'Help me write a math formula.';
   instruction = instruction;
-  introduce = introduce;
+  introduce = i18n.t('prompt:formula_introduction', "Hi! I'm Sally,How can I assist you today?");
   fileConfig = {
     accept: {
       image: true

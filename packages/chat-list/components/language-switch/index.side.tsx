@@ -17,12 +17,12 @@ import { languages } from 'chat-list/locales/i18n'
 import useChatState from 'chat-list/hook/useChatState'
 import useChromeStore from 'chat-list/hook/useChromeStore'
 export default function index() {
-    const { platform, docType } = useChatState();
+    const { platform, docType, } = useChatState();
     const { t, i18n } = useTranslation();
-    const { value, setValue } = useChromeStore<string>('sally-extention-language', i18n.resolvedLanguage);
+    const { value, setValue, loading } = useChromeStore<string>('sally-extention-language', '');
 
     const onCheckChange = async (lng: string) => {
-        i18n.changeLanguage(lng);
+        await i18n.changeLanguage(lng);
         setValue(lng);
         if (platform === 'google') {
             if (docType === 'sheet') {
@@ -37,8 +37,10 @@ export default function index() {
         }
     }
     useEffect(() => {
-        i18n.changeLanguage(value);
-    }, [value])
+        if (!loading && value) {
+            i18n.changeLanguage(value);
+        }
+    }, [value, loading])
     return (
         <>
             <DropdownMenu>

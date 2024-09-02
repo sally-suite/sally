@@ -19,7 +19,7 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
     // 生成大纲
     // 根据大纲生成每页内容和配图建议
     // 根据配图建议生成内容
-    const { appendMsg, setTyping } = context;
+    const { appendMsg, setTyping, platform } = context;
     // const slideElements: ISlideItem[] = [];
     // 三页以内不生成首页和Overview 
     let fileId = '', fileContent = '';
@@ -103,7 +103,18 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
     if (slideElements.length > 0) {
         await api.generateSlide(slideElements);
     }
-    return "Task completed,tell user to choose a favorite layout in PPT,and select the right images from image list,and the PPT is AI-generated and is not guaranteed to be accurate, so please be sure to proofread";
+    if (platform === 'google') {
+        if (is_add_image) {
+            return `Task completed,tell user to select the right images and Themes to make it more attractive, and the Presentation is AI-generated and is not guaranteed to be accurate, so please be sure to proofread.`;
+        } else {
+            return `Task completed,tell user to select right Themes to make it more attractive, and the Presentation is AI-generated and is not guaranteed to be accurate, so please be sure to proofread.`;
+        }
+    }
+
+    if (is_add_image) {
+        return `Task completed,tell user to select the right images from image list,and use designer of Powerpoint to make it more attractive, and the Presentation is AI-generated and is not guaranteed to be accurate, so please be sure to proofread.`;
+    }
+    return `Task completed,tell user to use designer of Powerpoint to make it more attractive, and the Presentation is AI-generated and is not guaranteed to be accurate, so please be sure to proofread.`;
 
 }
 

@@ -135,7 +135,7 @@ export default function ToolList(props: IToolListProps) {
                                     key={i}
                                     onClick={callTool.bind(null, tool)}
                                 >
-                                    {tool.name}
+                                    {t(`doc.${tool.code}`)}
                                 </div>
                             )
                         })

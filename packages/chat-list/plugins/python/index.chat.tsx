@@ -29,7 +29,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   shortDescription = i18n.t('sheet.agent.python.short_escription', "Generate python code and run it to edit data or generate charts.");
   description = description;
   instruction = instruction;
-  introduce = introduce;
+  introduce = i18n.t('prompt:python_introduction', "Hi! I'm Sally,How can I assist you today?");
   fileConfig = {
     accept: {
       text: false,

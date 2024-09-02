@@ -94,12 +94,14 @@
   background-color: white;
   overflow: hidden;
   width: 36px; /* Assuming w-10 is 2.5rem which equals 40px */
+  /* height: 36px; */
   box-sizing: border-box;
   border: none;
 }
 
 .sidebar:hover {
   width: auto;
+  /* height: auto; */
   overflow: hidden;
 }
 

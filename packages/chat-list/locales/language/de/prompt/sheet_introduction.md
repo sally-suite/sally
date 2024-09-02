@@ -1,14 +1,14 @@
-Hallo! Ich bin Sally, dein KI-Assistent. Fühlen Sie sich frei, mit mir zu chatten oder lassen Sie mich Ihnen bei Aufgaben wie folgt helfen:
+Hallo! Ich bin Sally, dein KI-Assistent. Fühle dich frei, mit mir zu chatten oder lass mich dir bei Aufgaben wie diesen helfen:
 
-1. Helfen Sie mir dabei, eine Aufgabenliste zu erstellen.
-2. Schreiben Sie eine Funktion, um die Summe von <Spalte> zu berechnen.
-3. Erstellen Sie Diagramme für mich.
-4. Filtern Sie Zeilen heraus, in denen die <Spalte> größer als 50 ist.
-5. Fügen Sie den Zellenwert von B2:B10 100 hinzu.
-6. **@Analyst** Generieren Sie einen Datenanalysebericht.
-7. **@Other Agent** hilft Ihnen bei <Frage>.
+1. Hilf mir, eine Aufgabenliste zu erstellen
+2. Schreibe eine Funktion, um die Summe von <Spalte> zu berechnen
+3. Erstelle Diagramme für mich
+4. Filtere Zeilen heraus, in denen <Spalte> größer als 50 ist
+5. **@Analyst** Generiere einen Datenanalysebericht
+6. **@Other Agent** Hilf dir mit <Frage>
 
-Oder Sie können die benutzerdefinierte Funktion in **Zellen** verwenden, wie zum Beispiel:
+Oder du kannst eine **benutzerdefinierte Funktion** in **Zelle** verwenden, wie zum Beispiel:
 
-1. `=SALLY_GPT3("Wie ist Ihr Name?")`
-2. `=SALLY_GEMINI(A1,B1,"Ihre Frage")`
+1. `=SALLY_GPT3("Wie heißt du?")`
+2. `=SALLY_GPT4("Wie heißt du?")`
+3. `=SALLY_GEMINI(A1,B1,"Deine Frage")`

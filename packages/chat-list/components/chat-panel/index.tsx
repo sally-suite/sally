@@ -21,6 +21,7 @@ import ChatHeader from 'chat-list/components/chat-header';
 import ToolList from 'chat-list/components/tool-list';
 import AgentPanel from '../agent-panel';
 import NewChat from 'chat-list/components/new-chat'
+import LanguageSelect from '../language-select';
 
 
 interface IChatListProps {
@@ -210,6 +211,7 @@ const App = (props: IChatListProps) => {
           }} />
       </div>
       <ChatFooter />
+      <LanguageSelect />
     </div>
 
   );

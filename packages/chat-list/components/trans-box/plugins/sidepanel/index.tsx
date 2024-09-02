@@ -3,6 +3,7 @@ import Icon from 'chat-list/components/icon';
 import { IPagePlugin } from '../types';
 // import CopyButton from './copy'
 import React from 'react';
+import { PanelRightClose } from 'lucide-react';
 
 function openSidePanel(selectedText: string) {
     //@ts-ignore
@@ -17,17 +18,8 @@ const SidePanel: IPagePlugin = {
     icon: ({ selectedText }: any) => {
         return (
             <div onClick={openSidePanel.bind(null, selectedText)}>
-                <Icon
-                    name="logo"
-                    style={{
-                        display: 'flex',
-                        height: 24,
-                        width: 24,
-                        flexShrink: 0,
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                    }}
-
+                <PanelRightClose
+                    height={16} width={16}
                 />
             </div>
 

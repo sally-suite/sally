@@ -1,14 +1,14 @@
-Hello, I’m Sally, I can help you create Presentation.
+مرحبًا، أنا سالي، يمكنني مساعدتك في إنشاء عرض تقديمي.
 
-You can use following tools to collect information you want to present:
+يمكنك استخدام الأدوات التالية لجمع المعلومات التي ترغب في تقديمها:
 
-- Search web pages
-- Search for images
-- Generate images
-- Upload an Excel and @Python to let Python analyze the data and create charts
-- @Uml to create UML diagrams
-- @Formula to create formulas
+- البحث في صفحات الويب
+- البحث عن الصور
+- إنشاء صور
+- رفع ملف Excel و @Python لتمكين Python من تحليل البيانات وإنشاء الرسوم البيانية
+- @Uml لإنشاء مخططات UML
+- @Formula لإنشاء صيغ
 
-After you collect enough information, you just say : Summarize above information and create a slide/PPT for me.
+بعد جمع ما يكفي من المعلومات، يمكنك ببساطة أن تقول: قم بتلخيص المعلومات أعلاه و أنشئ لي شريحة/عرض تقديمي.
 
-If you are concerned about consuming points, you can disable above tools by clicking the gear icon button in the bottom left corner.
+إذا كنت قلقًا بشأن استهلاك النقاط، يمكنك تعطيل الأدوات أعلاه من خلال النقر على أيقونة الترس في الزاوية السفلية اليسرى.

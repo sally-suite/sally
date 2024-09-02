@@ -1,9 +1,9 @@
-Hello, I’m Sally, you can chat with me or select text and enter your message.
+مرحبًا، أنا سالي، يمكنك الدردشة معي أو تحديد نص وإدخال رسالتك.
 
-I can also do following tasks:
+يمكنني أيضًا القيام بالمهام التالية:
 
-- Search web pages
-- Search for images
-- Generate images
+- البحث في صفحات الويب
+- البحث عن الصور
+- إنشاء الصور
 
-If you are concerned about consuming points, you can disable above tools by clicking the plus icon button in the bottom left corner.
+إذا كنت قلقًا بشأن استهلاك النقاط، يمكنك تعطيل الأدوات المذكورة أعلاه عن طريق النقر على زر الرمز الزائد في الزاوية السفلية اليسرى.

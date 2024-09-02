@@ -2,7 +2,7 @@
 
 export function registMenu() {
     chrome.contextMenus.onClicked.addListener((info, tab) => {
-        console.log(info)
+        // console.log(info)
         if (info.menuItemId === 'openPanel') {
             chrome.sidePanel.open({
                 windowId: tab.windowId

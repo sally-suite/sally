@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import React, { useEffect, useRef, useState } from 'react';
 import cn from 'classnames';
-import { Ban, MessagesSquare, Wrench, X } from 'lucide-react'
+import { Ban, MessagesSquare, MoveVertical, PanelRightClose, Wrench, X } from 'lucide-react'
 import Icon from 'chat-list/components/icon';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import styles from './content.module.css';
@@ -126,6 +126,7 @@ const App = () => {
         if (!plugins.some(p => boxVisible[p.id])) {
             const target = e.currentTarget as HTMLElement;
             const { top, left, height } = target.parentElement.getBoundingClientRect();
+
             setBoxPosition({
                 top: top + height + 10,
                 left: left + 4,
@@ -335,10 +336,9 @@ const App = () => {
                     const toolWidth = (activePlugins.length + 2) * 32;
                     const left = window.innerWidth - toolWidth;
                     const top = e.clientY - 110;
-
                     setBarPosition({
                         top: top > 0 ? top : 0,
-                        left: e.clientX > left ? left : e.clientX
+                        left: (e.clientX > left ? left : e.clientX) - 100
                     });
                 }
 
@@ -430,8 +430,11 @@ const App = () => {
                 plugins.filter(p => boxVisible[p.id]).map((plg) => {
                     const Comp = plg.component;
                     return (
-                        <Container title={`${t(plg.id)} (Ctrl+${plg.shortcut})`} key={plg.id} pin={isPined} onPin={onPinPanel} position={boxPosition} onPositionChange={onPositionChange} onClose={onClose}>
-                            <Comp selectedText={selectedText} selectedRange={selectedRange} />
+                        <Container title={`${t(plg.id)} (Ctrl+${plg.shortcut})`} key={plg.id} pin={isPined} onPin={onPinPanel} position={boxPosition}
+                            onPositionChange={onPositionChange}
+                            onClose={onClose}>
+                            <Comp selectedText={selectedText}
+                                selectedRange={selectedRange} />
                         </Container>
                     )
                 })
@@ -518,6 +521,10 @@ const App = () => {
                         width={16} className={styles.textGray} />
                 </div>
                 <div className={styles.barItem} onClick={openSidePanel}>
+                    <PanelRightClose height={16}
+                        width={16} className={styles.textGray} />
+                </div>
+                <div className={styles.barItem} >
                     <Icon
                         name="logo"
                         style={{
@@ -530,6 +537,7 @@ const App = () => {
                         }}
                     />
                 </div>
+
             </div>
             {
                 settingVisible && (
