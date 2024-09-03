@@ -37,8 +37,8 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   injectContext = async () => {
     return await getSheetInfo()
   }
-  analyzeDataRange: (content: string) => Promise<void>;
-  showSheetInfo: (message: IChatMessage) => void;
+  // analyzeDataRange: (content: string) => Promise<void>;
+  // showSheetInfo: (message: IChatMessage) => void;
   onReceive = async (message: IChatMessage) => {
     const { setTyping } = this.context;
     if (!message.content) {
@@ -46,7 +46,10 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     }
     setTyping(true);
     if (this.memory.length == 0) {
-      await this.showSheetInfo(message);
+      // check if user select data range, if not select,use gpt-4o to check data range
+      await (this as any).analyzeDataRange(message.content);
+      setTyping(true);
+      await (this as any).showSheetInfo(message);
       return;
     }
     return await super.onReceive(message)

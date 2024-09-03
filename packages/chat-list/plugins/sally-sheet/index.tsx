@@ -24,7 +24,6 @@ import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 export class Main extends ChatPluginBase implements IChatPlugin {
   name = "Sally";
   icon = sallyPng;
-  models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   model = {
     prompt: ``,
     temperature: 0.7
