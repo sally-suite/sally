@@ -11,8 +11,8 @@ import { join, dirname } from 'path';
 import OpenAI from 'openai';
 
 const client = new OpenAI({
-  apiKey: '',
-  baseURL: '',
+  apiKey: 'sk-FD4QGsZdkDhRk1kgAUFX4QXFRI8VwWuYZ6TlTQHdz3lYCrbB',
+  baseURL: 'https://api.deepbricks.ai/v1/',
 });
 
 const fromLng = 'en-US';
@@ -84,7 +84,17 @@ async function translate(lng) {
 async function main() {
   // const result = await translateContent('Hello, how are you?', 'zh-CN');
   // console.log(result);
-  const targetLangs = ['ar', 'de', 'es', 'fr', 'ja', 'ko', 'zh-CN', 'vi'];
+  const targetLangs = [
+    'ar',
+    'de',
+    'es',
+    'fr',
+    'ja',
+    'ko',
+    'zh-CN',
+    'zh-TW',
+    'vi',
+  ];
   for await (const lng of targetLangs) {
     await translate(lng);
   }

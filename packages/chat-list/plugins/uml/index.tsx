@@ -14,9 +14,10 @@ export class UML extends ChatPluginBase implements IChatPlugin {
   action = 'uml';
   shortDescription = i18n.t('doc.agent.uml.short_escription', "Help you write UML Diagram.");
   description = description;
-  placeholder = 'Help me write UML Diagram.';
+  // placeholder = 'Help me write UML Diagram.';
+  placeholder = i18n.t('agent:uml_placeholder', "Describe your diagramming needs");
   instruction = instruction;
-  introduce = i18n.t('prompt:uml_introduction', "Hi! I'm Sally,How can I assist you today?");
+  introduce = i18n.t('agent:uml_introduction', "Hi! I'm Sally,How can I assist you today?");
   onQuickReply = async (item: QuickReplyItem) => {
     if (item.code === 'rotate-table') {
       await sheetApi.transposeTable();

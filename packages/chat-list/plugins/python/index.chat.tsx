@@ -25,11 +25,11 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   icon = avatarPng;
   // model = null;
   action = "excel";
-  placeholder = "Tell me your tasks";
+  placeholder = i18n.t('agent:excel_placeholder', "Upload Excel file and input your data analysis request");
   shortDescription = i18n.t('sheet.agent.python.short_escription', "Generate python code and run it to edit data or generate charts.");
   description = description;
   instruction = instruction;
-  introduce = i18n.t('prompt:python_introduction', "Hi! I'm Sally,How can I assist you today?");
+  introduce = i18n.t('agent:excel_introduction', "How can I assist you today?");
   fileConfig = {
     accept: {
       text: false,

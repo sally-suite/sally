@@ -21,11 +21,11 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   icon = vbaPng;
   // model = null;
   action = "vba";
-  placeholder = "Input your vba code generation request";
+  placeholder = i18n.t('agent:vba_placeholder', "Input your vba code generation request");
   shortDescription = i18n.t('sheet.agent.vba.short_escription', "Generate VBA code for you.");
   description = description;
   instruction = instruction;
-  introduce = i18n.t('prompt:vba_introduction', "How can I assist you today?");
+  introduce = i18n.t('agent:vba_introduction', "How can I assist you today?");
   quickReplies = (input: string) => {
     return [] as QuickReplyItem[];
   };

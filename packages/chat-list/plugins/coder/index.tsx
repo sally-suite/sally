@@ -21,11 +21,11 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   icon = GSPng;
   // model = null;
   action = "coder";
-  placeholder = "Tell me your tasks";
+  placeholder = i18n.t('agent:coder_placeholder', "Enter your sheet editing requirements");
   shortDescription = i18n.t('sheet.agent.coder.short_escription', "Code generation and run it in Google Apps Script.");
   description = description;
   instruction = instruction;
-  introduce = introduce;
+  introduce = i18n.t('agent:coder_introduction', "Hi!How can I assist you today?");
   quickReplies = (input: string) => {
     return [{
       code: 'editor',

@@ -22,11 +22,11 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   icon = avatarPng;
   // model = null;
   action = "python";
-  placeholder = i18n.t('sheet.agent.python.placeholder', 'Input your data analysis request');
+  placeholder = i18n.t('agent:python_placeholder', 'Input your data analysis request');
   shortDescription = i18n.t('sheet.agent.python.short_escription', "Generate python code and run it to edit data or generate charts.");
   description = description;
   instruction = instruction;
-  introduce = i18n.t('prompt:python_introduction', "Hi! I'm Sally,How can I assist you today?");
+  introduce = i18n.t('agent:python_introduction', "How can I assist you today?");
   fileConfig = {
     accept: {
       text: false,

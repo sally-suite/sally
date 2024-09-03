@@ -17,11 +17,12 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   icon = avatarPng;
   // model = null;
   action = "python-slide";
-  placeholder = "Please enter your slide requirements";
+  // placeholder = "Please enter your slide requirements";
+  placeholder = i18n.t('agent:python-slide_placeholder', "Please enter your slide requirements");
   shortDescription = "Generate python code to create Powerpoint.";
   description = description;
   instruction = instruction;
-  introduce = i18n.t('prompt:python-slide_introduction', "Hi! I'm Sally,How can I assist you today?");
+  introduce = i18n.t('agent:python-slide_introduction', "Hi! How can I assist you today?");
   fileConfig = {
     accept: {
       text: false,

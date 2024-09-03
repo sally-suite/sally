@@ -84,7 +84,7 @@ export default function index() {
                 }
 
                 {
-                    messages.length == 0 && i18n.resolvedLanguage !== 'zh' && (
+                    messages.length == 0 && i18n.resolvedLanguage !== 'zh-CN' && (
                         <>
                             <Tooltip tip={t('common.technical_support', 'Technical Support')}>
                                 <a target='_blank' rel="noreferrer" href="https://forms.gle/nFkrc4wQ7wWPWCup9">
