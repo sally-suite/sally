@@ -6,6 +6,12 @@ import promptSetting from 'chat-list/plugins/sally-slide/prompt'
 import CardTranslate from 'chat-list/components/card-translate-doc';
 import { buildChatMessage } from 'chat-list/utils';
 import api from '@api/doc'
+import commonApi from "@api/index";
+import gpt from '@api/gpt'
+
+import { chatByPrompt } from 'chat-list/service/message';
+import { ImageSearchResult } from 'chat-list/types/search';
+import { ImageGenerations } from 'chat-list/types/image';
 
 interface IToolListProps {
     className?: string;
@@ -20,46 +26,41 @@ export default function ToolList(props: IToolListProps) {
         return [
             {
                 code: 'translate',
-                name: t('doc.translate', 'Translate'),
-                tip: t('doc.tip.translate', 'Translate selected text'),
                 icon: 'translate',
             },
             {
                 code: 'summarize',
-                name: t('doc.summarize', 'Summarize'),
-                tip: t('doc.tip.summarize', 'Summarize selected text'),
                 icon: '',
             },
             {
                 code: 'optimize',
-                name: t('doc.optimize', 'Optimize'),
-                tip: t('doc.tip.optimize', 'Optimize selected text'),
                 icon: '',
             },
             {
                 code: 'contine_write',
-                name: t('doc.contine_write', 'Contine writing'),
-                tip: t('doc.tip.contine_writ', 'Contine write selected text'),
                 icon: '',
             },
             {
                 code: 'make_longer',
-                name: t('doc.make_longer', 'Expand'),
-                tip: t('doc.tip.make_longer', 'Make selected text longer'),
                 icon: '',
             },
             {
                 code: 'make_shorter',
-                name: t('doc.make_shorter', 'Shorten'),
-                tip: t('doc.tip.make_shorter', 'Make selected text shorter'),
                 icon: '',
             },
             {
                 code: 'make_titles',
-                name: t('doc.make_titles', 'Make titles'),
-                tip: t('doc.tip.make_titles', 'Make titles for document'),
                 icon: '',
-            }]
+            },
+            {
+                code: 'search_images',
+                icon: '',
+            },
+            // {
+            //     code: 'create_images',
+            //     icon: '',
+            // }
+        ]
     }, []);
     const onSelect = (id: string) => {
         const tip = t(`tool:${id}.tip`, '');
@@ -76,6 +77,54 @@ export default function ToolList(props: IToolListProps) {
                         appendMsg(buildChatMessage(text, 'text', 'assistant'))
                     }}
                 />, 'card'));
+        } else if (item.code === 'search_images') {
+            setTyping(true)
+            const text = await api.getSelectedText();
+            const result = await chatByPrompt('', 'Help me suggest five keywords based on the following text:\n\n' + text, {
+                stream: false,
+            });
+            const keyword = result.content;
+            const results = await commonApi.searchImages({
+                keyword,
+                num: 5
+            }) as ImageSearchResult[];
+
+            const targets = results.filter(p => p.imageUrl);
+            if (targets.length == 0) {
+                const msg = buildChatMessage('Search result is empty', 'text', 'assistant');
+                appendMsg(msg);
+                return;
+            }
+            const content = results.map(({ title, imageUrl }) => {
+                return `![${title}](${imageUrl})`;
+            }).join('\n\n');
+
+            const msg = buildChatMessage(content, 'text', 'assistant');
+            appendMsg(msg);
+
+        } else if (item.code === 'create_images') {
+            setTyping(true)
+            const text = await api.getSelectedText();
+            const prompResult = await chatByPrompt('', 'Extract the scene, style, and characters from the following text in 100 words or less:\n\n' + text, {
+                stream: false,
+            });
+            const prompt = prompResult.content;
+            const result: ImageGenerations = await gpt.generateImages({
+                prompt,
+                n: 1,
+                style: 'vivid',
+                model: 'dall-e-3',
+                response_format: 'url'
+            });
+            if (result?.data?.[0].b64_json) {
+                const content = `![image](data:image/png;base64,${result.data[0].b64_json})\n\n**Prompt:**\n\n${result?.data?.[0].revised_prompt}`
+                appendMsg(buildChatMessage(content, 'text', 'assistant'));
+            } if (result?.data?.[0].url) {
+                const content = `![image](${result.data[0].url})\n\n**Prompt:**\n\n${result?.data?.[0].revised_prompt}`
+                appendMsg(buildChatMessage(content, 'text', 'assistant'));
+            } else {
+                appendMsg(buildChatMessage('Failed to generate image', 'text', 'assistant'));
+            }
         } else {
             setTyping(true)
             const prompt = (promptSetting as any)[item.code];

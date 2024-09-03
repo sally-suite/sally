@@ -83,6 +83,8 @@
     "doc.make_longer": "長くする",
     "doc.make_shorter": "短くする",
     "doc.make_titles": "タイトルを作成",
+    "doc.search_images": "画像を検索",
+    "doc.create_images": "画像を生成",
     "doc.agent.translate": "翻訳",
     "doc.agent.translate.short_escription": "選択されたテキストまたはユーザー入力を他の言語に翻訳します。",
     "doc.agent.vision": "ビジョン",

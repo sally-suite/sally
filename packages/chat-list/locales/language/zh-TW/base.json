@@ -86,6 +86,8 @@
   "doc.make_longer": "擴展",
   "doc.make_shorter": "縮短",
   "doc.make_titles": "製作標題",
+  "doc.search_images": "搜尋圖片",
+  "doc.create_images": "生成圖片",
   "doc.selected_text": "您選擇的文本：",
   "doc.agent.translate": "翻譯",
   "doc.agent.translate.short_escription": "將選定的文本或用戶輸入翻譯成其他語言。",

@@ -75,6 +75,8 @@
     "doc.make_longer": "Allonger",
     "doc.make_shorter": "Raccourcir",
     "doc.make_titles": "Créer des titres",
+    "doc.search_images": "Rechercher des images",
+    "doc.create_images": "Générer des images",
     "doc.agent.translate": "Traduire",
     "doc.agent.translate.short_escription": "Traduire le texte sélectionné ou la saisie de l'utilisateur dans d'autres langues.",
     "doc.agent.vision": "Vision",

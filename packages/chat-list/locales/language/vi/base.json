@@ -86,6 +86,8 @@
   "doc.make_longer": "Mở rộng",
   "doc.make_shorter": "Rút ngắn",
   "doc.make_titles": "Tạo tiêu đề",
+  "doc.search_images": "Tìm kiếm hình ảnh",
+  "doc.create_images": "Tạo hình ảnh",
   "doc.selected_text": "Bạn đã chọn văn bản:",
   "doc.agent.translate": "Dịch",
   "doc.agent.translate.short_escription": "Dịch văn bản đã chọn hoặc đầu vào của người dùng sang ngôn ngữ khác.",

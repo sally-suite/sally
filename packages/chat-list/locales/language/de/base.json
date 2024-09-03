@@ -82,6 +82,8 @@
     "doc.make_longer": "Verlängern",
     "doc.make_shorter": "Kürzen",
     "doc.make_titles": "Überschriften erstellen",
+    "doc.search_images": "Bilder suchen",
+    "doc.create_images": "Bilder generieren",
     "doc.agent.translate": "Übersetzen",
     "doc.agent.translate.short_escription": "Übersetzen Sie ausgewählten Text oder Benutzereingaben in andere Sprachen.",
     "doc.agent.vision": "Vision",

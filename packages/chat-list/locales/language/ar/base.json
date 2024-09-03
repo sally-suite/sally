@@ -85,6 +85,8 @@
   "doc.make_longer": "توسيع",
   "doc.make_shorter": "تقليص",
   "doc.make_titles": "إنشاء عناوين",
+  "doc.search_images": "البحث عن الصور",
+  "doc.create_images": "إنشاء الصور",
   "doc.selected_text": "لقد قمت بتحديد النص:",
   "doc.agent.translate": "ترجمة",
   "doc.agent.translate.short_escription": "ترجمة النص المحدد أو إدخال المستخدم إلى لغات أخرى.",

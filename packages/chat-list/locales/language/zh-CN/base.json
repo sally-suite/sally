@@ -83,6 +83,8 @@
   "doc.make_longer": "扩写",
   "doc.make_shorter": "缩写",
   "doc.make_titles": "生成标题",
+  "doc.search_images": "搜索图片",
+  "doc.create_images": "生成图片",
   "doc.agent.translate": "翻译",
   "doc.agent.translate.short_escription": "翻译选择文字",
   "doc.agent.formula": "公式",
