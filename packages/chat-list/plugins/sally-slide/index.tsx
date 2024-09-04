@@ -6,12 +6,10 @@ import CardTranslate from 'chat-list/components/card-translate-doc';
 import React from 'react';
 import promptSetting from './prompt'
 import docApi from '@api/slide'
-import { capitalizeFirstLetter } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import { t } from 'i18next';
 // import SallyAvatar from 'chat-list/components/avatars/sally'
-import SallyRender from 'chat-list/components/render-sally'
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce/index'
 

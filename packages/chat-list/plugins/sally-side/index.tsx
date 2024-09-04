@@ -1,8 +1,6 @@
-import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { LlmModel, } from 'chat-list/types/chat';
-import { capitalizeFirstLetter } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import CardIntroduce from 'chat-list/components/card-introduce'
@@ -32,37 +30,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     maxSize: 2 * 1014 * 1024,
     maxFiles: 1,
     multiple: false,
-  };
-  quickReplies = () => {
-    // const { colAgents = [], plugins, platform } = this.context;
-    // const agents = (colAgents || []).filter(agent => {
-    //   if (!agent.enable) {
-    //     return false;
-    //   }
-    //   const plg = plugins.find(p => p.action == agent.id);
-    //   if (plg) {
-    //     return plg.render
-    //   }
-    //   return true;
-    // }).map((agent) => {
-    //   return {
-    //     code: agent.id,
-    //     name: capitalizeFirstLetter(i18n.t(`doc.agent.${agent.id}` as any)),
-    //     tip: i18n.t(`doc.agent.${agent.id}.short_escription`, agent.name)
-    //   }
-    // });
-
-    // const quickReplies: QuickReplyItem[] = agents;
-    // return quickReplies;
-    return [];
-  };
-  onQuickReply = async (item: QuickReplyItem) => {
-    // const { plugins, setPlugin, appendMsg, setTyping } = this.context;
-    // const plg = plugins.find(p => p.action == item.code);
-    // if (plg) {
-    //   setPlugin(plg);
-    //   return;
-    // }
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
