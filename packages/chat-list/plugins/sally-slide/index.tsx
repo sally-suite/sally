@@ -124,7 +124,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     let data = '';
 
     if (selectedText) {
-      data += `I HAVE SELECTED TEXT:\n\n"""\n${selectedText}\n"""`;
+      data += `CONTEXT:\n\nI have selected the text within the triple quotes :\n"""\n${selectedText}\n"""`
     } else {
       const selectSlides = await docApi.getSelectedSlides();
       const content = selectSlides.map((item) => {
