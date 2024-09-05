@@ -16,8 +16,8 @@ const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 
 const urlDev = "https://localhost:3001/";
-const urlProd = `https://www.sheet-chat.site/${package.name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
-const publicPath = `https://www.sheet-chat.site/${package.name}/${name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const urlProd = `https://www.sally.bot/${package.name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const publicPath = `https://www.sally.bot/${package.name}/${name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();

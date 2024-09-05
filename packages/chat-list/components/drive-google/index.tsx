@@ -18,7 +18,7 @@ function getFileExtension(mimeType: string) {
 
 
 
-const SCOPES = 'https://www.googleapis.com/auth/drive.metadata.readonly https://www.googleapis.com/auth/drive';
+const SCOPES = 'https://www.googleapis.com/auth/drive.readonly';
 
 // TODO(developer): Set to client ID and API key from the Developer Console
 const CLIENT_ID = '174177061365-f8pgmk5vt92rhbvihrp53vcdh30v3g14.apps.googleusercontent.com';

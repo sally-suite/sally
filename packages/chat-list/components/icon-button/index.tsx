@@ -49,7 +49,7 @@ export default function IconButton(props: IconButtonProps) {
             {!waiting && typeof Icon.displayName === 'undefined' && Icon}
             {
                 children &&
-                <span className='ml-1'>{children}</span>
+                <span className='ml-1 whitespace-nowrap overflow-hidden text-ellipsis'>{children}</span>
             }
         </span>
     )

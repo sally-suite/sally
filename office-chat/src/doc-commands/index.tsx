@@ -1,5 +1,5 @@
 import docApi from '@api/doc'
-import { PromptType, callPrompt } from 'chat-list/plugins/sally-doc/util'
+import { PromptType, callPrompt } from 'chat-list/plugins/sally-slide/util'
 /* global global, Office, self, window */
 
 Office.onReady(async () => {

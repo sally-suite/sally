@@ -171,7 +171,7 @@ export default React.memo(function Table({
             <IconButton
               title={t('common.table.set_style_tip')}
               className={cn([
-                ` w-auto px-1 py-3 text-[${colors[colorIndex].headerRowColor}] `,
+                ` w-auto px-1 py-3 shrink-0 text-[${colors[colorIndex].headerRowColor}] `,
               ])}
               style={{
                 color: colors[colorIndex].headerRowColor
@@ -183,7 +183,7 @@ export default React.memo(function Table({
             </IconButton>
             <IconButton
               title={t('common.table.insert_tip')}
-              className=' w-auto ml-1 px-1 py-3 '
+              className=' w-auto ml-1 px-1 py-3 shrink-0'
               onClick={onInsert}
               icon={Sheet}
             >
@@ -193,7 +193,7 @@ export default React.memo(function Table({
               docType === 'sheet' && (
                 <IconButton
                   title={t('common.table.new_sheet_tip')}
-                  className=' w-auto ml-1 px-1 py-3 '
+                  className=' w-auto ml-1 px-1 py-3 shrink-0 '
                   onClick={onNewsheet}
                   icon={Layers3}
                 >
@@ -203,7 +203,7 @@ export default React.memo(function Table({
             }
             <IconButton
               title={t('common.table.append_tip')}
-              className=' w-auto ml-1 px-1 py-3 '
+              className=' w-auto ml-1 px-1 py-3 shrink-0'
               onClick={onAppend}
               icon={ListEnd}
             >
@@ -218,7 +218,7 @@ export default React.memo(function Table({
         (docType === 'chat' || docType == 'side') && (
           <div className="flex flex-row mb-2 w-full text-sm justify-start">
             <IconButton
-              className=' w-auto ml-1 px-1 py-3 '
+              className=' w-auto ml-1 px-1 py-3 shrink-0'
               onClick={downLoadExcel}
               icon={Grid3X3}
             >

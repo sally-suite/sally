@@ -86,6 +86,8 @@
   "doc.make_longer": "Expand",
   "doc.make_shorter": "Shorten",
   "doc.make_titles": "Make titles",
+  "doc.search_images": "Search Images",
+  "doc.create_images": "Generate Images",
   "doc.selected_text": "You have selected text:",
   "doc.agent.translate": "Translate",
   "doc.agent.translate.short_escription": "Translate selectec text or user input to other languages.",
