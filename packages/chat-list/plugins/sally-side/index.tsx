@@ -40,9 +40,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   injectContext = async () => {
     const text = await docApi.getSelectedText();
     if (text) {
-      return `USER SELECTED TEXT:\n\n${text}`
+      return `I HAVE SELECTED TEXT:\n\n${text}`
     }
-    return "NO SELECTED TEXT.";
+    return "I DID NOT SELECTED ANY TEXT.";
   }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
