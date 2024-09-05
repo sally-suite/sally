@@ -43,9 +43,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   injectContext = async () => {
     const text = await docApi.getSelectedText();
     if (text) {
-      return `I have selected email text that is in XML tag <text></text> :\n\n<text>\n${text}\n<text>`
+      return `CONTEXT:\n\nI have selected the text within the triple quotes :\n"""\n${text}\n"""`
     }
-    return "I did't selected any email text.";
+    return "CONTEXT:\n\nI did't selected any email text.";
   }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
