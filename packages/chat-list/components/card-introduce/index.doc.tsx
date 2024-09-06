@@ -133,9 +133,15 @@ export default function ToolList(props: IToolListProps) {
             await api.removeLineBreaks();
 
         } else {
+
             setTyping(true)
             const prompt = (promptSetting as any)[item.code];
-            const text = await api.getSelectedText();
+            let text;
+            if (item.code == 'summarize' || item.code == 'make_titles') {
+                text = await api.getDocumentContent();
+            } else {
+                text = await api.getSelectedText();
+            }
             if (!text) {
                 appendMsg(buildChatMessage(t('doc.no_text_selected'), 'text', 'assistant'))
                 return;

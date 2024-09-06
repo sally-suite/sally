@@ -1,5 +1,5 @@
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
-import { IChatMessage } from 'chat-list/types/message';
+import { IChatMessage, QuickReplyItem } from 'chat-list/types/message';
 import React from 'react';
 import docApi from '@api/doc'
 import i18n from 'chat-list/locales/i18n';
@@ -9,7 +9,6 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 // import SallyRender from 'chat-list/components/render-sally'
 import CardIntroduce from 'chat-list/components/card-introduce'
 // import introduction from './prompt/introduction.md'
-
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
@@ -22,6 +21,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   introduce = () => {
     return <CardIntroduce />
   }
+
   instruction = instruction;
   fileConfig = {
     accept: {
@@ -32,6 +32,20 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     maxFiles: 1,
     multiple: false,
   };
+  // quickReplies = () => {
+  //   return [
+  //     {
+  //       code: 'test',
+  //       name: 'test'
+  //     }
+  //   ]
+  // };
+  // onQuickReply = async () => {
+  //   const { appendMsg } = this.context;
+  //   const content = await docApi.getDocumentContent();
+  //   console.log(content)
+  //   appendMsg(this.buildChatMessage(content, 'text', '', 'assistant'));
+  // };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
@@ -41,7 +55,11 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   injectContext = async () => {
     const text = await docApi.getSelectedText();
     if (text) {
-      return `CONTEXT:\n\nI have selected the text within the triple quotes :\n\n"""\n\n${text}\n\n"""`
+      return `CONTEXT:\n\nI have selected the email text within the triple quotes :\n\n"""\n\n${text}\n\n"""`
+    }
+    const email = await docApi.getDocumentContent();
+    if (!email) {
+      return `CONTEXT:\n\nEmail content is empty`
     }
     return "";
   }

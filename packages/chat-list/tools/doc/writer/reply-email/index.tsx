@@ -6,13 +6,17 @@ import { ChatState, ITool } from 'chat-list/types/plugin';
 import descriptiont from './description.md'
 import docApi from '@api/doc'
 import { IChatMessage } from 'chat-list/types/message';
+// import { chatByPrompt } from 'chat-list/service/message';
 
 export const main: ITool['func'] = async ({ message, context }: { message: IChatMessage, context: ChatState }): Promise<any> => {
+    // const { showMessage } = context;
     const text = await docApi.getSelectedText();
-    if (!text) {
-        return `No email history is selected, please select email history.`;
+    const email = await docApi.getDocumentContent();
+    const history = text || email;
+    if (!history) {
+        return `No email history is selected, tell user to  select email history.`;
     }
-    return text;
+    return `Reply to email, only output email body, email history:\n\n ${history}`;
 }
 
 export default {
