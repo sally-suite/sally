@@ -50,7 +50,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['reply_email', 'improve_writing', 'search', 'search_images', 'create_images'];
+  tools: any[] = ['get_email_history', 'improve_writing', 'search'];
   agents: any[] = [];
   injectContext = async () => {
     const text = await docApi.getSelectedText();
@@ -61,7 +61,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     if (!email) {
       return `CONTEXT:\n\nEmail content is empty`
     }
-    return "";
+    return `CONTEXT:\n\nThere is email history`
   }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;

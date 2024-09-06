@@ -16,11 +16,11 @@ export const main: ITool['func'] = async ({ message, context }: { message: IChat
     if (!history) {
         return `No email history is selected, tell user to  select email history.`;
     }
-    return `Reply to email, only output email body, email history:\n\n ${history}`;
+    return `Email history:\n\n ${history}`;
 }
 
 export default {
-    "name": "reply_email",
+    "name": "get_email_history",
     "description": descriptiont,
     "parameters": {
         "type": "object",
