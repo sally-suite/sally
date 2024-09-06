@@ -5,7 +5,6 @@ import React, {
 import { ChatContext } from 'chat-list/store/chatContext';
 import { UserContext } from 'chat-list/store/userContext'
 // import { speechToText } from 'chat-list/service/message';
-import { Twitter, Youtube, HelpCircle } from 'lucide-react';
 import ModelSelect from 'chat-list/components/model-select';
 import { GptModel } from 'chat-list/types/chat';
 import Tooltip from 'chat-list/components/tooltip'
@@ -70,7 +69,7 @@ export default function index() {
     return (
         <div className='flex flex-row px-1 pb-1 justify-between items-center text-gray-500'>
             <div className='flex flex-row items-center'>
-                <ModelSelect list={plugin?.models || []} value={model} onChange={onModelChange} />
+                <ModelSelect value={model} onChange={onModelChange} />
                 {/* {
                     model.startsWith('gpt') && (
                         <OpenaiSetting />

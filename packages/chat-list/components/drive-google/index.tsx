@@ -18,7 +18,7 @@ function getFileExtension(mimeType: string) {
 
 
 
-const SCOPES = 'https://www.googleapis.com/auth/drive.readonly';
+const SCOPES = 'https://www.googleapis.com/auth/drive.file';
 
 // TODO(developer): Set to client ID and API key from the Developer Console
 const CLIENT_ID = '174177061365-f8pgmk5vt92rhbvihrp53vcdh30v3g14.apps.googleusercontent.com';
@@ -218,9 +218,13 @@ export default function index(props: IGoogleDrive) {
         }
     }
     const init = async () => {
-        await loadGapiScript()
-        gapiLoaded();
-        gisLoaded();
+        try {
+            await loadGapiScript()
+            gapiLoaded();
+            gisLoaded();
+        } catch (error) {
+            console.error(error);
+        }
     }
     useEffect(() => {
         init();

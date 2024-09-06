@@ -1,7 +1,7 @@
 import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { IChatResult, IMessageBody, LlmModel, } from 'chat-list/types/chat';
+import { IChatResult, } from 'chat-list/types/chat';
 import CardTranslate from 'chat-list/components/card-translate-doc';
 import React from 'react';
 import promptSetting from './prompt'
@@ -13,7 +13,6 @@ import instruction from './prompt/instruction.md';
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = "👱‍♀️";
-  models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   // model = null;
   action = "sally";
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;

@@ -15,10 +15,9 @@ import CardIntroduce from 'chat-list/components/card-introduce/index'
 
 // import introduction from './prompt/introduction.md'
 
-export class Start extends ChatPluginBase implements IChatPlugin {
+export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
-  models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   // model = null;
   action = "sally";
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
@@ -151,4 +150,4 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   // }
 }
 
-export default new Start();
+export default new Sally();

@@ -1,7 +1,6 @@
 import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { LlmModel, } from 'chat-list/types/chat';
 import CardTranslate from 'chat-list/components/card-translate-doc';
 import React from 'react';
 import promptSetting from './prompt'
@@ -12,14 +11,12 @@ import instruction from './prompt/instruction.md';
 import { t } from 'i18next';
 // import SallyAvatar from 'chat-list/components/avatars/sally'
 import sallyPng from 'chat-list/assets/img/sally-32.png';
-import SallyRender from 'chat-list/components/render-sally'
 import CardIntroduce from 'chat-list/components/card-introduce/index.doc'
 // import introduction from './prompt/introduction.md'
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
-  models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   // model = null;
   action = "sally";
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;

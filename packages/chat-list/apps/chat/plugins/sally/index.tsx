@@ -1,11 +1,10 @@
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { LlmModel, } from 'chat-list/types/chat';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import { dataRangeAnalyzeMixin } from 'chat-list/plugins/_mixins/sheet';
-import { initEnv, prepareFolder, writeFile } from "chat-list/tools/sheet/python/util";
+import { initEnv } from "chat-list/tools/sheet/python/util";
 import CardTools from 'chat-list/components/card-tools';
 import CardAgents from 'chat-list/components/card-agents';
 import React from 'react';
@@ -14,7 +13,6 @@ import { getSheetInfo } from 'chat-list/service/sheet';
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
-  models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   // model = null;
   action = "sally";
   placeholder = "Message Sally";

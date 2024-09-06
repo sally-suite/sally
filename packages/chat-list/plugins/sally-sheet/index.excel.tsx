@@ -1,15 +1,14 @@
 import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { IMessageBody, LlmModel } from "chat-list/types/chat";
+import { IMessageBody } from "chat-list/types/chat";
 import instruction from './promps/instruction.md'
-import { getHeaderList, getSheetInfo } from "chat-list/service/sheet";
+import { getSheetInfo } from "chat-list/service/sheet";
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 // import introduce from './promps/introduce.md'
-import sheetApi from '@api/sheet'
 import { blobToBase64Image, resizeImg } from "chat-list/utils";
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 
@@ -22,7 +21,6 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   }
   name = "Sally";
   icon = sallyPng;
-  models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   model = {
     prompt: ``,
     temperature: 0.7

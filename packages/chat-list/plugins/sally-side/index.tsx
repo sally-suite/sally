@@ -1,6 +1,5 @@
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { LlmModel, } from 'chat-list/types/chat';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import CardIntroduce from 'chat-list/components/card-introduce'
@@ -8,10 +7,9 @@ import React from 'react';
 import docApi from '@api/doc'
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 
-export class Start extends ChatPluginBase implements IChatPlugin {
+export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
-  models = [LlmModel.GPT3_5_TURBO, LlmModel.GPT4, LlmModel.GEMINI_PRO]
   // model = null;
   action = "sally";
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
@@ -65,4 +63,4 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   }
 }
 
-export default new Start();
+export default new Sally();
