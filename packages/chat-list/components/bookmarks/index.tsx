@@ -66,7 +66,7 @@ export default function BookMarks() {
     const onInsertCell = async (id: string, content: string) => {
         const result = removeMentions(content)
         let html = await buildHtml(result);
-        const el = document.querySelector(`#${id}`);
+        const el = document.querySelector(`#msg_${id}`);
         if (el) {
             html = el.innerHTML;
         }
@@ -85,7 +85,7 @@ export default function BookMarks() {
     const onCopy = async (id: string, content: string) => {
         const result = removeMentions(content)
         let html = await buildHtml(result);
-        const el = document.querySelector(`#${id}`);
+        const el = document.querySelector(`#msg_${id}`);
         if (el) {
             html = el.innerHTML;
         }
@@ -105,7 +105,7 @@ export default function BookMarks() {
         if (type === 'text') {
             contentNode = (
                 <div className="relative bubble text group pb-4">
-                    <div id={msg.id}>
+                    <div id={`msg_${msg.id}`}>
                         <ReactMarkdown copyContentBtn={false} >{(content || text) + ''}</ReactMarkdown>
                     </div>
                     <div
