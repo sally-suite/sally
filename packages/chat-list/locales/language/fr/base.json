@@ -85,6 +85,7 @@
     "doc.selected_text": "Vous avez sélectionné le texte :",
     "doc.wellcome_message": "Bonjour, je suis Sally. Vous pouvez discuter avec moi ou sélectionner du texte et saisir votre message.",
     "doc.no_text_selected": "Aucun texte sélectionné",
+    "doc.remove_line_breaks": "Supprimer les sauts de ligne",
     "sheet.menu.data_context": "Contexte des données",
     "sheet.menu.data_context_tip": "Afficher le contexte de données du chat actuel",
     "sheet.agent.analyst": "Analyste",

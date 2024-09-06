@@ -356,3 +356,56 @@ export async function insertParagraph(paragraphText: string | string[]) {
         await context.sync();
     });
 }
+
+
+export function removeLineBreaks(): Promise<any> {
+    return Word.run(async function (context) {
+        // 获取当前选定的内容
+        const selection = context.document.getSelection();
+        selection.load("paragraphs/items");
+
+        await context.sync();
+
+        // 临时存储内容和图片
+        const contentToInsert = [];
+
+        for (const paragraph of selection.paragraphs.items) {
+            paragraph.load("inlinePictures, text");
+            await context.sync();
+
+            // 临时保存文本和图片
+            let text = paragraph.text;
+            const pictures = paragraph.inlinePictures.items;
+
+            // 将文本中的换行符移除
+            text = text.replace(/[\r\n]+/g, '');
+            contentToInsert.push({ type: 'text', content: text });
+
+            // 按顺序保存图片
+            for (const picture of pictures) {
+                const base64Image = await picture.getBase64ImageSrc();
+                await context.sync();
+                contentToInsert.push({ type: 'image', content: base64Image.value });
+            }
+        }
+
+        // 反转内容顺序以确保正确插入顺序
+        contentToInsert.reverse();
+
+        // 在选区后插入处理后的内容
+        for (const item of contentToInsert) {
+            if (item.type === 'text') {
+                selection.insertText(item.content, "After");
+            } else if (item.type === 'image') {
+                selection.insertInlinePictureFromBase64(item.content, "After");
+            }
+        }
+        selection.delete()
+        await context.sync();
+    }).catch(function (error) {
+        console.log("Error: " + error);
+        if (error instanceof OfficeExtension.Error) {
+            console.log("Debug info: " + JSON.stringify(error.debugInfo));
+        }
+    });
+}

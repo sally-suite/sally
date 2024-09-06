@@ -5,8 +5,6 @@ import { Input } from 'chat-list/components/ui/input';
 import { SendButton } from 'chat-list/components/composer/Composer/SendButton';
 import writing, { tools, searchImage, generateImage } from 'chat-list/service/writing'
 import Markdown from '../../markdown';
-import prompts from 'chat-list/service/writing/prompt';
-import Loading from 'chat-list/components/loading';
 import ReplaceAction from '../../actions/Replace';
 import CopyAction from '../../actions/Copy';
 import InsertAction from '../../actions/Insert';
@@ -14,9 +12,12 @@ import ReplayAction from '../../actions/Replay';
 
 import { IPluginComponentProps } from '../types';
 import { useTranslation } from 'react-i18next';
-import { insertImage } from 'chat-list/utils/writing';
-import { debounce, throttle } from 'chat-list/utils';
+import { getDocumentContent, insertImage } from 'chat-list/utils/writing';
+import { throttle } from 'chat-list/utils';
 import { chatByPrompt } from 'chat-list/service/message';
+import { TRANSLATE_STYLE } from 'chat-list/data/translate/languages';
+import { cn } from 'chat-list/lib/utils';
+import prompts from 'chat-list/service/writing/prompt';
 
 type IStatus = 'inputing' | 'processing' | 'completed';
 
@@ -27,13 +28,20 @@ const App = (props: IPluginComponentProps) => {
   const [status, setStatus] = useState<IStatus>('inputing');
   const statusRef = useRef<IStatus>('inputing');
   const [inputText, setInputText] = useState('')
+  const [otherRequest, setOtherRequest] = useState('');
   const [selectedText, setSelectedText] = useState(text);
 
   const resultRef = useRef(null);
   const [currentAction, setCurrentAction] = useState<string>(null);
   const inputRef = useRef(null);
+  const otherInputRef = useRef(null);
+
   const stopRef = useRef(null);
-  const { t } = useTranslation(['side'])
+  const { t } = useTranslation(['side', 'translate'])
+  const [showTone, setShowTone] = useState<{ top?: number, visible: boolean }>({
+    top: 0,
+    visible: false,
+  });
 
   const onSent = async () => {
     if (!inputText) {
@@ -61,6 +69,28 @@ const App = (props: IPluginComponentProps) => {
       scrollToEnd();
       if (done) {
         setStatus('completed');
+        setTimeout(() => {
+          otherInputRef.current?.focus();
+        }, 1000)
+      }
+    })
+  }
+  const onSentOtherRequest = async () => {
+    if (!otherRequest) {
+      return;
+    }
+    setCurrentAction('');
+    setStatus('processing');
+    await writing(outputText, otherRequest, (done, result, stop) => {
+      stopRef.current = stop;
+      setOutputText(result.content);
+      scrollToEnd();
+      if (done) {
+        setStatus('completed');
+        setOtherRequest('');
+        setTimeout(() => {
+          otherInputRef.current?.focus();
+        }, 1000)
       }
     })
   }
@@ -74,7 +104,6 @@ const App = (props: IPluginComponentProps) => {
   }
   const execAction = async (code: any) => {
     setStatus('processing');
-
     if (code == 'search_image') {
       const content = await searchImage(selectedText);
       setOutputText(content);
@@ -86,8 +115,57 @@ const App = (props: IPluginComponentProps) => {
       setStatus('completed');
       return;
     }
+    let content = selectedText;
+    if (code == 'summarize' || code === 'make_titles') {
+      if (!content) {
+        content = await getDocumentContent(selectedRange);
+        console.log(content)
+      }
+    }
 
     const prompt = (prompts as any)?.[code];
+    await writing(content, prompt, (done, result, stop) => {
+      stopRef.current = stop;
+      if (!result.content) {
+        return;
+      }
+
+      setOutputText(result.content);
+      scrollToEnd();
+      if (done) {
+        setStatus('completed');
+        setTimeout(() => {
+          otherInputRef.current?.focus();
+        }, 1000)
+      }
+    })
+  }
+  const onToolClick = async (tool: any) => {
+    setCurrentAction(tool.code);
+    await execAction(tool.code);
+  }
+  const onToolHover = async (tool: any, e: Event) => {
+    if (tool.code == 'change_tone') {
+      const scrollTop = (e.target as HTMLElement).parentElement.scrollTop;
+      setShowTone({
+        top: (e.target as HTMLElement).offsetTop - scrollTop,
+        visible: true,
+      })
+    } else {
+      setShowTone({
+        top: showTone.top,
+        visible: false,
+      })
+    }
+  }
+  const onChangeTone = async (tone: any) => {
+    setOutputText('');
+    setStatus('processing');
+    setShowTone({
+      top: showTone.top,
+      visible: false,
+    });
+    const prompt = 'help me change the tone of the following text to ' + tone;
     await writing(selectedText, prompt, (done, result, stop) => {
       stopRef.current = stop;
       if (!result.content) {
@@ -100,10 +178,6 @@ const App = (props: IPluginComponentProps) => {
         setStatus('completed');
       }
     })
-  }
-  const onToolClick = async (tool: any) => {
-    setCurrentAction(tool.code);
-    await execAction(tool.code);
   }
 
   const regenerate = async () => {
@@ -120,6 +194,11 @@ const App = (props: IPluginComponentProps) => {
     }
     setStatus('completed');
   }
+  const onSuccess = async () => {
+    setSelectedText('');
+    setStatus('inputing');
+  }
+
 
   useEffect(() => {
     setSelectedText(text)
@@ -182,6 +261,7 @@ const App = (props: IPluginComponentProps) => {
                   return (
                     <div key={index}
                       className="h-8 flex-shrink-0 flex flex-row items-center justify-start space-x-1 hover:bg-slate-100 hover:cursor-pointer text-sm rounded-sm px-2"
+                      onMouseEnter={onToolHover.bind(null, tool)}
                       onClick={onToolClick.bind(null, tool)}
                     >
                       <Icon height={16} width={16} className='inline-block' />
@@ -231,16 +311,71 @@ const App = (props: IPluginComponentProps) => {
         )
       }
 
+
       {
         status === 'completed' && (
           <div className='flex flex-row space-x-2 items-center justify-center'>
-            <ReplaceAction selectedRange={selectedRange} text={outputText} />
-            <InsertAction selectedRange={selectedRange} text={outputText} />
+            <ReplaceAction selectedRange={selectedRange} text={outputText} onSuccess={onSuccess} />
+            <InsertAction selectedRange={selectedRange} text={outputText} onSuccess={onSuccess} />
             <CopyAction text={outputText} />
             <ReplayAction onClick={regenerate} />
           </div>
         )
       }
+      {
+        status == 'completed' && (
+          <div className=" relative flex flex-row items-center justify-center space-x-1">
+            <Input
+              ref={otherInputRef}
+              className='h-8 outline-none focus:outline-none pr-6 rounded-sm'
+              id="sally-input"
+              value={otherRequest}
+              onChange={e => {
+                e.stopPropagation();
+                setOtherRequest(e.target.value);
+              }}
+              placeholder='Ask Sally to...'
+              onSelect={(e) => e.stopPropagation()}
+              onInput={e => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if ((!e.ctrlKey && !e.metaKey) && e.key === 'Enter') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onSentOtherRequest();
+                }
+              }}
+            ></Input>
+            <SendButton
+              onClick={onSentOtherRequest}
+              disabled={!(otherRequest)}
+              className=' absolute right-1 top-1/2 -translate-y-1/2'
+            />
+          </div>
+
+        )
+      }
+
+      <div className={cn(
+        ' absolute -left-[150px] p-1 w-40 bg-white shadow rounded transition-opacity',
+        showTone.visible ? " opacity-100" : "opacity-0 pointer-events-none"
+      )}
+        style={{
+          top: showTone.top,
+        }}
+        onMouseLeave={() => setShowTone({ visible: false, top: showTone.top })}
+      >
+        {TRANSLATE_STYLE.map((item) => {
+          return (
+            <div
+              className="h-7 flex-shrink-0 flex flex-row items-center justify-start space-x-1 hover:bg-slate-100 hover:cursor-pointer text-sm rounded-sm px-2"
+              key={item.value}
+              onClick={onChangeTone.bind(null, item.value)}
+            >
+              {t(`translate:tone.${item.value}`, item.label)}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 };

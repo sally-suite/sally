@@ -30,5 +30,6 @@
     "input": "輸入方式",
     "input.placeholder": "試著在頁面的文本框或編輯器中輸入文字，然後按下 Tab 鍵。",
     "login.alert": "您尚未登入。請打開側邊面板以登入。",
-    "open": "打開"
+    "open": "打開",
+    "change_tone": "改變語氣"
 }

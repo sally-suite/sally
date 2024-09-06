@@ -30,5 +30,6 @@
     "input": "Método de entrada",
     "input.placeholder": "Intente escribir texto en el cuadro de texto o editor de la página, luego presione la tecla Tab.",
     "login.alert": "No has iniciado sesión. Por favor, abre el panel lateral para iniciar sesión.",
-    "open": "Abrir"
+    "open": "Abrir",
+    "change_tone": "Cambiar tono"
 }

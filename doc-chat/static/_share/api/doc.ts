@@ -10,7 +10,8 @@ const funs = [
   'insertImage',
   'getSelectedImageInfo',
   'insertTitle',
-  'insertParagraph'
+  'insertParagraph',
+  'removeLineBreaks'
 ];
 
 const obj = funs.reduce((pre, cur) => {

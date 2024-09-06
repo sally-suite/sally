@@ -29,6 +29,7 @@
     "tone.neutral": "Neutral",
     "tone.confident": "Confidente",
     "tone.imperative": "Imperativo",
+    "tone.straightforward": "Directo",
     "mode.overwrite": "Sobrescribir",
     "mode.new-sheet": "Nueva hoja"
 }

@@ -30,5 +30,6 @@
     "input": "Phương thức Nhập",
     "input.placeholder": "Hãy thử gõ văn bản trong ô văn bản hoặc trình soạn thảo của trang, sau đó nhấn phím Tab.",
     "login.alert": "Bạn chưa đăng nhập. Vui lòng mở Bảng bên để đăng nhập.",
-    "open": "Mở"
+    "open": "Mở",
+    "change_tone": "Thay đổi giọng điệu"
 }

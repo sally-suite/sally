@@ -159,7 +159,7 @@ export default function ToolList(props: IToolListProps) {
                     plugin.tools?.map((id) => {
                         return (
                             <div
-                                className='w-full p-1 rounded-full border text-center hover:bg-gray-100 cursor-pointer'
+                                className='flex items-center justify-center py-1 px-1 text-center cursor-pointer rounded-xl border border-slate-200 bg-white select-none hover:bg-slate-100 hover:border-slate-100 transform transition-transform duration-200 hover:scale-102 active:scale-[98%] overflow-hidden'
                                 key={id}
                                 onClick={onSelect.bind(null, id)}
                             >
@@ -178,7 +178,7 @@ export default function ToolList(props: IToolListProps) {
                         tooList.map((tool, i) => {
                             return (
                                 <div
-                                    className='w-full p-1 rounded-full border text-center hover:bg-gray-100 cursor-pointer'
+                                    className='flex items-center justify-center py-1 px-1 text-center cursor-pointer rounded-xl border border-slate-200 bg-white select-none hover:bg-slate-100 hover:border-slate-100 transform transition-transform duration-200 hover:scale-102 active:scale-[98%] overflow-hidden'
                                     key={i}
                                     onClick={callTool.bind(null, tool)}
                                 >

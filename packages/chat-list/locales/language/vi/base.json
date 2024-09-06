@@ -112,6 +112,7 @@
   "doc.tip.formula": "Viết công thức LaTeX",
   "doc.wellcome_message": "Xin chào, tôi là Sally, bạn có thể trò chuyện với tôi hoặc chọn văn bản và nhập tin nhắn của bạn.",
   "doc.no_text_selected": "Không có văn bản nào được chọn",
+  "doc.remove_line_breaks": "Xóa ngắt dòng",
   "sheet.menu.data_context": "Ngữ cảnh Dữ liệu",
   "sheet.menu.data_context_tip": "Hiển thị ngữ cảnh dữ liệu của trò chuyện hiện tại",
   "sheet.agent.analyst": "Phân tích",

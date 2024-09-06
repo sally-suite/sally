@@ -1,6 +1,6 @@
 import { base64ToFile, copyByClipboard } from "chat-list/utils";
 
-export type SelectedRange = Range | { element: HTMLElement, start: number, end: number }
+export type SelectedRange = { element: HTMLElement, start: number, end: number } | Range;
 
 const restoreRange = (selectedRange: SelectedRange) => {
     const selection = window.getSelection()
@@ -10,12 +10,48 @@ const restoreRange = (selectedRange: SelectedRange) => {
         return 'range';
     } else {
         const element = selectedRange.element as HTMLInputElement;
-        console.log('element', element)
         const start = selectedRange.start;
         const end = selectedRange.end;
         element.setSelectionRange(start, end);
         element.focus();
         return 'input'
+    }
+}
+
+const getContentEditableElement = (node: Node): any => {
+    const element = node as HTMLElement;
+    if (element.contentEditable === 'true') {
+        return element;
+    } else {
+        // 递归查找父节点
+        if (element.parentElement) {
+            const result = getContentEditableElement(element.parentElement);
+            if (result) {
+                return result;
+            }
+        }
+    }
+
+    return null;
+}
+
+export const getDocumentContent = async (selectedRange: SelectedRange) => {
+    const inputNode = restoreRange(selectedRange)
+    if (inputNode == 'input') {
+        return ((selectedRange as ({ element: HTMLElement, start: number, end: number })).element as HTMLInputElement).value
+    } else {
+        // 返回焦点所在的contenteditable元素
+        const selection = window.getSelection()
+        const range = selection.getRangeAt(0)
+        const container = range.commonAncestorContainer
+        // 查找父级元素的contenteditable为true的元素，如果没有，返回document.body
+        const ele = getContentEditableElement(container)
+
+        if (!ele) {
+            return document.body.innerText
+        } else {
+            return ele.innerText
+        }
     }
 }
 
@@ -87,7 +123,7 @@ export const insertImage = (selectedRange: SelectedRange, img?: HTMLDivElement, 
     }
 
     const inputNode = restoreRange(selectedRange)
-    console.log('inputNode', inputNode)
+    // console.log('inputNode', inputNode)
     if (inputNode == 'range') {
         const selection = window.getSelection()
         selection.collapseToEnd()

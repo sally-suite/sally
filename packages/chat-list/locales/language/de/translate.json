@@ -29,6 +29,7 @@
     "tone.neutral": "Neutral",
     "tone.confident": "Selbstbewusst",
     "tone.imperative": "Imperativ",
+    "tone.straightforward": "Direkt",
     "mode.overwrite": "Überschreiben",
     "mode.new-sheet": "Neue Tabelle"
 }

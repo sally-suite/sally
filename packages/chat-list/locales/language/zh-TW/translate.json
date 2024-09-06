@@ -29,6 +29,7 @@
     "tone.neutral": "中立",
     "tone.confident": "自信",
     "tone.imperative": "命令式",
+    "tone.straightforward": "直率",
     "mode.overwrite": "覆寫",
     "mode.new-sheet": "新工作表"
 }

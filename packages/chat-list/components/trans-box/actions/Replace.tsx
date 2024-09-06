@@ -8,15 +8,17 @@ import { useTranslation } from 'react-i18next';
 interface IReplaceActionProps {
     selectedRange: SelectedRange;
     text?: string;
+    onSuccess?: () => void;
 }
 
 
 export default function ReplaceAction(props: IReplaceActionProps) {
-    const { selectedRange, text = '' } = props;
+    const { selectedRange, text = '', onSuccess } = props;
     const { t } = useTranslation('side')
 
     const onReplace = async () => {
         await replaceText(selectedRange, text);
+        onSuccess?.();
     }
     return (
         <BaseAction icon={Replace} tip={t('replace')} onClick={onReplace} />

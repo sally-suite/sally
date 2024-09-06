@@ -1,11 +1,9 @@
-import i18n from 'chat-list/locales/i18n';
-import prompts from './prompt';
-import { chat, chatByPrompt } from '../message';
+import { chatByPrompt } from '../message';
 import { IChatResult } from 'chat-list/types/chat';
 import api from "@api/index";
 import gpt from '@api/gpt'
 
-import { Heading, ImagePlus, Image, ListEnd, Maximize2, Minimize2, Pen, SmilePlus, SpellCheck2, Wand2, Table, Sparkles } from 'lucide-react';
+import { Heading, ImagePlus, ListEnd, Maximize2, Minimize2, Pen, SmilePlus, SpellCheck2, Wand2, Table, Sparkles, Star } from 'lucide-react';
 import { ImageSearchResult } from 'chat-list/types/search';
 import { ImageGenerations } from 'chat-list/types/image';
 
@@ -33,6 +31,12 @@ export const tools = [
         name: 'Shorten',
         tip: 'Make selected text shorter',
         icon: Minimize2
+    },
+    {
+        code: 'change_tone',
+        name: 'Change tone',
+        tip: 'Change tone',
+        icon: Star
     },
     // {
     //     code: 'translate',

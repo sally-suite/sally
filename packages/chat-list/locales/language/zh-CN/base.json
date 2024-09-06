@@ -96,6 +96,7 @@
   "doc.agent.vision.short_escription": "从图像中提取信息<br/>（表格/公式/图表...）",
   "doc.wellcome_message": "你好，我是Sally。你可以与我聊天，或者选择文本并输入你的消息。",
   "doc.no_text_selected": "未选择文本",
+  "doc.remove_line_breaks": "删除换行符",
   "sheet.menu.data_context": "数据上下文",
   "sheet.menu.data_context_tip": "显示当前聊天的数据上下文",
   "sheet.agent.analyst": "分析师",

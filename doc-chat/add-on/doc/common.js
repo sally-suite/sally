@@ -374,3 +374,119 @@ function insertParagraph(paragraphText) {
   // 插入段落文本在文档末尾
   body.appendParagraph(paragraphText);
 }
+
+function removeLineBreaks() {
+  const doc = DocumentApp.getActiveDocument();
+  const selection = doc.getSelection();
+
+  if (!selection) {
+    return;
+  }
+
+  const elements = selection.getRangeElements();
+  const contentArray = []; // 用于存储提取的文本和图片
+
+  // 遍历选择的所有元素，按顺序提取文本和图片
+  elements.forEach(function (rangeElement) {
+    const element = rangeElement.getElement();
+
+    // 处理段落元素
+    if (element.getType() === DocumentApp.ElementType.PARAGRAPH) {
+      const paragraph = element.asParagraph();
+      const numChildren = paragraph.getNumChildren();
+
+      // 遍历段落中的所有子元素
+      for (let i = 0; i < numChildren; i++) {
+        const child = paragraph.getChild(i);
+
+        // 处理文本
+        if (child.getType() === DocumentApp.ElementType.TEXT) {
+          const text = child.asText().getText();
+          contentArray.push({ type: 'text', content: text });
+        }
+
+        // 处理图片
+        if (child.getType() === DocumentApp.ElementType.INLINE_IMAGE) {
+          const image = child.asInlineImage();
+          const imageBlob = image.getBlob();
+          const imageAttributes = {
+            width: image.getWidth(),
+            height: image.getHeight(),
+          };
+          contentArray.push({
+            type: 'image',
+            content: imageBlob,
+            attributes: imageAttributes,
+          });
+        }
+      }
+    }
+
+    // 处理独立的文本元素（非段落中的部分）
+    if (element.getType() === DocumentApp.ElementType.TEXT) {
+      const text = element.asText();
+
+      if (rangeElement.isPartial()) {
+        const start = rangeElement.getStartOffset();
+        const end = rangeElement.getEndOffsetInclusive();
+        const selectedText = text.getText().substring(start, end + 1);
+        contentArray.push({ type: 'text', content: selectedText });
+      } else {
+        contentArray.push({ type: 'text', content: text.getText() });
+      }
+    }
+
+    // 处理独立的图片元素
+    if (element.getType() === DocumentApp.ElementType.INLINE_IMAGE) {
+      const image = element.asInlineImage();
+      const imageBlob = image.getBlob();
+      const imageAttributes = {
+        width: image.getWidth(),
+        height: image.getHeight(),
+      };
+      contentArray.push({
+        type: 'image',
+        content: imageBlob,
+        attributes: imageAttributes,
+      });
+    }
+  });
+
+  // 找到选择区域的最后一个元素，并在其后添加内容
+  const lastElement = elements[elements.length - 1].getElement();
+  const lastParent = lastElement.getParent();
+
+  // 确定插入的位置
+  const body = doc.getBody();
+
+  // 检查 lastParent 是否是段落，确保可以追加内容
+  if (lastParent.getType() === DocumentApp.ElementType.PARAGRAPH) {
+    const lastParagraph = lastParent.asParagraph();
+
+    // 输出保存的文本和图片，按顺序，且不换行
+    contentArray.forEach(function (item) {
+      if (item.type === 'text') {
+        lastParagraph.appendText(item.content); // 追加文本到段落中
+      } else if (item.type === 'image') {
+        const insertedImage = lastParagraph.appendInlineImage(item.content); // 追加图片到段落中
+        insertedImage.setWidth(item.attributes.width); // 保持图片的原始宽度
+        insertedImage.setHeight(item.attributes.height); // 保持图片的原始高度
+      }
+    });
+  } else {
+    // 插入一个新的段落
+    const newParagraph = body.appendParagraph(''); // 插入一个空段落
+    let insertIndex = body.getChildIndex(newParagraph);
+
+    // 输出保存的文本和图片，按顺序，且不换行
+    contentArray.forEach(function (item) {
+      if (item.type === 'text') {
+        newParagraph.appendText(item.content); // 追加文本到段落中
+      } else if (item.type === 'image') {
+        const insertedImage = newParagraph.appendInlineImage(item.content); // 追加图片到段落中
+        insertedImage.setWidth(item.attributes.width); // 保持图片的原始宽度
+        insertedImage.setHeight(item.attributes.height); // 保持图片的原始高度
+      }
+    });
+  }
+}

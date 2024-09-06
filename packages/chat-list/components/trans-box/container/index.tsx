@@ -21,6 +21,8 @@ interface IChatListProps {
     onPin?: (pin?: boolean) => void;
 }
 
+const width = 450;
+const height = 410;
 
 const App = (props: IChatListProps) => {
     const { title, children, pin, onPin, position: boxPosition, onPositionChange, onClose } = props;
@@ -140,8 +142,9 @@ const App = (props: IChatListProps) => {
     }, [])
 
     useEffect(() => {
-        const left = window.innerWidth - 500;
-        const top = window.innerHeight - 500;
+
+        const left = window.innerWidth - width;
+        const top = window.innerHeight - (editorRef.current as HTMLElement).offsetHeight;
 
         setPosition({
             // bottom: screenHeight - editorRef.current.offsetTop - editorRef.current.offsetHeight,
@@ -165,6 +168,7 @@ const App = (props: IChatListProps) => {
             {/* <textarea className='border' /> */}
             <div ref={editorRef} className={styles.container} id="translation-popup"
                 style={{
+                    width: width,
                     top: `${position.top}px`,
                     // bottom: `${position.bottom}px`,
                     left: `${position.left}px`,
@@ -181,7 +185,7 @@ const App = (props: IChatListProps) => {
                 <div onMouseUp={(e) => {
                     e.stopPropagation();
                 }}
-                    className='flex flex-col items-center justify-center w-full bg-white rounded p-2'
+                    className='flex flex-col items-center justify-center w-full bg-white rounded p-2 relative'
                 >
                     {children}
                 </div>

@@ -17,6 +17,7 @@ export interface IDocService {
     deselect: () => void;
     insertTitle: (title: string, headingLevel: number) => Promise<void>;
     insertParagraph: (text?: string | string[]) => Promise<void>;
+    removeLineBreaks: () => Promise<void>;
 }
 
 

@@ -301,6 +301,7 @@ const App = () => {
                             range = selection.getRangeAt(0).cloneRange();
                         }
                         setSelectedRange(range);
+                        setSelectedText('');
                     } else if (activeElement.tagName === 'TEXTAREA' || activeElement.tagName === 'INPUT') {
                         range = {
                             element: activeElement,
@@ -308,6 +309,7 @@ const App = () => {
                             end: (activeElement as HTMLInputElement).selectionEnd
                         };
                         setSelectedRange(range);
+                        setSelectedText('');
                     } else {
                         if (!isPined) {
                             onClose();
@@ -338,7 +340,7 @@ const App = () => {
                     const top = e.clientY - 110;
                     setBarPosition({
                         top: top > 0 ? top : 0,
-                        left: (e.clientX > left ? left : e.clientX) - 100
+                        left: (e.clientX > left ? left : e.clientX) - 50
                     });
                 }
 

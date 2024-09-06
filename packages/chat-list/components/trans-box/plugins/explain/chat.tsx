@@ -205,7 +205,6 @@ const App = (props: IChatBoxProps) => {
           rows={2}
           ref={inputRef}
           className='h-8 outline-none focus:outline-none pr-6 rounded-sm'
-          id="sally-input"
           value={inputText}
           onChange={e => {
             e.stopPropagation();

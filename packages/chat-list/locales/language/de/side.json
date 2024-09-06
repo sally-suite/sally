@@ -30,5 +30,6 @@
     "input": "Eingabemethode",
     "input.placeholder": "Versuchen Sie, Text in das Textfeld oder den Editor der Seite einzugeben, und drücken Sie dann die Tabulatortaste.",
     "login.alert": "Sie sind nicht eingeloggt. Bitte öffnen Sie das Seitenpanel, um sich einzuloggen.",
-    "open": "Öffnen"
+    "open": "Öffnen",
+    "change_tone": "Ton ändern"
 }

@@ -14,10 +14,10 @@ export const MODEL_LIST = [
     //     value: 'ERNIE-Speed-128K',
     //     name: 'ERNIE'
     // },
-    {
-        value: 'free',
-        name: 'FREE'
-    },
+    // {
+    //     value: 'free',
+    //     name: 'FREE'
+    // },
     {
         value: 'deepseek-chat',
         name: 'DEEPSEAK'

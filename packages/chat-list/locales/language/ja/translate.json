@@ -29,6 +29,7 @@
     "tone.neutral": "中立",
     "tone.confident": "自信あり",
     "tone.imperative": "命令的",
+    "tone.straightforward": "率直",
     "mode.overwrite": "上書き",
     "mode.new-sheet": "新しいシート"
 }

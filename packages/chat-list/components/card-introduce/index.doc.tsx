@@ -56,6 +56,10 @@ export default function ToolList(props: IToolListProps) {
                 code: 'search_images',
                 icon: '',
             },
+            {
+                code: 'remove_line_breaks',
+                icon: 'Remove line breaks',
+            },
             // {
             //     code: 'create_images',
             //     icon: '',
@@ -125,6 +129,9 @@ export default function ToolList(props: IToolListProps) {
             } else {
                 appendMsg(buildChatMessage('Failed to generate image', 'text', 'assistant'));
             }
+        } else if (item.code === 'remove_line_breaks') {
+            await api.removeLineBreaks();
+
         } else {
             setTyping(true)
             const prompt = (promptSetting as any)[item.code];
@@ -134,6 +141,10 @@ export default function ToolList(props: IToolListProps) {
                 return;
             }
             const msg = showMessage('', 'assistant');
+            plugin.memory.push({
+                role: 'user',
+                content: `${prompt}\n\nUSER INPUT:\n${text}`
+            })
             await chat({
                 stream: true,
                 temperature: 0.7,
@@ -147,6 +158,12 @@ export default function ToolList(props: IToolListProps) {
                     return;
                 }
                 msg.update(result.content);
+                if (done) {
+                    plugin.memory.push({
+                        role: 'assistant',
+                        content: result.content
+                    })
+                }
             });
         }
     }
@@ -161,7 +178,7 @@ export default function ToolList(props: IToolListProps) {
                     plugin.tools?.map((id) => {
                         return (
                             <div
-                                className='w-full p-1 rounded-full border text-center hover:bg-gray-100 cursor-pointer'
+                                className='flex items-center justify-center py-1 px-1 text-center cursor-pointer rounded-xl border border-slate-200 bg-white select-none hover:bg-slate-100 hover:border-slate-100 transform transition-transform duration-200 hover:scale-102 active:scale-[98%] overflow-hidden'
                                 key={id}
                                 onClick={onSelect.bind(null, id)}
                             >
@@ -175,12 +192,12 @@ export default function ToolList(props: IToolListProps) {
                 {t('doc.agent.sally.choose_tool')}
             </p>
             <div className='grid grid-cols-1 gap-2 mt-1'>
-                <div className='grid grid-cols-2 sm:grid-cols-4 gap-1 mt-2  justify-items-center'>
+                <div className='grid grid-cols-2 sm:grid-cols-4 gap-1 mt-2 '>
                     {
                         tooList.map((tool, i) => {
                             return (
                                 <div
-                                    className='w-full p-1 rounded-full border text-center hover:bg-gray-100 cursor-pointer'
+                                    className='flex items-center justify-center py-1 px-1 text-center cursor-pointer rounded-xl border border-slate-200 bg-white select-none hover:bg-slate-100 hover:border-slate-100 transform transition-transform duration-200 hover:scale-102 active:scale-[98%] overflow-hidden'
                                     key={i}
                                     onClick={callTool.bind(null, tool)}
                                 >

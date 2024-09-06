@@ -37,5 +37,8 @@ Crash --> [*]
   deselect = async () => {
     return;
   }
+  removeLineBreaks = async (value: string) => {
+    return value.replace(/\n/g, ' ');
+  }
 }
 export default new SheetServiceMock();

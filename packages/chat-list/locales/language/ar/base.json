@@ -112,6 +112,7 @@
   "doc.tip.grammar": "تصحيح الأخطاء الإملائية والنحوية",
   "doc.wellcome_message": "مرحبًا، أنا سالي، يمكنك الدردشة معي أو تحديد النص وإدخال رسالتك.",
   "doc.no_text_selected": "لم يتم تحديد أي نص",
+  "doc.remove_line_breaks": "إزالة فواصل الأسطر",
   "sheet.menu.data_context": "سياق البيانات",
   "sheet.menu.data_context_tip": "عرض سياق البيانات للدردشة الحالية",
   "sheet.agent.analyst": "محلل",

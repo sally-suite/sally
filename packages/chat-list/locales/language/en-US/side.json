@@ -30,5 +30,6 @@
     "input": "Input Method",
     "input.placeholder": "Try typing text in the page's text box or editor, then press the Tab key.",
     "login.alert": "You are not logged in. Please open the Side Panel to log in.",
-    "open": "Open"
+    "open": "Open",
+    "change_tone": "Change Tone"
 }

@@ -115,30 +115,30 @@ export const TRANSLATE_STYLE = [
     label: 'Formal',
     value: 'formal',
   },
-  {
-    label: 'Informal',
-    value: 'informal',
-  },
-  {
-    label: 'Professional',
-    value: 'professional',
-  },
-  {
-    label: 'Literary',
-    value: 'literary',
-  },
+  // {
+  //   label: 'Informal',
+  //   value: 'informal',
+  // },
+  // {
+  //   label: 'Professional',
+  //   value: 'professional',
+  // },
+  // {
+  //   label: 'Literary',
+  //   value: 'literary',
+  // },
   {
     label: 'Humorous',
     value: 'humorous',
   },
-  {
-    label: 'Serious',
-    value: 'serious',
-  },
-  {
-    label: 'Emotional',
-    value: 'emotional',
-  },
+  // {
+  //   label: 'Serious',
+  //   value: 'serious',
+  // },
+  // {
+  //   label: 'Emotional',
+  //   value: 'emotional',
+  // },
   {
     label: 'Warm',
     value: 'warm',
@@ -148,29 +148,33 @@ export const TRANSLATE_STYLE = [
     value: 'casual',
   },
   {
-    label: 'Stern',
-    value: 'stern',
+    label: 'Straightforward',
+    value: 'straightforward',
   },
-  {
-    label: 'Witty',
-    value: 'witty',
-  },
+  // {
+  //   label: 'Stern',
+  //   value: 'stern',
+  // },
+  // {
+  //   label: 'Witty',
+  //   value: 'witty',
+  // },
   {
     label: 'Kindly',
     value: 'kindly',
   },
-  {
-    label: 'Neutral',
-    value: 'neutral',
-  },
+  // {
+  //   label: 'Neutral',
+  //   value: 'neutral',
+  // },
   {
     label: 'Confident',
     value: 'confident',
   },
-  {
-    label: 'Imperative',
-    value: 'imperative',
-  }
+  // {
+  //   label: 'Imperative',
+  //   value: 'imperative',
+  // }
 ] as { label: string, value: string }[];
 
 export const getLanguage = (value: string) => {

@@ -9,7 +9,6 @@
   display: flex;
   flex-direction: column;
   z-index: 1000000000;
-  width: 450px;
   box-shadow: 0 14px 40px -4px #00000014, 0 12px 40px -4px #00000014;
   font-family: -apple-system, 'system-ui', Helvetica Neue, Tahoma, PingFang SC,
     Microsoft Yahei, Arial, Hiragino Sans GB, sans-serif, Apple Color Emoji,

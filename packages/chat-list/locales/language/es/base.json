@@ -92,6 +92,7 @@
   "doc.selected_text": "Ha seleccionado el texto:",
   "doc.wellcome_message": "Hola, soy Sally. Puedes chatear conmigo o seleccionar texto e ingresar tu mensaje.",
   "doc.no_text_selected": "No se ha seleccionado texto",
+  "doc.remove_line_breaks": "Eliminar saltos de línea",
   "sheet.menu.data_context": "Contexto de Datos",
   "sheet.menu.data_context_tip": "Mostrar el contexto de datos del chat actual",
   "sheet.agent.analyst": "Analista",
