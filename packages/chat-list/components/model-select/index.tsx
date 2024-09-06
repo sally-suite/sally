@@ -157,16 +157,17 @@ export const ModelSelect = (props: IModelSelectProps) => {
     useEffect(() => {
         if (value === 'free') {
             setAgentTools([])
-        } else {
-            const tools = plugin.tools.map((id) => {
-                return {
-                    id,
-                    name: id,
-                    enable: true
-                }
-            })
-            setAgentTools(tools);
         }
+        // else {
+        //     const tools = plugin.tools.map((id) => {
+        //         return {
+        //             id,
+        //             name: id,
+        //             enable: true
+        //         }
+        //     })
+        //     setAgentTools(tools);
+        // }
     }, [value])
     return (
         <div className="flex flex-row">
