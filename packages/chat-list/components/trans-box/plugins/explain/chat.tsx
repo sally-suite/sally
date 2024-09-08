@@ -185,7 +185,7 @@ const App = (props: IChatBoxProps) => {
         >
           Search
         </label>
-        <Checkbox
+        {/* <Checkbox
           checked={source == 'wiki'}
           className={styles.checkboxInput}
           onChange={() => {
@@ -198,7 +198,7 @@ const App = (props: IChatBoxProps) => {
           }}
         >
           Wiki
-        </label>
+        </label> */}
       </div>
       <div className=" relative flex flex-row items-center justify-center space-x-1">
         <Textarea

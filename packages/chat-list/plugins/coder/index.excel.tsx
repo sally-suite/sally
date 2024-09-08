@@ -20,7 +20,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "coder";
   placeholder = "Tell me your tasks";
-  shortDescription = i18n.t('sheet.agent.coder_excel.short_escription', "Generate code and run it in Excel.");
+  shortDescription = i18n.t('sheet.agent.coder_excel.short_description', "Generate code and run it in Excel.");
   description = description;
   instruction = instruction;
   introduce = introduce;

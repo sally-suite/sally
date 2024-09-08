@@ -17,7 +17,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.chart', 'Chart')
   icon = PieChart;
   action = 'chart';
-  shortDescription = i18n.t('sheet.agent.chart.short_escription', "Create charts by your requirements.");
+  shortDescription = i18n.t('sheet.agent.chart.short_description', "Create charts by your requirements.");
   description = description;
   instruction = instruction;
   placeholder = 'Help me create bar chart about...';

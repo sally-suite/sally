@@ -11,7 +11,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.filter', 'Filter');
   icon = Filter;
   action = 'filter';
-  shortDescription = i18n.t('sheet.agent.filter.short_escription', "Help you filter data by conditions, store data to other sheets.");
+  shortDescription = i18n.t('sheet.agent.filter.short_description', "Help you filter data by conditions, store data to other sheets.");
   description = description;
   instruction = instruction;
   placeholder = 'Filter data by conditions in sheet name or current sheet';

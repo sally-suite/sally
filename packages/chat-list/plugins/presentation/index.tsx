@@ -14,7 +14,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "presentation";
   placeholder = i18n.t('slide.agent.sally.placeholder', 'Input your message...');;
-  shortDescription = i18n.t('agent.presentation.short_escription');
+  shortDescription = i18n.t('agent.presentation.short_description');
   description = "Generate PowerPoint for you";
   // introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
   introduce = () => {
@@ -46,7 +46,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     //   return {
     //     code: agent.id,
     //     name: capitalizeFirstLetter(i18n.t(`doc.agent.${agent.id}` as any)),
-    //     tip: i18n.t(`doc.agent.${agent.id}.short_escription`, agent.name)
+    //     tip: i18n.t(`doc.agent.${agent.id}.short_description`, agent.name)
     //   }
     // });
 

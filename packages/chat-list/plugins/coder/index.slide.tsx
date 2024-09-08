@@ -18,7 +18,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "coder";
   placeholder = "Tell me your tasks";
-  shortDescription = i18n.t('sheet.agent.coder.short_escription', "Code generation and run it in Google Apps Script.");
+  shortDescription = i18n.t('sheet.agent.coder.short_description', "Code generation and run it in Google Apps Script.");
   description = description;
   instruction = instruction;
   introduce = introduce;

@@ -15,7 +15,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "article";
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
-  shortDescription = i18n.t('agent.article.short_escription');
+  shortDescription = i18n.t('agent.article.short_description');
   description = "Generate article for you";
   // introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
   introduce = () => {

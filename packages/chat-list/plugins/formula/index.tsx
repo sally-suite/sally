@@ -13,7 +13,7 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('doc.agent.formula', 'Write Formula')
   icon = Sigma;
   action = 'formula';
-  shortDescription = i18n.t('doc.agent.formula.short_escription', "Help you write Formula.");
+  shortDescription = i18n.t('doc.agent.formula.short_description', "Help you write Formula.");
   description = description;
   placeholder = i18n.t('agent:formula_placeholder', "'Help me write a math formula");
   instruction = instruction;

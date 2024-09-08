@@ -22,7 +22,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "python";
   placeholder = i18n.t('sheet.agent.sally.placeholder', "Chat with me Or @ agent to help you.");
-  shortDescription = i18n.t('sheet.agent.python.short_escription', "Generate python code and run it to edit data or generate charts.");
+  shortDescription = i18n.t('sheet.agent.python.short_description', "Generate python code and run it to edit data or generate charts.");
   description = description;
   instruction = instruction;
   introduce = introduce;

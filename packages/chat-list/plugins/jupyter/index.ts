@@ -13,7 +13,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     mode = 'custom';
     action = "jupyter";
     placeholder = i18n.t('agent.jupyter.placeholder', 'Input your data analysis request');
-    shortDescription = i18n.t('agent.jupyter.short_escription', "A lightweight AI-based Jupiter notebook.");
+    shortDescription = i18n.t('agent.jupyter.short_description', "A lightweight AI-based Jupiter notebook.");
     description = '';
     instruction = '';
     introduce = '';

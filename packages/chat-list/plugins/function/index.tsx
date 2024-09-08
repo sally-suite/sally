@@ -13,7 +13,7 @@ export class WriteFunction extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.function', 'Write Function')
   icon = Sigma;
   action = 'function';
-  shortDescription = i18n.t('sheet.agent.function.short_escription', "Help you write Google Sheets function");
+  shortDescription = i18n.t('sheet.agent.function.short_description', "Help you write Google Sheets function");
   description = description;
   placeholder = 'Sum of the second column ...';
   instruction = instruction;

@@ -58,7 +58,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     //   return {
     //     code: agent.id,
     //     name: capitalizeFirstLetter(i18n.t(`sheet.agent.${agent.id}` as any, agent.name)),
-    //     tip: i18n.t(`sheet.agent.${agent.id}.short_escription`, agent.name)
+    //     tip: i18n.t(`sheet.agent.${agent.id}.short_description`, agent.name)
     //   }
     // });
 

@@ -17,7 +17,7 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   action = 'translate';
   mode = 'custom';
   placeholder = 'Input the target language as well as the tone, the default tone is normal';
-  shortDescription = i18n.t('sheet.agent.translate.short_escription', "Translate your sheets.");
+  shortDescription = i18n.t('sheet.agent.translate.short_description', "Translate your sheets.");
   description = instruction;
   introduce = introduce;
   instruction = instruction;

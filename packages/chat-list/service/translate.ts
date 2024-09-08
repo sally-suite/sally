@@ -201,7 +201,7 @@ export const improveWriting = async (params: {
     let task = '<TASKS>';
 
     if (isTranslate) {
-        task += `\n- Translate the text into ${language} language a ${tone} tone.`
+        task += `\n- Translate the text into ${language} language with a ${tone} tone.`
     }
     if (expand) {
         task += `\n- Make the text user input longer.`

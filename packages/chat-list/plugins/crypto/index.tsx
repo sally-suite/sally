@@ -24,7 +24,7 @@ export class Stocker extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "crypto";
   placeholder = "Please enter the cryptocurrency symbol and what techniques need to be used to analyze it?";
-  shortDescription = i18n.t('agent.crypto.short_escription');
+  shortDescription = i18n.t('agent.crypto.short_description');
   description = instruction;
   instruction = instruction;
   introduce = () => {

@@ -26,7 +26,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "excel";
   placeholder = i18n.t('agent:excel_placeholder', "Upload Excel file and input your data analysis request");
-  shortDescription = i18n.t('sheet.agent.python.short_escription', "Generate python code and run it to edit data or generate charts.");
+  shortDescription = i18n.t('sheet.agent.python.short_description', "Generate python code and run it to edit data or generate charts.");
   description = description;
   instruction = instruction;
   introduce = i18n.t('agent:excel_introduction', "How can I assist you today?");

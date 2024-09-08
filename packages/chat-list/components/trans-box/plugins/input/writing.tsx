@@ -18,6 +18,7 @@ import ReplayAction from '../../actions/Replay';
 import { useTranslation } from 'react-i18next';
 import { replaceText } from 'chat-list/utils/writing';
 import { Textarea } from 'chat-list/components/ui/textarea';
+import ToneList from 'chat-list/components/trans-style-list/selector';
 
 type IStatus = 'inputing' | 'translating' | 'translated';
 
@@ -34,7 +35,6 @@ const App = (props: IChatBoxProps) => {
   const statusRef = useRef<IStatus>('inputing');
   const transTextEle = useRef<HTMLDivElement>();
   // const [lang, setLang] = useState(pageLanguage)
-  const [prompt, setPrompt] = useState('');
   const [inputText, setInputText] = useState(selectedText)
   const { t } = useTranslation(['side'])
 
@@ -42,7 +42,8 @@ const App = (props: IChatBoxProps) => {
   const { value: emoji, setValue: setEmoji } = useLocalStore<boolean>('trans-box-emoji', true);
   const { value: grammar, setValue: setGrammar } = useLocalStore<boolean>('trans-box-grammar', true);
   const { value: isTranslate, setValue: setIsTranslate } = useLocalStore<boolean>('trans-box-translate', true);
-  const { value: lang, setValue: setLang } = useLocalStore<string>('writing-box-lang', pageLanguage);
+  const { value: lang, setValue: setLang } = useLocalStore<string>('input-box-lang', pageLanguage);
+  const { value: tone, setValue: setTone } = useLocalStore<string>('input-box-tone', 'formal');
 
 
   const inputRef = useRef(null);
@@ -223,7 +224,7 @@ const App = (props: IChatBoxProps) => {
         const language = getLanguage(lang)
         await improveWriting({
           text: inputText, language,
-          tone: 'formal',
+          tone,
           isTranslate,
           expand,
           emoji,
@@ -319,6 +320,9 @@ const App = (props: IChatBoxProps) => {
   const onLanChange = (value: string) => {
     setLang(value);
   }
+  const onToneChange = (value: string) => {
+    setTone(value);
+  }
   const onSent = async () => {
     const inputText = inputRef.current.value;
     if (!inputText) {
@@ -329,7 +333,7 @@ const App = (props: IChatBoxProps) => {
     const language = getLanguage(lang)
     await improveWriting({
       text: diffText, language,
-      tone: 'formal', isTranslate, expand, emoji, grammar
+      tone, isTranslate, expand, emoji, grammar
     }, (done, result) => {
       const content = result.content;
       setTranslateText(content);
@@ -372,7 +376,8 @@ const App = (props: IChatBoxProps) => {
           setIsTranslate(checked);
         }} />
         <LanguageList className='w-24' value={lang} onChange={onLanChange} />
-        <Checkbox className={styles.checkboxInput} checked={expand} onChange={(checked) => {
+        <ToneList value={tone} className=" w-24 ml-2" onChange={onToneChange} />
+        <Checkbox checked={expand} onChange={(checked) => {
           setExpand(checked);
         }} />
         <label htmlFor='expand' className={styles.label} onClick={() => {
@@ -387,14 +392,6 @@ const App = (props: IChatBoxProps) => {
           setEmoji(!emoji);
         }}>
           Emoji
-        </label>
-        <Checkbox className={styles.checkboxInput} checked={grammar} onChange={(checked) => {
-          setGrammar(checked);
-        }} />
-        <label htmlFor='grammar' className={styles.label} onClick={() => {
-          setGrammar(!grammar);
-        }}>
-          {t('grammar')}
         </label>
       </div>
       <div className={styles.inputBar}>

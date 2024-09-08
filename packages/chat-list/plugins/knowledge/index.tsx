@@ -23,7 +23,7 @@ export class ChatSheet extends ChatPluginBase implements IChatPlugin {
   icon = MessagesSquare;
   action = 'knowledge';
   mode?: ModeType = 'custom';
-  shortDescription = i18n.t('sheet.agent.knowledge.short_escription', "Use your pdf/word/text or sheet as a knowledge base!.");
+  shortDescription = i18n.t('sheet.agent.knowledge.short_description', "Use your pdf/word/text or sheet as a knowledge base!.");
   description = instruction;
   placeholder = 'Input your question';
   instruction = instruction;

@@ -23,7 +23,7 @@ export class Stocker extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "stock";
   placeholder = "Please enter the stock symbol for the US marke and what techniques need to be used to analyze it?";
-  shortDescription = i18n.t('agent.stock.short_escription');
+  shortDescription = i18n.t('agent.stock.short_description');
   description = instruction;
   instruction = instruction;
   introduce = () => {

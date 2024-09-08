@@ -36,7 +36,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   selectedRange = '';
   mode = 'custom';
   action = 'intelligent';
-  shortDescription = i18n.t('sheet.agent.intelligent.short_escription', "Do summaries, Q&A, sentiment analysis and other tasks.");
+  shortDescription = i18n.t('sheet.agent.intelligent.short_description', "Do summaries, Q&A, sentiment analysis and other tasks.");
   instruction = instruction;
   description = instruction;
   placeholder = 'Input you intelligent task here...';

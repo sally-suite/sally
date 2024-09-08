@@ -17,7 +17,7 @@ export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   action = 'translate';
   placeholder = 'Input target language and tone';
   description = 'Translate selected text';
-  shortDescription = i18n.t('doc.agent.translate.short_escription', "Translate selected text or user inpu to another language.");
+  shortDescription = i18n.t('doc.agent.translate.short_description', "Translate selected text or user inpu to another language.");
   instruction = instruction;
   introduce = introduce;
   onSend = (input: IChatMessage) => {

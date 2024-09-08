@@ -22,7 +22,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "vba";
   placeholder = i18n.t('agent:vba_placeholder', "Input your vba code generation request");
-  shortDescription = i18n.t('sheet.agent.vba.short_escription', "Generate VBA code for you.");
+  shortDescription = i18n.t('sheet.agent.vba.short_description', "Generate VBA code for you.");
   description = description;
   instruction = instruction;
   introduce = i18n.t('agent:vba_introduction', "How can I assist you today?");

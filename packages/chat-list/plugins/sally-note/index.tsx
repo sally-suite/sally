@@ -48,7 +48,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       return {
         code: agent.id,
         name: capitalizeFirstLetter(i18n.t(`doc.agent.${agent.id}` as any)),
-        tip: i18n.t(`doc.agent.${agent.id}.short_escription`, agent.name)
+        tip: i18n.t(`doc.agent.${agent.id}.short_description`, agent.name)
       }
     });
 

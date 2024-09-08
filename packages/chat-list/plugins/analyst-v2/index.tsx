@@ -17,7 +17,7 @@ export class Analyst extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "analyst";
   placeholder = "Input you data analyze requiremtns such us this sheet data is about...and I want to analyze...";
-  shortDescription = i18n.t('sheet.agent.analyst.short_escription', "Analyze data and generate analytical reports.");
+  shortDescription = i18n.t('sheet.agent.analyst.short_description', "Analyze data and generate analytical reports.");
   description = instruction;
   instruction = instruction;
   introduce = introduce;

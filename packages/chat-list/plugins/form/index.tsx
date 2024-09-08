@@ -23,7 +23,7 @@ export class FormSheet extends ChatPluginBase implements IChatPlugin {
   selectedRange = '';
   mode = 'custom';
   action = 'form';
-  shortDescription = i18n.t('sheet.agent.form.short_escription', "Convert row data to Form.");
+  shortDescription = i18n.t('sheet.agent.form.short_description', "Convert row data to Form.");
   instruction = instruction;
   description = instruction;
   placeholder = 'Input you intelligent task here...';

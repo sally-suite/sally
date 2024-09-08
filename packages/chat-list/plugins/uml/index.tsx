@@ -12,7 +12,7 @@ export class UML extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('doc.agent.uml', 'Diagram')
   icon = GitFork;
   action = 'uml';
-  shortDescription = i18n.t('doc.agent.uml.short_escription', "Help you write UML Diagram.");
+  shortDescription = i18n.t('doc.agent.uml.short_description', "Help you write UML Diagram.");
   description = description;
   // placeholder = 'Help me write UML Diagram.';
   placeholder = i18n.t('agent:uml_placeholder', "Describe your diagramming needs");
