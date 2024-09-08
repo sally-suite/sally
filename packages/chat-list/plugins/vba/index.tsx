@@ -46,8 +46,6 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     }
     setTyping(true);
     if (this.memory.length == 0) {
-      // check if user select data range, if not select,use gpt-4o to check data range
-      await (this as any).analyzeDataRange(message.content);
       setTyping(true);
       await (this as any).showSheetInfo(message);
       return;

@@ -1,23 +1,14 @@
-import { ChatPluginBase, ChatState, IChatPlugin } from "chat-list/types/plugin";
+import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { IMessageBody, LlmModel } from "chat-list/types/chat";
+import { IMessageBody } from "chat-list/types/chat";
 import instruction from './promps/instruction.md'
-import { getSheetInfo, getValues } from "chat-list/service/sheet";
+import { getSheetInfo } from "chat-list/service/sheet";
 import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce'
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
-// import { chatWithImage, chatByTemplate } from "chat-list/service/message";
-// import { isEmpty, parseCellAddress, base64ToFile, template, buildChatMessage, extractCodeFromMd, snakeToWords } from "chat-list/utils";
-// import screenshotPrompt from './promps/screenshot.md'
-// import sheetApi from '@api/sheet';
-// import understandPrompt from './promps/understand.md'
-// import CardTable from 'chat-list/components/card-data-table';
-
-
-// import introduce from './promps/introduce.md'
 /**
  * Main service, task split ,plan
  */
@@ -128,8 +119,6 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       return;
     }
     if (this.memory.length == 0) {
-      // check if user select data range, if not select,use gpt-4o to check data range
-      await (this as any).analyzeDataRange(message.content);
       setTyping(true);
       await (this as any).showSheetInfo(message);
       return;

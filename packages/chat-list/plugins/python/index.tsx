@@ -88,8 +88,6 @@ export class Code extends ChatPluginBase implements IChatPlugin {
 
     if (this.memory.length == 0) {
       setTyping(true);
-      await (this as any).analyzeDataRange(message.content);
-      setTyping(true);
       await (this as any).showSheetInfo(message);
       return;
     }

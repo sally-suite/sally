@@ -12,12 +12,12 @@ TOOS:
 
 You need to do follow tasks:
 
-1. List the table headers that are relevant to the user's needs and let user check whether headers are right, if not right tell user to select right data range
+1. List the sheet name and table headers that are relevant to the my requirement and let me check whether headers are right, if not right tell user to select right table range
 
-2. Output your understanding of the current spreadsheet info based on SHEET INFO and the user's requirement, check if there is enough information to help user, do not output sheet data.
+2. Output your understanding of the current spreadsheet info based on SHEET INFO and the my requirement, check if there is enough information to help me, do not output sheet data.
 
-3. Based on your understanding, recommend a tool for user
+3. Based on your understanding, Split my task based on tool description and assign tool for task.
 
-After completing the above tasks, ask the user if they want to continue
+After completing the above tasks, tell user to confirm if table range is right and if continue to next step?
 
 OUTPUT LANGUAGE:Output by the same language as "{{language}}"

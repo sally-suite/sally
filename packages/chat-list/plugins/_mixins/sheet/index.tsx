@@ -178,6 +178,13 @@ export const dataRangeAnalyzeMixin = {
     showSheetInfo: async function (message: any) {
         const { setTyping, model, plugins, appendMsg, updateMsg, agentTools, tools } = this.context as ChatState;
         setTyping(true);
+        const sheet = await sheetApi.getSheetInfo();
+        const activeRange = sheet.activeRange;
+        if (!this.isSelectedRange(activeRange)) {
+            const addr = await sheetApi.getRangeA1Notation()
+            await sheetApi.activeSheet(sheet.current, addr);
+        }
+
         const sheetInfo = await getSheetInfo();
         if (sheetInfo) {
             const toolList = agentTools.map((item) => {
