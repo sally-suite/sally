@@ -3,6 +3,7 @@ import { LucideIcon } from 'lucide-react'
 import React, { useEffect } from 'react'
 import Icon from 'chat-list/components/icon'
 import { base64ToFile } from 'chat-list/utils';
+import useChatState from 'chat-list/hook/useChatState';
 
 const mimeToExtensionMap: any = {
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
@@ -21,9 +22,9 @@ function getFileExtension(mimeType: string) {
 const SCOPES = 'https://www.googleapis.com/auth/drive.file';
 
 // TODO(developer): Set to client ID and API key from the Developer Console
-const CLIENT_ID = '174177061365-f8pgmk5vt92rhbvihrp53vcdh30v3g14.apps.googleusercontent.com';
-const API_KEY = 'AIzaSyAfs56d42wF0UzPywCMvjJzeGofxYIPmO8';
-const APP_ID = "174177061365";
+const CLIENT_ID = '502322973058-jsd9j9eq7m6mfrgivtjoafdhk376pdg3.apps.googleusercontent.com';
+const API_KEY = 'AIzaSyBvIGsYWHAtvH2OXMwUt2Fnu5_wHTXmHNs';
+const APP_ID = "502322973058";
 
 let tokenClient: any;
 let accessToken: any = null;
@@ -49,6 +50,7 @@ interface IGoogleDrive {
 
 export default function index(props: IGoogleDrive) {
     const { onSelect } = props;
+    const { platform } = useChatState();
     function gapiLoaded() {
         gapi.load('client:picker', initializePicker);
     }
@@ -107,7 +109,10 @@ export default function index(props: IGoogleDrive) {
      *  Sign in the user upon button click.
      */
     async function handleAuthClick() {
-
+        // if (platform === 'chrome') {
+        //     accessToken = await getOAuthToken();
+        //     await createPicker();
+        // } else {
         tokenClient.callback = async (response: any) => {
             if (response.error !== undefined) {
                 throw (response);
@@ -124,6 +129,7 @@ export default function index(props: IGoogleDrive) {
             // Skip display of account chooser and consent dialog for an existing session.
             tokenClient.requestAccessToken({ prompt: '' });
         }
+        // }
     }
 
     /**
