@@ -657,3 +657,23 @@ export async function insertSlidesFromBase64(base64: string) {
         await context.sync();
     })
 }
+
+
+export const openDialog = async (fullUrl: string, options: any = {}, callback?: (result: any) => void): Promise<void> => {
+    const { height = 60, width = 30 } = options;
+    let loginDialog: Office.Dialog;
+    Office.context.ui.displayDialogAsync(fullUrl, { height, width }, function (result) {
+        console.log("Dialog has initialized. Wiring up events");
+        loginDialog = result.value;
+        loginDialog.addEventHandler(Office.EventType.DialogMessageReceived, (event: {
+            message: string;
+            origin: string;
+        }) => {
+
+            loginDialog.close();
+            if (callback) {
+                callback(event.message);
+            }
+        });
+    });
+}

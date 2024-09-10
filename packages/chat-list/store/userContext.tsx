@@ -23,17 +23,15 @@ const UserProvider = ({ children }: any) => {
     try {
       setLoading(true);
       const userState = await userApi.checkUser();
-      const { state, email, version, gpt, exp, gptLimit, noApiKey, interval } = userState;
+      const { state, email, version, exp, gptLimit, interval } = userState;
       // debugger;
       setUser({
         ...user,
         email,
         state,
         version,
-        gpt,
         exp,
         gptLimit,
-        noApiKey,
         interval,
         username: email.split('@')[0],
         isAuthenticated: true,
@@ -41,16 +39,15 @@ const UserProvider = ({ children }: any) => {
       if (userState.key) {
         setToken(userState.key);
       }
-      setLoading(false);
+
     } catch (e) {
       setUser({
         ...user,
         isAuthenticated: false
       });
+    } finally {
+      setLoading(false);
     }
-
-    // setLimit(gptLimit);
-
   };
   const setUserState = useCallback(async (state = {}) => {
     setUser({

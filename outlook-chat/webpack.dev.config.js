@@ -213,7 +213,7 @@ module.exports = async (env, options) => {
             to: "[name]" + "[ext]",
             transform(content) {
               if (!isProd) {
-                return content;
+                return content.toString().replace(new RegExp(urlDev, "g"), "https://localhost/");
               } else {
                 return content.toString().replace(new RegExp(urlDev, "g"), urlProd);
               }

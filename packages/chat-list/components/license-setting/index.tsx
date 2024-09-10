@@ -110,7 +110,7 @@ export default function LicenseSetting() {
         <>
             <Tooltip tip={t('common.login')}>
                 {/* <KeyRound name='openai' className="ml-1" width={16} height={16} onClick={showSignIn} /> */}
-                <div className='block text-xs mr-2 rounded-full border px-2 cursor-pointer whitespace-nowrap' onClick={showSignIn}>
+                <div className='block text-xs rounded-full border px-2 cursor-pointer whitespace-nowrap' onClick={showSignIn}>
                     {t('common.login')}
                 </div>
             </Tooltip>
@@ -134,7 +134,7 @@ export default function LicenseSetting() {
                     <Button
                         variant={"outline"}
                         disabled={loading}
-                        className="mb-1m rounded-sm"
+                        className="mb-1rounded-sm sm:w-full"
                         onClick={signInBy.bind(null, 'google')}
                     >
                         <img
@@ -147,7 +147,7 @@ export default function LicenseSetting() {
                     <Button
                         variant={"outline"}
                         disabled={loading}
-                        className=" rounded-sm"
+                        className=" rounded-sm sm:w-full"
                         onClick={signInBy.bind(null, 'azure-ad')}
                     >
                         <img
@@ -179,10 +179,10 @@ export default function LicenseSetting() {
                     <Button
                         variant={"outline"}
                         disabled={loading}
-                        className=" rounded-sm"
+                        className=" rounded-sm sm:w-full"
                         onClick={onConfirm}
                     >
-                        <span className="ml-5">{t('common.login_with_license_key')}</span>
+                        <span>{t('common.login_with_license_key')}</span>
                     </Button>
                 </div>
                 <p className="px-1 text-sm" dangerouslySetInnerHTML={{

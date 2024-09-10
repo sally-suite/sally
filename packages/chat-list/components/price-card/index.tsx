@@ -35,7 +35,7 @@ export default function PriceCard() {
     return (
         <HoverCard >
             <HoverCardTrigger asChild>
-                <a href='https://www.sally.bot/profile' target='_blank' className={cn('block text-xs mr-2 rounded-full border px-2 cursor-pointer', points <= 1000 ? 'border-red-500' : 'border-primary')} rel="noreferrer">
+                <a href='https://www.sally.bot/profile' target='_blank' className={cn('block text-xs rounded-full border px-2 cursor-pointer', points <= 1000 ? 'border-red-500' : 'border-primary')} rel="noreferrer">
                     {formatNumber(points)}
                 </a>
             </HoverCardTrigger>

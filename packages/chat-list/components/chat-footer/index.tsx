@@ -15,6 +15,7 @@ import LicenseSetting from 'chat-list/components/license-setting'
 import LanguageSwitch from 'chat-list/components/language-switch'
 import { useTranslation } from 'react-i18next';
 import PriceCard from 'chat-list/components/price-card'
+import Loading from '../loading';
 // import Icon from '../icon';
 export default function index() {
     const { t, i18n } = useTranslation('base');
@@ -89,29 +90,34 @@ export default function index() {
             </div>
             <div className='flex flex-row items-center'>
                 {
-                    user.isAuthenticated ? (
+                    userInfoLoading && (
+                        <Loading className='h-7' />
+                    )
+                }
+                {
+                    !userInfoLoading && user.isAuthenticated ? (
                         <PriceCard />
                     ) : null
                 }
                 {
-                    !user.isAuthenticated && (platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
+                    !userInfoLoading && !user.isAuthenticated && (platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
                         <LicenseSetting />
                     )
                 }
-                {
+                {/* {
                     !userInfoLoading && (
                         <>
 
                             {
                                 user.state == 'free' && t('common.sponsor', '') && (
                                     <Tooltip tip={t('common.sponsor', '')}>
-                                        <a target='_blank' rel="noreferrer" href="https://buy.stripe.com/5kA3e3aZ88hbgN2006" >🍔</a>
+                                        <a target='_blank' rel="noreferrer" className=' cursor-pointer ml-2' href="https://buy.stripe.com/5kA3e3aZ88hbgN2006" >🍔</a>
                                     </Tooltip>
                                 )
                             }
                         </>
                     )
-                }
+                } */}
                 {/* {
             !userInfoLoading && user.state === 'paid' && user.gpt === 1 && model == 'gpt-4' && (
               <Tooltip tip={`Remaining: ${Number((GPT4_LIMIT_NUM - gpt4limit).toFixed(0))} GPT4 calls`}>
