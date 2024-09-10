@@ -9,13 +9,12 @@
     "https://www.googleapis.com/auth/userinfo.email",
     "https://www.googleapis.com/auth/userinfo.profile",
     "https://www.googleapis.com/auth/script.external_request",
-    "https://www.googleapis.com/auth/documents.currentonly"
+    "https://www.googleapis.com/auth/documents.currentonly",
+    "https://www.googleapis.com/auth/drive.file"
   ],
   "urlFetchWhitelist": [
-    "https://api.openai.com/",
-    "https://sheet-chat-whisper.openai.azure.com/",
-    "https://sheet-chat-gpt4.openai.azure.com/",
     "https://www.sheet-chat.site/",
+    "https://www.sally.bot/",
     "https://generativelanguage.googleapis.com/"
   ],
   "runtimeVersion": "V8",
