@@ -173,7 +173,7 @@ export default function ToolList(props: IToolListProps) {
                 {t('doc.agent.sally.choose_tool')}
             </p>
             <div className='grid grid-cols-1 gap-2 mt-1'>
-                <div className='grid grid-cols-2 sm:grid-cols-4 gap-1 mt-2  justify-items-center'>
+                <div className='grid grid-cols-2 sm:grid-cols-4 gap-1 mt-2 '>
                     {
                         tooList.map((tool, i) => {
                             return (
