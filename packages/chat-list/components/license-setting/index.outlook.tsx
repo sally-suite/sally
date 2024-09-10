@@ -124,6 +124,7 @@ export default function LicenseSetting() {
                         variant={"outline"}
                         disabled={loading}
                         className=" rounded-sm"
+                        onClick={onConfirm}
                     >
                         <span className="ml-5">{t('common.login_with_license_key')}</span>
                     </Button>
