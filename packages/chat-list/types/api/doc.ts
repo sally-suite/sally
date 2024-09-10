@@ -18,6 +18,7 @@ export interface IDocService {
     insertTitle: (title: string, headingLevel: number) => Promise<void>;
     insertParagraph: (text?: string | string[]) => Promise<void>;
     removeLineBreaks: () => Promise<void>;
+    openDialog: (url: string, options?: any, callback?: (result: any) => void) => Promise<void>;
 }
 
 

@@ -41,7 +41,7 @@ export default function index(props: IModalProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             {/* <DialogTrigger>{title}</DialogTrigger> */}
-            <DialogContent className="p-2 w-[280px] md:w-1/2 overflow-hidden">
+            <DialogContent className="p-2 w-[280px] md:w-1/2 overflow-hidden rounded-md">
                 {
                     title && (
                         <DialogHeader>

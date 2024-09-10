@@ -29,13 +29,13 @@ function getCssLoaders() {
 const isProd = process.env.NODE_ENV === "production";
 
 const ExtConfig = {
-  "sheet-chat": [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
-  python: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
-  "python-slide": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
-  vba: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
-  "doc-chat": [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts"],
-  "slide-chat": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
-  jupyter: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
+  "sheet-chat": [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".office.ts", ".office.tsx"],
+  python: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".office.ts", ".office.tsx"],
+  "python-slide": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts", ".office.ts", ".office.tsx"],
+  vba: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".office.ts", ".office.tsx"],
+  "doc-chat": [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".office.ts", ".office.tsx"],
+  "slide-chat": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts", ".office.ts", ".office.tsx"],
+  jupyter: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".office.ts", ".office.tsx"],
 };
 
 const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];
@@ -210,7 +210,7 @@ module.exports = async (env, options) => {
             to: "[name]" + "[ext]",
             transform(content) {
               if (dev) {
-                return content;
+                return content.toString().replace(new RegExp(urlDev, "g"), "https://localhost/");
               } else {
                 return content.toString().replace(new RegExp(urlDev, "g"), urlProd);
               }

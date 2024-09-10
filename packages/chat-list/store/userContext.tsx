@@ -43,7 +43,10 @@ const UserProvider = ({ children }: any) => {
       }
       setLoading(false);
     } catch (e) {
-      // TODO
+      setUser({
+        ...user,
+        isAuthenticated: false
+      });
     }
 
     // setLimit(gptLimit);

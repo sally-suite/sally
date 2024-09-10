@@ -3,7 +3,7 @@ import Modal from 'chat-list/components/modal'
 import Tooltip from '../tooltip';
 import { Loader2, KeyRound } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
-import { getLicenseConfig, setLicenseConfig, setToken } from 'chat-list/local/local';
+import { getLicenseConfig, getToken, setLicenseConfig, setToken } from 'chat-list/local/local';
 // import userApi from '@api/user'
 import userApi from '@api/user';
 import { UserContext } from 'chat-list/store/userContext';
@@ -11,6 +11,8 @@ import { useTranslation } from 'react-i18next'
 import useChatState from 'chat-list/hook/useChatState';
 import { buildChatMessage } from 'chat-list/utils';
 import CardLicense from 'chat-list/components/card-license';
+import docApi from '@api/doc';
+import Button from '../button';
 
 const memStore = {
     init: false
@@ -36,6 +38,7 @@ export default function LicenseSetting() {
             setToken(token);
             await setLicenseConfig(licenseKey || '')
             setUserState({
+                ...user,
                 isAuthenticated: true
             })
             setOpen(false);
@@ -55,20 +58,39 @@ export default function LicenseSetting() {
     const onValueChange = (e: any) => {
         setLicenseKey(e.target.value);
     }
-
-    const showKey = async () => {
+    const signInBy = async (platfrom: 'azure-ad' | 'google') => {
         // const licenseKey = await getLicenseConfig();
         // appendMsg(buildChatMessage(<CardLicense licenseKey={licenseKey} />, 'card', 'assistant'))
-        setLoading(true);
-        const LicenseKey = await getLicenseConfig();
-        setLicenseKey(LicenseKey);
-        setLoading(false);
-        setOpen(true)
+
+        // setLoading(true);
+        // const LicenseKey = await getLicenseConfig();
+        // setLicenseKey(LicenseKey);
+        // setLoading(false);
+        // setOpen(true)
+        const host = window.location.hostname;
+        setOpen(false)
+        docApi.openDialog(`https://${host}/auth/add-on/callback/target?platform=${platfrom}`, {}, async (message) => {
+            const res = JSON.parse(message)
+            const licenseKey = res.key;
+            const token = await userApi.login(licenseKey);
+            // console.log(token)
+            setToken(token);
+            await setLicenseConfig(licenseKey || '')
+            setUserState({
+                ...user,
+                isAuthenticated: true
+            })
+            setOpen(false);
+        })
+    }
+
+    const showSignIn = () => {
+        setOpen(true);
     }
 
     const checkKey = async () => {
-        const LicenseKey = await getLicenseConfig();
-        if (!LicenseKey) {
+        const token = await getToken();
+        if (!token) {
             setOpen(true);
             if (memStore.init) {
                 return;
@@ -86,17 +108,17 @@ export default function LicenseSetting() {
     }, [authLoading])
     return (
         <>
-            <Tooltip tip={t('common.license.title')}>
-                <KeyRound name='openai' className="ml-1" width={16} height={16} onClick={showKey} />
+            <Tooltip tip={t('common.login')}>
+                {/* <KeyRound name='openai' className="ml-1" width={16} height={16} onClick={showSignIn} /> */}
+                <div className='block text-xs mr-2 rounded-full border px-2 cursor-pointer whitespace-nowrap' onClick={showSignIn}>
+                    {t('common.login')}
+                </div>
             </Tooltip>
-            <Modal title={t('common.license.title')} open={open} showConfirm={true}
+            <Modal title={t('common.login')} open={open}
+                showConfirm={false}
                 showClose={false}
-                onConfirm={onConfirm}
                 confirmText={t('common.confirm')}
                 onClose={() => {
-                    setUserState({
-                        isAuthenticated: true
-                    });
                     setOpen(false);
                 }}
             >
@@ -107,10 +129,41 @@ export default function LicenseSetting() {
                         </div>
                     )
                 }
+
+                <div className="grid gap-4 py-4 px-2">
+                    <Button
+                        variant={"outline"}
+                        disabled={loading}
+                        className="mb-1m rounded-sm"
+                        onClick={signInBy.bind(null, 'google')}
+                    >
+                        <img
+                            className=' h-6 w-6'
+                            src="https://www.sally.bot/image/google-48.png"
+                            alt="google"
+                        />
+                        <span className="ml-5 w-32">{t('common.login_with_google')}</span>
+                    </Button>
+                    <Button
+                        variant={"outline"}
+                        disabled={loading}
+                        className=" rounded-sm"
+                        onClick={signInBy.bind(null, 'azure-ad')}
+                    >
+                        <img
+                            className=' h-6 w-6'
+                            src="https://www.sally.bot/image/microsoft-48.png"
+                            alt="microsoft"
+                        />
+                        <span className="ml-5  w-32">{t('common.login_with_microsoft')}</span>
+                    </Button>
+                </div>
+
+                <hr />
                 {
                     !loading && (
                         <div className="p-1">
-                            <Input placeholder='Input your Access Key' value={licenseKey} onChange={onValueChange} />
+                            <Input placeholder={t('common.license.input_placeholder')} value={licenseKey} onChange={onValueChange} />
                             {
                                 error && (
                                     <p className='p-1 text-red-500'>
@@ -122,8 +175,17 @@ export default function LicenseSetting() {
                         </div>
                     )
                 }
-
-                <p className="px-1" dangerouslySetInnerHTML={{
+                <div>
+                    <Button
+                        variant={"outline"}
+                        disabled={loading}
+                        className=" rounded-sm"
+                        onClick={onConfirm}
+                    >
+                        <span className="ml-5">{t('common.login_with_license_key')}</span>
+                    </Button>
+                </div>
+                <p className="px-1 text-sm" dangerouslySetInnerHTML={{
                     __html: t('common.license.desc')
                 }}>
                 </p>

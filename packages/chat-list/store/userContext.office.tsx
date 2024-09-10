@@ -7,7 +7,7 @@ import { login } from 'chat-list/service/auth';
 const UserContext = createContext<IUserContextState>(null);
 
 const UserProvider = ({ children }: any) => {
-  const [user, setUser] = useState<IUserState>(null);
+  const [user, setUser] = useState<IUserState>({});
   const [points, setPoints] = useState(0);
   const [loading, setLoading] = useState(true);
 
@@ -34,8 +34,8 @@ const UserProvider = ({ children }: any) => {
     try {
       setLoading(true);
       const token = await getToken();
-      const check = await checkToken(token);
-      if (!check) {
+
+      if (!token) {
         const licenseKey = getLicenseConfig();
         if (licenseKey) {
           const token = await login(licenseKey);
@@ -48,24 +48,22 @@ const UserProvider = ({ children }: any) => {
           return;
         }
       }
+
       const userState = await userApi.checkUser();
-      const { state, email, version, gpt, exp, gptLimit, noApiKey, interval } = userState;
+      const { state, email, version, exp, gptLimit, interval } = userState;
       // console.log(userState)
       setUser({
         ...user,
         email,
         state,
         version,
-        gpt,
         exp,
         gptLimit,
-        noApiKey,
         interval,
         username: email.split('@')[0],
         isAuthenticated: true
       });
-      updatePoints();
-      setLoading(false);
+      await updatePoints();
     } catch (e) {
       if (e.code == 401) {
         setUser({
@@ -76,9 +74,6 @@ const UserProvider = ({ children }: any) => {
     } finally {
       setLoading(false);
     }
-
-    // setLimit(gptLimit);
-
   };
 
   const setUserState = useCallback(async (state = {}) => {
@@ -138,6 +133,7 @@ const UserProvider = ({ children }: any) => {
   if (!user) {
     return null;
   }
+  console.log(user)
   // console.log(gpt4limit, gpt3limit)
   return (
     <UserContext.Provider value={{

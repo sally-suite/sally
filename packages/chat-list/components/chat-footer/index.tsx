@@ -65,7 +65,7 @@ export default function index() {
     const onAlertClose = () => {
         setAlert({ open: false, title: '', content: '' })
     }
-
+    console.log(user)
     return (
         <div className='flex flex-row px-1 pb-1 justify-between items-center text-gray-500'>
             <div className='flex flex-row items-center'>
@@ -80,19 +80,28 @@ export default function index() {
                         <GeminiSetting />
                     )
                 }
-                {
+                {/* {
                     (platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
                         <LicenseSetting />
                     )
-                }
+                } */}
 
             </div>
             <div className='flex flex-row items-center'>
-
+                {
+                    user.isAuthenticated ? (
+                        <PriceCard />
+                    ) : null
+                }
+                {
+                    !user.isAuthenticated && (platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
+                        <LicenseSetting />
+                    )
+                }
                 {
                     !userInfoLoading && (
                         <>
-                            <PriceCard />
+
                             {
                                 user.state == 'free' && t('common.sponsor', '') && (
                                     <Tooltip tip={t('common.sponsor', '')}>
