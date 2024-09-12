@@ -22,7 +22,9 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   shortDescription = "Generate python code to create Powerpoint.";
   description = description;
   instruction = instruction;
-  introduce = i18n.t('agent:python-slide_introduction', "Hi! How can I assist you today?");
+  introduce = () => {
+    return i18n.t('agent:python-slide_introduction', "Hi! How can I assist you today?");
+  }
   fileConfig = {
     accept: {
       text: false,

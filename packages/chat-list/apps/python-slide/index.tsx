@@ -65,7 +65,7 @@ interface IMainProps {
 
 export default function Main({ docType, plugins }: IMainProps) {
   const [wellcome, setWellcome] = useState(getLocalStore('sheet-chat-wellcome'));
-  const { t, i18n } = useTranslation('base', {
+  const { t, i18n } = useTranslation(['base'], {
     lng: 'en-US',
   });
 
@@ -79,7 +79,7 @@ export default function Main({ docType, plugins }: IMainProps) {
     <React.StrictMode>
       <TooltipProvider>
         <UserProvider>
-          <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
+          <ChatProvider docType={docType} plugins={plugins}>
             {
               wellcome && (
                 <RouterProvider router={router} />
