@@ -16,6 +16,7 @@ import LanguageSwitch from 'chat-list/components/language-switch'
 import { useTranslation } from 'react-i18next';
 import PriceCard from 'chat-list/components/price-card'
 import Loading from '../loading';
+import { Headphones } from 'lucide-react';
 // import Icon from '../icon';
 export default function index() {
     const { t, i18n } = useTranslation('base');
@@ -157,7 +158,11 @@ export default function index() {
                         </>
                     )
                 } */}
-
+                <Tooltip tip={t('common.technical_support', 'Technical Support')}>
+                    <a target='_blank' rel="noreferrer" href="https://discord.gg/txPgpZmv36">
+                        <Headphones width={16} height={16} className="ml-2" />
+                    </a>
+                </Tooltip>
                 <Tooltip tip={t('common.change_language', 'Change Language')}>
                     <LanguageSwitch />
                 </Tooltip>
