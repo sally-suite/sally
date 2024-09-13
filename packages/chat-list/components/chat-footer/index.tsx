@@ -92,11 +92,11 @@ export default function index() {
             <div className='flex flex-row items-center'>
                 {
                     userInfoLoading && (
-                        <Loading className='h-7' />
+                        <Loading className='h-6 w-6' />
                     )
                 }
                 {
-                    !userInfoLoading && user.isAuthenticated ? (
+                    (!userInfoLoading && user.isAuthenticated) ? (
                         <PriceCard />
                     ) : null
                 }

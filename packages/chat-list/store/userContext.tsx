@@ -39,7 +39,9 @@ const UserProvider = ({ children }: any) => {
       if (userState.key) {
         setToken(userState.key);
       }
-
+      if (version !== 'pro' && version !== 'standard' && version !== 'trial') {
+        await updatePoints();
+      }
     } catch (e) {
       setUser({
         ...user,
@@ -81,15 +83,18 @@ const UserProvider = ({ children }: any) => {
 
   const updatePoints = async () => {
     try {
-      if (user?.isAuthenticated) {
-        const points = await userApi.getPoints();
-        if (typeof points !== 'undefined') {
-          setPoints(points)
-        }
+      const points = await userApi.getPoints();
+      if (typeof points !== 'undefined') {
+        setPoints(points)
       }
     } catch (e) {
       console.log(e)
     }
+  }
+
+
+  const checkLicense = async (licenseKey: string) => {
+    // TODO
   }
 
   useLayoutEffect(() => {
@@ -100,9 +105,9 @@ const UserProvider = ({ children }: any) => {
   //   checkLimit();
   // }, [gptFreelimitLoading, gpt4limitLoading, gpt3limitLoading, timestampLoading]);
 
-  useEffect(() => {
-    updatePoints();
-  }, [user?.isAuthenticated])
+  // useEffect(() => {
+  //   updatePoints();
+  // }, [user?.isAuthenticated])
 
   if (!user) {
     return null;
@@ -114,7 +119,8 @@ const UserProvider = ({ children }: any) => {
       user,
       setUserState,
       points,
-      updatePoints
+      updatePoints,
+      checkLicense
     }}>
       {children}
     </UserContext.Provider>

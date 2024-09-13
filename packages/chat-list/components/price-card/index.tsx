@@ -9,7 +9,7 @@ import {
 } from "chat-list/components/ui/hover-card"
 import { cn } from 'chat-list/lib/utils';
 import { formatNumber, formatNumberWithCommas } from 'chat-list/utils';
-import { PointConfig } from 'chat-list/config/price';
+// import { PointConfig } from 'chat-list/config/price';
 
 const priceTime: any = {
     "2": '12',
@@ -20,11 +20,12 @@ const priceTime: any = {
 export default function PriceCard() {
     const { t } = useTranslation('base');
     const { user, loading: userInfoLoading, points } = useUserState();
+
     if (userInfoLoading || !user.isAuthenticated) {
         return null;
     }
 
-    if (user.version === 'pro' || user.version === 'trial') {
+    if (user.version === 'pro' || user.version === 'standard' || user.version === 'trial') {
         return (
             <a href='https://www.sally.bot/profile' target='_blank' rel="noreferrer" className='text-xs rounded-full border px-2 cursor-pointer'>
                 {user.version.toUpperCase()}
@@ -52,7 +53,7 @@ export default function PriceCard() {
                 {
                     points < 1000 && (
                         <>
-                            <div className='text-sm text-left'>
+                            {/* <div className='text-sm text-left'>
                                 <div>
                                     1M <span className=' text-gray-500'>credits</span>
                                 </div>
@@ -96,8 +97,8 @@ export default function PriceCard() {
                                         )
                                     })
                                 }
-                            </div>
-                            <div className='text-sm text-center mt-2'>
+                            </div> */}
+                            <div className='text-sm text-center mt-1'>
                                 <a className='link' target='_blank' rel="noreferrer" href="https://www.sally.bot/#pricing" >
                                     {
                                         t('common.plans_pricing', 'Plans & Pricing')

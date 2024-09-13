@@ -54,7 +54,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools = ['pip_install', 'python_interpreter'];
-  agents = ['analyst'];
+  // agents = [];
   injectContext = async () => {
     return await getSheetInfo()
   }

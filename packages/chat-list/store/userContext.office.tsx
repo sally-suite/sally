@@ -2,7 +2,7 @@ import userApi from '@api/user';
 
 import React, { createContext, useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { IUserContextState, IUserState } from 'chat-list/types/user';
-import { getLicenseConfig, getToken, getTokenExpireTime, setToken } from 'chat-list/local/local';
+import { getLicenseConfig, setLicenseConfig, getToken, getTokenExpireTime, setToken } from 'chat-list/local/local';
 import { login } from 'chat-list/service/auth';
 const UserContext = createContext<IUserContextState>(null);
 
@@ -63,7 +63,9 @@ const UserProvider = ({ children }: any) => {
         username: email.split('@')[0],
         isAuthenticated: true
       });
-      await updatePoints();
+      if (version !== 'pro' && version !== 'standard' && version !== 'trial') {
+        await updatePoints();
+      }
     } catch (e) {
       if (e.code == 401) {
         setUser({
@@ -106,14 +108,43 @@ const UserProvider = ({ children }: any) => {
   //   }
   // }
 
+  const checkLicense = async (licenseKey: string) => {
+    try {
+      setLoading(true);
+      const token = await userApi.login(licenseKey);
+      // console.log(token)
+      setToken(token);
+      await setLicenseConfig(licenseKey || '');
+      const userState = await userApi.checkUser();
+      const { state, email, version, exp, gptLimit, interval } = userState;
+      // console.log(userState)
+      setUser({
+        ...user,
+        email,
+        state,
+        version,
+        exp,
+        gptLimit,
+        interval,
+        username: email.split('@')[0],
+        isAuthenticated: true
+      });
+      if (version !== 'pro' && version !== 'standard' && version !== 'trial') {
+        await updatePoints();
+      }
+    } catch (e) {
+      console.log(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
 
   const updatePoints = async () => {
     try {
-      if (!loading && user?.isAuthenticated) {
-        const points = await userApi.getPoints();
-        if (typeof points !== 'undefined') {
-          setPoints(points)
-        }
+      const points = await userApi.getPoints();
+      if (typeof points !== 'undefined') {
+        setPoints(points)
       }
     } catch (e) {
       console.log(e)
@@ -125,15 +156,11 @@ const UserProvider = ({ children }: any) => {
     // loadApiLimit();
   }, []);
 
-  useEffect(() => {
-    updatePoints();
-  }, [loading, user?.isAuthenticated])
-
 
   if (!user) {
     return null;
   }
-  console.log(user)
+  // console.log(user)
   // console.log(gpt4limit, gpt3limit)
   return (
     <UserContext.Provider value={{
@@ -143,7 +170,8 @@ const UserProvider = ({ children }: any) => {
       setUserState,
       // setGptFreelimit
       points,
-      updatePoints
+      updatePoints,
+      checkLicense
     }}>
       {children}
     </UserContext.Provider>

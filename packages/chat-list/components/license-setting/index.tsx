@@ -1,16 +1,12 @@
 import React, { useContext, useEffect, useState } from 'react'
 import Modal from 'chat-list/components/modal'
 import Tooltip from '../tooltip';
-import { Loader2, KeyRound } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
-import { getLicenseConfig, getToken, setLicenseConfig, setToken } from 'chat-list/local/local';
+import { getToken } from 'chat-list/local/local';
 // import userApi from '@api/user'
-import userApi from '@api/user';
 import { UserContext } from 'chat-list/store/userContext';
 import { useTranslation } from 'react-i18next'
-import useChatState from 'chat-list/hook/useChatState';
-import { buildChatMessage } from 'chat-list/utils';
-import CardLicense from 'chat-list/components/card-license';
 import docApi from '@api/doc';
 import Button from '../button';
 
@@ -19,28 +15,16 @@ const memStore = {
 }
 
 export default function LicenseSetting() {
-    const { user, setUserState, loading: authLoading, updatePoints } = useContext(UserContext);
-    const { appendMsg } = useChatState();
+    const { loading: authLoading, checkLicense } = useContext(UserContext);
     const [open, setOpen] = useState(false);
     const [licenseKey, setLicenseKey] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const { t } = useTranslation('base');
-    const onOpen = async () => {
-        setOpen(true);
-        await loadKey();
-    }
     const onConfirm = async () => {
         try {
             setError('')
-            const token = await userApi.login(licenseKey);
-            // console.log(token)
-            setToken(token);
-            await setLicenseConfig(licenseKey || '')
-            setUserState({
-                ...user,
-                isAuthenticated: true
-            })
+            await checkLicense(licenseKey)
             setOpen(false);
         } catch (e) {
             setError(e.message);
@@ -48,12 +32,6 @@ export default function LicenseSetting() {
 
     }
 
-    const loadKey = async () => {
-        setLoading(true);
-        const LicenseKey = await getLicenseConfig();
-        setLicenseKey(LicenseKey);
-        setLoading(false);
-    }
 
     const onValueChange = (e: any) => {
         setLicenseKey(e.target.value);
@@ -72,14 +50,7 @@ export default function LicenseSetting() {
         docApi.openDialog(`https://${host}/auth/add-on/callback/target?platform=${platfrom}`, {}, async (message) => {
             const res = JSON.parse(message)
             const licenseKey = res.key;
-            const token = await userApi.login(licenseKey);
-            // console.log(token)
-            setToken(token);
-            await setLicenseConfig(licenseKey || '')
-            setUserState({
-                ...user,
-                isAuthenticated: true
-            })
+            await checkLicense(licenseKey)
             setOpen(false);
         })
     }

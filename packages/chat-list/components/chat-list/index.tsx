@@ -53,14 +53,11 @@ const App = (props: IChatListProps) => {
     plugin,
     setPlugin,
     plugins,
-    setPlugins,
     docType,
-    platform,
     newChat,
     mode,
     setMode,
     placeholder,
-    lang,
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -170,26 +167,23 @@ const App = (props: IChatListProps) => {
     );
   }
 
-  if (mode === 'custom') {
-    if (plugin.render) {
-      pageView(plugin.action);
-      return (
-        <div className={cn('flex flex-col h-screen relative bg-white', className)}>
-          {/* <ChatHeader /> */}
-          <Header title={plugin.name} onBack={() => {
-            setMode('chat');
-            if (plugin.mode === 'custom') {
-              setPlugin(plugins.find(p => p.action === plugins[0].action));
-            }
-          }} />
-          <div className='flex-1 overflow-auto'>
-            <ErrorBoundary>
-              {plugin.render()}
-            </ErrorBoundary>
-          </div>
+  if (plugin.mode == 'custom' && plugin.render) {
+    pageView(plugin.action);
+    return (
+      <div className={cn('flex flex-col h-screen relative bg-white', className)}>
+        {/* <ChatHeader /> */}
+        <Header title={plugin.name} onBack={() => {
+          navigate(`/`)
+          setMode('chat')
+        }} />
+        <div className='flex-1 overflow-auto'>
+          <ErrorBoundary>
+            {plugin.render()}
+          </ErrorBoundary>
         </div>
-      );
-    }
+      </div>
+    );
+
   }
   return (
     <div className={cn('flex flex-col h-screen relative bg-white', className)}>

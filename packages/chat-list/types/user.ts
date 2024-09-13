@@ -14,6 +14,7 @@ export interface IUserContextState {
   updatePoints: () => void;
   loading: boolean;
   setUserState: (user: Partial<IUserState>) => void;
+  checkLicense: (license: string) => void;
 }
 
 export interface IUserState {

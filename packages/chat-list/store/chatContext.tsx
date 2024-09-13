@@ -410,7 +410,9 @@ const ChatProvider = ({
     args.model = args.model || model;
     args.temperature = typeof args.temperature === 'undefined' ? 0.7 : args.temperature;
     const result = await chat(args, callback);
-    updatePoints();
+    if (user.version !== 'pro' && user.version !== 'standard' && user.version !== 'trial') {
+      updatePoints();
+    }
     return result;
   }, [model]);
 
