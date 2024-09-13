@@ -33,6 +33,6 @@ function onDocOpen() {
     .createMenu(APP_NAME)
     // .addItem('Start', 'showMainPanel')
     .addItem('🚀 Launch', 'showChatPanelForDoc')
-    .addItem('👩‍💻 Create by Python', 'showPythonForSlide')
+    .addItem('👩‍💻 Create with Python', 'showPythonForSlide')
     .addToUi();
 }

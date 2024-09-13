@@ -27,6 +27,6 @@ function showModalDialog(file, title, width = 1500, height = 900) {
 function onDocOpen() {
   DocumentApp.getUi() // Or DocumentApp or SlidesApp or FormApp.
     .createMenu(APP_NAME)
-    .addItem('Launch', 'showChatPanelForDoc')
+    .addItem('🚀 Launch', 'showChatPanelForDoc')
     .addToUi();
 }
