@@ -1,5 +1,5 @@
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
-import { IChatMessage } from 'chat-list/types/message';
+import { IChatMessage, QuickReplyItem } from 'chat-list/types/message';
 import React from 'react';
 // import docApi from '@api/slide'
 import i18n from 'chat-list/locales/i18n';
@@ -9,7 +9,8 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce'
 // import { func } from 'chat-list/tools/slide/create/generate_speaker_notes'
 // import introduction from './prompt/introduction.md'
-
+import slides from 'chat-list/tools/slide/create/generate_ppt_by_step_v2/prompts/slides.json';
+import slideApi from '@api/slide'
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
@@ -21,6 +22,17 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   // introduce = i18n.t('prompt:slide_introduction', "Hi! I'm Sally,How can I assist you today?");
   introduce = () => {
     return <CardIntroduce />
+  }
+  quickReplies = () => {
+    return [
+      {
+        code: 'test',
+        name: 'test'
+      }
+    ]
+  }
+  onQuickReply = () => {
+    slideApi.generateSlide(slides);
   }
   instruction = instruction;
   fileConfig = {

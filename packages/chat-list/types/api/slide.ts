@@ -7,16 +7,16 @@ export interface IChatWithPromptOptions {
 }
 
 export interface ISlideItem {
-    type?: 'cover' | 'overview' | 'page' | 'end',
+    type?: 'cover' | 'overview' | 'slide' | 'section' | 'end',
     title: string;
     subtitle?: string;
     text?: string;
-    list?: string[];
+    list?: { title: string, description: string }[];
     image?: {
         src: string;
         width?: number;
         height?: number;
-    };
+    }[];
     notes?: string;
 }
 
