@@ -18,10 +18,10 @@ export const MODEL_LIST = [
     //     value: 'free',
     //     name: 'FREE'
     // },
-    {
-        value: 'deepseek-chat',
-        name: 'DEEPSEAK'
-    },
+    // {
+    //     value: 'deepseek-chat',
+    //     name: 'DEEPSEAK'
+    // },
     {
         value: 'gpt-4o-mini',
         name: 'GPT-4o-mini'
