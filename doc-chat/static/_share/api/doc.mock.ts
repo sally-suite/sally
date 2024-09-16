@@ -40,5 +40,8 @@ Crash --> [*]
   removeLineBreaks = async (value: string) => {
     return value.replace(/\n/g, ' ');
   }
+  runScript = async (script: string) => {
+    return;
+  }
 }
 export default new SheetServiceMock();

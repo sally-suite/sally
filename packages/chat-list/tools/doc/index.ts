@@ -5,10 +5,11 @@ import writer from './writer';
 import formula from './formula';
 import uml from './uml';
 import common from 'chat-list/tools/common';
+import Coder from './coder'
 import { ITool } from 'chat-list/types/plugin';
 
 export const toolList: ITool[][] = [
-    translate, writer, formula, uml, common
+    translate, writer, formula, uml, common, Coder
 ]
 
 export default toolList;
