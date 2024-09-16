@@ -117,7 +117,7 @@ export const generatePageByTemplate2 = (slide: pptxgen.Slide, item: ISlideItem, 
     const columnHeight = 2.5;
     const titleFontSize = 16;
     const descFontSize = 12;
-    const columnTop = 1;
+    const columnTop = 1.5;
 
     let currentX = 0;
 
@@ -160,25 +160,32 @@ export const generatePageByTemplate2 = (slide: pptxgen.Slide, item: ISlideItem, 
                 [
                     {
                         text: listItem.title + '\n', options: {
-                            fontSize: 18, bold: true,
+                            fontSize: 18,
+                            bold: true,
                             // color: colors.fontColor,
-                            lineSpacing: 22
+                            lineSpacing: 26,
+                            fill: null,
+                            placeholder: 'Title'
                         }
                     },
                     {
                         text: listItem.description, options: {
                             fontSize: 14,
+                            fill: null,
+                            placeholder: 'Title'
                             // color: colors.fontColor,
                         }
                     }
                 ],
                 {
-                    x: currentX,
+                    x: currentX + 0.1,
                     y: currentY + columnHeight,
-                    w: imageWidth,
+                    w: imageWidth - 0.2,
                     h: 1.5,
                     align: 'left',
-                    placeholder: 'Content',
+                    fill: null,
+                    placeholder: 'Title',
+                    lineSpacing: 80
                     // fill: {
                     //     color: index % 2 == 0 ? colors.highlightColor : lightenColor(colors.highlightColor, 0.4),
                     // }
@@ -246,13 +253,17 @@ export const generatePageByTemplate1 = (slide: pptxgen.Slide, item: ISlideItem, 
                         options: {
                             fontSize: 18, bold: true,
                             // color: colors.fontColor,
-                            lineSpacing: 22
+                            lineSpacing: 22,
+                            fill: null,
+                            placeholder: 'Title',
                         }
                     },
                     {
                         text: listItem.description,
                         options: {
                             fontSize: 14,
+                            fill: null,
+                            placeholder: 'Title',
                             // color: colors.fontColor,
                         }
                     }
@@ -263,7 +274,8 @@ export const generatePageByTemplate1 = (slide: pptxgen.Slide, item: ISlideItem, 
                     w: 5.5,
                     h: titleHeight + descHeight,
                     align: 'left',
-                    placeholder: 'Content',
+                    placeholder: 'Title',
+                    margin: [0.2, 0.2, 0.2, 0.2]
                     // fill: {
                     //     color: index % 2 == 0 ? colors.highlightColor : lightenColor(colors.highlightColor, 0.4),
                     // }
