@@ -12,6 +12,7 @@ RULE:
 - If have other functions, put them in main
 - do not set parameters for main function
 - Use latest version of Office JavsaScript API, refer to CODE TEMPLATE to generate code
+- By default, content is inserted at the cursor position
 
 UPDATE FONT STYLE CODE TEMPLATE:
 
@@ -19,7 +20,7 @@ UPDATE FONT STYLE CODE TEMPLATE:
 function main() {
   Word.run(function (context) {
     var selection = context.document.getSelection();
-
+    // set font style
     selection.font.name = '仿宋';
     selection.font.size = 12;
     selection.font.color = '#000000';
@@ -30,6 +31,10 @@ function main() {
     selection.font.strikeThrough = false;
 
     selection.font.load();
+
+    // insert content
+    var description = 'insert description';
+    selection.insertText(description, Word.InsertLocation.replace);
 
     return context
       .sync()
@@ -48,16 +53,14 @@ UPDATE PARAGRAPH PROPERTY CODE TEMPLATE:
 ```javascript
 function main() {
   Word.run(function (context) {
-    // 获取文档的当前选区
     var selection = context.document.getSelection();
 
-    // 加载段落属性
     selection.paragraphs.load('items');
 
     return context.sync().then(function () {
       for (var i = 0; i < selection.paragraphs.items.length; i++) {
         var paragraph = selection.paragraphs.items[i];
-
+        // set paragraph style
         paragraph.spaceBefore = 12;
         paragraph.spaceAfter = 12;
         paragraph.lineSpacing = 15;
@@ -77,12 +80,12 @@ INSERT TABLE CODE TEMPLATE:
 ```javascript
 function main() {
   Word.run(function (context) {
-    var body = context.document.body;
+    var selection = context.document.getSelection();
     var values = [
       ['0', '1', '2'],
       ['3', '4', '5'],
     ];
-    var table = body.insertTable(
+    var table = selection.insertTable(
       values.length,
       values[0].length,
       'End',
@@ -90,7 +93,7 @@ function main() {
     );
 
     table.getBorder(Word.BorderLocation.all).color = borderColor;
-
+    // set table style
     for (let i = 0; i < values.length; i++) {
       if (i == 0) {
         for (let j = 0; j < values[i].length; j++) {

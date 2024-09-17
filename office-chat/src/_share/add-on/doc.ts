@@ -167,7 +167,7 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
     var body = context.document.body;
 
     // 插入一个新的表格
-    var table = body.insertTable(values.length, values[0].length, "End", values);
+    var table = body.insertTable(values.length, values[0].length, Word.InsertLocation.end, values);
     // table.styleBuiltIn = Word.BuiltInStyleName.gridTable5Dark_Accent2;
     // table.styleFirstColumn = false;
     // table.style.
