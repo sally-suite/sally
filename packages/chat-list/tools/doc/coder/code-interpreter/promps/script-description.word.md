@@ -21,7 +21,7 @@ function main() {
   Word.run(function (context) {
     var selection = context.document.getSelection();
     // set font style
-    selection.font.name = '仿宋';
+    selection.font.name = 'Arial';
     selection.font.size = 12;
     selection.font.color = '#000000';
     selection.font.bold = true;
@@ -85,15 +85,24 @@ function main() {
       ['0', '1', '2'],
       ['3', '4', '5'],
     ];
+    const headerRowColor = '#f5f5f5';
+    const headerFontColor = '#000000';
+    const firstRowColor = '#ffffff';
+    const secondRowColor = '#f3f3f3';
+    const footerRowColor = '#fffff';
+    const borderColor = '#EDEDED';
+    const rowFontColor = '#000000';
+    const theme = 'LIGHT_GREY';
+
     var table = selection.insertTable(
       values.length,
       values[0].length,
-      'End',
+      Word.InsertLocation.after,
       values
     );
 
     table.getBorder(Word.BorderLocation.all).color = borderColor;
-    // set table style
+
     for (let i = 0; i < values.length; i++) {
       if (i == 0) {
         for (let j = 0; j < values[i].length; j++) {
@@ -107,6 +116,20 @@ function main() {
           cell.parentRow.setCellPadding(Word.CellPaddingLocation.right, 5);
         }
         continue;
+      }
+      for (let j = 0; j < values[i].length; j++) {
+        let cell = table.getCell(i, j);
+        cell.parentRow.font.color = rowFontColor;
+        cell.parentRow.font.bold = false;
+        cell.parentRow.setCellPadding(Word.CellPaddingLocation.top, 5);
+        cell.parentRow.setCellPadding(Word.CellPaddingLocation.bottom, 5);
+        cell.parentRow.setCellPadding(Word.CellPaddingLocation.left, 5);
+        cell.parentRow.setCellPadding(Word.CellPaddingLocation.right, 5);
+        if (i % 2 == 0) {
+          cell.shadingColor = secondRowColor;
+        } else {
+          cell.shadingColor = firstRowColor;
+        }
       }
     }
   });

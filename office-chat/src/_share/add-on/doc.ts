@@ -164,28 +164,13 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
     } = options;
     const context = await Word.run(async (context) => context);
     // 获取当前文档的内容
-    var body = context.document.body;
+    var body = context.document.getSelection();
 
     // 插入一个新的表格
-    var table = body.insertTable(values.length, values[0].length, Word.InsertLocation.end, values);
-    // table.styleBuiltIn = Word.BuiltInStyleName.gridTable5Dark_Accent2;
-    // table.styleFirstColumn = false;
-    // table.style.
+    var table = body.insertTable(values.length, values[0].length, Word.InsertLocation.after, values);
+
     table.getBorder(Word.BorderLocation.all).color = borderColor;
-    // table.rows.load(['items'])
-    // await context.sync();
-    // table.rows.items[0].font.color = headerFontColor;
-    // table.rows.items[0].shadingColor = headerRowColor;
-    // // 遍历二维数组并将数据填充到表格中
-    // for (var i = 1; i < values.length; i++) {
-    //     let row = table.rows.items[i];
-    //     row.font.color = rowFontColor;
-    //     if (i % 2 == 0) {
-    //         row.shadingColor = secondRowColor;
-    //     } else {
-    //         row.shadingColor = firstRowColor;
-    //     }
-    // }
+
     for (let i = 0; i < values.length; i++) {
         if (i == 0) {
             for (let j = 0; j < values[i].length; j++) {
