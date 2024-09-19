@@ -132,6 +132,7 @@ function main() {
         }
       }
     }
+    return context.sync();
   });
 }
 ```
