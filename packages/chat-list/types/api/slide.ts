@@ -41,3 +41,73 @@ export interface ISlideService {
     insertSlidesFromBase64?: (bae64: string) => Promise<void>;
     runScript: (script: string) => Promise<void>;
 }
+
+
+type LayoutType = "TITLE_AND_CONTENT";
+
+interface Background {
+    color: string; // 背景颜色
+    image?: string; // 背景图片URL（可选）
+}
+
+export interface Style {
+    fontSize: number;
+    fontColor: string;
+    fontFamily: string;
+    bold: boolean;
+    italic: boolean;
+    underline: boolean;
+    bullet?: boolean; // 仅适用于文本类型
+}
+
+export interface Position {
+    x: number; // 英寸
+    y: number; // 英寸
+}
+
+export interface Size {
+    width: number; // 英寸
+    height: number; // 英寸
+}
+
+export interface SlideElement {
+    type: "title" | "text" | "image" | "chart";
+    content: string;
+    style: Style;
+    position: Position;
+    size: Size;
+    src?: string; // 仅适用于图片类型
+    chartType?: "BAR"; // 仅适用于图表类型
+    data?: { label: string; value: number }[]; // 仅适用于图表类型
+}
+
+export interface Slide {
+    id: string;
+    layout: LayoutType;
+    background: Background;
+    elements: SlideElement[];
+}
+
+export interface Theme {
+    colors: {
+        primary: string;
+        secondary: string;
+    };
+    fonts: {
+        title: string;
+        body: string;
+    };
+}
+
+export interface Metadata {
+    title: string;
+    subject: string;
+    author: string;
+    company: string;
+}
+
+export interface Presentation {
+    slides: Slide[];
+    theme: Theme;
+    metadata: Metadata;
+}

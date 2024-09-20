@@ -23,6 +23,7 @@ import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 import PythonEditor from 'chat-list/pages/python-editor';
 import Jupyter from 'chat-list/pages/jupyter';
+import PPTRender from 'chat-list/pages/ppt-render';
 
 const router = createHashRouter(
     [
@@ -45,6 +46,10 @@ const router = createHashRouter(
         {
             path: '/jupyter',
             element: <Jupyter />,
+        },
+        {
+            path: '/presentation',
+            element: <PPTRender />,
         },
         // {
         //   path: '/agent-store',
