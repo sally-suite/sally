@@ -1,4 +1,4 @@
-import { base64ToFile, buildChatMessage, extractCodeFromMd, isEmpty, parseCellAddress, snakeToWords, template } from "chat-list/utils";
+import { base64ToFile, buildChatMessage, extractCodeFromMd, extractJsonDataFromMd, isEmpty, parseCellAddress, snakeToWords, template } from "chat-list/utils";
 import { getSheetInfo, getValues } from "chat-list/service/sheet";
 import React from "react";
 import { chatByTemplate, chatWithImage } from "chat-list/service/message";
@@ -9,6 +9,8 @@ import screenshotSheetInfoPrompt from './prompts/screenshot_sheetinfo.md';
 import sheetApi from '@api/sheet';
 import { ChatState, IChatPlugin } from "chat-list/types/plugin";
 import understandPrompt from './prompts/understand.md'
+import intendPrompt from './prompts/intend.md'
+import introducePrompt from './prompts/introduce.md'
 import { ISheetInfo } from "chat-list/types/api/sheet";
 
 
@@ -93,7 +95,7 @@ export const dataRangeAnalyzeMixin = {
      * @returns 
      */
     analyzeDataRange: async function (input: string) {
-        const { setTyping, appendMsg, updateMsg, agentTools, tools } = this.context;
+        const { setTyping, appendMsg, updateMsg } = this.context;
         let isAppend = false;
         const sheetInfo = await sheetApi.getSheetInfo();
         const activeRange = sheetInfo.activeRange;
@@ -138,7 +140,7 @@ export const dataRangeAnalyzeMixin = {
      * @returns 
      */
     analyzeSheetInfo: async function (input: string): Promise<string> {
-        const { setTyping, appendMsg, updateMsg, agentTools, tools } = this.context;
+        const { setTyping, appendMsg, updateMsg } = this.context;
 
         const sheetInfo = await sheetApi.getSheetInfo();
 
@@ -176,8 +178,14 @@ export const dataRangeAnalyzeMixin = {
         }
     },
     showSheetInfo: async function (message: any) {
-        const { setTyping, model, plugins, appendMsg, updateMsg, agentTools, tools } = this.context as ChatState;
+        const { setTyping, appendMsg, updateMsg, agentTools, tools } = this.context as ChatState;
         setTyping(true);
+        const intend = await this.analyzeIntend(message);
+        if (intend == '1' || intend == '2') {
+            await this.introduceCapabilities(message);
+            return;
+        }
+
         const sheet = await sheetApi.getSheetInfo();
         const activeRange = sheet.activeRange;
         if (!this.isSelectedRange(activeRange)) {
@@ -218,5 +226,54 @@ export const dataRangeAnalyzeMixin = {
             this.push({ role: 'assistant', content: result.content })
             return;
         }
+    },
+    /**
+     * 
+     * @param message 
+     * @returns 1:say hello,2:ask capabilities,3:ask questions about sheet
+     */
+    analyzeIntend: async function (message: any): Promise<'1' | '2' | '3'> {
+        const res = await chatByTemplate(intendPrompt, {
+            input: message.content
+        }, {
+            stream: false,
+            response_format: {
+                type: "json_object"
+            }
+        })
+        const result = extractJsonDataFromMd(res.content) as { type: '1' | '2' | '3' }
+        if (result) {
+            return result.type;
+        }
+        return '3'
+    },
+    introduceCapabilities: async function (message: any) {
+        const { appendMsg, updateMsg, agentTools, tools } = this.context as ChatState;
+        const toolList = agentTools.map((item) => {
+            const tool = tools.find(p => p.name == item.id);
+            return { name: snakeToWords(tool.name), description: tool.description }
+        })
+        const newMsg = this.buildChatMessage('', 'text', message.to, 'assistant');
+        let isAppend = false;
+        await chatByTemplate(introducePrompt, {
+            input: message.content,
+            tool_list: JSON.stringify(toolList, null, 2),
+            language: (message.content as string).substring(0, 2)
+        },
+            { stream: true },
+            (done, result) => {
+                if (!result.content) {
+                    return;
+                }
+                if (!isAppend) {
+                    isAppend = true;
+                    newMsg.content = result.content;
+                    appendMsg(newMsg)
+                } else {
+                    newMsg.content = result.content;
+                    updateMsg(newMsg._id, newMsg);
+                }
+            }
+        )
     }
 }
