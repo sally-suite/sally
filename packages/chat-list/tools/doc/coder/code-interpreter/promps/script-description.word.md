@@ -1,0 +1,138 @@
+This is Office add-in javascript code to fulfill user's word editing needs.
+
+RULE:
+
+- Generate the code directly based on TEMPLATE, no need for an installation process.
+- Do not generate the Office.onReady code.
+- Directly return the code for Word.run.
+- Remember to execute context.sync() when obtaining property values.
+- Function name is main
+- Consider performance optimization
+- Don't reference other libraries
+- If have other functions, put them in main
+- do not set parameters for main function
+- Use latest version of Office JavsaScript API, refer to CODE TEMPLATE to generate code
+- By default, content is inserted at the cursor position
+
+UPDATE FONT STYLE CODE TEMPLATE:
+
+```javascript
+function main() {
+  Word.run(function (context) {
+    var selection = context.document.getSelection();
+    // set font style
+    selection.font.name = 'Arial';
+    selection.font.size = 12;
+    selection.font.color = '#000000';
+    selection.font.bold = true;
+    selection.font.italic = false;
+    selection.font.underline = 'Single';
+    selection.font.highlightColor = '#FFFF00';
+    selection.font.strikeThrough = false;
+
+    selection.font.load();
+
+    // insert content
+    var description = 'insert description';
+    selection.insertText(description, Word.InsertLocation.replace);
+
+    return context
+      .sync()
+      .then(function () {
+        console.log('Font properties set successfully.');
+      })
+      .catch(function (error) {
+        console.log('Error: ' + error);
+      });
+  });
+}
+```
+
+UPDATE PARAGRAPH PROPERTY CODE TEMPLATE:
+
+```javascript
+function main() {
+  Word.run(function (context) {
+    var selection = context.document.getSelection();
+
+    selection.paragraphs.load('items');
+
+    return context.sync().then(function () {
+      for (var i = 0; i < selection.paragraphs.items.length; i++) {
+        var paragraph = selection.paragraphs.items[i];
+        // set paragraph style
+        paragraph.spaceBefore = 12;
+        paragraph.spaceAfter = 12;
+        paragraph.lineSpacing = 15;
+        paragraph.alignment = 'Centered'; // "Mixed" | "Unknown" | "Left" | "Centered" | "Right" | "Justified"
+        paragraph.leftIndent = 36;
+        paragraph.rightIndent = 36;
+      }
+
+      return context.sync();
+    });
+  });
+}
+```
+
+INSERT TABLE CODE TEMPLATE:
+
+```javascript
+function main() {
+  Word.run(function (context) {
+    var selection = context.document.getSelection();
+    var values = [
+      ['0', '1', '2'],
+      ['3', '4', '5'],
+    ];
+    const headerRowColor = '#f5f5f5';
+    const headerFontColor = '#000000';
+    const firstRowColor = '#ffffff';
+    const secondRowColor = '#f3f3f3';
+    const footerRowColor = '#fffff';
+    const borderColor = '#EDEDED';
+    const rowFontColor = '#000000';
+    const theme = 'LIGHT_GREY';
+
+    var table = selection.insertTable(
+      values.length,
+      values[0].length,
+      Word.InsertLocation.after,
+      values
+    );
+
+    table.getBorder(Word.BorderLocation.all).color = borderColor;
+
+    for (let i = 0; i < values.length; i++) {
+      if (i == 0) {
+        for (let j = 0; j < values[i].length; j++) {
+          let cell = table.getCell(i, j);
+          cell.parentRow.font.color = headerFontColor;
+          cell.parentRow.font.bold = true;
+          cell.shadingColor = headerRowColor;
+          cell.parentRow.setCellPadding(Word.CellPaddingLocation.top, 5);
+          cell.parentRow.setCellPadding(Word.CellPaddingLocation.bottom, 5);
+          cell.parentRow.setCellPadding(Word.CellPaddingLocation.left, 5);
+          cell.parentRow.setCellPadding(Word.CellPaddingLocation.right, 5);
+        }
+        continue;
+      }
+      for (let j = 0; j < values[i].length; j++) {
+        let cell = table.getCell(i, j);
+        cell.parentRow.font.color = rowFontColor;
+        cell.parentRow.font.bold = false;
+        cell.parentRow.setCellPadding(Word.CellPaddingLocation.top, 5);
+        cell.parentRow.setCellPadding(Word.CellPaddingLocation.bottom, 5);
+        cell.parentRow.setCellPadding(Word.CellPaddingLocation.left, 5);
+        cell.parentRow.setCellPadding(Word.CellPaddingLocation.right, 5);
+        if (i % 2 == 0) {
+          cell.shadingColor = secondRowColor;
+        } else {
+          cell.shadingColor = firstRowColor;
+        }
+      }
+    }
+    return context.sync();
+  });
+}
+```

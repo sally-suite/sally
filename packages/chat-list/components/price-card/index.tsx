@@ -98,11 +98,14 @@ export default function PriceCard() {
                                     })
                                 }
                             </div> */}
-                            <div className='flex flex-col text-sm text-center'>
+                            <div className='text-sm text-center'>
                                 {/* <a className='link' target='_blank' rel="noreferrer" href="https://www.sally.bot/#pricing" >
                                     {
                                         t('common.plans_pricing', 'Plans & Pricing')
                                     }
+                                </a> */}
+                                <a className='link' target='_blank' rel="noreferrer" href="https://www.sally.bot/earn-free-trial" >
+                                    Earn Free Trial
                                 </a>
                                 <div className=' text-left'>
                                     <p>

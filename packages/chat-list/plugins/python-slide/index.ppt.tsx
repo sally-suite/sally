@@ -13,7 +13,7 @@ import avatarPng from 'chat-list/assets/img/python-32.png';
  * Code generation and run it in Google Apps Script
  */
 export class Code extends ChatPluginBase implements IChatPlugin {
-  name = i18n.t('sheet.agent.python', 'Python')
+  name = 'Python';
   icon = avatarPng;
   // model = null;
   action = "python-slide";

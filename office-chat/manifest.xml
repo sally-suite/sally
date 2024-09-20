@@ -273,9 +273,9 @@
         <bt:String id="SheetCommandsGroup" DefaultValue="Sally Suite"/>
         <bt:String id="WordCommandsGroup" DefaultValue="Sally Suite"/>
         <bt:String id="SheetChatButton.Label" DefaultValue="Sally"/>
-        <bt:String id="Python.Label" DefaultValue="Python"/>
+        <bt:String id="Python.Label" DefaultValue="Analyst"/>
         <bt:String id="Vba.Label" DefaultValue="VBA"/>
-        <bt:String id="Jupyter.Label" DefaultValue="Jupyter"/>
+        <bt:String id="Jupyter.Label" DefaultValue="Analysis Notes"/>
         <bt:String id="Functions.Label" DefaultValue="GPT Formulas"/>
         <bt:String id="WordChatGroup" DefaultValue="Word Chat"/>
         <bt:String id="WordWritingGroup" DefaultValue="Writing"/>

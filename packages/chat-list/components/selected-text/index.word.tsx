@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
-import { TextCursor, TextCursorInput, X } from 'lucide-react'
+import { TextCursorInput, X } from 'lucide-react'
+import useChatState from 'chat-list/hook/useChatState';
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
 }
@@ -9,17 +10,36 @@ interface ISelectedTextProps {
 export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
     const { t } = useTranslation();
+    const { setDataContext } = useChatState();
+
     const [text, setText] = useState('');
+    const [loading, setLoading] = useState(true);
+
+    const updateContext = async () => {
+        setLoading(true)
+        const selectedText = await docApi.getSelectedText();
+        let data = '';
+        if (selectedText) {
+            data += `CONTEXT:\n\nI HAVE SELECTED TEXT:\n\n"""\n\n${selectedText}\n\n"""`;
+            setText(selectedText);
+        }
+        setText(selectedText);
+        setDataContext(data);
+        setLoading(false)
+    }
     function init() {
         docApi.registSelectEvent((text: string) => {
+            updateContext();
             setText(text);
             onSelect?.(text);
-        })
+        });
+        updateContext();
     }
 
     const onDeselect = async () => {
         await docApi.deselect();
         setText('');
+        setDataContext('')
     }
 
     useEffect(() => {

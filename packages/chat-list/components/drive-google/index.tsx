@@ -1,4 +1,4 @@
-import gapi from 'gapi';
+// import gapi from 'gapi';
 import { LucideIcon } from 'lucide-react'
 import React, { useEffect } from 'react'
 import Icon from 'chat-list/components/icon'
@@ -31,6 +31,7 @@ let accessToken: any = null;
 let pickerInited = false;
 let gisInited = false;
 
+let gapi: any;
 
 interface IGoogleDrive {
     icon?: LucideIcon;
@@ -226,6 +227,7 @@ export default function index(props: IGoogleDrive) {
     const init = async () => {
         try {
             await loadGapiScript()
+            gapi = (window as any).gapi;
             gapiLoaded();
             gisLoaded();
         } catch (error) {
