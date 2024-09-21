@@ -22,7 +22,7 @@ import { getApiConfig, getLocalStore, setApiConfig, setLocalStore } from "chat-l
 // import useUserState from "chat-list/hook/useUserState";
 import Modal from "../modal";
 import useChatState from "chat-list/hook/useChatState";
-import { buildChatMessage } from "chat-list/utils";
+import { buildChatMessage, memoize } from "chat-list/utils";
 // import { PointConfig } from 'chat-list/config/price'
 
 // export const VISION_MODEL_LIST = [
@@ -44,12 +44,22 @@ interface IModelSelectProps {
     type?: 'chat' | 'vision'
 }
 
+export const getModelList = memoize((version: 'free' | 'pro' | 'basic' | 'standard' | string) => {
+    if (version === 'free' || version == 'standard' || version == 'pro') {
+        return MODEL_LIST;
+    }
+    if (version == 'basic') {
+        return MODEL_LIST.filter(item => item.value == 'gpt-4o-mini')
+    }
+    return MODEL_LIST;
+});
+
 export const ModelSelect = (props: IModelSelectProps) => {
     const { type = 'chat', className, value, onChange } = props;
     const [open, setOpen] = useState(false)
-    const { appendMsg, setAgentTools, plugin } = useChatState();
-    const modelList = type === 'chat' ? MODEL_LIST : VISION_MODEL_LIST;
-    const [models, setModels] = useState<{ value: string, name: string }[]>(modelList);
+    const { appendMsg, setAgentTools, plugin, user } = useChatState();
+    const modelList = type === 'chat' ? getModelList(user?.version) : VISION_MODEL_LIST;
+    const [models, setModels] = useState<{ value: string, name: string }[]>([]);
     // const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
     const [isAlert, setIsAlert] = useState(false)
     // const { apiKey, baseUrl, setApiKey, setBaseUrl } = useModel();
