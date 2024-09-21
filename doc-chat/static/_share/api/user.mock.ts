@@ -37,7 +37,7 @@ class UserServiceMock implements IUserService {
             state: 'paid',
             email: 'hongyin163@gmail.com',
             order: null,
-            version: 'standard',
+            version: 'basic',
             gpt: 0,
             exp: Date.now(),
             gptLimit: 12,

@@ -129,7 +129,7 @@ const UserProvider = ({ children }: any) => {
         username: email.split('@')[0],
         isAuthenticated: true
       });
-      if (version !== 'pro' && version !== 'standard' && version !== 'trial') {
+      if (version !== 'pro' && version !== 'standard' && version !== 'trial' && version !== 'basic') {
         await updatePoints();
       }
     } catch (e) {

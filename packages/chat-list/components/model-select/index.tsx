@@ -45,7 +45,10 @@ interface IModelSelectProps {
 }
 
 export const getModelList = memoize((version: 'free' | 'pro' | 'basic' | 'standard' | string) => {
-    if (version === 'free' || version == 'standard' || version == 'pro') {
+    if (!version) {
+        return []
+    }
+    if (version == 'free' || version == 'standard' || version == 'pro') {
         return MODEL_LIST;
     }
     if (version == 'basic') {
@@ -58,7 +61,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
     const { type = 'chat', className, value, onChange } = props;
     const [open, setOpen] = useState(false)
     const { appendMsg, setAgentTools, plugin, user } = useChatState();
-    const modelList = type === 'chat' ? getModelList(user?.version) : VISION_MODEL_LIST;
+
     const [models, setModels] = useState<{ value: string, name: string }[]>([]);
     // const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
     const [isAlert, setIsAlert] = useState(false)
@@ -110,6 +113,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
         onChange(value);
     }
     const onModelChange = async ({ model, apiKey, baseUrl }: { model: string, apiKey: string, baseUrl: string }) => {
+        const modelList = type === 'chat' ? getModelList(user?.version) : VISION_MODEL_LIST;
         if (model.startsWith('gpt')) {
             modelList.filter(p => p.value.startsWith('gpt')).forEach(async ({ value }) => {
                 await setApiConfig(value, apiKey, baseUrl);
@@ -145,6 +149,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
     }
     const loadModels = async () => {
         try {
+            const modelList = type === 'chat' ? getModelList(user?.version) : VISION_MODEL_LIST;
             const list = await gptApi.getModels();
             if (list) {
                 const ls = list.map(item => {
