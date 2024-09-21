@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import CodeEditor from 'chat-list/components/code-editor';
-import sheetApi from '@api/doc'
+import docApi from '@api/doc'
 
 // import { extractCodeFromMd } from 'chat-list/utils'
 // import functionEditPrompt from './prompts/v1.md'
@@ -18,7 +18,7 @@ export default function CoderRender() {
     };
     const onRun = async (code: string) => {
         await pushHistory();
-        const result = await sheetApi.runScript(code);
+        const result = await docApi.runScript(code);
         return result;
         // setExecutionResult(result);
     };

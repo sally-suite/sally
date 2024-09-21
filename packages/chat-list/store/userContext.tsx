@@ -2,7 +2,7 @@ import userApi from '@api/user';
 
 import React, { createContext, useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { IUserContextState, IUserState } from 'chat-list/types/user';
-import { setToken } from 'chat-list/local/local';
+import { setLicenseConfig, setToken } from 'chat-list/local/local';
 const UserContext = createContext<IUserContextState>(null);
 const UserProvider = ({ children }: any) => {
   const [user, setUser] = useState<IUserState>(null);
@@ -94,7 +94,34 @@ const UserProvider = ({ children }: any) => {
 
 
   const checkLicense = async (licenseKey: string) => {
-    // TODO
+    try {
+      setLoading(true);
+      const token = await userApi.login(licenseKey);
+      // console.log(token)
+      setToken(token);
+      await setLicenseConfig(licenseKey || '');
+      const userState = await userApi.checkUser();
+      const { state, email, version, exp, gptLimit, interval } = userState;
+      // console.log(userState)
+      setUser({
+        ...user,
+        email,
+        state,
+        version,
+        exp,
+        gptLimit,
+        interval,
+        username: email.split('@')[0],
+        isAuthenticated: true
+      });
+      if (version !== 'pro' && version !== 'standard' && version !== 'trial' && version !== 'basic') {
+        await updatePoints();
+      }
+    } catch (e) {
+      console.log(e.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useLayoutEffect(() => {

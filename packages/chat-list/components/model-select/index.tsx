@@ -6,7 +6,7 @@ import {
     SelectValue,
 } from "chat-list/components/ui/select";
 import React, { useEffect, useState } from "react";
-import { MODEL_LIST, VISION_MODEL_LIST } from 'chat-list/config/llm';
+import { DEFAULT_MODEL, MODEL_LIST, VISION_MODEL_LIST } from 'chat-list/config/llm';
 import { GptModel } from "chat-list/types/chat";
 import { USER_SET_GEMINI_API_KEY, USER_SET_MODEL_API_BASE_URL, USER_SET_MODEL_API_KEY } from 'chat-list/config/openai';
 import userApi from '@api/user'
@@ -22,7 +22,7 @@ import { getApiConfig, getLocalStore, setApiConfig, setLocalStore } from "chat-l
 // import useUserState from "chat-list/hook/useUserState";
 import Modal from "../modal";
 import useChatState from "chat-list/hook/useChatState";
-import { buildChatMessage } from "chat-list/utils";
+import { buildChatMessage, memoize } from "chat-list/utils";
 // import { PointConfig } from 'chat-list/config/price'
 
 // export const VISION_MODEL_LIST = [
@@ -44,10 +44,23 @@ interface IModelSelectProps {
     type?: 'chat' | 'vision'
 }
 
+export const getModelList = memoize((version: 'free' | 'pro' | 'basic' | 'standard' | string) => {
+    if (!version) {
+        return MODEL_LIST.filter(item => item.value == DEFAULT_MODEL)
+    }
+    if (version == 'free' || version == 'standard' || version == 'pro') {
+        return MODEL_LIST;
+    }
+    if (version == 'basic') {
+        return MODEL_LIST.filter(item => item.value == DEFAULT_MODEL)
+    }
+    return MODEL_LIST;
+});
+
 export const ModelSelect = (props: IModelSelectProps) => {
     const { type = 'chat', className, value, onChange } = props;
     const [open, setOpen] = useState(false)
-    const { appendMsg, setAgentTools, plugin } = useChatState();
+    const { appendMsg, setAgentTools, plugin, user } = useChatState();
     const modelList = type === 'chat' ? MODEL_LIST : VISION_MODEL_LIST;
     const [models, setModels] = useState<{ value: string, name: string }[]>(modelList);
     // const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
@@ -101,7 +114,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
     }
     const onModelChange = async ({ model, apiKey, baseUrl }: { model: string, apiKey: string, baseUrl: string }) => {
         if (model.startsWith('gpt')) {
-            modelList.filter(p => p.value.startsWith('gpt')).forEach(async ({ value }) => {
+            models.filter(p => p.value.startsWith('gpt')).forEach(async ({ value }) => {
                 await setApiConfig(value, apiKey, baseUrl);
             })
             setOpen(false);
@@ -135,6 +148,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
     }
     const loadModels = async () => {
         try {
+            const modelList = type === 'chat' ? getModelList(user?.version) : VISION_MODEL_LIST;
             const list = await gptApi.getModels();
             if (list) {
                 const ls = list.map(item => {
@@ -145,14 +159,19 @@ export const ModelSelect = (props: IModelSelectProps) => {
                     }
                 });
                 setModels(modelList.concat(ls))
+            } else {
+                setModels(modelList)
             }
         } catch (e) {
             console.log(e)
         }
     }
     useEffect(() => {
+        if (!user?.isAuthenticated) {
+            return;
+        }
         loadModels();
-    }, [])
+    }, [user?.version, user?.isAuthenticated])
 
     useEffect(() => {
         if (value === 'free') {

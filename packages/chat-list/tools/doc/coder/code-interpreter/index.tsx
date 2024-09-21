@@ -2,7 +2,7 @@ import { ChatState, ITool } from "chat-list/types/plugin";
 import instruction from './promps/instruction.md';
 import scriptDescription from './promps/script-description.md'
 // import { publish } from 'chat-list/msb/public'
-import sheetApi from '@api/sheet';
+import Api from '@api/doc';
 import { buildChatMessage } from "chat-list/utils";
 import { Code } from 'lucide-react'
 /**
@@ -13,7 +13,7 @@ export const func = async ({ script, explain, context }: { script: string, expla
     if (script) {
         const resMsg = buildChatMessage(`${explain}\n\`\`\`javascript\n${script}\n\`\`\``, 'text');
         context.appendMsg(resMsg);
-        const result = await sheetApi.runScript(script);
+        const result = await Api.runScript(script);
         if (result) {
             return `The script execution result is ${JSON.stringify(result)}.`
         }

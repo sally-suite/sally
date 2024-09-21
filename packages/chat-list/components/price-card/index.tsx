@@ -25,7 +25,7 @@ export default function PriceCard() {
         return null;
     }
 
-    if (user.version === 'pro' || user.version === 'standard' || user.version === 'trial') {
+    if (user.version === 'pro' || user.version === 'standard' || user.version === 'trial' || user.version === 'basic') {
         return (
             <a href='https://www.sally.bot/profile' target='_blank' rel="noreferrer" className='text-xs rounded-full border px-2 cursor-pointer'>
                 {user.version.toUpperCase()}
