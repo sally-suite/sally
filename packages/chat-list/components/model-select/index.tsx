@@ -6,7 +6,7 @@ import {
     SelectValue,
 } from "chat-list/components/ui/select";
 import React, { useEffect, useState } from "react";
-import { MODEL_LIST, VISION_MODEL_LIST } from 'chat-list/config/llm';
+import { DEFAULT_MODEL, MODEL_LIST, VISION_MODEL_LIST } from 'chat-list/config/llm';
 import { GptModel } from "chat-list/types/chat";
 import { USER_SET_GEMINI_API_KEY, USER_SET_MODEL_API_BASE_URL, USER_SET_MODEL_API_KEY } from 'chat-list/config/openai';
 import userApi from '@api/user'
@@ -46,13 +46,13 @@ interface IModelSelectProps {
 
 export const getModelList = memoize((version: 'free' | 'pro' | 'basic' | 'standard' | string) => {
     if (!version) {
-        return []
+        return MODEL_LIST.filter(item => item.value == DEFAULT_MODEL)
     }
     if (version == 'free' || version == 'standard' || version == 'pro') {
         return MODEL_LIST;
     }
     if (version == 'basic') {
-        return MODEL_LIST.filter(item => item.value == 'gpt-4o-mini')
+        return MODEL_LIST.filter(item => item.value == DEFAULT_MODEL)
     }
     return MODEL_LIST;
 });
