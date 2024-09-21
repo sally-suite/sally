@@ -42,7 +42,11 @@ export const Code = (props: any) => {
             if (language === 'python') {
                 result = await runFunction(script, 'main')
             } else {
-                result = await sheetService.runScript(script);
+                if (docType === 'sheet') {
+                    result = await sheetService.runScript(script);
+                } else if (docType === 'doc') {
+                    result = await docApi.runScript(script);
+                }
             }
             // const result = await sheetService.runScript(script);
             if (result) {
