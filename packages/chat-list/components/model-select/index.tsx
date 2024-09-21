@@ -166,8 +166,11 @@ export const ModelSelect = (props: IModelSelectProps) => {
         }
     }
     useEffect(() => {
+        if (!user?.isAuthenticated) {
+            return;
+        }
         loadModels();
-    }, [])
+    }, [user?.version, user?.isAuthenticated])
 
     useEffect(() => {
         if (value === 'free') {
