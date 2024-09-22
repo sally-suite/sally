@@ -42,15 +42,17 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   // };
   // onQuickReply = async () => {
   //   const { appendMsg } = this.context;
-  //   const content = await docApi.getDocumentContent();
-  //   console.log(content)
+  //   // const content = await docApi.getDocumentContent();
+  //   const content = await docApi.getSelectedText();
   //   appendMsg(this.buildChatMessage(content, 'text', '', 'assistant'));
+  //   // console.log(content)
+
   // };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['get_email_history', 'improve_writing', 'search'];
+  tools: any[] = ['get_email_content', 'improve_writing', 'search'];
   agents: any[] = [];
   injectContext = async () => {
     const text = await docApi.getSelectedText();
@@ -61,7 +63,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     if (!email) {
       return `CONTEXT:\n\nEmail content is empty`
     }
-    return `CONTEXT:\n\nThere is email history`
+    return `CONTEXT:\n\nThere is email content in current window, you can get it with 'get_email_content' tool. `
   }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
