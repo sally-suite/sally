@@ -48,7 +48,7 @@ const router = createHashRouter(
             element: <Jupyter />,
         },
         {
-            path: '/presentation',
+            path: '/ppt-editor',
             element: <PPTRender />,
         },
         // {

@@ -8,6 +8,14 @@ export interface IChatWithPromptOptions {
 
 export interface ISlideItem {
     type?: 'cover' | 'overview' | 'slide' | 'section' | 'end',
+    background?: {
+        color?: string;
+        image?: {
+            src: string;
+            width?: number;
+            height?: number;
+        }
+    };
     title: string;
     subtitle?: string;
     text?: string;
@@ -43,7 +51,7 @@ export interface ISlideService {
 }
 
 
-type LayoutType = "TITLE_AND_CONTENT";
+type LayoutType = "TITLE_AND_CONTENT" | string;
 
 interface Background {
     color: string; // 背景颜色
@@ -54,10 +62,17 @@ export interface Style {
     fontSize: number;
     fontColor: string;
     fontFamily: string;
-    bold: boolean;
-    italic: boolean;
-    underline: boolean;
+    bold?: boolean;
+    italic?: boolean;
+    underline?: boolean;
     bullet?: boolean; // 仅适用于文本类型
+    lineSpacing?: number; // 仅适用于文本类型
+    align?: "left" | "center" | "right"; // 仅适用于文本类型
+    valign?: "top" | "middle" | "bottom"; // 仅适用于文本类型
+    spaceAfter?: number; // 仅适用于文本类型
+    spaceBefore?: number; // 仅适用于文本类型
+    fill?: FillProps;
+    margin?: number | [number, number, number, number];
 }
 
 export interface Position {
@@ -70,15 +85,45 @@ export interface Size {
     height: number; // 英寸
 }
 
+export interface TextBlock {
+    text: string;
+    style: Style;
+}
+
+export interface FillProps {
+    color?: string
+    /**
+     * Transparency (percent)
+     * - MS-PPT > Format Shape > Fill & Line > Fill > Transparency
+     * - range: 0-100
+     * @default 0
+     */
+    transparency?: number
+    /**
+     * Fill type
+     * @default 'solid'
+     */
+    type?: 'none' | 'solid'
+
+    /**
+     * Transparency (percent)
+     * @deprecated v3.3.0 - use `transparency`
+     */
+    alpha?: number
+}
+
 export interface SlideElement {
-    type: "title" | "text" | "image" | "chart";
-    content: string;
+    placeholder?: string;
+    type: "title" | "text" | "image" | "chart" | 'shape';
+    shapeName?: string;
+    content: string | TextBlock[];
     style: Style;
     position: Position;
     size: Size;
     src?: string; // 仅适用于图片类型
     chartType?: "BAR"; // 仅适用于图表类型
     data?: { label: string; value: number }[]; // 仅适用于图表类型
+
 }
 
 export interface Slide {
@@ -108,6 +153,6 @@ export interface Metadata {
 
 export interface Presentation {
     slides: Slide[];
-    theme: Theme;
-    metadata: Metadata;
+    theme?: Theme;
+    metadata?: Metadata;
 }

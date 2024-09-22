@@ -251,7 +251,8 @@ export const generatePageByTemplate1 = (slide: pptxgen.Slide, item: ISlideItem, 
                     {
                         text: listItem.title + '\n',
                         options: {
-                            fontSize: 18, bold: true,
+                            fontSize: 18,
+                            bold: true,
                             // color: colors.fontColor,
                             lineSpacing: 22,
                             fill: null,

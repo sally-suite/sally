@@ -38,19 +38,63 @@ export function generatePPT(pptStructure: Presentation) {
             switch (element.type) {
                 case 'title':
                 case 'text':
-                    slide.addText(element.content, {
-                        x: element.position.x,
-                        y: element.position.y,
-                        w: element.size.width,
-                        h: element.size.height,
-                        fontSize: element.style.fontSize,
-                        color: element.style.fontColor,
-                        fontFace: element.style.fontFamily,
-                        bold: element.style.bold,
-                        italic: element.style.italic,
-                        // underline: element.style.underline,
-                        bullet: element.style.bullet
-                    });
+                    if (Array.isArray(element.content)) {
+                        const textBlocks = element.content.map((block, index) => {
+                            return {
+                                text: block.text + '\n',
+                                options: {
+                                    fontSize: block.style.fontSize,
+                                    color: block.style.fontColor,
+                                    fontFace: block.style.fontFamily,
+                                    placeholder: 'Title',
+                                    paraSpaceAfter: block.style.spaceAfter || 0,
+                                    paraSpaceBefore: block.style.spaceBefore || 0,
+                                    lineSpacing: block.style.lineSpacing,
+                                }
+                            }
+                        })
+                        slide.addText(textBlocks, {
+                            placeholder: element.placeholder || 'Title',
+                            x: element.position.x,
+                            y: element.position.y,
+                            w: element.size.width,
+                            h: element.size.height,
+                            fontSize: element.style.fontSize,
+                            color: element.style.fontColor,
+                            fontFace: element.style.fontFamily,
+                            bold: element.style.bold,
+                            italic: element.style.italic,
+                            // underline: element.style.underline,
+                            bullet: element.style.bullet,
+                            valign: element.style.valign || 'top',
+                            align: element.style.align || 'left',
+                            fill: element.style.fill || null,
+                            margin: element.style.margin || null,
+                        });
+                    } else {
+                        slide.addText(element.content, {
+                            placeholder: element.placeholder || 'Title',
+                            x: element.position.x,
+                            y: element.position.y,
+                            w: element.size.width,
+                            h: element.size.height,
+                            fontSize: element.style.fontSize,
+                            color: element.style.fontColor,
+                            fontFace: element.style.fontFamily,
+                            bold: element.style.bold,
+                            italic: element.style.italic,
+                            lineSpacing: element.style.lineSpacing,
+                            // underline: element.style.underline,
+                            bullet: element.style.bullet,
+                            valign: element.style.valign || 'top',
+                            align: element.style.align || 'left',
+                            paraSpaceAfter: element.style.spaceAfter || 0,
+                            paraSpaceBefore: element.style.spaceBefore || 0,
+                            fill: element.style.fill || null,
+                            margin: element.style.margin || null,
+                        });
+                    }
+
                     break;
 
                 case 'image':
@@ -61,6 +105,19 @@ export function generatePPT(pptStructure: Presentation) {
                         w: element.size.width,
                         h: element.size.height
                     });
+                    break;
+                case 'shape':
+
+                    slide.addShape(element.shapeName as any, {
+                        x: element.position.x,
+                        y: element.position.y,
+                        w: element.size.width,
+                        h: element.size.height,
+                        fill: {
+                            color: element.style?.fill?.color || '#FFFFFF',
+                            transparency: element.style?.fill?.transparency || 0,
+                        },
+                    })
                     break;
 
                 case 'chart':

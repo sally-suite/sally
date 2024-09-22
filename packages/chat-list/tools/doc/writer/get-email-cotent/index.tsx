@@ -14,13 +14,13 @@ export const main: ITool['func'] = async ({ message, context }: { message: IChat
     const email = await docApi.getDocumentContent();
     const history = text || email;
     if (!history) {
-        return `No email history is selected, tell user to  select email history.`;
+        return `No email content is selected, tell user to  select email content.`;
     }
-    return `Email history:\n\n ${history}`;
+    return `Email content:\n\n ${history}`;
 }
 
 export default {
-    "name": "get_email_history",
+    "name": "get_email_content",
     "description": descriptiont,
     "parameters": {
         "type": "object",
