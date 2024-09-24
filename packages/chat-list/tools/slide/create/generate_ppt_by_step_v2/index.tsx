@@ -11,7 +11,8 @@ import React from 'react';
 // import imageStore from 'chat-list/utils/image'
 import { IChatMessage } from 'chat-list/types/message';
 import { searchStore } from 'chat-list/utils/vertor'
-import catelog from './prompts/catelog.json'
+import catelog from './prompts/catelog.json';
+import CardSlideRender from 'chat-list/components/card-slide-render'
 // import creaetLayoutPrompt from './prompts/create-layout.md'
 // import { chatByPrompt } from 'chat-list/service/message';
 // import { template } from 'chat-list/utils';
@@ -32,42 +33,61 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
         fileId = 'input-message';
         fileContent = message.content;
     }
-    const catalog = catelog;// await generateCatalog(reference + '\n\n' + fileContent, pageNum, language)
+    const catalog = await generateCatalog(reference + '\n\n' + fileContent, pageNum, language)
     // const catalog = pptData;
     console.log('catelog', catalog)
+    debugger;
     const title = catalog.title
     const subTitle = catalog.subtitle;
-    const slides = catalog.slides;
+    const sections = catalog.sections;
 
-    if (page_num > 3) {
-        await api.generateSlide([{
-            type: 'cover',
-            title: title,
-            subtitle: subTitle,
-        }, {
-            type: 'overview',
-            title: title,
-            text: catalog.overview
-        }])
-    }
+    // if (page_num > 3) {
+    //     await api.generateSlide([{
+    //         type: 'cover',
+    //         title: title,
+    //         subtitle: subTitle,
+    //     }, {
+    //         type: 'overview',
+    //         title: title,
+    //         text: catalog.overview
+    //     }])
+    // }
 
-    let slideElements: ISlideItem[] = [];
-    for (let i = 0; i < slides.length; i++) {
+    const slideElements: ISlideItem[] = [];
+    slideElements.push({
+        type: 'cover',
+        title: title,
+        subtitle: subTitle,
+    }, {
+        type: 'overview',
+        title: title,
+        text: catalog.overview
+    })
+
+    for (let i = 0; i < sections.length; i++) {
         setTyping(true)
-        const item = slides[i];
+        const item = sections[i];
         try {
             let refer = fileContent;
             if (fileId && fileContent && fileContent.length > 1000) {
                 const result = await searchStore(fileId, fileContent, item.description, 3)
                 refer = result.join('\n');
             }
-            const slide = await generatePage(item.slide_title, item.description, item.sections, refer, language);
+            const slide = await generatePage(item.title, item.description, item.slides, refer, language);
+            debugger;
+            const sections = item.slides.map(p => {
+                return {
+                    title: p.title,
+                    description: ''
+                }
+            });
             slideElements.push({
-                type: 'slide',
+                type: 'section',
                 title: slide.title,
                 text: slide.description,
+                list: sections,
             })
-            const pages = slide.sections;
+            const pages = slide.slides;
             for (let j = 0; j < pages.length; j++) {
                 const page = pages[j];
                 let images: string[] = []
@@ -92,16 +112,16 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
                     }
                 }
                 slideElements.push({
-                    type: 'section',
+                    type: 'slide',
                     title: page.title,
                     list: page.list,
                     notes: page.speaker_notes,
                     image: imageList
                 })
-                if (slideElements.length >= 2) {
-                    await api.generateSlide(slideElements);
-                    slideElements = [];
-                }
+                // if (slideElements.length >= 2) {
+                //     await api.generateSlide(slideElements);
+                //     slideElements = [];
+                // }
             }
 
         } catch (e) {
@@ -109,7 +129,28 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
         }
     }
     if (slideElements.length > 0) {
-        await api.generateSlide(slideElements);
+        // await api.generatePresentation({
+        //     slides: slideElements,
+        //     metadata: {
+        //         title: title,
+        //         subject: subTitle,
+        //         author: 'Your Name',
+        //         company: 'Your Company',
+        //     }
+        // });
+        console.log('slideElements', slideElements)
+        debugger;
+        const msg = buildChatMessage(
+            <CardSlideRender
+                slideData={slideElements}
+                metadata={{
+                    title: title,
+                    subject: subTitle,
+                    author: 'Your Name',
+                    company: 'Your Company',
+                }} />
+            , 'card', 'assistant')
+        appendMsg(msg);
     }
     if (platform === 'google') {
         if (is_add_image) {

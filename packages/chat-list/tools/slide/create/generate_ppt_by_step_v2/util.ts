@@ -10,18 +10,18 @@ interface Presentation {
     subtitle: string;
     overview: string;
     table_of_contents: string[];
-    slides: Slide[];
-}
-
-interface Slide {
-    slide_title: string;
-    description: string;
     sections: Section[];
 }
 
+interface Slide {
+    title: string;
+    list: ContentItem[];
+}
+
 interface Section {
-    section_title: string;
-    content: ContentItem[];
+    title: string;
+    description: string;
+    slides: Slide[];
 }
 
 interface ContentItem {
@@ -49,7 +49,7 @@ export const generateCatalog = async (input: string, pageNum: string, language: 
 export interface ISlidePage {
     title: string;
     description: string;
-    sections: {
+    slides: {
         title: string;
         list: {
             title: string;
@@ -60,11 +60,11 @@ export interface ISlidePage {
     }[];
 }
 
-export const generatePage = async (title: string, description: string, sections: Section[], reference: string, language: string): Promise<ISlidePage> => {
+export const generatePage = async (title: string, description: string, slides: Slide[], reference: string, language: string): Promise<ISlidePage> => {
     const result = await chatByTemplate(createPagePrompt, {
         title,
         description,
-        sections: JSON.stringify(sections, null, 2),
+        slides: JSON.stringify(slides, null, 2),
         reference: reference || 'no reference',
         language
     }, {

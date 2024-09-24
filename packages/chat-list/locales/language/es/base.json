@@ -58,6 +58,8 @@
   "common.copy": "Copiar",
   "common.close": "Cerrar",
   "common.insert": "Insertar",
+  "common.theme": "Tema",
+  "common.random_layout": "Diseño aleatorio",
   "common.edit": "Editar",
   "common.code": "Código",
   "common.run": "Ejecutar",

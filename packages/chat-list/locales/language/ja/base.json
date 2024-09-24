@@ -59,6 +59,8 @@
     "common.copy": "コピー",
     "common.close": "閉じる",
     "common.insert": "挿入",
+    "common.theme": "テーマ",
+    "common.random_layout": "ランダムレイアウト",
     "common.edit": "編集",
     "common.code": "コード",
     "common.run": "実行",

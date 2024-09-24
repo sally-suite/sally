@@ -62,6 +62,8 @@
   "common.copy": "複製",
   "common.close": "關閉",
   "common.insert": "插入",
+  "common.theme": "主題",
+  "common.random_layout": "隨機佈局",
   "common.edit": "編輯",
   "common.code": "代碼",
   "common.run": "運行",

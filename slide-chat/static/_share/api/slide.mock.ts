@@ -57,8 +57,11 @@ Crash --> [*]
     return;
   };
   getSelectedSlides = async (title: string, content: string,) => {
-    return;
+    return [];
   };
+  showSidePanel = async (title: string, content: string,) => {
+    return;
+  }
 
 }
 export default new SheetServiceMock();

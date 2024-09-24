@@ -7,7 +7,7 @@ export interface IChatWithPromptOptions {
 }
 
 export interface ISlideItem {
-    type?: 'cover' | 'overview' | 'slide' | 'section' | 'end',
+    type?: 'cover' | 'catalog' | 'overview' | 'slide' | 'section' | 'end',
     background?: {
         color?: string;
         image?: {
@@ -38,6 +38,7 @@ export interface ISlideService {
     showSidePanel: (name: string, type: string) => Promise<void>;
     getSelectedImageInfo: () => Promise<{ title: string, description: string }>;
     generateSlide: (items: ISlideItem[]) => Promise<void>;
+    generatePresentation: (presentation: Presentation) => Promise<void>;
     createPage: (title: string, text: string, list?: string[], image?: { src: string, width?: number, height?: number }, notes?: string) => Promise<void>;
     createCover: (title: string, subTitle: string,) => Promise<void>;
     createEnd: (title: string, content: string,) => Promise<void>;
@@ -73,6 +74,10 @@ export interface Style {
     spaceBefore?: number; // 仅适用于文本类型
     fill?: FillProps;
     margin?: number | [number, number, number, number];
+    /**
+     * 0-1
+     */
+    rectRadius: number;
 }
 
 export interface Position {
@@ -115,7 +120,7 @@ export interface FillProps {
 export interface SlideElement {
     placeholder?: string;
     type: "title" | "text" | "image" | "chart" | 'shape';
-    shapeName?: string;
+    shapeName?: any;
     content: string | TextBlock[];
     style: Style;
     position: Position;
@@ -136,7 +141,10 @@ export interface Slide {
 export interface Theme {
     colors: {
         primary: string;
-        secondary: string;
+        background: string;
+        text: string;
+        highlight: string;
+        complementary: string;
     };
     fonts: {
         title: string;

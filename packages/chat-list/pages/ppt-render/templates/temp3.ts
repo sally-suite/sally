@@ -1,25 +1,26 @@
-import { ISlideItem, Slide, SlideElement } from "chat-list/types/api/slide";
+import { ISlideItem, Slide, SlideElement, TextBlock, Theme } from "chat-list/types/api/slide";
+import { titleFontSize, contentY } from './constants'
 
 
-export default function generateSlide(slideItem: ISlideItem): Slide {
+export default function generateSlide(slideItem: ISlideItem, theme: Theme): Slide {
     const elements: SlideElement[] = [];
     let yPosition = 0.5;
-    const height = 5.6;
-    const gap = (height - 1.5) / slideItem.list.length;
+    // const height = 7;
+    // const gap = (height - contentY) / slideItem.list.length;
     // Add title
     elements.push({
-        type: 'text',
+        type: 'title',
         content: slideItem.title,
         style: {
-            fontSize: 30,
-            fontColor: '#000080',
-            fontFamily: 'Arial',
+            fontSize: titleFontSize,
+            fontColor: theme.colors.primary,
+            fontFamily: theme.fonts.title,
             bold: true,
         },
-        position: { x: 4.3, y: yPosition },
-        size: { width: 9, height: 0.8 },
+        position: { x: 5.4, y: yPosition },
+        size: { width: 7.5, height: 0.8 },
     });
-    yPosition += 0.5;
+    yPosition += contentY;
 
     // Add subtitle if exists
     // if (slideItem.subtitle) {
@@ -37,46 +38,52 @@ export default function generateSlide(slideItem: ISlideItem): Slide {
     //     });
     //     yPosition += 0.6;
     // } else {
-    yPosition += 0.3;
+    // yPosition += 0.3;
     // }
 
     // Add list items if exist
     if (slideItem.list) {
+        const list: TextBlock[] = [];
         slideItem.list.forEach((item, index) => {
-            elements.push({
-                type: 'text',
-                content: [
-                    {
-                        text: item.title,
-                        style: {
-                            bold: true,
-                            fontSize: 18,
-                            lineSpacing: 18,
-                            spaceAfter: 8,
-                            fontColor: '#000000',
-                            fontFamily: 'Arial',
-                        }
-                    },
-                    {
-                        text: item.description,
-                        style: {
-                            bold: false,
-                            fontSize: 14,
-                            lineSpacing: 18,
-                            fontColor: '#000000',
-                            fontFamily: 'Arial',
-                        }
+            list.push(
+                {
+                    text: item.title,
+                    style: {
+                        bold: true,
+                        fontSize: 18,
+                        lineSpacing: 18,
+                        spaceBefore: 8,
+                        spaceAfter: 8,
+                        fontColor: theme.colors.text,
+                        fontFamily: theme.fonts.body,
                     }
-                ],
-                style: {
-                    fontSize: 18,
-                    fontColor: '#000000',
-                    fontFamily: 'Arial',
                 },
-                position: { x: 4.3, y: yPosition },
-                size: { width: 5.5, height: 0.5 },
-            });
-            yPosition += gap;
+                {
+                    text: item.description,
+                    style: {
+                        bold: false,
+                        fontSize: 12,
+                        lineSpacing: 12,
+                        spaceBefore: 8,
+                        spaceAfter: 8,
+                        fontColor: theme.colors.text,
+                        fontFamily: theme.fonts.body,
+                    }
+                }
+            )
+        });
+
+        elements.push({
+            type: 'text',
+            content: list,
+            style: {
+                fontSize: 18,
+                fontColor: theme.colors.text,
+                fontFamily: theme.fonts.body,
+                valign: 'top'
+            },
+            position: { x: 5.4, y: yPosition },
+            size: { width: 7.5, height: 4.8 },
         });
     }
 
@@ -92,8 +99,8 @@ export default function generateSlide(slideItem: ISlideItem): Slide {
                 y: 0
             },
             size: {
-                width: 3.8,
-                height: 5.6
+                width: 5,
+                height: 7.5
             },
         });
     }
@@ -102,7 +109,7 @@ export default function generateSlide(slideItem: ISlideItem): Slide {
         id: '',
         layout: 'CUSTOM',
         background: {
-            color: slideItem.background?.color || '#FFFFFF',
+            color: theme.colors.background
         },
         elements: elements,
     };

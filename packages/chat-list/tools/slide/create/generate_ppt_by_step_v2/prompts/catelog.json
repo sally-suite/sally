@@ -1,101 +1,98 @@
 {
-    "title": "李小龙电影的介绍",
+    "title": "李小龙电影概述",
     "subtitle": "经典与影响",
-    "overview": "本演示将介绍李小龙的经典电影、他在电影界的成就，以及他对武术的深远影响。",
+    "overview": "探讨李小龙的电影作品及其在武术和电影行业的深远影响。",
     "table_of_contents": [
         "李小龙简介",
         "经典电影",
-        "成就",
-        "对武术的影响",
-        "总结"
+        "影响力分析",
+        "武术与电影的结合"
     ],
-    "slides": [
+    "sections": [
         {
-            "slide_title": "李小龙简介",
-            "description": "关于李小龙的生平与成就。",
-            "sections": [
+            "title": "李小龙简介",
+            "description": "李小龙的生平与成就。",
+            "slides": [
                 {
-                    "section_title": "生平背景",
-                    "content": [
+                    "title": "早年生活",
+                    "list": [
                         {
-                            "title": "早年生活",
-                            "description": "李小龙于1940年出生于美国旧金山，成长于一个华人家庭。"
+                            "title": "出生背景",
+                            "description": "李小龙于1940年出生于美国旧金山。"
                         },
                         {
                             "title": "武术启蒙",
-                            "description": "他从小学习武术，受到多种武术风格的影响。"
+                            "description": "李小龙在少年时期开始学习中国传统武术。"
                         }
                     ]
                 }
             ]
         },
         {
-            "slide_title": "经典电影",
-            "description": "李小龙参与的经典影片。",
-            "sections": [
+            "title": "经典电影",
+            "description": "李小龙的代表作品及其特点。",
+            "slides": [
                 {
-                    "section_title": "代表作品",
-                    "content": [
+                    "title": "《猛龙过江》",
+                    "list": [
                         {
-                            "title": "《猛龙过江》",
-                            "description": "李小龙在这部影片中展现了他独特的武术风格。"
+                            "title": "电影概述",
+                            "description": "这部电影是李小龙首次在好莱坞主演的作品。"
                         },
                         {
-                            "title": "《龙争虎斗》",
-                            "description": "这部电影被认为是李小龙的巅峰之作之一，影响深远。"
+                            "title": "电影影响",
+                            "description": "该电影对武术电影的流行起到了重要作用。"
                         }
                     ]
-                }
-            ]
-        },
-        {
-            "slide_title": "成就",
-            "description": "李小龙在电影及武术界的成就。",
-            "sections": [
+                },
                 {
-                    "section_title": "电影成就",
-                    "content": [
+                    "title": "《死亡游戏》",
+                    "list": [
                         {
-                            "title": "国际影响力",
-                            "description": "李小龙的电影在全球范围内取得了巨大的商业成功。"
+                            "title": "剧情简介",
+                            "description": "李小龙在电影中扮演一名被追捕的武术家。"
                         },
                         {
-                            "title": "武术普及",
-                            "description": "通过他的电影，武术在西方国家得到了广泛传播。"
+                            "title": "技术亮点",
+                            "description": "展示了李小龙独特的武术风格和战斗技巧。"
                         }
                     ]
                 }
             ]
         },
         {
-            "slide_title": "对武术的影响",
-            "description": "李小龙对武术界的深远影响。",
-            "sections": [
+            "title": "影响力分析",
+            "description": "李小龙对电影和文化的影响。",
+            "slides": [
                 {
-                    "section_title": "武术哲学",
-                    "content": [
+                    "title": "全球影响",
+                    "list": [
                         {
-                            "title": "截拳道",
-                            "description": "李小龙创立了截拳道，强调实用性与灵活性。"
+                            "title": "文化传播",
+                            "description": "李小龙推动了中国武术在全球的传播。"
                         },
                         {
-                            "title": "文化交流",
-                            "description": "他的作品促进了东西方文化的交流与理解。"
+                            "title": "启发后辈",
+                            "description": "他的风格影响了许多后来的武术演员。"
                         }
                     ]
                 }
             ]
         },
         {
-            "slide_title": "总结",
-            "description": "李小龙的遗产与影响。",
-            "sections": [
+            "title": "武术与电影的结合",
+            "description": "李小龙如何将武术融入电影。",
+            "slides": [
                 {
-                    "section_title": "历史地位",
-                    "content": [
+                    "title": "动作设计",
+                    "list": [
                         {
-                            "title": "永恒的传奇",
-                            "description": "李小龙不仅是武术家，也是全球影迷心中的传奇人物。"
+                            "title": "创新元素",
+                            "description": "李小龙在电影中引入了真实的武术表演。"
+                        },
+                        {
+                            "title": "实战风格",
+                            "description": "他强调了武术的实用性和效率。"
                         }
                     ]
                 }

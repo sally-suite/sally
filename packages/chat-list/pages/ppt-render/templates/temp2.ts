@@ -1,4 +1,5 @@
-import { ISlideItem, Slide, SlideElement } from "chat-list/types/api/slide";
+import { ISlideItem, Slide, SlideElement, Theme } from "chat-list/types/api/slide";
+import { titleFontSize, contentY } from './constants'
 
 const slide = {
     id: 'slide1',
@@ -252,21 +253,21 @@ const marginConfig: any = {
     4: 10,
 }
 
-export default function render(data: ISlideItem): Slide {
+export default function render(data: ISlideItem, theme: Theme): Slide {
     const elements: SlideElement[] = [];
     // width :10
-    const width = 10;
+    const width = 13.3;
     const gap = gapConfig[data.list.length] || 0.4;
     const margin = marginConfig[data.list.length] || 10;
     const w = width - 1 - gap * (data.list.length - 1);
     const itemWidth = w / data.list.length;
     elements.push({
-        type: 'text',
+        type: 'title',
         content: data.title,
         style: {
-            fontSize: 30,
-            fontColor: '#004D40',
-            fontFamily: 'Arial',
+            fontSize: titleFontSize,
+            fontColor: theme.colors.primary,
+            fontFamily: theme.fonts.title,
             bold: true,
             italic: false,
             underline: false,
@@ -276,49 +277,54 @@ export default function render(data: ISlideItem): Slide {
             y: 0.5,
         },
         size: {
-            width: 9,
+            width: 11,
             height: 0.8,
         },
     });
 
     data.list.forEach((item, index) => {
         const x = 0.5 + index * (itemWidth + gap);
+        const bgColor = theme.colors.complementary;
+        const transparency = index % 2 == 0 ? 40 : 70;
+        const fontColor = index % 2 == 0 ? '#FFFFFF' : theme.colors.text;
+
         elements.push(
             {
                 type: 'shape',
-                shapeName: 'rect',
+                shapeName: 'roundRect',
                 style: {
                     fill: {
-                        color: '#B2DFDB',
-                        transparency: 50,
+                        color: bgColor,
+                        transparency,
                     },
+                    rectRadius: 0.1
                 },
                 position: {
                     x,
-                    y: 1.5,
+                    y: contentY,
                 },
                 size: {
                     width: itemWidth,
-                    height: 3.5,
+                    height: 4.5,
                 },
             },
             {
                 type: 'text',
                 content: '0' + (index + 1),
                 style: {
-                    fontSize: 54,
-                    fontColor: '#004D40',
-                    fontFamily: 'Arial',
+                    fontSize: 70,
+                    fontColor: fontColor,
+                    fontFamily: theme.fonts.body,
                     bold: true,
                     margin: [margin, margin, margin, margin]
                 },
                 position: {
                     x,
-                    y: 1.7,
+                    y: 2,
                 },
                 size: {
                     width: itemWidth,
-                    height: 0.6,
+                    height: 1,
                 },
             },
             {
@@ -326,14 +332,14 @@ export default function render(data: ISlideItem): Slide {
                 content: item.title,
                 style: {
                     fontSize: 18,
-                    fontColor: '#00695C',
-                    fontFamily: 'Arial',
+                    fontColor: fontColor,
+                    fontFamily: theme.fonts.body,
                     bold: true,
                     margin: [margin, margin, margin, margin]
                 },
                 position: {
                     x,
-                    y: 2.7,
+                    y: 3.6,
                 },
                 size: {
                     width: itemWidth,
@@ -345,13 +351,13 @@ export default function render(data: ISlideItem): Slide {
                 content: item.description,
                 style: {
                     fontSize: 12,
-                    fontColor: '#00695C',
-                    fontFamily: 'Arial',
+                    fontColor: fontColor,
+                    fontFamily: theme.fonts.body,
                     margin: [margin, margin, margin, margin]
                 },
                 position: {
                     x,
-                    y: 3.1,
+                    y: 4.1,
                 },
                 size: {
                     width: itemWidth,
@@ -365,7 +371,7 @@ export default function render(data: ISlideItem): Slide {
         id: 'slide1',
         layout: 'CUSTOM',
         background: {
-            color: '#E0F2F1',
+            color: theme.colors.background
         },
         elements,
     };

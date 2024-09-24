@@ -6,7 +6,7 @@ import {
   IChatStatus,
   ModeType,
 } from 'chat-list/types/plugin';
-import { ChatMessageWithoutId, IChatMessage } from 'chat-list/types/message';
+import { ChatMessageType, ChatMessageWithoutId, IChatMessage } from 'chat-list/types/message';
 import React, {
   createContext,
   useCallback,
@@ -438,8 +438,8 @@ const ChatProvider = ({
     }
   }
 
-  const showMessage = (message: string, type: 'tool' | 'assistant' = 'tool') => {
-    if (type === 'tool') {
+  const showMessage = (message: string | React.ReactNode, role: 'tool' | 'assistant' = 'tool', type: ChatMessageType = 'text') => {
+    if (role === 'tool') {
       const msg = buildChatMessage(<ToolMessage status='running' content={`${message}`} />, 'card', 'assistant')
       appendMsg(msg);
       return {
@@ -462,8 +462,8 @@ const ChatProvider = ({
           updateMsg(msg._id, result);
         }
       }
-    } else if (type === 'assistant') {
-      const msg = buildChatMessage(message, 'text', 'assistant');
+    } else if (role === 'assistant') {
+      const msg = buildChatMessage(message, type, 'assistant');
       let isAppend = false;
       if (!message) {
         isAppend = false;
@@ -476,12 +476,16 @@ const ChatProvider = ({
         delete() {
           deleteMsg(msg._id);
         },
-        update(message: string) {
-          msg.content = message;
+        update(message: string | React.ReactNode) {
+          // msg.content = message;
           if (isAppend) {
-            updateMsg(msg._id, msg);
+            const result = buildChatMessage(message, type, 'assistant',)
+            result._id = msg._id;
+            updateMsg(msg._id, result);
           } else {
             isAppend = true;
+            const result = buildChatMessage(message, type, 'assistant',)
+            result._id = msg._id;
             appendMsg(msg);
           }
         }

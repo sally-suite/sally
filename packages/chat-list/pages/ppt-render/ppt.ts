@@ -4,7 +4,7 @@ import pptxgen from 'pptxgenjs'
 
 export function generatePPT(pptStructure: Presentation) {
     const pres = new pptxgen();
-
+    pres.layout = 'LAYOUT_WIDE';
     // 设置元数据
     pres.title = pptStructure.metadata.title;
     pres.subject = pptStructure.metadata.subject;
@@ -54,6 +54,7 @@ export function generatePPT(pptStructure: Presentation) {
                             }
                         })
                         slide.addText(textBlocks, {
+                            shape: element.shapeName || 'rect',
                             placeholder: element.placeholder || 'Title',
                             x: element.position.x,
                             y: element.position.y,
@@ -65,14 +66,17 @@ export function generatePPT(pptStructure: Presentation) {
                             bold: element.style.bold,
                             italic: element.style.italic,
                             // underline: element.style.underline,
-                            bullet: element.style.bullet,
+                            bullet: element.style.bullet ? { type: 'number' } : false,
                             valign: element.style.valign || 'top',
                             align: element.style.align || 'left',
                             fill: element.style.fill || null,
                             margin: element.style.margin || null,
+                            rectRadius: element.style.rectRadius || 0,
                         });
                     } else {
                         slide.addText(element.content, {
+                            shape: element.shapeName || 'rect',
+                            rectRadius: element.style.rectRadius || 0,
                             placeholder: element.placeholder || 'Title',
                             x: element.position.x,
                             y: element.position.y,
@@ -99,6 +103,7 @@ export function generatePPT(pptStructure: Presentation) {
 
                 case 'image':
                     slide.addImage({
+
                         path: element.src,
                         x: element.position.x,
                         y: element.position.y,
@@ -117,6 +122,7 @@ export function generatePPT(pptStructure: Presentation) {
                             color: element.style?.fill?.color || '#FFFFFF',
                             transparency: element.style?.fill?.transparency || 0,
                         },
+                        rectRadius: element.style.rectRadius || 0,
                     })
                     break;
 

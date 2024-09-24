@@ -12,6 +12,8 @@ RULE:
 - Use the same language with USER REQUIRMENTS
 - Image search keywords at least 3 words
 - Adjust the number of sections according to the content
+- Each slide has at least two list items or more
+- Each section has at least two slides or more
 
 Ouput format refer to the sample below.
 
@@ -23,14 +25,14 @@ OUTPUT SAMPLE:
   "subtitle": "Q1 2024",
   "overview": "A brief overview of the project goals and key outcomes.",
   "table_of_contents": ["Introduction", "Goals", "Summary"],
-  "slides": [
+  "sections": [
     {
-      "slide_title": "Introduction",
+      "title": "Introduction",
       "description": "Introduction to the project.",
-      "sections": [
+      "slides": [
         {
-          "section_title": "Background",
-          "content": [
+          "title": "Background",
+          "list": [
             {
               "title": "Project Origin",
               "description": "How the project started."
@@ -38,8 +40,8 @@ OUTPUT SAMPLE:
           ]
         },
         {
-          "section_title": "Background",
-          "content": [
+          "title": "Background",
+          "list": [
             {
               "title": "Project Origin",
               "description": "How the project started."
@@ -49,12 +51,12 @@ OUTPUT SAMPLE:
       ]
     },
     {
-      "slide_title": "Goals",
+      "title": "Goals",
       "description": "Key project goals.",
-      "sections": [
+      "slides": [
         {
-          "section_title": "Primary Goals",
-          "content": [
+          "title": "Primary Goals",
+          "list": [
             {
               "title": "Goal 1",
               "description": "Achieve X by end of Q1."

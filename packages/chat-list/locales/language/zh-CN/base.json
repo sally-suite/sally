@@ -59,6 +59,8 @@
   "common.copy": "复制",
   "common.close": "关闭",
   "common.insert": "插入",
+  "common.theme": "主题",
+  "common.random_layout": "随机布局",
   "common.edit": "编辑",
   "common.code": "代码",
   "common.run": "运行",

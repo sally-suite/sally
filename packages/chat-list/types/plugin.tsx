@@ -1079,9 +1079,9 @@ export type ChatState = {
     newChat?: () => void;
     status?: IChatStatus;
     setStatus?: (status: IChatStatus) => void;
-    showMessage?: (message: string, type?: 'tool' | 'assistant') => ({
+    showMessage?: (message: string | React.ReactNode, role?: 'tool' | 'assistant', type?: ChatMessageType) => ({
         delete?: () => void,
-        update?: (message: string) => void,
+        update?: (message: string | React.ReactNode) => void,
         succeeded?: (message: string) => void,
         failed?: (error: string) => void
     });

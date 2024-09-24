@@ -28,6 +28,7 @@ import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 import PythonEditor from 'chat-list/pages/python-editor';
 import Bookmarks from 'chat-list/components/bookmarks';
+import PPTRender from 'chat-list/pages/ppt-render';
 
 const router = createMemoryRouter(
   [
@@ -50,6 +51,10 @@ const router = createMemoryRouter(
     {
       path: '/python-editor',
       element: <PythonEditor />,
+    },
+    {
+      path: '/ppt-editor',
+      element: <PPTRender />,
     },
     {
       path: '/bookmarks/:agent',

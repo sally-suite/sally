@@ -10,7 +10,7 @@ OUTPUT SAMPLE:
 {
   "title": "title",
   "description": "description",
-  "sections": [
+  "slides": [
     {
       "title": "title",
 \     "list": [
@@ -34,16 +34,17 @@ RULE:
 
 - Speaker Notes is about 300 words, provides a more detailed description of the content or list
 - image search keywords is about 5 words, provides a more detailed description of the content or list
+- description in list item is about 50 words
 
 USER REQUIRMENTS:
 
 - Title: {{title}}
 - Description: {{description}}
 
-SECTIONS:
+SLIDES:
 
 ```json
-{{sections}}
+{{slides}}
 ```
 
 REFERENCE:

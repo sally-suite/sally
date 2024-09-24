@@ -1,5 +1,5 @@
-import { ISlideItem, Slide } from "chat-list/types/api/slide";
-
+import { ISlideItem, Slide, Theme } from "chat-list/types/api/slide";
+import { titleFontSize, contentY } from './constants'
 
 const gapConfig: any = {
     2: 0.4,
@@ -7,21 +7,21 @@ const gapConfig: any = {
     4: 0.2,
 }
 
-export default function render(data: ISlideItem): Slide {
+export default function render(data: ISlideItem, theme: Theme): Slide {
 
     const elements: any = [];
     // width :10
-    const width = 10;
+    const width = 13.3;
     const gap = gapConfig[data.list.length] || 0.3;
     const w = width - 1 - gap * (data.list.length - 1);
     const itemWidth = w / data.list.length;
     elements.push({
-        type: 'text',
+        type: 'title',
         content: data.title,
         style: {
-            fontSize: 30,
-            fontColor: '#004D40',
-            fontFamily: 'Arial',
+            fontSize: titleFontSize,
+            fontColor: theme.colors.primary,
+            fontFamily: theme.fonts.title,
             bold: true,
             italic: false,
             underline: false,
@@ -31,11 +31,12 @@ export default function render(data: ISlideItem): Slide {
             y: 0.5,
         },
         size: {
-            width: 9,
+            width: 11,
             height: 0.8,
         },
     })
-
+    const top = contentY;
+    const imageHeight = 3.1;
     data.image.forEach((item, i) => {
         const x = 0.5 + i * (itemWidth + gap);
         elements.push({
@@ -43,14 +44,17 @@ export default function render(data: ISlideItem): Slide {
             src: item.src,
             position: {
                 x,
-                y: 1.6,
+                y: top,
             },
             size: {
                 width: itemWidth,
-                height: 2.1,
+                height: imageHeight,
             },
         })
     })
+    const titleHeight = 0.5;
+    const titleMarginTop = 0.2;
+    const titleY = imageHeight + top + titleMarginTop;
     data.list.forEach((item, i) => {
         const x = 0.5 + i * (itemWidth + gap);
         elements.push({
@@ -58,30 +62,30 @@ export default function render(data: ISlideItem): Slide {
             content: item.title,
             style: {
                 fontSize: 18,
-                fontColor: '#00695C',
-                fontFamily: 'Arial',
+                fontColor: theme.colors.text,
+                fontFamily: theme.fonts.body,
                 bold: true,
             },
             position: {
                 x,
-                y: 3.8,
+                y: titleY,
             },
             size: {
                 width: itemWidth,
-                height: 0.5,
+                height: titleHeight,
             },
         })
         elements.push({
             type: 'text',
             content: item.description,
             style: {
-                fontSize: 14,
-                fontColor: '#004D40',
-                fontFamily: 'Arial',
+                fontSize: 12,
+                fontColor: theme.colors.text,
+                fontFamily: theme.fonts.body,
             },
             position: {
                 x,
-                y: 4.2,
+                y: titleY + titleHeight,
             },
             size: {
                 width: itemWidth,
@@ -94,7 +98,7 @@ export default function render(data: ISlideItem): Slide {
         id: 'slide1',
         layout: 'CUSTOM',
         background: {
-            color: '#E0F2F1',
+            color: theme.colors.background,
         },
         elements
     };
