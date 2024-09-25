@@ -31,6 +31,7 @@ RULE:
 - Speaker Notes is about 300 words, provides a more detailed description of the content or list
 - image search keywords is about 5 words, provides a more detailed description of the content or list
 - description in list item is about 50 words
+- list item is about 3 items or more,limited to 4 items
 
 USER REQUIRMENTS:
 

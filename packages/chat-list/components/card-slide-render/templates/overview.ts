@@ -46,5 +46,7 @@ export default function generateSlide(slideItem: ISlideItem, theme: Theme): Slid
             color: theme.colors.background
         },
         elements: elements,
+        notes: slideItem.notes
+
     };
 }

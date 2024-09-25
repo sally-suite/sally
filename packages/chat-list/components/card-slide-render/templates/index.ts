@@ -3,15 +3,17 @@ import temp2 from './temp2'
 import temp3 from './temp3'
 import temp4 from './temp4'
 import cover1 from './cover1'
+import cover2 from './cover2'
 import catelog1 from './catelog1'
+import catelog2 from './catelog2'
 import overview from './overview'
 import end from './end'
 
 export const templates = [cover1, catelog1, temp1, temp2, temp3, end]
 
-export const covers = [cover1, cover1, cover1, cover1];
+export const covers = [cover1, cover2];
 
-export const catalogs = [catelog1, catelog1, catelog1, catelog1];
+export const catalogs = [catelog1, catelog2];
 
 export const ends = [end, end, end, end];
 

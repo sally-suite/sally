@@ -1,0 +1,254 @@
+import React, { useEffect, useState } from 'react';
+import DraggableList from '../draggable-list';
+import Button from "chat-list/components/button";
+import { PlusCircle, Check } from "lucide-react";
+
+import {
+    Card,
+    CardContent,
+    CardTitle,
+    CardActions,
+    // RadioGroup,
+} from "chat-list/components/ui/card";
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
+import { Presentation, generateCatalog, generatePage } from 'chat-list/tools/slide/create/generate_ppt_by_step_v3/util';
+import { Input } from '../ui/input';
+import { ISlideItem } from 'chat-list/types/api/slide';
+import { getImageSizeByBatch, getImgSize, proxyImage, searchBase64Image, searchImage } from 'chat-list/utils/img';
+import useChatState from 'chat-list/hook/useChatState';
+import CardSlideRender from '../card-slide-render';
+import { searchStore } from 'chat-list/utils/vertor';
+import { chatByPrompt } from 'chat-list/service/message';
+import { IChatResult } from 'chat-list/types/chat';
+
+interface Chapter {
+    id: string;
+    content: string;
+}
+
+interface ChapterManagerProps {
+    catalog: Presentation;
+    addImages?: boolean;
+    reference?: string;
+    onConfirm?: (list: Chapter[]) => void;
+    language?: string;
+}
+
+const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProps) => {
+    const { catalog: defautlCatalog, onConfirm, reference: referContent, addImages, language: defaultLanguage } = props;
+    const { showMessage, setTyping } = useChatState();
+    const [chapters, setChapters] = useState<Chapter[]>([]);
+    const [catalog, setCatalog] = useState<Presentation>(defautlCatalog);
+    const [reference, setReference] = useState(referContent);
+    const [pageNum, setPageNum] = useState(5);
+    const [language, setLanguage] = useState('');
+    const [isAddImage, setIsAddImage] = useState<boolean>(addImages)
+
+    const handleChange = (newChapters: Chapter[]) => {
+        setChapters(newChapters);
+    };
+
+    const addNewChapter = () => {
+        const newChapter: Chapter = {
+            id: Date.now().toString(),
+            content: ``,
+        };
+        setChapters([...chapters, newChapter]);
+    };
+
+    const handleConfirm = async () => {
+        // // 这里可以添加确认逻辑，比如保存到后端
+        // console.log('确认章节列表:', chapters);
+        // // 可以在这里调用API或执行其他操作
+
+        // onConfirm?.(chapters);
+        await generateSlide();
+    };
+    const generateOutline = async () => {
+        // 这里可以添加生成大纲的逻辑
+        // console.log('生成大纲');
+        setChapters([]);
+        const catalog = await generateCatalog(reference, '', '');
+        const chapters = catalog.slides.map((item) => {
+            return {
+                id: Date.now().toString(),
+                content: item.title,
+            }
+        });
+        setCatalog(catalog);
+        setChapters(chapters);
+    }
+    const generateSlide = async () => {
+        const title = catalog.title
+        const subTitle = catalog.subtitle;
+        const slides = chapters.map((chapter) => {
+            return {
+                title: chapter.content,
+                description: ''
+            }
+        })
+        let slideElements: ISlideItem[] = [];
+        const slideImages: { title: string, images: string[] }[] = [];
+        let coverImags: {
+            src: string;
+            width: number;
+            height: number;
+        }[] = [];
+        if (isAddImage) {
+            coverImags = await searchBase64Image(catalog.title, 4)
+            // appendMsg(buildChatMessage(<CardSlideImages title={page.title} images={images} />, 'card', 'assistant'))
+        }
+        slideElements.push({
+            type: 'cover',
+            title: title,
+            text: catalog.overview,
+            subtitle: subTitle,
+            image: coverImags.slice(0, 2)
+        }, {
+            type: 'catalog',
+            title: title,
+            text: catalog.overview,
+            list: slides.map((item) => {
+                return {
+                    title: item.title,
+                    description: ''
+                }
+            }),
+            image: coverImags.slice(2)
+        })
+
+        const msg = showMessage(
+            <CardSlideRender
+                slideData={slideElements}
+                slideImages={[]}
+                metadata={{
+                    title: title,
+                    subject: subTitle,
+                    author: 'Your Name',
+                    company: 'Your Company',
+                }} />
+            , 'assistant', 'card')
+
+        for (let i = 0; i < slides.length; i++) {
+            setTyping(true)
+            const item = slides[i];
+            try {
+                let refer = reference;
+                if (reference && reference.length > 1000) {
+                    const result = await searchStore('input-content', reference, item.description, 3)
+                    refer = result.join('\n');
+                }
+                const page = await generatePage(item.title, item.description, catalog.table_of_contents, refer, language);
+
+                let images: string[] = []
+                if (isAddImage) {
+                    images = await searchImage(page.image_search_keywords, 4)
+                    slideImages.push({ title: page.title, images })
+                    // appendMsg(buildChatMessage(<CardSlideImages title={page.title} images={images} />, 'card', 'assistant'))
+                }
+                setTyping(true)
+                const imageList = await getImageSizeByBatch(images.slice(0, 4));
+                slideElements = slideElements.concat([
+                    {
+                        type: 'slide',
+                        title: page.title,
+                        text: page.content,
+                        list: page.list,
+                        notes: page.speaker_notes,
+                        image: imageList
+                    }
+                ])
+                console.log('slideElements', slideElements)
+                msg.update(
+                    <CardSlideRender
+                        slideData={slideElements}
+                        slideImages={slideImages}
+                        metadata={{
+                            title: title,
+                            subject: subTitle,
+                            author: 'Your Name',
+                            company: 'Your Company',
+                        }}
+                    />
+                )
+            } catch (e) {
+                console.log(e)
+                continue;
+            }
+        }
+
+        const promp = `Translate follow content into ${language},only output result:\n\nYour Slide has been generated, please select the appropriate theme and insert it into the current PowerPoint, or download it.`;
+
+        const endMsg = showMessage('', 'assistant');
+        await chatByPrompt('', promp, {
+            stream: true,
+        }, (done: boolean, result: IChatResult,) => {
+            endMsg.update(result.content)
+        })
+    }
+    const init = () => {
+        const chapters = catalog.slides.map((item) => {
+            return {
+                id: Date.now().toString(),
+                content: item.title,
+            }
+        });
+        setChapters(chapters)
+    }
+    useEffect(() => {
+        init();
+    }, [])
+    return (
+        <Card className="w-full ">
+            {/* <CardTitle>Outline</CardTitle> */}
+            <CardContent>
+                <div className='text-base font-bold mt-4'>
+                    Prompt:
+                </div>
+                <Textarea rows={3} value={reference} onChange={(e) => setReference(e.target.value)} ></Textarea>
+                {/* <div className='text-base font-bold mt-4'>
+                    Number of Slides:
+                </div>
+                <Input type='number' value={pageNum} onChange={(e) => setPageNum(Number(e.target.value))} ></Input> */}
+                {/* <div className='text-base font-bold mt-4'>
+                    Language:
+                </div>
+                <Input type='text' value={language} onChange={(e) => setLanguage(e.target.value)} ></Input> */}
+                <Button size='sm' variant='secondary' className='mt-2' onClick={generateOutline} >
+                    Regenerate Outline
+                </Button>
+                <div className=' text-base font-bold mt-4'>
+                    Outline:
+                </div>
+                <DraggableList items={chapters} onChange={handleChange} />
+                <Button size='sm' variant='secondary' onClick={addNewChapter} >
+                    Add Slide
+                </Button>
+                <div className='text-base font-bold mt-4'>
+                    Add Images:
+                </div>
+                <RadioGroup orientation="horizontal" onValueChange={(e) => {
+                    return setIsAddImage(e === 'yes')
+                }} className='flex flex-row mt-2' defaultValue={isAddImage ? 'yes' : 'no'} >
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="yes" id="yes" />
+                        <Label className='cursor-pointer' htmlFor="yes">Yes</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="no" id="no" />
+                        <Label className='cursor-pointer' htmlFor="no">No</Label>
+                    </div>
+                </RadioGroup>
+            </CardContent>
+            <CardActions className=' justify-between'>
+                <Button size='sm' onClick={handleConfirm} >
+                    Confirm
+                </Button>
+            </CardActions>
+        </Card>
+    );
+};
+
+export default ChapterManager;

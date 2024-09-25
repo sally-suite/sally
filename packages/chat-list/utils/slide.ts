@@ -140,6 +140,9 @@ export async function generatePPT(pptStructure: Presentation) {
                     break;
             }
         });
+
+        slide.addNotes(slideData.notes);
+
     });
 
     // 保存PPT

@@ -1,5 +1,6 @@
 import { ISlideItem, Slide, Theme } from "chat-list/types/api/slide";
 import { titleFontSize, contentY } from './constants'
+import { corpImageByRatio } from "chat-list/utils";
 
 const gapConfig: any = {
     2: 0.4,
@@ -7,8 +8,7 @@ const gapConfig: any = {
     4: 0.2,
 }
 
-export default function render(data: ISlideItem, theme: Theme): Slide {
-    debugger;
+export default async function render(data: ISlideItem, theme: Theme): Promise<Slide> {
     const elements: any = [];
     // width :10
     const width = 13.3;
@@ -37,11 +37,14 @@ export default function render(data: ISlideItem, theme: Theme): Slide {
     })
     const top = contentY;
     const imageHeight = 2.6;
-    data?.image?.forEach((item, i) => {
+    for (let i = 0; i < data.image.length; i++) {
+        const item = data.image[i];
         const x = 0.5 + i * (itemWidth + gap);
+        const radio = itemWidth / imageHeight;
+        const img = await corpImageByRatio(item.src, radio)
         elements.push({
             type: 'image',
-            src: item.src,
+            src: img,
             position: {
                 x,
                 y: top,
@@ -51,7 +54,22 @@ export default function render(data: ISlideItem, theme: Theme): Slide {
                 height: imageHeight,
             },
         })
-    })
+    }
+    // data?.image?.forEach((item, i) => {
+    //     const x = 0.5 + i * (itemWidth + gap);
+    //     elements.push({
+    //         type: 'image',
+    //         src: item.src,
+    //         position: {
+    //             x,
+    //             y: top,
+    //         },
+    //         size: {
+    //             width: itemWidth,
+    //             height: imageHeight,
+    //         },
+    //     })
+    // })
     const titleHeight = 0.5;
     const titleMarginTop = 0.2;
     const titleY = imageHeight + top + titleMarginTop;
@@ -100,6 +118,7 @@ export default function render(data: ISlideItem, theme: Theme): Slide {
         background: {
             color: theme.colors.background,
         },
-        elements
+        elements,
+        notes: data.notes
     };
 }

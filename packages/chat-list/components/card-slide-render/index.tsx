@@ -73,22 +73,25 @@ const PPTRender = () => {
         })
     }
     const randomTemp = (type: string,) => {
-        let temp;
-        const i = (Math.random() * 3).toFixed(0) as unknown as number;
-        if (type == 'cover') {
-            temp = covers[i];
-        } else if (type === 'overview') {
-            temp = overviews[i];
-        } else if (type === 'catalog') {
-            temp = catalogs[i];
-        } else if (type === 'end') {
-            temp = ends[i];
-        } else if (type == 'section') {
-            temp = catalogs[i];
-        } else {
-            temp = slides[i];
-        }
+        const templates = getTemplate(type);
+        const i = (Math.random() * (templates.length - 1)).toFixed(0) as unknown as number;
+        const temp = templates[i];
         return temp;
+        // if (type == 'cover') {
+        //     const i = (Math.random() * (covers.length - 1)).toFixed(0) as unknown as number;
+        //     temp = covers[i];
+        // } else if (type === 'overview') {
+        //     temp = overviews[i];
+        // } else if (type === 'catalog') {
+        //     temp = catalogs[i];
+        // } else if (type === 'end') {
+        //     temp = ends[i];
+        // } else if (type == 'section') {
+        //     temp = catalogs[i];
+        // } else {
+        //     temp = slides[i];
+        // }
+        // return temp;
     }
     const generate = () => {
         const templates = slideData.map((item, index) => {
@@ -109,18 +112,18 @@ const PPTRender = () => {
         })
         setTemps(templates);
     }
-    const onSelectSlide = (slide: Slide, index: number) => {
+    const onSelectSlide = async (slide: Slide, index: number) => {
         console.log('todo')
         setSelectedSlide(slideData[index]);
         // temps[index] = randomTemp(slideData[index].type);
         // setTemps([...temps])
         const ts = getTemplate(slideData[index].type);
-        const pages = ts.map((temp: any, i: number) => {
+        const pages = await Promise.all(ts.map((temp: any, i: number) => {
             return temp(slideData[index], {
                 colors: colors,
                 fonts: fonts.web
             })
-        })
+        }));
         setSlideTemps(pages);
         setOpenTempWin(true);
     }
@@ -144,15 +147,18 @@ const PPTRender = () => {
     useEffect(() => {
         generate();
     }, [slideData])
-
-    useEffect(() => {
-        const pages = temps.map((temp: any, index: number) => {
+    const init = async () => {
+        const pages = await Promise.all(temps.map((temp: any, index: number) => {
             return temp(slideData[index], {
                 colors: colors,
                 fonts: fonts.web
             })
-        })
+        }));
+
         setPages(pages);
+    }
+    useEffect(() => {
+        init();
     }, [colors, fonts, temps])
 
     return (
@@ -170,10 +176,12 @@ const PPTRender = () => {
                 showConfirm={false}
 
             >
-                <CardPPTRender
-                    onSelectSlide={onSelectSlideTemp}
-                    slides={slideTemps}
-                />
+                <div className=' h-[400px] overflow-auto'>
+                    <CardPPTRender
+                        onSelectSlide={onSelectSlideTemp}
+                        slides={slideTemps}
+                    />
+                </div>
             </Modal>
             <Modal
                 title={'Image List'}

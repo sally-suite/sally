@@ -1,1 +1,1 @@
-Generate PPT or Slide pages based on user's requirements.
+Generate PPT or Slide Outline card based on user's requirements,let user confirm the Outline.

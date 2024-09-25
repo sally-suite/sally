@@ -1,8 +1,9 @@
 import { ISlideItem, Slide, SlideElement, TextBlock, Theme } from "chat-list/types/api/slide";
 import { titleFontSize, contentY } from './constants'
+import { corpImageByRatio } from "chat-list/utils";
 
 
-export default function generateSlide(slideItem: ISlideItem, theme: Theme): Slide {
+export default async function generateSlide(slideItem: ISlideItem, theme: Theme): Promise<Slide> {
     const elements: SlideElement[] = [];
     let yPosition = 0.5;
     const width = 13.3;
@@ -90,10 +91,12 @@ export default function generateSlide(slideItem: ISlideItem, theme: Theme): Slid
 
     // Add images if exist
     if (slideItem.image && slideItem.image.length > 0) {
-        const img = slideItem.image[0];
+        const image = slideItem.image[0];
+        const radio = 5 / 7.5;
+        const img = await corpImageByRatio(image.src, radio)
         elements.push({
             type: 'image',
-            src: img.src,
+            src: img,
             alt: ``,
             position: {
                 x: width - 5,
@@ -113,5 +116,6 @@ export default function generateSlide(slideItem: ISlideItem, theme: Theme): Slid
             color: theme.colors.background
         },
         elements: elements,
+        notes: slideItem.notes
     };
 }

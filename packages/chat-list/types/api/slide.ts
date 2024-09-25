@@ -77,7 +77,7 @@ export interface Style {
     /**
      * 0-1
      */
-    rectRadius: number;
+    rectRadius?: number;
 }
 
 export interface Position {
@@ -136,6 +136,7 @@ export interface Slide {
     layout: LayoutType;
     background: Background;
     elements: SlideElement[];
+    notes?: string;
 }
 
 export interface Theme {

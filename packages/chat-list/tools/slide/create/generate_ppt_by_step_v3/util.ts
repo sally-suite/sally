@@ -1,12 +1,13 @@
 import { chatByPrompt, chatByTemplate } from 'chat-list/service/message'
 import cataLogPrompt from './prompts/create-catalog.md'
+import outlinePrompt from './prompts/create-outline.md'
 import createPagePrompt from './prompts/create-page.md'
 import { blobToBase64, extractJsonDataFromMd, template } from 'chat-list/utils'
 import api from "@api/index";
 import { ImageSearchResult, SearchResult } from 'chat-list/types/search';
 import themeList from 'chat-list/data/slides/theme.json';
 
-interface Presentation {
+export interface Presentation {
     title: string;
     subtitle: string;
     overview: string;
@@ -15,7 +16,7 @@ interface Presentation {
     theme: string;
 }
 
-interface Slide {
+export interface Slide {
     title: string;
     description: string;
     list?: ContentItem[];
@@ -41,6 +42,17 @@ export const generateCatalog = async (input: string, pageNum: string, language: 
     return extractJsonDataFromMd(result.content)
 }
 
+export const generateOutline = async (input: string, pageNum: string, language: string, callback?: (done: boolean, result: any, stop: () => void) => void): Promise<string> => {
+    const result = await await chatByTemplate(outlinePrompt, {
+        user_powerpoint_requirements: input,
+        page_num: pageNum + '',
+        language,
+    }, {
+        temperature: 0.8,
+        max_tokens: 3000,
+    }, callback)
+    return result.content;
+}
 
 export interface ISlidePage {
     title: string;
