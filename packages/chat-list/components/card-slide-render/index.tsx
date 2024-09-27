@@ -187,9 +187,7 @@ const SlideRender = (props: SlideRenderProps) => {
     useEffect(() => {
         generate();
         // slidesRef.current.scrollTop = slidesRef.current.scrollHeight;
-        setTimeout(() => {
-            slidesRef.current.scrollTop = slidesRef.current.scrollHeight;
-        }, 1000)
+
     }, [slideData])
 
     const init = async () => {
@@ -211,14 +209,17 @@ const SlideRender = (props: SlideRenderProps) => {
 
     useEffect(() => {
         setSlideData(defaultSlideData)
+        setTimeout(() => {
+            slidesRef.current.scrollTop = slidesRef.current.scrollHeight;
+        }, 1000)
     }, [defaultSlideData])
 
     return (
         <div className={cn(
-            "flex flex-col w-full overflow-auto rounded-sm",
+            "flex flex-col w-full overflow-auto rounded-sm ",
             docType == 'chat' ? " h-full" : " h-auto"
         )}>
-            <div className='flex-1 overflow-auto p-2' ref={slidesRef}>
+            <div className='flex-1 overflow-auto p-2 scroll-smooth' ref={slidesRef}>
                 <CardPPTRender
                     onSelectSlide={onSelectSlide}
                     onSelectElement={onSelectElement}
