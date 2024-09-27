@@ -1,7 +1,6 @@
-import { Presentation, SlideElement, Slide } from 'chat-list/types/api/slide';
+import { SlideElement, Slide } from 'chat-list/types/api/slide';
 import React, { useEffect, useRef, useState } from 'react';
 // import { LineChart, BarChart, XAxis, YAxis, Tooltip, Legend, Line, Bar } from 'recharts';
-import Toolbar from './toolbar'
 
 // 组件 props 类型
 interface SlideElementProps {

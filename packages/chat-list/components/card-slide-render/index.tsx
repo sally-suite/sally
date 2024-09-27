@@ -9,7 +9,7 @@ import { getTemplate } from './templates'
 import ThemeSelector, { ThemeItem } from './theme-selector'
 import { ISlideItem, Metadata, Slide, SlideElement } from 'chat-list/types/api/slide';
 import slideApi from '@api/slide';
-import { SlideContext, SlideProvider } from './context'
+// import { SlideContext, SlideProvider } from './context'
 import { useTranslation } from 'react-i18next';
 import {
     Sheet,
@@ -19,7 +19,6 @@ import {
 } from "chat-list/components/ui/sheet"
 import { getImgSize, proxyImage } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
-import slideSample from './data/slide.json'
 import { cn } from 'chat-list/lib/utils';
 import Loading from '../loading';
 
@@ -92,7 +91,6 @@ const SlideRender = (props: SlideRenderProps) => {
             },
             metadata: metadata
         });
-        // await slideApi.generatePresentation(slideSample)
     }
     const randomTemp = (type: string,) => {
         const templates = getTemplate(type, isAddImage);
