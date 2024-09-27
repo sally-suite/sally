@@ -514,7 +514,7 @@ export const convertFileToMark = (files: {
         name: string;
         data: any[][];
     }[]);
-}[]): { type: string, name: string, content: string }[] => {
+}[]): { type: string, name: string, content: string, data?: { name: string; data: any[][] }[] }[] => {
     // const files: {
     //     type: string;
     //     name: string;
@@ -534,6 +534,7 @@ export const convertFileToMark = (files: {
             results.push({
                 type,
                 name,
+                data,
                 content
             });
         }
@@ -545,6 +546,7 @@ export const convertFileToMark = (files: {
             results.push({
                 type,
                 name,
+                data,
                 content: markTable
             });
         }

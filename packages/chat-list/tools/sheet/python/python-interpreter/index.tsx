@@ -5,7 +5,7 @@ import { buildChatMessage, extractCodeFromMd } from "chat-list/utils";
 import { createXlsxFile, prepareFolder, writeFile, runFunction, readFilesToData, convertFileToMark, updateFileToSheet } from '../util';
 import CardDownloadFile from 'chat-list/components/card-download-from-python';
 import React from "react";
-
+import sheetApi from '@api/sheet'
 /**
  * Code generation and run it in Python
  */
@@ -42,7 +42,7 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
     }
     let summary = '';
     for (let i = 0; i < fileContents.length; i++) {
-        const { type, name, content } = fileContents[i];
+        const { type, content, data } = fileContents[i];
         const resMsg = buildChatMessage(`${content}`, 'text');
         appendMsg(resMsg);
         if (type == 'xlsx') {
@@ -51,6 +51,12 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
                 const files = await readFilesToData('/output', false);
                 const downMsg = buildChatMessage(<CardDownloadFile files={files} />, 'card', 'assistant');
                 appendMsg(downMsg);
+            } else {
+                for await (const file of data) {
+                    const { name } = file;
+                    const n = await sheetApi.initSheet(name)
+                    await sheetApi.setValues(file?.data || [], n);
+                }
             }
             summary += `Task completed, let user check result and click insert button to insert data to sheet.`;
         } else {
