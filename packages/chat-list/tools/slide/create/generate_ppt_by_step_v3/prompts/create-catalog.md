@@ -13,6 +13,7 @@ RULE:
 - Image search keywords at least 3 words
 - Adjust the number of slides according to the content
 - Choose an appropriate theme from THEMES!
+- Overview is about 100 words
 
 Ouput format refer to the sample below.
 

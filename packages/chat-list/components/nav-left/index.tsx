@@ -63,7 +63,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                     <X />
                 </div>
             </div> */}
-            <div className="px-5 flex-1 flex flex-col justify-center">
+            <div className="px-4 flex-1 flex flex-col justify-center">
                 <div className='flex flex-col p-0 w-16 pt-0 shadow-md items-center border rounded-md overflow-hidden '>
                     <div className={cn(
                         'flex flex-row items-center h-16 w-16 justify-center hover:bg-gray-100 cursor-pointer '

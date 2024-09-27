@@ -1,9 +1,10 @@
 import { Presentation, SlideElement, Slide } from 'chat-list/types/api/slide';
 import React, { useEffect, useRef, useState } from 'react';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 // import { LineChart, BarChart, XAxis, YAxis, Tooltip, Legend, Line, Bar } from 'recharts';
-
-
+import LayoutSelector from './layout-selector'
+import ImageSelector from './image-selector'
+import Loading from '../loading';
+import { Loader2 } from 'lucide-react';
 // 组件 props 类型
 interface SlideElementProps {
     element: SlideElement;
@@ -29,7 +30,10 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
             return 0;
         }
         if (Array.isArray(margin)) {
-            return margin.map((m) => pTtoPx(m)).join('px ') + 'px';
+            //新建一个数组， 把第一个元素移动到最后，
+            const newMargin = [...margin];
+            newMargin.push(newMargin.shift() as number);
+            return newMargin.map((m) => pTtoPx(m)).join('px ') + 'px';
         }
         return pTtoPx(margin) + 'px';
     }
@@ -60,6 +64,7 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                         lineHeight: `${pTtoPx(block.style.lineSpacing)}px`,
                         paddingTop: `${pTtoPx(block.style.spaceBefore)}px`,
                         paddingBottom: `${pTtoPx(block.style.spaceAfter)}px`,
+                        overflow: 'hidden',
                     };
                     return <p key={index} style={textStyle} className='p-0 m-0'>{block.text}</p>;
                 })
@@ -82,6 +87,7 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                     paddingBottom: `${pTtoPx(element.style.spaceAfter)}px`,
                     padding,
                     textAlign: element.style.align,
+                    overflow: 'hidden',
                 };
                 return <div style={textStyle}>{element.content}</div>;
             }
@@ -97,20 +103,40 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
 
         case 'image':
             return (
-                <img
-                    src={element.src}
-                    className='border'
-                    alt="Slide content"
+                <div className=' hover:opacity-50'
                     style={{
                         ...style,
-                        objectFit: 'cover'
                     }}
                     onClick={(e) => {
                         if (onSelectElement) {
+                            e.stopPropagation();
                             onSelectElement?.(element)
                         }
                     }}
-                />
+                >
+                    {
+                        element.src === 'loading' && (
+                            <div className='flex justify-center items-center h-full w-full'>
+                                <Loader2 height={100} width={100} className='rotate text-gray-400' />
+                            </div>
+                        )
+                    }
+                    {
+                        element.src !== 'loading' && <img
+                            src={element.src}
+                            className='border'
+                            alt="Slide content"
+                            style={{
+                                // ...style,
+                                height: '100%',
+                                width: '100%',
+                                objectFit: 'cover'
+                            }}
+                        />
+                    }
+
+                </div>
+
             );
         // case 'chart':
         //     const ChartComponent = element.chartType === 'BAR' ? BarChart : LineChart;
@@ -168,14 +194,13 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement }) =
     }
     const init = async () => {
         // if (elements.length == 0) {
-        //     annimation();
+        // annimation();
         // } else {
         //     // 
         // }
         setElements(slide.elements)
     }
     const onSelectSlide = () => {
-        console.log('onSelectSlide')
         onSelect?.(slide)
     }
 
@@ -185,7 +210,7 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement }) =
 
     useEffect(() => {
         init()
-    }, [slide.elements])
+    }, [slide])
 
     return (
         <div ref={contianerRef}
@@ -195,7 +220,7 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement }) =
             }}
             onClick={onSelectSlide}
         >
-            <div ref={slideRef} style={slideStyle} className=' border-4 absolute top-0 left-0 transform origin-top-left hover:cursor-pointer shadow-xl hover:shadow-2xl'>
+            <div ref={slideRef} style={slideStyle} className=' border-2 absolute top-0 left-0 transform origin-top-left hover:cursor-pointer shadow-xl hover:shadow-2xl'>
                 {elements.map((element, index) => (
                     <SlideEle key={index} element={element} onSelectElement={() => {
                         onSelectElement?.(element, index)
@@ -208,7 +233,7 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement }) =
 
 const PPTRenderer: React.FC<PPTRendererProps> = ({ slides, onSelectSlide, onSelectElement }) => {
     return (
-        <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2'>
+        <div className='grid grid-cols-1 gap-2'>
             {slides.map((slide, index) => (
                 <SlidePage
                     key={index}
@@ -226,3 +251,22 @@ const PPTRenderer: React.FC<PPTRendererProps> = ({ slides, onSelectSlide, onSele
 };
 
 export default PPTRenderer;
+
+export const PPTPreview: React.FC<PPTRendererProps> = ({ slides, onSelectSlide, onSelectElement }) => {
+    return (
+        <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2'>
+            {slides.map((slide, index) => (
+                <SlidePage
+                    key={index}
+                    slide={slide}
+                    onSelect={() => {
+                        onSelectSlide?.(slide, index)
+                    }}
+                    onSelectElement={(element, i) => {
+                        onSelectElement?.(element, index, i)
+                    }}
+                />
+            ))}
+        </div>
+    );
+};

@@ -60,6 +60,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   dataAsContext: true,
   dataContext: '',
   tools: [],
+  preview: null
 });
 
 const ChatProvider = ({
@@ -101,6 +102,7 @@ const ChatProvider = ({
   const [fileList, setFileList] = useState<File[]>([]);
   const [status, setStatus] = useState<IChatStatus>('done');
   const [placeholder, setPlaceholder] = useState('');
+  const [preview, setPreview] = useState<any>(null);
   const handleAt = useCallback(
     (text: string, messages: any) => {
       const input = text.trimEnd().replace(/^[@/]/g, '');
@@ -542,7 +544,9 @@ const ChatProvider = ({
     setStatus,
     showMessage,
     fileList,
-    setFileList
+    setFileList,
+    preview,
+    setPreview
   };
 
   useEffect(() => {

@@ -3,7 +3,7 @@ import { IChatWithPromptOptions, ISlideService } from 'chat-list/types/api/slide
 import {
   insertText, insertTable, getSelectedText, registSelectEvent, runScript, insertImage,
   getDocumentContent, getSelectedImageInfo, createPage, createCover, createEnd, getSlidesText, setSpeakerNote,
-  generateSlide, deselect, getSlides, getSelectedSlides, insertSlidesFromBase64
+  generateSlide, deselect, getSlides, getSelectedSlides, insertSlidesFromBase64, generatePresentation
 } from '../add-on/slide'
 
 class SheetServiceMock implements ISlideService {
@@ -29,5 +29,6 @@ class SheetServiceMock implements ISlideService {
   setSpeakerNote = setSpeakerNote;
   getSelectedSlides = getSelectedSlides;
   insertSlidesFromBase64 = insertSlidesFromBase64;
+  generatePresentation = generatePresentation
 }
 export default new SheetServiceMock();

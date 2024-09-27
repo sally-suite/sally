@@ -6,12 +6,15 @@ import { Menu } from 'lucide-react'
 import { isMobile } from 'chat-list/utils';
 import Button from 'chat-list/components/button';
 import Icon from 'chat-list/components/icon';
+import PreviewRender from 'chat-list/components/render-preview';
+
 import {
     Dialog,
     DialogContent,
     DialogHeader,
     DialogTitle,
 } from 'chat-list/components/ui/dialog';
+import useChatState from 'chat-list/hook/useChatState';
 
 // import { Tabs, TabsContent, TabsList, TabsTrigger } from "chat-list/components/ui/tabs"
 
@@ -73,8 +76,9 @@ const App = () => {
             </div>
         )
     }
+
     return (
-        <div className="flex flex-row h-screen w-full">
+        <div className="flex flex-row h-screen w-full pl-24">
             <div className={cn(
                 'fixed top-0 left-0 right-0 bottom-0 z-10 bg-gray-600 transition-all ',
                 open ? ' opacity-50' : 'opacity-0',
@@ -88,11 +92,14 @@ const App = () => {
             )}>
                 <LeftNavigation onOpen={(open) => setOpen(open)} />
             </div>
-            <div className="flex-1 flex h-full flex-col overflow-auto">
+            <div className="flex-1 flex h-full flex-row overflow-auto">
                 <div className='w-full fixed left-0 top-0 right-0 sm:hidden'>
                     <Menu onClick={() => setOpen(!open)} />
                 </div>
-                <ChatRender className={cn('h-full flex-1 w-[758px] mx-auto')} />
+                <ChatRender className={cn(
+                    'h-full  mx-auto w-[700px]'
+                )} />
+                <PreviewRender />
             </div>
         </div>
     );

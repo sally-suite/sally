@@ -32,6 +32,9 @@ export default function index() {
             } else if (docType === 'slide') {
                 // console.log('showSidePanel', docType)
                 await slideApi.showSidePanel('slide-chat', 'doc')
+            } else if (docType === 'chat') {
+                // console.log('showSidePanel', docType)
+                window.location.reload();
             }
         } else {
             window.location.reload();

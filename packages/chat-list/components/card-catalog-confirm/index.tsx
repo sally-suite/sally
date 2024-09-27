@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import DraggableList from '../draggable-list';
 import Button from "chat-list/components/button";
-import { PlusCircle, Check } from "lucide-react";
+import { PlusCircle, Check, Paperclip } from "lucide-react";
 
 import {
     Card,
@@ -22,14 +22,18 @@ import CardSlideRender from '../card-slide-render';
 import { searchStore } from 'chat-list/utils/vertor';
 import { chatByPrompt } from 'chat-list/service/message';
 import { IChatResult } from 'chat-list/types/chat';
-
+import FileSelector from 'chat-list/components/file-selector';
+import { useTranslation } from 'react-i18next';
+import FileList from 'chat-list/components/composer/Composer/FileList';
+import { buildChatMessage } from 'chat-list/utils';
+import { parseDocuments } from 'chat-list/utils/file';
 interface Chapter {
     id: string;
     content: string;
 }
 
 interface ChapterManagerProps {
-    catalog: Presentation;
+    catalog?: Presentation;
     addImages?: boolean;
     reference?: string;
     onConfirm?: (list: Chapter[]) => void;
@@ -38,13 +42,16 @@ interface ChapterManagerProps {
 
 const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProps) => {
     const { catalog: defautlCatalog, onConfirm, reference: referContent, addImages, language: defaultLanguage } = props;
-    const { showMessage, setTyping } = useChatState();
+    const { showMessage, docType, setTyping, setPreview, appendMsg } = useChatState();
     const [chapters, setChapters] = useState<Chapter[]>([]);
     const [catalog, setCatalog] = useState<Presentation>(defautlCatalog);
     const [reference, setReference] = useState(referContent);
     const [pageNum, setPageNum] = useState(5);
     const [language, setLanguage] = useState('');
-    const [isAddImage, setIsAddImage] = useState<boolean>(addImages)
+    const [isAddImage, setIsAddImage] = useState<boolean>(addImages);
+    const [fileList, setFileList] = useState<File[]>([])
+    const msgRef = useRef(null);
+    const { t, i18n } = useTranslation(['base', 'tool']);
 
     const handleChange = (newChapters: Chapter[]) => {
         setChapters(newChapters);
@@ -70,7 +77,11 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         // 这里可以添加生成大纲的逻辑
         // console.log('生成大纲');
         setChapters([]);
-        const catalog = await generateCatalog(reference, '', '');
+        let fileContent;
+        if (fileList.length > 0) {
+            fileContent = await parseDocuments(fileList);
+        }
+        const catalog = await generateCatalog(reference + '\n\n' + fileContent, '', '');
         const chapters = catalog.slides.map((item) => {
             return {
                 id: Date.now().toString(),
@@ -79,6 +90,51 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         });
         setCatalog(catalog);
         setChapters(chapters);
+    }
+    const renderSlide = (slideElements: ISlideItem[], slideImages: {
+        title: string;
+        images: string[];
+    }[], title: string, subTitle: string, status: 'generating' | 'done' = 'generating') => {
+        if (docType === 'chat') {
+            setPreview(
+                <CardSlideRender
+                    slideData={slideElements}
+                    slideImages={slideImages}
+                    metadata={{ title: title, subject: subTitle, author: 'Your Name' }}
+                    status={status}
+                />
+            )
+        } else {
+            if (!msgRef.current) {
+                msgRef.current = showMessage(
+                    <CardSlideRender
+                        status={status}
+                        slideData={slideElements}
+                        slideImages={[]}
+                        metadata={{
+                            title: title,
+                            subject: subTitle,
+                            author: 'Your Name',
+                            company: 'Your Company',
+                        }} />
+                    , 'assistant', 'card')
+            } else {
+                msgRef.current.update(
+                    <CardSlideRender
+                        status={status}
+                        slideData={slideElements}
+                        slideImages={slideImages}
+                        metadata={{
+                            title: title,
+                            subject: subTitle,
+                            author: 'Your Name',
+                            company: 'Your Company',
+                        }}
+                    />
+                )
+            }
+
+        }
     }
     const generateSlide = async () => {
         const title = catalog.title
@@ -97,8 +153,12 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
             height: number;
         }[] = [];
         if (isAddImage) {
-            coverImags = await searchBase64Image(catalog.title, 4)
+            // coverImags = await searchBase64Image(catalog.title, 4)
+            const images = await searchImage(catalog.title, 4)
             // appendMsg(buildChatMessage(<CardSlideImages title={page.title} images={images} />, 'card', 'assistant'))
+            slideImages.push({ title: catalog.title, images })
+
+            coverImags = await getImageSizeByBatch(images.slice(0, 4));
         }
         slideElements.push({
             type: 'cover',
@@ -119,17 +179,18 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
             image: coverImags.slice(2)
         })
 
-        const msg = showMessage(
-            <CardSlideRender
-                slideData={slideElements}
-                slideImages={[]}
-                metadata={{
-                    title: title,
-                    subject: subTitle,
-                    author: 'Your Name',
-                    company: 'Your Company',
-                }} />
-            , 'assistant', 'card')
+        // const msg = showMessage(
+        //     <CardSlideRender
+        //         slideData={slideElements}
+        //         slideImages={[]}
+        //         metadata={{
+        //             title: title,
+        //             subject: subTitle,
+        //             author: 'Your Name',
+        //             company: 'Your Company',
+        //         }} />
+        //     , 'assistant', 'card')
+        renderSlide(slideElements, slideImages, title, subTitle, 'generating')
 
         for (let i = 0; i < slides.length; i++) {
             setTyping(true)
@@ -157,29 +218,40 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                         text: page.content,
                         list: page.list,
                         notes: page.speaker_notes,
-                        image: imageList
+                        image: imageList.map((item) => {
+                            return {
+                                src: item.src,
+                                width: item.width,
+                                height: item.height
+                            }
+                        })
                     }
                 ])
                 console.log('slideElements', slideElements)
-                msg.update(
-                    <CardSlideRender
-                        slideData={slideElements}
-                        slideImages={slideImages}
-                        metadata={{
-                            title: title,
-                            subject: subTitle,
-                            author: 'Your Name',
-                            company: 'Your Company',
-                        }}
-                    />
-                )
+                console.log('slideImages', slideImages)
+                // msg.update(
+                //     <CardSlideRender
+                //         slideData={slideElements}
+                //         slideImages={slideImages}
+                //         metadata={{
+                //             title: title,
+                //             subject: subTitle,
+                //             author: 'Your Name',
+                //             company: 'Your Company',
+                //         }}
+                //     />
+                // )
+                renderSlide(slideElements, slideImages, title, subTitle, 'generating')
             } catch (e) {
                 console.log(e)
                 continue;
             }
         }
 
-        const promp = `Translate follow content into ${language},only output result:\n\nYour Slide has been generated, please select the appropriate theme and insert it into the current PowerPoint, or download it.`;
+        renderSlide(slideElements, slideImages, title, subTitle, 'done')
+
+
+        const promp = `Translate follow content into ${language || i18n.resolvedLanguage || 'english'},only output result:\n\nYour Slide has been generated, please select the appropriate theme and insert it into the current PowerPoint, or download it.`;
 
         const endMsg = showMessage('', 'assistant');
         await chatByPrompt('', promp, {
@@ -187,8 +259,27 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         }, (done: boolean, result: IChatResult,) => {
             endMsg.update(result.content)
         })
+        if (docType == 'chat') {
+            appendMsg(buildChatMessage(<Button onClick={() => {
+                renderSlide(slideElements, slideImages, title, subTitle, 'done');
+            }}>{i18n.t('coder:preview', 'Preview')}</Button>, 'card', 'assistant'))
+        }
     }
+
+    const onFileSelect = async (files: File[]) => {
+        const oldFiles = fileList.filter((file: File) => !files.some((item: File) => item.name === file.name && item.size === file.size));
+        const newFiles = oldFiles.concat(files);
+        setFileList(newFiles);
+    }
+    const onFileRemove = (index: number) => {
+        const newFiles = fileList.filter((item, i) => i !== index);
+        setFileList(newFiles);
+    }
+
     const init = () => {
+        if (!catalog || !catalog.slides) {
+            return;
+        }
         const chapters = catalog.slides.map((item) => {
             return {
                 id: Date.now().toString(),
@@ -204,10 +295,34 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         <Card className="w-full ">
             {/* <CardTitle>Outline</CardTitle> */}
             <CardContent>
-                <div className='text-base font-bold mt-4'>
-                    Prompt:
+                <div className='text-sm font-bold mt-4'>
+                    {t('common.prompt', ' Prompt:')}
                 </div>
-                <Textarea rows={3} value={reference} onChange={(e) => setReference(e.target.value)} ></Textarea>
+                <Textarea placeholder={t('tool:generate_presentation.tip')} rows={2} value={reference} onChange={(e) => setReference(e.target.value)} ></Textarea>
+                <FileList
+                    fileList={fileList}
+                    onFileRemove={onFileRemove}
+                />
+                {
+                    fileList.length == 0 && (
+                        <div className='flex flex-row items-center justify-start mt-2'>
+                            <FileSelector
+                                icon={Paperclip} config={{
+                                    maxSize: 2000000,
+                                    maxFiles: 1,
+                                    multiple: false,
+                                    accept: {
+                                        image: false,
+                                        text: true,
+                                        xlsx: false
+                                    }
+                                }} onSelect={onFileSelect} >
+                                {t('common.attach_file', 'Attach File')}
+                            </FileSelector>
+                        </div>
+                    )
+                }
+
                 {/* <div className='text-base font-bold mt-4'>
                     Number of Slides:
                 </div>
@@ -216,37 +331,47 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                     Language:
                 </div>
                 <Input type='text' value={language} onChange={(e) => setLanguage(e.target.value)} ></Input> */}
-                <Button size='sm' variant='secondary' className='mt-2' onClick={generateOutline} >
-                    Regenerate Outline
+                <Button size='sm' variant='secondary' className='mt-2 sm:w-auto' onClick={generateOutline} >
+                    {t('common.generate_outline', 'Generate Outline')}
                 </Button>
-                <div className=' text-base font-bold mt-4'>
-                    Outline:
-                </div>
-                <DraggableList items={chapters} onChange={handleChange} />
-                <Button size='sm' variant='secondary' onClick={addNewChapter} >
-                    Add Slide
-                </Button>
-                <div className='text-base font-bold mt-4'>
-                    Add Images:
-                </div>
-                <RadioGroup orientation="horizontal" onValueChange={(e) => {
-                    return setIsAddImage(e === 'yes')
-                }} className='flex flex-row mt-2' defaultValue={isAddImage ? 'yes' : 'no'} >
-                    <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="yes" id="yes" />
-                        <Label className='cursor-pointer' htmlFor="yes">Yes</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="no" id="no" />
-                        <Label className='cursor-pointer' htmlFor="no">No</Label>
-                    </div>
-                </RadioGroup>
+
+                {
+                    chapters.length > 0 && (
+                        <>
+                            <div className=' text-sm font-bold mt-4'>
+                                {t('common.outline', 'Outline:')}
+                            </div>
+                            <DraggableList items={chapters} onChange={handleChange} />
+                            <Button size='sm' variant='secondary' onClick={addNewChapter} >
+                                {t('common.add_slide', 'Add Slide')}
+                            </Button>
+                            <div className='text-sm font-bold mt-4'>
+
+                                {t('common.add_mages', ' Add Images:')}
+                            </div>
+                            <RadioGroup orientation="horizontal" onValueChange={(e) => {
+                                return setIsAddImage(e === 'yes')
+                            }} className='flex flex-row mt-2' defaultValue={isAddImage ? 'yes' : 'no'} >
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="yes" id="yes" />
+                                    <Label className='cursor-pointer' htmlFor="yes">{t('common.yes', 'Yes')}</Label>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="no" id="no" />
+                                    <Label className='cursor-pointer' htmlFor="no">{t('common.no', 'No')}</Label>
+                                </div>
+                            </RadioGroup>
+                            <div className='text-sm font-bold mt-4'>
+                                <Button size='sm' onClick={handleConfirm} >
+                                    {t('common.confirm')}
+                                </Button>
+                            </div>
+                        </>
+                    )
+                }
+
+
             </CardContent>
-            <CardActions className=' justify-between'>
-                <Button size='sm' onClick={handleConfirm} >
-                    Confirm
-                </Button>
-            </CardActions>
         </Card>
     );
 };

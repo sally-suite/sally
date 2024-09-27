@@ -3,7 +3,7 @@ import { titleFontSize, contentY } from './constants'
 import { corpImageByRatio } from "chat-list/utils";
 
 
-export default async function generateSlide(slideItem: ISlideItem, theme: Theme): Promise<Slide> {
+export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide> {
     const elements: SlideElement[] = [];
     let yPosition = 0.5;
     const width = 13.3;
@@ -15,7 +15,7 @@ export default async function generateSlide(slideItem: ISlideItem, theme: Theme)
         content: slideItem.title,
         style: {
             fontSize: titleFontSize,
-            fontColor: theme.colors.primary,
+            fontColor: theme.colors.title,
             fontFamily: theme.fonts.title,
             bold: true,
         },
@@ -52,10 +52,9 @@ export default async function generateSlide(slideItem: ISlideItem, theme: Theme)
                     text: item.title,
                     style: {
                         bold: true,
-                        fontSize: 20,
-                        lineSpacing: 20,
-                        spaceBefore: 8,
-                        spaceAfter: 8,
+                        fontSize: 18,
+                        spaceBefore: 6,
+                        spaceAfter: 4,
                         fontColor: theme.colors.text,
                         fontFamily: theme.fonts.body,
                     }
@@ -64,10 +63,9 @@ export default async function generateSlide(slideItem: ISlideItem, theme: Theme)
                     text: item.description,
                     style: {
                         bold: false,
-                        fontSize: 16,
-                        lineSpacing: 16,
-                        spaceBefore: 8,
-                        spaceAfter: 8,
+                        fontSize: 14,
+                        spaceBefore: 6,
+                        spaceAfter: 4,
                         fontColor: theme.colors.text,
                         fontFamily: theme.fonts.body,
                     }
@@ -85,7 +83,7 @@ export default async function generateSlide(slideItem: ISlideItem, theme: Theme)
                 valign: 'top'
             },
             position: { x: 0.5, y: yPosition },
-            size: { width: 7.5, height: 4.8 },
+            size: { width: 7.5, height: 5.5 },
         });
     }
 
@@ -118,4 +116,10 @@ export default async function generateSlide(slideItem: ISlideItem, theme: Theme)
         elements: elements,
         notes: slideItem.notes
     };
+}
+
+export default {
+    render,
+    name: 'Right image with list',
+    image: false,
 }

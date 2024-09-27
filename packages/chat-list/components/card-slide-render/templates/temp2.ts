@@ -13,7 +13,7 @@ const marginConfig: any = {
     4: 10,
 }
 
-export default function render(data: ISlideItem, theme: Theme): Slide {
+export function render(data: ISlideItem, theme: Theme): Slide {
     const elements: SlideElement[] = [];
     // width :10
     const width = 13.3;
@@ -26,7 +26,7 @@ export default function render(data: ISlideItem, theme: Theme): Slide {
         content: data.title,
         style: {
             fontSize: titleFontSize,
-            fontColor: theme.colors.primary,
+            fontColor: theme.colors.title,
             fontFamily: theme.fonts.title,
             bold: true,
             italic: false,
@@ -44,7 +44,7 @@ export default function render(data: ISlideItem, theme: Theme): Slide {
 
     data.list.forEach((item, index) => {
         const x = 0.5 + index * (itemWidth + gap);
-        const bgColor = theme.colors.complementary;
+        const bgColor = index % 2 == 0 ? theme.colors.primary : theme.colors.highlight;
         const transparency = index % 2 == 0 ? 40 : 70;
         const fontColor = index % 2 == 0 ? '#FFFFFF' : theme.colors.text;
 
@@ -56,6 +56,7 @@ export default function render(data: ISlideItem, theme: Theme): Slide {
                     fill: {
                         color: bgColor,
                         transparency,
+
                     },
                     rectRadius: 0.1
                 },
@@ -84,18 +85,19 @@ export default function render(data: ISlideItem, theme: Theme): Slide {
                 },
                 size: {
                     width: itemWidth,
-                    height: 1,
+                    height: 1.6,
                 },
             },
             {
-                type: 'text',
+                type: 'title',
                 content: item.title,
                 style: {
-                    fontSize: 20,
+                    fontSize: 18,
                     fontColor: fontColor,
                     fontFamily: theme.fonts.body,
                     bold: true,
-                    margin: [margin, margin, margin, margin]
+                    margin: [margin, 0, margin, 0],
+                    valign: 'middle'
                 },
                 position: {
                     x,
@@ -110,7 +112,7 @@ export default function render(data: ISlideItem, theme: Theme): Slide {
                 type: 'text',
                 content: item.description,
                 style: {
-                    fontSize: 16,
+                    fontSize: 14,
                     fontColor: fontColor,
                     fontFamily: theme.fonts.body,
                     margin: [margin, margin, margin, margin]
@@ -121,7 +123,7 @@ export default function render(data: ISlideItem, theme: Theme): Slide {
                 },
                 size: {
                     width: itemWidth,
-                    height: 1.2,
+                    height: 2,
                 },
             }
         )
@@ -136,4 +138,10 @@ export default function render(data: ISlideItem, theme: Theme): Slide {
         elements,
         notes: data.notes
     };
+}
+
+export default {
+    render,
+    name: 'Column Card',
+    image: false,
 }

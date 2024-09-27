@@ -4,7 +4,7 @@ import {
   insertText, insertTable, getSelectedText,
   registSelectEvent, runScript, insertImage, getDocumentContent,
   getSelectedImageInfo, createPage, generateSlide, deselect, createCover, createEnd, getSlidesText, getSlides,
-  setSpeakerNote, getSelectedSlides, insertSlidesFromBase64
+  setSpeakerNote, getSelectedSlides, insertSlidesFromBase64, generatePresentation
 } from '../add-on/slide'
 
 class SheetServiceMock implements ISlideService {
@@ -30,5 +30,6 @@ class SheetServiceMock implements ISlideService {
   setSpeakerNote = setSpeakerNote;
   getSelectedSlides = getSelectedSlides;
   insertSlidesFromBase64 = insertSlidesFromBase64;
+  generatePresentation = generatePresentation
 }
 export default new SheetServiceMock();

@@ -1,0 +1,37 @@
+import useChatState from 'chat-list/hook/useChatState';
+import { X } from "lucide-react"
+import React, { useState, useEffect } from 'react'
+
+export default function RenderPreview() {
+    const { preview, setPreview } = useChatState();
+    const [showContent, setShowContent] = useState(false);
+
+    useEffect(() => {
+        let timer: any;
+        if (preview) {
+            // 设置一个延迟，等待动画完成后再显示内容
+            timer = setTimeout(() => setShowContent(true), 300); // 300ms 与 CSS transition 时间相匹配
+        } else {
+            setShowContent(false);
+        }
+        return () => clearTimeout(timer);
+    }, [preview]);
+
+    const Preview = preview;
+    return (
+        <div className={`flex flex-col h-screen max-w-[700px] transition-all border-l duration-300 ease-in-out ${preview ? 'opacity-100 flex-1' : 'opacity-0 w-0 overflow-hidden'
+            }`}>
+            <div className='flex justify-end px-2 py-1 bg-gray-100'>
+                <button
+                    onClick={() => setPreview(null)}
+                    className='text-gray-600 hover:text-gray-800'
+                >
+                    <X height={16} width={16} />
+                </button>
+            </div>
+            <div className='flex-1 overflow-auto'>
+                {showContent && Preview}
+            </div>
+        </div>
+    )
+}

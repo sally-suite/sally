@@ -2,7 +2,7 @@ import { ISlideItem, Slide, SlideElement, TextBlock, Theme } from "chat-list/typ
 import { titleFontSize } from './constants'
 
 
-export default function generateSlide(slideItem: ISlideItem, theme: Theme): Slide {
+export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide> {
     const elements: SlideElement[] = [];
     const yPosition = 3.2;
     const height = 7;
@@ -31,4 +31,10 @@ export default function generateSlide(slideItem: ISlideItem, theme: Theme): Slid
         notes: slideItem.notes
 
     };
+}
+
+export default {
+    render,
+    name: 'End',
+    image: false,
 }

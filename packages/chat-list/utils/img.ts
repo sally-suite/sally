@@ -19,8 +19,11 @@ export function resizeImg(base64Data: string, newWidth: number, newHeight: numbe
     });
 }
 
-export const getImgSize = (base64Data: string): Promise<{ width: number, height: number }> => {
+export const getImgSize = (base64Data: string): Promise<{ width: number | string, height: number | string }> => {
     return new Promise((resolve) => {
+        if (!base64Data.startsWith('data:image')) {
+            resolve({ width: 'auto', height: 'auto' })
+        }
         const img = new Image();
         img.src = base64Data;
         img.onload = () => {
@@ -179,6 +182,9 @@ export const getImageSizeByBatch = async (images: string[]): Promise<{
  * @returns {Promise<string>} - 返回裁剪后的图片的Base64字符串
  */
 export function cropImage(base64Image: string, cropWidth: number, cropHeight: number, x: number, y: number): Promise<string> {
+    if (!base64Image.startsWith('data:image/png;base64,')) {
+        return Promise.resolve(base64Image);
+    }
     return new Promise((resolve, reject) => {
         const img = new Image();
         img.src = base64Image;

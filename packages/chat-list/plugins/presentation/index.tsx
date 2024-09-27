@@ -7,7 +7,10 @@ import CardIntroduce from 'chat-list/components/card-tools'
 import React from 'react';
 import avatar from 'chat-list/assets/img/powerpoint-32.png';
 import docApi from '@api/doc'
-
+import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
+// import CardSlideRender from 'chat-list/components/card-slide-render';
+// import sample from 'chat-list/components/card-slide-render/data/sample.json';
+// import imagesList from 'chat-list/components/card-slide-render/data/images.json'
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Presentation';
   icon = avatar;
@@ -32,35 +35,25 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   quickReplies = () => {
-    // const { colAgents = [], plugins, platform } = this.context;
-    // const agents = (colAgents || []).filter(agent => {
-    //   if (!agent.enable) {
-    //     return false;
-    //   }
-    //   const plg = plugins.find(p => p.action == agent.id);
-    //   if (plg) {
-    //     return plg.render
-    //   }
-    //   return true;
-    // }).map((agent) => {
-    //   return {
-    //     code: agent.id,
-    //     name: capitalizeFirstLetter(i18n.t(`doc.agent.${agent.id}` as any)),
-    //     tip: i18n.t(`doc.agent.${agent.id}.short_description`, agent.name)
-    //   }
-    // });
-
-    // const quickReplies: QuickReplyItem[] = agents;
-    // return quickReplies;
-    return [];
+    return [{
+      code: 'generate',
+      name: i18n.t('tool:generate_presentation')
+    }];
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    // const { plugins, setPlugin, appendMsg, setTyping } = this.context;
-    // const plg = plugins.find(p => p.action == item.code);
-    // if (plg) {
-    //   setPlugin(plg);
-    //   return;
-    // }
+    const { appendMsg } = this.context;
+    const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
+    appendMsg(msg);
+
+    // setPreview(
+    //   <CardSlideRender
+    //     slideData={sample}
+    //     slideImages={imagesList}
+    //     metadata={{
+    //       title: 'Sample',
+    //       author: 'Sally',
+    //     }} />
+    // )
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

@@ -22,8 +22,8 @@ export interface ISlideItem {
     list?: { title: string, description: string }[];
     image?: {
         src: string;
-        width?: number;
-        height?: number;
+        width?: number | string;
+        height?: number | string;
     }[];
     notes?: string;
 }
@@ -118,11 +118,12 @@ export interface FillProps {
 }
 
 export interface SlideElement {
+    id?: string;
     placeholder?: string;
     type: "title" | "text" | "image" | "chart" | 'shape';
     shapeName?: any;
-    content: string | TextBlock[];
-    style: Style;
+    content?: string | TextBlock[];
+    style?: Style;
     position: Position;
     size: Size;
     src?: string; // 仅适用于图片类型
@@ -143,6 +144,7 @@ export interface Theme {
     colors: {
         primary: string;
         background: string;
+        title: string;
         text: string;
         highlight: string;
         complementary: string;

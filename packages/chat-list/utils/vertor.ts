@@ -36,7 +36,7 @@ export function searchIndex(targetVector: number[], vectors: number[][], k = 3):
     // 返回排序前的索引
     return distances.slice(0, k).map(item => item.originalIndex);
 }
-const CHUNCK_SIZE = 500;
+const CHUNCK_SIZE = 2000;
 export const createStore = async (fileId: string, text: string,) => {
     if (!text) {
         return;

@@ -9,6 +9,8 @@ interface ISlideContextState {
   slideImages: { title: string, images: string[] }[]
   metadata: Metadata;
   theme: string;
+  setSlideData: (slideData: ISlideItem[]) => void;
+  status: 'generating' | 'done';
 }
 
 interface ISlideProviderProps {
@@ -17,29 +19,37 @@ interface ISlideProviderProps {
   slideImages: { title: string, images: string[] }[];
   metadata: Metadata;
   theme: string;
+
 }
 
 const SlideContext = createContext<ISlideContextState>(null);
 
-const SlideProvider = ({ children, slideData, slideImages, metadata, theme: defaultTheme }: ISlideProviderProps) => {
+const SlideProvider = ({ children, slideData: defaultSlideData, slideImages, metadata, theme: defaultTheme }: ISlideProviderProps) => {
   const [theme, setTheme] = useState(defaultTheme);
-  const [colors, setColors] = useState<any>(null);
-  const [pages, setPages] = useState([]);
-  const [temps, setTemps] = useState([]);
-  const [fonts, setFonts] = useState({
-    title: 'Arial',
-    body: 'Arial',
-    web: {
-      title: 'Arial',
-      body: 'Arial'
-    }
-  })
+  // const [colors, setColors] = useState<any>(null);
+  // const [pages, setPages] = useState([]);
+  // const [temps, setTemps] = useState([]);
+  // const [fonts, setFonts] = useState({
+  //   title: 'Arial',
+  //   body: 'Arial',
+  //   web: {
+  //     title: 'Arial',
+  //     body: 'Arial'
+  //   }
+  // })
+  const [slideData, setSlideData] = useState(defaultSlideData);
+
+  useEffect(() => {
+    setSlideData(defaultSlideData)
+  }, [defaultSlideData])
+
   return (
     <SlideContext.Provider value={{
       slideData,
       slideImages,
       metadata,
-      theme
+      theme,
+      setSlideData
     }}>
       {children}
     </SlideContext.Provider>

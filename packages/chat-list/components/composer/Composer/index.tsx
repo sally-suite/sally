@@ -22,6 +22,7 @@ import FileSelector from './FileSelector'
 import ActionSheet from 'chat-list/components/action-sheet'
 import { toggleClass } from "chat-list/utils";
 import { useTranslation } from "react-i18next";
+import { FileList } from './FileList'; // Add this import
 export type InputType = "voice" | "text";
 
 export type ComposerProps = {
@@ -472,66 +473,11 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               <XCircle onClick={handleClear} className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer" />
             )}
           </div>
-          {
-            fileList && fileList.length > 0 && (
-              <div className="flex flex-row justify-start w-full my-1 max-h-40 overflow-auto">
-                {
-                  fileList.filter((file) => file.type.startsWith('image/')).map((file, i) => {
-                    return (
-                      <div
-                        className="flex flex-row flex-shrink-0 text-sm h-16 text-gray-600 items-center justify-between overflow-hidden  relative"
-                        key={file.name}
-
-                      >
-                        <div className="relative flex-shrink-0 w-16 h-16 mr-1 rounded-sm overflow-hidden border" >
-                          <img src={URL.createObjectURL(file)} alt={file.name} className="w-full h-full object-cover" style={{
-                            borderRadius: 5
-                          }} />
-                          <span
-                            className="absolute top-1 right-1 p-1 cursor-pointer text-white bg-gray-800 rounded-full"
-                            onClick={onFileRemove.bind(null, i)}
-                          >
-                            <Trash2 height={14} width={14} />
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })
-                }
-              </div>
-            )
-          }
-          {
-            fileList && fileList.length > 0 && (
-              <div className="flex flex-col justify-start w-full my-1 max-h-40 overflow-auto">
-                {
-                  fileList.filter((file) => !file.type.startsWith('image/')).map((file, i) => {
-                    return (
-                      <div
-                        className="flex flex-row flex-shrink-0 text-sm p-1 h-8 text-gray-600 items-center justify-between overflow-hidden hover:bg-secondary relative"
-                        key={file.name}
-                      >
-                        <div className="flex flex-row flex-shrink-0 text-sm p-1 h-6 text-gray-600 items-center justify-between overflow-hidden hover:bg-secondary w-full">
-                          <span className="flex flex-row overflow-hidden">
-                            <span className="flex justify-center items-center w-4 mr-1">
-                              {renderFileIcon(file)}
-                            </span>
-                            <span className="whitespace-nowrap overflow-ellipsis overflow-hidden w-4/5">{file.name}</span>
-                          </span>
-                          <span
-                            className="flex justify-center items-center w-4 mr-1 cursor-pointer"
-                            onClick={onFileRemove.bind(null, i)}
-                          >
-                            <Trash2 height={14} width={14} />
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })
-                }
-              </div>
-            )
-          }
+          
+          <FileList 
+            fileList={fileList}
+            onFileRemove={onFileRemove}
+          />
 
           <div className="flex flex-row w-full h-7 justify-between bg-white rounded-md overflow-hidden">
             <div className="flex flex-row">

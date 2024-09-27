@@ -49,7 +49,7 @@ export default function ToolList(props: IToolListProps) {
                         return (
                             <div
                                 className={cn(
-                                    'flex flex-col items-start p-2  min-w-[160px] max-w-[200px] rounded-md hover:bg-gray-100 cursor-pointer border',
+                                    'flex flex-col items-start p-2  max-w-[200px] rounded-md hover:bg-gray-100 cursor-pointer border',
                                     // (agentTools.find(p => p.id == id)) ? 'border border-primary' : ''
                                 )}
                                 key={id}

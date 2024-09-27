@@ -1,4 +1,4 @@
-import { ISlideItem, Slide, Theme } from "chat-list/types/api/slide";
+import { ISlideItem, Slide, SlideElement, Theme } from "chat-list/types/api/slide";
 import { titleFontSize, contentY } from './constants'
 import { corpImageByRatio } from "chat-list/utils";
 
@@ -8,8 +8,8 @@ const gapConfig: any = {
     4: 0.2,
 }
 
-export default async function render(data: ISlideItem, theme: Theme): Promise<Slide> {
-    const elements: any = [];
+export async function render(data: ISlideItem, theme: Theme): Promise<Slide> {
+    const elements: SlideElement[] = [];
     // width :10
     const width = 13.3;
     const gap = gapConfig[data.list.length] || 0.3;
@@ -20,7 +20,7 @@ export default async function render(data: ISlideItem, theme: Theme): Promise<Sl
         content: data.title,
         style: {
             fontSize: titleFontSize,
-            fontColor: theme.colors.primary,
+            fontColor: theme.colors.title,
             fontFamily: theme.fonts.title,
             bold: true,
             italic: false,
@@ -37,11 +37,16 @@ export default async function render(data: ISlideItem, theme: Theme): Promise<Sl
     })
     const top = contentY;
     const imageHeight = 2.6;
-    for (let i = 0; i < data.image.length; i++) {
-        const item = data.image[i];
+    const len = Math.max(data.image.length, data.list.length);
+    for (let i = 0; i < len; i++) {
         const x = 0.5 + i * (itemWidth + gap);
         const radio = itemWidth / imageHeight;
-        const img = await corpImageByRatio(item.src, radio)
+        const item = data.image[i];
+        let img;
+        if (item) {
+            img = await corpImageByRatio(item.src, radio)
+        }
+
         elements.push({
             type: 'image',
             src: img,
@@ -70,19 +75,20 @@ export default async function render(data: ISlideItem, theme: Theme): Promise<Sl
     //         },
     //     })
     // })
-    const titleHeight = 0.5;
-    const titleMarginTop = 0.2;
+    const titleHeight = 0.6;
+    const titleMarginTop = 0.1;
     const titleY = imageHeight + top + titleMarginTop;
     data.list.forEach((item, i) => {
         const x = 0.5 + i * (itemWidth + gap);
         elements.push({
-            type: 'text',
+            type: 'title',
             content: item.title,
             style: {
-                fontSize: 20,
+                fontSize: 18,
                 fontColor: theme.colors.text,
                 fontFamily: theme.fonts.body,
                 bold: true,
+                valign: 'middle'
             },
             position: {
                 x,
@@ -97,7 +103,8 @@ export default async function render(data: ISlideItem, theme: Theme): Promise<Sl
             type: 'text',
             content: item.description,
             style: {
-                fontSize: 16,
+                fontSize: 14,
+                spaceBefore: 6,
                 fontColor: theme.colors.text,
                 fontFamily: theme.fonts.body,
             },
@@ -107,7 +114,7 @@ export default async function render(data: ISlideItem, theme: Theme): Promise<Sl
             },
             size: {
                 width: itemWidth,
-                height: 1,
+                height: 2,
             },
         })
     })
@@ -121,4 +128,10 @@ export default async function render(data: ISlideItem, theme: Theme): Promise<Sl
         elements,
         notes: data.notes
     };
+}
+
+export default {
+    render,
+    name: 'Column with image',
+    image: true,
 }

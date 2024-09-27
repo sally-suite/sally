@@ -1,8 +1,9 @@
 import { ISlideItem, Slide, SlideElement, TextBlock, Theme } from "chat-list/types/api/slide";
 import { titleFontSize } from './constants'
+import { corpImageByRatio } from "chat-list/utils";
 
 
-export default function generateSlide(slideItem: ISlideItem, theme: Theme): Slide {
+export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide> {
     const elements: SlideElement[] = [];
     let yPosition = 2.5;
     const height = 7;
@@ -12,7 +13,7 @@ export default function generateSlide(slideItem: ISlideItem, theme: Theme): Slid
         content: slideItem.title,
         style: {
             fontSize: titleFontSize,
-            fontColor: theme.colors.primary,
+            fontColor: theme.colors.title,
             fontFamily: theme.fonts.title,
             bold: true,
         },
@@ -33,7 +34,7 @@ export default function generateSlide(slideItem: ISlideItem, theme: Theme): Slid
                 bold: false
             },
             position: { x: 5.4, y: yPosition },
-            size: { width: 9, height: 0.6 },
+            size: { width: 9, height: 1 },
         });
         yPosition += 0.6;
     } else {
@@ -43,9 +44,11 @@ export default function generateSlide(slideItem: ISlideItem, theme: Theme): Slid
     // Add images if exist
     if (slideItem.image && slideItem.image.length > 0) {
         const img = slideItem.image[0];
+        const radio = 5 / 7.5;
+        const image = await corpImageByRatio(img.src, radio)
         elements.push({
             type: 'image',
-            src: img.src,
+            src: image,
             alt: ``,
             position: {
                 x: 0,
@@ -67,4 +70,10 @@ export default function generateSlide(slideItem: ISlideItem, theme: Theme): Slid
         elements: elements,
         notes: slideItem.notes
     };
+}
+
+export default {
+    render,
+    name: 'Left image with title',
+    image: true,
 }
