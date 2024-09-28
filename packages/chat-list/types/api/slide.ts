@@ -91,6 +91,7 @@ export interface Size {
 }
 
 export interface TextBlock {
+    type: "paragraph" | "heading";
     text: string;
     style: Style;
 }
