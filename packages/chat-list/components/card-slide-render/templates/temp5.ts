@@ -88,7 +88,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
     if (slideItem.image && slideItem.image.length > 0) {
         const image = slideItem.image[0];
         const radio = 5 / 7.5;
-        const img = await corpImageByRatio(image.src, radio)
+        const img = await corpImageByRatio(image.src, radio, 5 * 96)
         elements.push({
             type: 'image',
             src: img,

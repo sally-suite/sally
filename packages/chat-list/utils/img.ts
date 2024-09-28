@@ -219,17 +219,10 @@ export function cropImage(base64Image: string, cropWidth: number, cropHeight: nu
  * @param ratio 宽高比
  * @returns 
  */
-export const corpImageByRatio = async (base64Image: string, ratio: number, imgWidth?: number, imgHeight?: number) => {
-    let width = imgWidth;
-    let height = imgHeight;
-    if (!imgWidth || !imgHeight) {
-        const img = await getImgSize(base64Image);
-        width = img?.width;
-        height = img?.height;
-    } else {
-        width = imgWidth;
-        height = imgHeight;
-    }
+export const corpImageByRatio = async (base64Image: string, ratio: number, imgWidth?: number) => {
+    const img = await getImgSize(base64Image);
+    const width = img?.width as number;
+    const height = img?.height as number;
 
     let newWidth = height * ratio;
 
@@ -244,5 +237,10 @@ export const corpImageByRatio = async (base64Image: string, ratio: number, imgWi
         y = (height - newWidth / ratio) / 2; // 裁切高度，使图片居中
     }
     const tarImg = await cropImage(base64Image, newWidth, newWidth / ratio, x, y);
+    if (imgWidth && imgWidth < newWidth) {
+        const tarHeight = imgWidth / ratio;
+        const img = await resizeImg(tarImg, imgWidth, tarHeight);
+        return img;
+    }
     return tarImg;
 }
