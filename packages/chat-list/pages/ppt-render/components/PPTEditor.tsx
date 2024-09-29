@@ -23,7 +23,7 @@ const PPTEditor: React.FC = () => {
       id: `element_${Date.now()}`,
       type,
       position: { x: 1, y: 1 },
-      size: { width: 2, height: 2 },
+      size: { width: 20, height: 20 },
       content: type === 'text' ? '新文本' : '',
       style: {}
     };

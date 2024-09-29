@@ -50,6 +50,7 @@ export async function generatePPT(pptStructure: Presentation): Promise<string> {
                                     paraSpaceAfter: block.style.spaceAfter || 0,
                                     paraSpaceBefore: block.style.spaceBefore || 0,
                                     lineSpacing: block.style.lineSpacing,
+                                    fill: block.style.fill || null,
                                 }
                             }
                         })
@@ -110,7 +111,7 @@ export async function generatePPT(pptStructure: Presentation): Promise<string> {
                         x: element.position.x,
                         y: element.position.y,
                         w: element.size.width,
-                        h: element.size.height
+                        h: element.size.height,
                     });
                     break;
                 case 'shape':

@@ -62,6 +62,9 @@ Crash --> [*]
   showSidePanel = async (title: string, content: string,) => {
     return;
   }
+  generatePresentation = async (presentation: Presentation) => {
+    return;
+  }
 
 }
 export default new SheetServiceMock();

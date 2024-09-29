@@ -30,6 +30,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         list.push(
             {
                 text: slideItem.text,
+                type: 'paragraph',
                 style: {
                     bold: false,
                     fontSize: 16,
@@ -44,6 +45,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         slideItem.list.forEach((item, index) => {
             list.push(
                 {
+                    type: 'heading',
                     text: item.title,
                     style: {
                         bold: false,

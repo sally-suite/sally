@@ -1,10 +1,20 @@
-import { Presentation, SlideElement, Slide } from 'chat-list/types/api/slide';
+import { SlideElement, Slide } from 'chat-list/types/api/slide';
 import React, { useEffect, useRef, useState } from 'react';
 // import { LineChart, BarChart, XAxis, YAxis, Tooltip, Legend, Line, Bar } from 'recharts';
-import LayoutSelector from './layout-selector'
-import ImageSelector from './image-selector'
-import Loading from '../loading';
 import { Loader2 } from 'lucide-react';
+
+const alignMap = {
+    'left': 'flex-start',
+    'center': 'center',
+    'right': 'flex-end',
+}
+
+const vAlignMap = {
+    'top': 'flex-start',
+    'middle': 'center',
+    'bottom': 'flex-end',
+}
+
 // 组件 props 类型
 interface SlideElementProps {
     element: SlideElement;
@@ -27,31 +37,51 @@ interface PPTRendererProps {
 const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => {
     const convertMarginToPad = (margin: number | [number, number, number, number]) => {
         if (!margin) {
-            return 0;
+            return {};
         }
         if (Array.isArray(margin)) {
             //新建一个数组， 把第一个元素移动到最后，
             const newMargin = [...margin];
             newMargin.push(newMargin.shift() as number);
-            return newMargin.map((m) => pTtoPx(m)).join('px ') + 'px';
+            return {
+                padding: newMargin.map((m) => pTtoPx(m)).join('px ') + 'px'
+            }
         }
-        return pTtoPx(margin) + 'px';
+        return {
+            padding: pTtoPx(margin) + 'px'
+        }
     }
     const pTtoPx = (value: number) => value * 1.33;
 
+    let alignStyle = {}
+
+    if (element?.style?.align) {
+        alignStyle = {
+            display: 'flex',
+            justifyContent: alignMap[element?.style?.align || 'left'],
+            alignItems: vAlignMap[element?.style?.valign || 'middle'],
+        }
+    }
+
+
     const style: React.CSSProperties = {
+        flexDirection: 'row',
         position: 'absolute',
         left: `${element.position.x * 96}px`,
         top: `${element.position.y * 96}px`,
         width: `${element.size.width * 96}px`,
         height: `${element.size.height * 96}px`,
+        ...alignStyle
     };
+
 
     switch (element.type) {
         case 'title':
         case 'text':
             if (Array.isArray(element.content)) {
                 const blocks = element.content.map((block, index) => {
+                    console.log(block.style?.fill?.color || 'none')
+                    const padding = convertMarginToPad(block.style.margin);
                     const textStyle: React.CSSProperties = {
                         fontSize: `${pTtoPx(block.style.fontSize)}px`,
                         color: block.style.fontColor,
@@ -64,9 +94,12 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                         lineHeight: `${pTtoPx(block.style.lineSpacing)}px`,
                         paddingTop: `${pTtoPx(block.style.spaceBefore)}px`,
                         paddingBottom: `${pTtoPx(block.style.spaceAfter)}px`,
+                        ...padding,
                         overflow: 'hidden',
+                        background: block.style?.fill?.color || 'none',
+                        opacity: (1 - (block.style?.fill?.transparency / 100)) || 1,
                     };
-                    return <p key={index} style={textStyle} className='p-0 m-0'>{block.text}</p>;
+                    return <p key={index + block.text} style={textStyle} className='p-0 m-0'>{block.text}</p>;
                 })
                 return <div style={style} >{blocks}</div>;
             } else {
@@ -85,9 +118,11 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                     lineHeight: `${pTtoPx(element.style.lineSpacing)}px`,
                     paddingTop: `${pTtoPx(element.style.spaceBefore)}px`,
                     paddingBottom: `${pTtoPx(element.style.spaceAfter)}px`,
-                    padding,
+                    ...padding,
                     textAlign: element.style.align,
                     overflow: 'hidden',
+                    background: element.style?.fill?.color || 'none',
+                    opacity: (1 - (element.style?.fill?.transparency / 100)) || 1,
                 };
                 return <div style={textStyle}>{element.content}</div>;
             }

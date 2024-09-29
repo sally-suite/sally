@@ -401,23 +401,23 @@ function createEnd(title, content) {
 //   createEnd(endText);
 // }
 
-function generateSlide(elements) {
-  for (let i = 0; i < elements.length; i++) {
-    const item = elements[i];
-    const { type, title, subtitle, image, text, list, notes } = item;
-    if (type == 'cover') {
-      createCover(title, subtitle);
-      continue;
-    } else if (type === 'overview') {
-      createOverview(text);
-      continue;
-    } else if (type == 'end') {
-      createEnd(title, text);
-      continue;
-    }
-    createPage(title, text, list, image, notes);
-  }
-}
+// function generateSlide(elements) {
+//   for (let i = 0; i < elements.length; i++) {
+//     const item = elements[i];
+//     const { type, title, subtitle, image, text, list, notes } = item;
+//     if (type == 'cover') {
+//       createCover(title, subtitle);
+//       continue;
+//     } else if (type === 'overview') {
+//       createOverview(text);
+//       continue;
+//     } else if (type == 'end') {
+//       createEnd(title, text);
+//       continue;
+//     }
+//     createPage(title, text, list, image, notes);
+//   }
+// }
 
 function getSlideTextsBySlide(slide) {
   var texts = [];

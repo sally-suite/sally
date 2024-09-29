@@ -18,7 +18,8 @@ const funs = [
   "setSpeakerNote",
   "getSelectedSlides",
   "runScript",
-  "insertSlidesFromBase64"
+  "insertSlidesFromBase64",
+  "generatePresentation"
 ];
 
 const obj = funs.reduce((pre, cur) => {

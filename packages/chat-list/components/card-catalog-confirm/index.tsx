@@ -1,22 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import DraggableList from '../draggable-list';
 import Button from "chat-list/components/button";
-import { PlusCircle, Check, Paperclip } from "lucide-react";
+import { Paperclip } from "lucide-react";
 
 import {
     Card,
     CardContent,
-    CardTitle,
-    CardActions,
     // RadioGroup,
 } from "chat-list/components/ui/card";
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { Presentation, generateCatalog, generatePage } from 'chat-list/tools/slide/create/generate_ppt_by_step_v3/util';
-import { Input } from '../ui/input';
 import { ISlideItem } from 'chat-list/types/api/slide';
-import { getImageSizeByBatch, getImgSize, proxyImage, searchBase64Image, searchImage } from 'chat-list/utils/img';
+import { getImageSizeByBatch, searchImage } from 'chat-list/utils/img';
 import useChatState from 'chat-list/hook/useChatState';
 import CardSlideRender from '../card-slide-render';
 import { searchStore } from 'chat-list/utils/vertor';
@@ -41,7 +38,7 @@ interface ChapterManagerProps {
 }
 
 const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProps) => {
-    const { catalog: defautlCatalog, onConfirm, reference: referContent, addImages, language: defaultLanguage } = props;
+    const { catalog: defautlCatalog, onConfirm, reference: referContent, addImages = true, language: defaultLanguage } = props;
     const { showMessage, docType, setTyping, setPreview, appendMsg } = useChatState();
     const [chapters, setChapters] = useState<Chapter[]>([]);
     const [catalog, setCatalog] = useState<Presentation>(defautlCatalog);
@@ -84,7 +81,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         const catalog = await generateCatalog(reference + '\n\n' + fileContent, '', '');
         const chapters = catalog.slides.map((item) => {
             return {
-                id: Date.now().toString(),
+                id: Date.now().toString() + Math.random(),
                 content: item.title,
             }
         });
@@ -165,7 +162,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
             title: title,
             text: catalog.overview,
             subtitle: subTitle,
-            image: coverImags.slice(0, 2)
+            image: coverImags.slice(0, 4)
         }, {
             type: 'catalog',
             title: title,
@@ -176,7 +173,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                     description: ''
                 }
             }),
-            image: coverImags.slice(2)
+            image: coverImags.slice(0, 4)
         })
 
         // const msg = showMessage(
@@ -282,7 +279,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         }
         const chapters = catalog.slides.map((item) => {
             return {
-                id: Date.now().toString(),
+                id: Date.now().toString() + Math.random(),
                 content: item.title,
             }
         });

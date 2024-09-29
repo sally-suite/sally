@@ -9,7 +9,7 @@ import avatar from 'chat-list/assets/img/powerpoint-32.png';
 import docApi from '@api/doc'
 import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
 // import CardSlideRender from 'chat-list/components/card-slide-render';
-// import sample from 'chat-list/components/card-slide-render/data/sample.json';
+// import sample from 'chat-list/components/card-slide-render/data/slide.json';
 // import imagesList from 'chat-list/components/card-slide-render/data/images.json'
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Presentation';
@@ -41,7 +41,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     }];
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    const { appendMsg } = this.context;
+    const { appendMsg, setPreview } = this.context;
     const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
     appendMsg(msg);
 

@@ -9,7 +9,7 @@ import { getTemplate } from './templates'
 import ThemeSelector, { ThemeItem } from './theme-selector'
 import { ISlideItem, Metadata, Slide, SlideElement } from 'chat-list/types/api/slide';
 import slideApi from '@api/slide';
-import { SlideContext, SlideProvider } from './context'
+// import { SlideContext, SlideProvider } from './context'
 import { useTranslation } from 'react-i18next';
 import {
     Sheet,
@@ -19,7 +19,6 @@ import {
 } from "chat-list/components/ui/sheet"
 import { getImgSize, proxyImage } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
-import slideSample from './data/slide.json'
 import { cn } from 'chat-list/lib/utils';
 import Loading from '../loading';
 
@@ -30,7 +29,7 @@ import Loading from '../loading';
 
 const SlideRender = (props: SlideRenderProps) => {
     const { slideData: defaultSlideData, metadata, theme: defaultTheme, slideImages = [], status } = props;// useContext(SlideContext);
-    const { docType } = useChatState();
+    const { docType, platform } = useChatState();
     const [slideData, setSlideData] = useState(defaultSlideData);
 
     const [theme, setTheme] = useState(defaultTheme);
@@ -84,15 +83,21 @@ const SlideRender = (props: SlideRenderProps) => {
         //     },
         //     metadata: metadata
         // })
-        await slideApi.generatePresentation({
-            slides: pages,
-            theme: {
-                colors: colors,
-                fonts: fonts
-            },
-            metadata: metadata
-        });
-        // await slideApi.generatePresentation(slideSample)
+        if (platform == 'office') {
+            await slideApi.generatePresentation({
+                slides: pages,
+                theme: {
+                    colors: colors,
+                    fonts: fonts
+                },
+                metadata: metadata
+            });
+        } else if (platform == 'google') {
+            for await (const slide of pages) {
+                await slideApi.generateSlide([slide]);
+            }
+        }
+
     }
     const randomTemp = (type: string,) => {
         const templates = getTemplate(type, isAddImage);
@@ -189,9 +194,7 @@ const SlideRender = (props: SlideRenderProps) => {
     useEffect(() => {
         generate();
         // slidesRef.current.scrollTop = slidesRef.current.scrollHeight;
-        setTimeout(() => {
-            slidesRef.current.scrollTop = slidesRef.current.scrollHeight;
-        }, 1000)
+
     }, [slideData])
 
     const init = async () => {
@@ -204,7 +207,7 @@ const SlideRender = (props: SlideRenderProps) => {
                 fonts: fonts.web
             })
         }));
-
+        console.log('slides', pages)
         setPages(pages);
     }
     useEffect(() => {
@@ -213,14 +216,17 @@ const SlideRender = (props: SlideRenderProps) => {
 
     useEffect(() => {
         setSlideData(defaultSlideData)
+        setTimeout(() => {
+            slidesRef.current.scrollTop = slidesRef.current.scrollHeight;
+        }, 1000)
     }, [defaultSlideData])
 
     return (
         <div className={cn(
-            "flex flex-col w-full overflow-auto rounded-sm",
+            "flex flex-col w-full overflow-auto rounded-sm ",
             docType == 'chat' ? " h-full" : " h-auto"
         )}>
-            <div className='flex-1 overflow-auto p-2' ref={slidesRef}>
+            <div className='flex-1 overflow-auto p-2 scroll-smooth' ref={slidesRef}>
                 <CardPPTRender
                     onSelectSlide={onSelectSlide}
                     onSelectElement={onSelectElement}

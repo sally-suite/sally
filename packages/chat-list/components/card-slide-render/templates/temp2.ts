@@ -56,7 +56,6 @@ export function render(data: ISlideItem, theme: Theme): Slide {
                     fill: {
                         color: bgColor,
                         transparency,
-
                     },
                     rectRadius: 0.1
                 },

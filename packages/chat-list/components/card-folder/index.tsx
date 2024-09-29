@@ -24,7 +24,7 @@ export default function CardFilter(props: ICardFilterProps) {
                     {
                         folders.map((path) => {
                             return (
-                                <Folder key={path} folder={path} />
+                                <Folder key={path} folder={path} folderName={path.substring(1)} />
                             )
                         })
                     }

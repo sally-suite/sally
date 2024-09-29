@@ -11,6 +11,9 @@ import CardIntroduce from 'chat-list/components/card-introduce/index'
 // import slideElements from 'chat-list/tools/slide/create/generate_ppt_by_step_v3/prompts/data.json';
 import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
 // import introduction from './prompt/introduction.md'
+// import CardSlideRender from 'chat-list/components/card-slide-render';
+// import sample from 'chat-list/components/card-slide-render/data/slide.json';
+// import imagesList from 'chat-list/components/card-slide-render/data/images.json'
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
@@ -66,12 +69,22 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     const { appendMsg } = this.context;
     const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
     appendMsg(msg);
+    // appendMsg(
+    //   <CardSlideRender
+    //     slideData={sample}
+    //     slideImages={imagesList}
+    //     metadata={{
+    //       title: 'Sample',
+    //       author: 'Sally',
+    //     }} />
+    //     , 'card', '', 'assistant'
+    // )
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['improve_writing', 'search', 'search_images', 'create_images', 'generate_presentation', 'generate_speaker_notes'];
+  tools: any[] = ['search', 'search_images', 'create_images', 'generate_presentation', 'generate_speaker_notes'];
   agents: any[] = ['uml', 'formula', 'vision'];
   injectContext = async () => {
     const selectedText = await docApi.getSelectedText();

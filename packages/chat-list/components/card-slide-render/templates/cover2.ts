@@ -29,7 +29,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
             content: slideItem.text,
             style: {
                 fontSize: 20,
-                fontColor: theme.colors.highlight,
+                fontColor: theme.colors.text,
                 fontFamily: theme.fonts.body,
                 bold: false
             },

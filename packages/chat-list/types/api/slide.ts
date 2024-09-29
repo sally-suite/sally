@@ -37,7 +37,7 @@ export interface ISlideService {
     registSelectEvent?: (callback: (text: string) => void) => Promise<void>;
     showSidePanel: (name: string, type: string) => Promise<void>;
     getSelectedImageInfo: () => Promise<{ title: string, description: string }>;
-    generateSlide: (items: ISlideItem[]) => Promise<void>;
+    generateSlide: (items: (ISlideItem | Slide)[]) => Promise<void>;
     generatePresentation: (presentation: Presentation) => Promise<void>;
     createPage: (title: string, text: string, list?: string[], image?: { src: string, width?: number, height?: number }, notes?: string) => Promise<void>;
     createCover: (title: string, subTitle: string,) => Promise<void>;
@@ -91,6 +91,7 @@ export interface Size {
 }
 
 export interface TextBlock {
+    type: "paragraph" | "heading";
     text: string;
     style: Style;
 }
