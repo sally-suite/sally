@@ -11,3 +11,5 @@ User input like this:
 1. remove column C
 1. add prefix "XX" to column A
 1. create a new column to the left of column A.
+1. filter rows where column A is "apple"
+1. sort column A in descending order

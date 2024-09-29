@@ -1,6 +1,6 @@
-Complete table data based on user's requiremnts or table heads, only be invoked if the user has selected a data range.
+Complete table data based on user's requiremnts or table heads.
 
-CAN DO FOLLOW TASKs:
+CAN ONLY DO FOLLOW TASKs:
 
 - analyze sentiment
 - translition
