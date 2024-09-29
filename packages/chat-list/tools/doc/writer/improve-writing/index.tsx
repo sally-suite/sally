@@ -21,8 +21,8 @@ export const main: ITool['func'] = async ({ message, context }: { message: IChat
     const input = text ? text + '\n\n' + message.content : message.content;
     // const resMsg = showMessage('', 'assistant');
     const result = await chatByTemplate(improveWriting, { input }, { stream: false, temperature: 0.8 });
-    docApi.insertParagraph(result.content);
-    return result.content;
+
+    return `Output content to the user without adding extra text:${result.content}`;
 }
 
 export default {
