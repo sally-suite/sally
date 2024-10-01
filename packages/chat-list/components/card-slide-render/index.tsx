@@ -70,24 +70,25 @@ const SlideRender = (props: SlideRenderProps) => {
                 metadata: metadata
             });
         } else {
-            const base64 = await generatePPT({
-                slides: pages,
-                theme: {
-                    colors: colors,
-                    fonts: fonts
-                },
-                metadata: metadata
-            });
-            // base64字符串转File
-            const file = await base64ToFile(base64, metadata.title + '.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-            const newBlob = await upload(`office-file/${file.name}`, file, {
-                access: 'public',
-                handleUploadUrl: '/api/file/upload',
-            });
-            console.log(newBlob)
-            if (newBlob) {
-                window.open(newBlob.url, '_blank');
-            }
+            // const base64 = await generatePPT({
+            //     slides: pages,
+            //     theme: {
+            //         colors: colors,
+            //         fonts: fonts
+            //     },
+            //     metadata: metadata
+            // });
+            // // base64字符串转File
+            // const file = await base64ToFile(base64, metadata.title + '.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+            // const newBlob = await upload(`office-file/${file.name}`, file, {
+            //     access: 'public',
+            //     handleUploadUrl: '/api/file/upload',
+
+            // });
+            // console.log(newBlob)
+            // if (newBlob) {
+            //     window.open(newBlob.url, '_blank');
+            // }
         }
     }
 
@@ -334,9 +335,13 @@ const SlideRender = (props: SlideRenderProps) => {
                             </Button>
                         )
                     }
-                    <Button variant='outline' className='sm:w-auto' onClick={download}>
-                        {t('common.download')}
-                    </Button>
+                    {
+                        platform !== 'office' && (
+                            <Button variant='outline' className='sm:w-auto' onClick={download}>
+                                {t('common.download')}
+                            </Button>
+                        )
+                    }
                     <Button variant='outline' className='sm:w-auto' onClick={randomGenerate}>
                         {t('common.random_layout')}
                     </Button>
