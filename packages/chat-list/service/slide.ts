@@ -158,4 +158,10 @@ export async function generatePPT(pptStructure: Presentation): Promise<string> {
     })
 
     return result as string;
+
+    // const result = await pres.write({
+    //     outputType: 'blob'
+    // })
+
+    // return result as string;
 }

@@ -69,16 +69,15 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     const { appendMsg } = this.context;
     const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
     appendMsg(msg);
-    // appendMsg(
-    //   <CardSlideRender
-    //     slideData={sample}
-    //     slideImages={imagesList}
-    //     metadata={{
-    //       title: 'Sample',
-    //       author: 'Sally',
-    //     }} />
-    //     , 'card', '', 'assistant'
-    // )
+
+    // const msg = this.buildChatMessage(<CardSlideRender
+    //   slideData={sample}
+    //   slideImages={[]}
+    //   metadata={{
+    //     title: 'Sample',
+    //     author: 'Sally',
+    //   }} />, 'card')
+    // appendMsg(msg);
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

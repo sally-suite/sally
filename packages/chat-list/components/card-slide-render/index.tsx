@@ -17,7 +17,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from "chat-list/components/ui/sheet"
-import { base64ToFile, getImgSize, proxyImage } from 'chat-list/utils';
+import { base64ToBlob, base64ToFile, getImgSize, proxyImage } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { cn } from 'chat-list/lib/utils';
 import Loading from '../loading';
@@ -58,6 +58,7 @@ const SlideRender = (props: SlideRenderProps) => {
     const slidesRef = useRef(null);
     const isAddImage = !!slideImages.length;
     const { t } = useTranslation();
+
     const download = async () => {
         if (platform != 'office') {
             await generatePPT({
@@ -77,11 +78,13 @@ const SlideRender = (props: SlideRenderProps) => {
                 },
                 metadata: metadata
             });
-            const file = await base64ToFile(base64, metadata.title + '.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+            // base64字符串转File
+            const file = await base64ToFile(base64, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
             const newBlob = await upload(`office-file/${file.name}`, file, {
                 access: 'public',
                 handleUploadUrl: '/api/file/upload',
             });
+            console.log(newBlob)
             if (newBlob) {
                 window.open(newBlob.url, '_blank');
             }

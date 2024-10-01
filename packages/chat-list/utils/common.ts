@@ -241,6 +241,21 @@ function getMimeType(base64Url: string) {
     }
     return null;
 }
+
+export function base64ToBlob(base64: string, mimeType: string) {
+    // 直接将 Base64 字符串解码为二进制数据
+    const byteString = atob(base64);
+
+    // 创建一个 `Uint8Array` 来存储解码后的二进制数据
+    const byteArray = new Uint8Array(byteString.length);
+    for (let i = 0; i < byteString.length; i++) {
+        byteArray[i] = byteString.charCodeAt(i);
+    }
+
+    // 将 `Uint8Array` 转换为 `Blob` 对象
+    return new Blob([byteArray], { type: mimeType });
+}
+
 export async function base64ToFile(base64Url: string, fileName: string, mime?: string) {
     let mimeType;
     if (!mime) {
@@ -252,8 +267,7 @@ export async function base64ToFile(base64Url: string, fileName: string, mime?: s
     } else {
         mimeType = mime
     }
-    const response = await fetch(base64Url);
-    const blob = await response.blob();
+    const blob = base64ToBlob(base64Url, mimeType)
 
     return new File([blob], fileName, { type: mimeType });
 }
