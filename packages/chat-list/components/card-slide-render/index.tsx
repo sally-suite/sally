@@ -17,10 +17,13 @@ import {
     SheetHeader,
     SheetTitle,
 } from "chat-list/components/ui/sheet"
-import { getImgSize, proxyImage } from 'chat-list/utils';
+import { base64ToFile, getImgSize, proxyImage } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { cn } from 'chat-list/lib/utils';
 import Loading from '../loading';
+import { upload } from '@vercel/blob/client';
+
+
 
 // const width = 1276.8;
 // const height = 720;
@@ -56,14 +59,33 @@ const SlideRender = (props: SlideRenderProps) => {
     const isAddImage = !!slideImages.length;
     const { t } = useTranslation();
     const download = async () => {
-        await generatePPT({
-            slides: pages,
-            theme: {
-                colors: colors,
-                fonts: fonts
-            },
-            metadata: metadata
-        });
+        if (platform != 'office') {
+            await generatePPT({
+                slides: pages,
+                theme: {
+                    colors: colors,
+                    fonts: fonts
+                },
+                metadata: metadata
+            });
+        } else {
+            const base64 = await generatePPT({
+                slides: pages,
+                theme: {
+                    colors: colors,
+                    fonts: fonts
+                },
+                metadata: metadata
+            });
+            const file = await base64ToFile(base64, metadata.title + '.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+            const newBlob = await upload(`office-file/${file.name}`, file, {
+                access: 'public',
+                handleUploadUrl: '/api/file/upload',
+            });
+            if (newBlob) {
+                window.open(newBlob.url, '_blank');
+            }
+        }
     }
 
     const onThemeChange = (theme: ThemeItem) => {
@@ -309,14 +331,9 @@ const SlideRender = (props: SlideRenderProps) => {
                             </Button>
                         )
                     }
-                    {
-                        platform !== 'office' && (
-                            <Button variant='outline' className='sm:w-auto' onClick={download}>
-                                {t('common.download')}
-                            </Button>
-                        )
-                    }
-
+                    <Button variant='outline' className='sm:w-auto' onClick={download}>
+                        {t('common.download')}
+                    </Button>
                     <Button variant='outline' className='sm:w-auto' onClick={randomGenerate}>
                         {t('common.random_layout')}
                     </Button>
