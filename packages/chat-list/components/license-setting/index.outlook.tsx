@@ -19,7 +19,7 @@ const memStore = {
 }
 
 export default function LicenseSetting() {
-    const { user, setUserState, loading: authLoading, updatePoints } = useContext(UserContext);
+    const { user, setUserState, loading: authLoading, checkLicense, updatePoints } = useContext(UserContext);
     const { appendMsg } = useChatState();
     const [open, setOpen] = useState(false);
     const [licenseKey, setLicenseKey] = useState('');
@@ -33,19 +33,11 @@ export default function LicenseSetting() {
     const onConfirm = async () => {
         try {
             setError('')
-            const token = await userApi.login(licenseKey);
-            // console.log(token)
-            setToken(token);
-            await setLicenseConfig(licenseKey || '')
-            setUserState({
-                ...user,
-                isAuthenticated: true
-            })
+            await checkLicense(licenseKey);
             setOpen(false);
         } catch (e) {
             setError(e.message);
         }
-
     }
 
     const loadKey = async () => {

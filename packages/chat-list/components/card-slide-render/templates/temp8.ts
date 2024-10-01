@@ -153,5 +153,5 @@ export async function render(data: ISlideItem, theme?: Theme): Promise<Slide> {
 export default {
     render,
     name: 'Column Card',
-    image: false,
+    image: true,
 }

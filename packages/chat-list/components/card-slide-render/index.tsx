@@ -55,8 +55,8 @@ const SlideRender = (props: SlideRenderProps) => {
     const slidesRef = useRef(null);
     const isAddImage = !!slideImages.length;
     const { t } = useTranslation();
-    const download = () => {
-        generatePPT({
+    const download = async () => {
+        await generatePPT({
             slides: pages,
             theme: {
                 colors: colors,
@@ -64,7 +64,6 @@ const SlideRender = (props: SlideRenderProps) => {
             },
             metadata: metadata
         });
-
     }
 
     const onThemeChange = (theme: ThemeItem) => {
@@ -310,10 +309,14 @@ const SlideRender = (props: SlideRenderProps) => {
                             </Button>
                         )
                     }
+                    {
+                        platform !== 'office' && (
+                            <Button variant='outline' className='sm:w-auto' onClick={download}>
+                                {t('common.download')}
+                            </Button>
+                        )
+                    }
 
-                    <Button variant='outline' className='sm:w-auto' onClick={download}>
-                        {t('common.download')}
-                    </Button>
                     <Button variant='outline' className='sm:w-auto' onClick={randomGenerate}>
                         {t('common.random_layout')}
                     </Button>

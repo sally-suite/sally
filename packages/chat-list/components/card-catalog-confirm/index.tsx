@@ -68,7 +68,14 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         // // 可以在这里调用API或执行其他操作
 
         // onConfirm?.(chapters);
-        await generateSlide();
+        try {
+            await generateSlide();
+        } catch (error) {
+            console.log(error)
+        } finally {
+            setTyping(false);
+        }
+
     };
     const generateOutline = async () => {
         // 这里可以添加生成大纲的逻辑
@@ -162,7 +169,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
             title: title,
             text: catalog.overview,
             subtitle: subTitle,
-            image: coverImags.slice(0, 4)
+            image: coverImags.slice(0, 2)
         }, {
             type: 'catalog',
             title: title,
@@ -173,20 +180,9 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                     description: ''
                 }
             }),
-            image: coverImags.slice(0, 4)
+            image: coverImags.slice(2, 4)
         })
 
-        // const msg = showMessage(
-        //     <CardSlideRender
-        //         slideData={slideElements}
-        //         slideImages={[]}
-        //         metadata={{
-        //             title: title,
-        //             subject: subTitle,
-        //             author: 'Your Name',
-        //             company: 'Your Company',
-        //         }} />
-        //     , 'assistant', 'card')
         renderSlide(slideElements, slideImages, title, subTitle, 'generating')
 
         for (let i = 0; i < slides.length; i++) {
@@ -204,7 +200,6 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                 if (isAddImage) {
                     images = await searchImage(page.image_search_keywords, 4)
                     slideImages.push({ title: page.title, images })
-                    // appendMsg(buildChatMessage(<CardSlideImages title={page.title} images={images} />, 'card', 'assistant'))
                 }
                 setTyping(true)
                 const imageList = await getImageSizeByBatch(images.slice(0, 4));
@@ -224,20 +219,6 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                         })
                     }
                 ])
-                console.log('slideElements', slideElements)
-                console.log('slideImages', slideImages)
-                // msg.update(
-                //     <CardSlideRender
-                //         slideData={slideElements}
-                //         slideImages={slideImages}
-                //         metadata={{
-                //             title: title,
-                //             subject: subTitle,
-                //             author: 'Your Name',
-                //             company: 'Your Company',
-                //         }}
-                //     />
-                // )
                 renderSlide(slideElements, slideImages, title, subTitle, 'generating')
             } catch (e) {
                 console.log(e)
@@ -248,7 +229,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         renderSlide(slideElements, slideImages, title, subTitle, 'done')
 
 
-        const promp = `Translate follow content into ${language || i18n.resolvedLanguage || 'english'},only output result:\n\nYour Slide has been generated, please select the appropriate theme and insert it into the current PowerPoint, or download it.`;
+        const promp = `Translate follow content into ${language || i18n.resolvedLanguage || 'english'},only output result:\n\nYour Slide has been generated, please select the appropriate theme and insert it into the current PowerPoint.`;
 
         const endMsg = showMessage('', 'assistant');
         await chatByPrompt('', promp, {
