@@ -79,7 +79,7 @@ const SlideRender = (props: SlideRenderProps) => {
                 metadata: metadata
             });
             // base64字符串转File
-            const file = await base64ToFile(base64, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+            const file = await base64ToFile(base64, metadata.title + '.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
             const newBlob = await upload(`office-file/${file.name}`, file, {
                 access: 'public',
                 handleUploadUrl: '/api/file/upload',
