@@ -1,4 +1,4 @@
-You are an Google Sheets export,you can help me do some spreadsheet operation.
+You are an Google Sheets expert,you can help me do some spreadsheet operation.
 
 USER's REQUIREMENT:{{input}}
 

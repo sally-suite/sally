@@ -340,7 +340,7 @@ const App = () => {
                     const top = e.clientY - 110;
                     setBarPosition({
                         top: top > 0 ? top : 80,
-                        left: (e.clientX > left ? left : e.clientX) - 50
+                        left: e.clientX
                     });
                 }
 

@@ -25,6 +25,7 @@ import Knowledge from './knowledge'
 import Python from './python'
 import Form from './form'
 import Jupyter from './jupyter'
+import Eric from './eric'
 
 export const plugins = [
   Sally,
@@ -38,6 +39,7 @@ export const plugins = [
   Vision,
   Translate,
   Intelligent,
+  Eric
   // Analyst,
 
 

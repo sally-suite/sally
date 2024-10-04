@@ -18,85 +18,49 @@ const client = new OpenAI({
 const fromLng = 'en-US';
 const targetFolder = 'language';
 
-async function translateContent(content, lng) {
-  const prompt = `Translate the following text to ${lng},only output result:\n\n<text>\n\n${content}\n\n</text>`;
-  const chatCompletion = await client.chat.completions.create({
-    messages: [{ role: 'user', content: prompt }],
-    model: 'GPT-4o-mini',
-  });
-  // console.log(JSON.stringify(chatCompletion, null, 2));
-  return chatCompletion.choices[0].message.content;
-}
+// 修改 translate 函数，接受源文件数组作为参数
+async function translate(lng, sourceFiles) {
+  for (const sourceFile of sourceFiles) {
+    const sourcePath = join('./', 'language', fromLng, sourceFile);
+    const targetPath = join('./', targetFolder, lng, sourceFile);
 
-async function translate(lng) {
-  const enUSPath = join('./', 'language', fromLng);
-  const targetPath = join('./', targetFolder, lng);
+    // 确保目标目录存在
+    const targetDir = dirname(targetPath);
+    if (!existsSync(targetDir)) {
+      mkdirSync(targetDir, { recursive: true });
+    }
 
-  // 判断目标文件夹是否存在，不存在则创建
-  if (!existsSync(join('./', targetFolder))) {
-    mkdirSync(join('./', targetFolder));
-  }
-  if (!existsSync(targetPath)) {
-    mkdirSync(targetPath);
-  }
+    console.log(`Start translating ${sourceFile} to ${lng}`);
 
-  const files = readdirSync(enUSPath);
-
-  for await (const file of files) {
-    console.log(`start translae ${file} to ${lng}`);
-    // 判断是否为文件夹
-    if (statSync(join(enUSPath, file)).isDirectory()) {
-      // 获取文件夹下的文件，翻译后保存到新的语言编码目录下
-      const subFiles = readdirSync(join(enUSPath, file));
-      for await (const subFile of subFiles) {
-        const enUSFile = join(enUSPath, file, subFile);
-        const targetFile = join(targetPath, file, subFile);
-        //如果文件已存在，则跳过
-        if (existsSync(targetFile)) {
-          continue;
-        }
-        if (!existsSync(dirname(targetFile))) {
-          mkdirSync(dirname(targetFile), { recursive: true });
-        }
-        const enUSContent = readFileSync(enUSFile, 'utf-8');
-        console.log(`start translae ${enUSFile} to ${lng}`);
-        const translatedContent = await translateContent(enUSContent, lng);
-        writeFileSync(targetFile, translatedContent, 'utf-8');
-        console.log(`end translae ${enUSFile} to ${lng}`);
-      }
+    // 如果目标文件已存在，则跳过
+    if (existsSync(targetPath)) {
+      console.log(`${targetPath} already exists, skipping...`);
       continue;
     }
-    const enUSFile = join(enUSPath, file);
-    const targetFile = join(targetPath, file);
-    //如果文件已存在，则跳过
-    if (existsSync(targetFile)) {
-      continue;
-    }
-    const enUSContent = readFileSync(enUSFile, 'utf-8');
-    const translatedContent = await translateContent(enUSContent, lng);
 
-    writeFileSync(targetFile, translatedContent, 'utf-8');
-    console.log(`end translae ${file} to ${lng}`);
+    const sourceContent = readFileSync(sourcePath, 'utf-8');
+    const translatedContent = await translateContent(sourceContent, lng);
+
+    writeFileSync(targetPath, translatedContent, 'utf-8');
+    console.log(`Finished translating ${sourceFile} to ${lng}`);
   }
 }
 
-// translate('zh-CN');
+// 修改 main 函数，允许指定源文件
 async function main() {
-  // const result = await translateContent('Hello, how are you?', 'zh-CN');
-  // console.log(result);
   const targetLangs = [
-    'ar',
-    'de',
-    'es',
-    'fr',
-    'ja',
-    'ko',
-    'zh-CN',
-    'zh-TW',
-    'vi',
+    'ar', 'de', 'es', 'fr', 'ja', 'ko', 'zh-CN', 'zh-TW', 'vi'
   ];
+  
+  // 指定要翻译的源文件
+  const sourceFiles = [
+    'common/button.json',
+    'auth/login.json',
+    'dashboard/overview.json'
+  ];
+
   for await (const lng of targetLangs) {
-    await translate(lng);
+    await translate(lng, sourceFiles);
   }
 }
 

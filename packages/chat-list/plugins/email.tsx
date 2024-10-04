@@ -5,5 +5,7 @@ import Home from './sally-email';
 import Formula from './formula'
 import Uml from './uml'
 import Vision from './vision'
+import Eric from './eric'
+
 // import MarkToDoc from './mark-to-doc'
-export const plugins = [Home];
+export const plugins = [Home, Eric];

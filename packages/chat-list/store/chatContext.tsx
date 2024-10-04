@@ -410,13 +410,14 @@ const ChatProvider = ({
   const chatByModel = useCallback(async (args: IChatBody, callback: any) => {
 
     args.model = args.model || model;
+    args.agent = plugin.action;
     args.temperature = typeof args.temperature === 'undefined' ? 0.7 : args.temperature;
     const result = await chat(args, callback);
-    if (user.version !== 'pro' && user.version !== 'standard' && user.version !== 'trial') {
+    if (user.version !== 'pro' && user.version !== 'standard' && user.version !== 'basic' && user.version !== 'trial') {
       updatePoints();
     }
     return result;
-  }, [model]);
+  }, [model, plugin]);
 
   const loadAgents = async () => {
     if (!user.isAuthenticated) {

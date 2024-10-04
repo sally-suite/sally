@@ -18,6 +18,7 @@ import Python from './python'
 import Vba from './vba'
 import Form from './form'
 import Jupyter from './jupyter'
+import Eric from './eric'
 
 export const plugins = [
   Sally,
@@ -32,7 +33,8 @@ export const plugins = [
   Intelligent,
   // Analyst,
   // Knowledge,
-  Form
+  // Form,
+  Eric
 ];
 
 export const homeQuickReplies = (): any[] => {

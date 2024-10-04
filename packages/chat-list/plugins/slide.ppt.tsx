@@ -6,7 +6,8 @@ import Uml from './uml'
 import Vision from './vision'
 import Python from './python-slide'
 import Image from './image'
+import Eric from './eric'
 
 // import Stock from './stock'
 // import MarkToDoc from './mark-to-doc'
-export const plugins = [Home, Vision, Image, Uml, Python];
+export const plugins = [Home, Vision, Image, Uml, Python, Eric];

@@ -17,12 +17,13 @@ import { useTranslation } from 'react-i18next';
 import PriceCard from 'chat-list/components/price-card'
 import Loading from '../loading';
 import { Headphones } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 // import Icon from '../icon';
 export default function index() {
     const { t, i18n } = useTranslation('base');
-
+    const navigate = useNavigate();
     // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
-    const { plugin, platform, model, setModel } = useContext(ChatContext);
+    const { plugin, platform, model, setModel, setPlugin } = useContext(ChatContext);
     const { user, loading: userInfoLoading, points } = useContext(UserContext);
     const [alert, setAlert] = useState({
         open: false,
@@ -67,7 +68,9 @@ export default function index() {
     const onAlertClose = () => {
         setAlert({ open: false, title: '', content: '' })
     }
-    console.log(user)
+    const onFeedback = () => {
+        navigate(`/eric`)
+    }
     return (
         <div className='flex flex-row px-1 pb-1 justify-between items-center text-gray-500'>
             <div className='flex flex-row items-center'>
@@ -159,9 +162,9 @@ export default function index() {
                     )
                 } */}
                 <Tooltip tip={t('common.technical_support', 'Technical Support')}>
-                    <a target='_blank' rel="noreferrer" href="https://discord.gg/txPgpZmv36">
+                    <div onClick={onFeedback}>
                         <Headphones width={16} height={16} className="ml-2" />
-                    </a>
+                    </div>
                 </Tooltip>
                 <Tooltip tip={t('common.change_language', 'Change Language')}>
                     <LanguageSwitch />

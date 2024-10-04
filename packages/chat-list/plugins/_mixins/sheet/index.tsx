@@ -9,6 +9,7 @@ import screenshotSheetInfoPrompt from './prompts/screenshot_sheetinfo.md';
 import sheetApi from '@api/sheet';
 import { ChatState, IChatPlugin } from "chat-list/types/plugin";
 import understandPrompt from './prompts/understand.md'
+import understandPromptExcel from './prompts/understand.excel.md'
 import intendPrompt from './prompts/intend.md'
 import introducePrompt from './prompts/introduce.md'
 import { ISheetInfo } from "chat-list/types/api/sheet";
@@ -178,7 +179,7 @@ export const dataRangeAnalyzeMixin = {
         }
     },
     showSheetInfo: async function (message: any) {
-        const { setTyping, appendMsg, updateMsg, agentTools, tools } = this.context as ChatState;
+        const { setTyping, appendMsg, updateMsg, agentTools, tools, platform } = this.context as ChatState;
         setTyping(true);
         const intend = await this.analyzeIntend(message);
         if (intend == '1' || intend == '2') {
@@ -202,7 +203,8 @@ export const dataRangeAnalyzeMixin = {
             this.push({ role: 'user', content: message.content })
             const newMsg = this.buildChatMessage('', 'text', message.to, 'assistant');
             let isAppend = false;
-            const result = await chatByTemplate(understandPrompt, {
+            const understand = platform == 'google' ? understandPrompt : understandPromptExcel;
+            const result = await chatByTemplate(understand, {
                 input: message.content,
                 sheet_info: sheetInfo,
                 tool_list: JSON.stringify(toolList, null, 2),
