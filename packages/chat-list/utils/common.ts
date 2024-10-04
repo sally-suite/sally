@@ -91,7 +91,6 @@ export const isCtrlPlus = (e: any, key) => {
 }
 
 export const isProd = () => {
-    // console.log(process.env.NODE_ENV)
     return process.env.NODE_ENV === 'production';
 }
 
@@ -203,6 +202,9 @@ export const blobToBase64 = async (blob: Blob): Promise<string> => {
             const base64 = (reader.result as string).split(',')[1];
             resolve(base64);
         };
+        reader.onerror = function () {
+            console.error('Error reading blob as base64');
+        }
         reader.readAsDataURL(blob);
     });
 }

@@ -170,13 +170,18 @@ const SlideRender = (props: SlideRenderProps) => {
     const onSelectSlide = async (slide: Slide, index: number) => {
         setSelectedSlide(slideData[index]);
         const ts = getTemplate(slideData[index].type, isAddImage);
-        const pages = await Promise.all(ts.map((temp: any, i: number) => {
-            return temp(slideData[index], {
-                colors: colors,
-                fonts: fonts.web
-            })
+        const pages = await Promise.all(ts.map(async (temp: any, i: number) => {
+            try {
+                const result = await temp(slideData[index], {
+                    colors: colors,
+                    fonts: fonts.web
+                });
+                return result;
+            } catch (error) {
+                return null;
+            }
         }));
-        setSlideTemps(pages);
+        setSlideTemps(pages.filter(p => !!p));
         setOpenTempWin(true);
     }
     const onSelectElement = (element: SlideElement, slideIndex: number, elementIndex: number) => {
@@ -226,14 +231,18 @@ const SlideRender = (props: SlideRenderProps) => {
         if (!temps || temps.length == 0) {
             return;
         }
-        const pages = await Promise.all(temps.map((temp: any, index: number) => {
-            return temp(slideData[index], {
-                colors: colors,
-                fonts: fonts.web
-            })
+        const pages = await Promise.all(temps.map(async (temp: any, index: number) => {
+            try {
+                const result = await temp(slideData[index], {
+                    colors: colors,
+                    fonts: fonts.web
+                });
+                return result;
+            } catch (error) {
+                return null;
+            }
         }));
-        console.log('slides', pages)
-        setPages(pages);
+        setPages(pages.filter(p => !!p));
     }
     useEffect(() => {
         init();

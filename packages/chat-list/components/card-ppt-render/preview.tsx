@@ -140,7 +140,7 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                     alt="Slide content"
                     style={{
                         ...style,
-                        objectFit: 'cover'
+                        objectFit: 'contain'
                     }}
                 />
             );

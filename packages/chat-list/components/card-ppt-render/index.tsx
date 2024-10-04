@@ -80,7 +80,6 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
         case 'text':
             if (Array.isArray(element.content)) {
                 const blocks = element.content.map((block, index) => {
-                    console.log(block.style?.fill?.color || 'none')
                     const padding = convertMarginToPad(block.style.margin);
                     const textStyle: React.CSSProperties = {
                         fontSize: `${pTtoPx(block.style.fontSize)}px`,
@@ -165,7 +164,7 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                                 // ...style,
                                 height: '100%',
                                 width: '100%',
-                                objectFit: 'cover'
+                                objectFit: 'contain'
                             }}
                         />
                     }

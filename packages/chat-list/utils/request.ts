@@ -278,7 +278,7 @@ export class Request {
       console.log(url, error);
       console.error('Request failed:', error.message);
       fail(error.message)
-      // throw error;
+      throw error;
     }
   }
   // 封装其他请求方法，如 put、delete 等

@@ -39,7 +39,7 @@ interface ChapterManagerProps {
 
 const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProps) => {
     const { catalog: defautlCatalog, onConfirm, reference: referContent, addImages = true, language: defaultLanguage } = props;
-    const { showMessage, docType, setTyping, setPreview, appendMsg } = useChatState();
+    const { showMessage, docType, setTyping, setPreview, appendMsg, platform } = useChatState();
     const [chapters, setChapters] = useState<Chapter[]>([]);
     const [catalog, setCatalog] = useState<Presentation>(defautlCatalog);
     const [reference, setReference] = useState(referContent);
@@ -94,6 +94,52 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         });
         setCatalog(catalog);
         setChapters(chapters);
+
+        // const list = [
+        //     {
+        //         "title": "细胞壁- 维基百科，自由的百科全书",
+        //         "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3f/Plant_cell_structure_svg_labels.svg"
+        //     },
+        //     {
+        //         "title": "细胞壁- 维基百科，自由的百科全书",
+        //         "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Plant_cell_structure_svg_labels.svg/300px-Plant_cell_structure_svg_labels.svg.png"
+        //     },
+        //     {
+        //         "title": "细胞壁- 抖音百科",
+        //         "imageUrl": "https://p3-sdbk2-media.byteimg.com/tos-cn-i-xv4ileqgde/d126962ff7914254804937e11f6451c0~tplv-xv4ileqgde-resize-w:750.image"
+        //     },
+        //     {
+        //         "title": "植物细胞构造主要有包围原生质的细胞壁和原生质体！显微镜百科-北京上 ...",
+        //         "imageUrl": "http://www.bjsgyq.com/sgupup/2012216/2012021654769705.jpg"
+        //     },
+        //     {
+        //         "title": "科学家50年来首次解开植物生长之谜| 细胞壁| 生长素| 大纪元",
+        //         "imageUrl": "https://i.epochtimes.com/assets/uploads/2021/12/id13425924-cellwall-600x498.jpg"
+        //     },
+        //     {
+        //         "title": "细胞壁-智汇三农",
+        //         "imageUrl": "http://www.pwsannong.com/booklib/zeimage.zhtml?ID=30879&SiteID=123&Type=norm"
+        //     },
+        //     {
+        //         "title": "微生物】你知道细菌细胞壁的重要性吗？_手机搜狐网",
+        //         "imageUrl": "https://p6.itc.cn/images01/20221226/d4a65e80f7f3405f843688f70410eb26.jpeg"
+        //     },
+        //     {
+        //         "title": "微生物与植物病原学",
+        //         "imageUrl": "http://course.cau-edu.net.cn/course/Z0630/ch03/se01/slide/images/03-01-11.jpg"
+        //     },
+        //     {
+        //         "title": "植物细胞壁结构及成像技术研究进展",
+        //         "imageUrl": "https://biotech.aiijournal.com/fileup/1002-5464/FIGURE/2023-39-7/Images/1002-5464-39-7-113/img_1.png"
+        //     },
+        //     {
+        //         "title": "细胞壁- 抖音百科",
+        //         "imageUrl": "https://p3-sdbk2-media.byteimg.com/tos-cn-i-xv4ileqgde/02c3232477de4c9daa478675d2540fe8~tplv-xv4ileqgde-image.image"
+        //     }
+        // ];
+        // const images = list.map(item => item.imageUrl)
+        // const coverImags = await getImageSizeByBatch(images.slice(0, 4));
+        // console.log(coverImags)
     }
     const renderSlide = (slideElements: ISlideItem[], slideImages: {
         title: string;
@@ -158,7 +204,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         }[] = [];
         if (isAddImage) {
             // coverImags = await searchBase64Image(catalog.title, 4)
-            const images = await searchImage(catalog.title, 4)
+            const images = await searchImage(catalog.title + ' png jpeg', 4)
             // appendMsg(buildChatMessage(<CardSlideImages title={page.title} images={images} />, 'card', 'assistant'))
             slideImages.push({ title: catalog.title, images })
 
@@ -198,11 +244,15 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
 
                 let images: string[] = []
                 if (isAddImage) {
-                    images = await searchImage(page.image_search_keywords, 4)
+                    images = await searchImage(page.image_search_keywords + ' png jpeg', 4)
                     slideImages.push({ title: page.title, images })
                 }
                 setTyping(true)
-                const imageList = await getImageSizeByBatch(images.slice(0, 4));
+                let imageList = await getImageSizeByBatch(images.slice(0, 5));
+                if (imageList.length < 4) {
+                    const others = await getImageSizeByBatch(images.slice(5, 10));
+                    imageList = imageList.concat(others)
+                }
                 slideElements = slideElements.concat([
                     {
                         type: 'slide',
@@ -228,11 +278,16 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
 
         renderSlide(slideElements, slideImages, title, subTitle, 'done')
 
-
-        const promp = `Translate follow content into ${language || i18n.resolvedLanguage || 'english'},only output result:\n\nYour Slide has been generated, please select the appropriate theme and insert it into the current PowerPoint.`;
+        let promp = `Your slides have been generated, please select the appropriate theme and download it. You can click on Slide to select the appropriate template, or click on the image to select the appropriate image.`;
+        if (platform == 'office') {
+            promp = `Your slides have been generated, please select the appropriate theme and insert it into the current PowerPoint, You can click on Slide to select the appropriate template, or click on the image to select the appropriate image. if you want a better experience, you can go to https://www.sally.bot/chat#/presentation to generate it, thanks!`;
+        } else if (platform == 'google') {
+            promp = `Your slides have been generated, please select the appropriate theme and insert it into the current PowerPoint or download it, You can click on Slide to select the appropriate template, or click on the image to select the appropriate image. if you want a better experience, you can go to https://www.sally.bot/chat#/presentation to generate it, thanks!`;
+        }
+        const endContent = `Translate follow content into ${language || i18n.resolvedLanguage || 'english'},only output result:\n\n${promp}`;
 
         const endMsg = showMessage('', 'assistant');
-        await chatByPrompt('', promp, {
+        await chatByPrompt('', endContent, {
             stream: true,
         }, (done: boolean, result: IChatResult,) => {
             endMsg.update(result.content)

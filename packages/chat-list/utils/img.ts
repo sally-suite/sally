@@ -16,11 +16,14 @@ export function resizeImg(base64Data: string, newWidth: number, newHeight: numbe
             const resizedBase64Data = canvas.toDataURL('image/png');
             resolve(resizedBase64Data);
         };
+        img.onerror = (e) => {
+            reject(e)
+        }
     });
 }
 
 export const getImgSize = (base64Data: string): Promise<{ width: number | string, height: number | string }> => {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
         if (!base64Data.startsWith('data:image')) {
             resolve({ width: 'auto', height: 'auto' })
         }
@@ -30,7 +33,10 @@ export const getImgSize = (base64Data: string): Promise<{ width: number | string
             const width = img.width;
             const height = img.height;
             resolve({ width, height });
-        };
+        }
+        img.onerror = (e) => {
+            reject(e)
+        }
     });
 }
 
@@ -128,21 +134,28 @@ export const searchImage = async (keyword: string, num = 1): Promise<string[]> =
 
 export const proxyImage = async (url: string): Promise<string> => {
     try {
-        const response = await api.imageProxy({
-            url
+        const timeoutPromise = new Promise<string>((resolve) => {
+            setTimeout(() => resolve(''), 10000); // 超时10秒返回空字符串
         });
-        // console.log(response)
-        // const response = await fetch('');
-        if (response) {
-            const blob: Blob = await response.blob();
-            const base64Image = await blobToBase64Image(blob)
-            return base64Image;
-        }
-        return '';
+
+        const imageProxyPromise = api.imageProxy({ url }).then(async (response) => {
+            if (response) {
+                const blob: Blob = await response.blob();
+                const base64Image = await blobToBase64Image(blob);
+                return base64Image;
+            }
+            return '';
+        }).catch((e) => {
+            console.log('imageProxyError', e)
+            return '';
+        })
+
+        return await Promise.race([imageProxyPromise, timeoutPromise]);
     } catch (e) {
         return '';
     }
 }
+
 
 export const searchBase64Image = async (keyword: string, num = 1): Promise<{
     src: string;
@@ -164,12 +177,19 @@ export const getImageSizeByBatch = async (images: string[]): Promise<{
     width: number;
     height: number;
 }[]> => {
-    const base64Images = await Promise.all(images.map(proxyImage));
-    const imageList = await Promise.all(base64Images.filter(p => p).map(async (image) => {
-        const size = await getImgSize(image)
-        return { src: image, width: size?.width, height: size?.height }
-    }));
-    return imageList;
+    try {
+        const base64Images = await Promise.all(images.map(proxyImage));
+        const imageList = await Promise.all(base64Images.filter(p => p).map(async (image) => {
+            const size = await getImgSize(image)
+            if (size) {
+                return { src: image, width: size?.width, height: size?.height }
+            }
+            return { src: image, width: 'auto', height: 'auto' }
+        }));
+        return imageList;
+    } catch (e) {
+        return [];
+    }
 }
 
 /**
@@ -214,33 +234,65 @@ export function cropImage(base64Image: string, cropWidth: number, cropHeight: nu
 }
 
 /**
- * 按比例裁切图片
+ * 按比例调整图片大小，使用 contain 方式，不放大或裁剪原图
  * @param base64Image 图片base64
- * @param ratio 宽高比
+ * @param ratio 目标宽高比
+ * @param imgWidth 可选的目标宽度
  * @returns 
  */
 export const corpImageByRatio = async (base64Image: string, ratio: number, imgWidth?: number) => {
-    const img = await getImgSize(base64Image);
-    const width = img?.width as number;
-    const height = img?.height as number;
+    try {
+        const img = await getImgSize(base64Image);
+        const width = img?.width as number;
+        const height = img?.height as number;
 
-    let newWidth = height * ratio;
+        let canvasWidth, canvasHeight;
+        const currentRatio = width / height;
 
-    let x = 0;
-    let y = 0;
+        if (currentRatio > ratio) {
+            // 图片比目标比例更宽
+            canvasWidth = width;
+            canvasHeight = width / ratio;
+        } else {
+            // 图片比目标比例更高
+            canvasHeight = height;
+            canvasWidth = height * ratio;
+        }
 
-    if (width > newWidth) {
-        y = 0;
-        x = (width - newWidth) / 2; // 裁切宽度，使图片居中
-    } else {
-        newWidth = width;
-        y = (height - newWidth / ratio) / 2; // 裁切高度，使图片居中
+        // 创建一个新的 canvas，大小为计算出的尺寸
+        const canvas = document.createElement('canvas');
+        canvas.width = canvasWidth;
+        canvas.height = canvasHeight;
+        const ctx = canvas.getContext('2d');
+
+        // 填充白色背景
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+        // 计算图片在 canvas 中的位置，使其居中
+        const x = (canvasWidth - width) / 2;
+        const y = (canvasHeight - height) / 2;
+
+        // 绘制原图到 canvas
+        const imgElement = new Image();
+        imgElement.src = base64Image;
+        await new Promise(resolve => {
+            imgElement.onload = resolve;
+            imgElement.onerror = resolve;
+        });
+        ctx.drawImage(imgElement, x, y, width, height);
+
+        let resultImage = canvas.toDataURL('image/png');
+        // console.log(resultImage)
+        // return resultImage;
+        // 如果指定了目标宽度，且小于画布宽度，则进行缩放
+        if (imgWidth && imgWidth < canvasWidth) {
+            const targetHeight = imgWidth / ratio;
+            resultImage = await resizeImg(resultImage, imgWidth, targetHeight) as string;
+        }
+
+        return resultImage;
+    } catch (error) {
+        return base64Image;
     }
-    const tarImg = await cropImage(base64Image, newWidth, newWidth / ratio, x, y);
-    if (imgWidth && imgWidth < newWidth) {
-        const tarHeight = imgWidth / ratio;
-        const img = await resizeImg(tarImg, imgWidth, tarHeight);
-        return img;
-    }
-    return tarImg;
 }
