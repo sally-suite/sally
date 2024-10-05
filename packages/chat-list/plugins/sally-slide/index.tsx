@@ -11,9 +11,9 @@ import CardIntroduce from 'chat-list/components/card-introduce/index'
 // import slideElements from 'chat-list/tools/slide/create/generate_ppt_by_step_v3/prompts/data.json';
 import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
 // import introduction from './prompt/introduction.md'
-import CardSlideRender from 'chat-list/components/card-slide-render';
-import sample from 'chat-list/components/card-slide-render/data/slide.json';
-import imagesList from 'chat-list/components/card-slide-render/data/images.json'
+// import CardSlideRender from 'chat-list/components/card-slide-render';
+// import sample from 'chat-list/components/card-slide-render/data/slide.json';
+// import imagesList from 'chat-list/components/card-slide-render/data/images.json'
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
