@@ -13,6 +13,8 @@ import Word from 'chat-list/plugins/article';
 import Jupyter from 'chat-list/plugins/jupyter';
 // import Uml from 'chat-list/plugins/uml';
 import Image from 'chat-list/plugins/image'
+import Eric from 'chat-list/plugins/eric';
+
 import Sally from './sally';
 
 export const plugins = [
@@ -27,7 +29,8 @@ export const plugins = [
     Image,
     // Uml,
     Stock,
-    Crypto
+    Crypto,
+    Eric
 ];
 
 export const homeQuickReplies = (): any[] => {

@@ -9,6 +9,8 @@ import Stock from './stock'
 import Crypto from './crypto'
 import PowerPoint from 'chat-list/plugins/presentation';
 import Article from 'chat-list/plugins/article';
+import Eric from './eric'
+
 export const plugins = [
     Sally,
     // Formula,
@@ -17,7 +19,8 @@ export const plugins = [
     // Uml
     Vision,
     Stock,
-    Crypto
+    Crypto,
+    Eric
     // Python
 ];
 
