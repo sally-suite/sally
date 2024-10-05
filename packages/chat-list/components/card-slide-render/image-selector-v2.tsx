@@ -59,7 +59,7 @@ export default function ThemeSelector(props: ImageSelectorProps) {
     const [tarImage, setTarImage] = useState('')
     const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
     const [completedCrop, setCompletedCrop] = useState<PixelCrop>()
-    const [scale, setScale] = useState(1)
+    const [scale, setScale] = useState(0.4)
     const imgRef = useRef<HTMLImageElement>(null)
 
     const { t } = useTranslation();
@@ -82,7 +82,24 @@ export default function ThemeSelector(props: ImageSelectorProps) {
         const naturalHeight = image.naturalHeight;
         const imgBase64 = await proxyImage(currentImage);
         const { x, y, height, width } = crop;
-        const result = await cropImage(imgBase64, width * naturalWidth / 100, height * naturalHeight / 100, x * naturalWidth / 100, y * naturalHeight / 100);
+
+        // 计算缩放前的中心点（百分比）
+        const centerX = x + width / 2;
+        const centerY = y + height / 2;
+
+        // 计算缩放后的裁剪区域（百分比）
+        const scaledWidth = width / scale;
+        const scaledHeight = height / scale;
+        const scaledX = centerX - scaledWidth / 2;
+        const scaledY = centerY - scaledHeight / 2;
+
+        // 将百分比转换为像素
+        const cropX = (scaledX * naturalWidth) / 100;
+        const cropY = (scaledY * naturalHeight) / 100;
+        const cropWidth = (scaledWidth * naturalWidth) / 100;
+        const cropHeight = (scaledHeight * naturalHeight) / 100;
+
+        const result = await cropImage(imgBase64, cropWidth, cropHeight, cropX, cropY);
         onSelect?.(result)
     }
 
@@ -124,7 +141,7 @@ export default function ThemeSelector(props: ImageSelectorProps) {
                     type == 'list' && (
                         <div
                             className={cn(
-                                'flex flex-1 flex-col space-y-2 p-2 overflow-auto',
+                                'flex flex-col space-y-2 p-2 overflow-auto',
                                 docType == 'chat' ? 'h-full' : 'h-[300px]'
                             )}
 
@@ -157,12 +174,12 @@ export default function ThemeSelector(props: ImageSelectorProps) {
                         <div
                             className={cn(
                                 'flex  flex-col space-y-2 p-2 overflow-auto',
-                                docType == 'chat' ? 'h-auto' : 'h-[300px]'
+                                docType == 'chat' ? 'h-auto' : 'max-h-[450px]'
                             )}
 
                         >
 
-                            <div className='w-full relative'>
+                            <div className='w-full relative '>
                                 {/* <Cropper
                                     image={currentImage}
                                     crop={crop}
@@ -181,18 +198,23 @@ export default function ThemeSelector(props: ImageSelectorProps) {
                                     minWidth={100}
                                     onComplete={(c) => setCompletedCrop(c)}
                                 >
-                                    <img ref={imgRef} src={currentImage}
-                                        style={{ transform: `scale(${scale})` }}
+                                    <img
+                                        ref={imgRef}
+                                        src={currentImage}
+                                        style={{
+                                            transform: `scale(${scale})`,
+                                            transformOrigin: 'center center'  // 修改这里
+                                        }}
                                         onLoad={onImageLoad}
                                     />
                                 </ReactCrop>
 
                             </div>
 
-                            {/* <div>
+                            <div>
                                 <Slider
                                     defaultValue={[scale]}
-                                    min={1}
+                                    min={0.5}
                                     max={3}
                                     step={0.1}
                                     className={cn("w-full")}
@@ -200,7 +222,7 @@ export default function ThemeSelector(props: ImageSelectorProps) {
                                         setScale(e[0])
                                     }}
                                 />
-                            </div> */}
+                            </div>
                             <div className='flex flex-row items-center justify-between'>
                                 <Button onClick={onConfirm}>
                                     {t('common.confirm')}

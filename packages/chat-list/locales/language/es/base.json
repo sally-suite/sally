@@ -87,6 +87,7 @@
   "common.add_mages": "Añadir imágenes:",
   "common.yes": "Sí",
   "common.no": "No",
+  "common.crop": "Recortar imagen",
   "doc.translate": "Traducir",
   "doc.summarize": "Resumir",
   "doc.optimize": "Optimizar",
