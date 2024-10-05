@@ -6,6 +6,7 @@ import temp5 from './temp5'
 import temp6 from './temp6'
 import temp7 from './temp7'
 import temp8 from './temp8'
+import temp9 from './temp9'
 
 import cover1 from './cover1'
 import cover2 from './cover2'
@@ -23,7 +24,7 @@ export const catalogs = [catelog1, catelog2];
 
 export const ends = [end, end];
 
-export const slides = [temp1, temp2, temp3, temp4, temp5, temp6, temp7, temp8];
+export const slides = [temp1, temp2, temp3, temp4, temp5, temp6, temp7, temp8, temp9];
 
 export const overviews = [overview, overview];
 

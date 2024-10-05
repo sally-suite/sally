@@ -142,6 +142,9 @@ export interface Slide {
 }
 
 export interface Theme {
+    images: {
+        crop?: boolean
+    }
     colors: {
         primary: string;
         background: string;

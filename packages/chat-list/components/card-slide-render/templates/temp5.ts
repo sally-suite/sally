@@ -94,7 +94,6 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         elements.push({
             type: 'image',
             src: img,
-            alt: ``,
             position: {
                 x: width - 5,
                 y: 0

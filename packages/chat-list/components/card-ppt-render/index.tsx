@@ -168,7 +168,6 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                             }}
                         />
                     }
-
                 </div>
 
             );

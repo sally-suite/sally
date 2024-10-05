@@ -216,6 +216,8 @@ export function cropImage(base64Image: string, cropWidth: number, cropHeight: nu
             // 设置canvas的宽高为裁剪后的大小
             canvas.width = cropWidth;
             canvas.height = cropHeight;
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, cropWidth, cropHeight);
 
             // 绘制裁剪后的图像到canvas
             ctx.drawImage(
@@ -234,14 +236,97 @@ export function cropImage(base64Image: string, cropWidth: number, cropHeight: nu
 }
 
 /**
- * 按比例调整图片大小，使用 contain 方式，不放大或裁剪原图
+ * 剪裁并调整图片大小 (contain 模式)
+ * @param base64Image 原始图片base64
+ * @param canvasWidth 画布宽度
+ * @param canvasHeight 画布高度
+ * @param imgWidth 原图宽度
+ * @param imgHeight 原图高度
+ * @returns 处理后的图片base64
+ */
+async function cropAndResizeImageContain(
+    base64Image: string,
+    canvasWidth: number,
+    canvasHeight: number,
+    imgWidth: number,
+    imgHeight: number
+): Promise<string> {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+    const ctx = canvas.getContext('2d');
+
+    // 填充白色背景
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+    // 计算图片在 canvas 中的位置，使其居中
+    const x = (canvasWidth - imgWidth) / 2;
+    const y = (canvasHeight - imgHeight) / 2;
+
+    // 绘制原图到 canvas
+    const imgElement = new Image();
+    imgElement.src = base64Image;
+    await new Promise(resolve => {
+        imgElement.onload = resolve;
+        imgElement.onerror = resolve;
+    });
+    ctx.drawImage(imgElement, x, y, imgWidth, imgHeight);
+
+    return canvas.toDataURL('image/png');
+}
+
+/**
+ * 剪裁并调整图片大小 (cover 模式)
+ * @param base64Image 原始图片base64
+ * @param canvasWidth 画布宽度
+ * @param canvasHeight 画布高度
+ * @param imgWidth 原图宽度
+ * @param imgHeight 原图高度
+ * @returns 处理后的图片base64
+ */
+async function cropAndResizeImageCover(
+    base64Image: string,
+    canvasWidth: number,
+    canvasHeight: number,
+    imgWidth: number,
+    imgHeight: number
+): Promise<string> {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+    const ctx = canvas.getContext('2d');
+
+    const scale = Math.max(canvasWidth / imgWidth, canvasHeight / imgHeight);
+    const scaledWidth = imgWidth * scale;
+    const scaledHeight = imgHeight * scale;
+    const x = (canvasWidth - scaledWidth) / 2;
+    const y = (canvasHeight - scaledHeight) / 2;
+
+    const imgElement = new Image();
+    imgElement.src = base64Image;
+    await new Promise(resolve => {
+        imgElement.onload = resolve;
+        imgElement.onerror = resolve;
+    });
+    ctx.drawImage(imgElement, x, y, scaledWidth, scaledHeight);
+
+    return canvas.toDataURL('image/png');
+}
+
+/**
+ * 按比例调整图片大小
  * @param base64Image 图片base64
  * @param ratio 目标宽高比
  * @param imgWidth 可选的目标宽度
+ * @param type 裁剪类型：'contain' 或 'cover'
  * @returns 
  */
-export const corpImageByRatio = async (base64Image: string, ratio: number, imgWidth?: number) => {
+export const corpImageByRatio = async (base64Image: string, ratio: number, imgWidth?: number, type: 'contain' | 'cover' = 'cover') => {
     try {
+        if (!base64Image.startsWith('data:image/png;base64,')) {
+            return Promise.resolve(base64Image);
+        }
         const img = await getImgSize(base64Image);
         const width = img?.width as number;
         const height = img?.height as number;
@@ -249,42 +334,36 @@ export const corpImageByRatio = async (base64Image: string, ratio: number, imgWi
         let canvasWidth, canvasHeight;
         const currentRatio = width / height;
 
-        if (currentRatio > ratio) {
-            // 图片比目标比例更宽
-            canvasWidth = width;
-            canvasHeight = width / ratio;
-        } else {
-            // 图片比目标比例更高
-            canvasHeight = height;
-            canvasWidth = height * ratio;
+        if (type === 'contain') {
+            if (currentRatio > ratio) {
+                // 图片比目标比例更宽
+                canvasWidth = width;
+                canvasHeight = width / ratio;
+            } else {
+                // 图片比目标比例更高
+                canvasHeight = height;
+                canvasWidth = height * ratio;
+            }
+        } else { // cover
+            if (currentRatio > ratio) {
+                // 图片比目标比例更宽
+                canvasHeight = height;
+                canvasWidth = height * ratio;
+            } else {
+                // 图片比目标比例更高
+                canvasWidth = width;
+                canvasHeight = width / ratio;
+            }
         }
 
-        // 创建一个新的 canvas，大小为计算出的尺寸
-        const canvas = document.createElement('canvas');
-        canvas.width = canvasWidth;
-        canvas.height = canvasHeight;
-        const ctx = canvas.getContext('2d');
+        let resultImage: string;
 
-        // 填充白色背景
-        ctx.fillStyle = 'white';
-        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+        if (type === 'contain') {
+            resultImage = await cropAndResizeImageContain(base64Image, canvasWidth, canvasHeight, width, height);
+        } else {
+            resultImage = await cropAndResizeImageCover(base64Image, canvasWidth, canvasHeight, width, height);
+        }
 
-        // 计算图片在 canvas 中的位置，使其居中
-        const x = (canvasWidth - width) / 2;
-        const y = (canvasHeight - height) / 2;
-
-        // 绘制原图到 canvas
-        const imgElement = new Image();
-        imgElement.src = base64Image;
-        await new Promise(resolve => {
-            imgElement.onload = resolve;
-            imgElement.onerror = resolve;
-        });
-        ctx.drawImage(imgElement, x, y, width, height);
-
-        let resultImage = canvas.toDataURL('image/png');
-        // console.log(resultImage)
-        // return resultImage;
         // 如果指定了目标宽度，且小于画布宽度，则进行缩放
         if (imgWidth && imgWidth < canvasWidth) {
             const targetHeight = imgWidth / ratio;

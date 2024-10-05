@@ -66,9 +66,9 @@ export default function ThemeSelector(props: ThemeSelectorProps) {
 
     return (
         <div className=" bg-white ">
-            {/* <h2 className="font-bold mb-4 text-gray-800">
+            <h2 className="font-bold mb-2 text-gray-800">
                 {i18n.t('common.theme')}
-            </h2> */}
+            </h2>
             <div className="w-full whitespace-nowrap rounded-md ">
                 <div className=" grid grid-cols-4 gap-2 place-items-center md:flex md:flex-row md:items-center ">
                     {themes.map((theme, i) => {

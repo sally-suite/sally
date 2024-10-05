@@ -92,11 +92,10 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
     if (slideItem.image && slideItem.image.length > 0) {
         const img = slideItem.image[0];
         const ratio = 5 / 7.5;
-        const tarImg = await corpImageByRatio(img.src, ratio);
+        const tarImg = await corpImageByRatio(img.src, ratio, 5 * 96, 'cover');
         elements.push({
             type: 'image',
             src: tarImg,
-            alt: ``,
             position: {
                 x: 0,
                 y: 0

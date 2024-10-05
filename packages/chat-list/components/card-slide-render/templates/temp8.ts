@@ -1,5 +1,4 @@
 import { ISlideItem, Slide, SlideElement, TextBlock, Theme } from "chat-list/types/api/slide";
-import { titleFontSize, contentY } from './constants'
 import { corpImageByRatio } from "chat-list/utils";
 
 const gapConfig: any = {
@@ -66,11 +65,44 @@ export async function render(data: ISlideItem, theme?: Theme): Promise<Slide> {
     // const w = width - 5 - 0.5 * 2;
 
     const posMap = positionConfig[3];
-    data.image.slice(0, 3).forEach((item, i) => {
+    // data.image.slice(0, 3).forEach((item, i) => {
+    //     const pos = posMap[i];
+    //     elements.push({
+    //         type: 'image',
+    //         src: item.src,
+    //         position: {
+    //             x: pos.x,
+    //             y: pos.y,
+    //         },
+    //         size: {
+    //             width: pos.width,
+    //             height: pos.height,
+    //         },
+    //     })
+    // })
+    for (let i = 0; i < 3; i++) {
         const pos = posMap[i];
+        const img = data.image[i];
+        if (!img) {
+            elements.push({
+                type: 'image',
+                src: '',
+                position: {
+                    x: pos.x,
+                    y: pos.y,
+                },
+                size: {
+                    width: pos.width,
+                    height: pos.height,
+                },
+            })
+            continue;
+        }
+        const ratio = pos.width / pos.height;
+        const tarImg = await corpImageByRatio(img.src, ratio, pos.width * 96, 'cover');
         elements.push({
             type: 'image',
-            src: item.src,
+            src: tarImg,
             position: {
                 x: pos.x,
                 y: pos.y,
@@ -80,7 +112,9 @@ export async function render(data: ISlideItem, theme?: Theme): Promise<Slide> {
                 height: pos.height,
             },
         })
-    })
+
+    }
+
     if (data.title) {
         const list: TextBlock[] = [
             {
@@ -97,7 +131,7 @@ export async function render(data: ISlideItem, theme?: Theme): Promise<Slide> {
                     margin: [10, 10, 10, 10],
                     fill: {
                         color: theme.colors.primary,
-                        transparency: 50,
+                        transparency: 20,
                     },
                 }
             },
@@ -115,7 +149,7 @@ export async function render(data: ISlideItem, theme?: Theme): Promise<Slide> {
                     margin: [10, 10, 10, 10],
                     fill: {
                         color: theme.colors.primary,
-                        transparency: 50,
+                        transparency: 20,
                     }
                 }
             }
@@ -152,6 +186,6 @@ export async function render(data: ISlideItem, theme?: Theme): Promise<Slide> {
 
 export default {
     render,
-    name: 'Column Card',
+    name: 'Three images with text',
     image: true,
 }

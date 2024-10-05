@@ -44,7 +44,7 @@ export async function render(data: ISlideItem, theme: Theme): Promise<Slide> {
         const item = data.image[i];
         let img;
         if (item) {
-            img = await corpImageByRatio(item.src, radio, itemWidth * 96)
+            img = await corpImageByRatio(item.src, radio, itemWidth * 96, 'cover')
         }
 
         elements.push({

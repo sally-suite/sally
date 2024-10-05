@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import CardPPTRender from 'chat-list/components/card-ppt-render'
 import PPTPreview from 'chat-list/components/card-ppt-render/preview'
 
@@ -7,7 +7,7 @@ import { generatePPT } from 'chat-list/service/slide';
 import { getTemplate } from './templates'
 // import sample from './data/sample.json';
 import ThemeSelector, { ThemeItem } from './theme-selector'
-import { ISlideItem, Metadata, Slide, SlideElement } from 'chat-list/types/api/slide';
+import { ISlideItem, Metadata, Slide, SlideElement, Theme } from 'chat-list/types/api/slide';
 import slideApi from '@api/slide';
 // import { SlideContext, SlideProvider } from './context'
 import { useTranslation } from 'react-i18next';
@@ -17,12 +17,11 @@ import {
     SheetHeader,
     SheetTitle,
 } from "chat-list/components/ui/sheet"
-import { base64ToBlob, base64ToFile, getImgSize, proxyImage } from 'chat-list/utils';
+import { getImgSize } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { cn } from 'chat-list/lib/utils';
 import Loading from '../loading';
-import { upload } from '@vercel/blob/client';
-
+import ImageSelector from './image-selector-v2';
 
 
 // const width = 1276.8;
@@ -39,6 +38,7 @@ const SlideRender = (props: SlideRenderProps) => {
     const [colors, setColors] = useState<any>(null);
     const [pages, setPages] = useState<Slide[]>([]);
     const [temps, setTemps] = useState([]);
+    const [tempOptions, setTempOptions] = useState<{ [x: number]: Theme }>({});
     const [fonts, setFonts] = useState({
         title: 'Arial',
         body: 'Arial',
@@ -204,12 +204,11 @@ const SlideRender = (props: SlideRenderProps) => {
         setOpenImageWin(false);
 
         await generate();
-        const imgBase64 = await proxyImage(image);
-        const img = await getImgSize(imgBase64)
-        // console.log(tarImage)
+        // const imgBase64 = await proxyImage(image);
+        const img = await getImgSize(image)
         tarImage.width = img.width;
         tarImage.height = img.height;
-        tarImage.src = imgBase64;
+        tarImage.src = image;
         setSlideData([...slideData])
 
         generate();
@@ -233,9 +232,11 @@ const SlideRender = (props: SlideRenderProps) => {
         }
         const pages = await Promise.all(temps.map(async (temp: any, index: number) => {
             try {
+                const option = tempOptions[index] || {}
                 const result = await temp(slideData[index], {
                     colors: colors,
-                    fonts: fonts.web
+                    fonts: fonts.web,
+                    ...option
                 });
                 return result;
             } catch (error) {
@@ -294,10 +295,9 @@ const SlideRender = (props: SlideRenderProps) => {
                     </div>
                 </SheetContent>
             </Sheet>
-            <Sheet open={openImageWin} onOpenChange={() => {
+            {/* <Sheet open={openImageWin} onOpenChange={() => {
                 setOpenImageWin(false)
             }}>
-                {/* <SheetTrigger>Open</SheetTrigger> */}
                 <SheetContent side={docType == 'chat' ? 'right' : 'bottom'} className='bg-opacity-0'>
                     <SheetHeader>
                         <SheetTitle>
@@ -333,9 +333,26 @@ const SlideRender = (props: SlideRenderProps) => {
                         }
                     </div>
                 </SheetContent>
-            </Sheet>
+            </Sheet> */}
+            <ImageSelector
+                title={selectedSlide?.title}
+                images={slideImages}
+                aspect={(selectedElement?.size?.width || 1) / (selectedElement?.size?.height || 1)}
+                onSelect={onSelectImage}
+                open={openImageWin}
+                onClose={() => {
+                    setOpenImageWin(false)
+                }}
+            />
+
             <div className='p-2'>
                 <ThemeSelector value={theme} onChange={onThemeChange} />
+                {/* <h2 className="font-bold mt-2 text-gray-800">
+                    Crop Image
+                </h2>
+                <div className="flex items-center space-x-2">
+                    <Switch id="airplane-mode" />
+                </div> */}
                 <div className='flex flex-row space-x-1 mt-2 '>
                     {
                         docType == 'slide' && (
