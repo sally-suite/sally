@@ -143,6 +143,19 @@ const App = (props: IChatListProps) => {
     )
   }
 
+  function renderInputContext() {
+    if (docType == 'doc' || docType == 'slide' || docType == 'side') {
+      return (
+        <SelectText />
+      )
+    } else if (docType == 'sheet') {
+      return (
+        <CheckContext />
+      )
+    }
+    return null;
+  }
+
   useEffect(() => {
     if (!loading) {
       const loading = document.getElementById('loading');
@@ -221,7 +234,7 @@ const App = (props: IChatListProps) => {
       {
         docType === 'sheet' && (
           <div className=' w-full flex flex-row items-center z-20'>
-            <CheckContext />
+            {/* <CheckContext /> */}
             <ToolList />
           </div>
         )
@@ -241,7 +254,7 @@ const App = (props: IChatListProps) => {
 
       <div>
         <Composer
-          context={<SelectText />}
+          context={renderInputContext()}
           canRecord={false}
           text={text}
           placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}

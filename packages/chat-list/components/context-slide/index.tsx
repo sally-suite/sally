@@ -10,7 +10,7 @@ interface IContextTextProps {
 export default function ContextText(props: IContextTextProps) {
     const { text, slides } = props
     return (
-        <div className='flex flex-row items-center h-6 w-full px-2 text-sm bg-[#f0f1f5] border-b justify-start sm:w-auto  rounded-t-sm '>
+        <div className='flex flex-row items-center h-6 w-full px-2 text-sm bg-[#f0f1f5] border-b justify-start sm:w-auto  rounded-tl-sm '>
 
             {
                 text && (

@@ -12,6 +12,8 @@ import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import vbaPng from 'chat-list/assets/img/vba-32.png'
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
+import { ISheetInfo } from "chat-list/types/api/sheet";
+import ContextSheet from "chat-list/components/context-sheet";
 
 /**
  * Code generation and run it in Google Apps Script
@@ -39,6 +41,12 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   }
   // analyzeDataRange: (content: string) => Promise<void>;
   // showSheetInfo: (message: IChatMessage) => void;
+  renderMessageContext = (context: string) => {
+    const sheetInfo: ISheetInfo = JSON.parse(context);
+    return (
+      <ContextSheet address={sheetInfo.activeRange} />
+    )
+  }
   onReceive = async (message: IChatMessage) => {
     const { setTyping } = this.context;
     if (!message.content) {

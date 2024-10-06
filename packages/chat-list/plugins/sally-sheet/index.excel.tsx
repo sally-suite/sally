@@ -11,6 +11,8 @@ import CardIntroduce from 'chat-list/components/card-introduce';
 // import introduce from './promps/introduce.md'
 import { blobToBase64Image, resizeImg } from "chat-list/utils";
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
+import { ISheetInfo } from "chat-list/types/api/sheet";
+import ContextSheet from "chat-list/components/context-sheet";
 
 /**
  * Main service, task split ,plan
@@ -170,6 +172,12 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   agents = ['intelligent', 'translate', 'vision', 'python', 'vba'];
   injectContext = async () => {
     return await getSheetInfo()
+  }
+  renderMessageContext = (context: string) => {
+    const sheetInfo: ISheetInfo = JSON.parse(context);
+    return (
+      <ContextSheet address={sheetInfo.activeRange} />
+    )
   }
   convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {
     const { text, files } = message;
