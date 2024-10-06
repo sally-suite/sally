@@ -229,7 +229,7 @@ export const getDocumentContent = async () => {
 }
 
 export const registSelectEvent = async (callback: (text: string) => void) => {
-    Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, function (eventArgs) {
+    const handler = () => {
         // 处理文档选择文本事件
         Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
             if (result.status === Office.AsyncResultStatus.Succeeded) {
@@ -240,7 +240,13 @@ export const registSelectEvent = async (callback: (text: string) => void) => {
                 console.error("Error getting selected text: " + result.error.message);
             }
         });
-    });
+    }
+    Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, handler);
+    return () => {
+        Office.context.document.removeHandlerAsync(Office.EventType.DocumentSelectionChanged, {
+            handler
+        });
+    }
 }
 
 export const getSelectedImageInfo = (): Promise<{ title: string, description: string }> => {

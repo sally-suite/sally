@@ -7,37 +7,60 @@ import { addBlockQuote } from 'chat-list/utils';
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
 }
-let timer: NodeJS.Timeout = null;
+let timer: any;
 export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
     const { t } = useTranslation();
-    const { dataContext, setDataContext, dataAsContext, setDataAsContext } = useChatState();
+    const { dataContext, setDataContext, messages } = useChatState();
     const [slides, setSlides] = useState([])
     const [text, setText] = useState('');
     const [loading, setLoading] = useState(true);
     const lastText = useRef({ text: '' });
+    const updateContext = async () => {
+        const selectedText = await docApi.getSelectedText();
+        let data = '';
+        let type = 'selected_text';
+        let slides: {
+            id: string;
+            num: number;
+            texts: string[];
+        }[] = [];
 
+        if (selectedText) {
+            type = 'selected_text';
+            // data += `${selectedText}\n\n`;
+        } else {
+            type = 'selected_slide';
+            const selectSlides = await docApi.getSelectedSlides();
+            // const content = selectSlides.map((item) => {
+            //     return `PPT Slide[${item.num}]:\n\n${item.texts.join('\n')}`
+            // }).join('\n\n');
+            // data += `SLIDES:\n\n${content}`;
+            slides = selectSlides;
+            setSlides(selectSlides);
+        }
+        if (!selectedText && (!slides && slides.length == 0)) {
+            data = '';
+        } else {
+            data = JSON.stringify({
+                type,
+                text: selectedText,
+                slides
+            });
+        }
+        if (lastText.current.text == data) {
+            return;
+        }
+        lastText.current.text = data;
+        setText(selectedText);
+        setDataContext(data);
+    }
     const loopSelectedText = () => {
         timer = setTimeout(async () => {
-            const selectedText = await docApi.getSelectedText();
-            let data = '';
-            if (selectedText) {
-                data += `${selectedText}\n\n`;
-            } else {
-                const selectSlides = await docApi.getSelectedSlides();
-                const content = selectSlides.map((item) => {
-                    return `PPT Slide[${item.num}]:\n\n${item.texts.join('\n')}`
-                }).join('\n\n');
-                data += `SLIDES:\n\n${content}`;
-                setSlides(selectSlides);
-            }
-            if (lastText.current.text !== data) {
-                lastText.current.text = data;
-            }
-            setText(selectedText);
-            setDataContext(data);
+            updateContext();
             await loopSelectedText();
         }, 1000)
+        return timer;
     }
 
     const onDeselect = async () => {
@@ -51,7 +74,15 @@ export default function index(props: ISelectedTextProps) {
                 clearTimeout(timer);
             }
         }
-    }, [])
+    }, [messages])
+
+    useEffect(() => {
+        if (messages.length == 0) {
+            lastText.current.text = '';
+            updateContext();
+        }
+    }, [messages])
+
     if (!dataContext) {
         return null;
     }

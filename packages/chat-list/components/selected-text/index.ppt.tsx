@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import docApi from '@api/slide';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Presentation, TextCursorInput, X } from 'lucide-react'
+import { AwardIcon, Loader2, Presentation, TextCursorInput, X } from 'lucide-react'
 import useChatState from 'chat-list/hook/useChatState';
 import { addBlockQuote } from 'chat-list/utils';
 interface ISelectedTextProps {
@@ -11,7 +11,7 @@ interface ISelectedTextProps {
 export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
     const { t } = useTranslation();
-    const { dataContext, setDataContext } = useChatState();
+    const { dataContext, setDataContext, messages } = useChatState();
     const [slides, setSlides] = useState([])
     const [text, setText] = useState('');
     const lastText = useRef({ text: '' });
@@ -28,7 +28,8 @@ export default function index(props: ISelectedTextProps) {
             texts: string[];
         }[] = [];
         if (selectedText) {
-            data += `${selectedText}\n\n`;
+            type = 'selected_text';
+            // data += `${selectedText}\n\n`;
             setText(selectedText);
         } else {
             type = 'selected_slide';
@@ -40,31 +41,43 @@ export default function index(props: ISelectedTextProps) {
             // data += `SLIDES:\n\n${content}`;
             setSlides(selectSlides);
         }
+        if (!selectedText && (!slides && slides.length == 0)) {
+            data = '';
+        } else {
+            data = JSON.stringify({
+                type,
+                text: selectedText,
+                slides
+            });
+        }
+
         if (lastText.current.text == data) {
             return;
         }
         lastText.current.text = data;
-        setText(selectedText);
-
-        setDataContext(JSON.stringify({
-            type,
-            text: selectedText,
-            slides
-        }));
+        setDataContext(data);
         setLoading(false)
-    }
-    function init() {
-        docApi.registSelectEvent((text: string) => {
-            updateContext();
-        })
-        updateContext();
     }
     const onDeselect = async () => {
         setDataContext('')
     }
     useEffect(() => {
-        init()
+        const unregist = docApi.registSelectEvent((text: string) => {
+            updateContext();
+        })
+        return () => {
+            if (unregist) {
+                unregist();
+            }
+        }
     }, [])
+
+    useEffect(() => {
+        if (messages.length == 0) {
+            lastText.current.text = '';
+            updateContext();
+        }
+    }, [messages])
 
     if (!dataContext) {
         return;

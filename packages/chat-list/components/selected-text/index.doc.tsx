@@ -7,16 +7,21 @@ import { addBlockQuote } from 'chat-list/utils';
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
 }
-let timer: NodeJS.Timeout = null;
+let timer: any;
 export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
     const { t } = useTranslation();
     const lastText = useRef({ text: '' });
-    const { setDataContext, dataContext } = useChatState();
+    const { setDataContext, dataContext, messages } = useChatState();
     const [text, setText] = useState('');
 
     const updateContext = async () => {
         const selectedText = await docApi.getSelectedText();
+        if (lastText.current.text === selectedText) {
+            return;
+        }
+        lastText.current.text = selectedText;
+
         let data = '';
         if (selectedText) {
             data += `${selectedText}\n\n`;
@@ -26,38 +31,32 @@ export default function index(props: ISelectedTextProps) {
     }
     const loopSelectedText = () => {
         timer = setTimeout(async () => {
-            const text = await docApi.getSelectedText();
-            if (lastText.current.text === text) {
-                return;
-            }
-
-            lastText.current.text = text;
             updateContext();
             await loopSelectedText();
         }, 1000)
+
+        return timer;
     }
     const onDeselect = async () => {
         await docApi.deselect();
         setDataContext('');
     }
-    function init() {
-        // docApi.registSelectEvent((text: string) => {
-        //     setText(text);
-        //     onSelect?.(text);
-        // })
-        // if (timer) {
-        //     clearTimeout(timer);
-        // }
-        loopSelectedText();
-    }
+
     useEffect(() => {
-        init()
+        loopSelectedText();
         return () => {
             if (timer) {
                 clearTimeout(timer);
             }
         }
     }, [])
+
+    useEffect(() => {
+        if (messages.length == 0) {
+            lastText.current.text = '';
+            updateContext();
+        }
+    }, [messages])
 
     if (!dataContext) {
         return null;

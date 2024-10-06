@@ -13,17 +13,26 @@ export default function index(props: ISelectedTextProps) {
     const { t } = useTranslation();
     const [type, setType] = useState('text');
     const lastText = useRef({ text: '' });
-    const { setDataContext, dataContext } = useChatState();
-
-    const unregist = useRef(null);
+    const { setDataContext, dataContext, messages, plugin } = useChatState();
 
     const onDeselect = async () => {
         await docApi.deselect();
         setDataContext('');
     }
 
-    async function registEvent() {
-        unregist.current = await docApi.registSelectEvent((text: string, type: 'text' | 'email') => {
+    const updateContext = async () => {
+        const selectedText = await docApi.getSelectedText();
+        if (lastText.current.text === selectedText) {
+            return;
+        }
+        lastText.current.text = selectedText;
+
+        const data = selectedText;
+        setDataContext(data);
+    }
+
+    function registEvent() {
+        return docApi.registSelectEvent((text: string, type: 'text' | 'email') => {
 
             if (lastText.current.text === text) {
                 return;
@@ -38,13 +47,20 @@ export default function index(props: ISelectedTextProps) {
 
     }
     useEffect(() => {
-        registEvent();
+        const unregist = registEvent();
         return () => {
-            if (unregist?.current) {
-                unregist.current();
+            if (unregist) {
+                unregist();
             }
         }
     }, [])
+
+    useEffect(() => {
+        if (messages.length == 0) {
+            lastText.current.text = '';
+            updateContext();
+        }
+    }, [messages])
 
     if (!dataContext) {
         return null;

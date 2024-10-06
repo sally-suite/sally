@@ -14,11 +14,25 @@ export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
     const { t } = useTranslation();
     const [text, setText] = useState('');
-    const { setFileList, fileList } = useChatState();
+    const { setFileList, fileList, messages } = useChatState();
     const lastText = useRef({ text: '' });
     const { setDataContext, dataContext } = useChatState();
 
     const unregist = useRef(null);
+    const updateContext = async () => {
+        const selectedText = await docApi.getSelectedText();
+        if (lastText.current.text === selectedText) {
+            return;
+        }
+        lastText.current.text = selectedText;
+
+        let data = '';
+        if (selectedText) {
+            data += `${selectedText}\n\n`;
+        }
+        setText(selectedText);
+        setDataContext(data);
+    }
     async function init() {
         unregist.current = await docApi.registSelectEvent(async (text: string, type: 'text' | 'image' = 'text') => {
             // console.log('select text', text, type);
@@ -53,6 +67,14 @@ export default function index(props: ISelectedTextProps) {
             }
         }
     }, [])
+
+    useEffect(() => {
+        if (messages.length == 0) {
+            lastText.current.text = '';
+            updateContext();
+        }
+    }, [messages])
+
     if (!dataContext) {
         // return (
         //     <div className='flex flex-row items-center h-6 px-1 w-auto m-1 text-sm bg-white border justify-start sm:w-auto rounded-sm text-gray-500'>

@@ -11,7 +11,7 @@ interface ISelectedTextProps {
 export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
     const { t } = useTranslation();
-    const { setDataContext, dataContext } = useChatState();
+    const { setDataContext, dataContext, messages } = useChatState();
 
     const [text, setText] = useState('');
     const [loading, setLoading] = useState(true);
@@ -48,8 +48,26 @@ export default function index(props: ISelectedTextProps) {
     }
 
     useEffect(() => {
-        init()
+        const unregist = docApi.registSelectEvent((text: string) => {
+            if (lastText.current.text === text) {
+                return;
+            }
+            lastText.current.text = text;
+            setText(text);
+            updateContext();
+            onSelect?.(text);
+        });
+        return () => {
+            unregist?.();
+        }
     }, [])
+
+    useEffect(() => {
+        if (messages.length == 0) {
+            lastText.current.text = '';
+            updateContext();
+        }
+    }, [messages])
 
     if (!dataContext) {
         return null;

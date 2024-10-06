@@ -153,28 +153,39 @@ export const getDocumentContent = async () => {
 }
 
 export const registSelectEvent = async (callback: (text: string) => void) => {
-    Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, async function (eventArgs) {
-        // 处理文档选择文本事件
-        // console.log(eventArgs)
-        // const slides = await getSelectedSlides();
-        // console.log(slides)
-        // doc.selectedSlides = slides;
-        // Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
-        //     if (result.status === Office.AsyncResultStatus.Succeeded) {
-        //         // console.log("Selected text: " + result.value);
-        //         // console.log(result.value)
-        //         doc.selectedText = result.value;
-        //         console.log(doc)
-        //         callback(result.value);
-        //     } else {
-        //         console.error("Error getting selected text: " + result.error.message);
-        //     }
-        // });
+    const handler = () => {
         if (callback) {
             callback('');
         }
-    });
+    }
+    Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, handler);
 
+    // Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, async function (eventArgs) {
+    //     // 处理文档选择文本事件
+    //     // console.log(eventArgs)
+    //     // const slides = await getSelectedSlides();
+    //     // console.log(slides)
+    //     // doc.selectedSlides = slides;
+    //     // Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
+    //     //     if (result.status === Office.AsyncResultStatus.Succeeded) {
+    //     //         // console.log("Selected text: " + result.value);
+    //     //         // console.log(result.value)
+    //     //         doc.selectedText = result.value;
+    //     //         console.log(doc)
+    //     //         callback(result.value);
+    //     //     } else {
+    //     //         console.error("Error getting selected text: " + result.error.message);
+    //     //     }
+    //     // });
+    //     if (callback) {
+    //         callback('');
+    //     }
+    // });
+    return () => {
+        return Office.context.document.removeHandlerAsync(Office.EventType.DocumentSelectionChanged, {
+            handler: handler
+        });
+    }
 }
 
 export const getSelectedImageInfo = (): Promise<{ title: string, description: string }> => {
