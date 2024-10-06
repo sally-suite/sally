@@ -152,7 +152,7 @@ export const getDocumentContent = async () => {
     return '';
 }
 
-export const registSelectEvent = async (callback: (text: string) => void) => {
+export const registSelectEvent = (callback: (text: string) => void) => {
     const handler = () => {
         if (callback) {
             callback('');

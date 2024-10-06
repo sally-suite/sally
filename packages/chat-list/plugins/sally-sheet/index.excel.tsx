@@ -170,9 +170,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   };
   tools = ['generate_table', 'complete_table', 'generate_function', 'recommend_charts', 'code_interpreter'];
   agents = ['intelligent', 'translate', 'vision', 'python', 'vba'];
-  injectContext = async () => {
-    return await getSheetInfo()
-  }
+  // injectContext = async () => {
+  //   return await getSheetInfo()
+  // }
   renderMessageContext = (context: string) => {
     const sheetInfo: ISheetInfo = JSON.parse(context);
     return (

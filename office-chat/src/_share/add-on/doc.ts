@@ -228,7 +228,7 @@ export const getDocumentContent = async () => {
     })
 }
 
-export const registSelectEvent = async (callback: (text: string) => void) => {
+export const registSelectEvent = (callback: (text: string) => void) => {
     const handler = () => {
         // 处理文档选择文本事件
         Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {

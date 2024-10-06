@@ -202,7 +202,7 @@ const loopSelectedText = (callback: (text: string, type: 'text' | 'email') => vo
     }, 1000);
 }
 
-export const registSelectEvent = async (callback: (text: string, type: 'text' | 'email') => void) => {
+export const registSelectEvent = (callback: (text: string, type: 'text' | 'email') => void) => {
     loopSelectedText((txt, type) => {
         callback(txt, type);
     })
