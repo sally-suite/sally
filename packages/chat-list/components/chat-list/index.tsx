@@ -90,6 +90,14 @@ const App = (props: IChatListProps) => {
       )
     }
 
+    if (msg.context) {
+      contentNode = (
+        <div className='flex flex-col items-start context'>
+          {plugin.renderMessageContext(msg.context)}
+          {contentNode}
+        </div>
+      )
+    }
     if (msg?.from?.icon) {
       return (
         <div className=' w-full overflow-hidden'>
@@ -226,13 +234,14 @@ const App = (props: IChatListProps) => {
                 <ToolList />
               </div>
             </div>
-            <SelectText />
+
           </div>
         )
       }
 
       <div>
         <Composer
+          context={<SelectText />}
           canRecord={false}
           text={text}
           placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}

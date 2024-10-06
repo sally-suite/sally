@@ -562,3 +562,9 @@ export function loadScript(url: string) {
     })
 
 }
+
+export function addBlockQuote(content: string) {
+    if (!content.trim()) return ''
+
+    return content.replace(/^(.*)$/gm, '> $1');
+}

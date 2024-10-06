@@ -1,13 +1,14 @@
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, QuickReplyItem, Sender } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
-import { adaptToolArguments, memoize, removeMentions, sleep, snakeToWords, uuid } from "chat-list/utils";
+import { adaptToolArguments, addBlockQuote, memoize, removeMentions, sleep, snakeToWords, uuid } from "chat-list/utils";
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
 import React from "react";
 import { IUserState } from "./user";
 import { AGENT_AGENT, AGENT_TOOL, getLocalStore } from "chat-list/local/local";
 import i18n from 'chat-list/locales/i18n';
 import userApi from '@api/user';
+import ContextText from 'chat-list/components/context-text';
 // import { getTool } from "chat-list/service/intend";
 export interface IModelConfig {
     model?: GptModel;
@@ -165,6 +166,12 @@ export interface IChatPlugin {
      * Stop chat 
      */
     stop: () => void;
+    /**
+     * Render message context
+     * @returns
+     * React.ReactNode
+     */
+    renderMessageContext?: (context: string) => React.ReactNode;
     [x: string]: any;
 }
 
@@ -662,6 +669,11 @@ export abstract class ChatPluginBase implements IChatPlugin {
             this.abort();
         }
     }
+    renderMessageContext = (context: string) => {
+        return (
+            <ContextText text={context} />
+        )
+    }
     // handleCall = async (message: IChatMessage, result: IChatResult, toolMap: any, dataContext: string) => {
     //     const toolCalls = result.tool_calls.filter(p => this.tools.includes(p.function.name));
     //     if (toolCalls && toolCalls.length > 0) {
@@ -683,7 +695,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             let allMsg = '';
             this.push({
                 role: 'user',
-                content: message.content
+                content: message.context ? message.context + '\n\n' + message.content : message.content
             })
             for (let i = 0; i < mentions.length; i++) {
                 const agentName = mentions[i];
@@ -721,7 +733,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         if (agent) {
                             this.push({
                                 role: 'user',
-                                content: message.content
+                                content: message.context ? message.context + '\n\n' + message.content : message.content
                             })
                             appendMsg(this.buildChatMessage(`@Vision ${message.content}`, 'text', '', 'assistant'));
                             const msg = await agent.onReceive(message);
@@ -740,7 +752,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         if (agent) {
                             this.push({
                                 role: 'user',
-                                content: message.content
+                                content: message.context ? message.context + '\n\n' + message.content : message.content
                             })
                             appendMsg(this.buildChatMessage(`@Python ${message.content}`, 'text', '', 'assistant'));
                             const msg = await agent.onReceive(message);
@@ -758,10 +770,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
 
         let instruction = this.instruction;
-        let dataContext = this.context.dataContext;
-        if (dataContext) {
-            instruction = `${this.instruction}\n\n${dataContext}`;
-        } else if (this.injectContext) {
+        let dataContext = '';
+        if (this.injectContext) {
             const additionalContext = await this.injectContext();
             instruction = `${this.instruction}\n\n${additionalContext}`;
             dataContext = additionalContext;
@@ -789,7 +799,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         this.push({
             role: 'user',
-            content: message.content
+            content: message.context ? message.context + '\n\n' + message.content : message.content
         });
 
         // const msgs: any = this.buildContextMessage(message.content);

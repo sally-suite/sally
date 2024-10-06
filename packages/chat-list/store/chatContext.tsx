@@ -265,6 +265,10 @@ const ChatProvider = ({
         //   message.content = message.content + '\n' + appendContent;
         //   message.text = message.text + '\n' + appendContent;
         // }
+        if (dataContext) {
+          message.context = dataContext;
+          setDataContext('');
+        }
         appendMsg(message);
 
       } else if (type === 'file') {
@@ -306,7 +310,7 @@ const ChatProvider = ({
       publish(message)
     }, 0)
 
-  }, [conversationId, model, plugins])
+  }, [conversationId, model, plugins, dataContext])
 
 
   const subscribeMessage = useCallback(() => {

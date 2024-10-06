@@ -23,6 +23,7 @@ import GoogleDrive from 'chat-list/components/drive-google'
 // import PluginSetting from 'chat-list/components/plugin-setting'
 // eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {
+  context?: React.ReactNode;
   canRecord: boolean;
   hideMute?: boolean;
   hideNewChat?: boolean;

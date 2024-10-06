@@ -10,6 +10,7 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce/index'
 // import slideElements from 'chat-list/tools/slide/create/generate_ppt_by_step_v3/prompts/data.json';
 import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
+import ContextSlide from 'chat-list/components/context-slide';
 // import introduction from './prompt/introduction.md'
 // import CardSlideRender from 'chat-list/components/card-slide-render';
 // import sample from 'chat-list/components/card-slide-render/data/slide.json';
@@ -85,20 +86,26 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   };
   tools: any[] = ['search', 'search_images', 'create_images', 'generate_presentation', 'generate_speaker_notes'];
   agents: any[] = ['uml', 'formula', 'vision'];
-  injectContext = async () => {
-    const selectedText = await docApi.getSelectedText();
-    let data = '';
+  // injectContext = async () => {
+  //   const selectedText = await docApi.getSelectedText();
+  //   let data = '';
 
-    if (selectedText) {
-      data += `CONTEXT:\n\nI have selected the text within the triple quotes :\n\n"""\n\n${selectedText}\n\n"""`
-    } else {
-      const selectSlides = await docApi.getSelectedSlides();
-      const content = selectSlides.map((item) => {
-        return `PPT Slide[${item.num}]:\n\n${item.texts.join('\n')}`
-      }).join('\n\n');
-      data += `I HAVE SELECTED PPT SLIDES:\n\n${content}`;
-    }
-    return data;
+  //   if (selectedText) {
+  //     data += `CONTEXT:\n\nI have selected the text within the triple quotes :\n\n"""\n\n${selectedText}\n\n"""`
+  //   } else {
+  //     const selectSlides = await docApi.getSelectedSlides();
+  //     const content = selectSlides.map((item) => {
+  //       return `PPT Slide[${item.num}]:\n\n${item.texts.join('\n')}`
+  //     }).join('\n\n');
+  //     data += `I HAVE SELECTED PPT SLIDES:\n\n${content}`;
+  //   }
+  //   return data;
+  // }
+  renderMessageContext = (context: string) => {
+    const data = JSON.parse(context);
+    return (
+      <ContextSlide type={data.type} text={data.text} slides={data.slides} />
+    )
   }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins, appendMsg } = this.context;

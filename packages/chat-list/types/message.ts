@@ -40,6 +40,7 @@ export interface IChatMessage {
   files?: File[];
   text?: string;
   card?: React.ReactNode;
+  context?: string;
 }
 
 

@@ -49,6 +49,7 @@ export type ComposerProps = {
   fileConfig?: any;
   files?: File[];
   onFilesChange?: (files: File[]) => void;
+  context?: React.ReactNode;
 };
 
 export interface ComposerHandle {
@@ -80,7 +81,8 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       prompts,
       fileConfig,
       files = [],
-      onFilesChange
+      onFilesChange,
+      context
     } = props;
     const { t } = useTranslation();
     // const [text, setText] = useState(initialText);
@@ -449,7 +451,14 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
 
     return (
       <>
-        <div className="p-1 pb-0 flex flex-col bg-white border border-primary rounded-md ">
+        <div className="p-0 pb-0 flex flex-col bg-white border border-primary rounded-md  overflow-hidden">
+          {
+            !!context && (
+              <div className="text-sm p-0">
+                {context}
+              </div>
+            )
+          }
           <div className="w-full relative">
             <Prompts
               prompts={prompts}
@@ -473,8 +482,8 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               <XCircle onClick={handleClear} className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer" />
             )}
           </div>
-          
-          <FileList 
+
+          <FileList
             fileList={fileList}
             onFileRemove={onFileRemove}
           />

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { TextCursor, TextCursorInput, X } from 'lucide-react'
 import useChatState from 'chat-list/hook/useChatState';
 import { proxyImage } from 'chat-list/utils/img';
-import { base64ToFile } from 'chat-list/utils';
+import { addBlockQuote, base64ToFile } from 'chat-list/utils';
 
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
@@ -15,11 +15,19 @@ export default function index(props: ISelectedTextProps) {
     const { t } = useTranslation();
     const [text, setText] = useState('');
     const { setFileList, fileList } = useChatState();
+    const lastText = useRef({ text: '' });
+    const { setDataContext, dataContext } = useChatState();
+
     const unregist = useRef(null);
     async function init() {
         unregist.current = await docApi.registSelectEvent(async (text: string, type: 'text' | 'image' = 'text') => {
             // console.log('select text', text, type);
             if (type === 'text') {
+                if (lastText.current.text === text) {
+                    return;
+                }
+                lastText.current.text = text;
+                setDataContext(text);
                 setText(text as string);
                 onSelect?.(text as string);
             } else if (type === 'image') {
@@ -35,6 +43,7 @@ export default function index(props: ISelectedTextProps) {
     const onDeselect = () => {
         docApi.deselect();
         setText('');
+        setDataContext('');
     }
     useEffect(() => {
         init()
@@ -44,7 +53,7 @@ export default function index(props: ISelectedTextProps) {
             }
         }
     }, [])
-    if (!text) {
+    if (!dataContext) {
         // return (
         //     <div className='flex flex-row items-center h-6 px-1 w-auto m-1 text-sm bg-white border justify-start sm:w-auto rounded-sm text-gray-500'>
         //         <TextCursorInput height={14} width={14} className='text-gray-500' />

@@ -514,11 +514,11 @@ export const getSelectedSlides = async (): Promise<{ id: string, num: number, te
         await context.sync();
 
         const allTexts: { id: string, num: number, texts: string[] }[] = [];
-
+        slides.load("items");
+        await context.sync();
         for (let i = 0; i < slides.items.length; i++) {
             const slide = slides.items[i]
             const id = slide.id;
-
             // const slide = slides.getItem(id);
             slide.load(["shapes", 'textFrame', 'textRange']);
             await context.sync();

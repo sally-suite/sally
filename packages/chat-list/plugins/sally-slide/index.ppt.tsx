@@ -12,6 +12,8 @@ import CardIntroduce from 'chat-list/components/card-introduce'
 // import slides from 'chat-list/tools/slide/create/generate_ppt_by_step_v2/prompts/slides.json';
 // import slideApi from '@api/slide'
 import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
+import ContextSlide from 'chat-list/components/context-slide'
+
 // import introduction from './prompt/introduction.md'
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -71,6 +73,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   //   }
   //   return "I DIDN'T SELECTED SOME TEXT.";
   // }
+  renderMessageContext = (context: string) => {
+    const data = JSON.parse(context);
+    return (
+      <ContextSlide type={data.type} text={data.text} slides={data.slides} />
+    )
+  }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     // const text = message.content as string;

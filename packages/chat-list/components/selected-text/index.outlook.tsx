@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
 import { TextCursor, TextCursorInput, Mail, X } from 'lucide-react'
+import useChatState from 'chat-list/hook/useChatState';
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
 }
@@ -10,36 +11,29 @@ let timer: NodeJS.Timeout = null;
 export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
     const { t } = useTranslation();
-    const [text, setText] = useState('');
     const [type, setType] = useState('text');
+    const lastText = useRef({ text: '' });
+    const { setDataContext, dataContext } = useChatState();
+
     const unregist = useRef(null);
-    const loopSelectedText = () => {
-        timer = setTimeout(async () => {
-            const text = await docApi.getSelectedText();
-            setText(text)
-            await loopSelectedText();
-        }, 1000)
-    }
+
     const onDeselect = async () => {
         await docApi.deselect();
-        setText('');
+        setDataContext('');
+    }
 
-    }
-    function init() {
-        docApi.registSelectEvent((text: string) => {
-            setText(text);
-            onSelect?.(text);
-        })
-        // if (timer) {
-        //     clearTimeout(timer);
-        // }
-        // loopSelectedText();
-    }
     async function registEvent() {
         unregist.current = await docApi.registSelectEvent((text: string, type: 'text' | 'email') => {
-            setText(text);
+
+            if (lastText.current.text === text) {
+                return;
+            }
+
+            lastText.current.text = text;
             setType(type)
+            setDataContext(text);
             onSelect?.(text);
+
         });
 
     }
@@ -52,7 +46,7 @@ export default function index(props: ISelectedTextProps) {
         }
     }, [])
 
-    if (!text) {
+    if (!dataContext) {
         return null;
     }
 
@@ -66,10 +60,10 @@ export default function index(props: ISelectedTextProps) {
                 type == 'email' && <Mail height={14} width={14} className='text-gray-500' />
             }
             <div className='flex-1 ml-1 text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis'>
-                {text}
+                {dataContext}
             </div>
             <span className='text-gray-500'>
-                [{text.length}]
+                [{dataContext.length}]
             </span>
             <span className='cursor-pointer' onClick={onDeselect}>
                 <X height={16} width={16} className='text-gray-500' />
