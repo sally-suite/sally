@@ -75,9 +75,9 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   // analyzeDataRange: (content: string) => Promise<void>;
   // showSheetInfo: (message: IChatMessage) => void;
   renderMessageContext = (context: string) => {
-    const sheetInfo: ISheetInfo = JSON.parse(context);
+    // const sheetInfo: ISheetInfo = JSON.parse(context);
     return (
-      <ContextSheet address={sheetInfo.activeRange} />
+      <ContextSheet address={context} />
     )
   }
   onReceive = async (message: IChatMessage) => {

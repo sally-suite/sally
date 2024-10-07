@@ -867,13 +867,10 @@ async function handleSelectionChanged(): Promise<{ address: string, values: stri
     };
 }
 
-let registedCallbck: any;
-export const registSelectEvent = async (callback: (agrs: { address: string, values: string[][] }) => void): Promise<void> => {
+export const registSelectEvent = async (callback: (agrs: { address: string, values: string[][] }) => void): Promise<() => void> => {
     const context = await Excel.run(async (context) => context);
-    if (registedCallbck) {
-        context.workbook.onSelectionChanged.remove(registedCallbck);
-    }
-    registedCallbck = async (args: any) => {
+
+    const registedCallbck = async (args: any) => {
 
         let currentWorkbook: Excel.Workbook;
         let currentSheet: Excel.Worksheet;
@@ -900,7 +897,10 @@ export const registSelectEvent = async (callback: (agrs: { address: string, valu
     // currentSheet.onSelectionChanged.add(onSelectionRange);
     // currentSheet.onSelectionChanged.remove(onSelectionRange)
     // 执行操作
-    return context.sync();
+    context.sync();
+    return () => {
+        context.workbook.onSelectionChanged.remove(registedCallbck);
+    }
 }
 
 

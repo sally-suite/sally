@@ -8,6 +8,8 @@ import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import { initEnv } from "chat-list/tools/sheet/python/util";
 import avatarPng from 'chat-list/assets/img/python-32.png';
+import ContextSlide from "chat-list/components/context-slide";
+import React from "react";
 
 /**
  * Code generation and run it in Google Apps Script
@@ -48,6 +50,12 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     }
   }
   tools = ['pip_install', 'python_interpreter'];
+  renderMessageContext = (context: string) => {
+    const data = JSON.parse(context);
+    return (
+      <ContextSlide type={data.type} text={data.text} slides={data.slides} />
+    )
+  }
   initialize = false
   async onReceive(message: IChatMessage, options?: { stream: boolean; }): Promise<any> {
     const { showMessage } = this.context;

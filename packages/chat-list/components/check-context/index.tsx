@@ -23,7 +23,7 @@ let timer: NodeJS.Timeout;
 export default function CheckContext({ className = '' }: { className?: string }) {
     const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed' | 'suggest'>(memStore.status);
     const [questions, setQuestions] = useState<string[]>(memStore.questions);
-    const { appendMsg, dataContext, setDataContext } = useChatState();
+    const { appendMsg, dataContext, setDataContext, messages } = useChatState();
     const { t } = useTranslation(['base']);
     const [address, setAddress] = useState('');
     const lastAddress = useRef({ address: '' });
@@ -66,6 +66,20 @@ export default function CheckContext({ className = '' }: { className?: string })
         await checkContext();
     }
 
+    const updateContext = async () => {
+        setStatus('running')
+        const address = await sheetApi.getRangeA1Notation();
+
+        if (lastAddress.current.address == address) {
+            return;
+        }
+
+        lastAddress.current.address = address;
+        setAddress(address)
+        setDataContext(address)
+        setStatus('success')
+    }
+
     const loopAddress = async () => {
         timer = setTimeout(async () => {
             const address = await sheetApi.getRangeA1Notation();
@@ -75,8 +89,7 @@ export default function CheckContext({ className = '' }: { className?: string })
             }
             lastAddress.current.address = address;
             setAddress(address);
-            const sheetInfo = await sheetApi.getSheetInfo();
-            setDataContext(JSON.stringify(sheetInfo, null, 2))
+            setDataContext(address)
             await loopAddress()
         }, 1000)
     }
@@ -97,8 +110,12 @@ export default function CheckContext({ className = '' }: { className?: string })
         }
     }, [])
 
-    memStore.status = status;
-    memStore.questions = questions;
+    useEffect(() => {
+        if (messages.length == 0) {
+            lastAddress.current.address = '';
+            updateContext();
+        }
+    }, [messages])
 
     if (!dataContext) {
         return null;
@@ -109,10 +126,10 @@ export default function CheckContext({ className = '' }: { className?: string })
             <Tooltip tip={t('sheet.context.check_data_tip')}>
                 <Button className='context-button' variant='ghost'
                     icon={Grid3X3}
-                    onClick={checkHeader}
+                    onClick={updateContext}
                     loading={status == 'running'}
                 >
-                    {address || t('sheet.context.check_data')}
+                    {address}
                 </Button>
             </Tooltip>
         </div >

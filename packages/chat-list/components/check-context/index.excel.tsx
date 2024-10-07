@@ -22,7 +22,7 @@ const memStore: any = {
 export default function CheckContext({ className = '' }: { className?: string }) {
     const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed' | 'suggest'>(memStore.status);
     const [questions, setQuestions] = useState<string[]>(memStore.questions);
-    const { docType, appendMsg, setDataContext, dataContext } = useChatState();
+    const { docType, appendMsg, setDataContext, dataContext, messages } = useChatState();
     const { t } = useTranslation(['base']);
     const [address, setAddress] = useState('');
     const lastAddress = useRef({ address: '' });
@@ -57,56 +57,66 @@ export default function CheckContext({ className = '' }: { className?: string })
         }
     }
 
-    const initEvent = () => {
-        if (docType === 'sheet') {
-            sheetApi.registSelectEvent(async ({ address, values }) => {
-                // const [sheet, addr] = address.split('!');
-                // if (addr.indexOf(':') < 0) {
-                //     // setAddress(address)
-                //     const sheet = await sheetApi.getSheetInfo();
-                //     setAddress(`${sheet.current}!${dataRangeCells}`)
-                // } else {
-                //     setAddress(address)
-                // }
+    const initEvent = async () => {
+        return sheetApi.registSelectEvent(async ({ address, values }) => {
+            // const [sheet, addr] = address.split('!');
+            // if (addr.indexOf(':') < 0) {
+            //     // setAddress(address)
+            //     const sheet = await sheetApi.getSheetInfo();
+            //     setAddress(`${sheet.current}!${dataRangeCells}`)
+            // } else {
+            //     setAddress(address)
+            // }
 
-                if (lastAddress.current.address == address) {
-                    return;
-                }
+            if (lastAddress.current.address == address) {
+                return;
+            }
 
-                lastAddress.current.address = address;
-                setAddress(address);
-                const sheetInfo = await sheetApi.getSheetInfo();
-                setDataContext(JSON.stringify(sheetInfo, null, 2))
-            })
-        }
-
+            lastAddress.current.address = address;
+            setAddress(address);
+            // const sheetInfo = await sheetApi.getSheetInfo();
+            setDataContext(address)
+        })
     }
     const checkHeader = async () => {
         await checkContext();
     }
-    const getAddress = async () => {
+    const updateContext = async () => {
         setStatus('running')
-        // const address = await sheetApi.getRangeA1Notation();
-        // lastAddress.current.address = address;
-        // setAddress(address)
-        const sheetInfo = await sheetApi.getSheetInfo();
-        setAddress(sheetInfo.activeRange)
-        setDataContext(JSON.stringify(sheetInfo, null, 2))
+        const address = await sheetApi.getRangeA1Notation();
+
+        if (lastAddress.current.address == address) {
+            return;
+        }
+
+        lastAddress.current.address = address;
+        setAddress(address)
+        setDataContext(address)
         setStatus('success')
     }
     const init = async () => {
-        if (!memStore.init) {
-            memStore.init = true;
-            await getAddress();
-            initEvent();
-        }
+        await updateContext();
+        const unregist = await initEvent();
+        return unregist;
     }
     useEffect(() => {
-        init();
+        const unregist = init();
+        return () => {
+            if (unregist) {
+                unregist.then((unreg: any) => {
+                    unreg?.();
+                })
+            }
+        }
     }, [])
 
-    memStore.status = status;
-    memStore.questions = questions;
+
+    useEffect(() => {
+        if (messages.length == 0) {
+            lastAddress.current.address = '';
+            updateContext();
+        }
+    }, [messages])
 
     if (!dataContext) {
         return null;
@@ -117,10 +127,10 @@ export default function CheckContext({ className = '' }: { className?: string })
             <Tooltip tip={t('sheet.context.check_data_tip')}>
                 <Button className='context-button' variant='ghost'
                     icon={Grid3X3}
-                    onClick={checkHeader}
+                    onClick={updateContext}
                     loading={status == 'running'}
                 >
-                    {address || t('sheet.context.check_data')}
+                    {address}
                 </Button>
             </Tooltip>
         </div >
