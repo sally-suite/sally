@@ -38,7 +38,7 @@ export default function index(props: ISelectedTextProps) {
             slides = selectSlides;
             setSlides(selectSlides);
         }
-        if (!selectedText && (!slides && slides.length == 0)) {
+        if (!selectedText && (slides && slides.length == 0)) {
             data = '';
         } else {
             data = JSON.stringify({
