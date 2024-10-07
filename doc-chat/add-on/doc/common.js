@@ -490,3 +490,7 @@ function removeLineBreaks() {
     });
   }
 }
+
+function deselect() {
+  // TODO
+}

@@ -12,7 +12,8 @@ const funs = [
   'insertTitle',
   'insertParagraph',
   'removeLineBreaks',
-  'runScript'
+  'runScript',
+  'deselect'
 ];
 
 const obj = funs.reduce((pre, cur) => {
