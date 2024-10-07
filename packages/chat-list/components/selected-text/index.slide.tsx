@@ -112,8 +112,8 @@ export default function index(props: ISelectedTextProps) {
                     </div>
                 )
             }
-            <span className='cursor-pointer' >
-                <Circle height={16} width={16} className='text-gray-500' onClick={onDeselect} />
+            <span className='cursor-pointer' onClick={onDeselect}>
+                <X height={16} width={16} className='text-gray-500' />
             </span>
         </div>
     )

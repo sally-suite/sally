@@ -38,7 +38,6 @@ export default function index(props: ISelectedTextProps) {
         return timer;
     }
     const onDeselect = async () => {
-        await docApi.deselect();
         setDataContext('');
     }
 
