@@ -14,7 +14,6 @@ export default function index(props: ISelectedTextProps) {
     const { dataContext, setDataContext, messages } = useChatState();
     const [slides, setSlides] = useState([])
     const [text, setText] = useState('');
-    const [loading, setLoading] = useState(true);
     const lastText = useRef({ text: '' });
     const updateContext = async () => {
         const selectedText = await docApi.getSelectedText();
@@ -89,11 +88,6 @@ export default function index(props: ISelectedTextProps) {
     return (
         // <div className='flex flex-row items-center text-sm p-1 text-gray-400 '>
         <div className='flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white border-b justify-start sm:w-auto  rounded-t-sm '>
-            {/* {
-                loading && (
-                    <Loader2 height={14} width={14} className='rotate text-gray-500' />
-                )
-            } */}
             {
                 text && (
                     <div className='flex-1 flex flex-row items-center overflow-hidden'>

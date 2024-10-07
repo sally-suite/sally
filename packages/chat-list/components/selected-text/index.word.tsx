@@ -12,13 +12,10 @@ export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
     const { t } = useTranslation();
     const { setDataContext, dataContext, messages } = useChatState();
-
     const [text, setText] = useState('');
-    const [loading, setLoading] = useState(true);
     const lastText = useRef({ text: '' });
 
     const updateContext = async () => {
-        setLoading(true)
         const selectedText = await docApi.getSelectedText();
         let data = '';
         if (selectedText) {
@@ -27,7 +24,6 @@ export default function index(props: ISelectedTextProps) {
         }
         setText(selectedText);
         setDataContext(data);
-        setLoading(false)
     }
     function init() {
         docApi.registSelectEvent((text: string) => {

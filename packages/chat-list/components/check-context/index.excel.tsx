@@ -1,15 +1,12 @@
 
 import React, { useEffect, useRef, useState } from 'react'
-import { AlertCircle, Grid3X3 } from 'lucide-react';
+import { Grid3X3 } from 'lucide-react';
 import Button from '../button'
 import sheetApi from '@api/sheet'
-import { buildChatMessage } from 'chat-list/utils';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
-import CardCheckHeader from 'chat-list/components/card-check-header'
 import './index.less';
-import Tooltip from '../tooltip';
 
 const memStore: any = {
     init: false,
@@ -69,6 +66,7 @@ export default function CheckContext({ className = '' }: { className?: string })
             // }
 
             if (lastAddress.current.address == address) {
+                setStatus('success')
                 return;
             }
 
@@ -86,6 +84,7 @@ export default function CheckContext({ className = '' }: { className?: string })
         const address = await sheetApi.getRangeA1Notation();
 
         if (lastAddress.current.address == address) {
+            setStatus('success')
             return;
         }
 
@@ -124,15 +123,13 @@ export default function CheckContext({ className = '' }: { className?: string })
 
     return (
         <div className={cn('flex flex-row items-center h-6 mb-1 px-0 w-auto text-sm bg-white border-b justify-start sm:w-auto  rounded-t-sm relative', className)}>
-            <Tooltip tip={t('sheet.context.check_data_tip')}>
-                <Button className='context-button' variant='ghost'
-                    icon={Grid3X3}
-                    onClick={updateContext}
-                    loading={status == 'running'}
-                >
-                    {address}
-                </Button>
-            </Tooltip>
+            <Button className='context-button' variant='ghost'
+                icon={Grid3X3}
+                onClick={updateContext}
+                loading={status == 'running'}
+            >
+                {address}
+            </Button>
         </div >
     )
     // return (

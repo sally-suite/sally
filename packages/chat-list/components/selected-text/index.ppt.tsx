@@ -15,10 +15,7 @@ export default function index(props: ISelectedTextProps) {
     const [slides, setSlides] = useState([])
     const [text, setText] = useState('');
     const lastText = useRef({ text: '' });
-
-    const [loading, setLoading] = useState(true);
     const updateContext = async () => {
-        setLoading(true)
         const selectedText = await docApi.getSelectedText();
         let data = '';
         let type = 'selected_text';
@@ -56,7 +53,6 @@ export default function index(props: ISelectedTextProps) {
         }
         lastText.current.text = data;
         setDataContext(data);
-        setLoading(false)
     }
     const onDeselect = async () => {
         setDataContext('')
@@ -86,11 +82,6 @@ export default function index(props: ISelectedTextProps) {
     return (
         // <div className='flex flex-row items-center text-sm p-1 text-gray-400 '>
         <div className='flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white border-b justify-start sm:w-auto  rounded-t-sm '>
-            {
-                loading && (
-                    <Loader2 height={14} width={14} className='rotate text-gray-500' />
-                )
-            }
             {
                 text && (
                     <div className='flex-1 flex flex-row items-center overflow-hidden'>
