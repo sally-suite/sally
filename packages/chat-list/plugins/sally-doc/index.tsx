@@ -60,13 +60,13 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   };
   tools: any[] = ['improve_writing', 'search', 'search_images', 'get_document_content', 'generate_article', 'code_interpreter'];
   agents: any[] = ['vision', 'uml', 'formula'];
-  injectContext = async () => {
-    const text = await docApi.getSelectedText();
-    if (text) {
-      return `CONTEXT:\n\nI have selected the text within the triple quotes :\n"""\n${text}\n"""`
-    }
-    return "CONTEXT:\n\nI did't selected any text in document.";
-  }
+  // injectContext = async () => {
+  //   const text = await docApi.getSelectedText();
+  //   if (text) {
+  //     return `CONTEXT:\n\nI have selected the text within the triple quotes :\n"""\n${text}\n"""`
+  //   }
+  //   return "CONTEXT:\n\nI did't selected any text in document.";
+  // }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     // const text = message.content as string;
