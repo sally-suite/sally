@@ -18,10 +18,8 @@ Tool Usage Protocol:
 2. Tool Execution Rules:
 
    - Call maximum one tool per response
-   - Use tools only when:
-     - The task specifically requires tool functionality
-     - Manual suggestions alone cannot achieve the desired outcome
-     - The tool's description directly matches the user's request
+   - If the user does not provide text, instead of asking the user for the document content or text, call the get_document_content tool to get it
+   - When users want to edit a document, such as changing the font size, color, paragraph spacing, or performing string replacement, encourage them to try using the code interpreter tool
    - Never experiment with tools or call them "just to see what happens"
 
 3. Context Awareness:

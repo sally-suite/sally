@@ -237,13 +237,13 @@ const App = (props: IChatListProps) => {
       <div className=' w-full flex flex-row items-center z-20 relative'>
         <div className='flex flex-row absolute left-1 bottom-0 right-1 justify-between'>
           <ToolList />
-          {
+          {/* {
             messages.length > 0 && (
               <Button className='w-20 h-6' variant='secondary' onClick={newChat} >
                 {t('base:common.new_chat')}
               </Button>
             )
-          }
+          } */}
         </div>
       </div>
       <div>
