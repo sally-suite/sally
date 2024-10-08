@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Globe } from 'lucide-react'
+import { Globe, Globe2 } from 'lucide-react'
 
 import sheetApi from '@api/sheet'
 import docApi from '@api/doc'
@@ -44,7 +44,8 @@ export default function index() {
         <>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Globe width={16} height={16} className="ml-2 cursor-pointer" />
+                    <Globe2 width={16} height={16} className="ml-2 cursor-pointer" />
+
                 </DropdownMenuTrigger>
                 <DropdownMenuContent >
                     {

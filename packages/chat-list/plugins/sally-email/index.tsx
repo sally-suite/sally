@@ -52,19 +52,19 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['get_email_content', 'improve_writing', 'search'];
+  tools: any[] = ['get_email_content', 'search'];
   agents: any[] = [];
-  injectContext = async () => {
-    const text = await docApi.getSelectedText();
-    if (text) {
-      return `CONTEXT:\n\nI have selected the email text within the triple quotes :\n\n"""\n\n${text}\n\n"""`
-    }
-    const email = await docApi.getDocumentContent();
-    if (!email) {
-      return `CONTEXT:\n\nEmail content is empty`
-    }
-    return `CONTEXT:\n\nThere is email content in current window, you can get it with 'get_email_content' tool. `
-  }
+  // injectContext = async () => {
+  //   const text = await docApi.getSelectedText();
+  //   if (text) {
+  //     return `CONTEXT:\n\nI have selected the email text within the triple quotes :\n\n"""\n\n${text}\n\n"""`
+  //   }
+  //   const email = await docApi.getDocumentContent();
+  //   if (!email) {
+  //     return `CONTEXT:\n\nEmail content is empty`
+  //   }
+  //   return `CONTEXT:\n\nThere is email content in current window, you can get it with 'get_email_content' tool. `
+  // }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     // const text = message.content as string;

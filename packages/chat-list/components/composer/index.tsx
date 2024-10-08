@@ -17,9 +17,10 @@ import QuickReply from 'chat-list/components/quick-reply'
 import { QuickReplyItem } from 'chat-list/types/message';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import prompt from 'chat-list/data/prompts'
-import i18n from 'chat-list/locales/i18n';
-import GoogleDrive from 'chat-list/components/drive-google'
+// import prompt from 'chat-list/data/prompts'
+// import i18n from 'chat-list/locales/i18n';
+import GoogleDrive from 'chat-list/components/drive-google';
+
 // import PluginSetting from 'chat-list/components/plugin-setting'
 // eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {
@@ -152,24 +153,25 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
   const rightActions: IconButtonProps[] = useMemo(() => {
     const actions: IconButtonProps[] = [];
-    if (!hideMute) {
-      actions.push({
-        icon: mute ? VolumeX : Volume2,
-        title: mute ? t('base:common.mute') : t('base:common.mute'),
-        onClick: () => {
-          setTyping(false);
-          plugin.stop();
-          appendMsg({
-            role: 'user',
-            content: mute ? t('base:common.unmute.message') : t('base:common.mute.message'),
-            type: 'text',
-            position: 'right',
-            _id: Date.now() + ''
-          })
-          setMute(!mute)
-        },
-      })
-    }
+    // if (!hideMute) {
+    //   actions.push({
+    //     icon: mute ? VolumeX : Volume2,
+    //     title: mute ? t('base:common.mute') : t('base:common.mute'),
+    //     onClick: () => {
+    //       setTyping(false);
+    //       plugin.stop();
+    //       appendMsg({
+    //         role: 'user',
+    //         content: mute ? t('base:common.unmute.message') : t('base:common.mute.message'),
+    //         type: 'text',
+    //         position: 'right',
+    //         _id: Date.now() + ''
+    //       })
+    //       setMute(!mute)
+    //     },
+    //   })
+    // }
+
     if (!hideNewChat) {
       actions.push({
         icon: MessageSquarePlus as any,

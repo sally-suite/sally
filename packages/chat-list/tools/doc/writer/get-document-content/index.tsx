@@ -12,12 +12,14 @@ export const main: ITool['func'] = async ({
     is_summarize = false,
     is_make_titles = false,
     is_ask_questions = false,
+    is_translate,
     message,
     context
 }: {
     is_summarize: boolean,
     is_make_titles: boolean,
     is_ask_questions: boolean,
+    is_translate: boolean,
     message: IChatMessage,
     context: ChatState
 }): Promise<any> => {
@@ -26,7 +28,7 @@ export const main: ITool['func'] = async ({
 
     const text = await docApi.getDocumentContent();
 
-    if (is_make_titles || is_summarize) {
+    if (is_make_titles || is_summarize || is_translate) {
         if (text.length > 20000) {
             const texts = await searchStore('article', text, content, 3);
             const result = texts.join('\n');
@@ -61,6 +63,10 @@ export default {
                 "type": "boolean",
                 "description": "Whether user to make titles for the document"
             },
+            "is_translate": {
+                "type": "boolean",
+                "description": "Whether user to translate the document"
+            },
             "is_ask_questions": {
                 "type": "boolean",
                 "description": "Whether user to ask questions about the document detail"
@@ -69,6 +75,7 @@ export default {
         "required": [
             "is_summarize",
             "is_make_titles",
+            "is_translate",
             "is_ask_questions"
         ]
     },

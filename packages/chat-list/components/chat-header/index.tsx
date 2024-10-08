@@ -1,7 +1,7 @@
-import React, { useState } from 'react'
+import React, { useContext, useState } from 'react'
 import { Tabs, TabsList, TabsTrigger } from "chat-list/components/ui/tabs"
 import useChatState from 'chat-list/hook/useChatState'
-import { Bookmark, ChevronDown, HelpCircle, Twitter, Youtube } from 'lucide-react';
+import { Bookmark, ChevronDown, Headphones, HelpCircle, Twitter, Youtube } from 'lucide-react';
 import AgentPanel from 'chat-list/components/agent-panel'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'chat-list/lib/utils';
@@ -10,11 +10,18 @@ import Button from '../button';
 import Tooltip from 'chat-list/components/tooltip'
 import IconButton from '../icon-button';
 import { useNavigate } from "react-router-dom";
+import LanguageSwitch from '../language-switch';
+import { UserContext } from 'chat-list/store/userContext';
+import Loading from '../loading';
+import PriceCard from '../price-card';
+import LicenseSetting from '../license-setting';
 
 export default function index() {
-    const { setPlugin, mode, plugins, plugin, setMode, newChat, messages, docType } = useChatState();
+    const { setPlugin, mode, plugins, plugin, setMode, newChat, messages, docType, platform } = useChatState();
     const { value: open, setValue: setOpen } = useLocalStore('sheet-chat-header-state', true);
     const { t, i18n, } = useTranslation('base');
+    const { user, loading: userInfoLoading, points } = useContext(UserContext);
+
     const navigate = useNavigate();
     const onTabChange = (value: any) => {
         // console.log('onTabChange', value)
@@ -91,6 +98,21 @@ export default function index() {
                                     <HelpCircle width={16} height={16} className="ml-2" />
                                 </a>
                             </Tooltip> */}
+                            {/* {
+                                userInfoLoading && (
+                                    <Loading className='h-6 w-6' />
+                                )
+                            }
+                            {
+                                (!userInfoLoading && user.isAuthenticated) ? (
+                                    <PriceCard />
+                                ) : null
+                            }
+                            {
+                                !userInfoLoading && !user.isAuthenticated && (platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
+                                    <LicenseSetting />
+                                )
+                            } */}
                             <Tooltip tip={t('common.video_tutorials', 'Video Tutorials')}>
                                 <a target='_blank' rel="noreferrer" href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">
                                     <Youtube width={16} height={16} className="ml-2" />
@@ -101,6 +123,14 @@ export default function index() {
                                     <Twitter width={16} height={16} className="ml-2" />
                                 </a>
                             </Tooltip>
+                            {/* <Tooltip tip={t('common.technical_support', 'Technical Support')}>
+                                <div >
+                                    <Headphones width={16} height={16} className="ml-2" />
+                                </div>
+                            </Tooltip> */}
+                            {/* <Tooltip tip={t('common.change_language', 'Change Language')}>
+                                <LanguageSwitch />
+                            </Tooltip> */}
                         </>
                     )
                 }

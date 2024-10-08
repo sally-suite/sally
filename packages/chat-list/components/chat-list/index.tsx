@@ -28,6 +28,7 @@ import ToolList from 'chat-list/components/tool-list';
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom';
 import LanguageSelect from 'chat-list/components/language-select';
+import NewChat from '../new-chat';
 interface IChatListProps {
   className?: string;
 }
@@ -231,27 +232,12 @@ const App = (props: IChatListProps) => {
           />
         )
       }
-      {
-        docType === 'sheet' && (
-          <div className=' w-full flex flex-row items-center z-20'>
-            {/* <CheckContext /> */}
-            <ToolList />
-          </div>
-        )
-      }
-      {
-        (docType === 'doc' || docType == 'slide') && (
-          <div className='w-full flex flex-col z-20'>
-            <div className='flex flex-col items-start relative mb-1 '>
-              <div className='flex flex-row absolute left-1 bottom-0'>
-                <ToolList />
-              </div>
-            </div>
-
-          </div>
-        )
-      }
-
+      <div className=' w-full flex flex-row items-center z-20 relative'>
+        <div className='flex flex-row absolute left-1 bottom-0 justify-between'>
+          <ToolList />
+          <NewChat />
+        </div>
+      </div>
       <div>
         <Composer
           context={renderInputContext()}

@@ -3,7 +3,7 @@ import { IChatWithPromptOptions, IDocService } from 'chat-list/types/api/doc'
 import {
   insertText, insertTable, getSelectedText, registSelectEvent, runScript,
   insertImage, getDocumentContent, getSelectedImageInfo,
-  insertTitle, insertParagraph, openDialog
+  insertTitle, insertParagraph, openDialog, deselect
 } from '../add-on/doc'
 
 class SheetServiceMock implements IDocService {
@@ -21,5 +21,6 @@ class SheetServiceMock implements IDocService {
   insertTitle = insertTitle;
   insertParagraph = insertParagraph;
   openDialog = openDialog;
+  deselect = deselect
 }
 export default new SheetServiceMock();

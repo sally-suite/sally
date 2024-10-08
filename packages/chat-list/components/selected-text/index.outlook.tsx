@@ -68,7 +68,7 @@ export default function index(props: ISelectedTextProps) {
 
     return (
         // <div className='flex flex-row items-center text-sm p-1 text-gray-400 '>
-        <div className='flex flex-row items-center h-6 mb-1 pl-1 pr-2 w-auto mx-1 text-sm bg-white border justify-start sm:w-auto rounded-sm '>
+        <div className='flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white border-b justify-start sm:w-auto  rounded-t-sm '>
             {
                 type == 'text' && <TextCursorInput height={14} width={14} className='text-gray-500' />
             }
