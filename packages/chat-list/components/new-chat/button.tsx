@@ -10,7 +10,7 @@ export default function index() {
     return (
 
         <div className={cn(
-            'flex flex-row justify-center items-center w-full px-1'
+            'flex flex-row justify-end items-center w-full px-1'
         )}>
             {
                 messages.length > 0 && (

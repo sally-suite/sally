@@ -82,16 +82,16 @@ export default function index() {
                     </div>
                 </Tooltip>
                 <div className='flex-1'></div>
-                {
+                {/* {
                     messages.length > 0 && (
                         <Button className='w-20 h-6' variant='secondary' onClick={newChat} >
                             {t('base:common.new_chat')}
                         </Button>
                     )
-                }
+                } */}
 
                 {
-                    messages.length == 0 && i18n.resolvedLanguage !== 'zh-CN' && (
+                    i18n.resolvedLanguage !== 'zh-CN' && (
                         <>
                             {/* <Tooltip tip={t('common.technical_support', 'Technical Support')}>
                                 <a target='_blank' rel="noreferrer" href="https://forms.gle/nFkrc4wQ7wWPWCup9">

@@ -28,7 +28,8 @@ import ToolList from 'chat-list/components/tool-list';
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom';
 import LanguageSelect from 'chat-list/components/language-select';
-import NewChat from '../new-chat';
+import NewChat from '../new-chat/button';
+import Button from '../button';
 interface IChatListProps {
   className?: string;
 }
@@ -59,6 +60,7 @@ const App = (props: IChatListProps) => {
     mode,
     setMode,
     placeholder,
+    status
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -233,9 +235,15 @@ const App = (props: IChatListProps) => {
         )
       }
       <div className=' w-full flex flex-row items-center z-20 relative'>
-        <div className='flex flex-row absolute left-1 bottom-0 justify-between'>
+        <div className='flex flex-row absolute left-1 bottom-0 right-1 justify-between'>
           <ToolList />
-          <NewChat />
+          {
+            messages.length > 0 && (
+              <Button className='w-20 h-6' variant='secondary' onClick={newChat} >
+                {t('base:common.new_chat')}
+              </Button>
+            )
+          }
         </div>
       </div>
       <div>
