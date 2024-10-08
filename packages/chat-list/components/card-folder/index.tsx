@@ -12,6 +12,20 @@ interface ICardFilterProps {
     folders: string[];
 }
 
+export const FolderList = ({ folders }: { folders: string[] }) => {
+    return (
+        <div className="flex flex-col flex-1 shrink-0 overflow-auto  border-gray-300">
+            {
+                folders.map((path) => {
+                    return (
+                        <Folder key={path} folder={path} folderName={path.substring(1)} />
+                    )
+                })
+            }
+        </div>
+    )
+}
+
 export default function CardFilter(props: ICardFilterProps) {
     const { folders = [] } = props;
     const { t } = useTranslation(['coder']);
@@ -20,15 +34,7 @@ export default function CardFilter(props: ICardFilterProps) {
         <Card className="w-full">
             <CardTitle> {t('folder', 'Folder')}</CardTitle>
             <CardContent className=" flex flex-row flex-wrap justify-center">
-                <div className="flex flex-col flex-1 shrink-0 overflow-auto  border-gray-300">
-                    {
-                        folders.map((path) => {
-                            return (
-                                <Folder key={path} folder={path} folderName={path.substring(1)} />
-                            )
-                        })
-                    }
-                </div>
+                <FolderList folders={folders} />
             </CardContent>
         </Card>
     )

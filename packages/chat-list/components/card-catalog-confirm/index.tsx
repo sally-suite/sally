@@ -146,14 +146,17 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         images: string[];
     }[], title: string, subTitle: string, status: 'generating' | 'done' = 'generating') => {
         if (docType === 'chat') {
-            setPreview(
-                <CardSlideRender
-                    slideData={slideElements}
-                    slideImages={slideImages}
-                    metadata={{ title: title, subject: subTitle, author: 'Your Name' }}
-                    status={status}
-                />
-            )
+            setPreview({
+                title: t('coder:preview'),
+                component: (
+                    <CardSlideRender
+                        slideData={slideElements}
+                        slideImages={slideImages}
+                        metadata={{ title: title, subject: subTitle, author: 'Your Name' }}
+                        status={status}
+                    />
+                )
+            })
         } else {
             if (!msgRef.current) {
                 msgRef.current = showMessage(

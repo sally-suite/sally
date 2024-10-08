@@ -1097,7 +1097,7 @@ export type ChatState = {
     });
     fileList?: File[];
     setFileList?: (fileList: File[]) => void;
-    preview?: React.ReactNode;
-    setPreview?: (preview: React.ReactNode) => void;
+    preview?: { title: string, component: React.ReactNode };
+    setPreview?: (preview: { title: string, component: React.ReactNode }) => void;
 };
 

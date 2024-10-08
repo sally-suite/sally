@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom'
 // import rehypeSanitize from 'rehype-sanitize'
 import { runFunction } from 'chat-list/tools/sheet/python/util';
 import useChatState from 'chat-list/hook/useChatState';
+import CodePreview from 'chat-list/components/code-preview';
 
 export const Code = (props: any) => {
     const { children, } = props;
@@ -25,7 +26,7 @@ export const Code = (props: any) => {
         const lng = match ? match[1] : '';
         return lng;
     }, [])
-    const { docType, appendMsg, status } = useChatState();
+    const { docType, appendMsg, status, setPreview } = useChatState();
     const [copyOk, setCopyOk] = React.useState(false);
     const [running, setRunning] = useState(false);
     const [language, setLanguage] = useState(lng);
@@ -68,12 +69,24 @@ export const Code = (props: any) => {
         //通过正则，判断script的语言类型,是JavaScript，还是python
         // const language = script.match(/^#!.*?\s(.*?)$/m);
         // const languageType = language ? language[1] : 'javascript';
+
         let target = '';
         if (!language || language === 'javascript') {
             target = 'javascript';
         } else if (language === 'python') {
             target = 'python'
         }
+        // web page show preview
+        if (docType == 'chat' && target == 'python') {
+            setPreview({
+                title: 'Python',
+                component: (
+                    <CodePreview code={script} />
+                )
+            })
+            return;
+        }
+
         if (target == 'python') {
             setSessionStore('python-code', script);
             navigate('/python-editor');

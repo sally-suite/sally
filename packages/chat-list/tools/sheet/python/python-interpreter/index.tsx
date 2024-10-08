@@ -6,7 +6,8 @@ import { createXlsxFile, prepareFolder, writeFile, runFunction, readFilesToData,
 import CardDownloadFile from 'chat-list/components/card-download-from-python';
 import React from "react";
 import sheetApi from '@api/sheet'
-import CardFolder from 'chat-list/components/card-folder';
+import CardFolder, { FolderList } from 'chat-list/components/card-folder';
+import i18n from 'chat-list/locales/i18n'
 /**
  * Code generation and run it in Python
  */
@@ -18,7 +19,7 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
     }
     const code = extractCodeFromMd(script);
     const resMsg = buildChatMessage(`${explain}\n\`\`\`python\n${code}\n\`\`\``, 'text');
-    const { appendMsg, docType, platform } = context;
+    const { appendMsg, docType, platform, setPreview } = context;
     appendMsg(resMsg);
 
     // let wboutArrayBuffer
@@ -68,8 +69,18 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
         }
     }
     if (fileData.length > 0) {
-        const folderMsg = buildChatMessage(<CardFolder folders={['/output']} />, 'card', 'assistant');
-        appendMsg(folderMsg);
+        if (docType == 'chat') {
+            setPreview({
+                title: i18n.t('coder:folder', 'Folder'),
+                component: (
+                    <FolderList folders={['/output']} />
+                )
+            })
+        } else {
+            const folderMsg = buildChatMessage(<CardFolder folders={['/output']} />, 'card', 'assistant');
+            appendMsg(folderMsg);
+        }
+
     }
     return summary;
 }

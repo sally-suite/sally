@@ -36,6 +36,7 @@ interface ICodeEditorProps {
   onRedo?: (log: ILog) => void;
   onUndo?: (log: ILog) => void;
   autoRun?: boolean;
+  hideChatbox?: boolean;
 }
 
 function App({
@@ -50,6 +51,7 @@ function App({
   onRedo,
   onUndo,
   autoRun = true,
+  hideChatbox = false,
 }: ICodeEditorProps) {
   const { t } = useTranslation(['coder']);
   const [editorCode, setEditorCode] = useState(code || ''); // 初始化代码
@@ -1068,31 +1070,34 @@ function App({
               onSelectAction={onSelectAction}
             />
           </div> */}
-          <div className='flex flex-row items-center h-6  pl-1 pr-2 w-auto m-1 text-sm bg-white border justify-start sm:w-auto rounded-full '>
-            <Code height={14} width={14} className='text-gray-500' />
-            <div className='flex-1 ml-1 text-gray-500'>
-              {renderSelectedCodeBlock()}
-            </div>
-            <span className='cursor-pointer' onClick={onDeselect}>
-              <X height={16} width={16} className='text-gray-500' />
-            </span>
-          </div>
-          <div className="flex flex-col relative border border-primary rounded-md m-1 overflow-hidden">
-            <textarea
-              disabled={waitting}
-              value={input}
-              placeholder={
-                waitting ? t('running', "Script running, please wait...") : t('input_placeholder', "Please enter data analysis requirements or code update requirements.")
-              }
-              className=" flex-1 p-1  focus:outline-none resize-none text-sm rounded-md"
-              onChange={onInputChange}
-              rows={2}
-              onKeyDown={onKeyDown}
-            />
-            {/* <div className="flex flex-row justify-between items-center "> */}
-            {/* <Recorder onOutput={onRecorderOutput} /> */}
-            {/* <Terminal size={16} /> */}
-            {/* <IconSvg
+          {
+            !hideChatbox && (
+              <>
+                <div className='flex flex-row items-center h-6  pl-1 pr-2 w-auto m-1 text-sm bg-white border justify-start sm:w-auto rounded-full '>
+                  <Code height={14} width={14} className='text-gray-500' />
+                  <div className='flex-1 ml-1 text-gray-500'>
+                    {renderSelectedCodeBlock()}
+                  </div>
+                  <span className='cursor-pointer' onClick={onDeselect}>
+                    <X height={16} width={16} className='text-gray-500' />
+                  </span>
+                </div>
+                <div className="flex flex-col relative border border-primary rounded-md m-1 overflow-hidden">
+                  <textarea
+                    disabled={waitting}
+                    value={input}
+                    placeholder={
+                      waitting ? t('running', "Script running, please wait...") : t('input_placeholder', "Please enter data analysis requirements or code update requirements.")
+                    }
+                    className=" flex-1 p-1  focus:outline-none resize-none text-sm rounded-md"
+                    onChange={onInputChange}
+                    rows={2}
+                    onKeyDown={onKeyDown}
+                  />
+                  {/* <div className="flex flex-row justify-between items-center "> */}
+                  {/* <Recorder onOutput={onRecorderOutput} /> */}
+                  {/* <Terminal size={16} /> */}
+                  {/* <IconSvg
                 name="plane"
                 className='text-primary cursor-pointer'
                 style={{
@@ -1102,18 +1107,22 @@ function App({
                 }}
                 onClick={onEnter}
               ></IconSvg> */}
-            {/* </div> */}
+                  {/* </div> */}
 
-            {input && (
-              // <Icon
-              //   className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer"
-              //   type="x-circle-fill"
-              //   onClick={handleClear}
-              //   aria-label="clear"
-              // />
-              <XCircle onClick={onClearInput} className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer" />
-            )}
-          </div>
+                  {input && (
+                    // <Icon
+                    //   className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer"
+                    //   type="x-circle-fill"
+                    //   onClick={handleClear}
+                    //   aria-label="clear"
+                    // />
+                    <XCircle onClick={onClearInput} className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer" />
+                  )}
+                </div>
+              </>
+            )
+          }
+
         </div>
       </div>
 

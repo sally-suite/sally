@@ -9,7 +9,7 @@ import React from 'react';
 import { IChatMessage } from 'chat-list/types/message';
 import CardCatalogConfirm from 'chat-list/components/card-catalog-confirm';
 
-export const func = async ({ topic, message, is_add_image, language, page_num, context }: { topic: string, message: IChatMessage, language: string, page_num: number, is_add_image: boolean, is_use_search: boolean, context: ChatState }) => {
+export const func = async ({ description, message, is_add_image, language, page_num, context }: { description: string, message: IChatMessage, language: string, page_num: number, is_add_image: boolean, is_use_search: boolean, context: ChatState }) => {
 
     const { appendMsg } = context;
     // const slideElements: ISlideItem[] = [];
@@ -25,10 +25,10 @@ export const func = async ({ topic, message, is_add_image, language, page_num, c
         fileContent = message.content;
     }
 
-    const catalog = await generateCatalog(topic + '\n\n' + fileContent, pageNum, language);
+    const catalog = await generateCatalog(description + '\n\n' + fileContent, pageNum, language);
 
     const catalogMsg = buildChatMessage(
-        <CardCatalogConfirm catalog={catalog} reference={topic + '\n\n' + fileContent} addImages={is_add_image} language={language} />, 'card', 'assistant');
+        <CardCatalogConfirm catalog={catalog} reference={description + '\n\n' + fileContent} addImages={is_add_image} language={language} />, 'card', 'assistant');
     appendMsg(catalogMsg);
 
     return `TELL USER:"Please review Ounline and click on Confirm to continue" DO NOT SAY OTHER CONTENT.`;
@@ -42,9 +42,9 @@ export default {
     parameters: {
         "type": "object",
         "properties": {
-            "topic": {
+            "description": {
                 "type": "string",
-                "description": `topic of slide`
+                "description": `description of slide,from user input or context`
             },
             "is_add_image": {
                 "type": "boolean",
@@ -64,7 +64,7 @@ export default {
             }
         },
         "required": [
-            "reference",
+            "description",
             "is_add_image",
             // "is_use_search",
             "page_num",
