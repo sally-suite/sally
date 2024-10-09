@@ -145,14 +145,15 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         title: string;
         images: string[];
     }[], title: string, subTitle: string, status: 'generating' | 'done' = 'generating') => {
+        console.log(slideElements, slideImages, title, subTitle, status)
         if (docType === 'chat') {
             setPreview({
-                title: t('coder:preview'),
+                title: title,
                 component: (
                     <CardSlideRender
                         slideData={slideElements}
                         slideImages={slideImages}
-                        metadata={{ title: title, subject: subTitle, author: 'Your Name' }}
+                        metadata={{ title: title, subject: subTitle, author: 'Your Name', company: 'Your Company' }}
                         status={status}
                     />
                 )

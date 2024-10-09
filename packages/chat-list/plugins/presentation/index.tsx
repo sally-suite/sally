@@ -45,15 +45,18 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
     appendMsg(msg);
 
-    // setPreview(
-    //   <CardSlideRender
-    //     slideData={sample}
-    //     slideImages={imagesList}
-    //     metadata={{
-    //       title: 'Sample',
-    //       author: 'Sally',
-    //     }} />
-    // )
+    // setPreview({
+    //   title: 'Generate PowerPoint',
+    //   component: (
+    //     <CardSlideRender
+    //       slideData={sample}
+    //       slideImages={imagesList}
+    //       metadata={{
+    //         title: 'Sample',
+    //         author: 'Sally',
+    //       }} />
+    //   )
+    // })
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

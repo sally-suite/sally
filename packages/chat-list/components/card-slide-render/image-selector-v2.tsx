@@ -18,8 +18,8 @@ import Button from '../button';
 import { ChevronDown, ChevronLeft } from 'lucide-react';
 import { Slider } from '../ui/slider';
 import { cropImage, proxyImage } from 'chat-list/utils';
-import 'react-image-crop/dist/ReactCrop.css'
-
+import 'react-image-crop/dist/ReactCrop.css';
+import Image from './image';
 
 interface ImageSelectorProps {
     title?: string;
@@ -59,7 +59,7 @@ export default function ThemeSelector(props: ImageSelectorProps) {
     const [tarImage, setTarImage] = useState('')
     const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
     const [completedCrop, setCompletedCrop] = useState<PixelCrop>()
-    const [scale, setScale] = useState(0.4)
+    const [scale, setScale] = useState(1)
     const imgRef = useRef<HTMLImageElement>(null)
 
     const { t } = useTranslation();
@@ -141,7 +141,7 @@ export default function ThemeSelector(props: ImageSelectorProps) {
                     type == 'list' && (
                         <div
                             className={cn(
-                                'flex flex-col space-y-2 p-2 overflow-auto',
+                                'flex flex-col overflow-auto',
                                 docType == 'chat' ? 'h-full' : 'h-[300px]'
                             )}
 
@@ -150,14 +150,14 @@ export default function ThemeSelector(props: ImageSelectorProps) {
                                 images?.map((item, i) => {
                                     return (
                                         <div key={i} className='flex flex-col' >
-                                            <h3 className='text-base font-bold'>
+                                            <h3 className='text-base font-bold sticky top-0 z-10 bg-white py-1'>
                                                 {item.title}
                                             </h3>
-                                            <div className='grid grid-cols-2 gap-2'>
+                                            <div className='grid grid-cols-2 gap-2 '>
                                                 {
                                                     item.images.map((image, index) => {
                                                         return (
-                                                            <img key={index} src={image} className='w-full object-contain rounded-[4px] cursor-pointer' onClick={onSelectImage.bind(null, image)} />
+                                                            <Image key={index} alt='' src={image} className='w-full object-contain rounded-[4px] cursor-pointer hover:shadow-md scale-[98%] hover:scale-100 transition-all duration-300' onClick={onSelectImage.bind(null, image)} />
                                                         )
                                                     })
                                                 }

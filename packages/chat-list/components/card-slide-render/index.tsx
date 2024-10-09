@@ -55,6 +55,7 @@ const SlideRender = (props: SlideRenderProps) => {
     const [selectedSlideElementIndex, setSelectedSlideElementIndex] = useState<number>(0);
     const [imageIndex, setImageIndex] = useState(0);
     const [openImageWin, setOpenImageWin] = useState(false)
+    const [loading, setLoading] = useState(false);
     const slidesRef = useRef(null);
     const isAddImage = !!slideImages.length;
     const { t } = useTranslation();
@@ -169,6 +170,8 @@ const SlideRender = (props: SlideRenderProps) => {
     }
     const onSelectSlide = async (slide: Slide, index: number) => {
         setSelectedSlide(slideData[index]);
+        setLoading(true);
+        setOpenTempWin(true);
         const ts = getTemplate(slideData[index].type, isAddImage);
         const pages = await Promise.all(ts.map(async (temp: any, i: number) => {
             try {
@@ -182,7 +185,8 @@ const SlideRender = (props: SlideRenderProps) => {
             }
         }));
         setSlideTemps(pages.filter(p => !!p));
-        setOpenTempWin(true);
+        // setOpenTempWin(true);
+        setLoading(false);
     }
     const onSelectElement = (element: SlideElement, slideIndex: number, elementIndex: number) => {
         console.log(element, slideIndex, elementIndex)
@@ -288,10 +292,22 @@ const SlideRender = (props: SlideRenderProps) => {
                         'overflow-auto p-2',
                         docType == 'chat' ? 'h-full' : 'h-[300px]'
                     )}>
-                        <PPTPreview
-                            onSelectSlide={onSelectSlideTemp}
-                            slides={slideTemps}
-                        />
+
+                        {
+                            loading && (
+                                <div className='mt-10'>
+                                    <Loading className='h-8' />
+                                </div>
+                            )
+                        }
+                        {
+                            !loading && (
+                                <PPTPreview
+                                    onSelectSlide={onSelectSlideTemp}
+                                    slides={slideTemps}
+                                />
+                            )
+                        }
                     </div>
                 </SheetContent>
             </Sheet>

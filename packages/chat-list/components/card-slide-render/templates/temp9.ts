@@ -54,7 +54,7 @@ export async function render(data: ISlideItem, theme?: Theme): Promise<Slide> {
                     margin: [10, 10, 10, 10],
                     fill: {
                         color: theme.colors.primary,
-                        transparency: 20,
+                        transparency: 10,
                     },
                 }
             },
@@ -72,7 +72,7 @@ export async function render(data: ISlideItem, theme?: Theme): Promise<Slide> {
                     margin: [10, 10, 10, 10],
                     fill: {
                         color: theme.colors.primary,
-                        transparency: 20,
+                        transparency: 10,
                     }
                 }
             }
@@ -88,7 +88,7 @@ export async function render(data: ISlideItem, theme?: Theme): Promise<Slide> {
                 valign: 'middle',
                 fill: {
                     color: theme.colors.primary,
-                    transparency: 20,
+                    transparency: 10,
                 },
 
             },
