@@ -295,7 +295,7 @@ const ChatProvider = ({
         });
         // const fileNames = message.files.map(p => `1. ${p.name}`).join('\n');
         if (fileContent) {
-          message.content = text + '\n\n' + fileContent;
+          message.content = text + '\n\nAnswer me using the contents of the following file, do not call other tools:\n\n' + fileContent;
           // message.type = 'text';
           // message.content = `Here are files:\n${fileNames}\n\n${text}\nlet knowledge handle it.`
         } else {

@@ -18,10 +18,10 @@ export const MODEL_LIST = [
         value: 'gpt-4o-mini',
         name: 'GPT-4o-mini'
     },
-    // {
-    //     value: 'gpt-4o',
-    //     name: 'GPT-4o'
-    // },
+    {
+        value: 'gpt-4o',
+        name: 'GPT-4o'
+    },
     // {
     //     value: 'gemini-pro',
     //     name: 'GEMINI'

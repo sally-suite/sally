@@ -136,7 +136,7 @@ export const parseDocuments = async (files: File[], onSuccess?: (file: File, ind
 
     }
     const content = files.filter((p: any) => p['content']).map((file: any) => {
-        return `# ${file.name}\n${file['content']}`
+        return `# File Name: ${file.name}\n\nFile Content:\n\n${file['content']}`
     }).join('\n');
     return content;
 }

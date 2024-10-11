@@ -437,7 +437,7 @@ const ChatProvider = ({
             <a
               className="link"
               target="_blank"
-              href={absolute('/#pricing')}
+              href={absolute('/pricing')}
               rel="noreferrer"
             >
               Price and Plan
