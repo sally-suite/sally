@@ -63,5 +63,8 @@
     "generate_article.description": "Tạo Bài Viết dựa trên chủ đề hoặc tài liệu",
     "generate_presentation.description": "Tạo PowerPoint dựa trên chủ đề hoặc tài liệu",
     "analyze_indicators.description": "Phân tích cổ phiếu với các chỉ số kỹ thuật",
-    "analyze_crypto_indicators.description": "Phân tích Tiền Điện Tử với các chỉ số kỹ thuật"
+    "analyze_crypto_indicators.description": "Phân tích Tiền Điện Tử với các chỉ số kỹ thuật",
+    "optimize_slide": "Tối ưu hóa trang trình chiếu",
+    "optimize_slide.tip": "Chọn các trang trình chiếu và nhập yêu cầu tối ưu hóa của bạn.",
+    "optimize_slide.description": "Tối ưu hóa các trang trình chiếu dựa trên yêu cầu của bạn."
 }

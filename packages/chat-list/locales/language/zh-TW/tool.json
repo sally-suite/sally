@@ -63,5 +63,8 @@
     "generate_article.description": "根據主題或文件生成文章",
     "generate_presentation.description": "根據主題或文件生成 PowerPoint",
     "analyze_indicators.description": "使用技術指標分析股票",
-    "analyze_crypto_indicators.description": "使用技術指標分析加密貨幣"
+    "analyze_crypto_indicators.description": "使用技術指標分析加密貨幣",
+    "optimize_slide": "優化幻燈片",
+    "optimize_slide.tip": "選擇幻燈片並輸入您的優化要求。",
+    "optimize_slide.description": "根據您的要求優化幻燈片。"
 }

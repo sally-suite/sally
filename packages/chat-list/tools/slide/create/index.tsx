@@ -7,9 +7,10 @@ import generate_speaker_notes from './generate_speaker_notes'
 import python_interpreter from './python-interpreter-slide';
 import python_install from 'chat-list/tools/sheet/python/pip-install';
 import code_interpreter_slide from './code-interpreter-slide';
+import optimize_slide from './optimize_slide';
 
 export const tools: ITool[] = [
-    generate_ppt_by_step, generate_speaker_notes, python_interpreter, code_interpreter_slide, python_install
+    generate_ppt_by_step, optimize_slide, generate_speaker_notes, python_interpreter, code_interpreter_slide, python_install
 ];
 
 export default tools;

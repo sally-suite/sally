@@ -62,5 +62,8 @@
     "generate_presentation.description": "Générer un PowerPoint basé sur des thèmes ou des documents",
     "analyze_indicators.description": "Analyser les actions avec des indicateurs techniques",
     "analyze_crypto_indicators.description": "Analyser les crypto-monnaies avec des indicateurs techniques",
-    "code_interpreter.tip": "Veuillez entrer vos exigences de modification ou de filtrage des données."
+    "code_interpreter.tip": "Veuillez entrer vos exigences de modification ou de filtrage des données.",
+    "optimize_slide": "Optimiser la diapositive",
+    "optimize_slide.tip": "Sélectionnez les diapositives et entrez vos exigences d'optimisation.",
+    "optimize_slide.description": "Optimisez les diapositives en fonction de vos exigences."
 }

@@ -63,5 +63,8 @@
     "generate_article.description": "Generate Article based on themes or documents",
     "generate_presentation.description": "Generate PowerPoint based on themes or documents",
     "analyze_indicators.description": "Analyze stocks with technical indicators",
-    "analyze_crypto_indicators.description": "Analyze Cryptocurrency with technical indicators"
+    "analyze_crypto_indicators.description": "Analyze Cryptocurrency with technical indicators",
+    "optimize_slide": "Optimize Slide",
+    "optimize_slide.tip": "Select the slides and enter your optimization requirements.",
+    "optimize_slide.description": "Optimize the slides based on your requirements."
 }

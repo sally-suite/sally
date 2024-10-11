@@ -64,5 +64,8 @@
     "generate_presentation.description": "根据主题或文档生成PowerPoint",
     "analyze_indicators.description": "使用技术指标分析股票",
     "analyze_crypto_indicators.description": "使用技术指标分析加密货币",
-    "code_interpreter.tip": "请输入您的数据编辑或筛选需求"
+    "code_interpreter.tip": "请输入您的数据编辑或筛选需求",
+    "optimize_slide": "优化幻灯片",
+    "optimize_slide.tip": "选择幻灯片并输入您的优化要求。",
+    "optimize_slide.description": "根据您的要求优化幻灯片。"
 }

@@ -48,10 +48,12 @@ Crash --> [*]
   };
 
   getSlidesText = async (title: string, content: string,) => {
-    return;
+    return [{ id: '', texts: ['西安的美食', '羊肉泡馍', '肉夹馍', '凉皮'] }]
   };
   getSlides = async (title: string, content: string,) => {
-    return;
+    return [
+      0, 1, 2, 3
+    ]
   };
   setSpeakerNote = async (title: string, content: string,) => {
     return;

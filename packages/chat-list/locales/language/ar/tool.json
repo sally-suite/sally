@@ -63,5 +63,8 @@
     "generate_presentation.description": "إنشاء عرض تقديمي بناءً على مواضيع أو مستندات",
     "analyze_indicators.description": "تحليل الأسهم باستخدام المؤشرات الفنية",
     "analyze_crypto_indicators.description": "تحليل العملات المشفرة باستخدام المؤشرات الفنية",
-    "code_interpreter.tip": "يرجى إدخال متطلبات تحرير البيانات أو تصفيتها."
+    "code_interpreter.tip": "يرجى إدخال متطلبات تحرير البيانات أو تصفيتها.",
+    "optimize_slide": "تحسين الشريحة",
+    "optimize_slide.tip": "حدد الشرائح وأدخل متطلبات التحسين الخاصة بك.",
+    "optimize_slide.description": "قم بتحسين الشرائح بناءً على متطلباتك."
 }

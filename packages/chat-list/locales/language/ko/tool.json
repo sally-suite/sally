@@ -63,5 +63,8 @@
     "generate_article.description": "주제나 문서를 기반으로 기사 생성",
     "generate_presentation.description": "주제나 문서를 기반으로 파워포인트 생성",
     "analyze_indicators.description": "기술 지표로 주식 분석",
-    "analyze_crypto_indicators.description": "기술 지표로 암호화폐 분석"
+    "analyze_crypto_indicators.description": "기술 지표로 암호화폐 분석",
+    "optimize_slide": "슬라이드 최적화",
+    "optimize_slide.tip": "슬라이드를 선택하고 최적화 요구 사항을 입력하세요.",
+    "optimize_slide.description": "요구 사항에 따라 슬라이드를 최적화하세요."
 }

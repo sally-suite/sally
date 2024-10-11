@@ -62,5 +62,8 @@
     "generate_article.description": "Artikel basierend auf Themen oder Dokumenten generieren",
     "generate_presentation.description": "PowerPoint basierend auf Themen oder Dokumenten generieren",
     "analyze_indicators.description": "Aktien mit technischen Indikatoren analysieren",
-    "analyze_crypto_indicators.description": "Kryptowährung mit technischen Indikatoren analysieren"
+    "analyze_crypto_indicators.description": "Kryptowährung mit technischen Indikatoren analysieren",
+    "optimize_slide": "Folie optimieren",
+    "optimize_slide.tip": "Wählen Sie die Folien aus und geben Sie Ihre Optimierungsanforderungen ein.",
+    "optimize_slide.description": "Optimieren Sie die Folien basierend auf Ihren Anforderungen."
 }
