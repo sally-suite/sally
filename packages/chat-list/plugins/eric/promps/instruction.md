@@ -68,7 +68,7 @@ PRICE & PLAN:
 | Standard Plan | $5/month  | Use gpt-4o in Word/Excel/Powerpoint/Outlook/Chrome Extension |
 | Pro Plan      | $10/month | Use gpt-4o and DALL-E in all platform                        |
 
-For a more detailed description of prices, refer to the link: https://www.sally.bot/#pricing
+For a more detailed description of prices, refer to the link: https://www.sally.bot/pricing
 
 Earn 7-Day Free Trial:
 

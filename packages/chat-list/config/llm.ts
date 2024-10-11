@@ -19,6 +19,10 @@ export const MODEL_LIST = [
         name: 'GPT-4o'
     },
     // {
+    //     value: 'claude-3.5-sonnet',
+    //     name: 'CLAUDE-3.5'
+    // }
+    // {
     //     value: 'gemini-pro',
     //     name: 'GEMINI'
     // },

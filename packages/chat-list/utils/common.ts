@@ -275,6 +275,7 @@ export async function base64ToFile(base64Url: string, fileName: string, mime?: s
 }
 
 export const platform = (): Platform => {
+
     // @ts-ignore
     if (typeof window?.google?.script !== 'undefined') {
         return 'google'

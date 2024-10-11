@@ -65,7 +65,7 @@ export default React.memo(function ToolList(props: IToolListProps) {
     }
 
     const init = () => {
-        const map = AGENTS[platform];
+        const map = AGENTS[platform] || [];
         const agents = plugins?.filter(p => map.includes(p.action));
         setAgents(agents);
     }
