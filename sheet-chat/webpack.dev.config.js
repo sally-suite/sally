@@ -216,7 +216,7 @@ module.exports = {
       inject: 'body',
       scriptLoading: 'module',
     }),
-    // new BundleAnalyzerPlugin(),
+    new BundleAnalyzerPlugin(),
 
     // new HtmlInlineScriptPlugin(),
   ],

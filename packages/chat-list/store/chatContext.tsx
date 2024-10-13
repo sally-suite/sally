@@ -244,7 +244,10 @@ const ChatProvider = ({
       if (!privacyState) {
         return;
       }
-
+      const isAuth = await checkAuth();
+      if (!isAuth) {
+        return;
+      }
       const { type, content } = message;
       const text = content as string;
       if (type === 'text' && text) {
@@ -321,7 +324,7 @@ const ChatProvider = ({
       publish(message)
     }, 0)
 
-  }, [conversationId, model, plugins, dataContext])
+  }, [conversationId, model, plugins, dataContext, user])
 
 
   const subscribeMessage = useCallback(() => {
