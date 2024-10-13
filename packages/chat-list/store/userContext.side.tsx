@@ -10,6 +10,7 @@ const UserProvider = ({ children }: any) => {
   const [user, setUser] = useState<IUserState>(null);
   const [points, setPoints] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [openLogin, setOpenLogin] = useState(false);
 
   const checkToken = async (token: string) => {
     if (!token) {
@@ -176,7 +177,9 @@ const UserProvider = ({ children }: any) => {
       // setGptFreelimit
       points,
       updatePoints,
-      checkLicense
+      checkLicense,
+      openLogin,
+      setOpenLogin
     }}>
       {children}
     </UserContext.Provider>

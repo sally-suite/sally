@@ -19,9 +19,9 @@ const memStore = {
 }
 
 export default function LicenseSetting() {
-    const { user, setUserState, loading: authLoading, checkLicense, updatePoints } = useContext(UserContext);
+    const { user, setUserState, loading: authLoading, checkLicense, openLogin: open, setOpenLogin: setOpen } = useContext(UserContext);
     const { appendMsg } = useChatState();
-    const [open, setOpen] = useState(false);
+    // const [open, setOpen] = useState(false);
     const [licenseKey, setLicenseKey] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
