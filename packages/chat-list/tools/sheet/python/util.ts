@@ -682,15 +682,16 @@ export async function prepareFont(language = 'en-US') {
         'zh-CN': "/yahei/Microsoft-YaHei.ttf",
         'zh-TW': "/yahei/Microsoft-YaHei.ttf",
     }
-    const font = fontMap[language] || '/yahei/Microsoft-YaHei.ttf'
-    const fontUrl = `https://cdn.sally.bot/font${font}`;//`font/yahei/${font}`;
-    const data = await fetch(fontUrl)
-        .then(response => response.arrayBuffer())
-    const pyodide = await initEnv();
-    // await prepareFolder(['/input'], false)
-    await writeFile(`/language.ttf`, new Uint8Array(data));
-    // 初始化 Matplotlib 字体设置
-    pyodide.runPython(`
+    try {
+        const font = fontMap[language] || '/yahei/Microsoft-YaHei.ttf'
+        const fontUrl = `https://cdn.sally.bot/font${font}`;//`font/yahei/${font}`;
+        const data = await fetch(fontUrl)
+            .then(response => response.arrayBuffer())
+        const pyodide = await initEnv();
+        // await prepareFolder(['/input'], false)
+        await writeFile(`/language.ttf`, new Uint8Array(data));
+        // 初始化 Matplotlib 字体设置
+        pyodide.runPython(`
 from pathlib import Path
 import matplotlib.pyplot as plt
 from matplotlib.font_manager import FontProperties
@@ -702,7 +703,11 @@ plt.rcParams['font.family'] = font_prop.get_name()
 plt.rcParams['axes.unicode_minus'] = False
 
 `
-    );
+        );
+    } catch (e) {
+        console.error(e);
+        return;
+    }
     //     pyodide.runPython(`
     // from pathlib import Path
     // import matplotlib.pyplot as plt

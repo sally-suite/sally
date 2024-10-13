@@ -244,10 +244,7 @@ const ChatProvider = ({
       if (!privacyState) {
         return;
       }
-      const isAuth = await checkAuth();
-      if (!isAuth) {
-        return;
-      }
+
       const { type, content } = message;
       const text = content as string;
       if (type === 'text' && text) {
