@@ -75,15 +75,15 @@ module.exports = {
     clean: true,
   },
   // devtool: 'cheap-module-source-map',
-  // optimization: {
-  //   minimizer: [
-  //     new TerserPlugin({
-  //       terserOptions: {
-  //         output: { ascii_only: true },
-  //       },
-  //     }),
-  //   ],
-  // },
+  optimization: {
+    minimizer: [
+      new TerserPlugin({
+        terserOptions: {
+          output: { ascii_only: true },
+        },
+      }),
+    ],
+  },
   // optimization: {
   //   splitChunks: {
   //     cacheGroups: {

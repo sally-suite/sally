@@ -12,6 +12,29 @@ RULE:
 1. when read excel file using pandas, consider header parameter is from 0
 1. Pay attention to header_row, obtained from the Sheet Info
 
+FONT SETTING:
+
+1. the font file is "language.ttf" in root directory
+1. use "matplotlib.font_manager" to set the font
+1. set font properties to the chart title, x label, y label
+
+[SET FONT CODE SAMPLE]
+
+```python
+from pathlib import Path
+import matplotlib.pyplot as plt
+from matplotlib.font_manager import FontProperties
+
+fpath = Path("/language.ttf")
+font_prop = FontProperties(fname=str(fpath))
+
+# 绘制图表
+plt.plot([1, 2, 3], [4, 5, 6])
+plt.title('hello world', fontproperties=font_prop)
+plt.xlabel('time', fontproperties=font_prop)
+plt.ylabel('value', fontproperties=font_prop)
+```
+
 [EDIT DATA CODE SAMPLE]
 
 ```python

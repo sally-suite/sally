@@ -15,6 +15,8 @@ export interface IUserContextState {
   loading: boolean;
   setUserState: (user: Partial<IUserState>) => void;
   checkLicense: (license: string) => void;
+  openLogin: boolean;
+  setOpenLogin: (open: boolean) => void;
 }
 
 export interface IUserState {

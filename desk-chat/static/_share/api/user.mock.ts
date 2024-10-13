@@ -3,7 +3,7 @@ import { IUserService } from 'chat-list/types/api/user'
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
-import { IPlan, IUserMessage } from 'chat-list/types/user';
+import { IUserMessage } from 'chat-list/types/user';
 import { IAgent } from 'chat-list/types/agent';
 
 class UserServiceMock implements IUserService {
@@ -12,7 +12,7 @@ class UserServiceMock implements IUserService {
         return token;
     };
     getEmail = (): Promise<string> => {
-        return Promise.resolve('hongyin163@gmail.com');
+        return Promise.resolve('test@gmail.com');
     };
     setUserProperty: (key: string, value: string) => Promise<void> = async (key: string, value: string) => {
         // await sleep()
@@ -28,21 +28,18 @@ class UserServiceMock implements IUserService {
         return Promise.resolve(value);
     };
     checkUser = async (): Promise<IUserOrderState> => {
-        // await sleep();
-        // debugger;
-        // const result = await api.checkUser({});
-        // // debugger;
-        // return result;
+
         return Promise.resolve({
-            state: 'paid',
-            email: 'hongyin163@gmail.com',
+            state: 'free',
+            email: 'test@gmail.com',
             order: null,
             version: 'standard',
             gpt: 0,
             exp: Date.now(),
             gptLimit: 12,
             noApiKey: true,
-            points: 10
+            points: 10,
+
         } as unknown as IUserOrderState)
     };
     sentMessage: (message: IUserMessage) => Promise<void> = async (message) => {
@@ -54,34 +51,31 @@ class UserServiceMock implements IUserService {
         return;
     };
     getAgent = async (id: string) => {
-        return await api.getAgent({ id });
+        // return await api.getAgent({ id });
+        return null;
     }
     getAgents = async ({ email, type }: any) => {
-        return await api.getAgents({ email, type });
+        // return await api.getAgents({ email, type });
+        return [];
     }
     addAgent = async (agent: IAgent) => {
-        await api.addAgent(agent);
+        // await api.addAgent(agent);
         return Promise.resolve();
     }
     updateAgent = async (agent: IAgent) => {
-        await api.updateAgent(agent)
+        // await api.updateAgent(agent)
         return Promise.resolve();
     }
     getPoints = async () => {
-        return await api.getPoints({});
+        // return await api.getPoints({});
+        return 1000;
     }
-    addPlan = async (plan: IPlan) => {
-        return await api.addPlan(plan);
-    };
-    getPlan = async (id: string) => {
-        return await api.getPlan({ id });
-    };
-    removePlan = async (id: string) => {
-        return await api.removePlan({ id });
-    };
-    getPlanList = async (): Promise<IPlan[]> => {
-        return await api.getPlanList({});
-    };
+    getConversation = async () => {
+        return await api.getConversation({
+            offset: 0
+        });
+    }
+
 }
 
 export default new UserServiceMock();

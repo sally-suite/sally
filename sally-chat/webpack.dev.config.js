@@ -8,6 +8,7 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 const HtmlInlineScriptPlugin = require('html-inline-script-webpack-plugin');
 const BundleAnalyzerPlugin =
   require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
+const CopyWebpackPlugin = require('copy-webpack-plugin');
 
 const package = require('./package.json');
 
@@ -215,6 +216,14 @@ module.exports = {
       inject: 'body',
       scriptLoading: 'module',
     }),
+    // new CopyWebpackPlugin({
+    //   patterns: [
+    //     {
+    //       from: 'assets',
+    //       to: path.resolve(__dirname, `static/${name}/dist/assets`),
+    //     },
+    //   ],
+    // }),
     // new BundleAnalyzerPlugin(),
 
     // new HtmlInlineScriptPlugin(),

@@ -207,9 +207,9 @@ module.exports = {
         },
       },
       borderRadius: {
-        lg: '24px',
-        md: '16px',
-        sm: '10px',
+        lg: '12px',
+        md: '8px',
+        sm: '5px',
       },
       keyframes: {
         'accordion-down': {

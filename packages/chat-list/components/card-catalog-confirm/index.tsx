@@ -335,7 +335,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                 <div className='text-sm font-bold mt-4'>
                     {t('common.prompt', ' Prompt:')}
                 </div>
-                <Textarea placeholder={t('tool:generate_presentation.tip')} rows={2} value={reference} onChange={(e) => setReference(e.target.value)} ></Textarea>
+                <Textarea className='min-w-72' placeholder={t('tool:generate_presentation.tip')} rows={2} value={reference} onChange={(e) => setReference(e.target.value)} ></Textarea>
                 <FileList
                     fileList={fileList}
                     onFileRemove={onFileRemove}

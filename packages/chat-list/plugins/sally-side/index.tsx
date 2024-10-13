@@ -33,15 +33,15 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['improve_writing', 'search', 'search_news', 'search_images', 'create_images', 'get_page_content'];
+  tools: any[] = ['search', 'search_news', 'search_images', 'create_images', 'get_page_content'];
   agents: any[] = [];
-  injectContext = async () => {
-    const text = await docApi.getSelectedText();
-    if (text) {
-      return `CONTEXT:\n\nI have selected the text within the triple quotes :\n"""\n${text}\n"""`
-    }
-    return "CONTEXT:\n\nI did't selected any text in web page.";
-  }
+  // injectContext = async () => {
+  //   const text = await docApi.getSelectedText();
+  //   if (text) {
+  //     return `CONTEXT:\n\nI have selected the text within the triple quotes :\n"""\n${text}\n"""`
+  //   }
+  //   return "CONTEXT:\n\nI did't selected any text in web page.";
+  // }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     // const text = message.content as string;

@@ -2,7 +2,7 @@
 import { ChatState, ITool } from "chat-list/types/plugin";
 import instruction from './instruction.md';
 import { buildChatMessage, extractCodeFromMd } from "chat-list/utils";
-import { createXlsxFile, prepareFolder, writeFile, runFunction, readFilesToData, convertFileToMark, updateFileToSheet } from '../util';
+import { createXlsxFile, prepareFolder, writeFile, runFunction, readFilesToData, convertFileToMark, updateFileToSheet, prepareFont } from '../util';
 import CardDownloadFile from 'chat-list/components/card-download-from-python';
 import React from "react";
 import sheetApi from '@api/sheet'
@@ -32,9 +32,11 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
     // }
 
     const wboutArrayBuffer = await createXlsxFile();
+
     await prepareFolder(['/input'], false)
     await prepareFolder(['/output'], true)
     await writeFile('/input/data.xlsx', wboutArrayBuffer);
+    await prepareFont(i18n.resolvedLanguage);
     const result = await runFunction(code, 'main');
     const fileData = await readFilesToData('/output');
     // await updateFileToSheet(active_sheet, fileData);

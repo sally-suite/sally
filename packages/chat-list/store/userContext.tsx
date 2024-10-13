@@ -10,6 +10,7 @@ const UserProvider = ({ children }: any) => {
   // const [limit, setLimit] = useState(0);
   //  time stamp , log user use start time
   const [loading, setLoading] = useState(true);
+  const [openLogin, setOpenLogin] = useState(false);
   // const { loading: timestampLoading, value: timestamp, setValue: setTimestamp } = useUserProperty(timestampKey, Date.now());
   // const { loading: gpt4limitLoading, value: gpt4limit, setValue: setGpt4limit } = useUserProperty(gpt4key, 0);
   // const { loading: gpt3limitLoading, value: gpt3limit, setValue: setGpt3limit } = useUserProperty(gpt3key, 0);
@@ -147,7 +148,9 @@ const UserProvider = ({ children }: any) => {
       setUserState,
       points,
       updatePoints,
-      checkLicense
+      checkLicense,
+      openLogin,
+      setOpenLogin
     }}>
       {children}
     </UserContext.Provider>

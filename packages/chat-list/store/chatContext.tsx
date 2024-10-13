@@ -60,7 +60,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   dataAsContext: true,
   dataContext: '',
   tools: [],
-  preview: null
+  preview: null,
 });
 
 const ChatProvider = ({
@@ -74,7 +74,7 @@ const ChatProvider = ({
 }) => {
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
-  const { user, setUserState, updatePoints } = useContext(UserContext);
+  const { user, setUserState, updatePoints, setOpenLogin } = useContext(UserContext);
   const [plugins, setPlugins] = useState(insidePlugins)
   const tools = toolMap[docType];
 
@@ -103,6 +103,7 @@ const ChatProvider = ({
   const [status, setStatus] = useState<IChatStatus>('done');
   const [placeholder, setPlaceholder] = useState('');
   const [preview, setPreview] = useState<{ title: string, component: React.ReactNode }>(null);
+
   const handleAt = useCallback(
     (text: string, messages: any) => {
       const input = text.trimEnd().replace(/^[@/]/g, '');
@@ -157,6 +158,15 @@ const ChatProvider = ({
     }
     return privacyState;
   }, []);
+
+  const checkAuth = useCallback(async () => {
+    if (!user.isAuthenticated) {
+      setOpenLogin(true);
+      return false;
+    }
+    return true;
+
+  }, [user?.isAuthenticated])
 
   const checkState = async () => {
     setLoading(true);
@@ -232,6 +242,10 @@ const ChatProvider = ({
       // role is null or role is user
       const privacyState = await checkPrivacyState();
       if (!privacyState) {
+        return;
+      }
+      const isAuth = await checkAuth();
+      if (!isAuth) {
         return;
       }
       const { type, content } = message;

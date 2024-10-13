@@ -339,7 +339,7 @@ const App = () => {
                     const left = window.innerWidth - toolWidth;
                     const top = e.clientY - 110;
                     setBarPosition({
-                        top: top > 0 ? top : 80,
+                        top: top > 0 ? top : (e.clientY + 20),
                         left: e.clientX
                     });
                 }

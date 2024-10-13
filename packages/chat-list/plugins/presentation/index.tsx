@@ -64,13 +64,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   tools: any[] = ['search', 'search_news', 'search_images', 'create_images', 'generate_presentation'];
   agents: any[] = [];
-  injectContext = async () => {
-    const text = await docApi.getSelectedText();
-    if (text) {
-      return `USER SELECTED TEXT:\n\n${text}`
-    }
-    return "";
-  }
+  // injectContext = async () => {
+  //   const text = await docApi.getSelectedText();
+  //   if (text) {
+  //     return `USER SELECTED TEXT:\n\n${text}`
+  //   }
+  //   return "";
+  // }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     // const text = message.content as string;

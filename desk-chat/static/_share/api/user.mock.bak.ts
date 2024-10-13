@@ -12,7 +12,7 @@ class UserServiceMock implements IUserService {
         return token;
     };
     getEmail = (): Promise<string> => {
-        return Promise.resolve('hongyin163@gmail.com');
+        return Promise.resolve('test@gmail.com');
     };
     setUserProperty: (key: string, value: string) => Promise<void> = async (key: string, value: string) => {
         // await sleep()
@@ -35,7 +35,7 @@ class UserServiceMock implements IUserService {
         // return result;
         return Promise.resolve({
             state: 'free',
-            email: 'hongyin163@gmail.com',
+            email: 'test@gmail.com',
             order: null,
             version: 'standard',
             gpt: 0,

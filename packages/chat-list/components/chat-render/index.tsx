@@ -91,6 +91,15 @@ const App = (props: IChatListProps) => {
       )
     }
 
+    if (msg.context) {
+      contentNode = (
+        <div className='flex flex-col items-start context'>
+          {plugin.renderMessageContext(msg.context)}
+          {contentNode}
+        </div>
+      )
+    }
+
     if (msg?.from?.icon) {
       return (
         <div className=' w-full overflow-hidden'>
@@ -136,6 +145,19 @@ const App = (props: IChatListProps) => {
 
   const gotoSetting = () => {
     navigate(`/setting/${plugin.id}`)
+  }
+
+  function renderInputContext() {
+    if (docType == 'doc' || docType == 'slide' || docType == 'side') {
+      return (
+        <SelectText />
+      )
+    } else if (docType == 'sheet') {
+      return (
+        <CheckContext />
+      )
+    }
+    return null;
   }
 
   useEffect(() => {
@@ -208,35 +230,13 @@ const App = (props: IChatListProps) => {
           <NewChatButton />
         )
       }
-      {
-        docType === 'sheet' && (
-          <CheckContext />
-        )
-      }
-      {
-        (docType === 'doc' || docType == 'slide' || docType == 'side') && (
-          <div className='w-full flex flex-col'>
-            <div className='flex flex-col items-start relative mb-1 '>
-              <div className='flex flex-row absolute left-1 bottom-0'>
-                <ToolList />
-              </div>
-            </div>
-            <SelectText />
-          </div>
-        )
-      }
-      {
-        (docType == 'chat') && (
-          <div className='w-full flex flex-col'>
-            <div className='flex flex-col items-start relative mb-1 '>
-              <div className='flex flex-row absolute left-1 bottom-0'>
-                <ToolList />
-              </div>
-            </div>
-          </div>
-        )
-      }
+      <div className=' w-full flex flex-row items-center z-20 relative'>
+        <div className='flex flex-row absolute left-1 bottom-0 right-1 justify-between'>
+          <ToolList />
+        </div>
+      </div>
       <Composer
+        context={renderInputContext()}
         canRecord={false}
         text={text}
         placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}

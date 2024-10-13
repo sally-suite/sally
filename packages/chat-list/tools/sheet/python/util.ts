@@ -668,3 +668,56 @@ export function extractPackageNames(command: string) {
     }
     return [];
 }
+
+export async function prepareFont(language = 'en-US') {
+    const fontMap: any = {
+        ar: '/arabic/NotoNaskhArabic-VariableFont_wght.ttf',
+        de: '/roboto/Roboto-Regular-14.ttf',
+        "en-US": "/yahei/Microsoft-YaHei.ttf",
+        es: '/roboto/Roboto-Regular-14.ttf',
+        fr: '/roboto/Roboto-Regular-14.ttf',
+        ja: '/jp/NotoSansJP-Regular.ttf',
+        ko: '/ko/NanumGothic-Regular.ttf',
+        vi: '/roboto/Roboto-Regular-14.ttf',
+        'zh-CN': "/yahei/Microsoft-YaHei.ttf",
+        'zh-TW': "/yahei/Microsoft-YaHei.ttf",
+    }
+    const font = fontMap[language] || '/yahei/Microsoft-YaHei.ttf'
+    const fontUrl = `https://cdn.sally.bot/font${font}`;//`font/yahei/${font}`;
+    const data = await fetch(fontUrl)
+        .then(response => response.arrayBuffer())
+    const pyodide = await initEnv();
+    // await prepareFolder(['/input'], false)
+    await writeFile(`/language.ttf`, new Uint8Array(data));
+    // 初始化 Matplotlib 字体设置
+    pyodide.runPython(`
+from pathlib import Path
+import matplotlib.pyplot as plt
+from matplotlib.font_manager import FontProperties
+
+fpath = Path("/language.ttf")
+font_prop = FontProperties(fname=str(fpath))
+
+plt.rcParams['font.family'] = font_prop.get_name()
+plt.rcParams['axes.unicode_minus'] = False
+
+`
+    );
+    //     pyodide.runPython(`
+    // from pathlib import Path
+    // import matplotlib.pyplot as plt
+    // from matplotlib.font_manager import FontProperties
+
+    // fpath = Path("/language.ttf")
+    // font_prop = FontProperties(fname=str(fpath))
+
+    // # 绘制图表
+    // plt.plot([1, 2, 3], [4, 5, 6])
+    // plt.title('hello world', fontproperties=font_prop)
+    // plt.xlabel('こんにちは、私はPythonの専門家です', fontproperties=font_prop)
+    // plt.ylabel('うむ', fontproperties=font_prop)
+
+    // # 保存图表到 Pyodide 虚拟文件系统中的目录
+    // plt.savefig('/input/plot.png')
+    //             `);
+}
