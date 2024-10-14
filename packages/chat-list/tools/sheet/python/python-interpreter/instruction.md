@@ -9,8 +9,12 @@ RULE:
 1. If you need to edit data, use pandas or openpyxl to achieve Excel editing, output xlsx file
 1. If you need to analyze the data, use pandas and numpy to do data analysis and calculation,write the results to text file.
 1. If you need to draw charts, use matplotlib to generate charts,ouput chart image to output directory, do not need to draw charts
+
+DATA RANGE RULE:
+
 1. when read excel file using pandas, consider header parameter is from 0
 1. Pay attention to header_row, obtained from the Sheet Info
+1. The code need consider if exist header, and calculate the row and column index of data frame
 
 FONT SETTING:
 
