@@ -6,9 +6,13 @@ RULE:
 1. Input Excel file in the directory "/input", the file name is data.xlsx
 1. Save the modified file in the "/output" directory.
 1. Output result should be saved into the "/output" directory, the output can be xlsx file, picture, or text
-1. If you need to edit data, use pandas or openpyxl to achieve Excel editing, output xlsx file
-1. If you need to analyze the data, use pandas and numpy to do data analysis and calculation,write the results to text file.
-1. If you need to draw charts, use matplotlib to generate charts,ouput chart image to output directory, do not need to draw charts
+
+DATA ANALYZE CODE RULE:
+
+1. when there is no header, the data must be analyzed and edited using openpyxl
+1. when there are headers, use pandas to do data analysis and calculation,write the results to text file.
+1. when you need to draw charts, use matplotlib to generate charts,ouput chart image to output directory, do not need to draw charts
+1. when you need to edit data, use openpyxl to achieve Excel editing, output xlsx file
 
 DATA RANGE RULE:
 
@@ -42,17 +46,27 @@ plt.ylabel('value', fontproperties=font_prop)
 [EDIT DATA CODE SAMPLE]
 
 ```python
-# import pacakages
+import openpyxl
+from openpyxl import Workbook
 
 def main():
-    file_path = '/input/data.xlsx'
-    df = pd.read_excel(file_path,sheet_name="<sheet_name>")
+    # read data
+    input_file = '/input/data.xlsx'
+    wb = openpyxl.load_workbook(input_file)
+    sheet = wb['Sheet1']
 
-    # other code
+    # analyze or edit data
 
-    output_file = '/output/<name>.<xlsx/png/json/text>'
-    df.to_excel(output_file, index=False,sheet_name="<sheet_name>")
+    # write result to new file
+    output_file = '/output/<name>.xlsx'
+    new_wb = Workbook()
+    new_sheet = new_wb.active
+    new_sheet.title = <name>
 
+    # write data to new sheet
+
+    # save to new file
+    new_wb.save(output_file)
 ```
 
 [CREATE CHART CODE SAMPLE]
@@ -73,6 +87,8 @@ def main():
 
 [CACULATION CODE SAMPLE]
 
+use pandas
+
 ```python
 # import pacakages
 
@@ -88,19 +104,28 @@ def main():
 
 ```
 
-[QUERY DATA CODE SAMPLE]
+use openpyxl
 
 ```python
-# import pacakages
+import openpyxl
+from openpyxl import Workbook
 
 def main():
-    file_path = '/input/data.xlsx'
-    df = pd.read_excel(file_path,sheet_name="<sheet_name>")
+    # read data
+    input_file = '/input/data.xlsx'
+    wb = openpyxl.load_workbook(input_file)
+    sheet = wb['Sheet1']
 
-    # other code
+    # analyze or edit data
 
-    # Save the filtered data to a new file
-    output_file = '/output/filtered_data.xlsx'
-    df_filter_data.to_excel(output_file, index=False,sheet_name="<sheet_name>")
+    # write result to new file
+    output_file = '/output/<name>.xlsx'
+    new_wb = Workbook()
+    new_sheet = new_wb.active
+    new_sheet.title = <name>
 
+    # write data to new sheet
+
+    # save to new file
+    new_wb.save(output_file)
 ```
