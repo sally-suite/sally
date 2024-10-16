@@ -368,7 +368,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                     Language:
                 </div>
                 <Input type='text' value={language} onChange={(e) => setLanguage(e.target.value)} ></Input> */}
-                <Button size='sm' variant='secondary' className='mt-2 sm:w-auto' onClick={generateOutline} >
+                <Button size='sm' variant='default' className='mt-2 sm:w-auto' onClick={generateOutline} >
                     {t('common.generate_outline', 'Generate Outline')}
                 </Button>
 

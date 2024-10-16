@@ -48,7 +48,7 @@ export const getModelList = memoize((version: 'free' | 'pro' | 'basic' | 'standa
     if (!version) {
         return MODEL_LIST.filter(item => item.value == DEFAULT_MODEL)
     }
-    if (version == 'free' || version == 'standard' || version == 'pro') {
+    if (version == 'free' || version == 'standard' || version == 'pro' || version == 'trial') {
         return MODEL_LIST;
     }
     if (version == 'basic') {
