@@ -129,7 +129,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
         newCountRef.current = newCount;
     }, [newCount]);
     return (
-        <div className={cn('message-list pb-14', className)} ref={wrapper} onScroll={handleScroll} >
+        <div className={cn('message-list pb-28', className)} ref={wrapper} onScroll={handleScroll} >
             {messages.map((message, index) => (
                 <Message
                     key={index}

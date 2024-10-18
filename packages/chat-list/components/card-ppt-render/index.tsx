@@ -194,6 +194,7 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement }) =
     const contianerRef = useRef(null)
     const slideRef = useRef(null);
     const [elements, setElements] = useState([]);
+    const animateRunning = useRef(0);
     const width = 1276.8;
     const height = 720;
     const slideStyle: React.CSSProperties = {
@@ -221,17 +222,20 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement }) =
     const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
     const annimation = async () => {
         for (const element of slide.elements) {
-            await sleep(300)
+            await sleep(200)
             setElements(prevElements => [...prevElements, element]);
         }
     }
     const init = async () => {
-        // if (elements.length == 0) {
-        // annimation();
-        // } else {
-        //     // 
-        // }
-        setElements(slide.elements)
+        if (animateRunning.current >= 2) {
+            setElements(slide.elements)
+            return;
+        } else if (animateRunning.current == 1) {
+            return;
+        }
+        animateRunning.current = 1
+        await annimation();
+        animateRunning.current = 2;
     }
     const onSelectSlide = () => {
         onSelect?.(slide)
@@ -244,6 +248,13 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement }) =
     useEffect(() => {
         init()
     }, [slide])
+
+    // useEffect(() => {
+    //     if (animateRunning.current) {
+    //         return;
+    //     }
+    //     setElements(slide.elements)
+    // }, [slide])
 
     return (
         <div ref={contianerRef}

@@ -99,22 +99,11 @@ export default function PriceCard() {
                                 }
                             </div> */}
                             <div className='text-sm text-center'>
-                                {/* <a className='link' target='_blank' rel="noreferrer" href="https://www.sally.bot/pricing" >
+                                {/* <a className='link' target='_blank' rel="noreferrer" href="https://www.sally.bot/#pricing" >
                                     {
                                         t('common.plans_pricing', 'Plans & Pricing')
                                     }
                                 </a> */}
-                                <a className='link' target='_blank' rel="noreferrer" href="https://www.sally.bot/earn-free-trial" >
-                                    Earn Free Trial
-                                </a>
-                                <div className=' text-left'>
-                                    <p>
-                                        standard: <br />$5/month (Annually)
-                                    </p>
-                                    <p>
-                                        pro: <br />$10/month(Annually)
-                                    </p>
-                                </div> */}
                                 <a className='link' target='_blank' rel="noreferrer" href="https://www.sally.bot/earn-free-trial" >
                                     Earn Free Trial
                                 </a>
@@ -127,5 +116,4 @@ export default function PriceCard() {
             </HoverCardContent>
         </HoverCard>
     )
-
 }

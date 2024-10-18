@@ -2,7 +2,7 @@ import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import React from 'react';
-import docApi from '@api/slide'
+// import docApi from '@api/slide'
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 // import SallyAvatar from 'chat-list/components/avatars/sally'
@@ -13,8 +13,8 @@ import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
 import ContextSlide from 'chat-list/components/context-slide';
 // import introduction from './prompt/introduction.md'
 // import CardSlideRender from 'chat-list/components/card-slide-render';
-// import sample from 'chat-list/components/card-slide-render/data/slide.json';
-// import imagesList from 'chat-list/components/card-slide-render/data/images.json'
+// import sample from './slide.json';
+// import imagesList from './images.json'
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
@@ -46,18 +46,30 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   // };
   // sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
   // onQuickReply = async (item: QuickReplyItem) => {
-  //   const { appendMsg } = this.context;
+  //   const { appendMsg, showMessage } = this.context;
   //   // const msg = this.buildChatMessage(<CardCalogConfirm catalog={{}} />, 'card')
   //   // appendMsg(msg);
-
-  //   const msg = this.buildChatMessage(<CardSlideRender
-  //     slideData={sample}
+  //   const msg = showMessage(<CardSlideRender
+  //     slideData={[]}
   //     slideImages={imagesList}
   //     metadata={{
   //       title: 'Sample',
   //       author: 'Sally',
-  //     }} />, 'card')
-  //   appendMsg(msg);
+  //     }} />, 'assistant', 'card');
+  //   for (let i = 0; i < sample.length; i++) {
+  //     const list = sample.slice(0, i + 1);
+  //     await this.sleep(3000);
+  //     msg.update(<CardSlideRender
+  //       slideData={list}
+  //       // slideImages={imagesList}
+  //       metadata={{
+  //         title: 'Sample',
+  //         author: 'Sally',
+  //       }} />)
+  //   }
+  //   // const msg = this.buildChatMessage()
+
+  //   // appendMsg(msg);
 
   // };
   quickReplies = () => {
@@ -70,15 +82,6 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     const { appendMsg } = this.context;
     const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
     appendMsg(msg);
-
-    // const msg = this.buildChatMessage(<CardSlideRender
-    //   slideData={sample}
-    //   slideImages={imagesList}
-    //   metadata={{
-    //     title: 'Sample',
-    //     author: 'Sally',
-    //   }} />, 'card')
-    // appendMsg(msg);
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

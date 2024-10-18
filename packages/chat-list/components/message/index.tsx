@@ -1,8 +1,7 @@
-// Message.tsx
 import { cn } from 'chat-list/lib/utils';
 import { IChatMessage } from 'chat-list/types/message';
 import Typing from 'chat-list/components/typing'
-import React from 'react';
+import React, { useEffect, useState, memo } from 'react';
 import ErrorBoundary from 'chat-list/components/error-boundary';
 
 interface MessageProps {
@@ -11,14 +10,22 @@ interface MessageProps {
     renderMessageContent?: (msg: IChatMessage) => React.ReactNode;
 }
 
-const Message: React.FC<MessageProps> = ({ message, timestamp, renderMessageContent }) => {
+const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessageContent }: MessageProps) => {
+    const [isVisible, setIsVisible] = useState(false);
+
+    useEffect(() => {
+        const timer = setTimeout(() => setIsVisible(true), 50);
+        return () => clearTimeout(timer);
+    }, []);
+
     if (message.type === 'typing') {
         return (
             <div className={cn([
                 "message",
-                message.position
+                message.position,
+                "transition-all duration-300 ease-out transform",
+                isVisible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
             ])}>
-                {/* <small className="text-gray-500">{timestamp}</small> */}
                 <div className='message-main'>
                     <div className='message-inner'>
                         <Typing />
@@ -31,9 +38,10 @@ const Message: React.FC<MessageProps> = ({ message, timestamp, renderMessageCont
     return (
         <div className={cn([
             "message",
-            message.position
+            message.position,
+            "transition-all duration-300 ease-out transform",
+            isVisible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
         ])}>
-            {/* <small className="text-gray-500">{timestamp}</small> */}
             <div className='message-main'>
                 <div className='message-inner'>
                     <ErrorBoundary>
@@ -43,6 +51,8 @@ const Message: React.FC<MessageProps> = ({ message, timestamp, renderMessageCont
             </div>
         </div>
     );
-};
+});
+
+Message.displayName = 'Message';
 
 export default Message;

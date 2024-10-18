@@ -191,28 +191,28 @@ export default React.memo(function Table({
             </IconButton>
             {
               docType === 'sheet' && (
-                <IconButton
-                  title={t('common.table.new_sheet_tip')}
-                  className=' w-auto ml-1 px-1 py-3 shrink-0 '
-                  onClick={onNewsheet}
-                  icon={Layers3}
-                >
-                  {t('common.table.new_sheet')}
-                </IconButton>
+                <>
+                  <IconButton
+                    title={t('common.table.new_sheet_tip')}
+                    className=' w-auto ml-1 px-1 py-3 shrink-0 '
+                    onClick={onNewsheet}
+                    icon={Layers3}
+                  >
+                    {t('common.table.new_sheet')}
+                  </IconButton>
+                  <IconButton
+                    title={t('common.table.append_tip')}
+                    className=' w-auto ml-1 px-1 py-3 shrink-0'
+                    onClick={onAppend}
+                    icon={ListEnd}
+                  >
+                    {t('common.table.append')}
+                  </IconButton>
+                </>
               )
             }
-            <IconButton
-              title={t('common.table.append_tip')}
-              className=' w-auto ml-1 px-1 py-3 shrink-0'
-              onClick={onAppend}
-              icon={ListEnd}
-            >
-              {t('common.table.append')}
-            </IconButton>
-
           </div>
         )
-
       }
       {
         (docType === 'chat' || docType == 'side') && (

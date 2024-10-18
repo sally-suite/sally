@@ -76,7 +76,7 @@ const App = (props: IChatListProps) => {
     }
 
     if (type === 'text') {
-      contentNode = <ReactMarkdown showTableMenu={role === 'assistant'} className="bubble text">{(content || text) + ''}</ReactMarkdown>;
+      contentNode = <ReactMarkdown className="bubble text">{(content || text) + ''}</ReactMarkdown>;
     }
 
     if (type === 'file') {
