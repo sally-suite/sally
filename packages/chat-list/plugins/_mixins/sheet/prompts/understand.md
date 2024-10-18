@@ -20,7 +20,7 @@ You need to do follow tasks:
 
 1. Based on your understanding, Split my task based on tool description and assign tool for task.
 
-After completing the above tasks, tell user to confirm if table range is right and if continue to next step?
+After completing the above tasks, tell user to Click on "Confirm" button if table range is right, if not, ask user to select right table range at first and then click on "Reselect and Confirm" button.
 
 OUTPUT LANGUAGE:Output by the same language as "{{language}}"
 
