@@ -211,7 +211,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       return;
     }
 
-    if (this.memory.length == 0) {
+    if (message.mentions.length == 0 && this.memory.length == 0) {
       setTyping(true);
       if ((this as any).showSheetInfo) {
         await (this as any).showSheetInfo(message);

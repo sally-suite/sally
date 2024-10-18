@@ -70,7 +70,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
       return;
     }
     setTyping(true);
-    if (this.memory.length == 0) {
+    if (message.mentions.length == 0 && this.memory.length == 0) {
       setTyping(true);
       await this.showSheetInfo(message);
       return;

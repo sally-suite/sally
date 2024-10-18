@@ -269,7 +269,13 @@ export async function base64ToFile(base64Url: string, fileName: string, mime?: s
     } else {
         mimeType = mime
     }
-    const blob = base64ToBlob(base64Url, mimeType)
+    //判断是否为图片base64 data url,然后 提取base64字符串中的数据部分
+    let base64 = base64Url;
+    if (base64Url.startsWith('data:')) {
+        base64 = base64Url.split(',')[1];
+    }
+
+    const blob = base64ToBlob(base64, mimeType)
 
     return new File([blob], fileName, { type: mimeType });
 }
