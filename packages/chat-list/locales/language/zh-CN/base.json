@@ -179,7 +179,8 @@
   "agent.presentation.short_description": "为您生成PowerPoint",
   "agent.stock.short_description": "使用AI分析股票指标",
   "agent.crypto.short_description": "使用AI分析加密货币指标",
-  "agent.jupyter.short_description": "一个轻量级，基于 AI 的 Jupyter",
+  "agent.jupyter": "分析笔记",
+  "agent.jupyter.short_description": "基于 AI 的数据分析笔记本",
   "agent.image": "生成图片",
   "agent.image.short_description": "根据你的描述生成图片"
 }

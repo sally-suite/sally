@@ -4,7 +4,7 @@
   xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
   xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
   <Id>76C0E0A1-3445-4F1F-8DC9-9D37917FEC4F</Id>
-  <Version>1.0.0.8</Version>
+  <Version>1.1.0.0</Version>
   <ProviderName>Shenzhen Shitu Management Consulting Co., Ltd</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Sally Suite"/>
@@ -43,8 +43,8 @@
           </GetStarted>
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
             <CustomTab id="SallySuiteTab">
-              <Group id="CommandsGroup">
-                <Label resid="SheetCommandsGroup"/>
+              <Group id="SallyGroup">
+                <Label resid="SheetChatButton.Label"/>
                 <Icon>
                   <bt:Image size="16" resid="Icon.16x16"/>
                   <bt:Image size="32" resid="Icon.32x32"/>
@@ -66,6 +66,14 @@
                     <SourceLocation resid="SheetChat.Url"/>
                   </Action>
                 </Control>
+              </Group>
+              <Group id="DataAnalysisGroup">
+                <Label resid="DataAnalysis.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="python-16"/>
+                  <bt:Image size="32" resid="python-32"/>
+                  <bt:Image size="80" resid="python-80"/>
+                </Icon>
                 <Control xsi:type="Button" id="TaskpaneButton2">
                   <Label resid="DataAnalysis.Label"/>
                   <Supertip>
@@ -73,7 +81,6 @@
                     <Description resid="SheetChatButton.Tooltip"/>
                   </Supertip>
                   <Icon>
-
                     <bt:Image size="16" resid="python-16"/>
                     <bt:Image size="32" resid="python-32"/>
                     <bt:Image size="80" resid="python-80"/>
@@ -83,6 +90,14 @@
                     <SourceLocation resid="Python.Url"/>
                   </Action>
                 </Control>
+              </Group>
+              <Group id="JupyterGroup">
+                <Label resid="Jupyter.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="jupyter-16" />
+                  <bt:Image size="32" resid="jupyter-32" />
+                  <bt:Image size="80" resid="jupyter-80" />
+                </Icon>
                 <Control xsi:type="Button" id="TaskpaneButton4">
                   <Label resid="Jupyter.Label"/>
                   <Supertip>
@@ -99,6 +114,14 @@
                     <SourceLocation resid="Jupyter.Url"/>
                   </Action>
                 </Control>
+              </Group>
+              <Group id="VbaGroup">
+                <Label resid="Vba.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="vba-16" />
+                  <bt:Image size="32" resid="vba-32" />
+                  <bt:Image size="80" resid="vba-80" />
+                </Icon>
                 <Control xsi:type="Button" id="TaskpaneButton3">
                   <Label resid="Vba.Label"/>
                   <Supertip>
