@@ -13,7 +13,8 @@ import understandPromptExcel from './prompts/understand.excel.md'
 import intendPrompt from './prompts/intend.md'
 import introducePrompt from './prompts/introduce.md'
 import { ISheetInfo } from "chat-list/types/api/sheet";
-
+import CardConfirm from 'chat-list/components/card-confirm';
+import i18n from 'chat-list/locales/i18n';
 
 export const dataRangeAnalyzeMixin = {
     isSelectedRange: function (address: string) {
@@ -179,7 +180,7 @@ export const dataRangeAnalyzeMixin = {
         }
     },
     showSheetInfo: async function (message: any) {
-        const { setTyping, appendMsg, updateMsg, agentTools, tools, platform } = this.context as ChatState;
+        const { setTyping, appendMsg, deleteMsg, newChat, sendMsg, updateMsg, agentTools, tools, platform } = this.context as ChatState;
         setTyping(true);
         const intend = await this.analyzeIntend(message);
         if (intend == '1' || intend == '2') {
@@ -209,23 +210,34 @@ export const dataRangeAnalyzeMixin = {
                 sheet_info: sheetInfo,
                 tool_list: JSON.stringify(toolList, null, 2),
                 language: (message.content as string).substring(0, 2)
-            },
-                { stream: true },
-                (done, result) => {
-                    if (!result.content) {
-                        return;
-                    }
-                    if (!isAppend) {
-                        isAppend = true;
-                        newMsg.content = result.content;
-                        appendMsg(newMsg)
-                    } else {
-                        newMsg.content = result.content;
-                        updateMsg(newMsg._id, newMsg);
-                    }
+            }, { stream: true }, (done, result) => {
+                if (!result.content) {
+                    return;
                 }
-            )
+                if (!isAppend) {
+                    isAppend = true;
+                    newMsg.content = result.content;
+                    appendMsg(newMsg)
+                } else {
+                    newMsg.content = result.content;
+                    updateMsg(newMsg._id, newMsg);
+                }
+            })
             this.push({ role: 'assistant', content: result.content })
+            const confirmMsg = buildChatMessage(
+                <CardConfirm content=""
+                    okText={i18n.t('base:common.confirm', "Confirm")}
+                    onOk={() => {
+                        sendMsg(buildChatMessage(i18n.t('base:common.yes', "Yes"), 'text', 'user'))
+                        deleteMsg(confirmMsg._id)
+                    }}
+                    cancelText={i18n.t('base:common.reslect_and_confirm', "Reselect and Confirm")}
+                    onCancel={() => {
+                        newChat();
+                        this.showSheetInfo(message);
+                    }}
+                />, 'card', 'user')
+            appendMsg(confirmMsg)
             return;
         }
     },

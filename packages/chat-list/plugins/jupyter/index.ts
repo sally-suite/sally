@@ -7,7 +7,7 @@ import avatarPng from 'chat-list/assets/img/jupyter-32.png';
  * Code generation and run it in Google Apps Script
  */
 export class Code extends ChatPluginBase implements IChatPlugin {
-    name = 'Jupyter'
+    name = i18n.t('agent.jupyter', 'Analysis Note');
     icon = avatarPng;
     // model = null;
     mode = 'custom';

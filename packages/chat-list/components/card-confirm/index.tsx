@@ -1,12 +1,5 @@
-import React from 'react';
-import {
-  Card,
-  CardContent,
-  CardTitle,
-  CardActions,
-  // RadioGroup,
-} from "chat-list/components/ui/card";
-import Button from '../button';
+import React, { useState, useEffect } from 'react';
+import { Button } from 'chat-list/components/ui/button';
 
 interface ICardConfirmProps {
   title?: string;
@@ -18,33 +11,39 @@ interface ICardConfirmProps {
   onCancel?: () => void;
 }
 
-
 export function CardConfirm(props: ICardConfirmProps) {
   const { title, content, okText, cancelText, hideCancel = false, onOk = () => void 0, onCancel = () => void 0 } = props;
+  const [showOkButton, setShowOkButton] = useState(false);
+  const [showCancelButton, setShowCancelButton] = useState(false);
+
+  useEffect(() => {
+    const okTimer = setTimeout(() => setShowOkButton(true), 100);
+    const cancelTimer = setTimeout(() => setShowCancelButton(true), 200);
+
+    return () => {
+      clearTimeout(okTimer);
+      clearTimeout(cancelTimer);
+    };
+  }, []);
 
   return (
-    <Card className=" w-card">
-      {
-        title && (
-          <CardTitle>{title}</CardTitle>
-        )
-      }
-      <CardContent>
-        {content}
-      </CardContent>
-      <CardActions className='space-x-1'>
-        <Button action="create" variant="default" onClick={onOk}>
-          {okText || 'Ok'}
-        </Button>
-        {
-          !hideCancel && (
-            <Button action="create" variant='secondary' onClick={onCancel}>
-              Cancel
+    <div className="flex flex-col">
+      {content && <div>{content}</div>}
+      <div className='flex flex-col items-end space-y-2 mt-2 '>
+        <div className={`transform transition-all duration-500 ease-out ${showOkButton ? 'translate-y-0' : 'translate-y-full'}`}>
+          <Button variant="default" size='sm' className='w-auto sm:w-auto md:w-auto' onClick={onOk}>
+            {okText || 'Ok'}
+          </Button>
+        </div>
+        {!hideCancel && (
+          <div className={`transform transition-all duration-500 ease-out ${showCancelButton ? 'translate-y-0' : 'translate-y-full'}`}>
+            <Button variant='secondary' size='sm' className='w-auto sm:w-auto md:w-auto' onClick={onCancel}>
+              {cancelText || 'Cancel'}
             </Button>
-          )
-        }
-      </CardActions>
-    </Card>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 

@@ -29,6 +29,7 @@
   "common.openai_setting_notes": "Puedes usar Sally Chat de forma gratuita con tu clave de OpenAI. Puedes obtener una en este enlace <a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>.",
   "common.openai_setting_placeholder": "Ingresa tu clave de OpenAI",
   "common.confirm": "Confirmar",
+  "common.reslect_and_confirm": "Volver a seleccionar y confirmar",
   "common.gemini_setting_placeholder": "Ingresa tu clave de API de Gemini",
   "common.gemini_setting_notes": "Puedes obtener la clave de API de Gemini en este enlace <a class='text-blue-700' target='_blank' href='https://makersuite.google.com/' rel='noreferrer'>Gemini AI</a>.",
   "common.tool_running": "procesando, por favor espere.",
@@ -128,7 +129,7 @@
   "sheet.agent.sally.placeholder": "Primero confirme el rango de datos y luego dígame sus necesidades",
   "sheet.agent.filter": "Filtrar",
   "sheet.agent.filter.short_description": "Le ayuda a filtrar datos por condiciones, almacenar datos en otras hojas.",
-  "sheet.agent.python": "Python",
+  "sheet.agent.python": "Analista de datos",
   "sheet.agent.python.short_description": "Ejecutar Python para editar o analizar hojas de cálculo.",
   "sheet.agent.vba": "VBA",
   "sheet.agent.vba.short_description": "Genera código VBA para usted.",
@@ -175,7 +176,8 @@
   "agent.presentation.short_description": "Generar PowerPoint para ti.",
   "agent.stock.short_description": "Analizar acciones con técnicas usando IA.",
   "agent.crypto.short_description": "Analizar criptomonedas con técnicas usando IA.",
-  "agent.jupyter.short_description": "Un notebook Jupyter ligero basado en IA.",
+  "agent.jupyter": "Nota de análisis",
+  "agent.jupyter.short_description": "Un cuaderno de análisis de datos basado en IA.",
   "agent.image": "Generar imagen",
   "agent.image.short_description": "Generar imagen según tu descripción."
 }

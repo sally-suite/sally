@@ -42,7 +42,7 @@
             <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
           </GetStarted>
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
-            <OfficeTab id="TabHome">
+            <CustomTab id="SallySuiteTab">
               <Group id="CommandsGroup">
                 <Label resid="SheetCommandsGroup"/>
                 <Icon>
@@ -67,9 +67,9 @@
                   </Action>
                 </Control>
                 <Control xsi:type="Button" id="TaskpaneButton2">
-                  <Label resid="Python.Label"/>
+                  <Label resid="DataAnalysis.Label"/>
                   <Supertip>
-                    <Title resid="Python.Label"/>
+                    <Title resid="DataAnalysis.Label"/>
                     <Description resid="SheetChatButton.Tooltip"/>
                   </Supertip>
                   <Icon>
@@ -81,22 +81,6 @@
                   <Action xsi:type="ShowTaskpane">
                     <TaskpaneId>PythonButton</TaskpaneId>
                     <SourceLocation resid="Python.Url"/>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="TaskpaneButton3">
-                  <Label resid="Vba.Label"/>
-                  <Supertip>
-                    <Title resid="Vba.Label"/>
-                    <Description resid="SheetChatButton.Tooltip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="vba-16" />
-                    <bt:Image size="32" resid="vba-32" />
-                    <bt:Image size="80" resid="vba-80" />
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>VbaButton</TaskpaneId>
-                    <SourceLocation resid="Vba.Url"/>
                   </Action>
                 </Control>
                 <Control xsi:type="Button" id="TaskpaneButton4">
@@ -115,8 +99,25 @@
                     <SourceLocation resid="Jupyter.Url"/>
                   </Action>
                 </Control>
+                <Control xsi:type="Button" id="TaskpaneButton3">
+                  <Label resid="Vba.Label"/>
+                  <Supertip>
+                    <Title resid="Vba.Label"/>
+                    <Description resid="SheetChatButton.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="vba-16" />
+                    <bt:Image size="32" resid="vba-32" />
+                    <bt:Image size="80" resid="vba-80" />
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>VbaButton</TaskpaneId>
+                    <SourceLocation resid="Vba.Url"/>
+                  </Action>
+                </Control>
               </Group>
-            </OfficeTab>
+              <Label resid="SallySuiteButton.Label"/>
+            </CustomTab>
           </ExtensionPoint>
         </DesktopFormFactor>
       </Host>
@@ -191,9 +192,9 @@
                   </Action>
                 </Control>
                 <Control xsi:type="Button" id="TaskpaneButton2">
-                  <Label resid="Python.Label"/>
+                  <Label resid="CreateSlideByPython.Label"/>
                   <Supertip>
-                    <Title resid="Python.Label"/>
+                    <Title resid="CreateSlideByPython.Label"/>
                     <Description resid="SheetChatButton.Tooltip"/>
                   </Supertip>
                   <Icon>
@@ -273,8 +274,9 @@
         <bt:String id="SheetCommandsGroup" DefaultValue="Sally Suite"/>
         <bt:String id="WordCommandsGroup" DefaultValue="Sally Suite"/>
         <bt:String id="SheetChatButton.Label" DefaultValue="Sally"/>
-        <bt:String id="Python.Label" DefaultValue="Analyst"/>
-        <bt:String id="Vba.Label" DefaultValue="VBA"/>
+        <bt:String id="DataAnalysis.Label" DefaultValue="Data Analysis"/>
+        <bt:String id="CreateSlideByPython.Label" DefaultValue="Create by Python"/>
+        <bt:String id="Vba.Label" DefaultValue="VBA Assistant"/>
         <bt:String id="Jupyter.Label" DefaultValue="Analysis Notes"/>
         <bt:String id="Functions.Label" DefaultValue="GPT Formulas"/>
         <bt:String id="WordChatGroup" DefaultValue="Word Chat"/>

@@ -33,6 +33,7 @@
   "common.openai_setting_notes": "무료로 Sally Chat을 사용하려면 OpenAI 키가 필요합니다. 이 링크에서 키를 받을 수 있습니다. <a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>.",
   "common.openai_setting_placeholder": "OpenAI 키 입력",
   "common.confirm": "확인",
+  "common.reslect_and_confirm": "다시 선택하고 확인",
   "common.gemini_setting_placeholder": "제미니 API 키 입력",
   "common.gemini_setting_notes": "제미니 API 키는 이 링크에서 받을 수 있습니다. <a class='text-blue-700' target='_blank' href='https://makersuite.google.com/' rel='noreferrer'>Gemini AI</a>.",
   "common.tool_running": "처리 중.",
@@ -149,7 +150,7 @@
   "sheet.agent.coder": "코더",
   "sheet.agent.coder.short_description": "Google Apps Script 코드를 실행하여 스프레드시트를 편집합니다.",
   "sheet.agent.coder_excel.short_description": "코드를 생성하고 Excel에서 실행합니다.",
-  "sheet.agent.python": "파이썬",
+  "sheet.agent.python": "데이터 분석가",
   "sheet.agent.python.short_description": "스프레드시트를 분석하기 위해 파이썬을 실행합니다.",
   "sheet.agent.vba": "VBA",
   "sheet.agent.vba.short_description": "VBA 코드를 생성합니다.",
@@ -196,7 +197,8 @@
   "agent.presentation.short_description": "당신을 위한 프레젠테이션을 생성합니다.",
   "agent.stock.short_description": "AI를 사용하여 기술로 주식을 분석합니다.",
   "agent.crypto.short_description": "AI를 사용하여 기술로 암호화폐를 분석합니다.",
-  "agent.jupyter.short_description": "경량 AI 기반 주피터 노트북.",
+  "agent.jupyter": "분석 노트",
+  "agent.jupyter.short_description": "AI 기반 데이터 분석 노트북입니다.",
   "agent.image": "이미지 생성",
   "agent.image.short_description": "당신의 설명에 따라 이미지를 생성합니다."
 }

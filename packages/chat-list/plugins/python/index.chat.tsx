@@ -21,7 +21,7 @@ import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
  * Generate python code and run it to browser to edit Excel
  */
 export class Code extends ChatPluginBase implements IChatPlugin {
-  name = 'Excel'
+  name = i18n.t('sheet.agent.python', 'Python')
   icon = avatarPng;
   // model = null;
   action = "excel";

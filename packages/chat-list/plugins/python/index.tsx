@@ -15,7 +15,8 @@ import avatarPng from 'chat-list/assets/img/python-32.png';
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import { ISheetInfo } from "chat-list/types/api/sheet";
 import ContextSheet from "chat-list/components/context-sheet";
-
+import CardConfirm from 'chat-list/components/card-confirm'
+import { buildChatMessage } from "chat-list/utils";
 /**
  * Code generation and run it in Google Apps Script
  */
@@ -43,13 +44,14 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     //   code: 'editor',
     //   name: 'Editor'
     // }] as QuickReplyItem[];
-    return [];
+    return []
   };
   onQuickReply = (quickReply: QuickReplyItem) => {
-    const context = this.context;
-    if (quickReply.code == 'editor') {
-      context.setMode('custom');
-    }
+    // const { appendMsg } = this.context;
+    // if (quickReply.code == 'editor') {
+    //   context.setMode('custom');
+    // }
+    // appendMsg(buildChatMessage(<CardConfirm content="" okText={"Confirm"} cancelText="Reselect and Confirm" />, 'card', 'user'))
   }
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

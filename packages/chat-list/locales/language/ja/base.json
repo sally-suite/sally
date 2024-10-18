@@ -30,6 +30,7 @@
     "common.openai_setting_notes": "OpenAIキーを使用してSally Chatを無料で利用できます。キーは<a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>こちら</a>から取得できます。",
     "common.openai_setting_placeholder": "OpenAIキーを入力してください",
     "common.confirm": "確認",
+    "common.reslect_and_confirm": "再選択して確認",
     "common.gemini_setting_placeholder": "Gemini APIキーを入力してください",
     "common.gemini_setting_notes": "Gemini APIキーは<a class='text-blue-700' target='_blank' href='https://makersuite.google.com/' rel='noreferrer'>こちら</a>から取得できます。",
     "common.tool_running": "処理中、お待ちください。",
@@ -131,7 +132,7 @@
     "sheet.agent.sally.placeholder": "まずデータ範囲を確認してから、あなたの要件を教えてください",
     "sheet.agent.filter": "フィルター",
     "sheet.agent.filter.short_description": "条件によるデータのフィルタリングと他のシートへのデータの保存を支援します。",
-    "sheet.agent.python": "Python",
+    "sheet.agent.python": "データアナリスト",
     "sheet.agent.python.short_description": "Pythonを実行してスプレッドシートを編集または分析します。",
     "sheet.agent.vba": "VBA",
     "sheet.agent.vba.short_description": "VBAコードを生成します。",
@@ -176,7 +177,8 @@
     "agent.presentation.short_description": "PowerPointを生成します。",
     "agent.stock.short_description": "AIを使用してテクニックで株式を分析します。",
     "agent.crypto.short_description": "AIを使用してテクニックで暗号通貨を分析します。",
-    "agent.jupyter.short_description": "軽量なAIベースのJupyterノートブック。",
+    "agent.jupyter": "分析ノート",
+    "agent.jupyter.short_description": "AIベースのデータ分析ノートです。",
     "agent.image": "画像を生成",
     "agent.image.short_description": "あなたの説明に基づいて画像を生成します。"
 }

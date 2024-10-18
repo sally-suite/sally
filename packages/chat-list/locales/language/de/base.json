@@ -29,6 +29,7 @@
     "common.openai_setting_notes": "Sie können Sally Chat kostenlos mit Ihrem OpenAI-Key verwenden. Sie können einen unter folgendem Link erhalten: <a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>.",
     "common.openai_setting_placeholder": "Geben Sie Ihren OpenAI-Key ein",
     "common.confirm": "Bestätigen",
+    "common.reslect_and_confirm": "Neu auswählen und bestätigen",
     "common.gemini_setting_placeholder": "Geben Sie Ihren Gemini-API-Key ein",
     "common.gemini_setting_notes": "Sie können den Gemini-API-Key unter folgendem Link erhalten: <a class='text-blue-700' target='_blank' href='https://makersuite.google.com/' rel='noreferrer'>Gemini AI</a>.",
     "common.tool_running": "Verarbeitung läuft, bitte warten.",
@@ -132,7 +133,7 @@
     "sheet.agent.sally.placeholder": "Bitte bestätigen Sie zuerst den Datenbereich und teilen Sie mir dann Ihre Anforderungen mit",
     "sheet.agent.filter": "Filter",
     "sheet.agent.filter.short_description": "Hilft Ihnen beim Filtern von Daten nach Bedingungen und Speichern von Daten in anderen Tabellen.",
-    "sheet.agent.python": "Python",
+    "sheet.agent.python": "Datenanalyst",
     "sheet.agent.python.short_description": "Generieren Sie Python-Code und führen Sie ihn aus, um Daten zu bearbeiten oder Diagramme zu erstellen.",
     "sheet.agent.vba": "VBA",
     "sheet.agent.vba.short_description": "Generiert VBA-Code für Sie.",
@@ -176,7 +177,8 @@
     "agent.presentation.short_description": "PowerPoint für Sie erstellen.",
     "agent.stock.short_description": "Aktienanalyse mit Techniken durch KI.",
     "agent.crypto.short_description": "Kryptowährungsanalyse mit Techniken durch KI.",
-    "agent.jupyter.short_description": "Ein leichtgewichtiges, KI-basiertes Jupyter-Notebook.",
+    "agent.jupyter": "Analyse Notiz",
+    "agent.jupyter.short_description": "Ein KI-basiertes Datenanalyse-Notizbuch.",
     "agent.image": "Bild generieren",
     "agent.image.short_description": "Bild anhand Ihrer Beschreibung generieren."
 }

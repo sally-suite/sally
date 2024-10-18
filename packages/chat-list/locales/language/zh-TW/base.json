@@ -33,6 +33,7 @@
   "common.openai_setting_notes": "您可以免費使用您的 OpenAI 金鑰來使用 Sally 聊天，您可以在此鏈接獲取它 <a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>。",
   "common.openai_setting_placeholder": "輸入您的 OpenAI 金鑰",
   "common.confirm": "確認",
+  "common.reslect_and_confirm": "重新選擇並確認",
   "common.gemini_setting_placeholder": "輸入您的 Gemini API 金鑰",
   "common.gemini_setting_notes": "您可以在此鏈接獲取 Gemini API 金鑰 <a class='text-blue-700' target='_blank' href='https://makersuite.google.com/' rel='noreferrer'>Gemini AI</a>。",
   "common.tool_running": "處理中。",
@@ -149,7 +150,7 @@
   "sheet.agent.coder": "編碼器",
   "sheet.agent.coder.short_description": "運行 Google 應用程式腳本代碼來編輯電子表格。",
   "sheet.agent.coder_excel.short_description": "生成代碼並在 Excel 中運行。",
-  "sheet.agent.python": "Python",
+  "sheet.agent.python": "數據分析師",
   "sheet.agent.python.short_description": "運行 Python 來分析電子表格。",
   "sheet.agent.vba": "VBA",
   "sheet.agent.vba.short_description": "為您生成 VBA 代碼。",
@@ -196,7 +197,8 @@
   "agent.presentation.short_description": "為您生成 PowerPoint。",
   "agent.stock.short_description": "使用 AI 技術分析股票。",
   "agent.crypto.short_description": "使用 AI 技術分析加密貨幣。",
-  "agent.jupyter.short_description": "一個輕量級的基於 AI 的 Jupiter 筆記本。",
+  "agent.jupyter": "分析筆記",
+  "agent.jupyter.short_description": "基於 AI 的數據分析筆記本。",
   "agent.image": "生成圖像",
   "agent.image.short_description": "根據您的描述生成圖像。"
 }

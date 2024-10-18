@@ -29,6 +29,7 @@
     "common.openai_setting_notes": "Vous pouvez utiliser Sally Chat gratuitement avec votre clé OpenAI. Vous pouvez en obtenir une à ce lien <a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>.",
     "common.openai_setting_placeholder": "Entrez votre clé OpenAI",
     "common.confirm": "Confirmer",
+    "common.reslect_and_confirm": "Resélectionner et confirmer",
     "common.gemini_setting_placeholder": "Entrez votre clé d'API Gemini",
     "common.gemini_setting_notes": "Vous pouvez obtenir la clé d'API Gemini à ce lien <a class='text-blue-700' target='_blank' href='https://makersuite.google.com/' rel='noreferrer'>Gemini AI</a>.",
     "common.tool_running": "traitement en cours, veuillez patienter.",
@@ -122,7 +123,7 @@
     "sheet.agent.sally.placeholder": "Veuillez d'abord confirmer la plage de données, puis indiquez-moi vos besoins",
     "sheet.agent.filter": "Filtrer",
     "sheet.agent.filter.short_description": "Vous aide à filtrer les données par conditions, à stocker les données dans d'autres feuilles.",
-    "sheet.agent.python": "Python",
+    "sheet.agent.python": "Analyste de données",
     "sheet.agent.python.short_description": "Exécuter Python pour éditer ou analyser des feuilles de calcul.",
     "sheet.agent.vba": "VBA",
     "sheet.agent.vba.short_description": "Génère du code VBA pour vous.",
@@ -168,5 +169,6 @@
     "agent.presentation.short_description": "Générer une PowerPoint pour vous.",
     "agent.stock.short_description": "Analyser des actions avec des techniques par IA.",
     "agent.crypto.short_description": "Analyser les crypto-monnaies avec des techniques par IA.",
-    "agent.jupyter.short_description": "Un notebook Jupyter léger basé sur l'IA."
+    "agent.jupyter": "Note d'analyse",
+    "agent.jupyter.short_description": "Un carnet d'analyse de données basé sur l'IA."
 }

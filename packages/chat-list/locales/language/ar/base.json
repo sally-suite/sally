@@ -33,6 +33,7 @@
   "common.openai_setting_notes": " يمكنك استخدام Sally Chat مجانًا باستخدام مفتاح OpenAI الخاص بك، يمكنك الحصول عليه من هذا الرابط <a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>.",
   "common.openai_setting_placeholder": "أدخل مفتاح OpenAI الخاص بك",
   "common.confirm": "تأكيد",
+  "common.reslect_and_confirm": "إعادة التحديد والتأكيد",
   "common.gemini_setting_placeholder": "أدخل مفتاح Gemini API الخاص بك",
   "common.gemini_setting_notes": "يمكنك الحصول على مفتاح Gemini API من هذا الرابط <a class='text-blue-700' target='_blank' href='https://makersuite.google.com/' rel='noreferrer'>Gemini AI</a>.",
   "common.tool_running": "جارٍ المعالجة.",
@@ -149,7 +150,7 @@
   "sheet.agent.coder": "مبرمج",
   "sheet.agent.coder.short_description": "توليد الرمز وتشغيله في Google Apps Script.",
   "sheet.agent.coder_excel.short_description": "توليد الرمز وتشغيله في Excel.",
-  "sheet.agent.python": "بايثون",
+  "sheet.agent.python": "محلل بيانات",
   "sheet.agent.python.short_description": "توليد رمز بايثون وتشغيله لتحرير البيانات أو إنشاء الرسوم البيانية.",
   "sheet.agent.vba": "VBA",
   "sheet.agent.vba.short_description": "توليد رمز VBA لك.",
@@ -196,5 +197,6 @@
   "agent.presentation.short_description": "توليد عرض تقديمي لك.",
   "agent.stock.short_description": "تحليل الأسهم باستخدام تقنيات الذكاء الاصطناعي.",
   "agent.crypto.short_description": "تحليل العملات المشفرة باستخدام تقنيات الذكاء الاصطناعي.",
-  "agent.jupyter.short_description": "دفتر ملاحظات Jupyter خفيف الوزن قائم على الذكاء الاصطناعي."
+  "agent.jupyter": "ملاحظة التحليل",
+  "agent.jupyter.short_description": "دفتر ملاحظات لتحليل البيانات يعتمد على الذكاء الاصطناعي."
 }

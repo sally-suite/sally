@@ -33,6 +33,7 @@
   "common.openai_setting_notes": "Bạn có thể sử dụng Sally Chat miễn phí với Khóa OpenAI của mình, bạn có thể lấy một cái tại liên kết này <a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>.",
   "common.openai_setting_placeholder": "Nhập Khóa OpenAI của bạn",
   "common.confirm": "Xác nhận",
+  "common.reslect_and_confirm": "Chọn lại và xác nhận",
   "common.gemini_setting_placeholder": "Nhập Khóa API Gemini của bạn",
   "common.gemini_setting_notes": "Bạn có thể lấy Khóa API Gemini tại liên kết này <a class='text-blue-700' target='_blank' href='https://makersuite.google.com/' rel='noreferrer'>Gemini AI</a>.",
   "common.tool_running": "đang xử lý.",
@@ -149,7 +150,7 @@
   "sheet.agent.coder": "Lập trình viên",
   "sheet.agent.coder.short_description": "Chạy mã Google Apps Script để chỉnh sửa bảng tính.",
   "sheet.agent.coder_excel.short_description": "Tạo mã và chạy nó trong Excel.",
-  "sheet.agent.python": "Python",
+  "sheet.agent.python": "Nhà phân tích dữ liệu",
   "sheet.agent.python.short_description": "Chạy Python để phân tích bảng tính.",
   "sheet.agent.vba": "VBA",
   "sheet.agent.vba.short_description": "Tạo mã VBA cho bạn.",
@@ -196,7 +197,8 @@
   "agent.presentation.short_description": "Tạo PowerPoint cho bạn.",
   "agent.stock.short_description": "Phân tích cổ phiếu bằng kỹ thuật sử dụng AI.",
   "agent.crypto.short_description": "Phân tích tiền điện tử bằng kỹ thuật sử dụng AI.",
-  "agent.jupyter.short_description": "Một notebook Jupiter dựa trên AI nhẹ.",
+  "agent.jupyter": "Ghi chú phân tích",
+  "agent.jupyter.short_description": "Một sổ tay phân tích dữ liệu dựa trên AI.",
   "agent.image": "Tạo Hình ảnh",
   "agent.image.short_description": "Tạo hình ảnh theo mô tả của bạn."
 }

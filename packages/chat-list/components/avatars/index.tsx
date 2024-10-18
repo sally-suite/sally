@@ -59,7 +59,7 @@ export default function Avatar(props: IAvatarProps) {
     }
 
     return (
-        <div className={cn(`flex flex-row items-center text-base`, className)} >
+        <div className={cn(`flex flex-row items-center text-sm`, className)} >
             {avatar} <span className='ml-1'>{name}</span>
         </div>
     )
