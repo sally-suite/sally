@@ -1,3 +1,7 @@
-Hi, I’m Eric, founder of Sally AI. I’m glad you’re trying out Sally!
+Hi {{user_name}}!
 
-If you have any questions, feel free to ask. We value your feedback and will respond to your queries via email within 24 hours.
+I'm Eric, the founder of Sally AI. Thanks so much for trying us out! 😊
+
+If you have any questions, feel free to reach out. We’ll respond within 24 hours via email and really appreciate your feedback—it helps us improve!
+
+If Sally AI is making your work easier, we’d love for you to subscribe and let us be your long-term AI assistant! ✨

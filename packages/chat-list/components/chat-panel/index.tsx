@@ -17,12 +17,12 @@ import Loading from '../loading-logo';
 import CheckContext from 'chat-list/components/check-context'
 import SelectText from 'chat-list/components/selected-text';
 import Avatar from 'chat-list/components/avatars';
-import ChatHeader from 'chat-list/components/chat-header';
 import ToolList from 'chat-list/components/tool-list';
 import AgentPanel from '../agent-panel';
 import NewChat from 'chat-list/components/new-chat'
 import LanguageSelect from '../language-select';
-
+import Message from 'chat-list/components/message'
+import EricPromote from '../eric-promo';
 
 interface IChatListProps {
   className?: string;
@@ -115,7 +115,7 @@ const App = (props: IChatListProps) => {
     }
     if (typeof content === 'string') {
       return (
-        <div className='message-list flex-1 flex flex-col overflow-auto p-2 '>
+        <div className='message-list flex-1 flex flex-col overflow-auto p-2 ease-in transition-all duration-500'>
           <Avatar icon={plugin.icon} name={plugin.name} />
           <ReactMarkdown showTableMenu={false} copyContentBtn={false} className="bubble text">{(content || text) + ''}</ReactMarkdown>
         </div>
@@ -147,9 +147,14 @@ const App = (props: IChatListProps) => {
 
   return (
     <div className={cn('flex flex-col h-screen relative bg-white', className)}>
-      {
+      {/* {
         messages.length == 0 && (renderIntroduction())
-      }
+      } */}
+      {messages.length == 0 && (
+        <div className='flex-1'>
+          <Message key={plugin.action} timestamp='' message={{ _id: "0", type: 'text', content: '' }} renderMessageContent={renderIntroduction} />
+        </div>
+      )}
       {
         messages.length > 0 && (
           <MessageList
@@ -212,6 +217,8 @@ const App = (props: IChatListProps) => {
       </div>
       <ChatFooter />
       <LanguageSelect />
+      <EricPromote />
+
     </div>
 
   );

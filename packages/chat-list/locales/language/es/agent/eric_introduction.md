@@ -1,3 +1,7 @@
-Hola, soy Eric, fundador de Sally AI. ¡Me alegra que estés probando Sally!
+¡Hola {{user_name}}!
 
-Si tienes alguna pregunta, no dudes en preguntar. Valoramos tus comentarios y responderemos a tus consultas por correo electrónico dentro de 24 horas.
+Soy Eric, el fundador de Sally AI. ¡Muchas gracias por probar nuestro servicio! 😊
+
+Si tienes alguna pregunta, no dudes en ponerte en contacto. Responderemos dentro de 24 horas por correo electrónico y realmente apreciamos tus comentarios, ¡nos ayudan a mejorar!
+
+Si Sally AI está facilitando tu trabajo, ¡nos encantaría que te suscribieras y que nos dejaras ser tu asistente de IA a largo plazo! ✨

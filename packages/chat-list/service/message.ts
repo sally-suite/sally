@@ -164,7 +164,7 @@ export const chatByTemplate = async (promptTemplate: string,
     callback?: (done: boolean, result: IChatResult, stop: () => void) => void
 ) => {
     const prompt = template(promptTemplate, data || {})
-    const result = await chatByPrompt(prompt, '', {
+    const result = await chatByPrompt('', prompt, {
         temperature: 0.8,
         stream: false,
         ...options

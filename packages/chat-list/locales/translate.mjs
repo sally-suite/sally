@@ -15,6 +15,16 @@ const client = new OpenAI({
   baseURL: 'https://api.deepbricks.ai/v1/',
 });
 
+async function translateContent(content, lng) {
+  const prompt = `Translate the following text to ${lng},only output result:\n\n<text>\n\n${content}\n\n</text>`;
+  const chatCompletion = await client.chat.completions.create({
+    messages: [{ role: 'user', content: prompt }],
+    model: 'GPT-4o-mini',
+  });
+  // console.log(JSON.stringify(chatCompletion, null, 2));
+  return chatCompletion.choices[0].message.content;
+}
+
 const fromLng = 'en-US';
 const targetFolder = 'language';
 
@@ -33,10 +43,10 @@ async function translate(lng, sourceFiles) {
     console.log(`Start translating ${sourceFile} to ${lng}`);
 
     // 如果目标文件已存在，则跳过
-    if (existsSync(targetPath)) {
-      console.log(`${targetPath} already exists, skipping...`);
-      continue;
-    }
+    // if (existsSync(targetPath)) {
+    //   console.log(`${targetPath} already exists, skipping...`);
+    //   continue;
+    // }
 
     const sourceContent = readFileSync(sourcePath, 'utf-8');
     const translatedContent = await translateContent(sourceContent, lng);
@@ -48,16 +58,10 @@ async function translate(lng, sourceFiles) {
 
 // 修改 main 函数，允许指定源文件
 async function main() {
-  const targetLangs = [
-    'ar', 'de', 'es', 'fr', 'ja', 'ko', 'zh-CN', 'zh-TW', 'vi'
-  ];
-  
+  const targetLangs = ['ar', 'de', 'es', 'fr', 'ja', 'ko', 'vi'];
+
   // 指定要翻译的源文件
-  const sourceFiles = [
-    'common/button.json',
-    'auth/login.json',
-    'dashboard/overview.json'
-  ];
+  const sourceFiles = ['agent/eric_introduction.md'];
 
   for await (const lng of targetLangs) {
     await translate(lng, sourceFiles);

@@ -19,7 +19,7 @@ const priceTime: any = {
 
 export default function PriceCard() {
     const { t } = useTranslation('base');
-    const { user, loading: userInfoLoading, points } = useUserState();
+    const { user, loading: userInfoLoading, points: realPoints } = useUserState();
 
     if (userInfoLoading || !user.isAuthenticated) {
         return null;
@@ -32,6 +32,8 @@ export default function PriceCard() {
             </a>
         )
     }
+
+    const points = realPoints > 0 ? realPoints : 5000 + realPoints;
 
     return (
         <HoverCard >

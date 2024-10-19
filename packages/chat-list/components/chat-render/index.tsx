@@ -1,5 +1,5 @@
 
-import React, { useCallback, useContext, useEffect, useState } from 'react';
+import React, { useCallback, useContext, useEffect } from 'react';
 import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
 import Composer from 'chat-list/components/composer';
 import ReactMarkdown from 'chat-list/components/markdown';
@@ -8,7 +8,6 @@ import { ChatContext } from '../../store/chatContext';
 import Bubble from 'chat-list/components/bubble';
 
 import { buildChatMessage } from 'chat-list/utils'
-import { LucideIcon, Settings } from 'lucide-react';
 import FilesCard from 'chat-list/components/card-files'
 import MessageList from 'chat-list/components/message-list';
 import ChatFooter from 'chat-list/components/chat-footer';
@@ -23,11 +22,13 @@ import SelectText from 'chat-list/components/selected-text';
 import Header from '../header';
 import Avatar from 'chat-list/components/avatars'
 import ChatHeader from '../chat-header';
-import AgentPanel from '../agent-panel';
 import ToolList from 'chat-list/components/tool-list';
 import { useTranslation } from 'react-i18next'
-import NewChatButton from 'chat-list/components/new-chat/button'
 import LanguageSelect from '../language-select';
+import Message from '../message';
+import EricPromote from '../eric-promo'
+import Button from '../button';
+
 interface IChatListProps {
   className?: string;
 }
@@ -212,9 +213,15 @@ const App = (props: IChatListProps) => {
         )
       }
 
-      {
+      {/* {
         messages.length == 0 && (renderIntroduction())
-      }
+      } */}
+      {messages.length == 0 && (
+        <div className='flex-1'>
+          <Message key={plugin.action} timestamp='' message={{ _id: "0", type: 'text', content: '' }} renderMessageContent={renderIntroduction} />
+        </div>
+      )}
+
       {
         messages.length > 0 && (
           <MessageList
@@ -225,14 +232,22 @@ const App = (props: IChatListProps) => {
           />
         )
       }
-      {
+      {/* {
         docType == 'chat' && (
           <NewChatButton />
         )
-      }
+      } */}
       <div className=' w-full flex flex-row items-center z-20 relative'>
         <div className='flex flex-row absolute left-1 bottom-0 right-1 justify-between'>
           <ToolList />
+
+          {
+            docType == 'chat' && (
+              <Button className='w-20 h-6' variant='secondary' onClick={newChat} >
+                {t('base:common.new_chat')}
+              </Button>
+            )
+          }
         </div>
       </div>
       <Composer
@@ -249,6 +264,7 @@ const App = (props: IChatListProps) => {
         }} />
       <ChatFooter />
       <LanguageSelect />
+      <EricPromote />
     </div>
   );
 };

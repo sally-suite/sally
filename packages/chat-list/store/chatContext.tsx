@@ -370,6 +370,7 @@ const ChatProvider = ({
           return;
         }
         await plugin.onReceive(message);
+        // check points, if points < 0, show message to user
       } catch (e) {
         console.error(e)
         logEvent('exception', {

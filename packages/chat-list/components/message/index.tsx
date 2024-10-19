@@ -16,7 +16,7 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
     useEffect(() => {
         const timer = setTimeout(() => setIsVisible(true), 50);
         return () => clearTimeout(timer);
-    }, []);
+    }, [timestamp]);
 
     if (message.type === 'typing') {
         return (

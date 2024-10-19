@@ -1,0 +1,90 @@
+import React, { useEffect, useRef } from 'react'
+import promote from './promote.md'
+import { chatByTemplate } from 'chat-list/service/message';
+import { useTranslation } from 'react-i18next';
+import { Button } from '../ui/button';
+import { buildChatMessage } from 'chat-list/utils';
+import useUserState from 'chat-list/hook/useUserState';
+import useChatState from 'chat-list/hook/useChatState';
+import { useNavigate } from 'react-router-dom';
+import useLocalStore from 'chat-list/hook/useLocalStore';
+import alert from './alert.md'
+
+export default function EricPromote() {
+    const { appendMsg, showMessage, resetList, messages, plugin, plugins } = useChatState();
+    const { points, user } = useUserState();
+    const { value: isAlert, setValue: setIsAlert } = useLocalStore('user-point-alert', false);
+    const { i18n } = useTranslation();
+    const lastPoints = useRef(points);
+    const navigate = useNavigate();
+    const setAgent = (agent: string) => {
+        const plg = plugins.find((p) => p.action === agent);
+        if (plugin) {
+            (plugin as any)['messages'] = messages;
+        }
+        const msgs = (plg as any)['messages'];
+        if (msgs) {
+            resetList(msgs);
+        } else {
+            resetList([]);
+        }
+        navigate(`/${agent}`)
+    }
+    // 
+    const showPromo = () => {
+        // appendMsg(promote);
+        const msg = showMessage('', 'assistant')
+        chatByTemplate(promote, {
+            "user_name": user.username,
+            language: i18n.resolvedLanguage || 'en-US'
+        }, { stream: true }, (done, result) => {
+            msg.update(result.content);
+            if (done) {
+                const msg = buildChatMessage((
+                    (
+                        <div className=''>
+                            <Button size='sm' variant='secondary' onClick={() => {
+                                setAgent(`eric`)
+                            }}>Chat with Eric</Button>
+                        </div>
+                    )
+                ), 'card')
+                appendMsg(msg)
+            }
+        })
+    }
+    const showAlert = () => {
+        const msg = showMessage('', 'assistant')
+        chatByTemplate(alert, {
+            "user_name": user.username,
+            language: i18n.resolvedLanguage || 'en-US'
+        }, { stream: true }, (done, result) => {
+            msg.update(result.content);
+            if (done) {
+                const msg = buildChatMessage((
+                    (
+                        <div className=''>
+                            <Button size='sm' variant='secondary' onClick={() => {
+                                setAgent(`eric`)
+                            }}>Chat with Eric</Button>
+                        </div>
+                    )
+                ), 'card')
+                appendMsg(msg)
+            }
+        })
+    }
+    useEffect(() => {
+        if (points < 0 && lastPoints.current > 0) {
+            showPromo();
+        } else if (points > -5000 && points < -4000) {
+            if (!isAlert) {
+                setIsAlert(true);
+                showAlert();
+            }
+        }
+        lastPoints.current = points;
+    }, [points]);
+
+    return null;
+}

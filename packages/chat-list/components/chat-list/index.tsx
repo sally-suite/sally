@@ -28,8 +28,8 @@ import ToolList from 'chat-list/components/tool-list';
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom';
 import LanguageSelect from 'chat-list/components/language-select';
-import NewChat from '../new-chat/button';
-import Button from '../button';
+import Message from '../message';
+import EricPromote from '../eric-promo'
 interface IChatListProps {
   className?: string;
 }
@@ -212,7 +212,7 @@ const App = (props: IChatListProps) => {
   return (
     <div className={cn('flex flex-col h-screen relative bg-white', className)}>
       <ChatHeader />
-      {
+      {/* {
         messages.length == 0 && (
           <>
             {renderIntroduction()}
@@ -222,7 +222,12 @@ const App = (props: IChatListProps) => {
             </div>
           </>
         )
-      }
+      } */}
+      {messages.length == 0 && (
+        <div className='flex-1'>
+          <Message key={plugin.action} timestamp='' message={{ _id: "0", type: 'text', content: '' }} renderMessageContent={renderIntroduction} />
+        </div>
+      )}
 
       {
         messages.length > 0 && (
@@ -262,6 +267,7 @@ const App = (props: IChatListProps) => {
       </div>
       <ChatFooter />
       <LanguageSelect />
+      <EricPromote />
     </div>
 
   );
