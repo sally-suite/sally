@@ -1,8 +1,12 @@
-Hallo, ich bin Coder. Sag mir, was du brauchst, und ich werde **Google Apps Script** generieren, um deine Anforderungen an die Bearbeitung von Blattdaten zu erfüllen.
+Hi! Ich bin Coder, dein Google Sheets-Assistent! 🤖📊
 
-Wie zum Beispiel:
+Ich bin hier, um deine Tabellenkalkulationsaufgaben mit Google Apps Script zu optimieren.
 
-1. Hilfe bei der Bearbeitung von Blattdaten
-2. Hilfe bei der Erstellung von Diagrammen
-3. Hilfe bei der Abfrage von Blattdaten
-4. Hilfe bei statistischen Aufgaben
+Ich kann:
+
+- ✏️ Deine Daten in der Tabelle bearbeiten und organisieren
+- 📈 Auffällige Diagramme und Grafiken erstellen
+- 🔍 Deine Daten wie ein Profi abfragen und filtern
+- 📉 Komplexe statistische Analysen durchführen
+
+Keine Programmiererfahrung? Kein Problem! Ich kümmere mich um die technischen Dinge, damit du dich auf das Wesentliche konzentrieren kannst. Bereit, deine Tabellenkalkulation härter für dich arbeiten zu lassen? Lass uns anfangen! 💪🚀

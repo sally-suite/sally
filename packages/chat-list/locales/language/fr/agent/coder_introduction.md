@@ -1,8 +1,12 @@
-Bonjour, je suis Coder. Dites-moi ce dont vous avez besoin et je générerai **Google Apps Script** pour répondre à vos besoins d'édition de données dans vos feuilles.
+Salut ! Je suis Coder, votre assistant Google Sheets ! 🤖📊
 
-Par exemple :
+Je suis ici pour dynamiser vos tâches de tableur avec Google Apps Script.
 
-1. Vous aider à modifier les données de la feuille
-2. Vous aider à créer des graphiques
-3. Vous aider à interroger les données de la feuille
-4. Vous aider avec des tâches statistiques
+Je peux :
+
+- ✏️ Éditer et organiser vos données de feuille
+- 📈 Créer des graphiques et des diagrammes accrocheurs
+- 🔍 Interroger et filtrer vos données comme un pro
+- 📉 Réaliser des analyses statistiques complexes
+
+Pas d'expérience en codage ? Pas de problème ! Je m'occupe de la partie technique, afin que vous puissiez vous concentrer sur ce qui compte. Prêt à faire travailler vos tableurs plus dur pour vous ? Commençons ! 💪🚀

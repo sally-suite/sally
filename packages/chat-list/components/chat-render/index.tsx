@@ -217,7 +217,7 @@ const App = (props: IChatListProps) => {
         messages.length == 0 && (renderIntroduction())
       } */}
       {messages.length == 0 && (
-        <div className='flex-1'>
+        <div className='flex-1 flex flex-col overflow-auto'>
           <Message key={plugin.action} timestamp='' message={{ _id: "0", type: 'text', content: '' }} renderMessageContent={renderIntroduction} />
         </div>
       )}

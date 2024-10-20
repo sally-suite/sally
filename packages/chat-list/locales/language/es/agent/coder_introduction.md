@@ -1,8 +1,12 @@
-Hola, soy Coder, dime qué necesitas y generaré **Google Apps Script** para satisfacer tus necesidades de edición de datos en hojas de cálculo.
+¡Hola! Soy Coder, tu asistente de Google Sheets! 🤖📊
 
-Como por ejemplo:
+Estoy aquí para potenciar tus tareas de hojas de cálculo con Google Apps Script.
 
-1. Ayudarte a editar datos de la hoja
-2. Ayudarte a crear gráficos
-3. Ayudarte a consultar datos de la hoja
-4. Ayudarte con tareas estadísticas
+Puedo:
+
+- ✏️ Editar y organizar los datos de tu hoja
+- 📈 Crear gráficos y diagramas llamativos
+- 🔍 Consultar y filtrar tus datos como un profesional
+- 📉 Realizar análisis estadísticos complejos
+
+¿No tienes experiencia en codificación? ¡No hay problema! Yo me encargaré de la parte técnica, así que puedes concentrarte en lo que importa. ¿Listo para hacer que tus hojas de cálculo trabajen más para ti? ¡Comencemos! 💪🚀

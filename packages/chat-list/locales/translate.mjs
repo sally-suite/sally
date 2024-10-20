@@ -58,13 +58,20 @@ async function translate(lng, sourceFiles) {
 
 // 修改 main 函数，允许指定源文件
 async function main() {
-  const targetLangs = ['ar', 'de', 'es', 'fr', 'ja', 'ko', 'vi'];
+  const targetLangs = [
+    'ar',
+    'de',
+    'es',
+    'fr',
+    'ja',
+    'ko',
+    'vi',
+    'zh-CN',
+    'zh-TW',
+  ];
 
   // 指定要翻译的源文件
-  const sourceFiles = [
-    'agent/python_introduction.md',
-    'agent/coder_introduction.md',
-  ];
+  const sourceFiles = ['agent/coder_introduction.md'];
 
   for await (const lng of targetLangs) {
     await translate(lng, sourceFiles);
