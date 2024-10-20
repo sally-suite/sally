@@ -71,7 +71,7 @@ async function main() {
   ];
 
   // 指定要翻译的源文件
-  const sourceFiles = ['agent/coder_introduction.md'];
+  const sourceFiles = ['agent/excel_introduction.md'];
 
   for await (const lng of targetLangs) {
     await translate(lng, sourceFiles);

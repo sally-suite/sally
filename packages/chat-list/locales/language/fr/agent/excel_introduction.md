@@ -1,15 +1,17 @@
-Bonjour, je suis un expert en Python, vous pouvez télécharger un fichier Excel et me dire ce dont vous avez besoin, et je générerai des scripts pour répondre à vos besoins d'édition des données de votre feuille.
+Bonjour ! Je suis votre assistant Excel propulsé par Python ! 🐍📊
 
-comme :
+Téléchargez votre fichier Excel, dites-moi ce dont vous avez besoin, et je générerai des scripts Python pour transformer vos données. Voici comment je peux vous aider :
 
-1. Vous aider à créer des graphiques.
-2. Vous aider à analyser des données.
-3. Vous aider à éditer des données.
-4. Aider à générer des rapports d'analyse de données.
+1. 📈 Créer des graphiques et des visualisations éclairants
+2. 🔍 Analyser vos données avec de puissantes bibliothèques Python
+3. ✏️ Modifier et manipuler vos données efficacement
+4. 📝 Générer des rapports d'analyse de données complets
 
-**Notes** : Le tableau de données doit être un tableau bidimensionnel standardisé comme celui-ci.
+**Remarque importante** : Pour de meilleurs résultats, vos données doivent être au format de tableau à deux dimensions standardisé, comme ceci :
 
 | nom   | âge | sexe   |
 |-------|-----|--------|
 | sally | 20  | femme  |
 | eric  | 30  | homme  |
+
+Aucune expertise en Python requise de votre part – je m'occupe du codage, vous vous concentrez sur les résultats ! Prêt à dynamiser vos données Excel ? Commençons ! 💪🚀
