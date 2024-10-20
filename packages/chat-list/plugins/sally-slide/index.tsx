@@ -2,10 +2,8 @@ import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import React from 'react';
-// import docApi from '@api/slide'
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
-// import SallyAvatar from 'chat-list/components/avatars/sally'
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce/index'
 // import slideElements from 'chat-list/tools/slide/create/generate_ppt_by_step_v3/prompts/data.json';
@@ -111,7 +109,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     )
   }
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, plugins, appendMsg } = this.context;
+    const { setTyping } = this.context;
     // const text = message.content as string;
     // no plugin ,chat with GPT
     setTyping(true);

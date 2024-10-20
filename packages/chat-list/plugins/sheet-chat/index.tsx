@@ -1,9 +1,8 @@
 import { QuickReplyItem } from 'chat-list/types/message';
-import { ChatPluginBase, IChatPlugin, IModelConfig } from 'chat-list/types/plugin';
+import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { template } from 'chat-list/utils';
 import { getSheetDataInMarkdown } from 'chat-list/service/sheet';
-import { buildChatMessages } from 'chat-list/service/chat';
 import { MessagesSquare } from 'lucide-react';
 import { getValues } from 'chat-list/service/sheet';
 import chatAssistPrompt from './prompt/chat-assist.md';
@@ -13,21 +12,6 @@ export class SheetChat extends ChatPluginBase implements IChatPlugin {
   name = 'Chat with Sheet';
   icon = MessagesSquare;
   modelCache: any = null;
-  // model = async (): Promise<IModelConfig> => {
-  //   // if (this.modelCache) {
-  //   //   return this.modelCache;
-  //   // }
-  //   const values = await getValues();
-  //   const tableData = getSheetDataInMarkdown(values);
-  //   const msg = template(prompt, {
-  //     table: tableData,
-  //   });
-  //   this.modelCache = {
-  //     temperature: 0,
-  //     prompt: msg,
-  //   } as IModelConfig;
-  //   return this.modelCache;
-  // };
   action = 'chatsheet';
   shortDescription = "Chat with Sheet";
   description = instruction;

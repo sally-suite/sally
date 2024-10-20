@@ -10,7 +10,6 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce'
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import ContextSheet from "chat-list/components/context-sheet";
-import { ISheetInfo } from "chat-list/types/api/sheet";
 /**
  * Main service, task split ,plan
  */
