@@ -129,6 +129,8 @@
   "doc.wellcome_message": "안녕하세요, 저는 샐리입니다. 저와 채팅하거나 텍스트를 선택하고 메시지를 입력할 수 있습니다.",
   "doc.no_text_selected": "선택된 텍스트가 없습니다",
   "doc.remove_line_breaks": "줄 바꿈 제거",
+  "doc.add_emoji": "이모지 추가",
+  "doc.visualize_as_table": "표로 변환",
   "sheet.menu.data_context": "데이터 맥락",
   "sheet.menu.data_context_tip": "현재 채팅의 데이터 맥락 표시",
   "sheet.agent.analyst": "분석가",

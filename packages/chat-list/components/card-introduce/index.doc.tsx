@@ -57,6 +57,14 @@ export default function ToolList(props: IToolListProps) {
                 icon: '',
             },
             {
+                code: 'add_emoji',
+                icon: '',
+            },
+            {
+                code: 'visualize_as_table',
+                icon: '',
+            },
+            {
                 code: 'remove_line_breaks',
                 icon: 'Remove line breaks',
             },

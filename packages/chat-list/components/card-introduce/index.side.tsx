@@ -55,7 +55,11 @@ export default function ToolList(props: IToolListProps) {
             {
                 code: 'search_images',
                 icon: '',
-            }
+            },
+            {
+                code: 'add_emoji',
+                icon: '',
+            },
         ]
     }, []);
     const onSelect = (id: string) => {

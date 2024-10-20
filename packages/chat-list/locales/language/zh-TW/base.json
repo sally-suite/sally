@@ -129,6 +129,8 @@
   "doc.wellcome_message": "嗨，我是 Sally，您可以和我聊天或選擇文本並輸入您的訊息。",
   "doc.no_text_selected": "未選擇文本",
   "doc.remove_line_breaks": "刪除換行符",
+  "doc.add_emoji": "添加 Emojis",
+  "doc.visualize_as_table": "转成表格",
   "sheet.menu.data_context": "數據上下文",
   "sheet.menu.data_context_tip": "顯示當前聊天的數據上下文",
   "sheet.agent.analyst": "分析師",

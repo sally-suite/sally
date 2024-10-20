@@ -129,6 +129,8 @@
   "doc.wellcome_message": "مرحبًا، أنا سالي، يمكنك الدردشة معي أو تحديد النص وإدخال رسالتك.",
   "doc.no_text_selected": "لم يتم تحديد أي نص",
   "doc.remove_line_breaks": "إزالة فواصل الأسطر",
+  "doc.add_emoji": "إضافة Emojis",
+  "doc.visualize_as_table": "تحويل إلى جدول",
   "sheet.menu.data_context": "سياق البيانات",
   "sheet.menu.data_context_tip": "عرض سياق البيانات للدردشة الحالية",
   "sheet.agent.analyst": "محلل",
