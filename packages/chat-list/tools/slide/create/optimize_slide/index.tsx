@@ -2,11 +2,10 @@
 import description from './description.md'
 import { ChatState, ITool } from 'chat-list/types/plugin';
 import { generatePage } from './util';
-import { buildChatMessage, getImageSizeByBatch, searchImage } from 'chat-list/utils';
+import { getImageSizeByBatch, searchImage } from 'chat-list/utils';
 import slideApi from '@api/slide'
 import React from 'react';
 import CardSlideRender from 'chat-list/components/card-slide-render';
-
 
 
 export const func = async ({ from_page, to_page, language, context }: { from_page: string, to_page: string, language: string, context: ChatState }) => {
@@ -17,6 +16,7 @@ export const func = async ({ from_page, to_page, language, context }: { from_pag
 
     if (from_page && Number(from_page) > 0) {
         start = Number(from_page) - 1;
+        end = start;
     }
     if (to_page && Number(to_page) > 0) {
         end = Number(to_page) - 1;

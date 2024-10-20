@@ -13,9 +13,9 @@ import alert from './alert.md'
 export default function EricPromote() {
     const { appendMsg, showMessage, resetList, messages, plugin, plugins } = useChatState();
     const { points, user } = useUserState();
-    const { value: isAlert, setValue: setIsAlert } = useLocalStore('user-point-alert', false);
+    const { value: isPromoteAlert, setValue: setIsPromoteAlert } = useLocalStore('sally-promote-alert', false);
+    const { value: isPointAlert, setValue: setIsPointAlert } = useLocalStore('user-point-alert', false);
     const { i18n } = useTranslation();
-    const lastPoints = useRef(points);
     const navigate = useNavigate();
     const setAgent = (agent: string) => {
         const plg = plugins.find((p) => p.action === agent);
@@ -75,16 +75,18 @@ export default function EricPromote() {
         })
     }
     useEffect(() => {
-        if (points < 0 && lastPoints.current > 0) {
-            showPromo();
-        } else if (points > -5000 && points < -4000) {
-            if (!isAlert) {
-                setIsAlert(true);
+        if (points < 0) {
+            if (!isPromoteAlert) {
+                setIsPromoteAlert(true);
+                showPromo();
+            }
+        } else if (points < -4000) {
+            if (!isPointAlert) {
+                setIsPointAlert(true);
                 showAlert();
             }
         }
-        lastPoints.current = points;
     }, [points]);
 
-    return null;
+    return <></>;
 }

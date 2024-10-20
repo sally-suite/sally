@@ -9,7 +9,12 @@ import React from 'react';
 import { IChatMessage } from 'chat-list/types/message';
 import CardCatalogConfirm from 'chat-list/components/card-catalog-confirm';
 
-export const func = async ({ description, message, is_add_image, language, page_num, context }: { description: string, message: IChatMessage, language: string, page_num: number, is_add_image: boolean, is_use_search: boolean, context: ChatState }) => {
+interface ISlideParam {
+    outline: string, message: IChatMessage, language: string,
+    page_num: number, is_add_image: boolean, is_use_search: boolean,
+    context: ChatState
+}
+export const func = async ({ outline, message, is_add_image, language, page_num, context }: ISlideParam) => {
 
     const { appendMsg } = context;
     // const slideElements: ISlideItem[] = [];
@@ -25,13 +30,13 @@ export const func = async ({ description, message, is_add_image, language, page_
         fileContent = message.content;
     }
 
-    const catalog = await generateCatalog(description + '\n\n' + fileContent, pageNum, language);
+    const catalog = await generateCatalog(outline + '\n\n' + fileContent, pageNum, language);
 
     const catalogMsg = buildChatMessage(
-        <CardCatalogConfirm catalog={catalog} reference={description + '\n\n' + fileContent} addImages={is_add_image} language={language} />, 'card', 'assistant');
+        <CardCatalogConfirm catalog={catalog} reference={outline + '\n\n' + fileContent} addImages={is_add_image} language={language} />, 'card', 'assistant');
     appendMsg(catalogMsg);
 
-    return `TELL USER:"Please review Ounline and click on Confirm to continue" DO NOT SAY OTHER CONTENT.`;
+    return `Outline:\n\n${JSON.stringify(catalog)}\n\nTELL USER:"Please review Ounline and click on Confirm to continue" DO NOT SAY OTHER CONTENT.`;
 
 }
 
@@ -42,9 +47,9 @@ export default {
     parameters: {
         "type": "object",
         "properties": {
-            "description": {
+            "outline": {
                 "type": "string",
-                "description": `description of slide,from user input or context`
+                "description": `The outline of slide, from user input or context,don't leave out contextual information`
             },
             "is_add_image": {
                 "type": "boolean",
