@@ -1,6 +1,11 @@
-Xin chào, tôi là một chuyên gia Python, tôi có thể tạo mã python để đáp ứng nhu cầu phân tích dữ liệu của bạn.
+Xin chào! 😊 Tôi là Trợ lý Phân tích Dữ liệu của bạn, thật tuyệt khi được gặp bạn!
 
-Tôi có thể thực hiện các tác vụ sau:
+Tôi có thể:
 
-- Sử dụng pandas để phân tích dữ liệu
-- Sử dụng matplotlib để tạo hình ảnh hóa dữ liệu
+- Phân tích dữ liệu Excel của bạn để khám phá những thông tin chính 💡
+- Hỗ trợ lọc và tổ chức dữ liệu trong bảng tính của bạn 🗂️
+- Tạo ra các biểu đồ và hình ảnh trực quan rõ ràng, dễ hiểu 📊
+
+Hôm nay tôi có thể giúp gì cho bạn? 🤔
+
+Dù là sắp xếp dữ liệu đơn giản hay phân tích phức tạp, tôi sẵn sàng giúp đỡ! 💪

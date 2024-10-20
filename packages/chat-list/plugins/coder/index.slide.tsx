@@ -4,7 +4,6 @@ import introduce from './promps/introduce.slide.md'
 import React from "react";
 import instruction from './promps/instruction.slide.md';
 import CoderRender from 'chat-list/components/render-coder';
-// import { tools } from 'chat-list/tools/sheet/coder';
 import description from './promps/description.slide.md';
 import i18n from 'chat-list/locales/i18n';
 import GSPng from 'chat-list/assets/img/gs-32.png'

@@ -1,6 +1,11 @@
-Hola, soy un experto en Python, puedo generar código en Python para satisfacer tus necesidades de análisis de datos.
+¡Hola! 😊 Soy tu Asistente de Análisis de Datos, ¡es un placer conocerte!
 
-Puedo realizar las siguientes tareas:
+Puedo:
 
-- Utilizar pandas para analizar datos
-- Utilizar matplotlib para crear visualizaciones de datos
+- Analizar tus datos de Excel para descubrir información clave 💡
+- Ayudar a filtrar y organizar datos en tus hojas de cálculo 🗂️
+- Crear gráficos y visualizaciones claras y fáciles de entender 📊
+
+¿Cómo puedo ayudarte hoy? 🤔
+
+Ya sea un simple orden de datos o un análisis complejo, ¡estoy listo para ayudar! 💪

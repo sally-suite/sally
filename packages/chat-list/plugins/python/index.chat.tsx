@@ -1,16 +1,13 @@
 import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import introduce from './promps/introduce.chat.md'
 import React from "react";
 import instruction from './promps/instruction.md';
 import PythonRender from 'chat-list/components/render-python';
-// import { tools } from 'chat-list/tools/sheet/coder';
 import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import { initEnv } from "chat-list/tools/sheet/python/util";
-// import avatarPng from 'chat-list/assets/img/python-32.png';
 import CardUpload from 'chat-list/components/card-upload'
 import avatarPng from 'chat-list/assets/img/excel-32.png';
 import { blobToBase64Image, resizeImg } from "chat-list/utils";

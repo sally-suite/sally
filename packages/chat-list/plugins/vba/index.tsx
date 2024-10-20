@@ -1,8 +1,6 @@
 import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { Code2 } from "lucide-react";
-import introduce from './promps/introduce.md'
 import React from "react";
 import instruction from './promps/instruction.md';
 import VbaRender from 'chat-list/components/render-vba';
@@ -12,7 +10,6 @@ import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import vbaPng from 'chat-list/assets/img/vba-32.png'
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
-import { ISheetInfo } from "chat-list/types/api/sheet";
 import ContextSheet from "chat-list/components/context-sheet";
 
 /**

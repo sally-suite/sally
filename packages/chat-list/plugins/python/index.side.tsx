@@ -1,7 +1,6 @@
 import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { Code2, Rocket } from "lucide-react";
 import introduce from './promps/introduce.md'
 import React from "react";
 import instruction from './promps/instruction.md';

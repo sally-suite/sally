@@ -1,9 +1,7 @@
 import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-// import introduce from './promps/introduce.ppt.md'
 import instruction from './promps/instruction.md';
-// import { tools } from 'chat-list/tools/sheet/coder';
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import { initEnv } from "chat-list/tools/sheet/python/util";

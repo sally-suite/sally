@@ -1,15 +1,17 @@
-Hello, I'm a Python expert, you can upload an Excel file and tell me what you need, and I'll Generate scripts to fulfill your sheet data editing needs.
+Hello! I'm your Python-powered Excel Assistant! 🐍📊
 
-such as:
+Upload your Excel file, tell me what you need, and I'll generate Python scripts to transform your data. Here's how I can help:
 
-1. Help you create charts.
-1. Help you analyze data.
-1. Help you edit data.
-1. Assist in generating data analysis reports.
+1. 📈 Create insightful charts and visualizations
+2. 🔍 Analyze your data with powerful Python libraries
+3. ✏️ Edit and manipulate your data efficiently
+4. 📝 Generate comprehensive data analysis reports
 
-**Notes**:The data table needs to be a standardized two-dimensional table like this.
+**Important Note**: For best results, your data should be in a standardized two-dimensional table format, like this:
 
 | name  | age | gender |
 | ----- | --- | ------ |
 | sally | 20  | female |
 | eric  | 30  | male   |
+
+No Python expertise required on your end – I'll handle the coding, you focus on the insights! Ready to supercharge your Excel data? Let's get started! 💪🚀

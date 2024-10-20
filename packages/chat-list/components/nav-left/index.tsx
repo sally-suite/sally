@@ -109,7 +109,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                         }{
                             !user.image && (
                                 <div className="h-10 w-10 rounded-full flex shrink-0 justify-center items-center border bg-gray-200 text-xl "  >
-                                    {user.email.charAt(0).toUpperCase()}
+                                    {user?.email?.charAt(0).toUpperCase()}
                                 </div>
                             )
                         }

@@ -1,22 +1,17 @@
 import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { Code2, Rocket } from "lucide-react";
-import introduce from './promps/introduce.md'
 import React from "react";
 import instruction from './promps/instruction.md';
 import PythonRender from 'chat-list/components/render-python';
 // import { tools } from 'chat-list/tools/sheet/coder';
-import { getSheetInfo, getValues } from "chat-list/service/sheet";
+import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import { initEnv } from "chat-list/tools/sheet/python/util";
 import avatarPng from 'chat-list/assets/img/python-32.png';
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
-import { ISheetInfo } from "chat-list/types/api/sheet";
 import ContextSheet from "chat-list/components/context-sheet";
-import CardConfirm from 'chat-list/components/card-confirm'
-import { buildChatMessage } from "chat-list/utils";
 /**
  * Code generation and run it in Google Apps Script
  */

@@ -1,4 +1,10 @@
-Hi, I can help you write Formula, You can input commands like this:
+Hi! 👋 I'm your Formula Assistant, ready to help with all your formula needs! 🧪⚛️
 
-1. Help me with the chemical formula for iron.
-1. Help me generate the mass-energy equation.
+Whether you're working on chemistry, physics, or any other field that uses formulas, I've got you covered. Just input your request, and I'll provide the formula you need.
+
+Here's how you can ask for help:
+
+1. "Help me with the chemical formula for iron."
+2. "Help me generate the mass-energy equation."
+
+Ready to explore the world of formulas? Let's get started! 🚀

@@ -61,7 +61,10 @@ async function main() {
   const targetLangs = ['ar', 'de', 'es', 'fr', 'ja', 'ko', 'vi'];
 
   // 指定要翻译的源文件
-  const sourceFiles = ['agent/eric_introduction.md'];
+  const sourceFiles = [
+    'agent/python_introduction.md',
+    'agent/coder_introduction.md',
+  ];
 
   for await (const lng of targetLangs) {
     await translate(lng, sourceFiles);
