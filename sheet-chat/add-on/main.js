@@ -43,8 +43,8 @@ function onSheetOpen() {
     .createMenu(APP_NAME)
     // .addItem('Start', 'showMainPanel')
     .addItem('🚀 Launch', 'showChatPanelForSheet')
-    .addItem('👩‍💻 Edit with Google Apps Script', 'showCoderForSheet')
-    .addItem('🧑‍🔬 Analyze with Python', 'showPythonForSheet')
-    .addItem('📓 Analyze with Jupyter', 'showJupyterForSheet')
+    .addItem('👩‍💻 Edit Data by Chat', 'showCoderForSheet')
+    .addItem('🧑‍🔬 Data Analysis', 'showPythonForSheet')
+    .addItem('📓 Analysis Note', 'showJupyterForSheet')
     .addToUi();
 }
