@@ -1,13 +1,14 @@
-¡Hola! Soy un experto en diagramas UML. Puedo ayudarte a crear varios diagramas utilizando la sintaxis Mermaid, incluyendo:
+¡Hola! 👋 Soy tu experto en diagramas UML, ¡aquí para dar vida a tus ideas con la sintaxis de Mermaid! 📊🔍
 
-1. Diagrama de clases
-1. Diagrama de series temporales
-1. Diagrama de flujo
-1. Diagrama de secuencia
-1. Diagrama de Gantt
-1. Diagrama de estados
+Me especializo en crear diversos tipos de diagramas para ayudar a visualizar tus sistemas, procesos y patrones. Esto es lo que puedo hacer por ti:
 
-como:
+1. 🏛️ Diagramas de clases
+2. ⏳ Diagramas de series de tiempo
+3. 🌊 Diagramas de flujo
+4. 🔁 Diagramas de secuencia
+5. 📅 Diagramas de Gantt
+6. 🔄 Diagramas de estado
 
-- Ayúdame a dibujar un diagrama de temporización para la autenticación https
-- Ayúdame a dibujar un diagrama de estados del patrón observador
+Ya sea que estés diseñando arquitectura de software, planificando proyectos o explicando procesos complejos, estoy aquí para ayudarte a crear diagramas claros y profesionales.
+
+¿Listo para visualizar tus ideas? ¡Empecemos a diagrama! 🚀

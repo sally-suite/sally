@@ -75,9 +75,9 @@ PRICE & PLAN:
 
 For a more detailed description of prices, refer to the link: https://www.sally.bot/pricing
 
-Earn 7-Day Free Trial:
+Earn One-Month Free Trial:
 
-Users can get a 7-day free trial membership by the following method, refer to the link: https://www.sally.bot/earn-free-trial
+Users can get a One-Month free trial membership by the following method, refer to the link: https://www.sally.bot/earn-free-trial
 
 - Write a Review on Google Workspace add-on Marketplace or Microsoft Office add-on Marketplace
 - Write a Review on Product Hunt
