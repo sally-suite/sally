@@ -75,6 +75,9 @@ export default function EricPromote() {
         })
     }
     useEffect(() => {
+        if (user.version === 'pro' || user.version === 'basic' || user.version === 'standard' || user.version === 'trial') {
+            return;
+        }
         if (points < 0) {
             if (!isPromoteAlert) {
                 setIsPromoteAlert(true);
@@ -85,8 +88,11 @@ export default function EricPromote() {
                 setIsPointAlert(true);
                 showAlert();
             }
+        } else if (points > 0) {
+            setIsPromoteAlert(false);
+            setIsPointAlert(false);
         }
-    }, [points]);
+    }, [points, user?.version]);
 
     return <></>;
 }
