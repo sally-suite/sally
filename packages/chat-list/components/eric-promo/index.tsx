@@ -15,8 +15,9 @@ export default function EricPromote() {
     const { points, user } = useUserState();
     const { value: isPromoteAlert, setValue: setIsPromoteAlert } = useLocalStore('sally-promote-alert', false);
     const { value: isPointAlert, setValue: setIsPointAlert } = useLocalStore('user-point-alert', false);
-    const { i18n } = useTranslation();
+    const { t, i18n } = useTranslation();
     const navigate = useNavigate();
+
     const setAgent = (agent: string) => {
         const plg = plugins.find((p) => p.action === agent);
         if (plugin) {
@@ -42,10 +43,22 @@ export default function EricPromote() {
             if (done) {
                 const msg = buildChatMessage((
                     (
-                        <div className=''>
+                        <div className='flex flex-col items-start space-y-2'>
+                            <Button size='sm' variant='secondary' onClick={() => {
+                                window.open('https://www.sheet-chat.site/pricing', '_blank')
+                            }}>
+                                {t('common.plans_pricing', 'Plans & Pricing')}
+                            </Button>
+                            <Button size='sm' variant='secondary' onClick={() => {
+                                window.open('https://www.sheet-chat.site/earn-free-trial', '_blank')
+                            }}>
+                                {t('common.earn_free_trial', 'Earn Free Trial')}
+                            </Button>
                             <Button size='sm' variant='secondary' onClick={() => {
                                 setAgent(`eric`)
-                            }}>Chat with Eric</Button>
+                            }}>
+                                {t('common.technical_support', 'Feedback')}
+                            </Button>
                         </div>
                     )
                 ), 'card')
@@ -63,10 +76,22 @@ export default function EricPromote() {
             if (done) {
                 const msg = buildChatMessage((
                     (
-                        <div className=''>
+                        <div className='flex flex-col items-start space-y-2'>
+                            <Button size='sm' variant='secondary' onClick={() => {
+                                window.open('https://www.sheet-chat.site/pricing', '_blank')
+                            }}>
+                                {t('common.plans_pricing', 'Plans & Pricing')}
+                            </Button>
+                            <Button size='sm' variant='secondary' onClick={() => {
+                                window.open('https://www.sheet-chat.site/earn-free-trial', '_blank')
+                            }}>
+                                {t('common.earn_free_trial', 'Earn Free Trial')}
+                            </Button>
                             <Button size='sm' variant='secondary' onClick={() => {
                                 setAgent(`eric`)
-                            }}>Chat with Eric</Button>
+                            }}>
+                                {t('common.technical_support', 'Feedback')}
+                            </Button>
                         </div>
                     )
                 ), 'card')
