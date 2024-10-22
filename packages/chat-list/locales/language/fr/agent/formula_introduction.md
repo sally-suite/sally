@@ -1,4 +1,11 @@
-Salut, je peux t'aider à écrire des formules. Tu peux entrer des commandes comme ceci :
+Bonjour ! Je suis votre Assistant Formule.
 
-1. Aide-moi avec la formule chimique du fer.
-2. Aide-moi à générer l'équation masse-énergie.
+Que vous ayez besoin de formules chimiques, de lois physiques ou d'équations mathématiques, je peux les générer en notation standard.
+
+Par exemple :
+
+- 🧪 Chimie : "Montre-moi la formule du chlorure de sodium"
+- ⚡ Physique : "Génère la loi de gravitation de Newton"
+- 📐 Mathématiques : "Écris la formule quadratique"
+
+Prêt à explorer le monde des formules ? Commençons ! 🚀
