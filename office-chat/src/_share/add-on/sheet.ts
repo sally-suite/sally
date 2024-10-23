@@ -1302,7 +1302,8 @@ export async function createPivotTable({
             const hierarchy = pivotTable.hierarchies.getItem(hierarchyName);
             const dataHierarchy = pivotTable.dataHierarchies.add(hierarchy);
             // 默认使用求和汇总
-            dataHierarchy.summarizeBy = Excel.AggregationFunction.sum;
+            // dataHierarchy.summarizeBy = summarize_by || Excel.AggregationFunction.sum;
+            dataHierarchy.summarizeBy = ((Excel.AggregationFunction as any)[summarize_by.toLowerCase()]) || Excel.AggregationFunction.sum;
         }
 
         // 添加过滤器
