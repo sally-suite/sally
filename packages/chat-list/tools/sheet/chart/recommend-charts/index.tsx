@@ -27,7 +27,7 @@ export async function main({ source_range = '', charts_params = [], context, fro
         }
     }, {});
 
-    const chartParams = [];
+    const chartParams = charts_params;
     // let chartDefine = "Here is the chart creation information, please check if it is correct, if not, please adjust the table or change the selected range.\n\n";
     let reason = '';
     for (let i = 0; i < charts_params.length; i++) {
@@ -101,14 +101,14 @@ export default {
                             "description": `Generate title according user's input`
                         },
                         "x_axis_title": {
-                            "type": "string",
-                            "description": `Column name corresponding to the X-axis,the value is strictly from sheet headers`
+                            "type": "number",
+                            "description": `Column number corresponding to the X-axis,the value is strictly from sheet header number`
                         },
                         "y_axis_titles": {
                             "type": "array",
-                            "description": `Column names user selected to show in chart at Y-axis,the value is strictly from sheet headers`,
+                            "description": `Column numbers user selected to show in chart at Y-axis,the value is strictly from sheet header number`,
                             "items": {
-                                "type": "string"
+                                "type": "number"
                             }
                         },
                         "explanation": {

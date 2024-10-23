@@ -71,11 +71,11 @@ export async function addChart(agrs: any = {}) {
             position: tarPosition
         };
         const chartImageUrl = await sheetApi.AddChart(option);
-        context.appendMsg(buildChatMessage(
-            <CardChart options={option} autoAdd={false} />,
-            'card',
-            'assistant'
-        ));
+        // context.appendMsg(buildChatMessage(
+        //     <CardChart options={option} autoAdd={false} />,
+        //     'card',
+        //     'assistant'
+        // ));
         // console.log(chartImageUrl)
         const url = image.set(chartImageUrl, `google.chart/${title.replace(/\s+/g, '')}`)
         return `Here is ${title} chart image link: ![${title}](${url})\n${explanation}`;
@@ -104,14 +104,14 @@ export default {
                 "description": `Generate title according user's input`
             },
             "x_axis_title": {
-                "type": "string",
-                "description": `Column name corresponding to the X-axis`
+                "type": "number",
+                "description": `Column number corresponding to the X-axis`
             },
             "y_axis_titles": {
                 "type": "array",
-                "description": `Column names user selected to show in chart at Y-axis`,
+                "description": `Column numbers user selected to show in chart at Y-axis`,
                 "items": {
-                    "type": "string"
+                    "type": "number"
                 }
             },
             "explanation": {

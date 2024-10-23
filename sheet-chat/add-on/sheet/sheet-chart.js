@@ -25,7 +25,7 @@ function AddChart({
   address = '',
   type = 'Line',
   title = '',
-  xAxisTitle = '',
+  xAxisTitle = 1,
   yAxisTitle = '',
   yAxisTitles = [],
   isStack = true,
@@ -41,18 +41,18 @@ function AddChart({
   const chartPostionCol = col + numCols + 1;
   const chartPostionRow = row;
   const chartPosition = position.length > 0 ? position : [2, 2];
-  const yCols = yAxisTitles.map((title) => {
-    const idx = values.findIndex((val) => {
-      if (!val) {
-        return null;
-      }
-      return (
-        val.replace(/[\r\n\s]+/g, '').toLowerCase() ==
-        title.replace(/[\r\n\s]+/g, '').toLowerCase()
-      );
-    });
+  const yCols = yAxisTitles.map((colNumber) => {
+    // const idx = values.findIndex((val) => {
+    //   if (!val) {
+    //     return null;
+    //   }
+    //   return (
+    //     val.replace(/[\r\n\s]+/g, '').toLowerCase() ==
+    //     title.replace(/[\r\n\s]+/g, '').toLowerCase()
+    //   );
+    // });
 
-    return idx + col;
+    return colNumber - 1 + col;
   });
   const yRanges = yCols.map((col) => {
     return sheet.getRange(row, col, numRows, 1);
@@ -63,18 +63,18 @@ function AddChart({
   });
 
   const titles = [xAxisTitle];
-  const titleCols = titles.concat(yAxisTitles).map((title) => {
-    const idx = values.findIndex((val) => {
-      if (!val) {
-        return null;
-      }
-      return (
-        val.replace(/[\r\n\s]+/g, '').toLowerCase() ==
-        title.replace(/[\r\n\s]+/g, '').toLowerCase()
-      );
-    });
+  const titleCols = titles.concat(yAxisTitles).map((colNumber) => {
+    // const idx = values.findIndex((val) => {
+    //   if (!val) {
+    //     return null;
+    //   }
+    //   return (
+    //     val.replace(/[\r\n\s]+/g, '').toLowerCase() ==
+    //     title.replace(/[\r\n\s]+/g, '').toLowerCase()
+    //   );
+    // });
 
-    return idx + col;
+    return colNumber - 1 + col;
   });
 
   const ranges = titleCols.map((col) => {
@@ -87,9 +87,9 @@ function AddChart({
     chart = chart.addRange(range);
   });
   let chartTitle = title;
-  if (!title && yAxisTitles.length === 1) {
-    chartTitle = yAxisTitles[0];
-  }
+  // if (!title && yAxisTitles.length === 1) {
+  //   chartTitle = yAxisTitles[0];
+  // }
   chart = chart
     .setMergeStrategy(Charts.ChartMergeStrategy.MERGE_COLUMNS)
     .setTransposeRowsAndColumns(false)

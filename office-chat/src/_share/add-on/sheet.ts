@@ -557,9 +557,9 @@ interface AddChartOption {
     address: string,
     type: string,
     title: string,
-    xAxisTitle: string,
+    xAxisTitle: number,
     yAxisTitle: string,
-    yAxisTitles: string[],
+    yAxisTitles: number[],
     isStack: boolean,
     position: number[]
 }
@@ -569,7 +569,7 @@ export const AddChart = async (option: AddChartOption) => {
         address = '',
         type = 'Line',
         title = '',
-        xAxisTitle = '',
+        xAxisTitle = 1,
         yAxisTitle = '',
         yAxisTitles = [],
         isStack = false,
@@ -629,23 +629,12 @@ export const AddChart = async (option: AddChartOption) => {
         const numRows = activeRange.rowCount;
         const numCols = activeRange.columnCount;
         const titles: any = [xAxisTitle];
-        const columns: string[] = titles.concat(yAxisTitles);
-        const titleCols: { col: number, title: string }[] = columns.map((title: string) => {
-            const idx = headers.findIndex((val) => {
-                if (!val) {
-                    return false;
-                }
-                return (
-                    val.replace(/[\r\n\s]+/g, '').toLowerCase() ==
-                    title.replace(/[\r\n\s]+/g, '').toLowerCase()
-                );
-            });
-            if (idx == -1) {
-                return null;
-            }
+        const columns: number[] = titles.concat(yAxisTitles);
+        const titleCols: { col: number, title: string }[] = columns.map((col: number) => {
+            const title = headers[col - 1];
             return {
                 title: title,
-                col: idx + col
+                col: col
             }
         }).filter(p => !!p);
         if (titleCols.length <= 0) {
@@ -1085,8 +1074,9 @@ export const getActiveRange = async () => {
 }
 
 interface IValuesParams {
+    index: number;
     title: string;
-    summarize_by: string;
+    summarize_by: Excel.AggregationFunction | "Unknown" | "Automatic" | "Sum" | "Count" | "Average" | "Max" | "Min" | "Product" | "CountNumbers" | "StandardDeviation" | "StandardDeviationP" | "Variance" | "VarianceP";
     show_as: string;
 }
 
@@ -1097,7 +1087,7 @@ const ShowAsMap: any = {
     'PERCENT_OF_GRAND_TOTAL': 'PercentOfGrandTotal',
 }
 
-export function createPivotTable({
+export function createPivotTable2({
     title = '',
     source_range = '',
     rows = [],
@@ -1181,6 +1171,275 @@ export function createPivotTable({
 }
 
 
+export async function isSelectedRangePivotTable(context: any, dataRange: any) {
+    try {
+        const range = dataRange || context.workbook.getSelectedRange();
+        range.load("isPartOfPivotTable");
+        await context.sync();
+        return range.isPartOfPivotTable;
+    } catch (error) {
+        console.error("Error checking if range is pivot table:", error);
+        throw error;
+    }
+}
+
+// 获取包含选中区域的透视表（如果存在的话）
+export async function getPivotTableFromSelection(context: any, dataRange: any) {
+    try {
+        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        const range = dataRange || context.workbook.getSelectedRange();
+
+        // 加载必要的属性
+        range.load("isPartOfPivotTable");
+        sheet.pivotTables.load("items");
+        await context.sync();
+
+        if (!range.isPartOfPivotTable) {
+            return null;
+        }
+
+        // 遍历工作表中的所有透视表
+        const pivotTables = sheet.pivotTables.items;
+        for (let pivotTable of pivotTables) {
+            // 加载透视表范围
+            pivotTable.layout.load("layoutRange");
+            await context.sync();
+
+            // 检查选中区域是否在此透视表范围内
+            if (this.isRangeOverlapping(range, pivotTable.layout.layoutRange)) {
+                // 加载更多透视表属性以供使用
+                pivotTable.load([
+                    "name",
+                    "rowHierarchies",
+                    "columnHierarchies",
+                    "dataHierarchies",
+                    "filterHierarchies"
+                ]);
+                await context.sync();
+                return pivotTable;
+            }
+        }
+        return null;
+    } catch (error) {
+        console.error("Error getting pivot table from selection:", error);
+        throw error;
+    }
+}
+
+export async function createPivotTable({
+    title = '',
+    source_range = '',
+    rows = [],
+    columns = [],
+    values = [],
+    filters = [],
+    chartConfigs = [] // 每个图表的配置
+}: {
+    title?: string,
+    source_range?: string,
+    rows?: number[],
+    columns?: number[],
+    values?: IValuesParams[],
+    filters?: number[],
+    chartConfigs: {
+        chartType: any;
+        titleSuffix: string;
+        // position: number[];
+        // column: number;
+    }[]
+}) {
+    return await Excel.run(async (context) => {
+        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        const dataRange = sheet.getRange(source_range);
+        dataRange.load("values");
+
+        await context.sync();
+        let pivotSheet;
+        let pivotTable;
+
+        const isPivotTable = await isSelectedRangePivotTable(context, dataRange);
+        console.log('isPivotTable', isPivotTable)
+        if (isPivotTable) {
+            pivotSheet = sheet;
+            pivotTable = await getPivotTableFromSelection(context, dataRange);
+        } else {
+            // 添加之前判断是否已经存在同名的sheet
+            let newTitle = title;
+            pivotSheet = context.workbook.worksheets.getItemOrNullObject(newTitle);
+            await context.sync();
+            let i = 0;
+            // 如果存在,修改title,直到title不重复
+            while (!pivotSheet.isNullObject) {
+                console.log(pivotSheet.isNullObject)
+                newTitle = `${title}_${++i}`;
+                pivotSheet = context.workbook.worksheets.getItemOrNullObject(newTitle);
+                await context.sync();
+            }
+            pivotSheet = context.workbook.worksheets.add(newTitle);
+            let rangeToPlacePivot = pivotSheet.getRange("A1");
+            // 创建透视表
+            pivotTable = sheet.pivotTables.add(title, dataRange, rangeToPlacePivot); // 修正参数顺序
+        }
+
+        // 添加行
+        for (const rowIndex of rows) {
+            const hierarchyName = dataRange.values[0][rowIndex - 1];
+            const hierarchy = pivotTable.hierarchies.getItem(hierarchyName); // 使用正确的API获取层次结构
+            pivotTable.rowHierarchies.add(hierarchy); // 使用正确的添加行层次结构方法
+        }
+
+        // 添加列
+        for (const colIndex of columns) {
+            const hierarchyName = dataRange.values[0][colIndex - 1];
+            const hierarchy = pivotTable.hierarchies.getItem(hierarchyName);
+            pivotTable.columnHierarchies.add(hierarchy);
+        }
+
+        // 添加值
+        for (const valueConfig of values) {
+            const { index, summarize_by } = valueConfig;
+            const hierarchyName = dataRange.values[0][index - 1];
+            const hierarchy = pivotTable.hierarchies.getItem(hierarchyName);
+            const dataHierarchy = pivotTable.dataHierarchies.add(hierarchy);
+            // 默认使用求和汇总
+            dataHierarchy.summarizeBy = Excel.AggregationFunction.sum;
+        }
+
+        // 添加过滤器
+        for (const filterIndex of filters) {
+            const hierarchyName = dataRange.values[0][filterIndex - 1];
+            console.log(hierarchyName)
+            const hierarchy = pivotTable.hierarchies.getItem(hierarchyName);
+            pivotTable.filterHierarchies.add(hierarchy);
+        }
+
+        await context.sync();
+        // 实现 sleep(1000);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+
+        var pivotTables = pivotSheet.pivotTables;
+        pivotTables.load("items");
+        await context.sync();
+
+        // 获取透视表
+        var pivotTable0 = pivotTables.getItem(title)
+
+        // 获取透视表范围用于创建图表
+        const pivotRange = pivotTable0.layout.getRange();
+        pivotRange.load(["address", "left", "width"]);
+        await context.sync();
+
+
+        const chartMap: { [x: string]: Excel.ChartType } = {
+            // Timeline: Excel.ChartType.,
+            Area: Excel.ChartType.area,
+            Bar: Excel.ChartType.barClustered,
+            Bubble: Excel.ChartType.bubble,
+            // Candlestick: Excel.ChartType.can,
+            Column: Excel.ChartType.columnClustered,
+            // Combo: Excel.ChartType.combo,
+            // Gauge: Excel.ChartType.gauge,
+            Geo: Excel.ChartType.regionMap,
+            Histogram: Excel.ChartType.histogram,
+            Radar: Excel.ChartType.radar,
+            Line: Excel.ChartType.line,
+            // Org: Excel.ChartType.org,
+            Pie: Excel.ChartType.pie,
+            Scatter: Excel.ChartType.xyscatter,
+            // Sparkline: Excel.ChartType.sparkline,
+            // SteppedArea: Excel.ChartType.st,
+            // Table: Excel.ChartType.table,
+            Treemap: Excel.ChartType.treemap,
+            Waterfall: Excel.ChartType.waterfall,
+        };
+        let chartLeft = pixelsToPoints(pivotRange.left + pivotRange.width);
+        // 创建多个图表
+        for (const config of chartConfigs) {
+            const { chartType, titleSuffix, } = config;
+            const chartTypeValue = chartMap[chartType];
+            // 创建图表
+            const chart = pivotSheet.charts.add(
+                chartTypeValue, // 使用正确的图表类型枚举
+                pivotRange,
+                Excel.ChartSeriesBy.auto
+            );
+
+            // 设置图表标题
+            chart.title.text = `${title} - ${titleSuffix}`;
+
+            // 设置图表位置（可选）
+            // chart.setPosition("G12", "M30"); // 根据需要调整位置
+            const dataRangeLeft = pivotRange.left + pivotRange.width;
+
+            chart.left = chartLeft;
+            chart.top = pixelsToPoints(50)
+            chart.width = pixelsToPoints(360)
+            chart.height = pixelsToPoints(240)
+
+            chartLeft = chartLeft + pixelsToPoints(410)
+            // 注意：在新版本的Office JS API中，不需要显式添加系列
+            // 图表会自动使用透视表数据
+
+
+            // const {
+            //     chartType,
+            //     titleSuffix,
+            //     yValues = [] // 要显示的列索引数组
+            // } = config;
+            // const chartTypeValue = chartMap[chartType];
+            // // 创建图表,默认使用row的range
+            // // 获取pivotRange的第一列作为range对象
+            // const rowIndex = pivotRange.rowIndex
+            // const columnIndex = pivotRange.columnIndex
+            // const rowCount = pivotRange.rowCount
+            // const columnCount = pivotRange.columnCount
+            // const range = pivotSheet.getRangeByIndexes(rowIndex, columnIndex, rowCount, 1);
+
+            // const chart = pivotSheet.charts.add(
+            //     chartTypeValue,
+            //     range,
+            //     Excel.ChartSeriesBy.columns
+            // )
+
+            // const chart = pivotSheet.charts.add(
+            //     chartTypeValue,
+            //     pivotRange,
+            //     Excel.ChartSeriesBy.auto
+            // );
+
+            // // 清除自动创建的系列
+            // chart.series.load("count");
+            // await context.sync();
+
+            // const seriesCount = chart.series.count;
+            // for (let i = seriesCount - 1; i >= 0; i--) {
+            //     chart.series.getItemAt(i).delete();
+            // }
+            // await context.sync();
+
+            // // 根据yValues添加系列
+            // for (const columnIndex of yValues) {
+            //     // 获取列标题作为系列名称
+            //     const columnName = dataRange.values[0][columnIndex];
+
+            //     // 获取对应的数据层次结构
+            //     const hierarchy = pivotTable.hierarchies.getItem(columnName);
+
+            //     // 添加数据系列
+            //     chart.series.add(columnName);
+            // }
+
+            // // 设置图表标题
+            // chart.title.text = `${title} - ${titleSuffix}`;
+            // await context.sync();
+        }
+
+        await context.sync();
+    }).catch((error) => {
+        console.error("Error:", error);
+        throw error; // 向上传递错误以便调用者处理
+    });
+}
 
 export const openDialog = async (fullUrl: string, options: any = {}, callback?: (result: any) => void): Promise<void> => {
     const { height = 60, width = 30 } = options;
