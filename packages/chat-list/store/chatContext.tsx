@@ -635,7 +635,7 @@ const ChatProvider = ({
 
   useEffect(() => {
     loadAgents();
-  }, [])
+  }, [user.isAuthenticated])
 
   // console.log('agent_tools', agentTools)
 
