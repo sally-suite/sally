@@ -38,7 +38,8 @@ export default function index(props: ISelectedTextProps) {
             // data += `SLIDES:\n\n${content}`;
             setSlides(selectSlides);
         }
-        if (!selectedText && (!slides && slides.length == 0)) {
+        console.log(slides)
+        if (!selectedText && slides && slides.every(slide => Array.isArray(slide.texts) && slide.texts.every(text => text === ""))) {
             data = '';
         } else {
             data = JSON.stringify({
