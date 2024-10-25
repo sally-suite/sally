@@ -51,9 +51,9 @@ export const getModelList = memoize((version: 'free' | 'pro' | 'basic' | 'standa
     if (version == 'free' || version == 'standard' || version == 'pro' || version == 'trial') {
         return MODEL_LIST;
     }
-    if (version == 'basic') {
-        return MODEL_LIST.filter(item => item.value == DEFAULT_MODEL)
-    }
+    // if (version == 'basic') {
+    //     return MODEL_LIST.filter(item => item.value == DEFAULT_MODEL)
+    // }
     return MODEL_LIST;
 });
 

@@ -82,92 +82,112 @@ export async function func(agrs: IPivotTableParams = {}) {
 }
 
 export default {
-    "type": 'function',
+    "type": "function",
     "name": "generate_pivot_table",
-    "description": description,
-    "tip": "create pivot table for me, I want to ",
+    "description": "Design a pivot table to analyze and summarize data by organizing fields into rows, columns, values and filters. The resulting table will show aggregated values (like sum, average, count) at intersections of row and column groups. Charts will be recommended based on your data structure and analysis goals.",
+    "tip": "Create a pivot table to analyze and visualize your data. Specify how you want to organize, summarize, and display the information.",
     "icon": LineChart,
     "parameters": {
         "type": "object",
         "properties": {
             "title": {
                 "type": "string",
-                "description": `Pivot table title`
+                "description": "Title of the pivot table",
+                "minLength": 1,
+                "maxLength": 100
             },
             "source_range": {
                 "type": "string",
-                "description": `Source data range,in A1Notation`
+                "description": "Source data range in A1 notation (e.g., 'A1:H50' or 'Sheet1!A1:H50')",
+                "pattern": "^([A-Za-z0-9]+!)?[A-Z]+[0-9]+:[A-Z]+[0-9]+$"
             },
             "rows": {
                 "type": "array",
-                "description": `used to group rows,the value is strictly from sheet header number`,
+                "description": "Column numbers (1-based) to group rows. For example, if your first column is your grouping field, use 1.",
                 "items": {
-                    "type": 'number'
+                    "type": "number",
+                    "minimum": 1,
+                    "description": "Column number (starting from 1) to use as a row group"
+                },
+                "minItems": 1
+            },
+            "columns": {
+                "type": "array",
+                "description": "Column numbers (1-based) to create column headers. Each unique value in these columns will become a column header.",
+                "items": {
+                    "type": "number",
+                    "minimum": 1,
+                    "description": "Column number (starting from 1) to use for column headers"
                 }
             },
-            // "columns": {
-            //     "type": "array",
-            //     "description": `showing unique values from a data field,the value is strictly from sheet header number`,
-            //     "items": {
-            //         "type": "number"
-            //     }
-            // },
             "values": {
                 "type": "array",
-                "description": `useful for grouping and categorizing data`,
+                "description": "Metrics to calculate and display in the pivot table cells",
                 "items": {
                     "type": "object",
                     "properties": {
                         "index": {
                             "type": "number",
-                            "description": `Value title,the value is strictly from sheet header number`
+                            "description": "Column number (starting from 1) containing the values to summarize",
+                            "minimum": 1
                         },
                         "title": {
                             "type": "string",
-                            "description": `Value title,the value is strictly from sheet headers`
+                            "description": "Display title for this value column",
+                            "minLength": 1
                         },
                         "summarize_by": {
                             "type": "string",
-                            "description": `Summarize by, Options:${SUMMRIZE_FUNCTIONS.join(', ')}`
+                            "description": `Aggregation function to apply to the values. Options: ${SUMMRIZE_FUNCTIONS.join(', ')}`,
+                            "enum": SUMMRIZE_FUNCTIONS
                         },
                         "show_as": {
                             "type": "array",
-                            "description": `Show as, Options:${SHOW_AS.join(', ')}`,
+                            "description": `Optional display transformations to apply to the values. Options: ${SHOW_AS.join(', ')}`,
                             "items": {
-                                "type": "string"
+                                "type": "string",
+                                "enum": SHOW_AS
                             }
                         }
-                    }
-                }
+                    },
+                    "required": ["index", "title", "summarize_by"]
+                },
+                "minItems": 1
             },
             "filters": {
                 "type": "array",
-                "description": "The value is from sheet header number, used to filter the data",
+                "description": "Column numbers (1-based) to add as filter fields above the pivot table",
                 "items": {
-                    "type": "number"
+                    "type": "number",
+                    "minimum": 1,
+                    "description": "Column number (starting from 1) to use as a filter"
                 }
             },
             "chartConfigs": {
                 "type": "array",
-                "description": "Chart configs",
+                "description": "Optional charts to display alongside the pivot table",
                 "items": {
                     "type": "object",
-                    "description": "Chart configs",
                     "properties": {
                         "chartType": {
                             "type": "string",
-                            "description": `Chart type, Options: ${ChartTypes.join(', ')}`
+                            "description": `Type of chart to create.`,
+                            "enum": ChartTypes
                         },
                         "titleSuffix": {
                             "type": "string",
-                            "description": "Chart title"
+                            "description": "Additional text to append to the chart title",
+                            "maxLength": 100
                         }
-                    }
-                },
+                    },
+                    "required": ["chartType"]
+                }
             },
             "explanation": {
                 "type": "string",
-                "description": "Explanation of pivot table design"
+                "description": "Description of the pivot table design and analysis goals",
+                "minLength": 10,
+                "maxLength": 1000
             }
         },
         "required": [

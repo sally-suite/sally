@@ -45,12 +45,12 @@ export default function EricPromote() {
                     (
                         <div className='flex flex-col items-start space-y-2'>
                             <Button size='sm' variant='secondary' onClick={() => {
-                                window.open('https://www.sheet-chat.site/pricing', '_blank')
+                                window.open('https://www.sally.bot/pricing', '_blank')
                             }}>
                                 {t('common.plans_pricing', 'Plans & Pricing')}
                             </Button>
                             <Button size='sm' variant='secondary' onClick={() => {
-                                window.open('https://www.sheet-chat.site/earn-free-trial', '_blank')
+                                window.open('https://www.sally.bot/earn-free-trial', '_blank')
                             }}>
                                 {t('common.earn_free_trial', 'Earn Free Trial')}
                             </Button>
@@ -78,12 +78,12 @@ export default function EricPromote() {
                     (
                         <div className='flex flex-col items-start space-y-2'>
                             <Button size='sm' variant='secondary' onClick={() => {
-                                window.open('https://www.sheet-chat.site/pricing', '_blank')
+                                window.open('https://www.sally.bot/pricing', '_blank')
                             }}>
                                 {t('common.plans_pricing', 'Plans & Pricing')}
                             </Button>
                             <Button size='sm' variant='secondary' onClick={() => {
-                                window.open('https://www.sheet-chat.site/earn-free-trial', '_blank')
+                                window.open('https://www.sally.bot/earn-free-trial', '_blank')
                             }}>
                                 {t('common.earn_free_trial', 'Earn Free Trial')}
                             </Button>
