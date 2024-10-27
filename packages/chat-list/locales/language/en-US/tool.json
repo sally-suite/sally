@@ -66,5 +66,8 @@
     "analyze_crypto_indicators.description": "Analyze Cryptocurrency with technical indicators",
     "optimize_slide": "Optimize Slide",
     "optimize_slide.tip": "Select the slides and enter your optimization requirements.",
-    "optimize_slide.description": "Optimize the slides based on your requirements."
+    "optimize_slide.description": "Optimize the slides based on your requirements.",
+    "search_papers": "Search Papers",
+    "search_papers.tip": "Enter your search requirements for papers.",
+    "search_papers.description": "Search papers by Google Scholar"
 }

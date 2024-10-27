@@ -66,5 +66,8 @@
     "code_interpreter.tip": "يرجى إدخال متطلبات تحرير البيانات أو تصفيتها.",
     "optimize_slide": "تحسين الشريحة",
     "optimize_slide.tip": "حدد الشرائح وأدخل متطلبات التحسين الخاصة بك.",
-    "optimize_slide.description": "قم بتحسين الشرائح بناءً على متطلباتك."
+    "optimize_slide.description": "قم بتحسين الشرائح بناءً على متطلباتك.",
+    "search_papers": "البحث عن الأوراق",
+    "search_papers.tip": "أدخل متطلبات البحث الخاصة بك للأوراق.",
+    "search_papers.description": "البحث عن الأوراق عبر Google Scholar"
 }

@@ -35,7 +35,7 @@ export default function CardScript(props: ICardFormulaProps) {
     // setValue(script);
     const plg = plugins.find(p => p.action == 'coder');
     plg.code = value;
-    setMode('custom')
+    setMode(plg.action, 'custom')
     setPlugin(plg)
   }
 

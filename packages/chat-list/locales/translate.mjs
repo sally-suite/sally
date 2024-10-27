@@ -71,7 +71,10 @@ async function main() {
   ];
 
   // 指定要翻译的源文件
-  const sourceFiles = ['agent/formula_introduction.md'];
+  const sourceFiles = [
+    'agent/paper_introduction.md',
+    'agent/paper_placeholder.md',
+  ];
 
   for await (const lng of targetLangs) {
     await translate(lng, sourceFiles);

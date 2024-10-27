@@ -7,6 +7,8 @@ import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce/index.doc'
+import docApi from '@api/doc';
+import mark from './mark.md';
 // import introduction from './prompt/introduction.md'
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -31,33 +33,50 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     maxFiles: 1,
     multiple: false,
   };
+
   quickReplies = () => {
-    const { plugin, plugins, platform } = this.context;
-    const agents = plugin.agents.map(id => {
-      return {
-        id,
-        name: id,
-        enable: true
-      }
-    }).map((agent) => {
-      return {
-        code: agent.id,
-        name: capitalizeFirstLetter(i18n.t(`doc.agent.${agent.id}` as any)),
-        tip: i18n.t(`doc.agent.${agent.id}.short_description`, agent.name)
-      }
-    });
+    // const { plugin, plugins, platform } = this.context;
+    // const agents = plugin.agents.map(id => {
+    //   return {
+    //     id,
+    //     name: id,
+    //     enable: true
+    //   }
+    // }).map((agent) => {
+    //   return {
+    //     code: agent.id,
+    //     name: capitalizeFirstLetter(i18n.t(`doc.agent.${agent.id}` as any)),
+    //     tip: i18n.t(`doc.agent.${agent.id}.short_description`, agent.name)
+    //   }
+    // });
 
-    const quickReplies: QuickReplyItem[] = [
+    // const quickReplies: QuickReplyItem[] = [
 
-      // ...agents
-    ];
-    return [];
+    //   // ...agents
+    // ];
+
+    return [
+      // {
+      //   code: 'test1',
+      //   name: 'test1'
+      // },
+      // {
+      //   code: 'test2',
+      //   name: 'test2'
+      // }
+    ]
   };
+  // onQuickReply = async (item: QuickReplyItem) => {
+  //   const { appendMsg } = this.context;
+  //   appendMsg(this.buildChatMessage(mark, 'text'))
+  //   docApi.insertText(mark)
+
+  // }
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'search_images', 'get_document_content', 'generate_article', 'code_interpreter'];
+  tools: any[] = ['search', 'search_images', 'get_document_content', 'code_interpreter'];
   agents: any[] = ['vision', 'uml', 'formula'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

@@ -31,7 +31,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         } else {
             resetList([]);
         }
-        setMode('chat');
+        setMode(plg.action, 'chat');
         // setPlugin(plg)
         navigate(`/${plg.action}`)
         onOpen?.(false)

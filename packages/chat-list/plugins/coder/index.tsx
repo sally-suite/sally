@@ -33,7 +33,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   onQuickReply = (quickReply: QuickReplyItem) => {
     const context = this.context;
     if (quickReply.code == 'editor') {
-      context.setMode('custom');
+      context.setMode(this.action, 'custom');
     }
   }
   tools = ['code_interpreter'];

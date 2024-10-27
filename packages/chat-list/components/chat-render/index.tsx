@@ -186,14 +186,14 @@ const App = (props: IChatListProps) => {
     );
   }
 
-  if (plugin.mode == 'custom' && plugin.render) {
+  if (mode[plugin.action] === 'custom' && plugin.render) {
     if (plugin.render) {
       pageView(plugin.action);
       return (
         <div className={cn('flex flex-col h-screen bg-white', className)}>
           <Header title={plugin.name} onBack={() => {
             navigate(`/`)
-            setMode('chat')
+            setMode(plugin.action, 'chat')
           }} />
           <div className='flex-1 overflow-auto'>
             <ErrorBoundary>

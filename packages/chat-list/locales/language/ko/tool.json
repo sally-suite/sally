@@ -66,5 +66,8 @@
     "analyze_crypto_indicators.description": "기술 지표로 암호화폐 분석",
     "optimize_slide": "슬라이드 최적화",
     "optimize_slide.tip": "슬라이드를 선택하고 최적화 요구 사항을 입력하세요.",
-    "optimize_slide.description": "요구 사항에 따라 슬라이드를 최적화하세요."
+    "optimize_slide.description": "요구 사항에 따라 슬라이드를 최적화하세요.",
+    "search_papers": "논문 검색",
+    "search_papers.tip": "논문 검색 요구 사항을 입력하세요.",
+    "search_papers.description": "Google Scholar를 통해 논문 검색"
 }

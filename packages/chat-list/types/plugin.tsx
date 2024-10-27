@@ -1069,8 +1069,8 @@ export type ChatState = {
     setPlaceholder?: (placeholder: string) => void;
     user: IUserState;
     docType?: DocType;
-    mode: ModeType;
-    setMode?: (mode: ModeType) => void;
+    mode: { [x: string]: ModeType };
+    setMode?: (agent: string, mode: ModeType) => void;
     mute?: boolean;
     setMute?: (mute?: boolean) => void;
     model?: GptModel,

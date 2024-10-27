@@ -4,15 +4,17 @@ import { IChatWithPromptOptions, IDocService } from 'chat-list/types/api/doc'
 import {
   insertText, insertTable, getSelectedText, registSelectEvent, runScript, insertImage, getDocumentContent,
   getSelectedImageInfo, deselect, insertParagraph, insertTitle,
-  removeLineBreaks, openDialog
+  removeLineBreaks, openDialog, insertFootnote,
 } from '../add-on/doc'
-import { isProd } from 'chat-list/utils';
-import api from './index';
+import { generateDocumentReferences } from '../add-on/doc-references';
+
 
 class SheetServiceMock implements IDocService {
   insertTable = insertTable;
   insertImage = insertImage;
   insertText = insertText;
+  insertFootnote = insertFootnote;
+  generateDocumentReferences = generateDocumentReferences
   getSelectedText = getSelectedText;
   getDocumentContent = getDocumentContent;
   getSelectedImageInfo = getSelectedImageInfo;

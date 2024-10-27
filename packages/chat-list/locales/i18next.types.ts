@@ -18,6 +18,7 @@ import vba from './language/en-US/vba.json'
 import python from './language/en-US/python.json'
 import side from './language/en-US/side.json'
 import image from './language/en-US/image.json'
+import paper from './language/en-US/paper.json'
 
 import language from './language/en-US/language.json'
 
@@ -44,6 +45,7 @@ const languageModules = {
   python,
   side,
   image,
+  paper,
   language
 };
 

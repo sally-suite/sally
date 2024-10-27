@@ -65,5 +65,8 @@
     "code_interpreter.tip": "データ編集またはフィルタリングの要件を入力してください。",
     "optimize_slide": "スライドを最適化",
     "optimize_slide.tip": "スライドを選択し、最適化の要件を入力してください。",
-    "optimize_slide.description": "要件に基づいてスライドを最適化します。"
+    "optimize_slide.description": "要件に基づいてスライドを最適化します。",
+    "search_papers": "論文を検索",
+    "search_papers.tip": "論文の検索要件を入力してください。",
+    "search_papers.description": "Google Scholarで論文を検索"
 }

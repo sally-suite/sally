@@ -7,6 +7,7 @@ import { ChevronsDown, Eraser } from 'lucide-react';
 import { throttle } from 'chat-list/utils/common';
 import Tooltip from 'chat-list/components/tooltip';
 import { useTranslation } from 'react-i18next';
+import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 
 interface MessageListProps {
     className?: string;
@@ -64,6 +65,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
     };
     const checkShowBottomRef = useRef(
         throttle((el: HTMLElement) => {
+            setLocalStore('scoll-position', el.scrollTop);
             if (isNearBottom(el, 3)) {
                 if (newCountRef.current) {
                     // 如果有新消息，离底部0.5屏-隐藏提示
@@ -128,6 +130,15 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
     useEffect(() => {
         newCountRef.current = newCount;
     }, [newCount]);
+    useEffect(() => {
+        const scrollTop = getLocalStore('scoll-position');
+        if (scrollTop) {
+            wrapper.current?.scrollTo({
+                top: scrollTop,
+                behavior: 'auto'
+            });
+        }
+    }, [])
     return (
         <div className={cn('message-list pb-28', className)} ref={wrapper} onScroll={handleScroll} >
             {messages.map((message, index) => (

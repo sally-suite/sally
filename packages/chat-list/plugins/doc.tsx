@@ -7,6 +7,7 @@ import Uml from './uml'
 import Vision from './vision'
 import Image from './image'
 import Eric from './eric'
+// import Paper from './paper'
 
 // import Stock from './stock'
 // import MarkToDoc from './mark-to-doc'

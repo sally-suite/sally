@@ -8,7 +8,9 @@ import rehypeStringify from 'rehype-stringify';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import remarkMath from 'remark-math'
-import rehypeMathjax from 'rehype-mathjax'
+// import rehypeMathjax from 'rehype-mathjax'
+import rehypeKatex from 'rehype-katex'
+
 import remarkMermaid from 'remark-mermaidjs'
 
 import remarkGfm from 'remark-gfm';
@@ -41,12 +43,12 @@ export default React.memo(function index(props: IBubbleMenuProps) {
   const { t } = useTranslation();
   const onInsertCell = async () => {
     setWaiting(true);
-    console.log(content)
+    // console.log(content)
     const result = removeMentions(content)
-    let html = await buildHtml(result);
-    if (element) {
-      html = element.innerHTML;
-    }
+    // let html = await buildHtml(result);
+    // if (element) {
+    //   html = element.innerHTML;
+    // }
 
     if (docType === 'sheet') {
       await sheetApi.insertText(result);
@@ -54,7 +56,9 @@ export default React.memo(function index(props: IBubbleMenuProps) {
       await slideApi.insertText(result);
     } else {
       if (platform === 'only' || platform == 'office') {
-        await docApi.insertText(html);
+        await docApi.insertText(result, {
+          type: 'text'
+        });
       } else {
         await docApi.insertText(result);
       }
@@ -78,7 +82,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
       .use(remarkRehype, {
         allowDangerousHtml: true,
       })
-      .use(rehypeMathjax)
+      .use(rehypeKatex)
       // .use(svgToImagePlugin)
       .use(rehypeStringify);
 

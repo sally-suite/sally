@@ -56,7 +56,7 @@ export default function AgentPanel(props: IToolListProps) {
         } else {
             resetList([]);
         }
-        setMode(plg.mode || 'chat');
+        setMode(plg.action, plg.mode || 'chat');
         navigate(`/${plg.action}`)
         setPlugin(plg);
         if (onAgentSelect) {

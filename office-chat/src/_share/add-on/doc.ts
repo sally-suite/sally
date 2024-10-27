@@ -1,110 +1,50 @@
 import { ITableOption } from "chat-list/types/api/sheet";
 import { pixelsToPoints } from './utils';
+import MarkdownToWord from './mark-word'
+import { Footnote } from "chat-list/types/api/doc";
+
 const doc = {
     selectedText: ''
 }
-
+let i = 0;
 export const insertText = async (text: string, options: {
-    type?: 'text' | 'html' | 'title' | 'paragraph'
+    type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown'
     position?: Word.InsertLocation
 } = {
         type: 'html',
         position: Word.InsertLocation.after
     }): Promise<void> => {
     const { type = 'html', position = Word.InsertLocation.after } = options;
-    // const context = await Word.run(async (context) => context);
-    // const tests = text.split('\\n');
-    // const selection = context.document.getSelection();
-    // console.log(type)
-    // console.log(text)
-    // // for (const text of tests) {
-    // if (type == 'text') {
-    //     selection.insertText(text, position as any);
-    // } else if (type === 'html') {
-    //     selection.insertHtml(text, position);
-    // } else if (type === 'paragraph') {
-    //     selection.insertParagraph(text, position as any);
-    // } else if (type === 'title') {
-    //     // 插入标题
-    //     selection.insertParagraph(text, Word.InsertLocation.before);
-    // }
-    // // }
-
-    // return context.sync();
     // if (type == 'html') {
-    //     console.log(text)
-    //     console.log('====')
-    //     const context = await Word.run(async (context) => context);
-    //     var tempDiv = document.createElement('div');
-    //     tempDiv.innerHTML = text;
-    //     const body = context.document.getSelection();
-    //     // 遍历解析后的 HTML 元素
-
-    //     function processNode(node) {
-    //         if (node.nodeType === Node.TEXT_NODE) {
-    //             // 插入文本
-    //             body.insertText(node.textContent, Word.InsertLocation.end);
-    //         } else if (node.nodeType === Node.ELEMENT_NODE) {
-    //             // 处理不同类型的元素
-    //             switch (node.tagName.toLowerCase()) {
-    //                 case 'p':
-    //                     body.insertParagraph(node.textContent, Word.InsertLocation.after);
-    //                     break;
-    //                 case 'strong':
-    //                     // 插入加粗文本
-    //                     var boldText = body.insertText(node.textContent, Word.InsertLocation.end);
-    //                     boldText.font.bold = true;
-    //                     break;
-    //                 case 'em':
-    //                     // 插入斜体文本
-    //                     var italicText = body.insertText(node.textContent, Word.InsertLocation.end);
-    //                     italicText.font.italic = true;
-    //                     break;
-    //                 case 'img':
-    //                     // 插入图片
-    //                     var imageBase64 = node.getAttribute('src'); // 获取图片的Base64编码
-    //                     var picture = body.insertInlinePictureFromBase64(imageBase64, Word.InsertLocation.end);
-
-    //                     // 设置图片环绕方式为紧密型
-    //                     // picture.floatingObject.textWrapping = "tight";
-    //                     break;
-    //                 case 'div':
-    //                     // 插入段落表示嵌套 div 内容
-    //                     body.insertParagraph(node.textContent, Word.InsertLocation.after);
-    //                     break;
-    //                 case 'mjx-container':
-    //                     Array.from(node.childNodes).forEach(processNode);
-    //                     break;
-    //                 default:
-    //                     // 对于其他元素类型，递归处理子节点
-    //                     Array.from(node.childNodes).forEach(processNode);
-    //                     break;
+    //     return new Promise((resolve, reject) => {
+    //         Office.context.document.setSelectedDataAsync(
+    //             text,
+    //             {
+    //                 coercionType: type == 'html' ? Office.CoercionType.Html : Office.CoercionType.Text
+    //             },
+    //             (asyncResult) => {
+    //                 if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
+    //                     resolve(null);
+    //                 } else {
+    //                     reject(asyncResult.error);
+    //                 }
     //             }
-    //         }
-    //     }
-
-    //     // 遍历顶级节点并处理
-    //     Array.from(tempDiv.childNodes).forEach(processNode);
-    //     return context.sync();
+    //         );
+    //     })
     // }
 
-
-    return new Promise((resolve, reject) => {
-        Office.context.document.setSelectedDataAsync(
-            text,
-            {
-                coercionType: type == 'html' ? Office.CoercionType.Html : Office.CoercionType.Text
-            },
-            (asyncResult) => {
-                if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
-                    resolve(null);
-                } else {
-                    reject(asyncResult.error);
-                }
-            }
-        );
-    })
+    return await Word.run(async function (context) {
+        // 获取当前选定的范围
+        var range = context.document.getSelection();
+        // 在选定范围中插入文本
+        const instance = new MarkdownToWord();
+        console.log('text', text)
+        instance.insertMarkdown(text);
+        return context.sync();
+    });
 }
+
+
 
 // 插入一个段落
 // export const insertParagraph = async (text: string, position: Word.InsertLocation = Word.InsertLocation.after): Promise<void> => {
@@ -115,6 +55,16 @@ export const insertText = async (text: string, options: {
 //     return context.sync();
 // }
 
+export const insertFootnote = async (footnote: Footnote) => {
+    return await Word.run(async function (context) {
+        // 获取当前选定的范围
+        var range = context.document.getSelection();
+        // 在选定范围中插入文本
+        const instance = new MarkdownToWord();
+        instance.insertFootnote(footnote, range)
+        return context.sync();
+    });
+}
 
 export const insertImage = async (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string, insertLocation = Word.InsertLocation.after) => {
     return await Word.run(async function (context) {

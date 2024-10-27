@@ -5,7 +5,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math'
 // import rehypeKatex from 'rehype-katex'
-import rehypeMathjax from './rehype-mathjax/svg'
+// import rehypeMathjax from './rehype-mathjax/svg'
 import remarkMermaid from './remark-mermaidjs/browser'
 import BubbleMenu from '../bubble-menu';
 import Table from './table';
@@ -18,6 +18,9 @@ import { isImageLink } from 'chat-list/utils';
 import CodeInline from './code-inline';
 import ErrorBoundary from 'chat-list/components/error-boundary'
 import Svg from './svg'
+import rehypeKatex from 'rehype-katex'
+import 'katex/dist/katex.css'
+
 // import remarkPlantUml from '@akebifiky/remark-simple-plantuml'
 import './index.less';
 
@@ -74,7 +77,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   let rehypePlugins = [];
   if (supportMath) {
     remarkPlugins = [remarkGfm, remarkMath, remarkMermaid]
-    rehypePlugins = [rehypeMathjax];
+    rehypePlugins = [rehypeKatex];
   }
   return (
     <div className={`relative group w-full ${className}`}>

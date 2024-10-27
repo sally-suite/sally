@@ -15,8 +15,8 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
   action = 'formula';
   shortDescription = i18n.t('doc.agent.formula.short_description', "Help you write Formula.");
   description = description;
-  placeholder = i18n.t('agent:formula_placeholder', "'Help me write a math formula");
   instruction = instruction;
+  placeholder = i18n.t('agent:formula_placeholder', "Help me write a math formula");
   introduce = i18n.t('agent:formula_introduction', "Hi! I'm Sally,How can I assist you today?");
   fileConfig = {
     accept: {

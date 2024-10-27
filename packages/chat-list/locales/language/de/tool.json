@@ -65,5 +65,8 @@
     "analyze_crypto_indicators.description": "Kryptowährung mit technischen Indikatoren analysieren",
     "optimize_slide": "Folie optimieren",
     "optimize_slide.tip": "Wählen Sie die Folien aus und geben Sie Ihre Optimierungsanforderungen ein.",
-    "optimize_slide.description": "Optimieren Sie die Folien basierend auf Ihren Anforderungen."
+    "optimize_slide.description": "Optimieren Sie die Folien basierend auf Ihren Anforderungen.",
+    "search_papers": "Papiere suchen",
+    "search_papers.tip": "Geben Sie Ihre Suchanforderungen für Papiere ein.",
+    "search_papers.description": "Papiere über Google Scholar suchen"
 }

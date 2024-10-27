@@ -29,7 +29,7 @@ export const main: ITool['func'] = async ({ uml_code, context }: { uml_code: str
             onOk={() => {
                 const plg = plugins.find(p => p.action == 'uml')
                 plg['code'] = code;
-                setMode('custom');
+                setMode(plg.action, 'custom');
                 setPlugin(plg);
             }}
         />, 'card', 'assistant'

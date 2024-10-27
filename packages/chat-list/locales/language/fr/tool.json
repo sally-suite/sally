@@ -65,5 +65,8 @@
     "code_interpreter.tip": "Veuillez entrer vos exigences de modification ou de filtrage des données.",
     "optimize_slide": "Optimiser la diapositive",
     "optimize_slide.tip": "Sélectionnez les diapositives et entrez vos exigences d'optimisation.",
-    "optimize_slide.description": "Optimisez les diapositives en fonction de vos exigences."
+    "optimize_slide.description": "Optimisez les diapositives en fonction de vos exigences.",
+    "search_papers": "Rechercher des articles",
+    "search_papers.tip": "Entrez vos exigences de recherche pour les articles.",
+    "search_papers.description": "Rechercher des articles via Google Scholar"
 }

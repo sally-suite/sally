@@ -56,10 +56,10 @@ export default function ToolList(props: IToolListProps) {
                 code: 'search_images',
                 icon: '',
             },
-            {
-                code: 'add_emoji',
-                icon: '',
-            },
+            // {
+            //     code: 'add_emoji',
+            //     icon: '',
+            // },
             {
                 code: 'visualize_as_table',
                 icon: '',

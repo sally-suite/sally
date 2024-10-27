@@ -41,6 +41,8 @@ const api = {
   addBookmark: 'POST /bookmark/add_bookmark',
   getBookmarkList: 'POST /bookmark/get_bookmarks',
   removeBookmark: 'POST /bookmark/remove_bookmark',
+  searchPapers: 'POST /search/scholar/search_papers',
+  getCitation: 'POST /search/scholar/get_citation',
 };
 
 export default api;

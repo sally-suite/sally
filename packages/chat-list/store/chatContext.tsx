@@ -54,7 +54,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   messages: [],
   plugin: null,
   replies: [],
-  mode: 'chat',
+  mode: {},
   mute: false,
   model: DEFAULT_MODEL,
   dataAsContext: true,
@@ -91,7 +91,7 @@ const ChatProvider = ({
     deleteMsg
   } = useMessages([]);
   const context = useRef<ChatState>(null);
-  const { value: mode, setValue: setMode } = useLocalStore<ModeType>('sheet-chat-mode', 'chat');
+  const { value: mode, setValue: setMode } = useLocalStore<{ [x: string]: ModeType }>('sally-chat-mode', {});
   const [mute, setMute] = useState(false);
   const { model, setModel } = useModel();
   const [conversationId, setConversationId] = useState(uuid());
@@ -516,6 +516,13 @@ const ChatProvider = ({
 
   }
 
+  const setAgentMode = (agent: string, modeType: ModeType) => {
+    setMode({
+      ...mode,
+      [agent]: modeType
+    })
+  }
+
   context.current = {
     platform: PLATFORM,
     plugins,
@@ -543,7 +550,7 @@ const ChatProvider = ({
     user,
     docType,
     mode,
-    setMode,
+    setMode: setAgentMode,
     mute,
     setMute,
     model,

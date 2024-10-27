@@ -121,7 +121,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     const plg = plugins.find(p => p.action == item.code);
     if (plg) {
       // resetList([])
-      setMode('custom');
+      setMode(plg.action, 'custom');
       setPlugin(plg);
       return;
     }

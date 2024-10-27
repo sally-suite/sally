@@ -66,5 +66,8 @@
     "analyze_crypto_indicators.description": "使用技術指標分析加密貨幣",
     "optimize_slide": "優化幻燈片",
     "optimize_slide.tip": "選擇幻燈片並輸入您的優化要求。",
-    "optimize_slide.description": "根據您的要求優化幻燈片。"
+    "optimize_slide.description": "根據您的要求優化幻燈片。",
+    "search_papers": "搜尋論文",
+    "search_papers.tip": "輸入您的論文搜尋关键字",
+    "search_papers.description": "透過 Google Scholar 搜尋論文"
 }

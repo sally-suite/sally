@@ -1,0 +1,11 @@
+{
+    "search_some_papers": "我們為您找到 {{num}} 篇論文。",
+    "filtering_papers": "正在為您過濾....",
+    "search_top_num": "這裡有 {{num}} 篇精選論文專為您而設！",
+    "search_papers": "搜尋論文",
+    "related_articles": "相關文章",
+    "view": "查看",
+    "cited_by": "被引用 {{num}} 次",
+    "add_footnote": "添加腳註",
+    "add_cite": "添加引用"
+}

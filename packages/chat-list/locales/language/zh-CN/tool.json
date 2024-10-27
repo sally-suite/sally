@@ -67,5 +67,8 @@
     "code_interpreter.tip": "请输入您的数据编辑或筛选需求",
     "optimize_slide": "优化幻灯片",
     "optimize_slide.tip": "选择幻灯片并输入您的优化要求。",
-    "optimize_slide.description": "根据您的要求优化幻灯片。"
+    "optimize_slide.description": "根据您的要求优化幻灯片。",
+    "search_papers": "搜索论文",
+    "search_papers.tip": "输入您想搜索的论文主题",
+    "search_papers.description": "通过 Google Scholar 搜索论文"
 }

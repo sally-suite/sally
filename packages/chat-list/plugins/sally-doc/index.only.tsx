@@ -85,7 +85,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       />, 'card'));
     } else if (item.code == 'formula') {
       const plg = plugins.find(p => p.action == item.code);
-      setMode('custom');
+      setMode(plg.action, 'custom');
       setPlugin(plg);
     } else {
       this.context.setTyping(true)

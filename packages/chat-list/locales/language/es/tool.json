@@ -65,5 +65,8 @@
     "code_interpreter.tip": "Por favor, ingrese sus requisitos de edición o filtrado de datos.",
     "optimize_slide": "Optimizar diapositiva",
     "optimize_slide.tip": "Seleccione las diapositivas e ingrese sus requisitos de optimización.",
-    "optimize_slide.description": "Optimice las diapositivas según sus requisitos."
+    "optimize_slide.description": "Optimice las diapositivas según sus requisitos.",
+    "search_papers": "Buscar artículos",
+    "search_papers.tip": "Ingresa tus requisitos de búsqueda para los artículos.",
+    "search_papers.description": "Buscar artículos a través de Google Scholar"
 }
