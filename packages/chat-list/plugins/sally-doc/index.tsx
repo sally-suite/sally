@@ -56,22 +56,22 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // ];
 
     return [
-      // {
-      //   code: 'test1',
-      //   name: 'test1'
-      // },
-      // {
-      //   code: 'test2',
-      //   name: 'test2'
-      // }
+      {
+        code: 'test1',
+        name: 'test1'
+      },
+      {
+        code: 'test2',
+        name: 'test2'
+      }
     ]
   };
-  // onQuickReply = async (item: QuickReplyItem) => {
-  //   const { appendMsg } = this.context;
-  //   appendMsg(this.buildChatMessage(mark, 'text'))
-  //   docApi.insertText(mark)
+  onQuickReply = async (item: QuickReplyItem) => {
+    const { appendMsg } = this.context;
+    appendMsg(this.buildChatMessage(mark, 'text'))
+    docApi.insertText(mark)
 
-  // }
+  }
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;

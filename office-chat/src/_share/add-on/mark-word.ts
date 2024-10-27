@@ -1,7 +1,7 @@
 import MarkdownIt from 'markdown-it';
 import katexPlugin from 'markdown-it-texmath';
 import katex from 'katex';
-import { mml2omml } from "mathml2omml";
+import { mml2omml } from "./mathml2omml";
 import { Footnote } from 'chat-list/types/api/doc';
 
 

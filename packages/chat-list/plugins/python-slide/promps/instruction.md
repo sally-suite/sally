@@ -10,3 +10,4 @@ RULE:
 GENERATE SLIDES:
 
 1. Provide as much detail as possible on the topic or outline provided by the user for the PowerPoint presentation.
+1. If user provide python code in message, call code interpreter directly
