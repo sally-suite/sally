@@ -56,20 +56,20 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // ];
 
     return [
-      {
-        code: 'test1',
-        name: 'test1'
-      },
-      {
-        code: 'test2',
-        name: 'test2'
-      }
+      // {
+      //   code: 'test1',
+      //   name: 'test1'
+      // },
+      // {
+      //   code: 'test2',
+      //   name: 'test2'
+      // }
     ]
   };
   onQuickReply = async (item: QuickReplyItem) => {
     const { appendMsg } = this.context;
-    appendMsg(this.buildChatMessage(mark, 'text'))
-    docApi.insertText(mark)
+    // appendMsg(this.buildChatMessage(mark, 'text'))
+    // docApi.insertText(mark)
 
   }
   onSend = (input: IChatMessage) => {
