@@ -121,7 +121,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
       </div>
       {copyContentBtn && (
         <BubbleMenu
-          className="absolute bottom-1 right-1 hidden group-hover:flex"
+          className="absolute -bottom-[28px] left-1 "
           element={root}
           content={content}
           showBookmark={showBookmark}

@@ -1,6 +1,7 @@
 import { ITableOption } from "chat-list/types/api/sheet";
 import { pixelsToPoints } from './utils';
-import MarkdownToWord from './mark-word'
+// import MarkdownToWord from './mark-word'
+import { insertMarkdown, insertFootnoteToDoc } from './mark-katex'
 import { Footnote } from "chat-list/types/api/doc";
 
 const doc = {
@@ -33,15 +34,17 @@ export const insertText = async (text: string, options: {
     //     })
     // }
 
-    return await Word.run(async function (context) {
-        // 获取当前选定的范围
-        var range = context.document.getSelection();
-        // 在选定范围中插入文本
-        const instance = new MarkdownToWord();
-        console.log('text', text)
-        instance.insertMarkdown(text);
-        return context.sync();
-    });
+    // return await Word.run(async function (context) {
+    //     // 获取当前选定的范围
+    //     var range = context.document.getSelection();
+    //     // 在选定范围中插入文本
+    //     const instance = new MarkdownToWord();
+    //     console.log('text', text)
+    //     instance.insertMarkdown(text);
+    //     return context.sync();
+    // });
+
+    await insertMarkdown(text)
 }
 
 
@@ -60,8 +63,7 @@ export const insertFootnote = async (footnote: Footnote) => {
         // 获取当前选定的范围
         var range = context.document.getSelection();
         // 在选定范围中插入文本
-        const instance = new MarkdownToWord();
-        instance.insertFootnote(footnote, range)
+        await insertFootnoteToDoc(footnote, range)
         return context.sync();
     });
 }

@@ -78,7 +78,7 @@ const App = (props: IChatListProps) => {
     }
 
     if (type === 'text') {
-      contentNode = <ReactMarkdown className="bubble text">{(content || text) + ''}</ReactMarkdown>;
+      contentNode = <ReactMarkdown copyContentBtn={role === 'assistant'} className="bubble text">{(content || text) + ''}</ReactMarkdown>;
     }
 
     if (type === 'file') {
@@ -103,7 +103,7 @@ const App = (props: IChatListProps) => {
     }
     if (msg?.from?.icon) {
       return (
-        <div className=' w-full overflow-hidden'>
+        <div className=' w-full'>
           <div className='flex flex-row items-center '>
             <Avatar icon={msg?.from?.icon} name={msg?.from?.name} />
           </div>

@@ -21,6 +21,7 @@ import { Check, Code, Copy, FileOutput, Bookmark, BookmarkCheck } from 'lucide-r
 import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils'
 import { useTranslation } from 'react-i18next';
+import Button from '../button';
 
 interface IBubbleMenuProps {
   element?: HTMLElement;
@@ -133,11 +134,14 @@ export default React.memo(function index(props: IBubbleMenuProps) {
           <IconButton
             title={copyTitle}
             onClick={handleClick}
-            className='ml-1'
+            className='ml-0 w-auto sm:w-auto px-1 h-6'
+            variant='secondary'
             icon={(
               copyOk ? Check : Copy
             )}
-          />
+          >
+            {/* {t('common.copy')} */}
+          </IconButton>
         )
       }
       {
@@ -145,11 +149,14 @@ export default React.memo(function index(props: IBubbleMenuProps) {
           <IconButton
             title="Copy Markdown"
             onClick={onCopyMark}
-            className='ml-1'
+            className='ml-1 w-auto sm:w-auto px-1 h-6'
+            variant='secondary'
             icon={(
               copyMarkOk ? Check : Code
             )}
-          />
+          >
+            {/* {copyTitle} */}
+          </IconButton>
         )
       }
       {
@@ -157,9 +164,12 @@ export default React.memo(function index(props: IBubbleMenuProps) {
           <IconButton
             title={insertTitle}
             onClick={onInsertCell}
-            className='ml-1'
+            className='ml-1 w-auto sm:w-auto px-1 h-6'
+            variant='secondary'
             icon={FileOutput}
-          />
+          >
+            {/* {t('common.insert')} */}
+          </IconButton>
         )
       }
       {
@@ -167,9 +177,12 @@ export default React.memo(function index(props: IBubbleMenuProps) {
           <IconButton
             title={t('common.bookmark')}
             onClick={onAddBookmark}
-            className={cn('ml-1 ', isMarked ? 'text-primary' : '')}
+            className={cn('ml-1 w-auto sm:w-auto px-1 h-6', isMarked ? 'text-primary' : '')}
+            variant='secondary'
             icon={isMarked ? BookmarkCheck : Bookmark}
-          />
+          >
+            {/* {t('common.bookmark')} */}
+          </IconButton>
         )
       }
 

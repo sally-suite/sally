@@ -1,5 +1,5 @@
 import MarkdownIt from 'markdown-it';
-import katexPlugin from 'markdown-it-texmath';
+import katexPlugin from './markdown-it-texmath';
 import katex from 'katex';
 import { mml2omml } from "./mathml2omml";
 import { Footnote } from 'chat-list/types/api/doc';
@@ -12,8 +12,9 @@ export default class MarkdownToWord {
             .use(katexPlugin, {
                 throwOnError: false,
                 engine: katex,
-                delimiters: "dollars",
-                katexOptions: { output: "mathml" },
+                delimiters: "math",
+                katexOptions: { output: "mathml", removeWraper: true },
+
             });
     }
     markdownIt: MarkdownIt = null
@@ -71,8 +72,10 @@ export default class MarkdownToWord {
                 let hasMoreMath = true;
 
                 while (hasMoreMath) {
-                    const mathStartIndex = htmlContent.indexOf("<math", currentIndex);
+                    // 从
+                    const mathStartIndex = htmlContent.indexOf(`<math`, currentIndex);
                     const mathEndIndex = htmlContent.indexOf("</math>", currentIndex);
+
                     console.log('htmlContent', mathStartIndex, mathEndIndex, htmlContent)
                     const beforeMathContent = htmlContent.substring(currentIndex, mathStartIndex > 0 ? mathStartIndex : htmlContent.length);
                     // 插入普通HTML内容
