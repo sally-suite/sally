@@ -57,15 +57,9 @@ export default React.memo(function index(props: IBubbleMenuProps) {
       await slideApi.insertText(result);
     } else {
       if (platform === 'only' || platform == 'office') {
-        if (html.indexOf('img') > 0) {
-          await docApi.insertText(html, {
-            type: 'html'
-          });
-        } else {
-          await docApi.insertText(result, {
-            type: 'text'
-          });
-        }
+        await docApi.insertText(result, {
+          type: 'text'
+        });
       } else {
         await docApi.insertText(result);
       }
