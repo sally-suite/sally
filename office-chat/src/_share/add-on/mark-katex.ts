@@ -27,7 +27,7 @@ function latexToMathML(latex: string) {
  * @param {string} mathML MathML字符串
  * @returns {string} Word OOXML字符串
  */
-function mathMLToWordOOXML(mathML): string {
+function mathMLToWordOOXML(mathML: string): string {
     // 移除XML声明和DOCTYPE
     mathML = mathML.replace(/<\?xml[^>]*\?>/, "")
         .replace(/<!DOCTYPE[^>]*>/, "");
@@ -42,11 +42,11 @@ function mathMLToWordOOXML(mathML): string {
  * @param {string} text Markdown文本
  * @returns {string} 处理后的文本
  */
-function processEquations(text) {
+function processEquations(text: string) {
     const equations: any[] = [];
 
     // 处理块级公式 ($$...$$)
-    text = text.replace(/\$\$([\s\S]*?)\$\$/g, (match, latex) => {
+    text = text.replace(/\$\$([\s\S]*?)\$\$/g, (match: any, latex: string) => {
         const mathML = latexToMathML(latex.trim());
         const ooxml = mathMLToWordOOXML(mathML);
 
@@ -59,7 +59,7 @@ function processEquations(text) {
     });
 
     // 处理行内公式 ($...$)
-    text = text.replace(/\$([^\$]*?)\$/g, (match, latex) => {
+    text = text.replace(/\$([^\$]*?)\$/g, (match: any, latex: string) => {
         const mathML = latexToMathML(latex.trim());
         const ooxml = mathMLToWordOOXML(mathML);
         equations.push({
@@ -73,7 +73,7 @@ function processEquations(text) {
     return { text, equations };
 }
 
-function processHeading(node) {
+function processHeading(node: HTMLElement) {
     const level = parseInt(node.tagName[1]);
     const fontSize = 20 - (level - 1) * 2; // H1: 20pt, H2: 18pt, H3: 16pt, etc.
     const color = level <= 2 ? "2F5496" : "1F3763"; // Darker blue for H1 and H2, lighter for others
@@ -100,6 +100,7 @@ function processHeading(node) {
                 </w:rPr>
                 <w:t>${node.textContent}</w:t>
             </w:r>
+            <w:br/>
         </w:p>
     `;
 }
@@ -117,10 +118,10 @@ function htmlToOOXML(html: string = '', equations: any[]) {
     let ooxml = '';
 
 
-    function processListItem(li, isOrdered, index, level, listId) {
-        const content = Array.from(li.childNodes).map(child => {
+    function processListItem(li: HTMLElement, isOrdered: boolean, index: number, level: number, listId: number) {
+        const content = Array.from(li.childNodes).map((child: HTMLElement) => {
             if (child.nodeType === Node.ELEMENT_NODE) {
-                return processNode(child);
+                return processNode(child, true);
             } else {
                 return `
                  <w:r>
@@ -147,7 +148,7 @@ function htmlToOOXML(html: string = '', equations: any[]) {
     }
 
     // 递归处理DOM节点
-    function processNode(node: HTMLElement) {
+    function processNode(node: HTMLElement, inline: boolean): string {
         switch (node.nodeType) {
             case Node.ELEMENT_NODE:
                 switch (node.tagName.toLowerCase()) {
@@ -159,10 +160,16 @@ function htmlToOOXML(html: string = '', equations: any[]) {
                             const index = parseInt(node.textContent.replace('EQUATION_', ''));
                             console.log(index)
                             if (equations[index]) {
+                                if (inline) {
+                                    return `<w:br/><w:r>${equations[index].ooxml}</w:r><w:br/>`;
+                                }
                                 return `<w:p> <w:br/><w:r>${equations[index].ooxml}</w:r><w:br/></w:p>`;
                             }
                         }
-                        return `<w:p>${Array.from(node.childNodes).map(processNode).join('')}</w:p>`;
+                        if (inline) {
+                            return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, true)).join('');
+                        }
+                        return `<w:p>${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, true)).join('')}</w:p>`;
                     case 'h1':
                     case 'h2':
                     case 'h3':
@@ -176,7 +183,7 @@ function htmlToOOXML(html: string = '', equations: any[]) {
                     case 'strong':
                     case 'b':
                         // 修改这里，使用map处理子节点而不是直接使用textContent
-                        return `<w:r><w:rPr><w:b/></w:rPr>${Array.from(node.childNodes).map(processNode).join('')}</w:r>`;
+                        return `<w:r><w:rPr><w:b/></w:rPr>${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('')}</w:r>`;
                     case 'em':
                     case 'i':
                         return `<w:r><w:rPr><w:i/></w:rPr><w:t>${node.textContent}</w:t></w:r>`;
@@ -214,7 +221,7 @@ function htmlToOOXML(html: string = '', equations: any[]) {
                         }
                         return `<w:r><w:t>${node.textContent}</w:t></w:r>`;
                     default:
-                        return Array.from(node.childNodes).map(processNode).join('');
+                        return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('');
                 }
             case Node.TEXT_NODE:
                 if (node.textContent.trim()) {
@@ -226,7 +233,7 @@ function htmlToOOXML(html: string = '', equations: any[]) {
         }
     }
 
-    return Array.from(div.childNodes).map(processNode).filter(p => !!p).map((ooxml) => {
+    return Array.from(div.childNodes).map((child: HTMLElement) => processNode(child, false)).filter(p => !!p).map((ooxml) => {
         // if (!ooxml) {
         //     return buildOOXML(`<w:br/>`)
         // }
@@ -269,7 +276,7 @@ function markdownToWordOOXML(markdown: string) {
     console.log(text)
     // 转换Markdown为HTML
     let html = marked(text) as string;
-
+    console.log(html)
     // 转换HTML为OOXML
     let ooxmls = htmlToOOXML(html, equations)
 

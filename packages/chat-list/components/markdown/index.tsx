@@ -20,7 +20,7 @@ import ErrorBoundary from 'chat-list/components/error-boundary'
 import Svg from './svg'
 import rehypeKatex from 'rehype-katex'
 import 'katex/dist/katex.css'
-
+import Katex from './katex'
 // import remarkPlantUml from '@akebifiky/remark-simple-plantuml'
 import './index.less';
 
@@ -110,6 +110,14 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
             },
             table: ({ node, ...props }: any) => {
               return <Table showMenu={showTableMenu} {...props}></Table>;
+            },
+            span: ({ node, ...props }: any) => {
+              // 如果class名为katex-display，则不渲染
+              console.log(node)
+              if (props.className === 'katex') {
+                return <Katex {...props}></Katex>;
+              }
+              return <span {...props}></span>;
             },
             ...components
           }}
