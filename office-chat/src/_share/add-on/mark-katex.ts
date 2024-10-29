@@ -73,6 +73,37 @@ function processEquations(text) {
     return { text, equations };
 }
 
+function processHeading(node) {
+    const level = parseInt(node.tagName[1]);
+    const fontSize = 20 - (level - 1) * 2; // H1: 20pt, H2: 18pt, H3: 16pt, etc.
+    const color = level <= 2 ? "2F5496" : "1F3763"; // Darker blue for H1 and H2, lighter for others
+    const spacing = 240 + (6 - level) * 60; // More spacing for higher level headings
+
+    return `
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="Heading${level}"/>
+                <w:spacing w:before="${spacing}" w:after="${spacing}"/>
+                <w:rPr>
+                    <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>
+                    <w:sz w:val="${fontSize * 2}"/>
+                    <w:szCs w:val="${fontSize * 2}"/>
+                    <w:color w:val="${color}"/>
+                </w:rPr>
+            </w:pPr>
+            <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>
+                    <w:sz w:val="${fontSize * 2}"/>
+                    <w:szCs w:val="${fontSize * 2}"/>
+                    <w:color w:val="${color}"/>
+                </w:rPr>
+                <w:t>${node.textContent}</w:t>
+            </w:r>
+        </w:p>
+    `;
+}
+
 /**
  * 转换HTML为OOXML
  * @param {string} html HTML字符串
@@ -84,6 +115,36 @@ function htmlToOOXML(html: string = '', equations: any[]) {
     div.innerHTML = html;
 
     let ooxml = '';
+
+
+    function processListItem(li, isOrdered, index, level, listId) {
+        const content = Array.from(li.childNodes).map(child => {
+            if (child.nodeType === Node.ELEMENT_NODE) {
+                return processNode(child);
+            } else {
+                return `
+                 <w:r>
+                    <w:t>${child.textContent}</w:t>
+                </w:r>
+                `
+            }
+        }).join('');
+
+        const listStyleType = isOrdered ? 'ListNumber' : 'ListBullet';
+
+        return `
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="${listStyleType}"/>
+                <w:numPr>
+                    <w:ilvl w:val="${level}"/>
+                    <w:numId w:val="${listId}"/>
+                </w:numPr>
+            </w:pPr>
+            ${content}
+        </w:p>
+    `;
+    }
 
     // 递归处理DOM节点
     function processNode(node: HTMLElement) {
@@ -98,7 +159,7 @@ function htmlToOOXML(html: string = '', equations: any[]) {
                             const index = parseInt(node.textContent.replace('EQUATION_', ''));
                             console.log(index)
                             if (equations[index]) {
-                                return `<w:p><w:r>${equations[index].ooxml}</w:r></w:p>`;
+                                return `<w:p> <w:br/><w:r>${equations[index].ooxml}</w:r><w:br/></w:p>`;
                             }
                         }
                         return `<w:p>${Array.from(node.childNodes).map(processNode).join('')}</w:p>`;
@@ -108,30 +169,41 @@ function htmlToOOXML(html: string = '', equations: any[]) {
                     case 'h4':
                     case 'h5':
                     case 'h6':
-                        const level = node.tagName[1];
-                        return `<w:p><w:pPr><w:pStyle w:val="Heading${level}"/></w:pPr><w:r><w:t>${node.textContent}</w:t></w:r></w:p>`;
+                        return processHeading(node);
+                    // console.log(node.tagName)
+                    // const level = node.tagName[1];
+                    // return `<w:p><w:pPr><w:pStyle w:val="Heading${level}"/></w:pPr><w:r><w:t>${node.textContent}</w:t></w:r></w:p>`;
                     case 'strong':
                     case 'b':
-                        return `<w:r><w:rPr><w:b/></w:rPr><w:t>${node.textContent}</w:t></w:r>`;
+                        // 修改这里，使用map处理子节点而不是直接使用textContent
+                        return `<w:r><w:rPr><w:b/></w:rPr>${Array.from(node.childNodes).map(processNode).join('')}</w:r>`;
                     case 'em':
                     case 'i':
                         return `<w:r><w:rPr><w:i/></w:rPr><w:t>${node.textContent}</w:t></w:r>`;
-                    // case 'ul':
-                    //     return `<w:p>${Array.from(node.children).map((li, i) => {
-
-                    //         return `<w:r><w:t>• ${li.textContent}</w:t></w:r>`
-                    //     }).join('</w:p><w:p>')}</w:p>`;
-                    // case 'ol':
-                    //     return `<w:p>${Array.from(node.children).map((li, i) => {
-
-                    //         return `<w:r><w:t>${i + 1}. ${li.textContent}</w:t></w:r>`
-                    //     }).join('</w:p><w:p>')}</w:p>`;
                     case 'ul':
                     case 'ol':
-                        const items = Array.from(node.children).map((li, i) => {
-                            return `<w:r><w:t>${node.tagName === 'ol' ? `${i + 1}.` : '•'} ${processNode(li)}</w:t></w:r>`;
-                        }).join('</w:p><w:p>');
-                        return `<w:p>${items}</w:p>`;
+                        let listId = Math.floor(Date.now() + Math.random() * 1000);
+                        const isOrdered = node.tagName.toLowerCase() === 'ol';
+                        const listItems = Array.from(node.children).map((li, index) => processListItem(li, isOrdered, index + 1, 0, listId)).join('');
+                        return `
+                                    <w:p>
+                                        <w:pPr>
+                                            <w:pStyle w:val="${isOrdered ? 'ListNumber' : 'ListBullet'}"/>
+                                        </w:pPr>
+                                    </w:p>
+                                    ${listItems}
+                                    <w:p>
+                                        <w:br/>
+                                    </w:p>
+                                `;
+                    // case 'ul':
+                    // case 'ol':
+
+                    //     const items = Array.from(node.children).map((li, i) => {
+                    //         console.log(node.tagName)
+                    //         return `<w:r><w:t>${node.tagName.toLowerCase() === 'ol' ? `${i + 1}.` : '•'} ${processNode(li)}</w:t></w:r>`;
+                    //     }).join('</w:p><w:p>');
+                    //     return `<w:p>${items}</w:p>`;
                     case 'span':
                         const isInlineMath = node.getAttribute('math');
                         if (isInlineMath) {
@@ -154,58 +226,17 @@ function htmlToOOXML(html: string = '', equations: any[]) {
         }
     }
 
-    return Array.from(div.childNodes).map(processNode).join('');
+    return Array.from(div.childNodes).map(processNode).filter(p => !!p).map((ooxml) => {
+        // if (!ooxml) {
+        //     return buildOOXML(`<w:br/>`)
+        // }
+        return buildOOXML(ooxml)
+    })
+
 }
 
-/**
- * 将Markdown转换为Word OOXML
- * @param {string} markdown Markdown文本
- * @returns {string} Word OOXML字符串
- */
-function markdownToWordOOXML(markdown) {
-    // 处理数学公式
-
-    const { text, equations } = processEquations(markdown);
-    console.log(text)
-    // 转换Markdown为HTML
-    let html = marked(text) as string;
-    console.log(html)
-    // 转换HTML为OOXML
-    let ooxml = `
-        <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-            <w:body>
-                ${htmlToOOXML(html, equations)}
-            </w:body>
-        </w:document>`;
-
-    // 替换公式占位符
-    // equations.forEach((eq, index) => {
-    //     ooxml = ooxml.replace(
-    //         `EQUATION_${index}`,
-    //         eq.ooxml
-    //     );
-    // });
-
-    return ooxml;
-}
-
-/**
- * 将Markdown插入到Word文档中
- * @param {string} markdown Markdown文本
- */
-export async function insertMarkdown(markdown: string) {
-    try {
-        const sanitizedMarkdown = markdown
-            .replace(/\\\$[\n\r\s]*/g, "$$")
-            .replace(/<latex>[\n\r\s]*|[\n\r\s]*<\/latex>/g, "$$")
-            .replace(/\\\[[\n\r\s]*|[\n\r\s]*\\\]/g, "$$")
-            .replace(/\\\([\n\r\s]*|[\n\r\s]*\\\)/g, "$$");
-
-        // 转换Markdown为OOXML
-        const ooxml = markdownToWordOOXML(sanitizedMarkdown);
-
-        // 包装OOXML
-        const packagedOoxml = `
+function buildOOXML(ooxml: string) {
+    return `
         <pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">
           <pkg:part pkg:name="/_rels/.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml" pkg:padding="512">
             <pkg:xmlData>
@@ -216,18 +247,67 @@ export async function insertMarkdown(markdown: string) {
           </pkg:part>
           <pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml">
             <pkg:xmlData>
-            ${ooxml}
+             <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                <w:body>
+                    ${ooxml}
+                </w:body>
+            </w:document>
             </pkg:xmlData>
           </pkg:part>
-        </pkg:package>`;
+        </pkg:package>`
+}
 
-        console.log(packagedOoxml)
+/**
+ * 将Markdown转换为Word OOXML
+ * @param {string} markdown Markdown文本
+ * @returns {string} Word OOXML字符串
+ */
+function markdownToWordOOXML(markdown: string) {
+    // 处理数学公式
+
+    const { text, equations } = processEquations(markdown);
+    console.log(text)
+    // 转换Markdown为HTML
+    let html = marked(text) as string;
+
+    // 转换HTML为OOXML
+    let ooxmls = htmlToOOXML(html, equations)
+
+    return ooxmls;
+}
+
+/**
+ * 将Markdown插入到Word文档中
+ * @param {string} markdown Markdown文本
+ */
+export async function insertMarkdown(markdown: string) {
+    console.log(markdown)
+    try {
+        const sanitizedMarkdown = markdown
+            .replace(/\\\$[\n\r\s]*/g, "$$")
+            .replace(/<latex>[\n\r\s]*|[\n\r\s]*<\/latex>/g, "$$")
+            .replace(/\\\[[\n\r\s]*|[\n\r\s]*\\\]/g, "$$")
+            .replace(/\\\([\n\r\s]*|[\n\r\s]*\\\)/g, "$$");
 
         // 插入到Word
         await Word.run(async (context) => {
-            const range = context.document.getSelection();
-            range.insertOoxml(packagedOoxml, Word.InsertLocation.replace);
-            await context.sync();
+            let range = context.document.getSelection();
+            // 转换Markdown为OOXML
+            const paragraphSeparator = `<w:p><w:r><w:t></w:t></w:r></w:p>`;
+            const ooxmls = markdownToWordOOXML(sanitizedMarkdown);
+            for (let i = 0; i < ooxmls.length; i++) {
+                const ooxml = ooxmls[i];
+                console.log(ooxml)
+                range = range.insertOoxml(ooxml, Word.InsertLocation.end);
+                await context.sync();
+                // // 在每段之间插入分段
+                // if (i < ooxmls.length - 1) {
+                //     const paragraphSeparator = buildOOXML(`<w:p><w:pPr><w:spacing w:after="0" w:line="0" w:lineRule="auto"/></w:pPr></w:p>`);
+                //     range = range.insertOoxml(paragraphSeparator, Word.InsertLocation.after);
+                //     await context.sync();
+                // }
+            }
+
         });
     } catch (error) {
         console.error('Error inserting markdown:', error);

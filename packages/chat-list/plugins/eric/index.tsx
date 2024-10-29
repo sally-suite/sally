@@ -7,7 +7,7 @@ import { template } from "chat-list/utils";
 
 export class Eric extends ChatPluginBase implements IChatPlugin {
   name = "Eric";
-  icon = "🧑‍💻";
+  icon = Headphones;
   action = "eric";
   description = "Chat with Sally AI Founder.";
   placeholder = i18n.t('agent:eric_placeholder', "Thanks for your feedback");

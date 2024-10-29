@@ -12,27 +12,30 @@ export const insertText = async (text: string, options: {
     type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown'
     position?: Word.InsertLocation
 } = {
-        type: 'html',
+        type: 'text',
         position: Word.InsertLocation.after
     }): Promise<void> => {
     const { type = 'html', position = Word.InsertLocation.after } = options;
-    // if (type == 'html') {
-    //     return new Promise((resolve, reject) => {
-    //         Office.context.document.setSelectedDataAsync(
-    //             text,
-    //             {
-    //                 coercionType: type == 'html' ? Office.CoercionType.Html : Office.CoercionType.Text
-    //             },
-    //             (asyncResult) => {
-    //                 if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
-    //                     resolve(null);
-    //                 } else {
-    //                     reject(asyncResult.error);
-    //                 }
-    //             }
-    //         );
-    //     })
-    // }
+    console.log(text)
+    if (type == 'html') {
+        return new Promise((resolve, reject) => {
+            Office.context.document.setSelectedDataAsync(
+                text,
+                {
+                    coercionType: type == 'html' ? Office.CoercionType.Html : Office.CoercionType.Text
+                },
+                (asyncResult) => {
+                    if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
+                        resolve(null);
+                    } else {
+                        reject(asyncResult.error);
+                    }
+                }
+            );
+        })
+    } else {
+        await insertMarkdown(text)
+    }
 
     // return await Word.run(async function (context) {
     //     // 获取当前选定的范围
@@ -43,8 +46,6 @@ export const insertText = async (text: string, options: {
     //     instance.insertMarkdown(text);
     //     return context.sync();
     // });
-
-    await insertMarkdown(text)
 }
 
 
