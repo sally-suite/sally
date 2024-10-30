@@ -113,7 +113,6 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
             },
             span: ({ node, ...props }: any) => {
               // 如果class名为katex-display，则不渲染
-              console.log(node)
               if (props.className === 'katex') {
                 return <Katex {...props}></Katex>;
               }

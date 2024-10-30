@@ -65,7 +65,7 @@ export default React.memo(function Image(props: any) {
     if (error) {
         return null;
     }
-
+    console.log(imageSrc)
     return (
         <div className='relative' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
             <img ref={image} src={imageSrc} className='rounded' onError={onError} onLoad={() => setLoading(false)} {...rest} />

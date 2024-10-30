@@ -80,6 +80,7 @@ function processHeading(node: HTMLElement) {
     const spacing = 240 + (6 - level) * 60; // More spacing for higher level headings
 
     return `
+        <w:p> </w:p>
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Heading${level}"/>
@@ -100,8 +101,8 @@ function processHeading(node: HTMLElement) {
                 </w:rPr>
                 <w:t>${node.textContent}</w:t>
             </w:r>
-            <w:br/>
         </w:p>
+        <w:p> </w:p>
     `;
 }
 
@@ -163,13 +164,25 @@ function htmlToOOXML(html: string = '', equations: any[]) {
                                 if (inline) {
                                     return `<w:br/><w:r>${equations[index].ooxml}</w:r><w:br/>`;
                                 }
-                                return `<w:p> <w:br/><w:r>${equations[index].ooxml}</w:r><w:br/></w:p>`;
+                                return `
+                                <w:p>
+                                    <w:r>${equations[index].ooxml}</w:r>
+                                </w:p>
+                                <w:p>
+                                </w:p>
+                                `;
                             }
                         }
                         if (inline) {
-                            return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, true)).join('');
+                            return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, inline)).join('');
                         }
-                        return `<w:p>${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, true)).join('')}</w:p>`;
+                        return `
+                            <w:p>
+                                ${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('')}
+                            </w:p>
+                            <w:p>
+                            </w:p>
+                            `;
                     case 'h1':
                     case 'h2':
                     case 'h3':
@@ -193,15 +206,14 @@ function htmlToOOXML(html: string = '', equations: any[]) {
                         const isOrdered = node.tagName.toLowerCase() === 'ol';
                         const listItems = Array.from(node.children).map((li, index) => processListItem(li, isOrdered, index + 1, 0, listId)).join('');
                         return `
-                                    <w:p>
-                                        <w:pPr>
-                                            <w:pStyle w:val="${isOrdered ? 'ListNumber' : 'ListBullet'}"/>
-                                        </w:pPr>
-                                    </w:p>
-                                    ${listItems}
-                                    <w:p>
-                                        <w:br/>
-                                    </w:p>
+                                <w:p>
+                                    <w:pPr>
+                                        <w:pStyle w:val="${isOrdered ? 'ListNumber' : 'ListBullet'}"/>
+                                    </w:pPr>
+                                </w:p>
+                                ${listItems}
+                                <w:p>
+                                </w:p>
                                 `;
                     // case 'ul':
                     // case 'ol':
@@ -220,6 +232,8 @@ function htmlToOOXML(html: string = '', equations: any[]) {
                             }
                         }
                         return `<w:r><w:t>${node.textContent}</w:t></w:r>`;
+                    case 'br':
+                        return `<w:br/>`;
                     default:
                         return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('');
                 }
@@ -305,7 +319,7 @@ export async function insertMarkdown(markdown: string) {
             for (let i = 0; i < ooxmls.length; i++) {
                 const ooxml = ooxmls[i];
                 console.log(ooxml)
-                range = range.insertOoxml(ooxml, Word.InsertLocation.end);
+                range = range.insertOoxml(ooxml, Word.InsertLocation.after);
                 await context.sync();
                 // // 在每段之间插入分段
                 // if (i < ooxmls.length - 1) {
