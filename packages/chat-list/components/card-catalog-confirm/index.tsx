@@ -85,7 +85,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         if (fileList.length > 0) {
             fileContent = await parseDocuments(fileList);
         }
-        const catalog = await generateCatalog(reference + '\n\n' + fileContent, '', '');
+        const catalog = await generateCatalog(reference + '\n\n' + fileContent, '', '', '');
         const chapters = catalog.slides.map((item) => {
             return {
                 id: Date.now().toString() + Math.random(),

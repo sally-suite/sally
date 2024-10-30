@@ -14,6 +14,7 @@ RULE:
 - Adjust the number of slides according to the content
 - Choose an appropriate theme from THEMES!
 - Overview is about 100 words
+- If the slide count is specified in the OUTLINE REQUIREMENTS, the page count of the OUTLINE takes precedence
 
 Ouput format refer to the sample below.
 
@@ -45,7 +46,7 @@ OUTPUT SAMPLE:
 
 THEMES:{{themes}}
 
-OUTLINE:
+OUTLINE REQUIREMENTS:
 
 ```
 {{outline}}
