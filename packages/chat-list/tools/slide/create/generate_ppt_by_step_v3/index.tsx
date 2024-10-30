@@ -36,7 +36,7 @@ export const func = async ({ outline, message, is_add_image, language, page_num,
         <CardCatalogConfirm catalog={catalog} reference={outline + '\n\n' + fileContent} addImages={is_add_image} language={language} />, 'card', 'assistant');
     appendMsg(catalogMsg);
 
-    return `JUST TELL USER:"Please review the Ounline above and click on Confirm to continue" DO NOT SAY OTHER CONTENT.`;
+    return `TELL USER:"Please review the Outline above and click on Confirm to continue" DO NOT SAY OTHER CONTENT.`;
 
 }
 
