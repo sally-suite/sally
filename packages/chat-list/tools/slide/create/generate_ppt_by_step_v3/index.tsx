@@ -36,7 +36,7 @@ export const func = async ({ outline, message, is_add_image, language, page_num,
         <CardCatalogConfirm catalog={catalog} reference={outline + '\n\n' + fileContent} addImages={is_add_image} language={language} />, 'card', 'assistant');
     appendMsg(catalogMsg);
 
-    return `Outline:\n\n${JSON.stringify(catalog)}\n\nThe above Outline is for the record only, just so you know, and does not need to be exported to the user. JUST TELL USER:"Please review Ounline and click on Confirm to continue" DO NOT SAY OTHER CONTENT.`;
+    return `JUST TELL USER:"Please review the Ounline above and click on Confirm to continue" DO NOT SAY OTHER CONTENT.`;
 
 }
 
