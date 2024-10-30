@@ -30,7 +30,7 @@ export const func = async ({ outline, message, is_add_image, language, page_num,
         fileContent = message.content;
     }
 
-    const catalog = await generateCatalog(outline + '\n\n' + fileContent, pageNum, language);
+    const catalog = await generateCatalog(outline, fileContent, pageNum, language);
 
     const catalogMsg = buildChatMessage(
         <CardCatalogConfirm catalog={catalog} reference={outline + '\n\n' + fileContent} addImages={is_add_image} language={language} />, 'card', 'assistant');

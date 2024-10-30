@@ -28,9 +28,10 @@ interface ContentItem {
 }
 
 
-export const generateCatalog = async (input: string, pageNum: string, language: string): Promise<Presentation> => {
+export const generateCatalog = async (outline: string, reference: string, pageNum: string, language: string): Promise<Presentation> => {
     const result = await await chatByTemplate(cataLogPrompt, {
-        user_powerpoint_requirements: input,
+        outline,
+        reference,
         page_num: pageNum + '',
         language,
         themes: themeList.map(item => item.name).join(','),

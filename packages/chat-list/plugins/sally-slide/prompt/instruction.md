@@ -12,6 +12,7 @@ TOOL EVALUATION:
 - Only use tools explicitly listed in the tool description
 - Verify the tool's relevance to the current request
 - If in doubt, prefer not to call a tool
+- If User attach file content in message, directly call `generate_presentation` tool
 
 TOOL EXECUTION RULES:
 

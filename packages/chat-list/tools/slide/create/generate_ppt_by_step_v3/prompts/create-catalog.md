@@ -45,10 +45,16 @@ OUTPUT SAMPLE:
 
 THEMES:{{themes}}
 
-USER REQUIRMENTS:
+OUTLINE:
 
 ```
-{{user_powerpoint_requirements}}
+{{outline}}
+```
+
+REFERENCE:
+
+```
+{{reference}}
 ```
 
 GENERATE PAGE NUMBER:{{page_num}}
