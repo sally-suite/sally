@@ -206,11 +206,6 @@ function htmlToOOXML(html: string = '', equations: any[]) {
                         const isOrdered = node.tagName.toLowerCase() === 'ol';
                         const listItems = Array.from(node.children).map((li, index) => processListItem(li, isOrdered, index + 1, 0, listId)).join('');
                         return `
-                                <w:p>
-                                    <w:pPr>
-                                        <w:pStyle w:val="${isOrdered ? 'ListNumber' : 'ListBullet'}"/>
-                                    </w:pPr>
-                                </w:p>
                                 ${listItems}
                                 <w:p>
                                 </w:p>
@@ -235,6 +230,9 @@ function htmlToOOXML(html: string = '', equations: any[]) {
                     case 'br':
                         return `<w:br/>`;
                     case 'code':
+                        if (inline) {
+                            return `<w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t>${node.textContent}</w:t></w:r>`
+                        }
                         return ` <w:p><w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t>${node.textContent}</w:t></w:r></w:p>`;
                     default:
                         return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('');
@@ -287,12 +285,12 @@ function buildOOXML(ooxml: string) {
  */
 function markdownToWordOOXML(markdown: string) {
     // 处理数学公式
-
+    console.log('markdown', markdown)
     const { text, equations } = processEquations(markdown);
-    console.log(text)
+    console.log('text', text)
     // 转换Markdown为HTML
     let html = marked(text) as string;
-    console.log(html)
+    console.log('html', html)
     // 转换HTML为OOXML
     let ooxmls = htmlToOOXML(html, equations)
 

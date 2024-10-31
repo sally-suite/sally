@@ -49,6 +49,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     let html = await buildHtml(result);
     if (element) {
       html = element.innerHTML;
+      console.log(html)
     }
 
     if (docType === 'sheet') {
