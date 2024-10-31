@@ -234,6 +234,8 @@ function htmlToOOXML(html: string = '', equations: any[]) {
                         return `<w:r><w:t>${node.textContent}</w:t></w:r>`;
                     case 'br':
                         return `<w:br/>`;
+                    case 'code':
+                        return ` <w:p><w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t>${node.textContent}</w:t></w:r></w:p>`;
                     default:
                         return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('');
                 }

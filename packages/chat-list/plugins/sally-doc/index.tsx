@@ -16,7 +16,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   // model = null;
   action = "sally";
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
-  description = "Your AI Assistant, powered by GPT or Gemini.";
+  description = "Your AI Assistant, powered by GPT.";
   // introduce = i18n.t('doc.wellcome_message', `Hi! I'm Sally,How can I assist you today?`);
   // introduce = i18n.t('prompt:doc_introduction', "Hi! I'm Sally,How can I assist you today?");
   introduce = () => {

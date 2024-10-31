@@ -7,7 +7,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import slideApi from '@api/slide'
-import { Plus } from 'lucide-react';
+import { FileOutput } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 export default function Svg(props: any) {
@@ -93,11 +93,11 @@ export default function Svg(props: any) {
                 (docType === 'doc' || docType === 'sheet' || docType === 'slide') && showMenu && (
                     <IconButton
                         title={t('common.insert_to_doc')}
-                        className='ml-0 p-0 w-4 h-4 absolute top-0 right-0 hidden group-hover:block'
                         onClick={onInsert}
-                        icon={Plus}
+                        icon={FileOutput}
+                        className=' w-auto ml-0 px-1 py-3 border-none  absolute top-1 right-1 '
                     >
-
+                        {t('common.insert')}
                     </IconButton>
                 )
             }
