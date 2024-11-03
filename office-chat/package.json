@@ -13,7 +13,7 @@
   },
   "private": true,
   "scripts": {
-    "build": "node ./script/build-cdn.mjs",
+    "build": "node ./script/build-cdn.mjs && cp -r  ./dist/assets ../web-chat/public/office-chat",
     "dev": "NODE_ENV=development webpack serve --mode development",
     "mock": "NODE_ENV=development MOCK=true webpack serve --config webpack.dev.config.js --mode development --name ",
     "lint": "office-addin-lint check",

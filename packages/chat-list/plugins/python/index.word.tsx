@@ -182,9 +182,9 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   //   }
   //   return super.onReceive(message)
   // };
-  getTableImage: (sheetInfo: any) => Promise<any>;
-  analyzeSheetInfo: (content: string) => Promise<string>;
-  showSheetInfo: (message: IChatMessage) => void;
+  // getTableImage: (sheetInfo: any) => Promise<any>;
+  // analyzeSheetInfo: (content: string) => Promise<string>;
+  // showSheetInfo: (message: IChatMessage) => void;
   onReceive = async (message: IChatMessage) => {
     const { setTyping } = this.context;
     setTyping(true);
@@ -216,7 +216,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // }
     if (message.mentions.length == 0 && this.memory.length == 0) {
       setTyping(true);
-      await this.showSheetInfo(message);
+      await (this as any).showSheetInfo(message);
       return;
     }
     return await super.onReceive(message)
