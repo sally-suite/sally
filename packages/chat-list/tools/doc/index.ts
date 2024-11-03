@@ -7,9 +7,10 @@ import uml from './uml';
 import common from 'chat-list/tools/common';
 import Coder from './coder'
 import { ITool } from 'chat-list/types/plugin';
+import pythonInterpreter from 'chat-list/tools/sheet/python';
 
 export const toolList: ITool[][] = [
-    translate, writer, formula, uml, common, Coder
+    translate, writer, formula, uml, common, Coder, pythonInterpreter
 ]
 
 export default toolList;
