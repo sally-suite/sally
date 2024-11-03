@@ -194,7 +194,7 @@ export const registSelectEvent = (callback: (text: string) => void) => {
             }
         });
     }
-    Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, handler);
+    Office.context?.document?.addHandlerAsync(Office.EventType.DocumentSelectionChanged, handler);
     return () => {
         Office.context.document.removeHandlerAsync(Office.EventType.DocumentSelectionChanged, {
             handler

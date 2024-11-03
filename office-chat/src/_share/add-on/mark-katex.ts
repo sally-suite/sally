@@ -3,6 +3,7 @@ import katex from 'katex';
 import { marked } from 'marked'
 import { mml2omml } from "./mathml2omml";
 import { Footnote } from 'chat-list/types/api/doc';
+import { buildHtml } from 'chat-list/utils/mark';
 /**
  * 将LaTeX公式转换为MathML
  * @param {string} latex LaTeX公式
@@ -32,7 +33,6 @@ function mathMLToWordOOXML(mathML: string): string {
     mathML = mathML.replace(/<\?xml[^>]*\?>/, "")
         .replace(/<!DOCTYPE[^>]*>/, "");
     const ooxml = mml2omml(mathML);
-    console.log(ooxml)
     return ooxml as unknown as string;
     // return '';
 }
@@ -111,13 +111,83 @@ function processHeading(node: HTMLElement) {
  * @param {string} html HTML字符串
  * @returns {string} OOXML字符串
  */
-function htmlToOOXML(html: string = '', equations: any[]) {
+function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml: string }[] {
     // 创建临时DOM元素来解析HTML
     const div = document.createElement('div');
     div.innerHTML = html;
 
     let ooxml = '';
+    // Table processing function
+    function processTable(node: HTMLElement): string {
+        const rows = Array.from(node.getElementsByTagName('tr'));
+        const columnCount = Math.max(...rows.map(row =>
+            Array.from(row.children).length
+        ));
 
+        // Calculate table width (distribute evenly)
+        const cellWidth = Math.floor(9000 / columnCount); // 9000 twips = ~15.75cm
+
+        return `
+        <w:tbl>
+            <w:tblPr>
+                <w:tblStyle w:val="TableGrid"/>
+                <w:tblW w:w="0" w:type="auto"/>
+                <w:tblBorders>
+                    <w:top w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+                    <w:left w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+                    <w:bottom w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+                    <w:right w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+                    <w:insideH w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+                    <w:insideV w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+                </w:tblBorders>
+                <w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/>
+            </w:tblPr>
+            <w:tblGrid>
+                ${Array(columnCount).fill(`<w:gridCol w:w="${cellWidth}"/>`).join('')}
+            </w:tblGrid>
+            ${rows.map((row, rowIndex) => processTableRow(row as HTMLElement, rowIndex === 0)).join('')}
+        </w:tbl>
+        <w:p/>
+    `;
+    }
+
+    // Table row processing
+    function processTableRow(row: HTMLElement, isHeader: boolean): string {
+        return `
+        <w:tr>
+            ${Array.from(row.children).map(cell => processTableCell(cell as HTMLElement, isHeader)).join('')}
+        </w:tr>
+    `;
+    }
+
+    // Table cell processing
+    function processTableCell(cell: HTMLElement, isHeader: boolean): string {
+        const tag = cell.tagName.toLowerCase();
+        const isHeaderCell = isHeader || tag === 'th';
+
+        return `
+        <w:tc>
+            <w:tcPr>
+                <w:tcW w:w="0" w:type="auto"/>
+                ${isHeaderCell ? '<w:shd w:fill="EEEEEE" w:val="clear"/>' : ''}
+                <w:tcBorders>
+                    <w:top w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+                    <w:left w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+                    <w:bottom w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+                    <w:right w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+                </w:tcBorders>
+            </w:tcPr>
+            <w:p>
+                <w:pPr>
+                    <w:jc w:val="${isHeaderCell ? 'center' : 'left'}"/>
+                </w:pPr>
+                ${Array.from(cell.childNodes).map((child: HTMLElement) =>
+            processNode(child, true)
+        ).join('')}
+            </w:p>
+        </w:tc>
+    `;
+    }
 
     function processListItem(li: HTMLElement, isOrdered: boolean, level: number, listId: number): string {
         let result = '';
@@ -249,6 +319,8 @@ function htmlToOOXML(html: string = '', equations: any[]) {
                             return `<w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t>${node.textContent}</w:t></w:r>`
                         }
                         return ` <w:p><w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t>${node.textContent}</w:t></w:r></w:p>`;
+                    case 'table':
+                        return processTable(node);
                     default:
                         return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('');
                 }
@@ -262,11 +334,19 @@ function htmlToOOXML(html: string = '', equations: any[]) {
         }
     }
 
-    return Array.from(div.childNodes).map((child: HTMLElement) => processNode(child, false)).filter(p => !!p).map((ooxml) => {
+    return Array.from(div.childNodes).map((child: HTMLElement) => {
+        return {
+            html: child.outerHTML,
+            ooxml: processNode(child, false)
+        }
+    }).filter(p => !!p.ooxml).map(({ ooxml, html }) => {
         // if (!ooxml) {
         //     return buildOOXML(`<w:br/>`)
         // }
-        return buildOOXML(ooxml)
+        return {
+            ooxml: buildOOXML(ooxml),
+            html
+        }
     })
 
 }
@@ -298,13 +378,13 @@ function buildOOXML(ooxml: string) {
  * @param {string} markdown Markdown文本
  * @returns {string} Word OOXML字符串
  */
-function markdownToWordOOXML(markdown: string) {
+async function markdownToWordOOXML(markdown: string) {
     // 处理数学公式
     console.log('markdown', markdown)
     const { text, equations } = processEquations(markdown);
     console.log('text', text)
     // 转换Markdown为HTML
-    let html = marked(text) as string;
+    let html = await buildHtml(text) as string;
     console.log('html', html)
     // 转换HTML为OOXML
     let ooxmls = htmlToOOXML(html, equations)
@@ -343,9 +423,13 @@ export async function insertMarkdown2(markdown: string) {
             let selectRange = context.document.getSelection();
 
             // 转换Markdown为OOXML
-            const ooxmls = markdownToWordOOXML(sanitizedMarkdown);
+            const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
             for (let i = 0; i < ooxmls.length; i++) {
-                const ooxml = ooxmls[i];
+                const { ooxml, html } = ooxmls[i];
+
+                if (html.indexOf('<img/>') > 0) {
+                    selectRange = await insertOoxmlBlock(ooxml, selectRange)
+                }
                 selectRange = await insertOoxmlBlock(ooxml, selectRange)
             }
         });
@@ -374,10 +458,16 @@ export async function insertMarkdown(markdown: string) {
         await Word.run(async (context) => {
             let range = context.document.getSelection();
             // 转换Markdown为OOXML
-            const ooxmls = markdownToWordOOXML(sanitizedMarkdown);
+            const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
             for (let i = 0; i < ooxmls.length; i++) {
-                const ooxml = ooxmls[i];
-                range = range.insertOoxml(ooxml, Word.InsertLocation.after);
+                const { ooxml, html } = ooxmls[i];
+                console.log('html', html);
+                console.log('ooxml', ooxml);
+                if (html.indexOf('<img') > 0) {
+                    range = range.insertHtml(html, Word.InsertLocation.after);
+                } else {
+                    range = range.insertOoxml(ooxml, Word.InsertLocation.after);
+                }
                 await context.sync();
             }
 

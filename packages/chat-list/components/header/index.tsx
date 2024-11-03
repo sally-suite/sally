@@ -20,9 +20,9 @@ const Header: React.FC<HeaderProps> = ({ title, onBack, className }) => {
                 )
 
             }
-            <div>
+            <div className='flex-1 flex flex-row items-center justify-center'>
                 {/* 导航标题 */}
-                <span className=" text-base">{title}</span>
+                <span className=" text-base ">{title}</span>
             </div>
             <div>
                 {/* 其他导航元素 */}

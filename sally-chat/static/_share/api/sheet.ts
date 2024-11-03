@@ -1,6 +1,4 @@
-import { IUserOrderState } from 'chat-list/types/license';
 import { ISheetService, DataValidationColConfig, ITableOption, ISheetHead, ISheetInfo, } from 'chat-list/types/api/sheet';
-import { setLocalStore, getLocalStore } from 'chat-list/local/local'
 import XLSX from 'xlsx';
 import { blobToArrayBuffer, numberToLetter } from 'chat-list/utils';
 

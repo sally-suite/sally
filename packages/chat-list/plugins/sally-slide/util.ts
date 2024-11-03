@@ -5,9 +5,9 @@ import { IChatBody, IChatResult } from 'chat-list/types/chat';
 
 export type PromptType = keyof typeof promptSetting;
 
-export const callPrompt = async (code: PromptType, options: Partial<IChatBody> = { temperature: 0.8, stream: true }, callback?: (done: boolean, result: IChatResult, stop: () => void) => void): Promise<string> => {
+export const callPrompt = async (code: PromptType, text: string, options: Partial<IChatBody> = { temperature: 0.8, stream: true }, callback?: (done: boolean, result: IChatResult, stop: () => void) => void): Promise<string> => {
     const prompt = promptSetting[code];
-    const text = await docApi.getSelectedText();
+
     if (!text) {
         throw new Error('Please select text')
     }

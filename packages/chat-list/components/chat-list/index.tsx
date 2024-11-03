@@ -40,6 +40,7 @@ const App = (props: IChatListProps) => {
   const navigate = useNavigate();
   const { agent } = useParams();
 
+
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
   // const navigate = useNavigate();
@@ -169,8 +170,15 @@ const App = (props: IChatListProps) => {
   }, [loading]);
 
   useEffect(() => {
-    if (agent) {
-      const plg = plugins.find(p => p.action === agent);
+    let tarAgent = agent;
+    if (!tarAgent) {
+      const queryString = window.location.search; // 获取查询字符串
+      const params = new URLSearchParams(queryString);
+      tarAgent = params.get('agent'); // 获取查询参数 foo
+    }
+
+    if (tarAgent) {
+      const plg = plugins.find(p => p.action === tarAgent);
       if (plg) {
         setPlugin(plg);
       } else {

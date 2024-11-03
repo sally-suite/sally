@@ -171,8 +171,20 @@ const App = (props: IChatListProps) => {
   }, [loading]);
 
   useEffect(() => {
-    if (agent) {
-      setPlugin(plugins.find(p => p.action === agent));
+    let tarAgent = agent;
+    if (!tarAgent) {
+      const queryString = window.location.search; // 获取查询字符串
+      const params = new URLSearchParams(queryString);
+      tarAgent = params.get('agent'); // 获取查询参数 foo
+    }
+
+    if (tarAgent) {
+      const plg = plugins.find(p => p.action === tarAgent);
+      if (plg) {
+        setPlugin(plg);
+      } else {
+        navigate('/');
+      }
     } else {
       setPlugin(plugins[0]);
     }

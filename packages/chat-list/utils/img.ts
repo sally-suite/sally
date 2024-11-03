@@ -56,7 +56,7 @@ export async function svgToImage(svgElement: SVGElement) {
     const imageDataURL = canvas.toDataURL('image/png');
     return imageDataURL;
 }
-export function svgAsPng(svgElement: SVGElement, superScaling = 1) {
+export function svgAsPng(svgElement: SVGElement, superScaling = 1): Promise<{ width: number, height: number, data: string }> {
     return new Promise((resolve) => {
         const can = document.createElement('canvas'), // Not shown on page
             ctx = can.getContext('2d'),
@@ -73,13 +73,17 @@ export function svgAsPng(svgElement: SVGElement, superScaling = 1) {
         //     width = bound.width;
         //     height = bound.height;
         // }
+        let width: any = 800;
+        let height: any = 600;
+        if (svgElement.getBoundingClientRect) {
+            const bound = svgElement.getBoundingClientRect();
+            console.log(bound)
+            width = bound.width;
+            height = bound.height;
+        }
 
-        const bound = svgElement.getBoundingClientRect();
-        const width = bound.width;
-        const height = bound.height;
-
-        svgElement.setAttribute('width', width + '');
-        svgElement.setAttribute('height', height + '');
+        svgElement?.setAttribute?.('width', width + '');
+        svgElement?.setAttribute?.('height', height + '');
         loader.width = can.width = width * superScaling;
         loader.height = can.height = height * superScaling;
         loader.onload = function () {

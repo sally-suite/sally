@@ -47,6 +47,15 @@ $$
 
 以下是一份辞职信的模板，你可以根据自己的情况进行修改： (doc-chat.635b99661ccbcf774582.js, line 1)
 
+| 联系方式                           | 姓名       | 邮箱             | 电话           | 日期       |
+| ---------------------------------- | ---------- | ---------------- | -------------- | ---------- |
+| 123 Main Street, Anytown, CA 12345 | John Doe   | john@example.com | (123) 456-7890 | 2023-09-15 |
+| 3rd Avenue, Anycity, NY 12345      | Jane Smith | jane@example.com | (987) 654-3210 | 2023-09-17 |
+
+[链接](https://example.com)
+
+![图片](https://www.sally.bot/image/chrome-48.png)
+
 ---
 
 [你的姓名]  

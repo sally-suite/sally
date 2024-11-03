@@ -8,14 +8,14 @@ import rehypeStringify from 'rehype-stringify';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import remarkMath from 'remark-math'
-import rehypeMathjax from 'rehype-mathjax'
-// import rehypeKatex from 'rehype-katex'
+// import rehypeMathjax from 'rehype-mathjax'
+import rehypeKatex from 'rehype-katex'
 
 import remarkMermaid from 'remark-mermaidjs'
 
 import remarkGfm from 'remark-gfm';
 import { unified } from 'unified';
-import { copyByClipboard, removeMentions } from 'chat-list/utils';
+import { buildHtml, copyByClipboard, removeMentions } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { Check, Code, Copy, FileOutput, Bookmark, BookmarkCheck } from 'lucide-react';
 import IconButton from '../icon-button';
@@ -44,12 +44,12 @@ export default React.memo(function index(props: IBubbleMenuProps) {
   const { t } = useTranslation();
   const onInsertCell = async () => {
     setWaiting(true);
-    // console.log(content)
+    console.log('content', content)
     const result = removeMentions(content)
     let html = await buildHtml(result);
     if (element) {
       html = element.innerHTML;
-      console.log(html)
+      console.log('html', html)
     }
 
     if (docType === 'sheet') {
@@ -75,23 +75,23 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     })
     setIsMarked(true);
   }
-  const buildHtml = async (text: string) => {
-    const processor = unified()
-      .use(remarkParse)
-      .use(remarkGfm)
-      .use(remarkMath)
-      .use(remarkMermaid)
-      .use(remarkRehype, {
-        allowDangerousHtml: true,
-      })
-      .use(rehypeMathjax)
-      // .use(svgToImagePlugin)
-      .use(rehypeStringify);
+  // const buildHtml = async (text: string) => {
+  //   const processor = unified()
+  //     .use(remarkParse)
+  //     .use(remarkGfm)
+  //     .use(remarkMath)
+  //     .use(remarkMermaid)
+  //     .use(remarkRehype, {
+  //       allowDangerousHtml: true,
+  //     })
+  //     .use(rehypeKatex)
+  //     // .use(svgToImagePlugin)
+  //     .use(rehypeStringify);
 
-    const hastNode = await processor.process(text);
-    const html = hastNode.value as string;
-    return html;
-  }
+  //   const hastNode = await processor.process(text);
+  //   const html = hastNode.value as string;
+  //   return html;
+  // }
   const handleClick = async () => {
     const result = removeMentions(content)
     let html = await buildHtml(result);
