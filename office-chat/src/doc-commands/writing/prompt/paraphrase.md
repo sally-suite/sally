@@ -51,11 +51,7 @@ Processing Protocol:
 3. Execute precise linguistic reconfiguration
 4. Validate conceptual alignment
 
-Mandatory Outputs:
-
-- Original Text
-- Paraphrased Text
-- Brief Comparative Analysis
+Mandatory Paraphrased Text.
 
 INPUT:
 {{input}}

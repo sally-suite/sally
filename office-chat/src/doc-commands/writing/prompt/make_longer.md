@@ -58,12 +58,7 @@ Processing Framework:
 3. Strategic knowledge integration
 4. Scholarly verification
 
-Output Structure:
-
-- Original Text
-- Expanded Text
-- Expansion Rationale
-- Potential Future Research Directions
+Output Expanded Text.
 
 INPUT:
 {{input}}

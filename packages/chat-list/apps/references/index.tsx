@@ -90,12 +90,12 @@ export default function Main({ docType, plugins }: IMainProps) {
     lng: 'en-US',
   });
 
-  // useEffect(() => {
-  //   const loading = document.getElementById('loading');
-  //   if (loading) {
-  //     loading.remove();
-  //   }
-  // }, []);
+  useEffect(() => {
+    const loading = document.getElementById('loading');
+    if (loading) {
+      loading.remove();
+    }
+  }, []);
   return (
     <React.StrictMode>
       <TooltipProvider>

@@ -41,6 +41,8 @@ Professional academic paper refinement assistant, skilled at compressing text wh
 - Ensure the original intent remains unchanged
 - Preserve academic professionalism
 
+Output Shorten Text.
+
 INPUT:
 {{input}}
 

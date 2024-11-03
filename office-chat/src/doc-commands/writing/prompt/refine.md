@@ -51,11 +51,7 @@ Processing Steps:
 3. Execute targeted refinements
 4. Validate against academic standards
 
-Output Format:
-
-- Original Text
-- Refined Text
-- Brief Rationale for Changes
+Output Refined Text.
 
 INPUT:
 {{input}}

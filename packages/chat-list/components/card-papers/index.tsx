@@ -1,15 +1,14 @@
-import React, { useState, useCallback, useEffect } from 'react'
+import React, { useState, useCallback } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "chat-list/components/ui/dialog"
 import Button from "chat-list/components/button"
 import api from '@api/index'
 import { Input } from '../ui/input';
 import { Search } from 'lucide-react';
 import docApi from '@api/doc';
-import data from './data.en.json'
-import cite from './cite.json'
-import { Author, Footnote, PublicationInfo } from 'chat-list/types/api/doc';
-import { useNavigate } from 'react-router-dom';
+import { Footnote, PublicationInfo } from 'chat-list/types/api/doc';
+import placeholder from './placeholder.json'
 import { useTranslation } from 'react-i18next';
+import Loading from '../loading';
 interface CitedBy {
     total: number;
     link: string;
@@ -130,6 +129,7 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
     const [citaMap, setCitaMap] = useState<any>({})
     const [searchTerm, setSearchTerm] = useState('');
     const [paperList, setPaperList] = useState<SearchPaperResult[]>(papers || []);
+    const [loading, setLoading] = useState(false);
     const { t } = useTranslation();
     const [type, setType] = useState<"footnote" | "cite" | ''>('')
     const openModal = useCallback((paper: SearchPaperResult) => {
@@ -202,13 +202,55 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
     }
 
     const handleSearch = useCallback(async () => {
+        setLoading(true)
         const result = await api.searchPapers({
             keyword: searchTerm
         })
         setPaperList(result);
+        setLoading(false)
         // 这里可以添加额外的搜索逻辑，如果需要的话
         console.log(`Searching for: ${searchTerm}`)
     }, [searchTerm])
+
+    const renderItem = (paper: any) => {
+        return (
+            <div key={paper.result_id} className="border p-4 rounded-sm shadow-sm text-sm">
+                <a href={paper.link} target="_blank" rel="noopener noreferrer" className="flex hover:underline text-base font-semibold mb-2 overflow-hidden text-ellipsis ">
+                    {paper.title}
+                </a>
+                {/* <h2 className="text-base font-semibold mb-2">
+                            {paper.title}
+                        </h2> */}
+                <p className='px-0 text-sm text-green-700 whitespace-nowrap overflow-hidden text-ellipsis'>
+                    {paper.publication_info.summary}
+                </p>
+                <p className="text-gray-600 mb-2">{paper.snippet}</p>
+                <div className='flex flex-row mb-2'>
+                    <a target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-blue-500" href={paper.link}>
+                        {t('paper:view')}
+                    </a>
+                    <span className="mx-2">|</span>
+                    <a target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-blue-500" href={paper?.inline_links.cited_by?.link}>
+                        {t('paper:cited_by', 'Cited by {{num}}', {
+                            num: paper.inline_links?.cited_by?.total || 0
+                        })}
+                    </a>
+                    <span className="mx-2">|</span>
+                    <a target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-blue-500" href={paper?.inline_links?.related_pages_link}>
+                        {t('paper:related_articles', 'Related articles')}
+                    </a>
+                </div>
+                <div className="flex flex-row items-center space-x-1">
+                    <Button variant='secondary' size="sm" className='w-auto sm:w-auto' onClick={addFootnote.bind(null, paper)}>
+                        {t('paper:add_footnote', 'Add Footnote')}
+                    </Button>
+                    <Button variant='secondary' size="sm" className='w-auto sm:w-auto' onClick={addCite.bind(null, paper)}>
+                        {t('paper:add_cite', 'Add Cite')}
+                    </Button>
+                </div>
+            </div>
+        )
+    }
 
     // // 模拟引用数据
     // const mockCitations: Citation[] = [
@@ -241,44 +283,34 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
                     </Button>
                 </div>
             </div>
-            <div className="space-y-2 flex-1 overflow-auto p-2">
-                {paperList.map((paper) => (
-                    <div key={paper.result_id} className="border p-4 rounded-sm shadow-sm text-sm">
-                        <a href={paper.link} target="_blank" rel="noopener noreferrer" className="flex hover:underline text-base font-semibold mb-2">
-                            {paper.title}
-                        </a>
-                        {/* <h2 className="text-base font-semibold mb-2">
-                            {paper.title}
-                        </h2> */}
-                        <p className='px-0 text-sm text-green-700 whitespace-nowrap overflow-hidden text-ellipsis'>
-                            {paper.publication_info.summary}
-                        </p>
-                        <p className="text-gray-600 mb-2">{paper.snippet}</p>
-                        <div className='flex flex-row mb-2'>
-                            <a target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-blue-500" href={paper.link}>
-                                {t('paper:view')}
-                            </a>
-                            <span className="mx-2">|</span>
-                            <a target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-blue-500" href={paper?.inline_links.cited_by?.link}>
-                                {t('paper:cited_by', 'Cited by {{num}}', {
-                                    num: paper.inline_links?.cited_by?.total || 0
-                                })}
-                            </a>
-                            <span className="mx-2">|</span>
-                            <a target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-blue-500" href={paper?.inline_links?.related_pages_link}>
-                                {t('paper:related_articles', 'Related articles')}
-                            </a>
-                        </div>
-                        <div className="flex flex-row items-center space-x-1">
-                            <Button variant='secondary' size="sm" className='w-auto sm:w-auto' onClick={addFootnote.bind(null, paper)}>
-                                {t('paper:add_footnote', 'Add Footnote')}
-                            </Button>
-                            <Button variant='secondary' size="sm" className='w-auto sm:w-auto' onClick={addCite.bind(null, paper)}>
-                                {t('paper:add_cite', 'Add Cite')}
-                            </Button>
+            {
+                !loading && paperList.length == 0 && (
+                    <div className='space-y-2 flex-1 p-2 '>
+                        <div className="border p-4 rounded-sm shadow-sm text-sm">
+                            <div className="flex hover:underline text-base font-semibold mb-2 overflow-hidden text-ellipsis opacity-10 ">
+                                {placeholder.title}
+                            </div>
+                            <p className="text-gray-600 mb-2 opacity-10">{placeholder.snippet}</p>
+                            <div className="flex flex-row items-center space-x-1">
+                                <Button variant='secondary' size="sm" className='w-auto sm:w-auto border-2 border-primary' >
+                                    {t('paper:add_footnote', 'Add Footnote')}
+                                </Button>
+                                <Button variant='secondary' size="sm" className='w-auto sm:w-auto  border-2 border-primary' >
+                                    {t('paper:add_cite', 'Add Cite')}
+                                </Button>
+                            </div>
                         </div>
                     </div>
-                ))}
+                )
+            }
+
+            {
+                loading && <Loading className='h-40' />
+            }
+            <div className="space-y-2 flex-1 overflow-auto p-2">
+                {!loading && paperList.map((paper) => {
+                    return renderItem(paper)
+                })}
             </div>
             <CitationModal
                 type={type}

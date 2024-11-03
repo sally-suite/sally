@@ -81,7 +81,7 @@ export default function VisionRender(props: IVisionRenderProps) {
         }
         const msg = convertMessage(prompt, images);
         const res = await chat({
-            stream: true,
+            stream: async,
             model,
             messages: [msg],
             max_tokens: maxTokens
@@ -113,7 +113,7 @@ export default function VisionRender(props: IVisionRenderProps) {
         await chatWithImage(prompt, false);
     }
     const extractFormula = async () => {
-        const prompt = 'Help me extract the Formula from the image and return the Formula in Latex format,output format:\nLaTex:\n```<formula>```\n\n$<formula>$';
+        const prompt = 'Help me extract the Formula from the image and return the Formula in Latex format, Using the $ wrap formula.';
         setInputValue(prompt);
         await chatWithImage(prompt);
     }
@@ -267,9 +267,13 @@ export default function VisionRender(props: IVisionRenderProps) {
                     {t("analyze_chart", 'Analyze Chart')}
                 </Button>
             </div>
-            <Markdown className='mt-2 p-2'>
-                {result}
-            </Markdown>
+            {
+                result && (
+                    <Markdown className='mt-2 p-2'>
+                        {result}
+                    </Markdown>
+                )
+            }
         </div>
     );
 }
