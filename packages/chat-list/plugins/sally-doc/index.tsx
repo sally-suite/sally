@@ -29,7 +29,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
       image: true,
       xlsx: false,
     },
-    maxSize: 2 * 1014 * 1024,
+    maxSize: 3 * 1014 * 1024,
     maxFiles: 1,
     multiple: false,
   };
