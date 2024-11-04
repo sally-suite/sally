@@ -12,13 +12,13 @@ import CardUpload from 'chat-list/components/card-upload'
 import { blobToBase64Image, resizeImg } from "chat-list/utils";
 import { IMessageBody } from "chat-list/types/chat";
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
-import avatarPng from 'chat-list/assets/img/python-32.png';
+import avatarPng from 'chat-list/assets/img/bar-chart.png'
 
 /**
  * Generate python code and run it to browser to edit Excel
  */
 export class Code extends ChatPluginBase implements IChatPlugin {
-  name = "Data Analysis"
+  name = i18n.t('sheet.agent.python', 'Python')
   icon = avatarPng;
   // model = null;
   action = "python";

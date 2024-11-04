@@ -3,18 +3,19 @@ import { ChatPluginBase, IChatPlugin, ModeType } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { GptModel, IMessageBody, LlmModel } from 'chat-list/types/chat';
 // import { Image } from 'lucide-react';
-import introduce from './prompts/introduce.md'
-import instruction from './prompts/instruction.md'
-import description from './prompts/description.md'
+import introduce from './prompts/introduce.md';
+import instruction from './prompts/instruction.md';
+import description from './prompts/description.md';
 
 import { blobToBase64Image, resizeImg } from 'chat-list/utils';
-import VisionRender from 'chat-list/components/render-vision'
+import VisionRender from 'chat-list/components/render-vision';
 import React from 'react';
 import i18n from 'chat-list/locales/i18n';
+import imagePng from 'chat-list/assets/img/image.png';
 
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.vision', 'Vision')
-  icon = '🖼️';
+  icon = imagePng;
   fileConfig = {
     accept: {
       image: true

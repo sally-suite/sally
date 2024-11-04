@@ -8,9 +8,10 @@ import instruction from './prompts/instruction.md'
 import description from './prompts/description.md'
 import i18n from 'chat-list/locales/i18n';
 import RenderUml from 'chat-list/components/render-uml'
+import umlPng from 'chat-list/assets/img/flow-chart.png'
 export class UML extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('doc.agent.uml', 'Diagram')
-  icon = GitFork;
+  icon = umlPng;
   action = 'uml';
   shortDescription = i18n.t('doc.agent.uml.short_description', "Help you write UML Diagram.");
   description = description;

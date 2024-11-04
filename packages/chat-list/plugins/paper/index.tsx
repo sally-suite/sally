@@ -4,11 +4,12 @@ import React from 'react';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 // import introduction from './prompt/introduction.md'
-import CardPapers from 'chat-list/components/card-papers'
+import CardPapers from 'chat-list/components/card-papers';
+import paperPng from 'chat-list/assets/img/poem.png';
 
 export class Paper extends ChatPluginBase implements IChatPlugin {
   name = 'Paper';
-  icon = "📝";
+  icon = paperPng;
   // model = null;
   action = "paper";
   mode = 'chat';

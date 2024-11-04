@@ -70,7 +70,7 @@ const LeftNavigation = () => {
                             onClick={onSelect.bind(null, item)}
                         >
                             <Tooltip tip={item.name} align='center' side='left'>
-                                <Avatar icon={item.icon} height={20} width={20} />
+                                <Avatar icon={item.icon} height={24} width={24} />
 
                             </Tooltip>
                         </div>

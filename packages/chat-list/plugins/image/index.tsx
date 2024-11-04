@@ -11,10 +11,10 @@ import React from 'react';
 import i18n from 'chat-list/locales/i18n';
 import { ImageGenerations } from 'chat-list/types/image';
 import gpt from '@api/gpt'
-
+import paintingPng from 'chat-list/assets/img/paint.png'
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('agent.image', 'Generate Image')
-  icon = '🎨';
+  icon = paintingPng;
   mode = 'custom';
   action = 'image';
   // mode?: ModeType = 'custom'

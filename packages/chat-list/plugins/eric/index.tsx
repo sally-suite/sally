@@ -4,10 +4,11 @@ import instruction from './promps/instruction.md';
 import introduction from './promps/introduction.md'
 import i18n from "chat-list/locales/i18n";
 import { template } from "chat-list/utils";
+import headset from 'chat-list/assets/img/headset.png';
 
 export class Eric extends ChatPluginBase implements IChatPlugin {
   name = "Eric";
-  icon = Headphones;
+  icon = headset;
   action = "eric";
   description = "Chat with Sally AI Founder.";
   placeholder = i18n.t('agent:eric_placeholder', "Thanks for your feedback");
