@@ -244,7 +244,6 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                         // 获取属性
                         const isMath = node.getAttribute('math');
                         if (isMath) {
-                            debugger;
                             const index = parseInt((node.textContent || '').replace('EQUATION_', ''));
                             if (equations[index]) {
                                 if (inline) {
@@ -352,6 +351,12 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
 }
 
 function buildOOXML(ooxml: string) {
+    // `<w:p><w:r><w:t xml:space="preserve">${ooxml}</w:t></w:r></w:p>`
+    // 检查ooxml是否是以<w:r>开头，如果是，用<w:p>包裹
+    let tarOoxml = ooxml.trim();
+    if (tarOoxml.startsWith('<w:r>')) {
+        tarOoxml = `<w:p>${ooxml}</w:p>`
+    }
     return `
         <pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">
           <pkg:part pkg:name="/_rels/.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml" pkg:padding="512">
@@ -365,7 +370,7 @@ function buildOOXML(ooxml: string) {
             <pkg:xmlData>
              <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
                 <w:body>
-                    ${ooxml}
+                    ${tarOoxml}
                 </w:body>
             </w:document>
             </pkg:xmlData>
@@ -427,7 +432,7 @@ export async function insertMarkdown2(markdown: string) {
             for (let i = 0; i < ooxmls.length; i++) {
                 const { ooxml, html } = ooxmls[i];
 
-                if (html.indexOf('<img/>') > 0) {
+                if (html && html.indexOf('<img/>') > 0) {
                     selectRange = await insertOoxmlBlock(ooxml, selectRange)
                 }
                 selectRange = await insertOoxmlBlock(ooxml, selectRange)
@@ -463,13 +468,18 @@ export async function insertMarkdown(markdown: string) {
                 const { ooxml, html } = ooxmls[i];
                 console.log('html', html);
                 console.log('ooxml', ooxml);
-                if (html.indexOf('<img') > 0) {
+                if (html && html.indexOf('<img') > 0) {
                     range = range.insertHtml(html, Word.InsertLocation.after);
                 } else {
                     range = range.insertOoxml(ooxml, Word.InsertLocation.after);
                 }
                 await context.sync();
             }
+            // 把鼠标焦点移动到range后，不选择文本
+            // 插入一个空文本范围并选中它
+            const emptyRange = range.insertText("", Word.InsertLocation.after);
+            emptyRange.select();
+            await context.sync();
 
         });
     } catch (error) {

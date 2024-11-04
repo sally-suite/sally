@@ -68,5 +68,8 @@
     "optimize_slide.description": "Optimisez les diapositives en fonction de vos exigences.",
     "search_papers": "Rechercher des articles",
     "search_papers.tip": "Entrez vos exigences de recherche pour les articles.",
-    "search_papers.description": "Rechercher des articles via Google Scholar"
+    "search_papers.description": "Rechercher des articles via Google Scholar",
+    "insert_text": "Insérer du texte",
+    "insert_text.tip": "Veuillez fournir le texte que vous souhaitez insérer dans le document.",
+    "insert_text.description": "Insérez du texte dans le document."
 }

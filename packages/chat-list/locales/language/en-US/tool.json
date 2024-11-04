@@ -69,5 +69,8 @@
     "optimize_slide.description": "Optimize the slides based on your requirements.",
     "search_papers": "Search Papers",
     "search_papers.tip": "Enter your search requirements for papers.",
-    "search_papers.description": "Search papers by Google Scholar"
+    "search_papers.description": "Search papers by Google Scholar",
+    "insert_text": "Insert Text",
+    "insert_text.tip": "Please provide the text you would like to insert into the document.",
+    "insert_text.description": "Insert text into the document."
 }

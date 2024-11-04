@@ -68,5 +68,8 @@
     "optimize_slide.description": "要件に基づいてスライドを最適化します。",
     "search_papers": "論文を検索",
     "search_papers.tip": "論文の検索要件を入力してください。",
-    "search_papers.description": "Google Scholarで論文を検索"
+    "search_papers.description": "Google Scholarで論文を検索",
+    "insert_text": "テキストを挿入",
+    "insert_text.tip": "文書に挿入したいテキストを提供してください。",
+    "insert_text.description": "文書にテキストを挿入します。"
 }

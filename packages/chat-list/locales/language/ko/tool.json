@@ -69,5 +69,8 @@
     "optimize_slide.description": "요구 사항에 따라 슬라이드를 최적화하세요.",
     "search_papers": "논문 검색",
     "search_papers.tip": "논문 검색 요구 사항을 입력하세요.",
-    "search_papers.description": "Google Scholar를 통해 논문 검색"
+    "search_papers.description": "Google Scholar를 통해 논문 검색",
+    "insert_text": "텍스트 삽입",
+    "insert_text.tip": "문서에 삽입할 텍스트를 제공해 주세요.",
+    "insert_text.description": "문서에 텍스트를 삽입합니다."
 }

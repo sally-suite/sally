@@ -69,5 +69,8 @@
     "optimize_slide.description": "Tối ưu hóa các trang trình chiếu dựa trên yêu cầu của bạn.",
     "search_papers": "Tìm kiếm tài liệu",
     "search_papers.tip": "Nhập yêu cầu tìm kiếm tài liệu của bạn.",
-    "search_papers.description": "Tìm kiếm tài liệu qua Google Scholar"
+    "search_papers.description": "Tìm kiếm tài liệu qua Google Scholar",
+    "insert_text": "Chèn văn bản",
+    "insert_text.tip": "Vui lòng cung cấp văn bản bạn muốn chèn vào tài liệu.",
+    "insert_text.description": "Chèn văn bản vào tài liệu."
 }

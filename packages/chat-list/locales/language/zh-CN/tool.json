@@ -70,5 +70,8 @@
     "optimize_slide.description": "根据您的要求优化幻灯片。",
     "search_papers": "搜索论文",
     "search_papers.tip": "输入您想搜索的论文主题",
-    "search_papers.description": "通过 Google Scholar 搜索论文"
+    "search_papers.description": "通过 Google Scholar 搜索论文",
+    "insert_text": "插入文本",
+    "insert_text.tip": "请提供您希望插入到文档中的文本。",
+    "insert_text.description": "将文本插入文档中。"
 }

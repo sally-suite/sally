@@ -69,5 +69,8 @@
     "optimize_slide.description": "根據您的要求優化幻燈片。",
     "search_papers": "搜尋論文",
     "search_papers.tip": "輸入您的論文搜尋关键字",
-    "search_papers.description": "透過 Google Scholar 搜尋論文"
+    "search_papers.description": "透過 Google Scholar 搜尋論文",
+    "insert_text": "插入文字",
+    "insert_text.tip": "請提供您希望插入到文件中的文字。",
+    "insert_text.description": "將文字插入文件中。"
 }

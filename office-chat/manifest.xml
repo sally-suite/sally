@@ -178,7 +178,6 @@
                   </Action>
                 </Control>
               </Group>
-
               <Group id="WordPaperGroup">
                 <Label resid="WordPaperGroup" />
                 <Icon>
@@ -250,7 +249,54 @@
                     <SourceLocation resid="Flow.Url" />
                   </Action>
                 </Control>
-
+              </Group>
+              <Group id="WordDataGroup">
+                <Label resid="WordDataGroup" />
+                <Icon>
+                  <bt:Image size="16" resid="data-16" />
+                  <bt:Image size="32" resid="data-32" />
+                  <bt:Image size="80" resid="data-80" />
+                </Icon>
+                <Control xsi:type="Button" id="DataPanelButton">
+                  <Label resid="Word.Data.Label" />
+                  <Supertip>
+                    <Title resid="Word.Data.Label" />
+                    <Description resid="WordChatButton.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="data-16" />
+                    <bt:Image size="32" resid="data-32" />
+                    <bt:Image size="80" resid="data-80" />
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>WordDataPanel</TaskpaneId>
+                    <SourceLocation resid="Data.Url" />
+                  </Action>
+                </Control>
+              </Group>
+              <Group id="WordImageGroup">
+                <Label resid="WordImageGroup" />
+                <Icon>
+                  <bt:Image size="16" resid="image-16" />
+                  <bt:Image size="32" resid="image-32" />
+                  <bt:Image size="80" resid="image-80" />
+                </Icon>
+                <Control xsi:type="Button" id="ImagePanelButton">
+                  <Label resid="Image.Label" />
+                  <Supertip>
+                    <Title resid="Image.Label" />
+                    <Description resid="WordChatButton.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="image-16" />
+                    <bt:Image size="32" resid="image-32" />
+                    <bt:Image size="80" resid="image-80" />
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>WordImagePanel</TaskpaneId>
+                    <SourceLocation resid="Image.Url" />
+                  </Action>
+                </Control>
               </Group>
               <Group id="WordWritingGroup">
                 <Label resid="WordWritingGroup" />
@@ -347,54 +393,6 @@
                   </Icon>
                   <Action xsi:type="ExecuteFunction">
                     <FunctionName>summarize</FunctionName>
-                  </Action>
-                </Control>
-              </Group>
-              <Group id="WordDataGroup">
-                <Label resid="WordDataGroup" />
-                <Icon>
-                  <bt:Image size="16" resid="data-16" />
-                  <bt:Image size="32" resid="data-32" />
-                  <bt:Image size="80" resid="data-80" />
-                </Icon>
-                <Control xsi:type="Button" id="DataPanelButton">
-                  <Label resid="Word.Data.Label" />
-                  <Supertip>
-                    <Title resid="Word.Data.Label" />
-                    <Description resid="WordChatButton.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="data-16" />
-                    <bt:Image size="32" resid="data-32" />
-                    <bt:Image size="80" resid="data-80" />
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>WordDataPanel</TaskpaneId>
-                    <SourceLocation resid="Data.Url" />
-                  </Action>
-                </Control>
-              </Group>
-              <Group id="WordImageGroup">
-                <Label resid="WordImageGroup" />
-                <Icon>
-                  <bt:Image size="16" resid="image-16" />
-                  <bt:Image size="32" resid="image-32" />
-                  <bt:Image size="80" resid="image-80" />
-                </Icon>
-                <Control xsi:type="Button" id="ImagePanelButton">
-                  <Label resid="Image.Label" />
-                  <Supertip>
-                    <Title resid="Image.Label" />
-                    <Description resid="WordChatButton.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="image-16" />
-                    <bt:Image size="32" resid="image-32" />
-                    <bt:Image size="80" resid="image-80" />
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>WordImagePanel</TaskpaneId>
-                    <SourceLocation resid="Image.Url" />
                   </Action>
                 </Control>
               </Group>

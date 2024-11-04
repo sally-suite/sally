@@ -68,5 +68,8 @@
     "optimize_slide.description": "Optimieren Sie die Folien basierend auf Ihren Anforderungen.",
     "search_papers": "Papiere suchen",
     "search_papers.tip": "Geben Sie Ihre Suchanforderungen für Papiere ein.",
-    "search_papers.description": "Papiere über Google Scholar suchen"
+    "search_papers.description": "Papiere über Google Scholar suchen",
+    "insert_text": "Text einfügen",
+    "insert_text.tip": "Bitte geben Sie den Text ein, den Sie in das Dokument einfügen möchten.",
+    "insert_text.description": "Fügen Sie Text in das Dokument ein."
 }

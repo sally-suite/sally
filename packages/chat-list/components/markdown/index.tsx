@@ -122,6 +122,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
           }}
           remarkPlugins={remarkPlugins}
           rehypePlugins={rehypePlugins}
+
         />
         {/* </ErrorBoundary> */}
 
