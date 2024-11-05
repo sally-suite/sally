@@ -36,11 +36,18 @@ from matplotlib.font_manager import FontProperties
 fpath = Path("/language.ttf")
 font_prop = FontProperties(fname=str(fpath))
 
-# 绘制图表
+# set global font
+plt.rcParams['font.family'] = font_prop.get_name()
+
+# set chart title, x label, y label font
 plt.plot([1, 2, 3], [4, 5, 6])
 plt.title('hello world', fontproperties=font_prop)
 plt.xlabel('time', fontproperties=font_prop)
 plt.ylabel('value', fontproperties=font_prop)
+
+# set x ticks and y ticks font
+plt.xticks(fontproperties=font_prop)
+plt.yticks(fontproperties=font_prop)
 ```
 
 [EDIT DATA CODE SAMPLE]

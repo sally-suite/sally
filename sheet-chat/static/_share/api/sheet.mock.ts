@@ -53,10 +53,10 @@ class SheetServiceMock implements ISheetService {
     return Promise.resolve(JSON.stringify([
       ['', '', 'Sales Table', ''],
       [
-        "City",
-        "Sales",
-        "Orders",
-        "Revenue"
+        "城市",
+        "销售额",
+        "订单",
+        "利润"
       ],
       [
         "Denver",
@@ -191,25 +191,25 @@ class SheetServiceMock implements ISheetService {
           "sheetName": "Sheet193",
           "headers": [
             {
-              "name": "City",
+              "name": "城市",
               "addr": "B1",
               "row": 1,
               "column": 1
             },
             {
-              "name": "Sales",
+              "name": "销售额",
               "addr": "C1",
               "row": 1,
               "column": 2
             },
             {
-              "name": "Orders",
+              "name": "订单",
               "addr": "D1",
               "row": 1,
               "column": 3
             },
             {
-              "name": "Revenue",
+              "name": "利润",
               "addr": "E1",
               "row": 1,
               "column": 4

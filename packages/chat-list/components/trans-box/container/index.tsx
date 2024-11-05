@@ -179,7 +179,7 @@ const App = (props: IChatListProps) => {
                         ==
                     </span>
                 </div>
-                <div className='flex flex-row text-sm absolute top-1 left-2 font-medium'>
+                <div className='flex flex-row text-base absolute top-2 left-3 font-medium'>
                     {title}
                 </div>
                 <div onMouseUp={(e) => {
@@ -198,12 +198,12 @@ const App = (props: IChatListProps) => {
                         </div>
                     )
                 }
-                <div className="h-2" role="hand" onMouseDown={handleMouseDown}>
+                <div className="h-3" role="hand" onMouseDown={handleMouseDown}>
                     <span className={styles.hand}>
                         ==
                     </span>
                 </div>
-                <div className="flex flex-row items-center absolute top-2 right-2 space-x-2 text-slate-400 z-50 cursor-pointer" >
+                <div className="flex flex-row items-center absolute top-2 right-3 space-x-2 text-slate-400 z-50 cursor-pointer" >
                     {
                         pin !== undefined && (
                             <Pin height={15} width={15} className={cn('transition-all rotate-45', { 'rotate-0 text-primary': pin })} onClick={onPinCick} />

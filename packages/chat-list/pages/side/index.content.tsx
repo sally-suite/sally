@@ -112,6 +112,17 @@ const App = () => {
         //@ts-ignore
         chrome?.runtime?.sendMessage({ action: "openSidePanel" });
     }
+    function getCenterPosition(popupWidth = 300, popupHeight = 300) {
+        // 获取浏览器窗口的宽度和高度
+        const windowWidth = window.innerWidth;
+        const windowHeight = window.innerHeight;
+
+        // 计算居中位置
+        const left = (windowWidth - popupWidth) / 2;
+        const top = (windowHeight - popupHeight) / 2;
+
+        return { left, top };
+    }
     function onScreenshot(file: string) {
         //eslint-disable-next-line @typescript-eslint/ban-ts-comment
         //@ts-ignore
@@ -122,22 +133,50 @@ const App = () => {
         console.log(key);
         e.preventDefault();
         e.stopPropagation();
+
         // boxVisible 中
         if (!plugins.some(p => boxVisible[p.id])) {
             const target = e.currentTarget as HTMLElement;
-            const { top, left, height } = target.parentElement.getBoundingClientRect();
+            const { top, left, height, width } = target.parentElement.getBoundingClientRect();
 
+            // 假设弹窗的高度为 500，宽度为 450
+            const boxHeight = 500;
+            const boxWidth = 450;
+
+            // 计算弹窗的初始位置
+            let topPosition = top + height + 10;
+            let leftPosition = left + 4;
+
+            // 确保弹窗不超出视口
+            const windowHeight = window.innerHeight;
+            const windowWidth = window.innerWidth;
+
+            // 检查弹窗是否会超出底部，如果超出，调整位置
+            if (topPosition + boxHeight > windowHeight) {
+                topPosition = windowHeight - boxHeight - 10;
+            }
+
+            // 检查弹窗是否会超出右侧，如果超出，调整位置
+            if (leftPosition + boxWidth > windowWidth) {
+                leftPosition = windowWidth - boxWidth - 10;
+            }
+
+            // 设置弹窗位置
             setBoxPosition({
-                top: top + height + 10,
-                left: left + 4,
-            })
+                top: topPosition,
+                left: leftPosition,
+            });
 
+            // 隐藏侧边栏
+            setBarVisible(false);
         }
+
+        // 显示弹窗
         setBoxVisible({
             [key]: true,
-        })
-
+        });
     }
+
     function onPositionChange(position: any) {
         setBoxPosition(position)
     }
@@ -340,7 +379,7 @@ const App = () => {
                     const top = e.clientY - 110;
                     setBarPosition({
                         top: top > 0 ? top : (e.clientY + 20),
-                        left: e.clientX
+                        left: e.clientX > left ? left : e.clientX
                     });
                 }
 

@@ -42,8 +42,10 @@ const App = (props: IPluginComponentProps) => {
     setStatus(sta)
   }
 
-  const onLanChange = (value: string) => {
+  const onLanChange = async (value: string) => {
     setLang(value);
+    await translateToLang(value || i18n.resolvedLanguage, inputText)
+
   }
   const onFromLanChange = (value: string) => {
     setFromLang(value);
@@ -51,10 +53,11 @@ const App = (props: IPluginComponentProps) => {
   const onToneChange = (value: string) => {
     setTone(value);
   }
-  const switchLang = () => {
+  const switchLang = async () => {
     const temp = fromLang;
     setFromLang(lang);
     setLang(temp);
+    await translateToLang(temp || i18n.resolvedLanguage, inputText)
   }
   const stopGen = () => {
     if (stopRef.current) {
@@ -62,8 +65,9 @@ const App = (props: IPluginComponentProps) => {
     }
     setRefStatus('translated');
   }
-  const translateToLang = async (lang: string) => {
+  const translateToLang = async (lang: string, inputText: string) => {
     setRefStatus('translating');
+    setTranslateText('');
     const diffText = inputText;
     const language = getLanguage(lang)
     await translate({
@@ -81,23 +85,25 @@ const App = (props: IPluginComponentProps) => {
     });
   }
   const onSent = async () => {
-    await translateToLang(lang || i18n.resolvedLanguage)
+    await translateToLang(lang || i18n.resolvedLanguage, inputText)
   }
 
+  // useEffect(() => {
+  //   if (!langLoading) {
+  //     if (inputText) {
+  //       console.log(i18n)
+  //       translateToLang(lang || i18n.resolvedLanguage, inputText);
+  //     }
 
-  useEffect(() => {
-    if (!langLoading) {
-      if (selectedText) {
-        console.log(i18n)
-        translateToLang(lang || i18n.resolvedLanguage);
-      }
-
-    }
-  }, [lang, langLoading])
+  //   }
+  // }, [lang, langLoading])
 
   useEffect(() => {
     setInputText(selectedText);
-  }, [selectedText])
+    if (!langLoading) {
+      translateToLang(lang || i18n.resolvedLanguage, selectedText);
+    }
+  }, [selectedText, langLoading])
 
   return (
     <div className='text-base flex flex-col w-full'>

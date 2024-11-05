@@ -104,6 +104,7 @@ const App = (props: IPluginComponentProps) => {
   }
   const execAction = async (code: any) => {
     setStatus('processing');
+    setOutputText('');
     if (code == 'search_image') {
       const content = await searchImage(selectedText);
       setOutputText(content);
