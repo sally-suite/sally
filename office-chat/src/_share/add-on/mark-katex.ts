@@ -383,7 +383,7 @@ function buildOOXML(ooxml: string) {
  * @param {string} markdown Markdown文本
  * @returns {string} Word OOXML字符串
  */
-async function markdownToWordOOXML(markdown: string) {
+export async function markdownToWordOOXML(markdown: string) {
     // 处理数学公式
     console.log('markdown', markdown)
     const { text, equations } = processEquations(markdown);

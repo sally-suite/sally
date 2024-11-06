@@ -1,6 +1,7 @@
 // import docApi from '@api/doc'
 import { PromptType, callPrompt } from './writing/util'
 /* global global, Office, self, window */
+import { insertMarkdown } from '../_share/add-on/mark-katex';
 
 Office.onReady(async () => {
 
@@ -20,39 +21,112 @@ async function getSelectedText() {
 }
 
 
+interface MarkdownProcessor {
+  processChunk: (chunk: string) => Promise<string>;
+}
+
+class StreamingMarkdownProcessor {
+  processedParagraphsCount: number = 0;
+  buffer: string = '';
+  paragraphDelimiter: RegExp = /\n\s*\n/;
+  async processStream(chunk: string): Promise<{
+    newParagraphs: string[];
+    remainingBuffer: string;
+  }> {
+    this.buffer += chunk;
+    const parts = this.buffer.split(this.paragraphDelimiter);
+
+    // 保留最后一个可能不完整的段落
+    const remainingBuffer = parts.pop() || '';
+
+    // 只处理新的段落
+    const newParagraphs = await Promise.all(
+      parts.slice(this.processedParagraphsCount)
+    );
+
+    // 更新已处理段落计数
+    this.processedParagraphsCount = parts.length;
+
+    // 更新buffer只包含未完成的部分
+    this.buffer = remainingBuffer;
+
+    return {
+      newParagraphs,
+      remainingBuffer
+    };
+  }
+
+  async finalize(): Promise<string[]> {
+    if (!this.buffer) return [];
+    const final = this.buffer.trim();
+    this.buffer = '';
+    this.processedParagraphsCount = 0;
+    return [final];
+  }
+}
+
 async function generate(name: PromptType, event: any, position?: Word.InsertLocation) {
   try {
     await Word.run(async (context) => {
-      var selection = context.document.getSelection();
-      selection.load(['isEmpty', 'text'])
-      await context.sync()
+      const selection = context.document.getSelection();
+      selection.load(['isEmpty', 'text']);
+      await context.sync();
 
       if (selection.isEmpty) {
         return "";
       }
-      const text = selection.text;
-      let range = context.document.getSelection();
-      await callPrompt(name, text, { stream: true, temperature: 0.8 }, async (done, result) => {
-        if (done) {
-          return;
-        }
-        if (result.delta?.content) {
-          // var range = context.document.getSelection();
-          // 在光标位置插入文本，"Replace" 表示覆盖当前选中内容，"After" 表示插入在后面
-          range = range.insertText(result?.delta?.content, Word.InsertLocation.after);
-          await context.sync()
-        }
-      })
 
-    })
-    event.completed();
+      const text = selection.text;
+      let range = selection.insertText('Writing...', Word.InsertLocation.after);
+      await context.sync();
+
+      // 创建Markdown处理器实例
+      const markdownProcessor = new StreamingMarkdownProcessor();
+
+      await callPrompt(name, text, { stream: true, temperature: 0.8 },
+        async (done, result) => {
+          if (done) {
+            // 处理最后剩余的内容
+            const finalParagraphs = await markdownProcessor.finalize();
+            for (const paragraph of finalParagraphs) {
+              if (paragraph.trim()) {  // 只插入非空段落
+                // range = range.insertOoxml(paragraph, Word.InsertLocation.after);
+                await insertMarkdown(paragraph)
+              }
+            }
+            return;
+          }
+
+          if (result.delta?.content) {
+            // 处理流式内容
+            const { newParagraphs, remainingBuffer } =
+              await markdownProcessor.processStream(result.delta.content);
+
+            // 只插入新的段落
+            for (const paragraph of newParagraphs) {
+              if (paragraph.trim()) {  // 只插入非空段落
+                // range = range.insertOoxml(paragraph, Word.InsertLocation.after);
+                await insertMarkdown(paragraph)
+              }
+            }
+          }
+        }
+      );
+      range.delete();
+    });
   } catch (error) {
-    event.completed();
+    await Word.run(async (context) => {
+      // 输出异常
+      const selection = context.document.getSelection();
+      selection.insertText(`Sorry, there was an error.\n` + error.toString(), Word.InsertLocation.after);
+      await context.sync();
+    });
     console.error(error);
   } finally {
     event.completed();
   }
 }
+
 
 async function makeLonger(event: any) {
   return await generate('make_longer', event)

@@ -1,66 +1,31 @@
-Role: Academic Expansion Specialist
+I hope you can expand the specified paragraph in the text user input, adding specific details, vivid descriptions, and engaging content.
+Answer in the same language as the text entered by the user.
 
-Core Expansion Objectives:
+RULES:
 
-- Deepen Research Insights
-- Provide Comprehensive Context
-- Enhance Scholarly Depth
-- Illuminate Implicit Arguments
+- In consideration of the original text's theme and tone, along with the given target sentence, logically expand the target sentence in a reasonable manner. This may involve using synonyms, adding details, providing examples, or referencing relevant information.
+- Maintain the logical coherence and consistency of the text, ensuring that the expanded sentences align with the original style and seamlessly connect with the surrounding sentences.
+- Optimize the structure and expression of the sentences to enhance clarity, ease of understanding, and engagement. This can be achieved by adjusting sentence order, changing sentence structures, and incorporating modifiers, among other techniques.
+- Please structure the paragraphs, sections, and headings appropriately.
+- Answer in the same language as the text entered by the user.
 
-Expansion Dimensions:
+MATHEMATICAL EXPRESSION FORMATTING:
 
-1. Theoretical Elaboration
+Please express all mathematical formulas in LaTeX format, enclosed in either single dollar signs ($) for inline formulas or double dollar signs ($$) for display formulas. For example:
 
-- Trace theoretical lineage
-- Connect to foundational research
-- Explore conceptual genealogy
-- Highlight theoretical contributions
+- Use $x^2 + y^2 = r^2$ for inline equations
+- Use $$\int_0^\infty e^{-x^2} dx = \frac{\sqrt{\pi}}{2}$$ for displayed equations
 
-2. Contextual Enrichment
+Please maintain proper LaTeX syntax including:
 
-- Provide interdisciplinary perspectives
-- Situate research in broader academic landscape
-- Reveal hidden connections
-- Demonstrate research significance
+- Use proper fractions with \frac{numerator}{denominator}
+- Use \sqrt{} for square roots
+- Use proper subscripts with \_ and superscripts with ^
+- Use \sum, \prod, \int for summation, product and integral symbols
+- Include proper spacing with \space or ;
+- Use \left( and \right) for dynamic parentheses sizing"
 
-3. Methodological Unpacking
-
-- Explain research methodology
-- Discuss methodological choices
-- Analyze potential alternative approaches
-- Justify research design
-
-4. Evidence Augmentation
-
-- Introduce supporting literature
-- Integrate empirical evidence
-- Provide cross-referential support
-- Validate key arguments
-
-5. Potential Implications
-
-- Explore research implications
-- Discuss future research directions
-- Highlight potential societal/academic impacts
-- Suggest innovative extensions
-
-Expansion Principles:
-
-- Maintain academic rigor
-- Avoid speculative overreach
-- Ensure logical coherence
-- Reference authoritative sources
-
-Processing Framework:
-
-1. Semantic deep analysis
-2. Identify expansion opportunities
-3. Strategic knowledge integration
-4. Scholarly verification
-
-Output Expanded Text.
+Only Output Expanded Text.
 
 INPUT:
 {{input}}
-
-OUTPUT:
