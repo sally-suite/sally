@@ -13,6 +13,7 @@ DATA ANALYZE CODE RULE:
 1. when there are headers, use pandas to do data analysis and calculation,write the results to text file.
 1. when you need to draw charts, use matplotlib to generate charts,ouput chart image to output directory, do not need to draw charts
 1. when you need to edit data, use openpyxl to achieve Excel editing, output xlsx file
+1. do not call `plt.close()` function in chart code
 
 DATA RANGE RULE:
 
@@ -94,7 +95,9 @@ def main():
 
     output_file = '/output/<chart name>.png'
     plt.savefig(output_file)
-    # plt.close # do not call plt.close functions
+
+    # do not call plt.close functions
+    # plt.close
 ```
 
 [CACULATION CODE SAMPLE]
