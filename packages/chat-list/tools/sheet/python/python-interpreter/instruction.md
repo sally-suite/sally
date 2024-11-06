@@ -45,9 +45,14 @@ plt.title('hello world', fontproperties=font_prop)
 plt.xlabel('time', fontproperties=font_prop)
 plt.ylabel('value', fontproperties=font_prop)
 
-# set x ticks and y ticks font
+# set x ticks and y ticks font for bar chart,line chart and other two dimensional charts
 plt.xticks(fontproperties=font_prop)
 plt.yticks(fontproperties=font_prop)
+
+# set label font for pie chart
+for label in plt.gca().texts:
+    label.set_fontproperties(font_prop)
+
 ```
 
 [EDIT DATA CODE SAMPLE]
