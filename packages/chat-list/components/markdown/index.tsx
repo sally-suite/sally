@@ -19,8 +19,8 @@ import CodeInline from './code-inline';
 import ErrorBoundary from 'chat-list/components/error-boundary'
 import Svg from './svg'
 import rehypeKatex from 'rehype-katex'
-import 'katex/dist/katex.css'
 import Katex from './katex'
+
 // import remarkPlantUml from '@akebifiky/remark-simple-plantuml'
 import './index.less';
 

@@ -2,7 +2,7 @@
 import { ChatState, ITool } from "chat-list/types/plugin";
 import instruction from './instruction.md';
 import { arrayToMarkdownTable, buildChatMessage, extractCodeFromMd } from "chat-list/utils";
-import { prepareFolder, runFunction, readFileToBase64, listFiles, initEnv, readFilesToData, readXlsxFileToJson, readCsvFileToJson, readFileToBase64Image, readFileToText } from 'chat-list/tools/sheet/python/util';
+import { prepareFolder, runFunction, readFileToBase64, listFiles, initEnv, readFilesToData, readXlsxFileToJson, readCsvFileToJson, readFileToBase64Image, readFileToText, pipInstall } from 'chat-list/tools/sheet/python/util';
 import CardDownloadFile from 'chat-list/components/card-download-from-python';
 import image from 'chat-list/utils/image';
 import CardFolder from 'chat-list/components/card-folder'
@@ -19,8 +19,7 @@ export const func = async ({ script, explain, context }: { script: string, expla
         return `Sorry! I can't generate the script code`;
     }
 
-    await initEnv(['python-pptx'])
-
+    await pipInstall(['python-pptx'])
     const code = extractCodeFromMd(script);
     const resMsg = buildChatMessage(`${explain}\n\`\`\`python\n${code}\n\`\`\``, 'text');
     const { appendMsg, platform } = context;

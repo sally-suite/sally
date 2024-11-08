@@ -98,20 +98,27 @@ module.exports = {
         ],
       },
       {
-        test: /\.(png|jpg|gif)$/i,
-        exclude: path.resolve(
-          __dirname,
-          '../node_modules/chat-list/assets/icon'
-        ),
-        use: [
-          {
-            loader: 'url-loader',
-            options: {
-              limit: 10,
-            },
-          },
-        ],
+        test: /\.(png|jpg|jpeg|gif|ico)$/,
+        type: 'asset/resource',
+        generator: {
+          filename: 'assets/[name][ext][query]',
+        },
       },
+      // {
+      //   test: /\.(png|jpg|gif)$/i,
+      //   exclude: path.resolve(
+      //     __dirname,
+      //     '../node_modules/chat-list/assets/icon'
+      //   ),
+      //   use: [
+      //     {
+      //       loader: 'url-loader',
+      //       options: {
+      //         limit: 10,
+      //       },
+      //     },
+      //   ],
+      // },
       {
         test: /\.svg$/,
         use: [

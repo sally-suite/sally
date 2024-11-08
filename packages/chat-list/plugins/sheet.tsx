@@ -38,7 +38,7 @@ export const plugins = [
   Jupyter,
   Vision,
   Translate,
-  Intelligent,
+  // Intelligent,
   Eric
   // Analyst,
 

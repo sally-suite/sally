@@ -108,28 +108,35 @@ module.exports = {
           },
         ],
       },
+      // {
+      //   test: /\.(png|jpg|jpeg|gif|ico)$/,
+      //   type: 'asset/resource',
+      //   generator: {
+      //     filename: 'assets/[name][ext][query]',
+      //   },
+      // },
       {
-        test: /\.(png|jpg|jpeg|gif|ico)$/,
-        type: 'asset/resource',
+        test: /\.(png|jpg|jpeg|gif|ico)$/i,
+        exclude: path.resolve(
+          __dirname,
+          '../node_modules/chat-list/assets/icon'
+        ),
+        use: [
+          {
+            loader: 'url-loader',
+            options: {
+              limit: 8192,
+            },
+          },
+        ],
+      },
+      {
+        test: /\.(woff|woff2|eot|ttf|otf)$/i, // 匹配字体文件
+        type: 'asset/resource', // 资源类型
         generator: {
-          filename: 'assets/[name][ext][query]',
+          filename: 'fonts/[name][ext]', // 输出路径
         },
       },
-      // {
-      //   test: /\.(png|jpg|jpeg|gif|ico)$/i,
-      //   exclude: path.resolve(
-      //     __dirname,
-      //     '../node_modules/chat-list/assets/icon'
-      //   ),
-      //   use: [
-      //     {
-      //       loader: 'url-loader',
-      //       options: {
-      //         limit: 8192,
-      //       },
-      //     },
-      //   ],
-      // },
       {
         test: /\.svg$/,
         use: [

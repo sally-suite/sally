@@ -6,14 +6,15 @@ import CardTranslate from 'chat-list/components/card-translate';
 import CardTranslateSet from 'chat-list/components/card-translate/setting';
 
 import introduce from './prompts/introduce.md';
-import { Languages } from 'lucide-react';
+// import { Languages } from 'lucide-react';
 import instruction from './prompts/instruction.md';
 import TanslateRender from 'chat-list/components/render-translate'
 import i18n from 'chat-list/locales/i18n';
+import anatorPng from 'chat-list/assets/img/translator.png'
 
 export class TranslateSheet extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.translate', 'Translate')
-  icon = Languages;
+  icon = anatorPng;
   action = 'translate';
   mode = 'custom';
   placeholder = 'Input the target language as well as the tone, the default tone is normal';
