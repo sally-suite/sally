@@ -31,8 +31,11 @@ export const main: ITool['func'] = async ({
     if (is_make_titles || is_summarize || is_translate) {
         if (text.length > 20000) {
             const texts = await searchStore('article', text, content, 3);
-            const result = texts.join('\n');
-            return `# Reference:\n\n` + result;
+            if (texts.length > 0) {
+                const result = texts.join('\n');
+                return `# Reference:\n\n` + result;
+            }
+            return `# Reference:\n\n` + text;
         }
         return text;
     }
@@ -40,6 +43,9 @@ export const main: ITool['func'] = async ({
     let result = '';
     if (text.length > 1500) {
         const texts = await searchStore('article', text, content, 3);
+        if (texts.length > 0) {
+            result = text;
+        }
         result = texts.join('\n');
         // const refer = `#### Reference:\n\n` + result;
         // appendMsg(buildChatMessage(refer, 'text', 'assistant'));
