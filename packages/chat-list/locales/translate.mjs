@@ -16,7 +16,7 @@ const client = new OpenAI({
 });
 
 async function translateContent(content, lng) {
-  const prompt = `Translate the following text to ${lng},only output result:\n\n<text>\n\n${content}\n\n</text>`;
+  const prompt = `Translate the following text to ${lng},only output result:\n\n${content}\n\n`;
   const chatCompletion = await client.chat.completions.create({
     messages: [{ role: 'user', content: prompt }],
     model: 'GPT-4o-mini',
