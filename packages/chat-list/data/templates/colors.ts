@@ -15,7 +15,7 @@ import { ITableOption } from "chat-list/types/api/sheet";
 
 export default [
   {
-    headerRowColor: '#bdbdbd',
+    headerRowColor: '#d9d9d9',
     headerFontColor: '#000000',
     firstRowColor: '#ffffff',
     secondRowColor: '#f3f3f3',

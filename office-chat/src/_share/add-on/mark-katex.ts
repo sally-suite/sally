@@ -131,7 +131,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
         <w:tbl>
             <w:tblPr>
                 <w:tblStyle w:val="TableGrid"/>
-                <w:tblW w:w="0" w:type="auto"/>
+                <w:tblW w:w="5000" w:type="pct"/>
                 <w:tblBorders>
                     <w:top w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
                     <w:left w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
@@ -141,6 +141,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                     <w:insideV w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
                 </w:tblBorders>
                 <w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/>
+                <w:shd w:val="clear" w:color="auto" w:fill="D9EAD3"/>
             </w:tblPr>
             <w:tblGrid>
                 ${Array(columnCount).fill(`<w:gridCol w:w="${cellWidth}"/>`).join('')}
@@ -148,46 +149,87 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
             ${rows.map((row, rowIndex) => processTableRow(row as HTMLElement, rowIndex === 0)).join('')}
         </w:tbl>
         <w:p/>
-    `;
+        `;
     }
 
-    // Table row processing
     function processTableRow(row: HTMLElement, isHeader: boolean): string {
+        const cells = Array.from(row.children);
         return `
         <w:tr>
-            ${Array.from(row.children).map(cell => processTableCell(cell as HTMLElement, isHeader)).join('')}
+            ${cells.map(cell => processTableCell(cell as HTMLElement, isHeader)).join('')}
         </w:tr>
-    `;
+        `;
     }
 
-    // Table cell processing
     function processTableCell(cell: HTMLElement, isHeader: boolean): string {
-        const tag = cell.tagName.toLowerCase();
-        const isHeaderCell = isHeader || tag === 'th';
+        const cellStyle = isHeader
+            ? `<w:tcPr>
+               <w:shd w:val="clear" w:fill="EEEEEE"/>
+               <w:vAlign w:val="center"/>
+               <w:tcMar>
+                   <w:top w:w="100" w:type="dxa"/>
+                   <w:left w:w="100" w:type="dxa"/>
+                   <w:bottom w:w="100" w:type="dxa"/>
+                   <w:right w:w="100" w:type="dxa"/>
+               </w:tcMar>
+               <w:tcW w:w="1000" w:type="dxa"/>
+           </w:tcPr>` // Header cell with center vertical alignment and padding
+            : `<w:tcPr>
+               <w:shd w:val="clear" w:fill="FFFFFF"/>
+               <w:tcMar>
+                   <w:top w:w="100" w:type="dxa"/>
+                   <w:left w:w="100" w:type="dxa"/>
+                   <w:bottom w:w="100" w:type="dxa"/>
+                   <w:right w:w="100" w:type="dxa"/>
+               </w:tcMar>
+               <w:tcW w:w="1000" w:type="dxa"/>
+           </w:tcPr>`; // Body cell background color with padding
 
         return `
         <w:tc>
-            <w:tcPr>
-                <w:tcW w:w="0" w:type="auto"/>
-                ${isHeaderCell ? '<w:shd w:fill="EEEEEE" w:val="clear"/>' : ''}
-                <w:tcBorders>
-                    <w:top w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-                    <w:left w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-                    <w:bottom w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-                    <w:right w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-                </w:tcBorders>
-            </w:tcPr>
+            ${cellStyle}
             <w:p>
                 <w:pPr>
-                    <w:jc w:val="${isHeaderCell ? 'center' : 'left'}"/>
+                    <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
                 </w:pPr>
-                ${Array.from(cell.childNodes).map((child: HTMLElement) =>
-            processNode(child, true)
-        ).join('')}
+                <w:r>
+                    <w:rPr>${isHeader ? "<w:b/>" : ""}</w:rPr>
+                    <w:t>${cell.textContent}</w:t>
+                </w:r>
             </w:p>
         </w:tc>
-    `;
+        `;
     }
+
+
+    // Table cell processing
+    // function processTableCell(cell: HTMLElement, isHeader: boolean): string {
+    //     const tag = cell.tagName.toLowerCase();
+    //     const isHeaderCell = isHeader || tag === 'th';
+
+    //     return `
+    //     <w:tc>
+    //         <w:tcPr>
+    //             <w:tcW w:w="0" w:type="auto"/>
+    //             ${isHeaderCell ? '<w:shd w:fill="EEEEEE" w:val="clear"/>' : ''}
+    //             <w:tcBorders>
+    //                 <w:top w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+    //                 <w:left w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+    //                 <w:bottom w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+    //                 <w:right w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+    //             </w:tcBorders>
+    //         </w:tcPr>
+    //         <w:p>
+    //             <w:pPr>
+    //                 <w:jc w:val="${isHeaderCell ? 'center' : 'left'}"/>
+    //             </w:pPr>
+    //             ${Array.from(cell.childNodes).map((child: HTMLElement) =>
+    //         processNode(child, true)
+    //     ).join('')}
+    //         </w:p>
+    //     </w:tc>
+    // `;
+    // }
 
     function processListItem(li: HTMLElement, isOrdered: boolean, level: number, listId: number): string {
         let result = '';
@@ -237,6 +279,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
 
     // 递归处理DOM节点
     function processNode(node: HTMLElement, inline: boolean, level = 0, listId = 0): string {
+        console.log(node.tagName)
         switch (node.nodeType) {
             case Node.ELEMENT_NODE:
                 switch (node.tagName.toLowerCase()) {
@@ -320,6 +363,9 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                         return ` <w:p><w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t>${node.textContent}</w:t></w:r></w:p>`;
                     case 'table':
                         return processTable(node);
+                    case 'th':
+                    case 'td':
+                        return node.textContent || '';
                     default:
                         return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('');
                 }
