@@ -13,8 +13,8 @@ import CardIntroduce from 'chat-list/components/card-introduce'
 // import slideApi from '@api/slide'
 import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
 import ContextSlide from 'chat-list/components/context-slide'
-import docApi from '@api/slide';
-import mark from './mark.md';
+// import docApi from '@api/slide';
+// import mark from './mark.md';
 // import introduction from './prompt/introduction.md'
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -28,14 +28,14 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   introduce = () => {
     return <CardIntroduce />
   }
-  quickReplies = () => {
-    return [
-      {
-        code: 'test',
-        name: 'test'
-      }
-    ]
-  }
+  // quickReplies = () => {
+  //   return [
+  //     {
+  //       code: 'test',
+  //       name: 'test'
+  //     }
+  //   ]
+  // }
   onQuickReply = () => {
     const { appendMsg } = this.context;
     appendMsg(this.buildChatMessage(mark, 'text'))
