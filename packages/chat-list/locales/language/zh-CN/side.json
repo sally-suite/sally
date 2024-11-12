@@ -12,6 +12,7 @@
     "writing": "写作",
     "explanation": "解释",
     "side_panel": "侧边栏",
+    "hide_until_next_visit": "隐藏直到下次访问",
     "disable_on_current_page": "在当前页面禁用",
     "disable_globally": "全局禁用",
     "new_chat": "新会话",

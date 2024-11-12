@@ -13,7 +13,8 @@ import CardIntroduce from 'chat-list/components/card-introduce'
 // import slideApi from '@api/slide'
 import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
 import ContextSlide from 'chat-list/components/context-slide'
-
+import docApi from '@api/slide';
+import mark from './mark.md';
 // import introduction from './prompt/introduction.md'
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -27,17 +28,19 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   introduce = () => {
     return <CardIntroduce />
   }
-  // quickReplies = () => {
-  //   return [
-  //     {
-  //       code: 'test',
-  //       name: 'test'
-  //     }
-  //   ]
-  // }
-  // onQuickReply = () => {
-  //   slideApi.generateSlide(slides);
-  // }
+  quickReplies = () => {
+    return [
+      {
+        code: 'test',
+        name: 'test'
+      }
+    ]
+  }
+  onQuickReply = () => {
+    const { appendMsg } = this.context;
+    appendMsg(this.buildChatMessage(mark, 'text'))
+    docApi.insertText(mark)
+  }
   instruction = instruction;
   fileConfig = {
     accept: {
@@ -49,17 +52,17 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     maxFiles: 1,
     multiple: false,
   };
-  quickReplies = () => {
-    return [{
-      code: 'generate',
-      name: i18n.t('tool:generate_presentation')
-    }];
-  };
-  onQuickReply = async (item: QuickReplyItem) => {
-    const { appendMsg } = this.context;
-    const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
-    appendMsg(msg);
-  };
+  // quickReplies = () => {
+  //   return [{
+  //     code: 'generate',
+  //     name: i18n.t('tool:generate_presentation')
+  //   }];
+  // };
+  // onQuickReply = async (item: QuickReplyItem) => {
+  //   const { appendMsg } = this.context;
+  //   const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
+  //   appendMsg(msg);
+  // };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;

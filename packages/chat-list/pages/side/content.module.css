@@ -97,12 +97,14 @@
   /* height: 36px; */
   box-sizing: border-box;
   border: none;
+  opacity: 0.5;
 }
 
 .sidebar:hover {
   width: auto;
   /* height: auto; */
   overflow: hidden;
+  opacity: 1;
 }
 
 .barItem {

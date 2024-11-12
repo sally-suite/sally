@@ -6,15 +6,30 @@ import Icon from 'chat-list/components/icon';
 import { LucideIcon, X } from 'lucide-react';
 import Tooltip from 'chat-list/components/tooltip';
 import { useTranslation } from 'react-i18next';
+import DropdownMenu from '../dropdown-menu';
+
+export type CloseType = 'hide_until_next_visit' | 'disable_on_current_page' | 'disable_globally';
 
 export interface IToolbarProps {
     selectedText?: string;
     plugins: IPagePlugin[],
     active?: string,
     onChangeActive?: (id: string, e: Event) => void,
-    onClose?: () => void,
+    onClose?: (type: CloseType) => void,
     openSidePanel?: () => void,
 }
+
+const DISABLE_OPTIONS = [
+    {
+        value: 'hide_until_next_visit',
+    },
+    {
+        value: 'disable_on_current_page',
+    },
+    {
+        value: 'disable_globally',
+    }
+]
 
 export default function Toolbar(props: IToolbarProps) {
 
@@ -89,10 +104,22 @@ export default function Toolbar(props: IToolbarProps) {
                 />
             </div> */}
 
-            <div className={styles.barItem} onClick={onClose} >
-                <X height={16}
-                    width={16} className={styles.textGray} />
-            </div>
+
+            <DropdownMenu
+                options={DISABLE_OPTIONS.map(({ value }) => {
+                    return {
+                        value,
+                        text: t(value)
+                    }
+                })}
+                onChange={(v) => {
+                    onClose?.(v)
+                }} >
+                <div className={styles.barItem}  >
+                    <X height={16}
+                        width={16} className={styles.textGray} />
+                </div>
+            </DropdownMenu>
         </div>
     )
 }

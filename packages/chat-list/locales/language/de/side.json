@@ -12,6 +12,7 @@
     "writing": "Schreiben",
     "explanation": "Erklärung",
     "side_panel": "Seitenleiste",
+    "hide_until_next_visit": "Bis zum nächsten Besuch ausblenden",
     "disable_on_current_page": "Auf aktueller Seite deaktivieren",
     "disable_globally": "Global deaktivieren",
     "new_chat": "Neuer Chat",

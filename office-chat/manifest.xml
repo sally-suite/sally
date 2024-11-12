@@ -139,129 +139,6 @@
                   </Action>
                 </Control>
               </Group>
-              <Group id="SheetActionGroup">
-                <Label resid="SheetActionGroup" />
-                <Icon>
-                  <bt:Image size="16" resid="Icon.16x16" />
-                  <bt:Image size="32" resid="Icon.32x32" />
-                  <bt:Image size="80" resid="Icon.80x80" />
-                </Icon>
-                <Control xsi:type="Button" id="ExpandButton">
-                  <Label resid="Sheet.CompleteTable.Label" />
-                  <Supertip>
-                    <Title resid="Sheet.CompleteTable.Label" />
-                    <Description resid="Sheet.CompleteTable.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="expand-16" />
-                    <bt:Image size="32" resid="expand-32" />
-                    <bt:Image size="80" resid="expand-80" />
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>Complete Table</FunctionName>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="SummaryButton">
-                  <Label resid="Sheet.RecommendedCharts.Label" />
-                  <Supertip>
-                    <Title resid="Sheet.RecommendedCharts.Label" />
-                    <Description resid="Sheet.RecommendedCharts.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="summarize-16" />
-                    <bt:Image size="32" resid="summarize-32" />
-                    <bt:Image size="80" resid="summarize-80" />
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>Recommended Charts</FunctionName>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="ContinueButton">
-                  <Label resid="Sheet.RecommendedPivotTables.Label" />
-                  <Supertip>
-                    <Title resid="Sheet.RecommendedPivotTables.Label" />
-                    <Description resid="Sheet.RecommendedPivotTables.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="continue-16" />
-                    <bt:Image size="32" resid="continue-32" />
-                    <bt:Image size="80" resid="continue-80" />
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>Recommended Pivot Tables</FunctionName>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="RefineButton">
-                  <Label resid="Sheet.RecommendedNewColumns.Label" />
-                  <Supertip>
-                    <Title resid="Sheet.RecommendedNewColumns.Label" />
-                    <Description resid="Sheet.RecommendedNewColumns.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="refine-16" />
-                    <bt:Image size="32" resid="refine-32" />
-                    <bt:Image size="80" resid="refine-80" />
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>Recommended New Columns</FunctionName>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="ParaphraseButton">
-                  <Label resid="Sheet.ExplainFormula.Label" />
-                  <Supertip>
-                    <Title resid="Sheet.ExplainFormula.Label" />
-                    <Description resid="Sheet.ExplainFormula.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="paraphrase-16" />
-                    <bt:Image size="32" resid="paraphrase-32" />
-                    <bt:Image size="80" resid="paraphrase-80" />
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>Explain Formula</FunctionName>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="ShorterButton">
-                  <Label resid="Sheet.CleanData.Label" />
-                  <Supertip>
-                    <Title resid="Sheet.CleanData.Label" />
-                    <Description resid="Sheet.CleanData.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="shorten-16" />
-                    <bt:Image size="32" resid="shorten-32" />
-                    <bt:Image size="80" resid="shorten-80" />
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>Clean Data</FunctionName>
-                  </Action>
-                </Control>
-
-              </Group>
-              <Group id="HelpGroup">
-                <Label resid="HelpGroup" />
-                <Icon>
-                  <bt:Image size="16" resid="connect-16" />
-                  <bt:Image size="32" resid="connect-32" />
-                  <bt:Image size="80" resid="connect-80" />
-                </Icon>
-                <Control xsi:type="Button" id="HelpPanelButton">
-                  <Label resid="Help.Label" />
-                  <Supertip>
-                    <Title resid="Help.Label" />
-                    <Description resid="WordChatButton.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="connect-16" />
-                    <bt:Image size="32" resid="connect-32" />
-                    <bt:Image size="80" resid="connect-80" />
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>SheetHelpPanel</TaskpaneId>
-                    <SourceLocation resid="SheetHelp.Url" />
-                  </Action>
-                </Control>
-              </Group>
               <Label resid="SallySuiteButton.Label"/>
             </CustomTab>
           </ExtensionPoint>
@@ -519,8 +396,8 @@
                   </Action>
                 </Control>
               </Group>
-              <Group id="HelpGroup">
-                <Label resid="HelpGroup" />
+              <Group id="WordHelpGroup">
+                <Label resid="WordHelpGroup" />
                 <Icon>
                   <bt:Image size="16" resid="connect-16" />
                   <bt:Image size="32" resid="connect-32" />
@@ -539,7 +416,7 @@
                   </Icon>
                   <Action xsi:type="ShowTaskpane">
                     <TaskpaneId>WordHelpPanel</TaskpaneId>
-                    <SourceLocation resid="DocHelp.Url" />
+                    <SourceLocation resid="HelpChat.Url" />
                   </Action>
                 </Control>
               </Group>
@@ -674,12 +551,11 @@
         <bt:Url id="PythonSlide.Url" DefaultValue="https://localhost/python-slide/index.html"/>
         <bt:Url id="Vba.Url" DefaultValue="https://localhost/vba/index.html"/>
         <bt:Url id="Jupyter.Url" DefaultValue="https://localhost/jupyter/index.html"/>
-        <bt:Url id="SheetHelp.Url" DefaultValue="https://localhost/sheet-chat/index.html?agent=eric"/>
         <bt:Url id="WordChat.Url" DefaultValue="https://localhost/doc-chat/index.html"/>
         <bt:Url id="DocCommands.Url" DefaultValue="https://localhost/doc-commands/index.html"/>
         <bt:Url id="PPTChat.Url" DefaultValue="https://localhost/slide-chat/index.html"/>
         <bt:Url id="WordReferences.Url" DefaultValue="https://localhost/references/index.html"/>
-        <bt:Url id="DocHelp.Url" DefaultValue="https://localhost/doc-chat/index.html?agent=eric"/>
+        <bt:Url id="HelpChat.Url" DefaultValue="https://localhost/doc-chat/index.html?agent=eric"/>
         <bt:Url id="Formula.Url" DefaultValue="https://localhost/doc-chat/index.html?agent=formula"/>
         <bt:Url id="Paper.Url" DefaultValue="https://localhost/doc-chat/index.html?agent=paper"/>
         <bt:Url id="Image.Url" DefaultValue="https://localhost/doc-chat/index.html?agent=vision"/>
@@ -694,22 +570,15 @@
         <bt:String id="WordCommandsGroup" DefaultValue="Sally Suite"/>
         <bt:String id="WordPaperGroup" DefaultValue="Paper"/>
         <bt:String id="WordWritingGroup" DefaultValue="Writing"/>
-        <bt:String id="SheetActionGroup" DefaultValue="Actions"/>
         <bt:String id="WordDataGroup" DefaultValue="Data Analysis"/>
         <bt:String id="WordImageGroup" DefaultValue="Image Scanner"/>
-        <bt:String id="HelpGroup" DefaultValue="Help"/>
+        <bt:String id="WordHelpGroup" DefaultValue="Help"/>
         <bt:String id="SheetChatButton.Label" DefaultValue="Sally"/>
         <bt:String id="DataAnalysis.Label" DefaultValue="Data Analysis"/>
         <bt:String id="CreateSlideByPython.Label" DefaultValue="Create by Python"/>
         <bt:String id="Vba.Label" DefaultValue="VBA Assistant"/>
         <bt:String id="Jupyter.Label" DefaultValue="Analysis Notes"/>
         <bt:String id="Functions.Label" DefaultValue="GPT Formulas"/>
-        <bt:String id="Sheet.CompleteTable.Label" DefaultValue="Complete Table"/>
-        <bt:String id="Sheet.RecommendedPivotTables.Label" DefaultValue="Recommended Pivot Tables"/>
-        <bt:String id="Sheet.RecommendedNewColumns.Label" DefaultValue="Recommended New Columns"/>
-        <bt:String id="Sheet.RecommendedCharts.Label" DefaultValue="Recommended Charts"/>
-        <bt:String id="Sheet.ExplainFormula.Label" DefaultValue="Explain Formula"/>
-        <bt:String id="Sheet.CleanData.Label" DefaultValue="Clean Data"/>
         <bt:String id="WordChatGroup" DefaultValue="Word Chat"/>
         <bt:String id="WordChatButton.Label" DefaultValue="Sally"/>
         <bt:String id="PPTChatButton.Label" DefaultValue="Sally"/>
@@ -737,19 +606,14 @@
         <bt:String id="SheetChatButton.Tooltip" DefaultValue="Click to Show Sheet Chat"/>
         <bt:String id="WordChatButton.Tooltip" DefaultValue="Click to Show Word Chat"/>
         <bt:String id="PPTChatButton.Tooltip" DefaultValue="Click to Show PowerPoint Chat"/>
-        <bt:String id="Writing.Makelonger.Tooltip" DefaultValue="Make selected text longer"/>
-        <bt:String id="Writing.MakeShorter.Tooltip" DefaultValue="Make selected text shorter"/>
-        <bt:String id="Writing.Summarize.Tooltip" DefaultValue="Summarize selected text"/>
-        <bt:String id="Writing.ContinueWriting.Tooltip" DefaultValue="Continue writing selected text"/>
-        <bt:String id="Writing.MakeTitles.Tooltip" DefaultValue="Make titles from selected text"/>
-        <bt:String id="Writing.Optimize.Tooltip" DefaultValue="Refine selected text"/>
-        <bt:String id="Sheet.CompleteTable.Tooltip" DefaultValue="Complete the table with missing data"/>
-        <bt:String id="Sheet.RecommendedPivotTables.Tooltip" DefaultValue="Recommended pivot tables based on table headers"/>
-        <bt:String id="Sheet.RecommendedNewColumns.Tooltip" DefaultValue="Recommend new columns based on the current table header"/>
-        <bt:String id="Sheet.RecommendedCharts.Tooltip" DefaultValue="Recommended charts based on table headers"/>
-        <bt:String id="Sheet.ExplainFormula.Tooltip" DefaultValue="Explain formula in the selected cell"/>
-        <bt:String id="Sheet.CleanData.Tooltip" DefaultValue="Clean data in the selected range"/>
+        <bt:String id="Writing.Makelonger.Tooltip" DefaultValue="Make Longer"/>
+        <bt:String id="Writing.MakeShorter.Tooltip" DefaultValue="Make Shorter"/>
+        <bt:String id="Writing.Summarize.Tooltip" DefaultValue="Summarize"/>
+        <bt:String id="Writing.ContinueWriting.Tooltip" DefaultValue="Contine Writing"/>
+        <bt:String id="Writing.MakeTitles.Tooltip" DefaultValue="Make Titles"/>
+        <bt:String id="Writing.Optimize.Tooltip" DefaultValue="Embellish"/>
         <bt:String id="Help.Tooltip" DefaultValue="Help"/>
+
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

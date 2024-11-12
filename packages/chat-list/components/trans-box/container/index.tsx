@@ -168,7 +168,8 @@ const App = (props: IChatListProps) => {
             {/* <textarea className='border' /> */}
             <div ref={editorRef} className={styles.container} id="translation-popup"
                 style={{
-                    width: width,
+                    width: 'auto',
+                    minWidth: width,
                     top: `${position.top}px`,
                     // bottom: `${position.bottom}px`,
                     left: `${position.left}px`,

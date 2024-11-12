@@ -9,7 +9,7 @@ import Container from 'chat-list/components/trans-box/container';
 // import { IPagePlugin } from 'chat-list/components/trans-box/plugins/types';
 import plugins from 'chat-list/components/trans-box/plugins'
 import { Settings } from 'lucide-react'
-import Toolbar from 'chat-list/components/trans-box/toolbar';
+import Toolbar, { CloseType } from 'chat-list/components/trans-box/toolbar';
 import Setting from 'chat-list/components/trans-box/setting';
 import DisableSetting from 'chat-list/components/trans-box/disable';
 import useChromeStore from 'chat-list/hook/useChromeStore';
@@ -32,6 +32,7 @@ const App = () => {
     const [barVisible, setBarVisible] = useState(false);
     const [enable, setEnable] = useState(true)
     const pathname = window.location.pathname;
+    const [temporaryDisable, setTemporaryDisable] = useState<boolean>(false);
     const { value: localDisable, setValue: setLocalDisable } = useLocalStore<boolean>('sally-box-local-disalbe_' + pathname, false);
     const { value: globalDisable, setValue: setGlobalDisable } = useChromeStore<boolean>('sally-box-global-disalbe', false);
     const [settingVisible, setSettingVisible] = useState(false);
@@ -98,7 +99,14 @@ const App = () => {
         setSelectedRange(null);
         setIsPined(false);
     }
-    const onToolbarClose = () => {
+    const onToolbarClose = (type: CloseType) => {
+        if (type === 'hide_until_next_visit') {
+            setTemporaryDisable(true)
+        } else if (type === 'disable_on_current_page') {
+            setLocalDisable(true)
+        } else if (type === 'disable_globally') {
+            setGlobalDisable(true)
+        }
         setBarVisible(false);
         if (!isPined) {
             setBoxVisible({})
@@ -139,8 +147,8 @@ const App = () => {
             const target = e.currentTarget as HTMLElement;
             const { top, left, height, width } = target.parentElement.getBoundingClientRect();
 
-            // 假设弹窗的高度为 500，宽度为 450
-            const boxHeight = 500;
+            // 假设弹窗的高度为 550，宽度为 450
+            const boxHeight = 550;
             const boxWidth = 450;
 
             // 计算弹窗的初始位置
@@ -305,6 +313,9 @@ const App = () => {
     // 添加快捷键监听器
     useEffect(() => {
         const handleMouseUp = (e: any) => {
+            if (temporaryDisable) {
+                return;
+            }
 
             if (globalDisable) {
                 return;
@@ -453,7 +464,7 @@ const App = () => {
                         style={{
                             position: 'fixed',
                             top: barPosition.top,
-                            left: barPosition.left
+                            left: barPosition.left,
                         }}>
                         <Toolbar
                             selectedText={selectedText}
@@ -545,10 +556,10 @@ const App = () => {
                     })
                 } */}
 
-                <div className={styles.barItem} onClick={showDisableSetting} >
+                {/* <div className={styles.barItem} onClick={showDisableSetting} >
                     <Ban height={16}
                         width={16} className={styles.textGray} />
-                </div>
+                </div> */}
                 <div className={styles.barItem} onClick={showSetting} >
                     <Settings height={16}
                         width={16} className={styles.textGray} />
@@ -585,27 +596,37 @@ const App = () => {
                     <Container title={t('setting')} position={boxPosition} onClose={() => {
                         setSettingVisible(false);
                     }}  >
-                        <Setting list={list} onChange={(value) => {
-                            setList(value);
-                        }} onClose={() => {
-                            setSettingVisible(false);
-                        }} />
+                        <Setting
+                            list={list}
+                            onChange={(value) => {
+                                setList(value);
+                            }}
+                            onClose={() => {
+                                setSettingVisible(false);
+                            }}
+                            disableSetting={{ localDisable, globalDisable }}
+                            onDisableSetting={(value) => {
+                                setLocalDisable(value.localDisable);
+                                setGlobalDisable(value.globalDisable);
+                            }}
+                        />
                     </Container>
                 )
             }
-            {
+            {/* {
                 disableVisible && (
                     <Container title={t('disable_setting')} position={boxPosition} onClose={() => {
                         setDisableVisible(false);
                     }} >
-                        <DisableSetting value={{ localDisable, globalDisable }} onChange={(value) => {
+                        <DisableSetting value={{ temporaryDisable, localDisable, globalDisable }} onChange={(value) => {
+                            setTemporaryDisable(value.temporaryDisable);
                             setLocalDisable(value.localDisable);
                             setGlobalDisable(value.globalDisable);
                         }}>
                         </DisableSetting>
                     </Container>
                 )
-            }
+            } */}
 
         </div>
     );

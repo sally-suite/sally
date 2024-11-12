@@ -5,7 +5,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math'
 // import rehypeKatex from 'rehype-katex'
-// import rehypeMathjax from './rehype-mathjax/svg'
+import rehypeMathjax from './rehype-mathjax/svg'
 import remarkMermaid from './remark-mermaidjs/browser'
 import BubbleMenu from '../bubble-menu';
 import Table from './table';
@@ -20,11 +20,12 @@ import ErrorBoundary from 'chat-list/components/error-boundary'
 import Svg from './svg'
 import rehypeKatex from 'rehype-katex'
 import Katex from './katex'
-
+import MathMark from './math'
 // import remarkPlantUml from '@akebifiky/remark-simple-plantuml'
 import './index.less';
 
 interface IMarkdownProps {
+  docType?: string;
   supportMath?: boolean;
   copyContentBtn?: boolean;
   children: string;
@@ -59,6 +60,7 @@ export function replaceImageLinks(markdownText: string,) {
 }
 export default React.memo(function Markdown(props: IMarkdownProps) {
   const {
+    docType = 'doc',
     copyContentBtn = true,
     children,
     className,
@@ -77,7 +79,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   let rehypePlugins = [];
   if (supportMath) {
     remarkPlugins = [remarkGfm, remarkMath, remarkMermaid]
-    rehypePlugins = [rehypeKatex];
+    rehypePlugins = docType == 'slide' ? [rehypeMathjax] : [rehypeKatex]
   }
   return (
     <div className={`relative group w-full ${className}`}>

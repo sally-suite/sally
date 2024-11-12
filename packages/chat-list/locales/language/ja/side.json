@@ -12,6 +12,7 @@
     "writing": "ライティング",
     "explanation": "説明",
     "side_panel": "サイドパネル",
+    "hide_until_next_visit": "次回の訪問まで非表示",
     "disable_on_current_page": "現在のページで無効にする",
     "disable_globally": "グローバルに無効にする",
     "new_chat": "新しいチャット",

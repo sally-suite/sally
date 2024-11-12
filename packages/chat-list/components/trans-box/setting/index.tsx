@@ -7,13 +7,15 @@ import Checkbox from '../checkbox';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitch from '../language-switch'
 export interface ISettingProps {
+    disableSetting: { localDisable: boolean, globalDisable: boolean },
     list: { id: string, name: string }[]
     onClose: () => void;
     onChange: (list: { id: string, name: string }[]) => void;
+    onDisableSetting: (disableSetting: { localDisable: boolean, globalDisable: boolean }) => void;
 }
 
 export default function Setting(props: ISettingProps) {
-    const { list, onChange } = props;
+    const { list, onChange, disableSetting = { localDisable: false, globalDisable: false }, onDisableSetting } = props;
     const { t } = useTranslation('side')
     const [plgs, setPlgs] = useState([])
     const onCheckPlugins = (id: string) => {
@@ -24,6 +26,12 @@ export default function Setting(props: ISettingProps) {
             onChange(list.filter(item => item.id !== id));
 
         }
+    }
+
+    const onCheckChange = (name: string) => {
+        const v: any = { ...disableSetting };
+        v[name] = !v[name];
+        onDisableSetting?.(v);
     }
 
     useEffect(() => {
@@ -41,7 +49,7 @@ export default function Setting(props: ISettingProps) {
                 {t('setting')}
             </div> */}
             <div className='mt-4'>
-                <div className="text-sm font-bold">
+                <div className="text-base font-bold">
                     🛠️ {t('toolbar_setting')}
                 </div>
                 <div className={styles.toolbar}>
@@ -71,11 +79,26 @@ export default function Setting(props: ISettingProps) {
                 </div>
             </div>
             <div className='mt-4'>
-                <div className="text-sm font-bold">
+                <div className="text-base font-bold">
                     {t('language_setting')}
                 </div>
                 <div className={styles.toolbar}>
                     <LanguageSwitch />
+                </div>
+            </div>
+            <div className='mt-4'>
+                <div className="text-base font-bold">
+                    🚫 {t('disable_setting')}
+                </div>
+                <div className="flex flex-col items-start text-sm mt-2 mb-4">
+                    <div className="flex flex-row items-center justify-center cursor-pointer" onClick={onCheckChange.bind(null, 'localDisable')}>
+                        <Checkbox checked={disableSetting.localDisable} onChange={() => void 0} />
+                        {t('disable_on_current_page')}
+                    </div>
+                    <div className="flex flex-row items-center justify-center cursor-pointer" onClick={onCheckChange.bind(null, 'globalDisable')}>
+                        <Checkbox checked={disableSetting.globalDisable} onChange={() => void 0} />
+                        {t('disable_globally')}
+                    </div>
                 </div>
             </div>
         </div>

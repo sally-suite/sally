@@ -12,6 +12,7 @@
     "writing": "Escritura",
     "explanation": "Explicación",
     "side_panel": "Panel lateral",
+    "hide_until_next_visit": "Ocultar hasta la próxima visita",
     "disable_on_current_page": "Desactivar en la página actual",
     "disable_globally": "Desactivar globalmente",
     "new_chat": "Nuevo Chat",
