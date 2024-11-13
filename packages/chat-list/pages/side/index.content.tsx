@@ -191,14 +191,15 @@ const App = () => {
     const onPinPanel = (pined: boolean) => {
         setIsPined(pined);
     }
+
     function showSetting(e: any) {
         e.preventDefault();
         e.stopPropagation();
-        const target = e.currentTarget as HTMLElement;
-        const { top, left, height } = target.parentElement.getBoundingClientRect();
+        // const target = e.currentTarget as HTMLElement;
+        const { left, top } = getCenterPosition(500, 500);
         setBoxPosition({
-            top: top + height + 10 - 300,
-            left: left + 4,
+            top: top,
+            left: left,
         })
         setSettingVisible(true)
     }
@@ -217,11 +218,10 @@ const App = () => {
     function showChat(e: any) {
         e.preventDefault();
         e.stopPropagation();
-        const target = e.currentTarget as HTMLElement;
-        const { top, left, height } = target.parentElement.getBoundingClientRect();
+        const { left, top } = getCenterPosition(500, 300);
         setBoxPosition({
-            top: 10,
-            left: left - 200,
+            top: top,
+            left: left,
         })
         setBoxVisible({
             chat: true,
@@ -482,7 +482,10 @@ const App = () => {
                 plugins.filter(p => boxVisible[p.id]).map((plg) => {
                     const Comp = plg.component;
                     return (
-                        <Container title={`${t(plg.id)} (Ctrl+${plg.shortcut})`} key={plg.id} pin={isPined} onPin={onPinPanel} position={boxPosition}
+                        <Container title={`${t(plg.id)} (Ctrl+${plg.shortcut})`}
+                            width={plg.width}
+                            key={plg.id} pin={isPined} onPin={onPinPanel}
+                            position={boxPosition}
                             onPositionChange={onPositionChange}
                             onClose={onClose}>
                             <Comp selectedText={selectedText}
@@ -591,9 +594,9 @@ const App = () => {
                 </div>
 
             </div>
-            {
+            {/* {
                 settingVisible && (
-                    <Container title={t('setting')} position={boxPosition} onClose={() => {
+                    <Container isVisible={settingVisible} title={t('setting')} position={boxPosition} onClose={() => {
                         setSettingVisible(false);
                     }}  >
                         <Setting
@@ -612,7 +615,26 @@ const App = () => {
                         />
                     </Container>
                 )
-            }
+            } */}
+            <Container isVisible={settingVisible} title={t('setting')} position={boxPosition} onClose={() => {
+                setSettingVisible(false);
+            }}  >
+                <Setting
+                    list={list}
+                    onChange={(value) => {
+                        setList(value);
+                    }}
+                    onClose={() => {
+                        setSettingVisible(false);
+                    }}
+                    disableSetting={{ localDisable, globalDisable }}
+                    onDisableSetting={(value) => {
+                        setLocalDisable(value.localDisable);
+                        setGlobalDisable(value.globalDisable);
+                    }}
+                />
+            </Container>
+
             {/* {
                 disableVisible && (
                     <Container title={t('disable_setting')} position={boxPosition} onClose={() => {

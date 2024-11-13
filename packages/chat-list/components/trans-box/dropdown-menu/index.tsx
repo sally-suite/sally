@@ -1,8 +1,10 @@
+import { LucideIcon } from 'lucide-react';
 import React, { useState, useRef, useEffect } from 'react';
 
 interface Option {
     value: string;
     text: string;
+    icon?: LucideIcon
 }
 
 interface DropdownMenuProps {
@@ -25,7 +27,7 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ options, onChange, children
             const menuRect = menuRef.current.getBoundingClientRect();
 
             let top = '100%';
-            let left = 0;
+            let left = - menuRect.width / 2
 
             if (buttonRect.bottom + menuRect.height > window.innerHeight) {
                 top = `-${menuRect.height}px`; // 向上弹出
@@ -64,16 +66,31 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ options, onChange, children
                     onMouseLeave={toggleMenu}
                 >
                     <div className="py-1">
-                        {options.map((item) => (
-                            <a
-                                key={item.value}
-                                href="#"
-                                onClick={() => handleItemClick(item.value)}
-                                className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
-                            >
-                                {item.text}
-                            </a>
-                        ))}
+                        {options.map((item) => {
+                            if (item.icon) {
+                                return (
+                                    <a
+                                        key={item.value}
+                                        href="#"
+                                        onClick={() => handleItemClick(item.value)}
+                                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
+                                    >
+                                        <item.icon width={16} height={16} className="mr-2" />
+                                        {item.text}
+                                    </a>
+                                )
+                            }
+                            return (
+                                <a
+                                    key={item.value}
+                                    href="#"
+                                    onClick={() => handleItemClick(item.value)}
+                                    className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
+                                >
+                                    {item.text}
+                                </a>
+                            )
+                        })}
                     </div>
                 </div>
             )}

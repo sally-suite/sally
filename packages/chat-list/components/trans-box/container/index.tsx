@@ -19,13 +19,15 @@ interface IChatListProps {
     onClose?: () => void;
     pin?: boolean;
     onPin?: (pin?: boolean) => void;
+    width?: number;
+    isVisible?: boolean;
 }
 
 const width = 450;
 const height = 410;
 
 const App = (props: IChatListProps) => {
-    const { title, children, pin, onPin, position: boxPosition, onPositionChange, onClose } = props;
+    const { title, children, pin, onPin, position: boxPosition, onPositionChange, onClose, width, isVisible = true } = props;
     // const [lang, setLang] = useState(pageLanguage)
     const [isAuth, setIsAuth] = useState(true);
     const isFixed = useRef(false);
@@ -38,6 +40,9 @@ const App = (props: IChatListProps) => {
     const [startY, setStartY] = useState(0);
     const [initialLeft, setInitialLeft] = useState(0);
     const [initialTop, setInitialTop] = useState(0);
+    const [isRendered, setIsRendered] = useState(false);
+    const [shouldAnimate, setShouldAnimate] = useState(false);
+
     const editorRef = useRef(null);
 
     const handleMouseDown = (e: any) => {
@@ -142,7 +147,9 @@ const App = (props: IChatListProps) => {
     }, [])
 
     useEffect(() => {
-
+        if (!editorRef.current) {
+            return;
+        }
         const left = window.innerWidth - width;
         const top = window.innerHeight - (editorRef.current as HTMLElement).offsetHeight;
 
@@ -152,6 +159,56 @@ const App = (props: IChatListProps) => {
             left: boxPosition.left > left ? left : boxPosition.left
         });
     }, [boxPosition])
+
+    // 处理组件的显示和隐藏
+    // useEffect(() => {
+    //     if (isVisible) {
+    //         const left = window.innerWidth - width;
+    //         const top = window.innerHeight - 500;
+
+    //         setPosition({
+    //             // bottom: screenHeight - editorRef.current.offsetTop - editorRef.current.offsetHeight,
+    //             top: boxPosition.top > top ? top : boxPosition.top,
+    //             left: boxPosition.left > left ? left : boxPosition.left
+    //         });
+    //         setIsRendered(true);
+    //     } else {
+    //         const timer = setTimeout(() => {
+    //             setIsRendered(false);
+    //         }, 300); // 等待动画结束后再移除DOM
+    //         return () => clearTimeout(timer);
+    //     }
+    // }, [isVisible]);
+
+    // 首次渲染动画控制
+    useEffect(() => {
+        if (isVisible) {
+            setIsRendered(true);
+            const left = window.innerWidth - width;
+            const top = window.innerHeight - 500;
+
+            setPosition({
+                // bottom: screenHeight - editorRef.current.offsetTop - editorRef.current.offsetHeight,
+                top: boxPosition.top > top ? top : boxPosition.top,
+                left: boxPosition.left > left ? left : boxPosition.left
+            });
+            // 使用 requestAnimationFrame 确保在下一帧启用动画
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    setShouldAnimate(true);
+                });
+            });
+        } else {
+            setShouldAnimate(false);
+            const timer = setTimeout(() => {
+                setIsRendered(false);
+            }, 300);
+            return () => clearTimeout(timer);
+        }
+    }, [isVisible]);
+
+    // 如果组件不应该被渲染，直接返回null
+    if (!isRendered) return null;
 
     return (
         <div id="sally-container" onSelect={(e) => e.stopPropagation()}
@@ -166,13 +223,18 @@ const App = (props: IChatListProps) => {
         >
 
             {/* <textarea className='border' /> */}
-            <div ref={editorRef} className={styles.container} id="translation-popup"
+            <div ref={editorRef} id="translation-popup"
+                className={cn(
+                    styles.container,
+                    shouldAnimate ? styles.animated : styles.initial
+                )}
                 style={{
-                    width: 'auto',
+                    width: width || 'auto',
                     minWidth: width,
                     top: `${position.top}px`,
                     // bottom: `${position.bottom}px`,
                     left: `${position.left}px`,
+                    pointerEvents: isVisible ? 'auto' : 'none',
                 }}
             >
                 <div className={styles.handBar} role="hand" onMouseDown={handleMouseDown}>

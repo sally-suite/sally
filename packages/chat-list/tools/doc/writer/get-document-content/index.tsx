@@ -28,31 +28,31 @@ export const main: ITool['func'] = async ({
 
     const text = await docApi.getDocumentContent();
 
-    if (is_make_titles || is_summarize || is_translate) {
-        if (text.length > 20000) {
-            const texts = await searchStore('article', text, content, 3);
-            if (texts.length > 0) {
-                const result = texts.join('\n');
-                return `# Reference:\n\n` + result;
-            }
-            return `# Reference:\n\n` + text;
-        }
-        return text;
-    }
+    // if (is_make_titles || is_summarize || is_translate) {
+    //     if (text.length > 20000) {
+    //         const texts = await searchStore('article', text, content, 3);
+    //         if (texts.length > 0) {
+    //             const result = texts.join('\n');
+    //             return `# Reference:\n\n` + result;
+    //         }
+    //         return `# Reference:\n\n` + text;
+    //     }
+    //     return text;
+    // }
 
-    let result = '';
-    if (text.length > 1500) {
-        const texts = await searchStore('article', text, content, 3);
-        if (texts.length > 0) {
-            result = text;
-        }
-        result = texts.join('\n');
-        // const refer = `#### Reference:\n\n` + result;
-        // appendMsg(buildChatMessage(refer, 'text', 'assistant'));
-    } else {
-        result = text;
-    }
-    return `# Reference:\n\n` + result;
+    // let result = '';
+    // if (text.length > 1500) {
+    //     const texts = await searchStore('article', text, content, 3);
+    //     if (texts.length > 0) {
+    //         result = text;
+    //     }
+    //     result = texts.join('\n');
+    //     // const refer = `#### Reference:\n\n` + result;
+    //     // appendMsg(buildChatMessage(refer, 'text', 'assistant'));
+    // } else {
+    //     result = text;
+    // }
+    return `# Reference:\n\n` + text;
 }
 
 export default {

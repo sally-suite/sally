@@ -7,7 +7,8 @@ const Writing: IPagePlugin = {
     name: 'Explanation',
     icon: ScanSearch,
     shortcut: 'e',
-    component: Component
+    component: Component,
+    width: 450,
 }
 
 export default Writing;

@@ -68,13 +68,12 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
         setTyping(true)
         const item = sections[i];
         try {
-            let refer = fileContent;
-            if (fileId && fileContent && fileContent.length > 1000) {
-                const result = await searchStore(fileId, fileContent, item.description, 3)
-                refer = result.join('\n');
-            }
+            const refer = fileContent;
+            // if (fileId && fileContent && fileContent.length > 1000) {
+            //     const result = await searchStore(fileId, fileContent, item.description, 3)
+            //     refer = result.join('\n');
+            // }
             const slide = await generatePage(item.title, item.description, item.slides, refer, language);
-            debugger;
             const sections = item.slides.map(p => {
                 return {
                     title: p.title,

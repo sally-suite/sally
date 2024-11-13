@@ -10,13 +10,13 @@ import Crypto from './crypto'
 import PowerPoint from 'chat-list/plugins/presentation';
 import Article from 'chat-list/plugins/article';
 import Eric from './eric';
-import Paper from './paper';
+// import Paper from './paper';
 import Formula from './formula'
 
 export const plugins = [
     Sally,
     // Formula,
-    Paper,
+    // Paper,
     Article,
     PowerPoint,
     // Uml

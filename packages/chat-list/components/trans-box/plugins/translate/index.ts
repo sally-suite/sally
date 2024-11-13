@@ -7,7 +7,8 @@ const Writing: IPagePlugin = {
     name: 'Translation',
     icon: Languages,
     shortcut: 't',
-    component: Component
+    component: Component,
+    width: 450,
 }
 
 export default Writing;

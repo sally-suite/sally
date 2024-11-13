@@ -89,8 +89,9 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
         try {
             let refer = 'NONE';
             if (fileId && fileContent) {
-                const result = await searchStore(fileId, fileContent, item.description, 3)
-                refer = result.join('\n');
+                // const result = await searchStore(fileId, fileContent, item.description, 3)
+                // refer = result.join('\n');
+                refer = fileContent
             }
 
             const page = await generatePage(item.title, item.description, JSON.stringify(catalog, null, 2), refer, wordCount, language);

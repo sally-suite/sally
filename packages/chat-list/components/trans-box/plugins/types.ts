@@ -12,6 +12,8 @@ export interface IPagePlugin {
     icon: LucideIcon | React.FC<IPluginComponentProps>;
     shortcut?: string;
     component?: React.FC<IPluginComponentProps>;
+    // 窗口宽度
+    width?: number;
 }
 
 export type SelectedRange = Range | { element: HTMLElement, start: number, end: number }

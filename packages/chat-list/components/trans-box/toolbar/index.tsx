@@ -8,14 +8,14 @@ import Tooltip from 'chat-list/components/tooltip';
 import { useTranslation } from 'react-i18next';
 import DropdownMenu from '../dropdown-menu';
 
-export type CloseType = 'hide_until_next_visit' | 'disable_on_current_page' | 'disable_globally';
+export type CloseType = 'close' | 'hide_until_next_visit' | 'disable_on_current_page' | 'disable_globally';
 
 export interface IToolbarProps {
     selectedText?: string;
     plugins: IPagePlugin[],
     active?: string,
     onChangeActive?: (id: string, e: Event) => void,
-    onClose?: (type: CloseType) => void,
+    onClose?: (type?: CloseType) => void,
     openSidePanel?: () => void,
 }
 
@@ -112,10 +112,13 @@ export default function Toolbar(props: IToolbarProps) {
                         text: t(value)
                     }
                 })}
-                onChange={(v) => {
+                onChange={(v: CloseType) => {
                     onClose?.(v)
                 }} >
-                <div className={styles.barItem}  >
+                <div className={styles.barItem} onClick={(e) => {
+                    e.stopPropagation();
+                    onClose?.('close')
+                }} >
                     <X height={16}
                         width={16} className={styles.textGray} />
                 </div>

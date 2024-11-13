@@ -239,11 +239,11 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
             setTyping(true)
             const item = slides[i];
             try {
-                let refer = reference;
-                if (reference && reference.length > 1000) {
-                    const result = await searchStore('input-content', reference, item.description, 3)
-                    refer = result.join('\n');
-                }
+                const refer = reference;
+                // if (reference && reference.length > 1000) {
+                //     const result = await searchStore('input-content', reference, item.description, 3)
+                //     refer = result.join('\n');
+                // }
                 const page = await generatePage(item.title, item.description, catalog.table_of_contents, refer, language);
 
                 let images: string[] = []

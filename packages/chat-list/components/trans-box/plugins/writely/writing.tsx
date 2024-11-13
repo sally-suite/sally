@@ -335,7 +335,7 @@ const App = (props: IPluginComponentProps) => {
                 e.stopPropagation();
                 setOtherRequest(e.target.value);
               }}
-              placeholder='Ask Sally to...'
+              placeholder='Ask follow-up'
               onSelect={(e) => e.stopPropagation()}
               onInput={e => e.stopPropagation()}
               onKeyDown={(e) => {

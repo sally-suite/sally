@@ -7,7 +7,8 @@ const Writing: IPagePlugin = {
     name: 'Writing',
     icon: PencilLine,
     shortcut: 'w',
-    component: WritingComponent
+    component: WritingComponent,
+    width: 450,
 }
 
 export default Writing;

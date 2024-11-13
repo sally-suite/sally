@@ -112,3 +112,14 @@
   margin-top: 4px;
   margin-bottom: 8px;
 }
+
+.initial {
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+.animated {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}

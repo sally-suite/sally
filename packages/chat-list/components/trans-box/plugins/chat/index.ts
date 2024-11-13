@@ -7,7 +7,8 @@ const Writing: IPagePlugin = {
     name: 'Chat',
     icon: MessagesSquare,
     shortcut: 'o',
-    component: Component
+    component: Component,
+    width: 450,
 }
 
 export default Writing;
