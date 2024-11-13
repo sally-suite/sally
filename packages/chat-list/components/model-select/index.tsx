@@ -103,7 +103,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
 
         const { apiKey } = await getApiConfig();
         if (!apiKey) {
-            if (user.state == 'free' && (value === 'gpt-4' || value === 'gpt-4o' || value === 'glm-4')) {
+            if ((user.state == 'free' || user.version == 'trial') && (value === 'gpt-4' || value === 'gpt-4o' || value === 'glm-4')) {
                 setIsAlert(true);
                 return;
             }
