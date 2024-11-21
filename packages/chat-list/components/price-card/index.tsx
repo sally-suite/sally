@@ -19,8 +19,14 @@ const priceTime: any = {
 
 export default function PriceCard() {
     const { t } = useTranslation('base');
-    const { user, loading: userInfoLoading, points: realPoints } = useUserState();
-
+    const { user, loading: userInfoLoading, points } = useUserState();
+    function renderPoint(realPoints: number) {
+        // const points = realPoints > 0 ? realPoints : 5000 + realPoints;
+        if (realPoints < 0) {
+            return 0;
+        }
+        return realPoints;
+    }
     if (userInfoLoading || !user.isAuthenticated) {
         return null;
     }
@@ -33,13 +39,13 @@ export default function PriceCard() {
         )
     }
 
-    const points = realPoints > 0 ? realPoints : 5000 + realPoints;
+    // const points = realPoints > 0 ? realPoints : 5000 + realPoints;
 
     return (
         <HoverCard >
             <HoverCardTrigger asChild>
                 <a href='https://www.sally.bot/profile' target='_blank' className={cn('block text-xs rounded-full border px-2 cursor-pointer', points <= 1000 ? 'border-red-500' : 'border-primary')} rel="noreferrer">
-                    {formatNumber(points)}
+                    {formatNumber(renderPoint(points))}
                 </a>
             </HoverCardTrigger>
             <HoverCardContent className="w-auto p-2 text-sm">

@@ -43,14 +43,14 @@ function registSelectEvent() {
 }
 
 
-async function insertText(text: string) {
+async function insertText(text: string, type: 'text' | 'html' = 'html') {
     // console.log(text)
     const selection = window.getSelection();
     // console.log(selection)
     if (selection.rangeCount > 0) {
         // console.log('selected')
         // const range = selection.getRangeAt(0).cloneRange();
-        await insertTextToPage(cloneRange, text);
+        await insertTextToPage(cloneRange, text, type);
     }
 
     // const focusedElement = document.activeElement as any;
@@ -128,7 +128,8 @@ function registGetDomEvent() {
             sendResponse({ type: 'getPageContent', content })
         } else if (request.action === 'insertText') {
             const content = request.content as string;
-            insertText(content);
+            const type = request.type as string;
+            insertText(content, type);
         } else if (request.action === 'insertImage') {
             const content = request.content as string;
             insertImage(content);

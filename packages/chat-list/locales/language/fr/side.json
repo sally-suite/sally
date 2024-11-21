@@ -32,5 +32,8 @@
     "input.placeholder": "Essayez de taper du texte dans la zone de texte ou l'éditeur de la page, puis appuyez sur la touche Tab.",
     "login.alert": "Vous n'êtes pas connecté. Veuillez ouvrir le panneau latéral pour vous connecter.",
     "open": "Ouvrir",
-    "change_tone": "Changer le ton"
+    "change_tone": "Changer le ton",
+    "no_text_selected": "Aucun texte sélectionné",
+    "download": "Télécharger",
+    "copied": "Copié"
 }

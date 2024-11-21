@@ -8,16 +8,17 @@ import { useTranslation } from 'react-i18next';
 interface IReplaceActionProps {
     selectedRange: SelectedRange;
     text?: string;
+    type?: 'text' | 'html';
     onSuccess?: () => void;
 }
 
 
 export default function ReplaceAction(props: IReplaceActionProps) {
-    const { selectedRange, text = '', onSuccess } = props;
+    const { selectedRange, text = '', onSuccess, type = 'html' } = props;
     const { t } = useTranslation('side')
 
     const onReplace = async () => {
-        await replaceText(selectedRange, text);
+        await replaceText(selectedRange, text, type);
         onSuccess?.();
     }
     return (

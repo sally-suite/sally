@@ -32,5 +32,8 @@
     "input.placeholder": "Hãy thử gõ văn bản trong ô văn bản hoặc trình soạn thảo của trang, sau đó nhấn phím Tab.",
     "login.alert": "Bạn chưa đăng nhập. Vui lòng mở Bảng bên để đăng nhập.",
     "open": "Mở",
-    "change_tone": "Thay đổi giọng điệu"
+    "change_tone": "Thay đổi giọng điệu",
+    "no_text_selected": "Không có văn bản nào được chọn",
+    "download": "Tải xuống",
+    "copied": "Đã sao chép"
 }

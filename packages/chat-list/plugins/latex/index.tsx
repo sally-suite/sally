@@ -5,16 +5,16 @@ import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 // import introduction from './prompt/introduction.md'
 import CardPapers from 'chat-list/components/card-papers';
-import paperPng from 'chat-list/assets/img/poem.png';
+import paperPng from 'chat-list/assets/img/latex.png';
 
 export class Latex extends ChatPluginBase implements IChatPlugin {
-    name = 'Latex';
+    name = 'LaTeX';
     icon = paperPng;
     // model = null;
     action = "latex";
     mode = 'chat';
-    placeholder = i18n.t('agent:paper_placeholder', "Ask me about your research topics or papers!");
-    introduce = i18n.t('agent:paper_introduction', 'You are now a professional academic paper writing assistant.');
+    placeholder = i18n.t('agent:latex_placeholder', "Ask me about your research topics or papers!");
+    introduce = i18n.t('agent:latex_introduction', 'You are now a professional academic paper writing assistant.');
     instruction = instruction;
     fileConfig = {
         accept: {

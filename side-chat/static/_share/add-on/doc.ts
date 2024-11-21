@@ -5,11 +5,13 @@ const doc = {
     selectedText: ''
 }
 
-export const insertText = async (text: string) => {
+export const insertText = async (text: string, option: any = {}) => {
+    const { type = 'html' } = option;
     const tab = await getCurrentTab();
     const message = {
         action: 'insertText',
-        content: text
+        content: text,
+        type
     };
 
     return new Promise((resolve, reject) => {

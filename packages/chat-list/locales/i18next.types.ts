@@ -19,6 +19,7 @@ import python from './language/en-US/python.json'
 import side from './language/en-US/side.json'
 import image from './language/en-US/image.json'
 import paper from './language/en-US/paper.json'
+import latex from './language/en-US/latex.json'
 
 import language from './language/en-US/language.json'
 
@@ -46,6 +47,7 @@ const languageModules = {
   side,
   image,
   paper,
+  latex,
   language
 };
 

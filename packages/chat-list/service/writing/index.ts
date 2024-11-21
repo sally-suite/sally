@@ -7,6 +7,42 @@ import { Heading, ImagePlus, ListEnd, Maximize2, Minimize2, Pen, SmilePlus, Spel
 import { ImageSearchResult } from 'chat-list/types/search';
 import { ImageGenerations } from 'chat-list/types/image';
 
+export const tones = [
+    {
+        name: 'Formal',
+        code: 'formal',
+    },
+    {
+        name: 'Humorous',
+        code: 'humorous',
+    },
+
+    {
+        name: 'Warm',
+        code: 'warm',
+    },
+    {
+        name: 'Casual',
+        code: 'casual',
+    },
+    {
+        name: 'Straightforward',
+        code: 'straightforward',
+    },
+
+    {
+        name: 'Kindly',
+        code: 'kindly',
+    },
+
+    {
+        name: 'Confident',
+        code: 'confident',
+    },
+
+] as { name: string, code: string }[];
+
+
 export const tools = [
     {
         code: 'optimize',
@@ -36,7 +72,8 @@ export const tools = [
         code: 'change_tone',
         name: 'Change tone',
         tip: 'Change tone',
-        icon: Star
+        icon: Star,
+        options: tones
     },
     // {
     //     code: 'translate',
@@ -83,6 +120,90 @@ export const tools = [
     {
         code: 'generate_image',
         name: 'Generate images',
+        tip: 'Generate images for selected text',
+        icon: Sparkles
+    }
+]
+
+
+
+export const options = [
+    {
+        value: 'optimize',
+        text: 'Improve writing',
+        tip: 'Optimize selected text',
+        icon: Wand2
+    },
+    {
+        value: 'contine_write',
+        text: 'Contine writing',
+        tip: 'Contine write selected text',
+        icon: ListEnd
+    },
+    {
+        value: 'make_longer',
+        text: 'Expand',
+        tip: 'Make selected text longer',
+        icon: Maximize2
+    },
+    {
+        value: 'make_shorter',
+        text: 'Shorten',
+        tip: 'Make selected text shorter',
+        icon: Minimize2
+    },
+    {
+        value: 'change_tone',
+        text: 'Change tone',
+        tip: 'Change tone',
+        icon: Star,
+        options: tones
+    },
+    // {
+    //     value: 'translate',
+    //     text: i18n.t('doc.translate', 'Translate'),
+    //     tip: i18n.t('doc.tip.translate', 'Translate selected text'),
+    //     icon: Languages
+    // },
+    {
+        value: 'make_titles',
+        text: 'Make titles',
+        tip: 'Make titles for document',
+        icon: Heading
+    },
+    {
+        value: 'summarize',
+        text: 'Summarize',
+        tip: 'Summarize selected text',
+        icon: Pen
+    },
+    {
+        value: 'grammar',
+        text: 'Fix spelling and grammar',
+        tip: 'Fix spelling and grammar',
+        icon: SpellCheck2
+    },
+    {
+        value: 'visualize_as_table',
+        text: 'Visualize as Table',
+        tip: 'Visualize as Table',
+        icon: Table
+    },
+    {
+        value: 'emoji',
+        text: "Emoji",
+        tip: 'Add emoji to selected text',
+        icon: SmilePlus
+    },
+    {
+        value: 'search_image',
+        text: 'Search images',
+        tip: 'Search images for selected text',
+        icon: ImagePlus
+    },
+    {
+        value: 'generate_image',
+        text: 'Generate images',
         tip: 'Generate images for selected text',
         icon: Sparkles
     }

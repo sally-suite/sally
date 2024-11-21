@@ -8,4 +8,3 @@ Make sure to:
 - When replacing words, do not make them more complex or difficult than the original
 - If the text contains quotes, repeat the text inside the quotes verbatim
 - Do not change the meaning of the text
-- Answer in the same language as the text entered by the user.

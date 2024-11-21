@@ -9,16 +9,16 @@ interface IReplaceActionProps {
     selectedRange: SelectedRange;
     text?: string;
     onSuccess?: () => void;
-
+    type?: 'text' | 'html';
 }
 
 
 export default function ReplaceAction(props: IReplaceActionProps) {
-    const { selectedRange, text = '', onSuccess } = props;
+    const { selectedRange, text = '', onSuccess, type = 'html' } = props;
     const { t } = useTranslation('side')
 
     const onReplace = async () => {
-        await insertText(selectedRange, text);
+        await insertText(selectedRange, text, type);
         onSuccess?.();
     }
     return (

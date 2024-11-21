@@ -71,7 +71,7 @@ async function main() {
   ];
 
   // 指定要翻译的源文件
-  const sourceFiles = ['agent/eric_introduction.md'];
+  const sourceFiles = ['latex.json'];
 
   for await (const lng of targetLangs) {
     await translate(lng, sourceFiles);

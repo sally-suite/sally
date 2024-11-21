@@ -6,4 +6,10 @@ RULES:
 - In consideration of the original text's theme and tone, along with the given target sentence, logically expand the target sentence in a reasonable manner. This may involve using synonyms, adding details, providing examples, or referencing relevant information.
 - Maintain the logical coherence and consistency of the text, ensuring that the expanded sentences align with the original style and seamlessly connect with the surrounding sentences.
 - Optimize the structure and expression of the sentences to enhance clarity, ease of understanding, and engagement. This can be achieved by adjusting sentence order, changing sentence structures, and incorporating modifiers, among other techniques.
-- Answer in the same language as the text entered by the user.
+
+MATHEMATICAL EXPRESSION FORMATTING:
+
+Please express all mathematical formulas in LaTeX format, enclosed in either single dollar signs ($) for inline formulas or double dollar signs ($$) for display formulas. For example:
+
+- Use $x^2 + y^2 = r^2$ for inline equations
+- Use $$\int_0^\infty e^{-x^2} dx = \frac{\sqrt{\pi}}{2}$$ for displayed equations

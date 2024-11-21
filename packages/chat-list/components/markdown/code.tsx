@@ -1,11 +1,9 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react'
 import { Check, ChevronDown, ChevronUp, Copy, Edit, FileOutput, Play, } from 'lucide-react';
-import sheetApi from '@api/sheet';
 import IconButton from 'chat-list/components/icon-button'
-// import docApi from '@api/doc';
-import sheetService from '@api/sheet';
+
 import { buildChatMessage, copyByClipboard } from 'chat-list/utils';
-import docApi from '@api/doc';
+
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { setSessionStore } from 'chat-list/local/session';
@@ -14,6 +12,9 @@ import { useNavigate } from 'react-router-dom'
 import { runFunction } from 'chat-list/tools/sheet/python/util';
 import useChatState from 'chat-list/hook/useChatState';
 import CodePreview from 'chat-list/components/code-preview';
+import sheetApi from '@api/sheet';
+import slideApi from '@api/slide';
+import docApi from '@api/doc';
 
 export const Code = (props: any) => {
     const { children, } = props;
@@ -44,12 +45,12 @@ export const Code = (props: any) => {
                 result = await runFunction(script, 'main')
             } else {
                 if (docType === 'sheet') {
-                    result = await sheetService.runScript(script);
+                    result = await sheetApi.runScript(script);
                 } else if (docType === 'doc') {
                     result = await docApi.runScript(script);
                 }
             }
-            // const result = await sheetService.runScript(script);
+            // const result = await sheetApi.runScript(script);
             if (result) {
                 appendMsg(buildChatMessage(`Script run result:${JSON.stringify(result)}.`, 'text', 'assistant'))
             } else {
@@ -105,8 +106,12 @@ export const Code = (props: any) => {
     const onInsertCell = async () => {
         if (docType === 'sheet') {
             await sheetApi.insertText(script);
-        } else {
+        } else if (docType == 'doc') {
             await docApi.insertText(script);
+        } else if (docType == 'slide') {
+            await slideApi.insertText(script);
+        } else {
+            await docApi.insertText(script, { type: 'text' });
         }
     };
     const handleClick = async () => {
@@ -190,7 +195,7 @@ export const Code = (props: any) => {
         return (
             <div className='flex flex-row mt-1 '>
                 {
-                    isFunction && (
+                    (isFunction && docType !== 'side') && (
                         <>
                             <IconButton
                                 disabled={status === 'processing'}
@@ -310,9 +315,9 @@ export const Code = (props: any) => {
                     </code>
                 </div>
             </pre>
-            {/* {
+            {
                 expand && renderToolbar()
-            } */}
+            }
         </div>
     );
 };

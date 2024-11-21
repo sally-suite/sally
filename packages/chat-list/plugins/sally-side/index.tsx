@@ -4,9 +4,9 @@ import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import CardIntroduce from 'chat-list/components/card-introduce'
 import React from 'react';
-import docApi from '@api/doc'
+// import docApi from '@api/doc'
 import sallyPng from 'chat-list/assets/img/sally-32.png';
-
+// import mark from './mark.md'
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
@@ -33,6 +33,22 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
+  quickReplies = () => {
+    // return [
+    //   {
+    //     code: 'test1',
+    //     name: 'test1'
+    //   },
+    // {
+    //   code: 'test2',
+    //   name: 'test2'
+    // }
+    // ]
+  };
+  onQuickReply = async (item: QuickReplyItem) => {
+    // const { appendMsg } = this.context;
+    // appendMsg(this.buildChatMessage(mark, 'text'))
+  }
   tools: any[] = ['search', 'search_news', 'search_images', 'create_images', 'get_page_content'];
   agents: any[] = [];
   // injectContext = async () => {

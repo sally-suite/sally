@@ -32,5 +32,8 @@
     "input.placeholder": "ページのテキストボックスやエディタにテキストを入力してから、Tabキーを押してください。",
     "login.alert": "ログインしていません。サイドパネルを開いてログインしてください。",
     "open": "開く",
-    "change_tone": "トーンを変更"
+    "change_tone": "トーンを変更",
+    "no_text_selected": "テキストが選択されていません",
+    "download": "ダウンロード",
+    "copied": "コピー済み"
 }

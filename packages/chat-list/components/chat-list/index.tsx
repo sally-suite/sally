@@ -29,7 +29,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom';
 import LanguageSelect from 'chat-list/components/language-select';
 import Message from '../message';
-import EricPromote from '../eric-promo'
+// import EricPromote from '../eric-promo'
 interface IChatListProps {
   className?: string;
 }
@@ -275,7 +275,7 @@ const App = (props: IChatListProps) => {
       </div>
       <ChatFooter />
       <LanguageSelect />
-      <EricPromote />
+      {/* <EricPromote /> */}
     </div>
 
   );

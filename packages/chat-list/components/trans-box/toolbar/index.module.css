@@ -4,7 +4,7 @@
   flex-direction: row;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px; /* Assuming space-x-1 is 1rem which equals 16px, divided by 4 to convert to px */
+  gap: 4px;
   border-radius: 9999px;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
     0 2px 4px -1px rgba(0, 0, 0, 0.06);
@@ -24,7 +24,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background-color: #f1f5f9; /* Assuming bg-slate-100 */
+  background-color: #f1f5f9;
   flex-shrink: 0;
   box-sizing: border-box;
 }
@@ -37,7 +37,7 @@
   background-color: #a7f3d0;
 }
 
-.barItem:first-child {
+/* .barItem:first-child {
   border-top-left-radius: 9999px;
   border-bottom-left-radius: 9999px;
 }
@@ -45,7 +45,7 @@
 .barItem:last-child {
   border-top-right-radius: 9999px;
   border-bottom-right-radius: 9999px;
-}
+} */
 
 .textGray {
   color: #262626;

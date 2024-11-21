@@ -1,14 +1,17 @@
 import { IPagePlugin } from '../types';
 import { PencilLine } from 'lucide-react';
-// import WritingComponent from './writing';
-import menu from './menu'
+import WritingComponent from './writing';
+import Menu from './menu'
 const Writing: IPagePlugin = {
     id: 'writing',
     name: 'Writing',
-    icon: menu,
+    icon: PencilLine,
+    button: Menu,
+    mode: 'inline',
+    component: WritingComponent,
     shortcut: 'e',
-    // component: WritingComponent,
-    // width: 450,
+    // width: 450,,
+    hideTip: true
 }
 
 export default Writing;

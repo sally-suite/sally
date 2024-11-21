@@ -9,7 +9,8 @@ import { Pin, X, XCircle } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 interface IChatListProps {
-    title?: string;
+    title?: string | React.ReactNode;
+    renderToolbar?: () => React.ReactNode;
     position?: {
         top: number;
         left: number;
@@ -21,13 +22,18 @@ interface IChatListProps {
     onPin?: (pin?: boolean) => void;
     width?: number;
     isVisible?: boolean;
+    onRender?: () => void;
 }
 
 const width = 450;
 const height = 410;
 
 const App = (props: IChatListProps) => {
-    const { title, children, pin, onPin, position: boxPosition, onPositionChange, onClose, width, isVisible = true } = props;
+    const { title, children, pin, onPin, position: boxPosition,
+        onPositionChange, onClose, width, isVisible = true,
+        onRender,
+        renderToolbar
+    } = props;
     // const [lang, setLang] = useState(pageLanguage)
     const [isAuth, setIsAuth] = useState(true);
     const isFixed = useRef(false);
@@ -57,6 +63,7 @@ const App = (props: IChatListProps) => {
     };
 
     const handleMouseMove = (e) => {
+
         if (!isDragging) return;
 
         const deltaX = e.pageX - startX;
@@ -83,6 +90,7 @@ const App = (props: IChatListProps) => {
     }
 
     const handleMouseUp = (e: Event) => {
+
         setIsDragging(false);
         isFixed.current = (true)
         setPosition({
@@ -198,6 +206,9 @@ const App = (props: IChatListProps) => {
                     setShouldAnimate(true);
                 });
             });
+            setTimeout(() => {
+                onRender?.();
+            }, 100)
         } else {
             setShouldAnimate(false);
             const timer = setTimeout(() => {
@@ -211,7 +222,8 @@ const App = (props: IChatListProps) => {
     if (!isRendered) return null;
 
     return (
-        <div id="sally-container" onSelect={(e) => e.stopPropagation()}
+        <div id="sally-container"
+            onSelect={(e) => e.stopPropagation()}
             onSelectCapture={e => e.stopPropagation()}
             onInput={(e) => e.stopPropagation()}
             // onInputCapture={e => e.stopPropagation()}
@@ -245,6 +257,7 @@ const App = (props: IChatListProps) => {
                 <div className='flex flex-row text-base absolute top-2 left-3 font-medium'>
                     {title}
                 </div>
+
                 <div onMouseUp={(e) => {
                     e.stopPropagation();
                 }}
@@ -267,6 +280,13 @@ const App = (props: IChatListProps) => {
                     </span>
                 </div>
                 <div className="flex flex-row items-center absolute top-2 right-3 space-x-2 text-slate-400 z-50 cursor-pointer" >
+                    {
+                        renderToolbar && (
+                            <div className='flex flex-row text-base font-medium'>
+                                {renderToolbar()}
+                            </div>
+                        )
+                    }
                     {
                         pin !== undefined && (
                             <Pin height={15} width={15} className={cn('transition-all rotate-45', { 'rotate-0 text-primary': pin })} onClick={onPinCick} />

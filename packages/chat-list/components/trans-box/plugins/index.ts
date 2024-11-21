@@ -6,7 +6,9 @@ import Writely from './writely'
 import Explain from './explain';
 import SidePanel from './sidepanel'
 import Edit from './edit'
+import Latex from './latex'
 // import Emoji from './emoji';
+// import { writingPlugins } from './edit/plugins'
 
-export default [Chat, Translate, Explain, Input, Edit, SidePanel];
+export default [Explain, Chat, Edit, Latex, Translate];
 

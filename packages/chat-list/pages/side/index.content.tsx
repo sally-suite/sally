@@ -38,13 +38,13 @@ const App = () => {
     const [settingVisible, setSettingVisible] = useState(false);
     const [disableVisible, setDisableVisible] = useState(false);
     const [isPined, setIsPined] = useState(false)
-    const { value: list, setValue: setList } = useChromeStore<{ id: string, name: string }[]>('sally-tool-setting', [
+    const { value: list, setValue: setList } = useChromeStore<{ id: string }[]>('sally-tool-setting', [
         { id: 'translation' }, { id: 'chat' }, { id: 'writing' }, { id: 'side_panel' }
     ]);
     const { value: position, setValue: setPosition } = useLocalStore<{ top: number, right: number }>(`trans-pos`, { top: 500, right: 4 });
-    const [boxVisible, setBoxVisible] = useState<{ [x: string]: boolean }>({})
+    const [boxVisible, setBoxVisible] = useState<{ [x: string]: { params: any, visible: boolean } }>({})
     const [boxPosition, setBoxPosition] = useState({ top: 0, left: 0 })
-    const [barPosition, setBarPosition] = useState({ top: 0, left: 0 })
+    const [barPosition, setBarPosition] = useState({ top: 0, right: 0 })
     const [selectedText, setSelectedText] = useState('');
     const [selectedRange, setSelectedRange] = useState<SelectedRange>(null);
     const [activePlugins, setActivePlugins] = useState<IPagePlugin[]>([])
@@ -120,6 +120,19 @@ const App = () => {
         //@ts-ignore
         chrome?.runtime?.sendMessage({ action: "openSidePanel" });
     }
+    function onPinPlugin(id: string) {
+
+        // if (boxVisible[id]) {
+        //     setBoxVisible({ ...boxVisible, [id]: false })
+        // } else {
+        //     setBoxVisible({ ...boxVisible, [id]: true })
+        // }
+        if (list.findIndex(p => p.id === id) === -1) {
+            setList(list.concat({ id }))
+        } else {
+            setList(list.filter(p => p.id !== id))
+        }
+    }
     function getCenterPosition(popupWidth = 300, popupHeight = 300) {
         // 获取浏览器窗口的宽度和高度
         const windowWidth = window.innerWidth;
@@ -137,51 +150,61 @@ const App = () => {
         chrome?.runtime?.sendMessage({ type: 'image', src: file });
     }
 
-    function setBoxVisibleByKey(key: string, e: Event) {
-        console.log(key);
-        e.preventDefault();
-        e.stopPropagation();
+    function setBoxVisibleByKey(key: string, params: any, e: Event) {
+        e?.preventDefault();
+        e?.stopPropagation();
 
         // boxVisible 中
         if (!plugins.some(p => boxVisible[p.id])) {
-            const target = e.currentTarget as HTMLElement;
-            const { top, left, height, width } = target.parentElement.getBoundingClientRect();
 
-            // 假设弹窗的高度为 550，宽度为 450
-            const boxHeight = 550;
-            const boxWidth = 450;
+            const target = e?.currentTarget as HTMLElement;
+            if (target) {
+                const { top, left, height, width } = target.parentElement.getBoundingClientRect();
 
-            // 计算弹窗的初始位置
-            let topPosition = top + height + 10;
-            let leftPosition = left + 4;
+                // 假设弹窗的高度为 550，宽度为 450
+                const boxHeight = 600;
+                const boxWidth = 450;
 
-            // 确保弹窗不超出视口
-            const windowHeight = window.innerHeight;
-            const windowWidth = window.innerWidth;
+                // 计算弹窗的初始位置
+                let topPosition = top + height + 10;
+                let leftPosition = left + 4;
 
-            // 检查弹窗是否会超出底部，如果超出，调整位置
-            if (topPosition + boxHeight > windowHeight) {
-                topPosition = windowHeight - boxHeight - 10;
+                // 确保弹窗不超出视口
+                const windowHeight = window.innerHeight;
+                const windowWidth = window.innerWidth;
+
+                // 检查弹窗是否会超出底部，如果超出，调整位置
+                if (topPosition + boxHeight > windowHeight) {
+                    topPosition = windowHeight - boxHeight - 10;
+                }
+
+                // 检查弹窗是否会超出右侧，如果超出，调整位置
+                if (leftPosition + boxWidth > windowWidth) {
+                    leftPosition = windowWidth - boxWidth - 10;
+                }
+
+                // 设置弹窗位置
+                setBoxPosition({
+                    top: topPosition,
+                    left: leftPosition,
+                });
+            } else {
+                const { top, left } = getCenterPosition();
+                setBoxPosition({
+                    top,
+                    left,
+                });
             }
-
-            // 检查弹窗是否会超出右侧，如果超出，调整位置
-            if (leftPosition + boxWidth > windowWidth) {
-                leftPosition = windowWidth - boxWidth - 10;
-            }
-
-            // 设置弹窗位置
-            setBoxPosition({
-                top: topPosition,
-                left: leftPosition,
-            });
-
             // 隐藏侧边栏
             setBarVisible(false);
         }
 
         // 显示弹窗
         setBoxVisible({
-            [key]: true,
+            [key]: {
+                params,
+                visible: true,
+            },
         });
     }
 
@@ -210,7 +233,8 @@ const App = () => {
         const { top, left, height } = target.parentElement.getBoundingClientRect();
         setBarPosition({
             top: top + -10 - height,
-            left: left - 200,
+            // left: left - 200,
+            right: left + 200,
         })
         setBarVisible(true)
 
@@ -224,7 +248,12 @@ const App = () => {
             left: left,
         })
         setBoxVisible({
-            chat: true,
+            chat: {
+                params: {
+
+                },
+                visible: true,
+            },
         })
     }
     function showDisableSetting(e: any) {
@@ -288,7 +317,10 @@ const App = () => {
                         left: window.innerWidth - 400,
                     })
                     setBoxVisible({
-                        [plg.id]: !boxVisible[plg.id]
+                        [plg.id]: {
+                            visible: !boxVisible[plg.id],
+                            params: {}
+                        }
                     });
                     setIsPined(true);
                 }
@@ -333,6 +365,7 @@ const App = () => {
             setTimeout(() => {
                 const selection = window.getSelection();
                 const selectedText = selection.toString().trim();
+                // console.log('selectedText', selectedText)
                 if (!selectedText) {
                     if (barVisible) {
                         if (!isPined) {
@@ -384,14 +417,17 @@ const App = () => {
                     }
 
                     setSelectedRange(range);
-                    setBarVisible(true);
-                    const toolWidth = (activePlugins.length + 2) * 32;
-                    const left = window.innerWidth - toolWidth;
-                    const top = e.clientY - 110;
-                    setBarPosition({
-                        top: top > 0 ? top : (e.clientY + 20),
-                        left: e.clientX > left ? left : e.clientX
-                    });
+                    if (!isPined) {
+                        setBarVisible(true);
+                        const toolWidth = (activePlugins.length + 2) * 32;
+                        const left = window.innerWidth - toolWidth;
+                        const top = e.clientY - 110;
+                        setBarPosition({
+                            top: top > 0 ? top : (e.clientY + 20),
+                            // left: e.clientX > left ? left : e.clientX,
+                            right: (e.clientX > left ? 0 : (window.innerWidth - e.clientX)) - toolWidth,
+                        });
+                    }
                 }
 
             }, 200)
@@ -422,7 +458,7 @@ const App = () => {
     }, [barVisible, localDisable, globalDisable, isPined]);
 
     useEffect(() => {
-        const ls = list.map(p => plugins.find(plg => plg.id === p.id));
+        const ls = list.map(p => plugins.find(plg => plg.id === p.id)).filter(p => !!p);
         setActivePlugins(ls);
     }, [list])
 
@@ -456,41 +492,48 @@ const App = () => {
     if (!enable) return null;
 
     return (
-        <div onSelect={(e) => e.stopPropagation()} ref={containerRef} style={{ display: 'none' }}>
+        <div onSelect={(e) => e.stopPropagation()} ref={containerRef} >
             {
-                barVisible && activePlugins.length > 0 && (
+                barVisible && (
                     <div
                         id="sally-toolbar"
                         style={{
                             position: 'fixed',
                             top: barPosition.top,
-                            left: barPosition.left,
+                            right: barPosition.right,
                         }}>
                         <Toolbar
                             selectedText={selectedText}
+                            selectedRange={selectedRange}
                             onClose={onToolbarClose}
                             onChangeActive={setBoxVisibleByKey}
-                            plugins={activePlugins}
+                            plugins={plugins}
+                            pinPlugins={activePlugins}
                             openSidePanel={openSidePanel}
                             active={''}
+                            onPin={onPinPlugin}
                         />
                     </div>
                 )
             }
 
             {
-                plugins.filter(p => boxVisible[p.id]).map((plg) => {
+                plugins.filter(p => {
+                    return boxVisible[p.id]?.visible
+                }).map((plg) => {
                     const Comp = plg.component;
                     return (
-                        <Container title={`${t(plg.id)} (Ctrl+${plg.shortcut})`}
-                            width={plg.width}
-                            key={plg.id} pin={isPined} onPin={onPinPanel}
+                        <Comp
+                            params={boxVisible[plg.id]?.params}
+                            onClose={onClose}
+                            key={plg.id}
+                            pin={isPined}
+                            onPin={onPinPanel}
+                            selectedText={selectedText}
+                            selectedRange={selectedRange}
                             position={boxPosition}
                             onPositionChange={onPositionChange}
-                            onClose={onClose}>
-                            <Comp selectedText={selectedText}
-                                selectedRange={selectedRange} />
-                        </Container>
+                        />
                     )
                 })
             }
@@ -567,10 +610,10 @@ const App = () => {
                     <Settings height={16}
                         width={16} className={styles.textGray} />
                 </div>
-                <div className={styles.barItem} onClick={showToolbar} >
+                {/* <div className={styles.barItem} onClick={showToolbar} >
                     <Wrench height={16}
                         width={16} className={styles.textGray} />
-                </div>
+                </div> */}
                 <div className={styles.barItem} onClick={showChat} >
                     <MessagesSquare height={16}
                         width={16} className={styles.textGray} />

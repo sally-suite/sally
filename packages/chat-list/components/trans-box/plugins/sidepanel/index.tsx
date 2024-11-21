@@ -17,7 +17,7 @@ const SidePanel: IPagePlugin = {
     name: 'Side Panel',
     icon: ({ selectedText }: any) => {
         return (
-            <div onClick={openSidePanel.bind(null, selectedText)}>
+            <div className='px-1' onClick={openSidePanel.bind(null, selectedText)}>
                 <PanelRightClose
                     height={16} width={16}
                 />

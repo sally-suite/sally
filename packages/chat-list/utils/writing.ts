@@ -1,4 +1,4 @@
-import { base64ToFile, copyByClipboard } from "chat-list/utils";
+import { base64ToFile, buildHtml, copyByClipboard } from "chat-list/utils";
 
 export type SelectedRange = { element: HTMLElement, start: number, end: number } | Range;
 
@@ -55,49 +55,101 @@ export const getDocumentContent = async (selectedRange: SelectedRange) => {
     }
 }
 
-export const replaceText = async (selectedRange: SelectedRange, text?: string) => {
-    await copyByClipboard(text);
-    return new Promise((resolve, reject) => {
-        const selection = restoreRange(selectedRange)
-        if (selection == 'input') {
-            document.execCommand('insertText', false, text)
-            resolve(null);
-        } else {
-            // don't know why. but at first time settimeout excute paste actions, everything works as expected
-            // if (this.textPasted) {
-            // console.log('paste')
-            // document.execCommand('paste', true, text)
-            // } else {
-            setTimeout(() => {
-                document.execCommand('paste', true, text)
-                // this.textPasted = true
+export const replaceText = async (selectedRange: SelectedRange, text?: string, type: 'text' | 'html' = 'html') => {
+    // console.log(text)
+    if (type == 'text') {
+        await copyByClipboard(text);
+        return new Promise((resolve, reject) => {
+            const selection = restoreRange(selectedRange)
+            if (selection == 'input') {
+                document.execCommand('insertText', false, text)
                 resolve(null);
-            }, 100)
-            // }
-        }
-    })
+            } else {
+                // don't know why. but at first time settimeout excute paste actions, everything works as expected
+                // if (this.textPasted) {
+                // console.log('paste')
+                // document.execCommand('paste', true, text)
+                // } else {
+                setTimeout(() => {
+                    document.execCommand('paste', true, text)
+                    // this.textPasted = true
+                    resolve(null);
+                }, 100)
+                // }
+            }
+        })
+    } else {
+        const html = await buildHtml(text, true)
+
+        await copyByClipboard(text, html);
+        return new Promise((resolve, reject) => {
+            const selection = restoreRange(selectedRange)
+            if (selection == 'input') {
+                document.execCommand('insertText', false, text)
+                resolve(null);
+            } else {
+                // don't know why. but at first time settimeout excute paste actions, everything works as expected
+                // if (this.textPasted) {
+                // console.log('paste')
+                // document.execCommand('paste', true, text)
+                // } else {
+                setTimeout(() => {
+                    document.execCommand('paste', true, html)
+                    // this.textPasted = true
+                    resolve(null);
+                }, 100)
+                // }
+            }
+        })
+    }
+
 }
 
-export const insertText = async (selectedRange: SelectedRange, text?: string) => {
-    await copyByClipboard(text, text);
-    const inputNode = restoreRange(selectedRange)
-    console.log('inputNode', inputNode)
-    if (inputNode == 'input') {
+export const insertText = async (selectedRange: SelectedRange, text?: string, type: 'text' | 'html' = 'html') => {
+    if (type == 'text') {
+        await copyByClipboard(text);
+        const inputNode = restoreRange(selectedRange)
+        console.log('inputNode', inputNode)
+        if (inputNode == 'input') {
 
-        const selection = window.getSelection()
-        selection.collapseToEnd()
-        console.log('insertText', text)
+            const selection = window.getSelection()
+            selection.collapseToEnd()
+            console.log('insertText', text)
 
-        return document.execCommand('insertText', false, text)
+            return document.execCommand('insertText', false, text)
+        } else {
+            const selection = window.getSelection()
+            selection.collapseToEnd()
+            console.log('paste', text)
+
+            setTimeout(() => {
+                document.execCommand('paste', true, text)
+            }, 100)
+        }
+
     } else {
-        const selection = window.getSelection()
-        selection.collapseToEnd()
-        console.log('paste', text)
+        const html = await buildHtml(text, true)
+        await copyByClipboard(text, html);
+        const inputNode = restoreRange(selectedRange)
+        console.log('inputNode', inputNode)
+        if (inputNode == 'input') {
 
-        setTimeout(() => {
-            document.execCommand('paste', true, text)
-        }, 100)
+            const selection = window.getSelection()
+            selection.collapseToEnd()
+            console.log('insertText', text)
+
+            return document.execCommand('insertText', false, text)
+        } else {
+            const selection = window.getSelection()
+            selection.collapseToEnd()
+            console.log('paste', html)
+
+            setTimeout(() => {
+                document.execCommand('paste', true, html)
+            }, 100)
+        }
     }
+
 }
 
 export const insertImage = (selectedRange: SelectedRange, img?: HTMLDivElement, base64?: string) => {

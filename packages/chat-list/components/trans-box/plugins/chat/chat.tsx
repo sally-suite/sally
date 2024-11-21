@@ -17,12 +17,14 @@ import { Input } from 'chat-list/components/ui/input';
 import { SendButton } from 'chat-list/components/composer/Composer/SendButton';
 import { IChatBoxProps } from '../../types';
 import { useTranslation } from 'react-i18next';
+import Container from '../../container';
+import { IPluginComponentProps } from '../types';
 // import test from './test.md'
 
 type IStatus = 'inputing' | 'waitting' | 'done';
 
-const App = (props: IChatBoxProps) => {
-  const { onClose, selectedText: text } = props;
+const App = (props: IPluginComponentProps) => {
+  const { onClose, selectedText: text, pin, onPin, position, onPositionChange } = props;
   const [status, setStatus] = useState<IStatus>('inputing');
   const statusRef = useRef<IStatus>('inputing');
   // const [lang, setLang] = useState(pageLanguage)
@@ -132,85 +134,94 @@ const App = (props: IChatBoxProps) => {
     setRefStatus('done');
   }
 
-  const onOpen = () => {
+  const onRender = () => {
+    if (!inputRef.current) {
+      return;
+    }
     inputRef.current.focus();
     const textBox = inputRef.current;
     textBox.selectionStart = textBox.selectionEnd = selectedText.length;
   }
 
   useEffect(() => {
-    onOpen();
-  }, [])
-
-  useEffect(() => {
     setSelectedText(text)
   }, [text])
 
   return (
-    <div className='text-base flex flex-col w-full'>
-      <div className={styles.topBar}>
-        <Checkbox
-          checked={chatWithPage}
-          className={styles.checkboxInput}
-          onChange={(checked) => {
-            setChatWithPage(checked);
-          }}
-        />
-        <label htmlFor='chat-with-page' className={styles.label}
-          onClick={() => {
-            setChatWithPage(!chatWithPage);
-          }}
-        >
-          {t('chat')}
-        </label>
-      </div>
-      {
-        selectedText.length > 0 && (
-          <div className='flex flex-row items-center px-1 w-full text-sm text-gray-500 h-6'>
-            <CornerDownRight width={16} height={16} className='inline-block' />
-            <span className='flex-1  whitespace-nowrap overflow-hidden overflow-ellipsis'>
-              [{selectedText.length}] {selectedText}
-            </span>
-            <X height={16} width={16} className='inline-block cursor-pointer' onClick={() => {
-              setSelectedText('')
-            }} />
-          </div>
-        )
-      }
-      <div className=" relative flex flex-row items-center justify-center space-x-1">
-        <Input
-          ref={inputRef}
-          className='h-8 outline-none focus:outline-none pr-6 rounded-sm'
-          id="sally-input"
-          value={inputText}
-          onChange={e => {
-            e.stopPropagation();
-            setInputText(e.target.value);
-            if (status !== 'inputing') {
-              setStatus('inputing')
-              statusRef.current = 'inputing';
-            }
-          }}
-          placeholder='Message Sally'
-          onSelect={(e) => e.stopPropagation()}
-          onInput={e => e.stopPropagation()}
-          onKeyDown={(e) => {
-            if (!e.shiftKey && e.key === 'Enter') {
-              e.preventDefault();
+    <Container
+      title={`${t('chat')}`}
+      width={450}
+      pin={pin}
+      onPin={onPin}
+      position={position}
+      onPositionChange={onPositionChange}
+      onClose={onClose}
+      onRender={onRender}
+    >
+      <div className='text-base flex flex-col w-full'>
+        <div className={styles.topBar}>
+          <Checkbox
+            checked={chatWithPage}
+            className={styles.checkboxInput}
+            onChange={(checked) => {
+              setChatWithPage(checked);
+            }}
+          />
+          <label htmlFor='chat-with-page' className={styles.label}
+            onClick={() => {
+              setChatWithPage(!chatWithPage);
+            }}
+          >
+            {t('chat')}
+          </label>
+        </div>
+        {
+          selectedText.length > 0 && (
+            <div className='flex flex-row items-center px-1 w-full text-sm text-gray-500 h-6'>
+              <CornerDownRight width={16} height={16} className='inline-block' />
+              <span className='flex-1  whitespace-nowrap overflow-hidden overflow-ellipsis'>
+                [{selectedText.length}] {selectedText}
+              </span>
+              <X height={16} width={16} className='inline-block cursor-pointer' onClick={() => {
+                setSelectedText('')
+              }} />
+            </div>
+          )
+        }
+        <div className=" relative flex flex-row items-center justify-center space-x-1">
+          <Input
+            ref={inputRef}
+            className='h-8 outline-none focus:outline-none pr-6 rounded-sm'
+            id="sally-input"
+            value={inputText}
+            onChange={e => {
               e.stopPropagation();
-              onSent();
-            }
-          }}
-        ></Input>
-        <SendButton
-          onClick={onSent}
-          disabled={!(inputText)}
-          className=' absolute right-1 top-1/2 -translate-y-1/2'
-        />
-      </div>
+              setInputText(e.target.value);
+              if (status !== 'inputing') {
+                setStatus('inputing')
+                statusRef.current = 'inputing';
+              }
+            }}
+            placeholder='Message Sally'
+            onSelect={(e) => e.stopPropagation()}
+            onInput={e => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (!e.shiftKey && e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+                onSent();
+              }
+            }}
+          ></Input>
+          <SendButton
+            onClick={onSent}
+            disabled={!(inputText)}
+            className=' absolute right-1 top-1/2 -translate-y-1/2'
+          />
+        </div>
 
 
-      {/* <div className={styles.toolBar} >
+        {/* <div className={styles.toolBar} >
         <Button disabled={status === 'waitting'} className={cn(styles.primaryButton, status === 'waitting' ? styles.disabledButton : '')} onClick={onSent}>
           Tab
         </Button>
@@ -223,52 +234,53 @@ const App = (props: IChatBoxProps) => {
           Ctrl + O
         </div>
       </div> */}
-      <div ref={messagesRef} className={styles.messages}>
-        {
-          messages.map((item) => {
-            if (item.type === 'typing') {
+        <div ref={messagesRef} className={styles.messages}>
+          {
+            messages.map((item) => {
+              if (item.type === 'typing') {
+                return (
+                  <div key={item._id} className={cn(styles.messageItem)}>
+                    <div className=" inline-flex justify-center bg-gray-100 p-1 px-2 text-sm rounded-[10px] text-gray-800 w-10 max-w-[80%]">
+                      <Loader2 height={16} width={16} className={styles.rotate} />
+                    </div>
+                  </div>
+                )
+              }
               return (
-                <div key={item._id} className={cn(styles.messageItem)}>
-                  <div className=" inline-flex justify-center bg-gray-100 p-1 px-2 text-sm rounded-[10px] text-gray-800 w-10 max-w-[80%]">
-                    <Loader2 height={16} width={16} className={styles.rotate} />
+                <div key={item._id} className={cn(styles.messageItem, item.role == 'user' ? styles.userMessage : '')}>
+                  <div className={styles.messageContent}>
+                    <Markdown>
+                      {item.content}
+                    </Markdown>
                   </div>
                 </div>
               )
-            }
-            return (
-              <div key={item._id} className={cn(styles.messageItem, item.role == 'user' ? styles.userMessage : '')}>
-                <div className={styles.messageContent}>
-                  <Markdown>
-                    {item.content}
-                  </Markdown>
-                </div>
-              </div>
+            })
+          }
+          {
+            messages.length > 0 && (
+              <div style={{ height: 20, }}></div>
             )
-          })
+          }
+        </div>
+        {
+          status == 'waitting' && (
+            <div className='flex flex-row justify-center'>
+              <StopCircle className='text-primary h-8 cursor-pointer pulse' onClick={stopGen} />
+            </div>
+          )
         }
         {
-          messages.length > 0 && (
-            <div style={{ height: 20, }}></div>
+          status == 'done' && (
+            <div className='flex flex-row items-center justify-center space-x-1 mt-1'>
+              <Button onClick={onClear}>
+                {t('new_chat')}
+              </Button>
+            </div>
           )
         }
       </div>
-      {
-        status == 'waitting' && (
-          <div className='flex flex-row justify-center'>
-            <StopCircle className='text-primary h-8 cursor-pointer pulse' onClick={stopGen} />
-          </div>
-        )
-      }
-      {
-        status == 'done' && (
-          <div className='flex flex-row items-center justify-center space-x-1 mt-1'>
-            <Button onClick={onClear}>
-              {t('new_chat')}
-            </Button>
-          </div>
-        )
-      }
-    </div>
+    </Container>
   );
 };
 

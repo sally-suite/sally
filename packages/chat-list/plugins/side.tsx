@@ -12,18 +12,19 @@ import Article from 'chat-list/plugins/article';
 import Eric from './eric';
 // import Paper from './paper';
 import Formula from './formula'
-
+import Latext from './latex'
 export const plugins = [
     Sally,
     // Formula,
     // Paper,
     Article,
     PowerPoint,
+    Latext,
     // Uml
-    Vision,
     Formula,
-    Stock,
-    Crypto,
+    Vision,
+    // Stock,
+    // Crypto,
     Eric
     // Python
 ];

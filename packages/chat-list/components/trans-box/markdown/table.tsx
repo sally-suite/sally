@@ -2,10 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import colors from 'chat-list/data/templates/colors';
 import useChatState from 'chat-list/hook/useChatState';
 import { Check, Copy, Grid3X3 } from 'lucide-react';
-import IconButton from '../button';
+import IconButton from 'chat-list/components/icon-button'
 import { ITableOption } from 'chat-list/types/api/sheet';
 import styles from './index.module.css';
 import { copyByClipboard } from 'chat-list/utils';
+import { useTranslation } from 'react-i18next';
 interface ITableProps {
   className?: string;
   children?: React.ReactNode;
@@ -20,6 +21,7 @@ export default React.memo(function Table({
 }: ITableProps) {
   const table = useRef<HTMLTableElement>(null);
   const [copyOk, setCopyOk] = React.useState(false);
+  const { t } = useTranslation('side')
 
   function arrayToCSV(data: string[][]) {
     return data.map(row =>
@@ -153,14 +155,16 @@ export default React.memo(function Table({
         <IconButton
           onClick={downLoadExcel}
           icon={Grid3X3}
+          className=' w-auto px-1 py-3 mr-1'
         >
-          Download
+          {t('download', 'Download')}
         </IconButton>
         <IconButton
+          className=' w-auto px-1 py-3 mr-1'
           onClick={copyExcel}
           icon={copyOk ? Check : Copy}
         >
-          {copyOk ? 'Copied' : 'Copy'}
+          {copyOk ? t('copied', 'Copied') : t('copy', 'Copy')}
         </IconButton>
       </div>
     </>

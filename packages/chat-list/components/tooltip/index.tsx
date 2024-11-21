@@ -18,7 +18,7 @@ export const TooltipComponent = (props: ITooltipProps) => {
     const { tip, children, className, onClick, align = 'center', side = 'top' } = props;
     return (
         <Tooltip>
-            <TooltipTrigger className={className} onClick={onClick}>
+            <TooltipTrigger asChild className={className} onClick={onClick}>
                 {children}
             </TooltipTrigger>
             <TooltipContent align={align} side={side} >

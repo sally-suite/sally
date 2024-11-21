@@ -32,5 +32,8 @@
     "input.placeholder": "페이지의 텍스트 상자나 편집기에 텍스트를 입력한 후 Tab 키를 눌러 보세요.",
     "login.alert": "로그인하지 않았습니다. 사이드 패널을 열어 로그인하세요.",
     "open": "열기",
-    "change_tone": "어조 변경"
+    "change_tone": "어조 변경",
+    "no_text_selected": "선택된 텍스트가 없습니다",
+    "download": "다운로드",
+    "copied": "복사됨"
 }

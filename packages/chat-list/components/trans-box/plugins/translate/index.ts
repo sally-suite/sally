@@ -9,6 +9,7 @@ const Writing: IPagePlugin = {
     shortcut: 't',
     component: Component,
     width: 450,
+    mode: 'dialog'
 }
 
 export default Writing;

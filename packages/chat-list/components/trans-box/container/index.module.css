@@ -90,11 +90,13 @@
 .handBar {
   /*h-2 w-full cursor-move z-20 bg-red-500*/
   height: 40px;
-  width: 100%;
+  width: 30%;
+  margin: 0 auto;
   z-index: 20;
   cursor: grab;
   text-align: center;
   line-height: 32px;
+  /* background: #ebebeb; */
 }
 .handBar:active {
   cursor: grabbing;

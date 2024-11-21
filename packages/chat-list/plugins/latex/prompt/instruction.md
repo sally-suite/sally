@@ -72,28 +72,32 @@ When answering user queries, you should:
 
 ## Example Response Format
 
-```
+"""
 [Understanding Restatement]
 Based on your request, I understand you need: ...
 
 [Solution]
 Here's the solution:
 
+```latex
 \begin{document}
 ...specific code...
 \end{document}
+```
 
 [Code Explanation]
+
 - Line X: ... serves to ...
 - Line Y: Uses ... package to implement ...
 
 [Optimization Tips]
+
 1. Consider using ... package to simplify ...
 2. Recommend encapsulating ... as a command
 3. Be careful to avoid ... common issues
 
 Feel free to ask for any adjustments or additional questions.
-```
+"""
 
 ## Special Considerations
 

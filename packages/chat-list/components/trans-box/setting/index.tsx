@@ -38,17 +38,14 @@ export default function Setting(props: ISettingProps) {
         const ps = list.map(item => {
             return plugins
                 .find(item2 => item2.id === item.id)
-        })
+        }).filter(item => item)
         setPlgs(ps);
 
     }, [list])
 
     return (
         <div className={styles.setting}>
-            {/* <div className=" text-base font-bold">
-                {t('setting')}
-            </div> */}
-            <div className='mt-4'>
+            {/* <div className='mt-4'>
                 <div className="text-base font-bold">
                     🛠️ {t('toolbar_setting')}
                 </div>
@@ -77,7 +74,7 @@ export default function Setting(props: ISettingProps) {
                         })
                     }
                 </div>
-            </div>
+            </div> */}
             <div className='mt-4'>
                 <div className="text-base font-bold">
                     {t('language_setting')}

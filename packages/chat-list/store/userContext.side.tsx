@@ -90,7 +90,7 @@ const UserProvider = ({ children }: any) => {
       setLoading(true);
       const token = await userApi.login(licenseKey);
       // console.log(token)
-      setToken(token);
+      await setToken(token);
       await setLicenseConfig(licenseKey || '');
       const userState = await userApi.checkUser();
       const { state, email, version, exp, gptLimit, interval } = userState;

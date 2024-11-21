@@ -35,25 +35,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   };
 
   quickReplies = () => {
-    // const { plugin, plugins, platform } = this.context;
-    // const agents = plugin.agents.map(id => {
-    //   return {
-    //     id,
-    //     name: id,
-    //     enable: true
-    //   }
-    // }).map((agent) => {
-    //   return {
-    //     code: agent.id,
-    //     name: capitalizeFirstLetter(i18n.t(`doc.agent.${agent.id}` as any)),
-    //     tip: i18n.t(`doc.agent.${agent.id}.short_description`, agent.name)
-    //   }
-    // });
 
-    // const quickReplies: QuickReplyItem[] = [
-
-    //   // ...agents
-    // ];
 
     return [
       // {

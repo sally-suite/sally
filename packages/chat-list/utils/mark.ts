@@ -74,7 +74,34 @@ const preserveHtmlPlugin: Plugin<[], Root> = function () {
 };
 
 // 构建处理器
-export const buildHtml = async (text: string): Promise<string> => {
+export const buildHtml = async (text: string, isMathjax = false): Promise<string> => {
+    if (isMathjax) {
+        return await buildHtmlWithMathjax(text);
+    }
+    return await buildHtmlWithKatex(text);
+    // const file = await unified()
+    //     .use(remarkParse)
+    //     .use(remarkGfm)
+    //     .use(remarkMath)
+    //     .use(remarkMermaid)
+    //     .use(preserveHtmlPlugin)
+    //     .use(remarkRehype, {
+    //         allowDangerousHtml: true,
+    //         allowDangerousCharacters: true
+    //     })
+    //     .use(rehypeKatex)
+    //     .use(svgToImagePlugin)
+    //     .use(rehypeStringify, {
+    //         allowDangerousHtml: true,
+    //         allowDangerousCharacters: true
+    //     })
+    //     .process(text);
+
+    // return String(file);
+};
+
+const buildHtmlWithKatex = async (text: string): Promise<string> => {
+
     const file = await unified()
         .use(remarkParse)
         .use(remarkGfm)
@@ -96,21 +123,19 @@ export const buildHtml = async (text: string): Promise<string> => {
     return String(file);
 };
 
+const buildHtmlWithMathjax = async (text: string) => {
+    const processor = unified()
+        .use(remarkParse)
+        .use(remarkGfm)
+        .use(remarkMath)
+        .use(remarkMermaid)
+        .use(remarkRehype, {
+            allowDangerousHtml: true,
+        })
+        .use(rehypeMathjax)
+        .use(rehypeStringify);
 
-// const buildHtml = async (text: string) => {
-//     const processor = unified()
-//         .use(remarkParse)
-//         .use(remarkGfm)
-//         .use(remarkMath)
-//         .use(remarkMermaid)
-//         .use(remarkRehype, {
-//             allowDangerousHtml: true,
-//         })
-//         .use(rehypeKatex)
-//         // .use(svgToImagePlugin)
-//         .use(rehypeStringify);
-
-//     const hastNode = await processor.process(text);
-//     const html = hastNode.value as string;
-//     return html;
-// }
+    const hastNode = await processor.process(text);
+    const html = hastNode.value as string;
+    return html;
+}

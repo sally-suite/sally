@@ -6,7 +6,6 @@ import LanguageList from 'chat-list/components/language-list/selector';
 import ToneList from 'chat-list/components/trans-style-list/selector';
 import useChromeStore from 'chat-list/hook/useChromeStore';
 import { getLanguage } from 'chat-list/data/translate/languages';
-import Loading from 'chat-list/components/loading';
 import ReplaceAction from '../../actions/Replace';
 import CopyAction from '../../actions/Copy';
 import InsertAction from '../../actions/Insert';
@@ -16,17 +15,18 @@ import { SendButton } from 'chat-list/components/composer/Composer/SendButton';
 import { Textarea } from 'chat-list/components/ui/textarea';
 import { ArrowRightLeft, StopCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import Container from '../../container';
 
 type IStatus = 'inputing' | 'translating' | 'translated';
 
 const App = (props: IPluginComponentProps) => {
-  const { selectedRange, selectedText } = props;
+  const { selectedRange, selectedText, pin, onPin, position, onPositionChange, onClose } = props;
   const [translateText, setTranslateText] = useState('');
   const [status, setStatus] = useState<IStatus>('inputing');
   const statusRef = useRef<IStatus>('inputing');
   const transTextEle = useRef<HTMLDivElement>();
   // const [lang, setLang] = useState(pageLanguage)
-  const { t, i18n } = useTranslation(['translate']);
+  const { t, i18n } = useTranslation(['translate', 'side']);
   const stopRef = useRef(null);
 
   const [inputText, setInputText] = useState(selectedText)
@@ -88,16 +88,6 @@ const App = (props: IPluginComponentProps) => {
     await translateToLang(lang || i18n.resolvedLanguage, inputText)
   }
 
-  // useEffect(() => {
-  //   if (!langLoading) {
-  //     if (inputText) {
-  //       console.log(i18n)
-  //       translateToLang(lang || i18n.resolvedLanguage, inputText);
-  //     }
-
-  //   }
-  // }, [lang, langLoading])
-
   useEffect(() => {
     setInputText(selectedText);
     if (!langLoading) {
@@ -106,88 +96,102 @@ const App = (props: IPluginComponentProps) => {
   }, [selectedText, langLoading])
 
   return (
-    <div className='text-base flex flex-col w-full'>
-      <div className="flex flex-row items-center w-full mb-2 space-x-2 text-sm">
-        <div className='flex flex-row items-center justify-between flex-1'>
-          <div className='flex flex-col items-start'>
-            <span>{t('from_language_label')}</span>
-            <LanguageList className="w-32" value={fromLang} onChange={onFromLanChange} />
-          </div>
-          <div className='w-4 cursor-pointer' onClick={switchLang}>
-            <ArrowRightLeft className='' height={16} width={16} />
-          </div>
-          <div className='flex flex-col items-start'>
+    <Container
+      title={`${t('side:translation')}`}
+      width={450}
+      pin={pin}
+      onPin={onPin}
+      position={position}
+      onPositionChange={onPositionChange}
+      onClose={onClose}
+    >
+      <div className='text-base flex flex-col w-full'>
+        <div className="flex flex-row items-center w-full mb-2 space-x-2 text-sm">
+          {/* <div className='flex flex-row items-center justify-between flex-1'>
+            <div className='flex flex-col items-start'>
+              <span>{t('from_language_label')}</span>
+              <LanguageList className="w-32" value={fromLang} onChange={onFromLanChange} />
+            </div>
+            <div className='w-4 cursor-pointer' onClick={switchLang}>
+              <ArrowRightLeft className='' height={16} width={16} />
+            </div>
+            <div className='flex flex-col items-start'>
+              <span>{t('to_language_label')}</span>
+              <LanguageList className="w-32" value={lang} onChange={onLanChange} />
+            </div>
+          </div> */}
+          <div className='flex flex-row items-center'>
             <span>{t('to_language_label')}</span>
             <LanguageList className="w-32" value={lang} onChange={onLanChange} />
           </div>
-        </div>
-        <div className='w-24 flex flex-col items-start'>
-          <span>{t('tone_label')}</span>
-          <ToneList value={tone} className=" w-24" onChange={onToneChange} />
-        </div>
-      </div>
-      <div className=" relative flex flex-row items-center justify-center space-x-1">
-        <Textarea
-          rows={2}
-          ref={inputRef}
-          className='h-8 outline-none focus:outline-none pr-6 rounded-sm'
-          id="sally-input"
-          value={inputText}
-          onChange={e => {
-            e.stopPropagation();
-            setInputText(e.target.value);
-            if (status !== 'inputing') {
-              setStatus('inputing')
-              statusRef.current = 'inputing';
-            }
-          }}
-          placeholder='Ask Sally to...'
-          onSelect={(e) => e.stopPropagation()}
-          onInput={e => e.stopPropagation()}
-          onKeyDown={(e) => {
-            if ((!e.ctrlKey && !e.metaKey) && e.key === 'Enter') {
-              e.preventDefault();
-              e.stopPropagation();
-              onSent();
-            }
-          }}
-        ></Textarea>
-        <SendButton
-          onClick={onSent}
-          disabled={!(inputText)}
-          className=' absolute right-1 bottom-1'
-        />
-      </div>
-
-      <div className="flex flex-col">
-        {
-          status == 'translating' && (
-            <div className='flex flex-row justify-center'>
-              <StopCircle className='text-primary h-8 cursor-pointer pulse' onClick={stopGen} />
-            </div>
-          )
-        }
-        {
-          ((status == 'translating' || status == 'translated') && translateText) && (
-            <div className={styles.selectedTextWarper}>
-              <span ref={transTextEle} className={styles.selectedText}  >
-                {translateText || ''}
-              </span>
-            </div>
-          )
-        }
-      </div>
-      {
-        status === 'translated' && (
-          <div className='flex flex-row space-x-2 items-center justify-center'>
-            <ReplaceAction selectedRange={selectedRange} text={translateText} />
-            <InsertAction selectedRange={selectedRange} text={translateText} />
-            <CopyAction text={translateText} />
-            <ReplayAction onClick={onSent} />
+          <div className='w-40 flex flex-row items-center'>
+            <span>{t('tone_label')}</span>
+            <ToneList value={tone} className=" w-24" onChange={onToneChange} />
           </div>
-        )
-      }
-    </div>
+        </div>
+        <div className=" relative flex flex-row items-center justify-center space-x-1">
+          <Textarea
+            rows={2}
+            ref={inputRef}
+            className='h-8 outline-none focus:outline-none pr-6 rounded-sm'
+            id="sally-input"
+            value={inputText}
+            onChange={e => {
+              e.stopPropagation();
+              setInputText(e.target.value);
+              if (status !== 'inputing') {
+                setStatus('inputing')
+                statusRef.current = 'inputing';
+              }
+            }}
+            placeholder='Ask Sally to...'
+            onSelect={(e) => e.stopPropagation()}
+            onInput={e => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if ((!e.ctrlKey && !e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+                onSent();
+              }
+            }}
+          ></Textarea>
+          <SendButton
+            onClick={onSent}
+            disabled={!(inputText)}
+            className=' absolute right-1 bottom-1'
+          />
+        </div>
+
+        <div className="flex flex-col">
+          {
+            status == 'translating' && (
+              <div className='flex flex-row justify-center'>
+                <StopCircle className='text-primary h-8 cursor-pointer pulse' onClick={stopGen} />
+              </div>
+            )
+          }
+          {
+            ((status == 'translating' || status == 'translated') && translateText) && (
+              <div className={styles.selectedTextWarper}>
+                <span ref={transTextEle} className={styles.selectedText}  >
+                  {translateText || ''}
+                </span>
+              </div>
+            )
+          }
+        </div>
+        {
+          status === 'translated' && (
+            <div className='flex flex-row space-x-3 items-center justify-center'>
+              <ReplaceAction selectedRange={selectedRange} text={translateText} />
+              <InsertAction selectedRange={selectedRange} text={translateText} />
+              <CopyAction text={translateText} />
+              <ReplayAction onClick={onSent} />
+            </div>
+          )
+        }
+      </div>
+    </Container>
   );
 };
 

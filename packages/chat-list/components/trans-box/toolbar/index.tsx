@@ -1,9 +1,9 @@
 import React from 'react';
 import styles from './index.module.css';
-import { IPagePlugin, IPluginComponentProps } from '../plugins/types';
+import { IPagePlugin, IPluginComponentProps, SelectedRange } from '../plugins/types';
 import cn from 'classnames';
 import Icon from 'chat-list/components/icon';
-import { LucideIcon, X } from 'lucide-react';
+import { LucideIcon, Menu, Pin, X, } from 'lucide-react';
 import Tooltip from 'chat-list/components/tooltip';
 import { useTranslation } from 'react-i18next';
 import DropdownMenu from '../dropdown-menu';
@@ -12,11 +12,14 @@ export type CloseType = 'close' | 'hide_until_next_visit' | 'disable_on_current_
 
 export interface IToolbarProps {
     selectedText?: string;
+    selectedRange?: SelectedRange;
     plugins: IPagePlugin[],
+    pinPlugins?: IPagePlugin[],
     active?: string,
-    onChangeActive?: (id: string, e: Event) => void,
+    onChangeActive?: (id: string, params: any, e: Event) => void,
     onClose?: (type?: CloseType) => void,
     openSidePanel?: () => void,
+    onPin?: (id: string) => void,
 }
 
 const DISABLE_OPTIONS = [
@@ -33,61 +36,74 @@ const DISABLE_OPTIONS = [
 
 export default function Toolbar(props: IToolbarProps) {
 
-    const { selectedText, plugins, active, onChangeActive = () => void 0, onClose, openSidePanel } = props;
+    const { selectedText, selectedRange, plugins, pinPlugins = [], active, onChangeActive = () => void 0,
+        onClose, openSidePanel,
+        onPin
+    } = props;
     const { t } = useTranslation(['side'])
 
-    const onToolItemClick = (id: string, e: Event) => {
+    const onToolItemClick = (id: string, params: any, e: Event) => {
+        e?.preventDefault();
+        e?.stopPropagation();
+        onChangeActive?.(id, params, e);
+    }
+    const onPinCick = (id: string, e: Event) => {
+        e.preventDefault();
         e.stopPropagation();
-        onChangeActive?.(id, e);
+        onPin?.(id);
+        // onClose?.();
     }
     return (
-        <div className={styles.bar}
-            onMouseUp={(e) => {
-                e.stopPropagation();
-            }}
-        >
+        <div className={styles.bar}   >
             {
-                plugins.map((plg) => {
-
-                    if (plg.component) {
-                        const Icon = plg.icon as LucideIcon;
-                        return (
-                            <Tooltip tip={t(plg.id)} key={plg.id}>
-                                <div
-                                    key={plg.id}
-                                    className={cn(styles.barItem, {
-                                        [styles.active]: active == plg.id,
-                                    })}
-                                    onClick={onToolItemClick.bind(null, plg.id)}
-                                >
-                                    <Icon
-                                        height={16}
-                                        width={16}
-                                        className={cn(styles.textGray)}
-                                    />
-                                </div>
-                            </Tooltip>
+                pinPlugins.map((plg) => {
+                    let ToolItem
+                    if (plg.button) {
+                        const Icon = plg.button || plg.icon as any;
+                        ToolItem = (
+                            <div
+                                key={plg.id}
+                                className={cn(styles.barItem, {
+                                    [styles.active]: active == plg.id,
+                                })}
+                            >
+                                <Icon
+                                    onActive={onToolItemClick.bind(null, plg.id)}
+                                    selectedText={selectedText}
+                                    selectedRange={selectedRange}
+                                    className={cn(styles.textGray)}
+                                />
+                            </div>
                         )
                     } else {
-                        const Icon = plg.icon as React.FC<IPluginComponentProps>;
-                        return (
-                            <Tooltip tip={t(plg.id)} key={plg.id}>
-                                <div
-                                    key={plg.id}
-                                    className={cn(styles.barItem, {
-                                        [styles.active]: active == plg.id,
-                                    })}
-                                >
-                                    <Icon
-                                        selectedText={selectedText}
-                                        className={cn(styles.textGray)} onClose={function (): void {
-                                            throw new Error('Function not implemented.');
-                                        }} />
-                                </div>
-                            </Tooltip>
+                        const Icon = plg.icon as any;
+                        ToolItem = (
+                            <div
+                                key={plg.id}
+                                className={cn(styles.barItem, {
+                                    [styles.active]: active == plg.id,
+                                })}
+                                onClick={onToolItemClick.bind(null, plg.id)}
+                            >
+                                <Icon
+                                    height={15} width={15}
+                                    selectedText={selectedText}
+                                    selectedRange={selectedRange}
+                                    className={cn(styles.textGray)}
+                                />
+                            </div>
                         )
                     }
 
+                    if (!plg.hideTip) {
+                        return (
+                            <Tooltip tip={t(plg.id)} key={plg.id}>
+                                {ToolItem}
+                            </Tooltip>
+                        )
+                    } else {
+                        return ToolItem
+                    }
                 })
             }
             {/* <div className={styles.barItem} onClick={openSidePanel}>
@@ -103,7 +119,52 @@ export default function Toolbar(props: IToolbarProps) {
                     }}
                 />
             </div> */}
+            <DropdownMenu
+                options={plugins.map((plg) => {
+                    return {
+                        value: plg.id,
+                        text: t(plg.id),
+                        icon: plg.icon,
+                    }
+                })}
+                renderOption={(item) => {
+                    const pin = pinPlugins.find((plg) => plg.id == item.value);
+                    return (
+                        <div
+                            onClick={() => { console.log('first') }}
+                            className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
+                        >
+                            <span className='flex-1 flex flex-row  items-center pr-2'
+                                onClick={onPinCick.bind(null, item.value)}
+                            >
+                                <item.icon width={16} height={16} className="mr-2" />
+                                {item.text}
+                            </span>
+                            <span
+                                onClick={onPinCick.bind(null, item.value)}
+                            >
+                                <Pin height={15} width={15}
+                                    className={cn(
+                                        'transition-all',
+                                        {
+                                            'rotate-0 text-primary': !!pin,
+                                            'rotate-45': !pin
+                                        }
+                                    )}
+                                />
+                            </span>
 
+                        </div>
+                    )
+                }}
+                onChange={(id: string) => {
+                    onToolItemClick.bind(null, id)
+                }} >
+                <div className={styles.barItem}>
+                    <Menu height={16}
+                        width={16} className={styles.textGray} />
+                </div>
+            </DropdownMenu>
 
             <DropdownMenu
                 options={DISABLE_OPTIONS.map(({ value }) => {

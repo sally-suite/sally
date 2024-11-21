@@ -5,12 +5,13 @@ import slideApi from '@api/slide';
 import colors, { themes } from 'chat-list/data/templates/colors';
 import Modal from 'chat-list/components/modal'
 import useChatState from 'chat-list/hook/useChatState';
-import { Grid3X3, ListEnd, Palette, Sheet, Layers3 } from 'lucide-react';
+import { Grid3X3, ListEnd, Palette, Sheet, Layers3, Copy, Check } from 'lucide-react';
 import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next'
 import XLSX from 'xlsx';
 import { ITableOption } from 'chat-list/types/api/sheet';
+import { copyByClipboard } from 'chat-list/utils';
 
 interface ITableProps {
   className?: string;
@@ -29,6 +30,7 @@ export default React.memo(function Table({
   const table = useRef<HTMLTableElement>(null);
   const { docType } = useChatState();
   const { t } = useTranslation();
+  const [copyOk, setCopyOk] = React.useState(false);
 
   const convertToArray = (withHeader = true) => {
     const tb = table.current;
@@ -144,6 +146,13 @@ export default React.memo(function Table({
     XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
     XLSX.writeFile(wb, "SheetJS.xlsx");
   }
+  const copyTable = async () => {
+    setCopyOk(true);
+    copyByClipboard('', table.current.outerHTML);
+    setTimeout(() => {
+      setCopyOk(false);
+    }, 1000);
+  }
 
   useEffect(() => {
     setTableStyle(colors[0]);
@@ -166,7 +175,7 @@ export default React.memo(function Table({
         </table>
       </div>
       {
-        docType !== 'chat' && (
+        (docType === 'doc' || docType === 'sheet' || docType === 'slide') && (
           <div className="flex flex-row mb-2 w-full text-sm justify-start">
             <IconButton
               title={t('common.table.set_style_tip')}
@@ -223,6 +232,13 @@ export default React.memo(function Table({
               icon={Grid3X3}
             >
               {t('common.download')}
+            </IconButton>
+            <IconButton
+              className=' w-auto ml-1 px-1 py-3 shrink-0'
+              onClick={copyTable}
+              icon={copyOk ? Check : Copy}
+            >
+              {t('common.copy')}
             </IconButton>
           </div>
         )

@@ -28,21 +28,21 @@ export default function BaseAction(props: IBaseActionProps) {
     }
     const Icon = icon;
     return (
-        <Tooltip className='' tip={tip} align='center' side='top'>
-            <div className='h-6 w-12 flex flex-row items-center justify-center text-sm m-1' onClick={onActionClick}>
-                {
-                    status == 'normal' && <Icon height={size} width={size} />
-                }
-                {
-                    status == 'loading' && <Loader2 height={size} width={size} className='rotate' />
-                }
-                {
-                    status == 'done' && <Check height={size} width={size} className='text-green-500' />
-                }
-                {/* <span className='ml-1'>
-                    {tip}
-                </span> */}
-            </div>
-        </Tooltip>
+        // <Tooltip className='' tip={tip} align='center' side='top'>
+        <div className='h-6 w-auto flex flex-row items-center justify-center text-sm m-1 cursor-pointer' onClick={onActionClick}>
+            {
+                status == 'normal' && <Icon height={size} width={size} />
+            }
+            {
+                status == 'loading' && <Loader2 height={size} width={size} className='rotate' />
+            }
+            {
+                status == 'done' && <Check height={size} width={size} className='text-green-500' />
+            }
+            <span className='ml-1'>
+                {tip}
+            </span>
+        </div>
+        // </Tooltip>
     )
 }

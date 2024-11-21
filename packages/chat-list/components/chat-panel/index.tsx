@@ -22,7 +22,7 @@ import AgentPanel from '../agent-panel';
 import NewChat from 'chat-list/components/new-chat'
 import LanguageSelect from '../language-select';
 import Message from 'chat-list/components/message'
-import EricPromote from '../eric-promo';
+// import EricPromote from '../eric-promo';
 
 interface IChatListProps {
   className?: string;
@@ -217,7 +217,7 @@ const App = (props: IChatListProps) => {
       </div>
       <ChatFooter />
       <LanguageSelect />
-      <EricPromote />
+      {/* <EricPromote /> */}
 
     </div>
 
