@@ -1,5 +1,6 @@
 
 export interface IIconButtonProps {
+    children?: React.ReactNode;
     onActive: (params?: any, e: Event) => void;
 }
 

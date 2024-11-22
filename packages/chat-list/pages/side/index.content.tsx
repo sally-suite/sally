@@ -16,9 +16,28 @@ import useChromeStore from 'chat-list/hook/useChromeStore';
 import { IPagePlugin, SelectedRange } from 'chat-list/components/trans-box/plugins/types';
 import { SALLY_ROOT_ID, SALLY_ROOT_TAG } from 'chat-list/config/side';
 import i18n from 'chat-list/locales/i18n';
-import { getChromeStore } from 'chat-list/local/local';
+import { getChromeStore, getToken, setLicenseConfig, setToken } from 'chat-list/local/local';
 import { useTranslation } from 'react-i18next';
+import { Input } from 'chat-list/components/ui/input';
+import userApi from '@api/user';
+import Button from 'chat-list/components/trans-box/button';
 // import { tag } from 'chat-list/apps/side/shadow-dom';
+
+const LatexSites = ['overleaf.com', 'keepresearch.com', 'sharelatex.com']
+
+function showLatex() {
+    // 判断当前站点是否在LatexSites中
+    const isLatexSite = LatexSites.some((site) => window.location.host.includes(site));
+    return isLatexSite;
+}
+
+const initTools = () => {
+    if (!showLatex()) {
+        return [{ id: 'translation' }, { id: 'chat' }, { id: 'writing' }]
+    } else {
+        return [{ id: 'translation' }, { id: 'chat' }, { id: 'latex' }]
+    }
+}
 
 const App = () => {
     // const [plugins, setPlugins] = useState<IPagePlugin[]>(plgs)
@@ -38,9 +57,7 @@ const App = () => {
     const [settingVisible, setSettingVisible] = useState(false);
     const [disableVisible, setDisableVisible] = useState(false);
     const [isPined, setIsPined] = useState(false)
-    const { value: list, setValue: setList } = useChromeStore<{ id: string }[]>('sally-tool-setting', [
-        { id: 'translation' }, { id: 'chat' }, { id: 'writing' }, { id: 'side_panel' }
-    ]);
+    const { value: list, setValue: setList } = useChromeStore<{ id: string }[]>('sally-tool-setting', initTools());
     const { value: position, setValue: setPosition } = useLocalStore<{ top: number, right: number }>(`trans-pos`, { top: 500, right: 4 });
     const [boxVisible, setBoxVisible] = useState<{ [x: string]: { params: any, visible: boolean } }>({})
     const [boxPosition, setBoxPosition] = useState({ top: 0, left: 0 })
@@ -48,6 +65,9 @@ const App = () => {
     const [selectedText, setSelectedText] = useState('');
     const [selectedRange, setSelectedRange] = useState<SelectedRange>(null);
     const [activePlugins, setActivePlugins] = useState<IPagePlugin[]>([])
+    const [isAuth, setIsAuth] = useState(true);
+    const [licenseKey, setLicenseKey] = useState('');
+
     const handleMouseDown = (e) => {
         setIsDragging(true);
         setStartY(e.pageY);
@@ -342,6 +362,34 @@ const App = () => {
         return isParentContain(element.parentElement, id);
     }
 
+    const isShowAuth = () => {
+
+        return !isAuth && plugins.filter(p => {
+            return boxVisible[p.id]?.visible
+        }).length > 0;
+    }
+
+    async function checkAuth() {
+        const token = await getToken();
+        if (!token) {
+            setIsAuth(false);
+        } else {
+            setIsAuth(true);
+        }
+    }
+
+    const onLogin = async () => {
+        const token = await userApi.login(licenseKey);
+        // console.log(token)
+        await setToken(token);
+        await setLicenseConfig(licenseKey || '');
+        setIsAuth(true);
+    }
+
+    useEffect(() => {
+        checkAuth();
+    }, []);
+
     // 添加快捷键监听器
     useEffect(() => {
         const handleMouseUp = (e: any) => {
@@ -421,11 +469,11 @@ const App = () => {
                         setBarVisible(true);
                         const toolWidth = (activePlugins.length + 2) * 32;
                         const left = window.innerWidth - toolWidth;
-                        const top = e.clientY - 110;
+                        const top = e.clientY + 20;
                         setBarPosition({
                             top: top > 0 ? top : (e.clientY + 20),
                             // left: e.clientX > left ? left : e.clientX,
-                            right: (e.clientX > left ? 0 : (window.innerWidth - e.clientX)) - toolWidth,
+                            right: e.clientX > left ? 0 : (window.innerWidth - e.clientX - toolWidth),
                         });
                     }
                 }
@@ -465,6 +513,7 @@ const App = () => {
     useEffect(() => {
         initLanguage();
     }, []);
+
 
     // useEffect(() => {
 
@@ -518,7 +567,7 @@ const App = () => {
             }
 
             {
-                plugins.filter(p => {
+                isAuth && plugins.filter(p => {
                     return boxVisible[p.id]?.visible
                 }).map((plg) => {
                     const Comp = plg.component;
@@ -659,6 +708,32 @@ const App = () => {
                     </Container>
                 )
             } */}
+            <Container
+                isVisible={isShowAuth()}
+                title={t('base:common.login')}
+                position={boxPosition}
+                onClose={() => {
+                    setSettingVisible(false);
+                }}
+            >
+                <div className='flex flex-row space-x-1 py-2 w-full'>
+                    <Input className='h-8 flex-1' placeholder={t('base:common.license.input_placeholder')}
+                        value={licenseKey}
+                        onChange={(event) => {
+                            setLicenseKey(event.target.value);
+                        }}
+                    />
+                    <Button className='h-8' onClick={onLogin}>
+                        {t('base:common.login')}
+                    </Button>
+                </div>
+                <div>
+                    <p className="px-1 text-sm" dangerouslySetInnerHTML={{
+                        __html: t('base:common.license.desc')
+                    }}>
+                    </p>
+                </div>
+            </Container>
             <Container isVisible={settingVisible} title={t('setting')} position={boxPosition} onClose={() => {
                 setSettingVisible(false);
             }}  >

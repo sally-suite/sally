@@ -3,11 +3,14 @@ import React, { useEffect, useRef, useState } from 'react';
 
 
 import styles from './index.module.css';
-import { getToken } from 'chat-list/local/local';
+import { getToken, setLicenseConfig, setToken } from 'chat-list/local/local';
 import Button from '../button';
 import { Pin, X, XCircle } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
+import { Input } from 'chat-list/components/ui/input';
+import userApi from '@api/user';
+
 interface IChatListProps {
     title?: string | React.ReactNode;
     renderToolbar?: () => React.ReactNode;
@@ -35,9 +38,8 @@ const App = (props: IChatListProps) => {
         renderToolbar
     } = props;
     // const [lang, setLang] = useState(pageLanguage)
-    const [isAuth, setIsAuth] = useState(true);
     const isFixed = useRef(false);
-    const { t } = useTranslation(['side'])
+    const { t } = useTranslation(['side', 'base'])
 
     // const { value: position, setValue: setPosition } = useLocalStore<{ top: number, left: number }>(`trans-box-pos`, { top: boxPosition.top, left: boxPosition.left });
     const [position, setPosition] = useState<{ top: number, left: number }>({ top: boxPosition.top, left: boxPosition.left })
@@ -131,15 +133,6 @@ const App = (props: IChatListProps) => {
         };
     }, [isDragging]);
 
-    async function checkAuth() {
-        const token = await getToken();
-        if (!token) {
-            setIsAuth(false);
-        } else {
-            setIsAuth(true);
-        }
-    }
-
     function openSidePanel() {
         //eslint-disable-next-line @typescript-eslint/ban-ts-comment
         //@ts-ignore
@@ -149,10 +142,6 @@ const App = (props: IChatListProps) => {
     const onPinCick = () => {
         onPin?.(!pin);
     }
-
-    useEffect(() => {
-        checkAuth();
-    }, [])
 
     useEffect(() => {
         if (!editorRef.current) {
@@ -257,7 +246,6 @@ const App = (props: IChatListProps) => {
                 <div className='flex flex-row text-base absolute top-2 left-3 font-medium'>
                     {title}
                 </div>
-
                 <div onMouseUp={(e) => {
                     e.stopPropagation();
                 }}
@@ -265,15 +253,25 @@ const App = (props: IChatListProps) => {
                 >
                     {children}
                 </div>
-                {
+
+                {/*{
                     !isAuth && (
-                        <div className={styles.alert}>
-                            {t('login.alert')}  <Button onClick={openSidePanel}>
-                                {t('open')}
-                            </Button>
-                        </div>
+                        <>
+                            <div className='flex flex-row space-x-1 py-2'>
+                                <Input className='h-8' placeholder={t('base:common.license.input_placeholder')} value={licenseKey} onChange={onValueChange} />
+                                <Button className='h-8' onClick={onLogin}>
+                                    {t('base:common.login')}
+                                </Button>
+                            </div>
+                            <div>
+                                <p className="px-1 text-sm" dangerouslySetInnerHTML={{
+                                    __html: t('base:common.license.desc')
+                                }}>
+                                </p>
+                            </div>
+                        </>
                     )
-                }
+                } */}
                 <div className="h-3" role="hand" onMouseDown={handleMouseDown}>
                     <span className={styles.hand}>
                         ==

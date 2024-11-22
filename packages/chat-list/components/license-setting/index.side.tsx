@@ -1,17 +1,13 @@
 import React, { useContext, useEffect, useState } from 'react'
 import Modal from 'chat-list/components/modal'
 import Tooltip from '../tooltip';
-import { Loader2, KeyRound } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
-import { getLicenseConfig, getToken, setLicenseConfig, setToken } from 'chat-list/local/local';
+import { getLicenseConfig, getToken } from 'chat-list/local/local';
 // import userApi from '@api/user'
-import userApi from '@api/user';
 import { UserContext } from 'chat-list/store/userContext';
 import { useTranslation } from 'react-i18next'
 import useChatState from 'chat-list/hook/useChatState';
-import { buildChatMessage } from 'chat-list/utils';
-import CardLicense from 'chat-list/components/card-license';
-import docApi from '@api/doc';
 import Button from '../button';
 
 const memStore = {

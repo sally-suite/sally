@@ -22,9 +22,11 @@ import Container from '../../container';
 import Button from '../../button';
 import commonPrompt from './common.md';
 import DropdownMenu from '../../dropdown-menu';
-// import sample from './sample.md'
 import { cn } from 'chat-list/lib/utils';
 import useLocalStore from 'chat-list/hook/useLocalStore';
+import Menu from './menu';
+// import sample from './sample.md'
+
 
 type IStatus = 'inputing' | 'processing' | 'completed';
 
@@ -34,11 +36,10 @@ const OutputTypes = [
 ]
 
 const App = (props: IPluginComponentProps) => {
-  const { selectedText, selectedRange, params, pin, onPin, position, onPositionChange, onClose } = props;
+  const { selectedText, selectedRange, params: defaultParams, pin, onPin, position, onPositionChange, onClose } = props;
   const [outputText, setOutputText] = useState('');
   const [status, setStatus] = useState<IStatus>('inputing');
-  const statusRef = useRef<IStatus>('inputing');
-  const [inputText, setInputText] = useState('')
+  const [inputText, setInputText] = useState('');
   const [otherRequest, setOtherRequest] = useState('');
   const { value: outputType, setValue: setOutputType } = useLocalStore<{ value: string, text: string }>('sally-writing-output-type', OutputTypes[0])
   const [outputTypeOpen, setOutputTypeOpen] = useState(false);
@@ -46,6 +47,7 @@ const App = (props: IPluginComponentProps) => {
   const [currentAction, setCurrentAction] = useState<{ code: string, subCode?: string }>(null);
   const inputRef = useRef(selectedText);
   const otherInputRef = useRef(null);
+  const [params, setParams] = useState(defaultParams);
 
   const stopRef = useRef(null);
   const { t } = useTranslation(['side', 'translate'])
@@ -88,7 +90,7 @@ const App = (props: IPluginComponentProps) => {
     }
     setCurrentAction(null);
     setStatus('processing');
-    await writing(outputText, otherRequest, (done, result, stop) => {
+    await writing(outputText || selectedText, otherRequest, (done, result, stop) => {
       stopRef.current = stop;
       setOutputText(result.content);
       scrollToEnd();
@@ -110,6 +112,7 @@ const App = (props: IPluginComponentProps) => {
     await insertImage(selectedRange, img, base64);
   }
   const execAction = async (code: any) => {
+
     setStatus('processing');
     setOutputText('');
     if (code == 'search_image') {
@@ -151,6 +154,7 @@ const App = (props: IPluginComponentProps) => {
     // setTimeout(() => {
     //   setOutputText(sample)
     //   setStatus('completed');
+    //   otherInputRef.current?.focus();
     // }, 2000)
 
   }
@@ -238,6 +242,10 @@ const App = (props: IPluginComponentProps) => {
   }, [params])
 
   useEffect(() => {
+    setParams(defaultParams);
+  }, [defaultParams])
+
+  useEffect(() => {
     if (!selectedText) {
       return;
     }
@@ -260,22 +268,10 @@ const App = (props: IPluginComponentProps) => {
     >
       <div className='text-base flex flex-col w-full'>
         <div className='bg-gray-100 p-2 rounded overflow-hidden text-ellipsis whitespace-nowrap text-sm'>
-          {selectedText ? selectedText : t("no_text_selected")}
+          {selectedText ? `[${selectedText.length}]${selectedText}` : t("no_text_selected")}
         </div>
         {
-          status == 'inputing' && (
-            <div className='py-1'>
-              <Button onClick={regenerate} className='px-4'>
-                <Icon width={16} height={16} />
-                <span>
-                  {t(params.code)}
-                </span>
-              </Button>
-            </div>
-          )
-        }
-        {
-          (status === 'processing' || status == 'completed') && (
+          (status === 'processing' || status == 'completed' || status == 'inputing') && (
             <div className='py-1 flex flex-col max-h-96'>
               {
                 status == 'processing' && (
@@ -323,8 +319,22 @@ const App = (props: IPluginComponentProps) => {
           )
         }
         {
-          status == 'completed' && (
+          (status == 'completed' || status == 'inputing') && (
             <div className=" relative flex flex-row items-center justify-center space-x-1">
+              <Button onClick={regenerate} className='flex flex-row items-center h-8 py-0 px-2'>
+                <Icon width={16} height={16} />
+                <Menu
+                  onActive={(params) => {
+                    setParams(params);
+                  }}
+                >
+                  <span className='border-l border-gray-300 pl-2 h-full flex items-center'>
+                    <span className='hover:rotate-180 transition-all duration-200 ease-in-out' >
+                      <ChevronDown height={16} width={16} />
+                    </span>
+                  </span>
+                </Menu>
+              </Button>
               <Input
                 ref={otherInputRef}
                 className='h-8 outline-none focus:outline-none pr-6 rounded-sm'

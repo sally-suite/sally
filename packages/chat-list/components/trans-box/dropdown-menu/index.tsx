@@ -106,12 +106,14 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ onOpen, onClose, valueField
                                         <div key={item[valueField]} className=' relative group'>
                                             <div
                                                 key={item[valueField]}
-                                                onClick={() => {
+                                                onClick={(e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+                                                    e.stopPropagation();
+
                                                     if (!item.options) {
                                                         handleItemClick(item[valueField])
                                                     }
                                                 }}
-                                                className="flex items-center pl-4 pr-4 py-1 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
+                                                className="flex items-center pl-4 pr-4 py-[6px] text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
                                             >
                                                 <item.icon width={16} height={16} className="mr-2" />
                                                 {item[textField]}
@@ -125,7 +127,10 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ onOpen, onClose, valueField
                                                                     <div
                                                                         key={subItem[valueField]}
                                                                         className="flex items-center pl-4 pr-6 py-2 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
-                                                                        onClick={() => handleItemClick(item[valueField], subItem[valueField])}
+                                                                        onClick={(e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+                                                                            e.stopPropagation();
+                                                                            handleItemClick(item[valueField], subItem[valueField])
+                                                                        }}
                                                                     >
                                                                         {subItem[textField]}
                                                                     </div>
@@ -151,7 +156,10 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ onOpen, onClose, valueField
                                 return (
                                     <div
                                         key={item.value}
-                                        onClick={() => handleItemClick(item[valueField])}
+                                        onClick={(e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+                                            e.stopPropagation();
+                                            handleItemClick(item[valueField])
+                                        }}
                                         className="block pl-4 pr-4 py-1 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
                                     >
                                         {item[textField]}
