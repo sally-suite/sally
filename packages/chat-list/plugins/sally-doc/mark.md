@@ -125,3 +125,5 @@ sequenceDiagram
 - **Note**：提供额外信息，例如在最后一行指出现在可以安全通信。
 
 如果你有任何其他特定需求或修改要求，请告诉我！
+
+可参考文献：Manning, C. D., Raghavan, P. & Schütze, H. (2008). _Introduction to Information Retrieval_.

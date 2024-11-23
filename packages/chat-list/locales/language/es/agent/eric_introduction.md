@@ -13,5 +13,6 @@ Después de enviar tu reseña, ¡contáctanos a través de Discord o correo elec
 
 **Ponte en contacto con nosotros en cualquier momento:**
 
+- Whatsapp: [Whatsapp](https://wa.me/8619066504137)
 - Discord: [https://discord.gg/txPgpZmv36](https://discord.gg/txPgpZmv36)
 - Correo electrónico: [sally-suite@hotmail.com](mailto:sally-suite@hotmail.com)

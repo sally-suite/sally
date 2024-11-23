@@ -13,5 +13,5 @@
 
 **随时与我们联系：**
 
-- Discord: [https://discord.gg/txPgpZmv36](https://discord.gg/txPgpZmv36)
+- 微信: sally-suite
 - Email: [sally-suite@hotmail.com](mailto:sally-suite@hotmail.com)

@@ -13,5 +13,6 @@ After submitting your review, contact us via Discord or email to get a free one-
 
 **Get in touch with us anytime:**
 
+- Whatsapp: [Whatsapp](https://wa.me/8619066504137)
 - Discord: [https://discord.gg/txPgpZmv36](https://discord.gg/txPgpZmv36)
 - Email: [sally-suite@hotmail.com](mailto:sally-suite@hotmail.com)
