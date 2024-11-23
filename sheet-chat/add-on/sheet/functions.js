@@ -3,7 +3,7 @@ const interval = 180000; //3 minitues
 const requestInterval = 500;
 /**
  *
- * @param  string model ,gpt-3.5-turbo,gpt-4,gemini-pro
+ * @param  string model ,gpt-4o-mini,gpt-4,gemini-pro
  * @param  {...any} args
  * @returns
  */
@@ -15,7 +15,7 @@ function SALLY_ASK(model, ...args) {
     // lock.waitLock(interval);
     // Utilities.sleep(requestInterval);
     const result = chat({
-      model: model || 'gpt-3.5-turbo',
+      model: model || 'gpt-4o-mini',
       messages: [
         {
           role: 'user',
@@ -32,34 +32,15 @@ function SALLY_ASK(model, ...args) {
 }
 let count = 0;
 /**
- * Call GPT3.5 in cell
+ * Call GPT4o-mini in cell
  * @param  {...any} args value or cell address
  * @returns
  */
 function SALLY_GPT(...args) {
   // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
-  return SALLY_ASK('gpt-3.5-turbo', ...args);
+  return SALLY_ASK('gpt-4o-mini', ...args);
 }
 
-/**
- * Call GPT3.5 in cell
- * @param  {...any} args value or cell address
- * @returns
- */
-function SALLY_GPT3(...args) {
-  // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
-  return SALLY_ASK('gpt-3.5-turbo', ...args);
-}
-
-/**
- * Call GPT4 in cell
- * @param  {...any} args value or cell address
- * @returns
- */
-function SALLY_GPT4(...args) {
-  // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
-  return SALLY_ASK('gpt-4o', ...args);
-}
 /**
  * Cal gemini pro model in cell
  * @param  {...any} args value or cell address
@@ -100,7 +81,7 @@ Only return result, not output other infor.
   // lock.waitLock(interval);
   // Utilities.sleep(requestInterval);
   const result = chat({
-    model: 'gpt-3.5-turbo',
+    model: 'gpt-4o-mini',
     messages: [
       {
         role: 'user',
@@ -142,7 +123,7 @@ Only return result, not output other infor.
   // lock.waitLock(interval);
   // Utilities.sleep(requestInterval);
   const result = chat({
-    model: 'gpt-3.5-turbo',
+    model: 'gpt-4o-mini',
     messages: [
       {
         role: 'user',
