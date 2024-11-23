@@ -10,12 +10,12 @@ import { cn } from 'chat-list/lib/utils';
 import Avatar from '../avatars';
 import { useNavigate } from 'react-router-dom';
 import { IChatPlugin } from 'chat-list/types/plugin';
-
+import Tooltip from 'chat-list/components/tooltip';
 interface IToolListProps {
     className?: string;
 }
 
-const GOOGLE_GPT_FUNCTIONS_EXAMPLE = [`=SALLY_GPT("What's your name?")`, `=SALLY_EXTRACT(A2,"name")`, `=SALLY_TRANS(A2,"english")`]
+const GOOGLE_GPT_FUNCTIONS_EXAMPLE = [`=SALLY_GPT(A1,B1,"your prompt")`, `=SALLY_EXTRACT(A2,"name")`, `=SALLY_TRANS(A2,"english")`]
 const GOOGLE_GPT_FUNCTIONS = ['SALLY_GPT', 'SALLY_EXTRACT', 'SALLY_TRANS']
 
 const OFFICE_GPT_FUNCTIONS_EXAMPLE = [`=SL.GPT3("What's your name?")`, `=SL.GPT4(A2,"Generate proposals ...")`]
@@ -45,7 +45,7 @@ export default React.memo(function ToolList(props: IToolListProps) {
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
     const { plugin, setAgentTools, platform, setText, tools, setPlugin, plugins, setPlaceholder } = useChatState();
-    const formula = GPT_FUNCTION[platform] || GPT_FUNCTION['google']
+    const formula = GPT_FUNCTION['google']
     const [agents, setAgents] = useState([])
     const navigate = useNavigate();
 
@@ -149,13 +149,16 @@ export default React.memo(function ToolList(props: IToolListProps) {
                             {
                                 formula?.functions.map((item, index) => {
                                     return (
-                                        <Button key={index} icon={ArrowLeft} variant='outline'
-                                            iconClassName='absolute top-2 left-2 group-hover:-translate-x-1 transition-all'
-                                            className='relative group rounded-full sm:w-auto font-bold transform transition-transform duration-200 hover:scale-102 active:scale-[98%] hover:bg-slate-100 hover:border-slate-100'
-                                            onClick={onSelectFunction.bind(null, index)}
-                                        >
-                                            <span className='ml-2  whitespace-nowrap overflow-hidden text-ellipsis'>{item}</span>
-                                        </Button>
+                                        <Tooltip key={index} tip={formula?.examples[index]}>
+                                            <div
+                                                className=' h-8 flex flex-row items-center justify-center cursor-pointer border border-slate-200 bg-white relative group rounded-full sm:w-auto font-bold transform transition-transform duration-200 hover:scale-102 active:scale-[98%] hover:bg-slate-100 hover:border-slate-100'
+                                                onClick={onSelectFunction.bind(null, index)}
+                                            >
+                                                <ArrowLeft height={14} width={14} className='absolute top-2 left-2 group-hover:-translate-x-1 transition-all' />
+                                                <span className='ml-2  whitespace-nowrap overflow-hidden text-ellipsis'>{item}</span>
+                                            </div>
+                                        </Tooltip>
+
                                     )
                                 })
                             }

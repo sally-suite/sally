@@ -36,7 +36,7 @@ function chatWithOpenAI(params) {
 
   var openai = new OpenAIApp(apiKey, apiHost);
   var result = openai.Chat().CreateChatCompletion({
-    model: model || 'gpt-3.5-turbo',
+    model: model || 'gpt-4o-mini',
     messages: messages,
     temperature,
     ...rest,
@@ -71,7 +71,7 @@ function chatWithGemini(params) {
 
 function chat(params) {
   var { messages, temperature, model, ...rest } = params;
-  if (model === 'gpt-3.5-turbo' || model === 'gpt-4') {
+  if (model === 'gpt-4o-mini' || model === 'gpt-4o') {
     return chatWithOpenAI(params);
   } else if (model === 'gemini-pro' || model === 'gemini-pro-vision') {
     return chatWithGemini(params);

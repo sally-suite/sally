@@ -1,21 +1,21 @@
-function getColumnNumberByTitle(range, titles = []) {
-  if (!titles || titles.length <= 0) {
+function getColumnNumberByTitle(range, cols = []) {
+  if (!cols || cols.length <= 0) {
     return [];
   }
   const col = range.getColumn();
-  const values = range.getValues()[0];
-  const yCols = titles.map((title) => {
-    const idx = values.findIndex((val) => {
-      if (!val) {
-        return null;
-      }
-      return (
-        val.replace(/[\r\n\s]+/g, '').toLowerCase() ==
-        title.replace(/[\r\n\s]+/g, '').toLowerCase()
-      );
-    });
+  // const values = range.getValues()[0];
+  const yCols = cols.map((colNumber) => {
+    // const idx = values.findIndex((val) => {
+    //   if (!val) {
+    //     return null;
+    //   }
+    //   return (
+    //     val.replace(/[\r\n\s]+/g, '').toLowerCase() ==
+    //     title.replace(/[\r\n\s]+/g, '').toLowerCase()
+    //   );
+    // });
 
-    return idx + col;
+    return colNumber - 1 + col;
   });
   return yCols;
 }
@@ -27,6 +27,7 @@ function createPivotTable({
   columns = [],
   values = [],
   filters = [],
+  chartConfigs = [],
 }) {
   var spreadsheet = SpreadsheetApp.getActive();
   var sourceData = spreadsheet.getRange(source_range);
@@ -34,7 +35,7 @@ function createPivotTable({
   var colIndexs = getColumnNumberByTitle(sourceData, columns);
   var valIndexs = getColumnNumberByTitle(
     sourceData,
-    values.map((p) => p.title)
+    values.map((p) => p.index)
   );
   var filterIndexs = getColumnNumberByTitle(sourceData, filters);
   var sheet;
@@ -87,5 +88,78 @@ function createPivotTable({
       .build();
     pivotTable.addFilter(num, criteria);
   });
+
+  // 创建图表
+  const pivotRange = _getActiveRange(sheet);
+  const lastRow = pivotRange.getLastRow();
+  const lastColumn = pivotRange.getLastColumn();
+  const charRange = sheet.getRange(1, 1, lastRow - 1, lastColumn);
+  // 处理每个图表配置
+  chartConfigs.forEach((config, index) => {
+    const { chartType, titleSuffix = '', series = [], options = {} } = config;
+
+    // 创建新图表
+    let chart = sheet
+      .newChart()
+      .setNumHeaders(1)
+      .setChartType(chartMap[chartType])
+      .setPosition(lastRow + 2 + index * 20, 1, 0, 0)
+      .setOption('title', title + (titleSuffix ? ` - ${titleSuffix}` : ''));
+
+    // 设置数据范围
+    if (series && series.length > 0) {
+      series.forEach((seriesConfig) => {
+        const { range, label } = seriesConfig;
+        const seriesRange = sheet.getRange(range);
+        chart.addRange(seriesRange);
+
+        if (label) {
+          chart.setOption('series', {
+            0: { labelInLegend: label },
+          });
+        }
+      });
+    } else {
+      // 如果没有指定系列，使用整个透视表范围
+      chart.addRange(charRange);
+    }
+
+    // 应用其他图表选项
+    // if (options) {
+    //   Object.entries(options).forEach(([key, value]) => {
+    //     chart.setOption(key, value);
+    //   });
+    // }
+
+    // 构建并插入图表
+    sheet.insertChart(chart.build());
+  });
   sheet.activate();
+}
+
+function testPivotTable() {
+  createPivotTable({
+    source_range: 'A1:D11',
+    title: '测试',
+    columns: [],
+    rows: [1],
+    values: [
+      {
+        index: 2,
+        title: '对对对',
+        summarize_by: 'SUM',
+        show_as: 'DEFAULT',
+      },
+    ],
+    chartConfigs: [
+      {
+        chartType: 'Column',
+        titleSuffix: '测试',
+      },
+      {
+        chartType: 'Pie',
+        titleSuffix: '测试',
+      },
+    ],
+  });
 }

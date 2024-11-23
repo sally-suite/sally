@@ -105,7 +105,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         }} />, 'card'))
     })
   }
-  tools = ['generate_table', 'generate_function', 'recommend_charts', 'code_interpreter'];
+  tools = ['generate_table', 'complete_table', 'generate_function', 'generate_pivot_table', 'code_interpreter'];
   agents = ['intelligent', 'translate', 'analyst', 'vision', 'coder', 'python'];
   injectContext = async () => {
     return await getSheetInfo()
