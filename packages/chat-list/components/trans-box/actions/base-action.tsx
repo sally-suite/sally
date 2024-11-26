@@ -1,6 +1,7 @@
 import { Check, Loader2, LucideIcon } from 'lucide-react';
 import React, { useState } from 'react';
 import Tooltip from 'chat-list/components/tooltip'
+import useDir from '../store/useDir';
 
 interface IBaseActionProps {
     icon: LucideIcon;
@@ -13,6 +14,7 @@ type Status = 'normal' | 'loading' | 'done';
 
 export default function BaseAction(props: IBaseActionProps) {
     const { onClick, icon, tip, size = 16 } = props;
+    const { dir } = useDir();
     const [status, setStatus] = useState<Status>('normal')
     const onActionClick = async (_e: any) => {
         setStatus('loading');
@@ -29,7 +31,7 @@ export default function BaseAction(props: IBaseActionProps) {
     const Icon = icon;
     return (
         // <Tooltip className='' tip={tip} align='center' side='top'>
-        <div className='h-6 w-auto flex flex-row items-center justify-center text-sm m-1 cursor-pointer' onClick={onActionClick}>
+        <div dir={dir} className='h-6 w-auto flex flex-row items-center justify-center text-sm m-1 cursor-pointer' onClick={onActionClick}>
             {
                 status == 'normal' && <Icon height={size} width={size} />
             }

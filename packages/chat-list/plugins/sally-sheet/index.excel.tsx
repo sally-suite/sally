@@ -239,6 +239,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   // analyzeDataRange: (content: string) => Promise<void>;
   // showSheetInfo: (message: IChatMessage) => void;
   onReceive = async (message: IChatMessage) => {
+    console.log(message)
     const { setTyping } = this.context;
     setTyping(true);
 

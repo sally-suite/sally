@@ -1,6 +1,8 @@
 import Tooltip from 'chat-list/components/tooltip';
 import { LucideIcon } from 'lucide-react';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import useDir from '../store/useDir';
 
 interface Option {
     [key: string]: any;
@@ -17,16 +19,17 @@ interface DropdownMenuProps {
     children: React.ReactNode;  // 允许传入自定义触发元素
     valueField?: string;
     textField?: string;
-    renderOption?: (option: Option) => React.ReactNode;
+    renderOption?: (option: Option, index: number) => React.ReactNode;
     onOpen?: () => void;
     onClose?: () => void;
 }
 
 const DropdownMenu: React.FC<DropdownMenuProps> = ({ onOpen, onClose, valueField = 'value', textField = 'text', options, onChange, renderOption, children }) => {
     const [isOpen, setIsOpen] = useState(false);
-    const [menuPosition, setMenuPosition] = useState({ top: '100%', left: 0 });
+    const [menuPosition, setMenuPosition] = useState({ top: '100%', left: 0, reverse: false });
     const buttonRef = useRef<HTMLDivElement | null>(null);
     const menuRef = useRef<HTMLDivElement | null>(null);
+    const { dir } = useDir();
 
     useEffect(() => {
         if (!isOpen || !buttonRef.current || !menuRef.current) return;
@@ -34,19 +37,20 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ onOpen, onClose, valueField
         const handlePosition = () => {
             const buttonRect = buttonRef.current.getBoundingClientRect();
             const menuRect = menuRef.current.getBoundingClientRect();
-
+            let reverse = false;
             let top = '100%';
             let left = - menuRect.width / 5
 
             if (buttonRect.bottom + menuRect.height > window.innerHeight) {
                 top = `-${menuRect.height}px`; // 向上弹出
+                reverse = true;
             }
 
             if (buttonRect.left + menuRect.width > window.innerWidth) {
                 left = window.innerWidth - buttonRect.right - menuRect.width; // 左侧对齐
             }
 
-            setMenuPosition({ top, left });
+            setMenuPosition({ top, left, reverse });
         };
 
         handlePosition();
@@ -75,9 +79,17 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ onOpen, onClose, valueField
         if (onClose)
             onClose()
     };
+    const reverseArray = useMemo(() => {
+        // 反转数组，返回一个新的数组
+        const result = options.map((item, index) => options[options.length - 1 - index]);
+        return result;
+    }, [options]);
 
+    const opts = menuPosition.reverse ? reverseArray : options;
     return (
-        <div className="relative w-full h-full flex items-center justify-center "
+        <div
+            dir={dir}
+            className="relative w-full h-full flex items-center justify-center "
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
         >
@@ -92,12 +104,15 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ onOpen, onClose, valueField
                     <div
                         className=" rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5"
                     >
-                        <div className="py-1">
-                            {options.map((item) => {
+                        <div className="py-1" onClick={(e) => {
+                            e.stopPropagation();
+                            setIsOpen(false);
+                        }}>
+                            {opts.map((item, i) => {
                                 if (renderOption) {
                                     return (
                                         <div key={item[valueField]} className=' relative group'>
-                                            {renderOption(item)}
+                                            {renderOption(item, i)}
                                         </div>
                                     )
                                 }
@@ -113,9 +128,9 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ onOpen, onClose, valueField
                                                         handleItemClick(item[valueField])
                                                     }
                                                 }}
-                                                className="flex items-center pl-4 pr-4 py-[6px] text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
+                                                className="flex items-center select-none pl-4 pr-4 py-1 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
                                             >
-                                                <item.icon width={16} height={16} className="mr-2" />
+                                                <item.icon width={16} height={16} className={dir == 'ltr' ? 'mr-2' : 'ml-2'} />
                                                 {item[textField]}
                                             </div>
                                             {
@@ -126,7 +141,7 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ onOpen, onClose, valueField
                                                                 return (
                                                                     <div
                                                                         key={subItem[valueField]}
-                                                                        className="flex items-center pl-4 pr-6 py-2 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
+                                                                        className="flex items-center pl-4 pr-6 py-1 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
                                                                         onClick={(e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
                                                                             e.stopPropagation();
                                                                             handleItemClick(item[valueField], subItem[valueField])
@@ -160,7 +175,7 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ onOpen, onClose, valueField
                                             e.stopPropagation();
                                             handleItemClick(item[valueField])
                                         }}
-                                        className="block pl-4 pr-4 py-1 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
+                                        className="block min-w-[100px] pl-4 pr-4 py-1 cursor-pointer select-none text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
                                     >
                                         {item[textField]}
                                     </div>

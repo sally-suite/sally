@@ -10,7 +10,7 @@ import {
   SHEET_CHAT_TRANSLATE_MODE,
   SHEET_CHAT_TRANSLATE_STYLE,
 } from 'chat-list/config/translate';
-import TransStyleList from '../trans-style-list';
+import TransStyleList from '../trans-box/trans-style-list';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { ArrowUpDown } from 'lucide-react';
 

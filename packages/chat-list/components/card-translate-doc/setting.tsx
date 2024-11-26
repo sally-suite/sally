@@ -16,7 +16,7 @@ import {
   SHEET_CHAT_TRANSLATE_ENGINE,
   SHEET_CHAT_TRANSLATE_STYLE,
 } from "chat-list/config/translate";
-import TransStyleList from "../trans-style-list";
+import TransStyleList from "../trans-box/trans-style-list";
 import { useTranslation } from 'react-i18next'
 import { Input } from "../ui/input";
 import { ArrowRightLeft, ArrowUpDown } from "lucide-react";

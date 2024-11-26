@@ -173,7 +173,7 @@ export const translate = async (params: {
         transDataPrompt += `\n\nTranslate the text in XML tag <text></text> into ${language} language in a ${tone} tone,Translate strictly from the text without expanding it, retaining the original format,output result without tag.`
     }
 
-    const result = await chatByPrompt(transDataPrompt, null, {
+    const result = await chatByPrompt(null, transDataPrompt, {
         temperature: 0.7,
         stream: true
     }, callback)

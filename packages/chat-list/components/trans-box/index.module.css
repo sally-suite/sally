@@ -278,7 +278,7 @@
 }
 .selectedTextWarper {
   display: block;
-  max-height: 150px;
+  max-height: 300px;
   overflow-y: scroll;
   background: #fff;
   border-radius: 10px;

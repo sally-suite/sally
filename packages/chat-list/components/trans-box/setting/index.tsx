@@ -6,6 +6,7 @@ import Toolbar from '../toolbar';
 import Checkbox from '../checkbox';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitch from '../language-switch'
+import useDir from '../store/useDir';
 export interface ISettingProps {
     disableSetting: { localDisable: boolean, globalDisable: boolean },
     list: { id: string, name: string }[]
@@ -17,6 +18,7 @@ export interface ISettingProps {
 export default function Setting(props: ISettingProps) {
     const { list, onChange, disableSetting = { localDisable: false, globalDisable: false }, onDisableSetting } = props;
     const { t } = useTranslation('side')
+    const { dir } = useDir();
     const [plgs, setPlgs] = useState([])
     const onCheckPlugins = (id: string) => {
         const checked = list.find(p => p.id === id) ? true : false;
@@ -44,7 +46,7 @@ export default function Setting(props: ISettingProps) {
     }, [list])
 
     return (
-        <div className={styles.setting}>
+        <div dir={dir} className={styles.setting}>
             {/* <div className='mt-4'>
                 <div className="text-base font-bold">
                     🛠️ {t('toolbar_setting')}
@@ -85,7 +87,7 @@ export default function Setting(props: ISettingProps) {
             </div>
             <div className='mt-4'>
                 <div className="text-base font-bold">
-                    🚫 {t('disable_setting')}
+                    {t('disable_setting')}
                 </div>
                 <div className="flex flex-col items-start text-sm mt-2 mb-4">
                     <div className="flex flex-row items-center justify-center cursor-pointer" onClick={onCheckChange.bind(null, 'localDisable')}>

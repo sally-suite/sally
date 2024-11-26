@@ -24,22 +24,20 @@ export default function CheckContext({ className = '' }: { className?: string })
     const [address, setAddress] = useState('');
     const lastAddress = useRef({ address: '' });
 
-    const checkContext = async () => {
+    const updateContext2 = async () => {
         try {
             setStatus('running')
-            // setQuestions([]);
-            // const sheetInfo = await sheetApi.getSheetInfo();
-            // const currentSheet = sheetInfo.sheetInfo.find(p => p.sheetName == sheetInfo.current)
-            // const heads = currentSheet.headers.map(p => p.name);
-            // if (heads.length <= 0 || (heads.filter(p => !p).length / heads.length) >= 0.5) {
-            //     setStatus('failed');
-            //     // appendMsg(buildChatMessage(<CardCheckHeader status={'failed'} heads={heads} />, 'card', 'assistant'));
-            // } else {
-            //     setStatus('success');
-            //     // appendMsg(buildChatMessage(<CardCheckHeader status={'success'} heads={heads} />, 'card', 'assistant'));
-            // }
             const sheetInfo = await sheetApi.getSheetInfo();
+            if (!sheetInfo) {
+                setStatus('success');
+                return;
+            }
             const address = sheetInfo.activeRange;
+
+            if (lastAddress.current.address == address) {
+                setStatus('success')
+                return;
+            }
 
             lastAddress.current.address = address;
             setAddress(address);
@@ -48,7 +46,7 @@ export default function CheckContext({ className = '' }: { className?: string })
             setStatus('success');
 
         } catch (e) {
-            console.log(e.message)
+            console.log(e)
             setStatus('failed');
             // appendMsg(buildChatMessage(<CardCheckHeader status={'failed'} heads={[]} />, 'card', 'assistant'));
         }
@@ -72,13 +70,12 @@ export default function CheckContext({ className = '' }: { className?: string })
 
             lastAddress.current.address = address;
             setAddress(address);
-            // const sheetInfo = await sheetApi.getSheetInfo();
-            setDataContext(address)
+
+            const sheetInfo = await sheetApi.getSheetInfo();
+            setDataContext(JSON.stringify(sheetInfo, null, 2))
         })
     }
-    const checkHeader = async () => {
-        await checkContext();
-    }
+
     const updateContext = async () => {
         setStatus('running')
         const address = await sheetApi.getRangeA1Notation();

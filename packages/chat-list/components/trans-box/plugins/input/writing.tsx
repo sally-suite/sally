@@ -18,7 +18,7 @@ import ReplayAction from '../../actions/Replay';
 import { useTranslation } from 'react-i18next';
 import { replaceText } from 'chat-list/utils/writing';
 import { Textarea } from 'chat-list/components/ui/textarea';
-import ToneList from 'chat-list/components/trans-style-list/selector';
+import ToneList from 'chat-list/components/trans-box/trans-style-list/selector';
 
 type IStatus = 'inputing' | 'translating' | 'translated';
 

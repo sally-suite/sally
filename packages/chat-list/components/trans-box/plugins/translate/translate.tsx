@@ -2,8 +2,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import styles from '../../index.module.css';
 import { translate } from 'chat-list/service/translate';
-import LanguageList from 'chat-list/components/language-list/selector';
-import ToneList from 'chat-list/components/trans-style-list/selector';
+// import LanguageList from 'chat-list/components/language-list/selector';
+import ToneList from 'chat-list/components/trans-box/trans-style-list/selector';
 import useChromeStore from 'chat-list/hook/useChromeStore';
 import { getLanguage } from 'chat-list/data/translate/languages';
 import ReplaceAction from '../../actions/Replace';
@@ -13,17 +13,22 @@ import ReplayAction from '../../actions/Replay';
 import { IPluginComponentProps } from '../types';
 import { SendButton } from 'chat-list/components/composer/Composer/SendButton';
 import { Textarea } from 'chat-list/components/ui/textarea';
-import { ArrowRightLeft, StopCircle } from 'lucide-react';
+import { ArrowRightLeft, ChevronDown, StopCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Container from '../../container';
+import LanguageList from './menu';
+import useLanguages from './useLanguages'
+import Button from '../../button';
 
 type IStatus = 'inputing' | 'translating' | 'translated';
 
 const App = (props: IPluginComponentProps) => {
-  const { selectedRange, selectedText, pin, onPin, position, onPositionChange, onClose } = props;
+  const { selectedRange, selectedText, pin, onPin, position, params: defaultParams, onPositionChange, onClose } = props;
   const [translateText, setTranslateText] = useState('');
   const [status, setStatus] = useState<IStatus>('inputing');
   const statusRef = useRef<IStatus>('inputing');
+  const [params, setParams] = useState(defaultParams);
+
   const transTextEle = useRef<HTMLDivElement>();
   // const [lang, setLang] = useState(pageLanguage)
   const { t, i18n } = useTranslation(['translate', 'side']);
@@ -31,9 +36,9 @@ const App = (props: IPluginComponentProps) => {
 
   const [inputText, setInputText] = useState(selectedText)
 
-  const { value: lang, setValue: setLang, loading: langLoading } = useChromeStore<string>('trans-box-to-lang', '');
-  const { value: fromLang, setValue: setFromLang } = useChromeStore<string>('trans-box-from-ang', '');
-  const { value: tone, setValue: setTone } = useChromeStore<string>('trans-box-tone', '');
+  const { langs, loading: langLoading } = useLanguages();
+  const [lang, setLang] = useState('');
+  const { value: tone, setValue: setTone, loading: toneLoading } = useChromeStore<string>('trans-box-tone', 'formal');
 
   const inputRef = useRef(null);
 
@@ -42,30 +47,29 @@ const App = (props: IPluginComponentProps) => {
     setStatus(sta)
   }
 
-  const onLanChange = async (value: string) => {
-    setLang(value);
-    await translateToLang(value || i18n.resolvedLanguage, inputText)
+  // const onLanChange = async (value: string) => {
+  //   setLang(value);
+  //   await translateToLang(value || i18n.resolvedLanguage, inputText)
 
+  // }
+  const onLanChange = async ({ code }: { code: string }) => {
+    setLang(code);
+    await translateToLang(code || i18n.resolvedLanguage, inputText, tone)
+    // setParams({ ...params, code })
   }
-  const onFromLanChange = (value: string) => {
-    setFromLang(value);
-  }
-  const onToneChange = (value: string) => {
+
+  const onToneChange = async (value: string) => {
     setTone(value);
+    await translateToLang(lang || i18n.resolvedLanguage, inputText, value)
   }
-  const switchLang = async () => {
-    const temp = fromLang;
-    setFromLang(lang);
-    setLang(temp);
-    await translateToLang(temp || i18n.resolvedLanguage, inputText)
-  }
+
   const stopGen = () => {
     if (stopRef.current) {
       stopRef.current();
     }
     setRefStatus('translated');
   }
-  const translateToLang = async (lang: string, inputText: string) => {
+  const translateToLang = async (lang: string, inputText: string, tone?: string) => {
     setRefStatus('translating');
     setTranslateText('');
     const diffText = inputText;
@@ -84,16 +88,37 @@ const App = (props: IPluginComponentProps) => {
       }
     });
   }
+  const regenerate = async () => {
+    await translateToLang(lang || i18n.resolvedLanguage, inputText, tone)
+  }
   const onSent = async () => {
-    await translateToLang(lang || i18n.resolvedLanguage, inputText)
+    await translateToLang(lang || i18n.resolvedLanguage, inputText, tone)
   }
 
+  // useEffect(() => {
+  //   setInputText(selectedText);
+  //   if (lang) {
+  //     translateToLang(lang || i18n.resolvedLanguage, selectedText);
+  //   }
+  // }, [selectedText, lang])
+
   useEffect(() => {
-    setInputText(selectedText);
-    if (!langLoading) {
-      translateToLang(lang || i18n.resolvedLanguage, selectedText);
+    if (!selectedText) {
+      return;
     }
-  }, [selectedText, langLoading])
+    if (langLoading || toneLoading) {
+      return;
+    }
+    setInputText(selectedText);
+    if (params.code) {
+      setLang(params.code);
+      translateToLang(params.code || i18n.resolvedLanguage, selectedText, tone);
+    }
+  }, [params, selectedText, langLoading, toneLoading])
+
+  useEffect(() => {
+    setParams(defaultParams);
+  }, [defaultParams])
 
   return (
     <Container
@@ -121,11 +146,22 @@ const App = (props: IPluginComponentProps) => {
             </div>
           </div> */}
           <div className='flex flex-row items-center'>
-            <span>{t('to_language_label')}</span>
-            <LanguageList className="w-32" value={lang} onChange={onLanChange} />
+            <span className='whitespace-nowrap'>{t('to_language_label')}</span>
+            <Button onClick={regenerate} className='flex flex-row items-center h-8 py-0 px-2'>
+              <span >
+                {langs.find(p => p.value == lang)?.text || lang}
+              </span>
+              <LanguageList onActive={onLanChange} >
+                <span className='border-l border-gray-300 pl-2 h-full flex items-center'>
+                  <span className='hover:rotate-180 transition-all duration-200 ease-in-out' >
+                    <ChevronDown height={16} width={16} />
+                  </span>
+                </span>
+              </LanguageList>
+            </Button>
           </div>
-          <div className='w-40 flex flex-row items-center'>
-            <span>{t('tone_label')}</span>
+          <div className='flex flex-row items-center'>
+            <span className=' whitespace-nowrap'>{t('tone_label')}</span>
             <ToneList value={tone} className=" w-24" onChange={onToneChange} />
           </div>
         </div>

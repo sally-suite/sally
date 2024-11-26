@@ -1,12 +1,12 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import styles from './index.module.css';
-import { IPagePlugin, IPluginComponentProps, SelectedRange } from '../plugins/types';
+import { IPagePlugin, SelectedRange } from '../plugins/types';
 import cn from 'classnames';
-import Icon from 'chat-list/components/icon';
-import { LucideIcon, Menu, Pin, X, } from 'lucide-react';
+import { Globe, Menu, Pin, X, } from 'lucide-react';
 import Tooltip from 'chat-list/components/tooltip';
 import { useTranslation } from 'react-i18next';
 import DropdownMenu from '../dropdown-menu';
+import useDir from '../store/useDir';
 
 export type CloseType = 'close' | 'hide_until_next_visit' | 'disable_on_current_page' | 'disable_globally';
 
@@ -20,6 +20,7 @@ export interface IToolbarProps {
     onClose?: (type?: CloseType) => void,
     openSidePanel?: () => void,
     onPin?: (id: string) => void,
+    onSetting?: (e: Event) => void,
 }
 
 const DISABLE_OPTIONS = [
@@ -36,12 +37,22 @@ const DISABLE_OPTIONS = [
 
 export default function Toolbar(props: IToolbarProps) {
 
-    const { selectedText, selectedRange, plugins, pinPlugins = [], active, onChangeActive = () => void 0,
-        onClose, openSidePanel,
-        onPin
+    const {
+        selectedText,
+        selectedRange,
+        plugins,
+        pinPlugins = [],
+        active,
+        onChangeActive = () => void 0,
+        onClose,
+        openSidePanel,
+        onPin,
+        onSetting = () => void 0
     } = props;
-    const { t } = useTranslation(['side'])
+    const { t, i18n } = useTranslation(['side'])
+    const { dir } = useDir();
 
+    const [settingOptions, setSettingOptions] = useState([])
     const onToolItemClick = (id: string, params: any, e: Event) => {
         e?.preventDefault();
         e?.stopPropagation();
@@ -53,6 +64,27 @@ export default function Toolbar(props: IToolbarProps) {
         onPin?.(id);
         // onClose?.();
     }
+    const initSettingOptions = () => {
+        let options: any = plugins.map((plg) => {
+            return {
+                value: plg.id,
+                text: t(plg.id),
+                icon: plg.icon,
+            }
+        })
+
+        options = options.concat([{
+            value: 'language',
+            text: t('language_setting'),
+            icon: Globe,
+        }])
+        setSettingOptions(options)
+    }
+
+    useEffect(() => {
+        initSettingOptions();
+    }, [])
+
     return (
         <div className={styles.bar}   >
             {
@@ -120,24 +152,32 @@ export default function Toolbar(props: IToolbarProps) {
                 />
             </div> */}
             <DropdownMenu
-                options={plugins.map((plg) => {
-                    return {
-                        value: plg.id,
-                        text: t(plg.id),
-                        icon: plg.icon,
-                    }
-                })}
+                options={settingOptions}
                 renderOption={(item) => {
+                    if (item.value === 'language') {
+                        return (
+                            <div
+                                key={item.value}
+                                className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
+                                onClick={onSetting}
+                            >
+                                <span className='flex-1 flex flex-row  items-center pr-2'>
+                                    <item.icon width={16} height={16} className={dir == 'ltr' ? 'mr-2' : 'ml-2'} />
+                                    {item.text}
+
+                                </span>
+                            </div>
+                        )
+                    }
                     const pin = pinPlugins.find((plg) => plg.id == item.value);
                     return (
                         <div
-                            onClick={() => { console.log('first') }}
                             className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
                         >
                             <span className='flex-1 flex flex-row  items-center pr-2'
                                 onClick={onPinCick.bind(null, item.value)}
                             >
-                                <item.icon width={16} height={16} className="mr-2" />
+                                <item.icon width={16} height={16} className={dir == 'ltr' ? 'mr-2' : 'ml-2'} />
                                 {item.text}
                             </span>
                             <span

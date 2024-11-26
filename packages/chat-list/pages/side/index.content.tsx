@@ -236,8 +236,8 @@ const App = () => {
     }
 
     function showSetting(e: any) {
-        e.preventDefault();
-        e.stopPropagation();
+        e?.preventDefault();
+        e?.stopPropagation();
         // const target = e.currentTarget as HTMLElement;
         const { left, top } = getCenterPosition(500, 500);
         setBoxPosition({
@@ -384,6 +384,11 @@ const App = () => {
         await setToken(token);
         await setLicenseConfig(licenseKey || '');
         setIsAuth(true);
+    }
+
+    const onSetting = () => {
+        console.log('setting')
+        setSettingVisible(false);
     }
 
     useEffect(() => {
@@ -541,7 +546,7 @@ const App = () => {
     if (!enable) return null;
 
     return (
-        <div onSelect={(e) => e.stopPropagation()} ref={containerRef} >
+        <div onSelect={(e) => e.stopPropagation()} ref={containerRef} style={{ display: 'none' }} >
             {
                 barVisible && (
                     <div
@@ -561,6 +566,7 @@ const App = () => {
                             openSidePanel={openSidePanel}
                             active={''}
                             onPin={onPinPlugin}
+                            onSetting={showSetting}
                         />
                     </div>
                 )

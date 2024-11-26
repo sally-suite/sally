@@ -6,7 +6,7 @@ import useLocalStore from "chat-list/hook/useLocalStore";
 import {
   SHEET_CHAT_TRANSLATE_MODE,
 } from "chat-list/config/translate";
-import TransStyleList from "../trans-style-list";
+import TransStyleList from "../trans-box/trans-style-list";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { getValues } from 'chat-list/service/sheet';
 import sheeApi from '@api/sheet'

@@ -10,6 +10,7 @@ import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { Input } from 'chat-list/components/ui/input';
 import userApi from '@api/user';
+import useDir from '../store/useDir';
 
 interface IChatListProps {
     title?: string | React.ReactNode;
@@ -40,7 +41,6 @@ const App = (props: IChatListProps) => {
     // const [lang, setLang] = useState(pageLanguage)
     const isFixed = useRef(false);
     const { t } = useTranslation(['side', 'base'])
-
     // const { value: position, setValue: setPosition } = useLocalStore<{ top: number, left: number }>(`trans-box-pos`, { top: boxPosition.top, left: boxPosition.left });
     const [position, setPosition] = useState<{ top: number, left: number }>({ top: boxPosition.top, left: boxPosition.left })
     const [isDragging, setIsDragging] = useState(false);
