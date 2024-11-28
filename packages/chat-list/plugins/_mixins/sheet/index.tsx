@@ -187,8 +187,12 @@ export const dataRangeAnalyzeMixin = {
             await this.introduceCapabilities(message);
             return;
         }
-
-        const sheet = await sheetApi.getSheetInfo();
+        let sheet;
+        if (message.context) {
+            sheet = JSON.parse(message.context);
+        } else {
+            sheet = await sheetApi.getSheetInfo();
+        }
         const activeRange = sheet.activeRange;
         if (!this.isSelectedRange(activeRange)) {
             const addr = await sheetApi.getRangeA1Notation()
@@ -201,7 +205,7 @@ export const dataRangeAnalyzeMixin = {
                 const tool = tools.find(p => p.name == item.id);
                 return { name: snakeToWords(tool.name), description: tool.description }
             })
-            this.push({ role: 'user', content: message.content })
+            this.push({ role: 'user', content: message.context + '\n\n' + message.content })
             const newMsg = this.buildChatMessage('', 'text', message.to, 'assistant');
             let isAppend = false;
             const understand = platform == 'google' ? understandPrompt : understandPromptExcel;
@@ -210,7 +214,7 @@ export const dataRangeAnalyzeMixin = {
                 sheet_info: sheetInfo,
                 tool_list: JSON.stringify(toolList, null, 2),
                 language: (message.content as string).substring(0, 2)
-            }, { stream: true }, (done, result) => {
+            }, { stream: true, model: 'gpt-4o' }, (done, result) => {
                 if (!result.content) {
                     return;
                 }

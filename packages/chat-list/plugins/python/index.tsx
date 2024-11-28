@@ -12,6 +12,7 @@ import { initEnv } from "chat-list/tools/sheet/python/util";
 import avatarPng from 'chat-list/assets/img/python-32.png';
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import ContextSheet from "chat-list/components/context-sheet";
+import { ISheetInfo } from "chat-list/types/api/sheet";
 /**
  * Code generation and run it in Google Apps Script
  */
@@ -54,9 +55,9 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   };
   tools = ['pip_install', 'python_interpreter'];
   // agents = [];
-  injectContext = async () => {
-    return await getSheetInfo()
-  }
+  // injectContext = async () => {
+  //   return await getSheetInfo()
+  // }
   initialize = false
   // async onReceive(message: IChatMessage, options?: { stream: boolean; }): Promise<any> {
   //   const { showMessage } = this.context;
@@ -72,9 +73,9 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   // analyzeDataRange: (content: string) => Promise<void>;
   // showSheetInfo: (message: IChatMessage) => void;
   renderMessageContext = (context: string) => {
-    // const sheetInfo: ISheetInfo = JSON.parse(context);
+    const sheetInfo: ISheetInfo = JSON.parse(context);
     return (
-      <ContextSheet address={context} />
+      <ContextSheet address={sheetInfo.activeRange} />
     )
   }
   onReceive = async (message: IChatMessage) => {

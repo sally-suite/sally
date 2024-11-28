@@ -2,7 +2,6 @@ import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import { IMessageBody } from "chat-list/types/chat";
 import instruction from './promps/instruction.md'
-import { getSheetInfo } from "chat-list/service/sheet";
 import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
@@ -10,6 +9,7 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce'
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import ContextSheet from "chat-list/components/context-sheet";
+import { ISheetInfo } from "chat-list/types/api/sheet";
 /**
  * Main service, task split ,plan
  */
@@ -107,16 +107,16 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   }
   tools = ['generate_table', 'complete_table', 'generate_function', 'generate_pivot_table', 'code_interpreter'];
   agents = ['intelligent', 'translate', 'analyst', 'vision', 'coder', 'python'];
-  injectContext = async () => {
-    return await getSheetInfo()
-  }
+  // injectContext = async () => {
+  //   return await getSheetInfo()
+  // }
   // getTableImage: () => Promise<any>;
   // analyzeDataRange: (content: string) => Promise<void>;
   // showSheetInfo: (message: IChatMessage) => void;
   renderMessageContext = (context: string) => {
-    // const sheetInfo: ISheetInfo = JSON.parse(context);
+    const sheetInfo: ISheetInfo = JSON.parse(context);
     return (
-      <ContextSheet address={context} />
+      <ContextSheet address={sheetInfo.activeRange} />
     )
   }
   onReceive = async (message: IChatMessage) => {
@@ -127,6 +127,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     }
     if (message.mentions.length == 0 && this.memory.length == 0) {
       setTyping(true);
+
       await (this as any).showSheetInfo(message);
       return;
     }

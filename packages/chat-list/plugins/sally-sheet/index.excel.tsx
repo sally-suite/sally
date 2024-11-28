@@ -1,18 +1,14 @@
-import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { IMessageBody } from "chat-list/types/chat";
 import instruction from './promps/instruction.md'
-import { getSheetInfo } from "chat-list/service/sheet";
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 // import introduce from './promps/introduce.md'
-import { blobToBase64Image, resizeImg } from "chat-list/utils";
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import ContextSheet from "chat-list/components/context-sheet";
-import sheetApi from '@api/sheet';
+import { ISheetInfo } from "chat-list/types/api/sheet";
 
 /**
  * Main service, task split ,plan
@@ -205,41 +201,20 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   };
   tools = ['generate_table', 'complete_table', 'generate_function', 'generate_pivot_table', 'code_interpreter'];
   agents = ['intelligent', 'translate', 'vision', 'python', 'vba'];
-  injectContext = async () => {
-    return await getSheetInfo()
-  }
+  // injectContext = async () => {
+  //   return await getSheetInfo()
+  // }
   renderMessageContext = (context: string) => {
-    // const sheetInfo: ISheetInfo = JSON.parse(context);
+    const sheetInfo: ISheetInfo = JSON.parse(context);
     return (
-      <ContextSheet address={context} />
+      <ContextSheet address={sheetInfo.activeRange} />
     )
-  }
-  convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {
-    const { text, files } = message;
-    const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
-      const base64 = await blobToBase64Image(file);
-      const url = await resizeImg(base64, 512, 512)
-      // console.log(url)
-      return {
-        type: 'image_url',
-        image_url: {
-          url
-        }
-      }
-    });
-
-    const images = await Promise.all(ps);
-    const msgs: any = [{ type: 'text', text: text }, ...images];
-    return {
-      role: 'user',
-      content: msgs
-    }
   }
   // getTableImage: () => Promise<any>;
   // analyzeDataRange: (content: string) => Promise<void>;
   // showSheetInfo: (message: IChatMessage) => void;
   onReceive = async (message: IChatMessage) => {
-    console.log(message)
+
     const { setTyping } = this.context;
     setTyping(true);
 

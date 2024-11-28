@@ -189,7 +189,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
         // }
     }, [value])
     return (
-        <div className="flex flex-row">
+        <div className="flex flex-row items-center">
             <Select
                 // className={cn('h-9', className)}
                 value={value}
@@ -230,7 +230,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
             {
                 (!value.startsWith('glm')) && (
                     <Tooltip tip={t('common.set_openai_key', 'Set OpenAI Key')}>
-                        <Icon name='openai' className="ml-1" style={{
+                        <Icon name='openai' className="ml-1 cursor-pointer" style={{
                             width: 16,
                             height: 16
                         }} onClick={() => {

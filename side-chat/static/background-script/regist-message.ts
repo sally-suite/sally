@@ -15,4 +15,29 @@ export const registMessage = () => {
             return true;  // 表示 sendResponse 是异步的
         }
     });
+    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+        if (message.action === "google_login") {
+            chrome.identity.launchWebAuthFlow(
+                {
+                    url: 'https://accounts.google.com/o/oauth2/v2/auth?' +
+                        'client_id=502322973058-umbm1amrqopdefhrac3cqcfr6uhu1rtp.apps.googleusercontent.com&' +
+                        'response_type=token&' +
+                        'redirect_uri=https://eomgoeagcnhiodfbghbojilbdlhlkllf.chromiumapp.org/&' +
+                        'scope=email',
+                    interactive: true
+                },
+                (redirectUrl) => {
+                    if (chrome.runtime.lastError) {
+                        sendResponse({ error: chrome.runtime.lastError.message });
+                    } else {
+                        const token = new URL(redirectUrl).hash.match(/access_token=([^&]*)/)[1];
+                        sendResponse({ token });
+                    }
+                }
+            );
+            // 必须返回 true 以使异步响应生效
+            return true;
+        }
+    });
+
 }

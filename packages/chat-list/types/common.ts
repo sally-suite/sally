@@ -15,3 +15,8 @@ declare module 'gapi' {
     const value: any;
     export default value;
 }
+
+declare module 'chrome' {
+    const value: any;
+    export default value;
+}

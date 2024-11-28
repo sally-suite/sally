@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { Input } from 'chat-list/components/ui/input';
 import userApi from '@api/user';
 import Button from 'chat-list/components/trans-box/button';
+import chromePng from 'chat-list/assets/img/chrome-48.png'
 // import { tag } from 'chat-list/apps/side/shadow-dom';
 
 const LatexSites = ['overleaf.com', 'keepresearch.com', 'sharelatex.com']
@@ -386,6 +387,15 @@ const App = () => {
         setIsAuth(true);
     }
 
+    const onGoogleLogin = async () => {
+        if (!window.chrome) {
+            return;
+        }
+        window.chrome.runtime.sendMessage({ action: "google_login" }, (response) => {
+            console.log('Login Response:', response);
+        });
+    }
+
     const onSetting = () => {
         console.log('setting')
         setSettingVisible(false);
@@ -419,7 +429,7 @@ const App = () => {
                 const selection = window.getSelection();
                 const selectedText = selection.toString().trim();
                 // console.log('selectedText', selectedText)
-                if (!selectedText) {
+                if (!selectedText || selectedText.length < 2) {
                     if (barVisible) {
                         if (!isPined) {
                             onClose();
@@ -475,8 +485,11 @@ const App = () => {
                         const toolWidth = (activePlugins.length + 2) * 32;
                         const left = window.innerWidth - toolWidth;
                         const top = e.clientY + 20;
+                        const bottomEdge = window.innerHeight - 40; // 20 是工具条底部与窗口底部的距离
+                        const adjustedTop = Math.min(top, bottomEdge - 40); // 确保工具条不会超出窗口底部
+
                         setBarPosition({
-                            top: top > 0 ? top : (e.clientY + 20),
+                            top: adjustedTop > 0 ? adjustedTop : 20,
                             // left: e.clientX > left ? left : e.clientX,
                             right: e.clientX > left ? 0 : (window.innerWidth - e.clientX - toolWidth),
                         });
@@ -722,22 +735,39 @@ const App = () => {
                     setSettingVisible(false);
                 }}
             >
-                <div className='flex flex-row space-x-1 py-2 w-full'>
-                    <Input className='h-8 flex-1' placeholder={t('base:common.license.input_placeholder')}
-                        value={licenseKey}
-                        onChange={(event) => {
-                            setLicenseKey(event.target.value);
-                        }}
-                    />
-                    <Button className='h-8' onClick={onLogin}>
-                        {t('base:common.login')}
+                <div className='pb-2 flex flex-col items-center'>
+                    {/* <Button
+                        className="mb-1 h-10 pr-4 rounded-full"
+                        onClick={onGoogleLogin}
+                    >
+                        <img
+                            className='h-6 w-6'
+                            src={chromePng}
+                            height={28}
+                            width={28}
+                            alt="google"
+                        />
+                        <span className="ml-2">Sign in with Google</span>
                     </Button>
-                </div>
-                <div>
-                    <p className="px-1 text-sm" dangerouslySetInnerHTML={{
-                        __html: t('base:common.license.desc')
-                    }}>
-                    </p>
+
+                    <hr className='my-2 bg-gray-500 w-[80%]' /> */}
+                    <div className='flex flex-row space-x-1 py-2 w-full'>
+                        <Input className='h-8 flex-1' placeholder={t('base:common.license.input_placeholder')}
+                            value={licenseKey}
+                            onChange={(event) => {
+                                setLicenseKey(event.target.value);
+                            }}
+                        />
+                        <Button className='h-8' onClick={onLogin}>
+                            {t('base:common.login')}
+                        </Button>
+                    </div>
+                    <div>
+                        <p className="px-1 text-sm" dangerouslySetInnerHTML={{
+                            __html: t('base:common.license.desc')
+                        }}>
+                        </p>
+                    </div>
                 </div>
             </Container>
             <Container isVisible={settingVisible} title={t('setting')} position={boxPosition} onClose={() => {

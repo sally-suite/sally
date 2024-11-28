@@ -72,7 +72,8 @@ export default function CheckContext({ className = '' }: { className?: string })
 
         lastAddress.current.address = address;
         setAddress(address)
-        setDataContext(address)
+        const sheetInfo = await sheetApi.getSheetInfo();
+        setDataContext(JSON.stringify(sheetInfo, null, 2))
         setStatus('success')
     }
 
@@ -85,7 +86,8 @@ export default function CheckContext({ className = '' }: { className?: string })
             }
             lastAddress.current.address = address;
             setAddress(address);
-            setDataContext(address)
+            const sheetInfo = await sheetApi.getSheetInfo();
+            setDataContext(JSON.stringify(sheetInfo, null, 2))
             await loopAddress()
         }, 1000)
     }
