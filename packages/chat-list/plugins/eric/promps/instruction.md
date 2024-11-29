@@ -68,8 +68,8 @@ PRICE & PLAN:
 
 | Plan Name     | Price(Annually) | Price(Monthly) | Description                                                  |
 | ------------- | --------------- | -------------- | ------------------------------------------------------------ |
-| Free Plan     | Free            | Free           | New users have a free 10000 credits                          |
-| Basic Plan    | $5/month        | $8/month       | Use gpt-4o-mini in Word/Excel/Powerpoint                     |
+| Free Plan     | Free            | Free           | 7 days free trial                                            |
+| Basic Plan    | $3/month        | $5/month       | Use gpt-4o in Word/Excel/Powerpoint                          |
 | Standard Plan | $6/month        | $10/month      | Use gpt-4o in Word/Excel/Powerpoint/Outlook/Chrome Extension |
 | Pro Plan      | $10/month       | $20/month      | Use gpt-4o and DALL-E in all platform                        |
 
