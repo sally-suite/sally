@@ -13,6 +13,5 @@ Après avoir soumis votre avis, contactez-nous via Discord ou email pour obtenir
 
 **Prenez contact avec nous à tout moment :**
 
-- Whatsapp: [Whatsapp](https://wa.me/8619066504137)
 - Discord : [https://discord.gg/txPgpZmv36](https://discord.gg/txPgpZmv36)
 - Email : [sally-suite@hotmail.com](mailto:sally-suite@hotmail.com)
