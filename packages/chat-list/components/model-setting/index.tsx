@@ -126,13 +126,13 @@ export default function ModelSetting(props: IModelSettingProps) {
                         {t('common.clear', 'Clear')}
                     </Button>
 
-                    {
+                    {/* {
                         isEdit && !(setting.model === 'gpt-3.5-turbo' || setting.model === 'gpt-4o' || setting.model === 'gpt-4') && (
                             <Button variant='destructive' onClick={() => onRemove(setting.model)} >
                                 {t('common.remove', 'Remove')}
                             </Button>
                         )
-                    }
+                    } */}
                 </div>
             </Modal>
         </>
