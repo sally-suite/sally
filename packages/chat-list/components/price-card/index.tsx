@@ -17,6 +17,18 @@ const priceTime: any = {
     "10": '8'
 }
 
+const versions: any = {
+    "basic": "Basic",
+    "standard": "Standard",
+    "pro": "Pro",
+    "trial": "Trial",
+    "word": "Word",
+    "powerpoint": "Powerpoint",
+    "excel": "Excel",
+    "chrome": "Chrome",
+    "outook": "Outook"
+}
+
 export default function PriceCard() {
     const { t } = useTranslation('base');
     const { user, loading: userInfoLoading, points } = useUserState();
@@ -31,7 +43,7 @@ export default function PriceCard() {
         return null;
     }
 
-    if (user.version === 'pro' || user.version === 'standard' || user.version === 'trial' || user.version === 'basic') {
+    if (versions[user.version]) {
         return (
             <a href='https://www.sally.bot/profile' target='_blank' rel="noreferrer" className='text-xs rounded-full border px-2 cursor-pointer'>
                 {user.version.toUpperCase()}
