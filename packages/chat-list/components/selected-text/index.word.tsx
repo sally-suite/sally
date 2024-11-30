@@ -10,19 +10,18 @@ interface ISelectedTextProps {
 
 export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
-    const { t } = useTranslation();
+    // const { t } = useTranslation();
     const { setDataContext, dataContext, messages } = useChatState();
-    const [text, setText] = useState('');
+    // const [text, setText] = useState('');
     const lastText = useRef({ text: '' });
 
     const updateContext = async () => {
         const selectedText = await docApi.getSelectedText();
         let data = '';
         if (selectedText) {
-            data += `${selectedText}\n\n`;
-            setText(selectedText);
+            data += `${selectedText}`;
         }
-        setText(selectedText);
+        // setText(selectedText);
         setDataContext(data);
     }
     function init() {
@@ -31,7 +30,7 @@ export default function index(props: ISelectedTextProps) {
                 return;
             }
             lastText.current.text = text;
-            setText(text);
+            // setText(text);
             updateContext();
             onSelect?.(text);
         });
@@ -49,7 +48,7 @@ export default function index(props: ISelectedTextProps) {
                 return;
             }
             lastText.current.text = text;
-            setText(text);
+            // setText(text);
             updateContext();
             onSelect?.(text);
         });
@@ -74,10 +73,10 @@ export default function index(props: ISelectedTextProps) {
         <div className='flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white border-b justify-start sm:w-auto  rounded-t-sm '>
             <TextCursorInput height={14} width={14} className='text-gray-500' />
             <div className='flex-1 ml-1 text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis'>
-                {text}
+                {dataContext}
             </div>
             <span className='text-gray-500'>
-                [{text.length}]
+                [{dataContext.length}]
             </span>
             <span className='cursor-pointer' onClick={onDeselect}>
                 <X height={16} width={16} className='text-gray-500' />

@@ -10,7 +10,6 @@ let timer: NodeJS.Timeout = null;
 
 export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
-    const { t } = useTranslation();
     const [type, setType] = useState('text');
     const lastText = useRef({ text: '' });
     const { setDataContext, dataContext, messages, plugin } = useChatState();

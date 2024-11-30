@@ -28,6 +28,7 @@ import LanguageSelect from '../language-select';
 import Message from '../message';
 // import EricPromote from '../eric-promo'
 import Button from '../button';
+import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
 
 interface IChatListProps {
   className?: string;
@@ -277,6 +278,11 @@ const App = (props: IChatListProps) => {
       <ChatFooter />
       <LanguageSelect />
       {/* <EricPromote /> */}
+      {
+        (docType == 'doc' || docType == 'side') && (
+          <TextSelectionToolbar />
+        )
+      }
     </div>
   );
 };

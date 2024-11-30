@@ -12,8 +12,8 @@ interface ISelectedTextProps {
 
 export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
-    const { t } = useTranslation();
-    const [text, setText] = useState('');
+    // const { t } = useTranslation();
+    // const [text, setText] = useState('');
     const { setFileList, fileList, messages } = useChatState();
     const lastText = useRef({ text: '' });
     const { setDataContext, dataContext } = useChatState();
@@ -28,9 +28,9 @@ export default function index(props: ISelectedTextProps) {
 
         let data = '';
         if (selectedText) {
-            data += `${selectedText}\n\n`;
+            data += `${selectedText}`;
         }
-        setText(selectedText);
+        // setText(selectedText);
         setDataContext(data);
     }
     async function init() {
@@ -42,7 +42,7 @@ export default function index(props: ISelectedTextProps) {
                 }
                 lastText.current.text = text;
                 setDataContext(text);
-                setText(text as string);
+                // setText(text as string);
                 onSelect?.(text as string);
             } else if (type === 'image') {
                 // url 转 base64
@@ -56,7 +56,7 @@ export default function index(props: ISelectedTextProps) {
     }
     const onDeselect = () => {
         docApi.deselect();
-        setText('');
+        // setText('');
         setDataContext('');
     }
     useEffect(() => {
@@ -88,10 +88,10 @@ export default function index(props: ISelectedTextProps) {
                 {text.length > 5 && text.slice(0, 3)}
                 {text.length > 5 && <span className='text-gray-400'>...</span>}
                 {text.length > 5 && text.slice(text.length - 3)} */}
-                {text}
+                {dataContext}
             </div>
             <span className='text-gray-500'>
-                [{text.length}]
+                [{dataContext.length}]
             </span>
             <span className='cursor-pointer' onClick={onDeselect}>
                 <X height={16} width={16} className='text-gray-500' />
