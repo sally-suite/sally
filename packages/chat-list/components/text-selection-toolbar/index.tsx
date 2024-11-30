@@ -79,9 +79,14 @@ const TextSelectionToolbar = () => {
         const content = selectedText;
         const result = removeMentions(content)
         const html = await buildHtml(result)
-        await docApi.insertText(html, {
-            type: 'html'
-        });
+        if (platform == 'office' || platform == 'chrome') {
+            await docApi.insertText(html, {
+                type: 'html'
+            });
+        } else {
+            await docApi.insertText(result);
+        }
+
         setShowToolbar(false);
     };
 
