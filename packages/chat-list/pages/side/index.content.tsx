@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { Input } from 'chat-list/components/ui/input';
 import userApi from '@api/user';
 import Button from 'chat-list/components/trans-box/button';
+import { useSelection, SelectionProvider } from 'chat-list/components/trans-box/store/useSelection';
 // import { tag } from 'chat-list/apps/side/shadow-dom';
 
 const LatexSites = ['overleaf.com', 'keepresearch.com', 'sharelatex.com']
@@ -62,8 +63,9 @@ const App = () => {
     const [boxVisible, setBoxVisible] = useState<{ [x: string]: { params: any, visible: boolean } }>({})
     const [boxPosition, setBoxPosition] = useState({ top: 0, left: 0 })
     const [barPosition, setBarPosition] = useState({ top: 0, right: 0 })
-    const [selectedText, setSelectedText] = useState('');
-    const [selectedRange, setSelectedRange] = useState<SelectedRange>(null);
+    // const [selectedText, setSelectedText] = useState('');
+    // const [selectedRange, setSelectedRange] = useState<SelectedRange>(null);
+    const { selectedText, setSelectedText, selectedRange, setSelectedRange } = useSelection();
     const [activePlugins, setActivePlugins] = useState<IPagePlugin[]>([])
     const [isAuth, setIsAuth] = useState(true);
     const [licenseKey, setLicenseKey] = useState('');
@@ -778,4 +780,10 @@ const App = () => {
     );
 };
 
-export default App;
+export default function Side() {
+    return (
+        <SelectionProvider>
+            <App />
+        </SelectionProvider>
+    )
+}

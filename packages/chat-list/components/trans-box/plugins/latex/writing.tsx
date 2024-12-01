@@ -138,7 +138,7 @@ const App = (props: IPluginComponentProps) => {
     }
     if (inputRef.current && inputRef.current != selectedText) {
       setStatus('inputing');
-      setOutputText('');
+      // setOutputText('');
     }
     inputRef.current = selectedText;
   }, [selectedText])

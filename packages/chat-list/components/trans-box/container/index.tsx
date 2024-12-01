@@ -1,17 +1,16 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { MouseEventHandler, useEffect, useRef, useState } from 'react';
 
 
 import styles from './index.module.css';
-import { getToken, setLicenseConfig, setToken } from 'chat-list/local/local';
-import Button from '../button';
-import { Pin, X, XCircle } from 'lucide-react';
+import { Pin, Replace, X } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
-import { Input } from 'chat-list/components/ui/input';
-import userApi from '@api/user';
-import useDir from '../store/useDir';
+import { FileOutput } from 'lucide-react';
+import CopyButton from 'chat-list/components/copy-button'
+import { insertText, replaceText } from 'chat-list/utils/writing';
 
+import { useSelection } from '../store/useSelection';
 interface IChatListProps {
     title?: string | React.ReactNode;
     renderToolbar?: () => React.ReactNode;
@@ -36,8 +35,11 @@ const App = (props: IChatListProps) => {
     const { title, children, pin, onPin, position: boxPosition,
         onPositionChange, onClose, width, isVisible = true,
         onRender,
-        renderToolbar
+        renderToolbar,
+
     } = props;
+    const { selectedRange } = useSelection();
+
     // const [lang, setLang] = useState(pageLanguage)
     const isFixed = useRef(false);
     const { t } = useTranslation(['side', 'base'])
@@ -50,6 +52,11 @@ const App = (props: IChatListProps) => {
     const [initialTop, setInitialTop] = useState(0);
     const [isRendered, setIsRendered] = useState(false);
     const [shouldAnimate, setShouldAnimate] = useState(false);
+    const [selectedText, setSelectedText] = useState('');
+    const [showToolbar, setShowToolbar] = useState(false);
+    const toolbarRef = useRef(null);
+    const [toolPosition, setToolPosition] = useState({ x: 0, y: 0 });
+
 
     const editorRef = useRef(null);
 
@@ -92,7 +99,6 @@ const App = (props: IChatListProps) => {
     }
 
     const handleMouseUp = (e: Event) => {
-
         setIsDragging(false);
         isFixed.current = (true)
         setPosition({
@@ -142,6 +148,70 @@ const App = (props: IChatListProps) => {
     const onPinCick = () => {
         onPin?.(!pin);
     }
+
+    const onContentMouseUp: MouseEventHandler<HTMLDivElement> = (e) => {
+        e.stopPropagation();
+        setTimeout(() => {
+            const selection = window.getSelection();
+            const text = selection.toString().trim();
+
+            if (text) {
+                // 延迟设置位置，确保在DOM更新后进行边界检测
+                setTimeout(() => {
+                    const toolbarEl = toolbarRef.current;
+                    if (!toolbarEl) return;
+
+                    const toolbarRect = toolbarEl.getBoundingClientRect();
+                    const viewportWidth = window.innerWidth;
+
+                    // 计算初始位置
+                    let x = e.clientX;
+                    let y = window.scrollY + e.clientY - 50; // 默认在选中文本上方40px
+
+                    // 左右边界检测
+                    if (x - toolbarRect.width / 2 < 0) {
+                        // 如果超出左边界，将工具条靠左显示，留出一定边距
+                        x = toolbarRect.width / 2 + 8;
+                    } else if (x + toolbarRect.width / 2 > viewportWidth) {
+                        // 如果超出右边界，将工具条靠右显示，留出一定边距
+                        x = viewportWidth - toolbarRect.width / 2 - 8;
+                    }
+
+                    // 上边界检测
+                    if (y < toolbarRect.height) {
+                        // 如果上方空间不足，将工具条显示在选中文本的下方
+                        y = window.scrollY + 10;
+                    }
+
+                    setToolPosition({ x, y });
+                }, 0);
+
+                setSelectedText(text);
+                setShowToolbar(true);
+            }
+        }, 200)
+
+    };
+
+    const onContentMouseDown: MouseEventHandler<HTMLDivElement> = (e) => {
+        e.stopPropagation();
+        // 点击toolbar以外的区域时隐藏toolbar
+        if (!(e.target as HTMLDivElement).closest('.selection-toolbar')) {
+            setShowToolbar(false);
+        }
+    };
+
+    const onCopy = () => {
+        setShowToolbar(false);
+    }
+    const onReplace = async () => {
+        await replaceText(selectedRange, selectedText);
+        setShowToolbar(false);
+    }
+    const onInsert = async () => {
+        await insertText(selectedRange, selectedText);
+        setShowToolbar(false);
+    };
 
     useEffect(() => {
         if (!editorRef.current) {
@@ -212,15 +282,14 @@ const App = (props: IChatListProps) => {
 
     return (
         <div id="sally-container"
-            onSelect={(e) => e.stopPropagation()}
-            onSelectCapture={e => e.stopPropagation()}
+            // onSelect={(e) => e.stopPropagation()}
+            // onSelectCapture={e => e.stopPropagation()}
             onInput={(e) => e.stopPropagation()}
             // onInputCapture={e => e.stopPropagation()}
             onFocus={(e) => e.stopPropagation()}
             onFocusCapture={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
             onKeyUp={(e) => e.stopPropagation()}
-
         >
 
             {/* <textarea className='border' /> */}
@@ -230,6 +299,7 @@ const App = (props: IChatListProps) => {
                     shouldAnimate ? styles.animated : styles.initial
                 )}
                 style={{
+                    zIndex: 1000,
                     width: width || 'auto',
                     minWidth: width,
                     top: `${position.top}px`,
@@ -246,10 +316,10 @@ const App = (props: IChatListProps) => {
                 <div className='flex flex-row text-base absolute top-2 left-3 font-medium'>
                     {title}
                 </div>
-                <div onMouseUp={(e) => {
-                    e.stopPropagation();
-                }}
+                <div
                     className='flex flex-col items-center justify-center w-full bg-white rounded p-2 relative'
+                    onMouseUp={onContentMouseUp}
+                    onMouseDown={onContentMouseDown}
                 >
                     {children}
                 </div>
@@ -291,6 +361,35 @@ const App = (props: IChatListProps) => {
                         )
                     }
                     <X height={16} width={16} onClick={onClose}></X>
+                </div>
+            </div>
+            <div
+                ref={toolbarRef}
+                className={`selection-toolbar fixed  z-[101000] bg-white shadow-lg border rounded-full px-0 py-0 ${showToolbar ? 'block' : 'hidden'
+                    }`}
+                style={{
+                    left: `${toolPosition.x}px`,
+                    top: `${toolPosition.y}px`,
+                    transform: 'translateX(-50%)',
+                }}
+            >
+                <div className="flex "
+                    onMouseUp={(e) => e.stopPropagation()}
+                    onMouseDown={(e) => e.stopPropagation()}
+                >
+                    <div className="p-2 hover:bg-gray-100 rounded-full transition-colors cursor-pointer"
+                        onClick={onReplace}
+                    >
+                        <Replace className="w-4 h-4" />
+                    </div>
+                    <div className="p-2 hover:bg-gray-100 rounded-full transition-colors cursor-pointer"
+                        onClick={onInsert}
+                    >
+                        <FileOutput className="w-4 h-4" />
+                    </div>
+                    <div className="p-2 hover:bg-gray-100 rounded-full transition-colors cursor-pointer">
+                        <CopyButton height={16} width={16} content={selectedText} onCopy={onCopy} />
+                    </div>
                 </div>
             </div>
         </div>

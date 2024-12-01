@@ -109,18 +109,18 @@ export const insertText = async (selectedRange: SelectedRange, text?: string, ty
     if (type == 'text') {
         await copyByClipboard(text);
         const inputNode = restoreRange(selectedRange)
-        console.log('inputNode', inputNode)
+        // console.log('inputNode', inputNode)
         if (inputNode == 'input') {
 
             const selection = window.getSelection()
             selection.collapseToEnd()
-            console.log('insertText', text)
+            // console.log('insertText', text)
 
             return document.execCommand('insertText', false, text)
         } else {
             const selection = window.getSelection()
             selection.collapseToEnd()
-            console.log('paste', text)
+            // console.log('paste', text)
 
             setTimeout(() => {
                 document.execCommand('paste', true, text)
@@ -131,18 +131,18 @@ export const insertText = async (selectedRange: SelectedRange, text?: string, ty
         const html = await buildHtml(text, true)
         await copyByClipboard(text, html);
         const inputNode = restoreRange(selectedRange)
-        console.log('inputNode', inputNode)
+        // console.log('inputNode', inputNode)
         if (inputNode == 'input') {
 
             const selection = window.getSelection()
             selection.collapseToEnd()
-            console.log('insertText', text)
+            // console.log('insertText', text)
 
             return document.execCommand('insertText', false, text)
         } else {
             const selection = window.getSelection()
             selection.collapseToEnd()
-            console.log('paste', html)
+            // console.log('paste', html)
 
             setTimeout(() => {
                 document.execCommand('paste', true, html)
