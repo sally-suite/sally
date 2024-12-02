@@ -238,11 +238,16 @@ function insertTable(values, options = {}) {
   }
 }
 
-function insertText(text) {
-  const doc = DocumentApp.getActiveDocument();
-  if (doc) {
-    insertTextAtCursor(text);
-    return;
+function insertText(content, options = { type: 'html', text: '' }) {
+  const { type, text } = options;
+  if (type == 'html') {
+    insertHtml(content, text);
+  } else {
+    const doc = DocumentApp.getActiveDocument();
+    if (doc) {
+      insertTextAtCursor(content);
+      return;
+    }
   }
 }
 

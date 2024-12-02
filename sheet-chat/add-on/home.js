@@ -16,7 +16,7 @@ const BUTTONS = [
     text: 'Open Site',
     type: 'link',
     desc: '',
-    action: 'https://www.sheet-chat.site/',
+    action: 'https://www.sally.bot/',
   },
 ];
 /**

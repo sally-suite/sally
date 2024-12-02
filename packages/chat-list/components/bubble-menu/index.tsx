@@ -46,11 +46,11 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     setWaiting(true);
     console.log('content', content)
     const result = removeMentions(content)
-    let html = await buildHtml(result);
-    if (element) {
-      html = element.innerHTML;
-      console.log('html', html)
-    }
+    // let html = await buildHtml(result);
+    // if (element) {
+    //   html = element.innerHTML;
+    //   // console.log('html', html)
+    // }
 
     if (docType === 'sheet') {
       await sheetApi.insertText(result);
@@ -61,6 +61,9 @@ export default React.memo(function index(props: IBubbleMenuProps) {
         await docApi.insertText(result, {
           type: 'text'
         });
+      } else if (platform == 'google') {
+        const html = await buildHtml(result, true);
+        await docApi.insertText(html, { type: 'html', text: result });
       } else {
         await docApi.insertText(result);
       }

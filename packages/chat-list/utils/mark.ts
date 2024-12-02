@@ -133,6 +133,7 @@ const buildHtmlWithMathjax = async (text: string) => {
             allowDangerousHtml: true,
         })
         .use(rehypeMathjax)
+        .use(svgToImagePlugin)
         .use(rehypeStringify);
 
     const hastNode = await processor.process(text);
