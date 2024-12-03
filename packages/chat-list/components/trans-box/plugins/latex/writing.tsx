@@ -160,7 +160,7 @@ const App = (props: IPluginComponentProps) => {
           {selectedText ? `[${selectedText.length}]${selectedText}` : t("no_text_selected")}
         </div>
         {
-          (status === 'processing' || status == 'completed') && (
+          (status === 'processing' || status == 'completed' || status == 'inputing') && (
             <div className='py-1 flex flex-col max-h-96'>
               {
                 status == 'processing' && (

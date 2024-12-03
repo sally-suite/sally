@@ -63,6 +63,7 @@
   "common.copy": "복사",
   "common.close": "닫기",
   "common.insert": "삽입",
+  "common.replace": "바꾸기",
   "common.theme": "테마",
   "common.random_layout": "무작위 레이아웃",
   "common.edit": "편집",

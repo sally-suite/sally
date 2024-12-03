@@ -17,7 +17,7 @@ import remarkGfm from 'remark-gfm';
 import { unified } from 'unified';
 import { buildHtml, copyByClipboard, removeMentions } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
-import { Check, Code, Copy, FileOutput, Bookmark, BookmarkCheck } from 'lucide-react';
+import { Check, Code, Copy, FileOutput, Bookmark, BookmarkCheck, Replace } from 'lucide-react';
 import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils'
 import { useTranslation } from 'react-i18next';
@@ -44,14 +44,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
   const { t } = useTranslation();
   const onInsertCell = async () => {
     setWaiting(true);
-    console.log('content', content)
     const result = removeMentions(content)
-    // let html = await buildHtml(result);
-    // if (element) {
-    //   html = element.innerHTML;
-    //   // console.log('html', html)
-    // }
-
     if (docType === 'sheet') {
       await sheetApi.insertText(result);
     } else if (docType === 'slide') {
@@ -59,9 +52,11 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     } else {
       if (platform === 'only' || platform == 'office') {
         await docApi.insertText(result, {
-          type: 'text'
+          text: result,
+          type: 'text',
+          position: 'After'
         });
-      } else if (platform == 'google') {
+      } else if (platform == 'google' || platform == 'chrome') {
         const html = await buildHtml(result, true);
         await docApi.insertText(html, { type: 'html', text: result });
       } else {
@@ -70,6 +65,24 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     }
     setWaiting(false);
   };
+  // const onReplace = async () => {
+  //   setWaiting(true);
+  //   const result = removeMentions(content)
+
+  //   if (platform == 'office') {
+  //     await docApi.insertText(result, {
+  //       type: 'text',
+  //       position: 'Replace'
+  //     });
+  //   } else if (platform == 'google' || platform == 'chrome') {
+  //     const html = await buildHtml(result, true);
+  //     await docApi.insertText(html, { type: 'html', text: result, position: 'Replace' });
+  //   } else {
+  //     await docApi.insertText(result, { type: 'text', position: 'Replace' });
+  //   }
+
+  //   setWaiting(false);
+  // }
   const onAddBookmark = async () => {
     await api.addBookmark({
       type: docType,
@@ -139,12 +152,10 @@ export default React.memo(function index(props: IBubbleMenuProps) {
             title={copyTitle}
             onClick={handleClick}
             className='ml-0 w-auto sm:w-auto px-1 h-6'
-            variant='secondary'
             icon={(
               copyOk ? Check : Copy
             )}
           >
-            {/* {t('common.copy')} */}
           </IconButton>
         )
       }
@@ -154,25 +165,32 @@ export default React.memo(function index(props: IBubbleMenuProps) {
             title="Copy Markdown"
             onClick={onCopyMark}
             className='ml-1 w-auto sm:w-auto px-1 h-6'
-            variant='secondary'
             icon={(
               copyMarkOk ? Check : Code
             )}
           >
-            {/* {copyTitle} */}
           </IconButton>
         )
       }
+      {/* {
+        showInsert && docType == 'doc' && (
+          <IconButton
+            title={t('common.replace')}
+            onClick={onReplace}
+            className='ml-1 w-auto sm:w-auto px-1 h-6'
+            icon={Replace}
+          >
+          </IconButton>
+        )
+      } */}
       {
         showInsert && docType !== 'chat' && (
           <IconButton
             title={insertTitle}
             onClick={onInsertCell}
             className='ml-1 w-auto sm:w-auto px-1 h-6'
-            variant='secondary'
             icon={FileOutput}
           >
-            {/* {t('common.insert')} */}
           </IconButton>
         )
       }

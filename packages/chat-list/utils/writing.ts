@@ -79,9 +79,9 @@ export const replaceText = async (selectedRange: SelectedRange, text?: string, t
             }
         })
     } else {
-        const html = await buildHtml(text, true)
+        // const html = await buildHtml(text, true)
 
-        await copyByClipboard(text, html);
+        await copyByClipboard(text, text);
         return new Promise((resolve, reject) => {
             const selection = restoreRange(selectedRange)
             if (selection == 'input') {
@@ -94,7 +94,7 @@ export const replaceText = async (selectedRange: SelectedRange, text?: string, t
                 // document.execCommand('paste', true, text)
                 // } else {
                 setTimeout(() => {
-                    document.execCommand('paste', true, html)
+                    document.execCommand('paste', true, text)
                     // this.textPasted = true
                     resolve(null);
                 }, 100)
@@ -128,8 +128,8 @@ export const insertText = async (selectedRange: SelectedRange, text?: string, ty
         }
 
     } else {
-        const html = await buildHtml(text, true)
-        await copyByClipboard(text, html);
+        // const html = await buildHtml(text, true)
+        await copyByClipboard(text, text);
         const inputNode = restoreRange(selectedRange)
         // console.log('inputNode', inputNode)
         if (inputNode == 'input') {
@@ -145,7 +145,7 @@ export const insertText = async (selectedRange: SelectedRange, text?: string, ty
             // console.log('paste', html)
 
             setTimeout(() => {
-                document.execCommand('paste', true, html)
+                document.execCommand('paste', true, text)
             }, 100)
         }
     }

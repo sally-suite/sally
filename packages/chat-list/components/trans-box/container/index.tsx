@@ -166,7 +166,7 @@ const App = (props: IChatListProps) => {
 
                     // 计算初始位置
                     let x = e.clientX;
-                    let y = window.scrollY + e.clientY - 50; // 默认在选中文本上方40px
+                    let y = e.clientY - 50; // 默认在选中文本上方40px
 
                     // 左右边界检测
                     if (x - toolbarRect.width / 2 < 0) {
@@ -180,7 +180,7 @@ const App = (props: IChatListProps) => {
                     // 上边界检测
                     if (y < toolbarRect.height) {
                         // 如果上方空间不足，将工具条显示在选中文本的下方
-                        y = window.scrollY + 10;
+                        y = 10;
                     }
 
                     setToolPosition({ x, y });

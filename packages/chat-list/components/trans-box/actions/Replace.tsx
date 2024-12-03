@@ -4,6 +4,7 @@ import { Replace } from 'lucide-react';
 import { SelectedRange } from '../plugins/types';
 import { replaceText } from 'chat-list/utils/writing';
 import { useTranslation } from 'react-i18next';
+import { buildHtml } from 'chat-list/utils';
 
 interface IReplaceActionProps {
     selectedRange: SelectedRange;
@@ -18,7 +19,11 @@ export default function ReplaceAction(props: IReplaceActionProps) {
     const { t } = useTranslation('side')
 
     const onReplace = async () => {
-        await replaceText(selectedRange, text, type);
+        let content = text;
+        if (type == 'html') {
+            content = await buildHtml(text, true)
+        }
+        await replaceText(selectedRange, content, type);
         onSuccess?.();
     }
     return (

@@ -9,13 +9,13 @@ import { buildHtml } from 'chat-list/utils';
 
 // import getSelectTextDesc from './get-selected-text.md'
 export const main: ITool['func'] = async ({ text, context }: { text: string, context: ChatState }): Promise<any> => {
-    console.log('insert_text', text)
+
     const { platform } = context;
     if (platform == 'office') {
         await docApi.insertText(text, { type: 'text' });
     } else if (platform == 'google') {
         const html = await buildHtml(text, true);
-        await docApi.insertText(html, { type: 'html' });
+        await docApi.insertText(html, { text, type: 'html' });
     } else {
         await docApi.insertText(text, { type: 'text' });
     }

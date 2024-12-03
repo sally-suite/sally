@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { Check, Copy, FileOutput, } from 'lucide-react';
 import IconButton from 'chat-list/components/icon-button'
 
-import { copyByClipboard } from 'chat-list/utils';
+import { buildHtml, copyByClipboard } from 'chat-list/utils';
 import { insertText, replaceText } from 'chat-list/utils/writing';
 
 import { useTranslation } from 'react-i18next';
@@ -28,11 +28,15 @@ export const Code = (props: any) => {
 
     const onInsertCell = async () => {
         // await docApi.insertText(script);
-        await insertText(selectedRange, `\`\`\`${lng}\n${script}\n\`\`\``, 'html');
+        const text = `\`\`\`${lng}\n${script}\n\`\`\``;
+        const html = await buildHtml(text, true)
+        await insertText(selectedRange, html, 'html');
     };
 
     const onReplace = async () => {
-        await replaceText(selectedRange, `\`\`\`${lng}\n${script}\n\`\`\``, 'html');
+        const text = `\`\`\`${lng}\n${script}\n\`\`\``;
+        const html = await buildHtml(text, true)
+        await replaceText(selectedRange, html, 'html');
     }
 
     const handleClick = async () => {
