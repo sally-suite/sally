@@ -45,7 +45,7 @@ interface IPivotTableParams {
 
 
 interface IValuesParams {
-    index: number;
+    column: number;
     title: string;
     summarize_by: string;
     show_as: string;
@@ -126,7 +126,7 @@ export default {
                 "items": {
                     "type": "object",
                     "properties": {
-                        "index": {
+                        "column": {
                             "type": "number",
                             "description": "Column number (starting from 1) containing the values to summarize",
                             "minimum": 1
@@ -150,7 +150,7 @@ export default {
                             }
                         }
                     },
-                    "required": ["index", "title", "summarize_by"]
+                    "required": ["column", "title", "summarize_by"]
                 },
                 "minItems": 1
             },

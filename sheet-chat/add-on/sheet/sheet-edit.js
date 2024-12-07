@@ -60,7 +60,7 @@ function getSheetInfo() {
   var current = activeSheet.getName();
   var names = sheets.map((p) => p.getName());
   var sheetInfo = [];
-  var activeRange = activeSheet.getActiveRange();
+  var activeRange = _getActiveRange(activeSheet);
   var activeRangeAddress = activeRange.getA1Notation();
 
   sheets.forEach(function (sheet) {

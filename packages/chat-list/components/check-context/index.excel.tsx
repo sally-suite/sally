@@ -55,7 +55,7 @@ export default function CheckContext({ className = '' }: { className?: string })
     }
 
     const initEvent = async () => {
-        return sheetApi.registSelectEvent(async ({ address, values }) => {
+        return sheetApi?.registSelectEvent(async ({ _address, values }) => {
             // const [sheet, addr] = address.split('!');
             // if (addr.indexOf(':') < 0) {
             //     // setAddress(address)
@@ -64,6 +64,13 @@ export default function CheckContext({ className = '' }: { className?: string })
             // } else {
             //     setAddress(address)
             // }
+            console.log(_address)
+
+            const sheetInfo = await sheetApi.getSheetInfo();
+            if (!sheetInfo) {
+                return;
+            }
+            const address = sheetInfo.activeRange;
 
             if (lastAddress.current.address == address) {
                 setStatus('success')
@@ -73,7 +80,7 @@ export default function CheckContext({ className = '' }: { className?: string })
             lastAddress.current.address = address;
             setAddress(address);
             // const sheetInfo = await sheetApi.getSheetInfo();
-            setDataContext(address)
+            setDataContext(JSON.stringify(sheetInfo, null, 2))
         })
     }
     const checkHeader = async () => {
@@ -81,7 +88,14 @@ export default function CheckContext({ className = '' }: { className?: string })
     }
     const updateContext = async () => {
         setStatus('running')
-        const address = await sheetApi.getRangeA1Notation();
+        // const address = await sheetApi.getRangeA1Notation();
+
+        const sheetInfo = await sheetApi.getSheetInfo();
+
+        if (!sheetInfo) {
+            return;
+        }
+        const address = sheetInfo.activeRange;
 
         if (lastAddress.current.address == address) {
             setStatus('success')
@@ -90,7 +104,7 @@ export default function CheckContext({ className = '' }: { className?: string })
 
         lastAddress.current.address = address;
         setAddress(address)
-        setDataContext(address)
+        setDataContext(JSON.stringify(sheetInfo, null, 2))
         setStatus('success')
     }
     const init = async () => {
@@ -98,6 +112,7 @@ export default function CheckContext({ className = '' }: { className?: string })
         const unregist = await initEvent();
         return unregist;
     }
+
     useEffect(() => {
         const unregist = init();
         return () => {

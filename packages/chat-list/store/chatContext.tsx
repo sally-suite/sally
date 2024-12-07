@@ -573,7 +573,8 @@ const ChatProvider = ({
     fileList,
     setFileList,
     preview,
-    setPreview
+    setPreview,
+    loadAgents
   };
 
   useEffect(() => {

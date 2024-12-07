@@ -118,7 +118,12 @@ export const activeSheet = (sheetName: string, dataRange?: string) => {
         const sheet = sheets.getItem(sheetName);
         sheet.activate();
         if (dataRange) {
-            const range = sheet.getRange(dataRange);
+            let addr = dataRange;
+            if (dataRange.indexOf('!') > 0) {
+                addr = dataRange.split('!')[1]
+            }
+            console.log('activeSheet', sheetName, addr)
+            const range = sheet.getRange(addr);
             range.select();
         }
     });
@@ -930,18 +935,23 @@ export async function getSheetInfo() {
         var names = sheets.items.map((sheet) => sheet.name);
         var sheetInfo: any = [];
         let activeRange = workbook.getSelectedRange();
-        activeRange.load(["address", "worksheet"]);
+        activeRange.load(["address", "worksheet", 'rowCount', 'columnCount']);
+        await context.sync();
+        if (activeRange.rowCount <= 1 && activeRange.columnCount <= 1) {
+            activeRange = activeSheet.getUsedRange();
+        }
+        activeRange.load(["address"]);
         await context.sync();
         var activeRangeAddress = activeRange.address;
         for (let i = 0; i < sheets.items.length; i++) {
             var sheet = sheets.items[i];
             var range;
             if (sheet.name == activeSheet.name) {
-                activeRange.load(['rowCount', 'columnCount'])
-                await context.sync();
-                if (activeRange.rowCount <= 1 && activeRange.columnCount <= 1) {
-                    activeRange = sheet.getUsedRange();
-                }
+                // activeRange.load(['rowCount', 'columnCount'])
+                // await context.sync();
+                // if (activeRange.rowCount <= 1 && activeRange.columnCount <= 1) {
+                //     activeRange = sheet.getUsedRange();
+                // }
                 range = activeRange;
             } else {
                 range = sheet.getUsedRange()
@@ -1074,7 +1084,7 @@ export const getActiveRange = async () => {
 }
 
 interface IValuesParams {
-    index: number;
+    column: number;
     title: string;
     summarize_by: Excel.AggregationFunction | "Unknown" | "Automatic" | "Sum" | "Count" | "Average" | "Max" | "Min" | "Product" | "CountNumbers" | "StandardDeviation" | "StandardDeviationP" | "Variance" | "VarianceP";
     show_as: string;
@@ -1249,8 +1259,19 @@ export async function createPivotTable({
     }[]
 }) {
     return await Excel.run(async (context) => {
-        const sheet = context.workbook.worksheets.getActiveWorksheet();
-        const dataRange = sheet.getRange(source_range);
+
+        let sheet = context.workbook.worksheets.getActiveWorksheet();
+        if (source_range.indexOf('!') > 0) {
+            const sneetName = source_range.split('!')[0];
+            sheet = context.workbook.worksheets.getItemOrNullObject(sneetName);
+        }
+        console.log(sheet)
+        let address = source_range;
+        if (source_range.indexOf('!') > 0) {
+            address = source_range.split('!')[1];
+        }
+        console.log(address)
+        const dataRange = sheet.getRange(address);
         dataRange.load("values");
 
         await context.sync();
@@ -1297,8 +1318,8 @@ export async function createPivotTable({
 
         // 添加值
         for (const valueConfig of values) {
-            const { index, summarize_by } = valueConfig;
-            const hierarchyName = dataRange.values[0][index - 1];
+            const { column, summarize_by } = valueConfig;
+            const hierarchyName = dataRange.values[0][column - 1];
             const hierarchy = pivotTable.hierarchies.getItem(hierarchyName);
             const dataHierarchy = pivotTable.dataHierarchies.add(hierarchy);
             // 默认使用求和汇总
@@ -1434,7 +1455,7 @@ export async function createPivotTable({
             // chart.title.text = `${title} - ${titleSuffix}`;
             // await context.sync();
         }
-
+        pivotSheet.activate();
         await context.sync();
     }).catch((error) => {
         console.error("Error:", error);

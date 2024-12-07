@@ -793,7 +793,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             })
         }
 
-        if (this.memory.length > 10) {
+        if (this.memory.length > 20) {
             this.memory = await this.summaryHistory(this.memory)
         }
 
@@ -1099,5 +1099,6 @@ export type ChatState = {
     setFileList?: (fileList: File[]) => void;
     preview?: { title: string, component: React.ReactNode };
     setPreview?: (preview: { title: string, component: React.ReactNode }) => void;
+    loadAgents?: () => Promise<void>;
 };
 

@@ -3,6 +3,13 @@ import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { getSheetInfo } from "chat-list/service/sheet";
 import { IAgent } from "chat-list/types/agent";
 import docApi from "@api/doc";
+import { ISheetInfo } from "chat-list/types/api/sheet";
+import ContextSheet from "chat-list/components/context-sheet";
+import React from "react";
+import { IChatMessage } from "chat-list/types/message";
+import { initEnv } from "chat-list/tools/sheet/python/util";
+import i18n from "chat-list/locales/i18n";
+import CardUpload from 'chat-list/components/card-upload'
 
 /**
  * Code generation and run it in Google Apps Script
@@ -23,24 +30,59 @@ export class CustomAgent extends ChatPluginBase implements IChatPlugin {
     this.isCustom = true;
   }
   dataAsContext: boolean;
-  // tools = tools;
-  injectContext = async () => {
-    const { docType } = this.context;
-    if (docType === 'sheet') {
-      if (!this.dataAsContext) {
-        return '';
-      }
-      return await getSheetInfo()
-    } else if (docType == 'doc') {
-      const text = await docApi.getSelectedText();
-      if (text) {
-        return `I have selected some text.`
-      }
-      return "I didn't selected some text.";
-    } else {
-      return '';
-    }
+  renderMessageContext = (context: string) => {
+    const sheetInfo: ISheetInfo = JSON.parse(context);
+    return (
+      <ContextSheet address={sheetInfo.activeRange} />
+    )
   }
+  initialize = false;
+  uploadFile = async (): Promise<File> => {
+    const { appendMsg, setMode } = this.context;
+    return new Promise((resolve, reject) => {
+      appendMsg(this.buildChatMessage(<CardUpload onUpload={async (files) => {
+        window.INPUT_EXCEL_FILE = files[0]
+        // const wboutArrayBuffer = await window.INPUT_EXCEL_FILE.arrayBuffer();
+        // await prepareFolder(['/input'], false)
+        // await prepareFolder(['/output'], true)
+        // await writeFile('/input/data.xlsx', new Uint8Array(wboutArrayBuffer));
+        // setMode('custom');
+        resolve(files[0])
+      }} />, 'card'))
+    })
+  }
+  onReceive = async (message: IChatMessage) => {
+    const { setTyping } = this.context;
+    if (!message.content) {
+      return;
+    }
+    setTyping(true);
+
+    if (message.mentions.length == 0 && this.memory.length == 0) {
+      setTyping(true);
+      await (this as any).showSheetInfo(message);
+      return;
+    }
+    return await super.onReceive(message)
+  }
+  // tools = tools;
+  // injectContext = async () => {
+  //   const { docType } = this.context;
+  //   if (docType === 'sheet') {
+  //     if (!this.dataAsContext) {
+  //       return '';
+  //     }
+  //     return await getSheetInfo()
+  //   } else if (docType == 'doc') {
+  //     const text = await docApi.getSelectedText();
+  //     if (text) {
+  //       return `I have selected some text.`
+  //     }
+  //     return "I didn't selected some text.";
+  //   } else {
+  //     return '';
+  //   }
+  // }
 }
 
 export default CustomAgent;

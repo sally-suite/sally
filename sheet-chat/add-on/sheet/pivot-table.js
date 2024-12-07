@@ -35,7 +35,7 @@ function createPivotTable({
   var colIndexs = getColumnNumberByTitle(sourceData, columns);
   var valIndexs = getColumnNumberByTitle(
     sourceData,
-    values.map((p) => p.index)
+    values.map((p) => p.column)
   );
   var filterIndexs = getColumnNumberByTitle(sourceData, filters);
   var sheet;

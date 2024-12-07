@@ -63,7 +63,9 @@ export default function CheckContext({ className = '' }: { className?: string })
 
     const updateContext = async () => {
         setStatus('running')
-        const address = await sheetApi.getRangeA1Notation();
+        // const address = await sheetApi.getRangeA1Notation();
+        const sheetInfo = await sheetApi.getSheetInfo();
+        const address = sheetInfo.activeRange;
 
         if (lastAddress.current.address == address) {
             setStatus('success')
@@ -72,21 +74,23 @@ export default function CheckContext({ className = '' }: { className?: string })
 
         lastAddress.current.address = address;
         setAddress(address)
-        const sheetInfo = await sheetApi.getSheetInfo();
+        // const sheetInfo = await sheetApi.getSheetInfo();
         setDataContext(JSON.stringify(sheetInfo, null, 2))
         setStatus('success')
     }
 
     const loopAddress = async () => {
         timer = setTimeout(async () => {
-            const address = await sheetApi.getRangeA1Notation();
+            const sheetInfo = await sheetApi.getSheetInfo();
+            // const address = await sheetApi.getRangeA1Notation();
+            const address = sheetInfo.activeRange;
             if (lastAddress.current.address == address) {
                 await loopAddress()
                 return;
             }
             lastAddress.current.address = address;
             setAddress(address);
-            const sheetInfo = await sheetApi.getSheetInfo();
+            // const sheetInfo = await sheetApi.getSheetInfo();
             setDataContext(JSON.stringify(sheetInfo, null, 2))
             await loopAddress()
         }, 1000)

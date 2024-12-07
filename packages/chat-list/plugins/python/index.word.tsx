@@ -55,9 +55,9 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // this.uploadFile();
   }
   tools = ['pip_install', 'python_interpreter'];
-  injectContext = async () => {
-    return await getSheetInfo()
-  }
+  // injectContext = async () => {
+  //   return await getSheetInfo()
+  // }
   initialize = false
   uploadFile = async (): Promise<File> => {
     const { appendMsg, setMode } = this.context;

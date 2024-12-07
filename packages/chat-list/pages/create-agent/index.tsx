@@ -11,7 +11,7 @@ import { IAgent } from 'chat-list/types/agent';
 import Loading from 'chat-list/components/loading-logo'
 import useUserState from 'chat-list/hook/useUserState';
 export default function index() {
-    const { setPlugins, plugin, setPlugin, plugins, docType, resetList } = useChatState();
+    const { setPlugins, plugin, setPlugin, plugins, docType, resetList, loadAgents } = useChatState();
     const { user } = useUserState()
     const [loading, setLoading] = useState(true)
     const [agent, setAgent] = useState<IAgent>()
@@ -34,6 +34,7 @@ export default function index() {
             })
             toast.show('Update agent successfully')
         }
+        await loadAgents();
         onBack();
 
     }

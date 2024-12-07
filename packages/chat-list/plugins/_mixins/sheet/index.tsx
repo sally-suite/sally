@@ -1,5 +1,5 @@
 import { base64ToFile, buildChatMessage, extractCodeFromMd, extractJsonDataFromMd, isEmpty, parseCellAddress, snakeToWords, template } from "chat-list/utils";
-import { getSheetInfo, getValues } from "chat-list/service/sheet";
+import { getValues } from "chat-list/service/sheet";
 import React from "react";
 import { chatByTemplate, chatWithImage } from "chat-list/service/message";
 import CardTable from 'chat-list/components/card-data-table';
@@ -7,17 +7,17 @@ import screenshotPrompt from './prompts/screenshot.md';
 import screenshotSheetInfoPrompt from './prompts/screenshot_sheetinfo.md';
 
 import sheetApi from '@api/sheet';
-import { ChatState, IChatPlugin } from "chat-list/types/plugin";
-import understandPrompt from './prompts/understand.md'
-import understandPromptExcel from './prompts/understand.excel.md'
-import intendPrompt from './prompts/intend.md'
-import introducePrompt from './prompts/introduce.md'
+import { ChatState } from "chat-list/types/plugin";
+import understandPrompt from './prompts/understand.md';
+import intendPrompt from './prompts/intend.md';
+import introducePrompt from './prompts/introduce.md';
 import { ISheetInfo } from "chat-list/types/api/sheet";
 import CardConfirm from 'chat-list/components/card-confirm';
 import i18n from 'chat-list/locales/i18n';
 
 export const dataRangeAnalyzeMixin = {
     isSelectedRange: function (address: string) {
+
         if (!address.includes(':')) {
             return false;
         }
@@ -28,6 +28,7 @@ export const dataRangeAnalyzeMixin = {
         const [start, end] = addr.split(':');
         const startPosition = parseCellAddress(start);
         const endPosition = parseCellAddress(end);
+
         if (endPosition.row - startPosition.row > 0) {
             return true;
         }
@@ -129,7 +130,7 @@ export const dataRangeAnalyzeMixin = {
                 if (done) {
                     newMsg.content = result.content;
                     const addr = extractCodeFromMd(result.content);
-                    console.log('addr', addr)
+
                     await sheetApi.activeSheet(sheetName, addr.replace(/[\r\n]/g, ''));
                     updateMsg(newMsg._id, newMsg)
                 }
@@ -187,32 +188,32 @@ export const dataRangeAnalyzeMixin = {
             await this.introduceCapabilities(message);
             return;
         }
-        let sheet;
+        let sheetInfo;
         if (message.context) {
-            sheet = JSON.parse(message.context);
+            sheetInfo = JSON.parse(message.context);
         } else {
-            sheet = await sheetApi.getSheetInfo();
+            sheetInfo = await sheetApi.getSheetInfo();
         }
-        const activeRange = sheet.activeRange;
-        if (!this.isSelectedRange(activeRange)) {
-            const addr = await sheetApi.getRangeA1Notation()
-            await sheetApi.activeSheet(sheet.current, addr);
-        }
-
-        const sheetInfo = await getSheetInfo();
         if (sheetInfo) {
+            const activeRange = sheetInfo.activeRange;
+            // if (!this.isSelectedRange(activeRange)) {
+            // const addr = await sheetApi.getRangeA1Notation()
+            await sheetApi.activeSheet(sheetInfo.current, activeRange);
+            // }
+            // console.log('isSelectedRange', this.isSelectedRange(activeRange))
             const toolList = agentTools.map((item) => {
                 const tool = tools.find(p => p.name == item.id);
-                return { name: snakeToWords(tool.name), description: tool.description }
+                // return { name: snakeToWords(tool.name), description: tool.description }
+                return `tool_name:${snakeToWords(tool.name)}\ntool_description:\n"""\n${tool.description}\n"""`
             })
             this.push({ role: 'user', content: message.context + '\n\n' + message.content })
             const newMsg = this.buildChatMessage('', 'text', message.to, 'assistant');
             let isAppend = false;
-            const understand = platform == 'google' ? understandPrompt : understandPromptExcel;
+            const understand = understandPrompt;
             const result = await chatByTemplate(understand, {
                 input: message.content,
-                sheet_info: sheetInfo,
-                tool_list: JSON.stringify(toolList, null, 2),
+                sheet_info: JSON.stringify(sheetInfo, null, 2),
+                tool_list: toolList.join('\n\n'),
                 language: (message.content as string).substring(0, 2)
             }, { stream: true, model: 'gpt-4o' }, (done, result) => {
                 if (!result.content) {

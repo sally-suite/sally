@@ -57,7 +57,7 @@ export function parseCellAddress(address: string): { row: number, column: number
 
   // 正则表达式匹配字母和数字部分
   const match = address.match(/^([A-Z]+)(\d+)$/);
-  console.log(match)
+
   if (match) {
     const columnLetters = match[1];
     const rowNumber = parseInt(match[2], 10);

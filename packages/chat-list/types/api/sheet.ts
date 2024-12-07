@@ -62,7 +62,7 @@ export interface ISheetService {
         source_range: string,
         rows?: number[],
         columns?: number[],
-        values?: { title: string, index: number, summarize_by: string, show_as: string }[],
+        values?: { title: string, column: number, summarize_by: string, show_as: string }[],
         filters?: number[],
         chartConfigs: {
             chartType: any;
