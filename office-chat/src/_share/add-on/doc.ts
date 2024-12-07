@@ -22,7 +22,8 @@ export const insertText = async (text: string, options: {
             Office.context.document.setSelectedDataAsync(
                 text,
                 {
-                    coercionType: type == 'html' ? Office.CoercionType.Html : Office.CoercionType.Text
+                    coercionType: type == 'html' ? Office.CoercionType.Html : Office.CoercionType.Text,
+
                 },
                 (asyncResult) => {
                     if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {

@@ -13,6 +13,5 @@
 
 **언제든지 저희에게 연락해 주세요:**
 
-- Whatsapp: [Whatsapp](https://wa.me/8619066504137)
 - Discord: [https://discord.gg/txPgpZmv36](https://discord.gg/txPgpZmv36)
 - Email: [sally-suite@hotmail.com](mailto:sally-suite@hotmail.com)

@@ -63,6 +63,7 @@
   "common.copy": "Copy",
   "common.close": "Close",
   "common.insert": "Insert",
+  "common.replace": "Replace",
   "common.theme": "Theme",
   "common.random_layout": "Random Layout",
   "common.edit": "Edit",

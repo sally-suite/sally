@@ -1,4 +1,5 @@
 import { ITableOption } from "chat-list/types/api/sheet";
+import { buildHtml } from "chat-list/utils";
 
 
 export const insertText = async (text: string, options: {
@@ -11,7 +12,7 @@ export const insertText = async (text: string, options: {
     const { type = 'html' } = options;
 
     return new Promise((resolve, reject) => {
-        Office.context.mailbox.item.body.getTypeAsync((asyncResult) => {
+        Office.context.mailbox.item.body.getTypeAsync(async (asyncResult) => {
             if (asyncResult.status === Office.AsyncResultStatus.Failed) {
                 console.log(asyncResult.error.message);
                 return;
@@ -19,8 +20,9 @@ export const insertText = async (text: string, options: {
 
             // Insert data of the appropriate type into the body.
             if (asyncResult.value === Office.CoercionType.Html) {
+                const html = await buildHtml(text)
                 // Insert HTML into the body.
-                Office.context.mailbox.item.body.setSelectedDataAsync(text,
+                Office.context.mailbox.item.body.setSelectedDataAsync(html,
                     { coercionType: Office.CoercionType.Html, asyncContext: { optionalVariable1: 1, optionalVariable2: 2 } },
                     (asyncResult) => {
                         if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {

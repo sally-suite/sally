@@ -9,14 +9,15 @@ import { buildHtml } from 'chat-list/utils/mark';
  * @param {string} latex LaTeX公式
  * @returns {string} MathML字符串
  */
-function latexToMathML(latex: string) {
+function latexToMathML(latex: string, isDisplayMode: boolean = false) {
     try {
-        // const container = document.createElement('div');
         const result = katex.renderToString(latex, {
             throwOnError: true,
-            output: 'mathml'
+            output: 'mathml',
+            displayMode: isDisplayMode, // 添加 displayMode 配置
+            strict: false              // 可选：使解析更宽松
         });
-        return result.replace(/^<span class="katex">/, '').replace(/<\/span>$/, '')
+        return result.replace(/^<span class="katex">/, '').replace(/<\/span>$/, '');
     } catch (error) {
         console.error('LaTeX conversion error:', error);
         return `[Error converting equation: ${latex}]`;
@@ -47,7 +48,7 @@ function processEquations(text: string) {
 
     // 处理块级公式 ($$...$$)
     text = text.replace(/\$\$([\s\S]*?)\$\$/g, (match: any, latex: string) => {
-        const mathML = latexToMathML(latex.trim());
+        const mathML = latexToMathML(latex.trim(), true);
         const ooxml = mathMLToWordOOXML(mathML);
 
         equations.push({
@@ -60,7 +61,7 @@ function processEquations(text: string) {
 
     // 处理行内公式 ($...$)
     text = text.replace(/\$([^\$]*?)\$/g, (match: any, latex: string) => {
-        const mathML = latexToMathML(latex.trim());
+        const mathML = latexToMathML(latex.trim(), false);
         const ooxml = mathMLToWordOOXML(mathML);
         equations.push({
             type: 'inline',
@@ -128,6 +129,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
         const cellWidth = Math.floor(9000 / columnCount); // 9000 twips = ~15.75cm
 
         return `
+        <w:p/>
         <w:tbl>
             <w:tblPr>
                 <w:tblStyle w:val="TableGrid"/>
@@ -148,7 +150,6 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
             </w:tblGrid>
             ${rows.map((row, rowIndex) => processTableRow(row as HTMLElement, rowIndex === 0)).join('')}
         </w:tbl>
-        <w:p/>
         `;
     }
 
@@ -162,6 +163,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
     }
 
     function processTableCell(cell: HTMLElement, isHeader: boolean): string {
+        const escapedText = escapeXmlSpecialChars((cell.textContent || ''));
         const cellStyle = isHeader
             ? `<w:tcPr>
                <w:shd w:val="clear" w:fill="EEEEEE"/>
@@ -194,7 +196,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                 </w:pPr>
                 <w:r>
                     <w:rPr>${isHeader ? "<w:b/>" : ""}</w:rPr>
-                    <w:t>${cell.textContent}</w:t>
+                    <w:t>${escapedText}</w:t>
                 </w:r>
             </w:p>
         </w:tc>
@@ -257,6 +259,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                         <w:ilvl w:val="${level}"/>
                         <w:numId w:val="${listId}"/>
                     </w:numPr>
+                     <w:ind w:left="360" w:hanging="360"/>
                 </w:pPr>
                 ${currentItemContent}
             </w:p>
@@ -327,7 +330,8 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                         return `<w:r><w:rPr><w:b/></w:rPr>${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('')}</w:r>`;
                     case 'em':
                     case 'i':
-                        return `<w:r><w:rPr><w:i/></w:rPr><w:t>${node.textContent}</w:t></w:r>`;
+                        // return `<w:r><w:rPr><w:i/></w:rPr><w:t>${node.textContent}</w:t></w:r>`;
+                        return `<w:r><w:rPr><w:i/></w:rPr>${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('')}</w:r>`;
                     case 'ul':
                     case 'ol':
                         const lsId = Math.floor(Date.now() + Math.random() * 1000);
@@ -371,7 +375,9 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                 }
             case Node.TEXT_NODE:
                 if (node.textContent.trim()) {
-                    return `<w:r><w:t>${node.textContent}</w:t></w:r>`;
+                    const escapedText = escapeXmlSpecialChars(node.textContent);
+                    return `<w:r><w:t>${escapedText}</w:t></w:r>`;
+                    // return `<w:r><w:t>${node.textContent}</w:t></w:r>`;
                 }
                 return '';
             default:
@@ -424,12 +430,23 @@ function buildOOXML(ooxml: string) {
         </pkg:package>`
 }
 
+function escapeXmlSpecialChars(text: string): string {
+    return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+}
+
 /**
  * 将Markdown转换为Word OOXML
  * @param {string} markdown Markdown文本
  * @returns {string} Word OOXML字符串
  */
 export async function markdownToWordOOXML(markdown: string) {
+    // 首先转义特殊字符
+    // const escapedMarkdown = escapeXmlSpecialChars(markdown);
     // 处理数学公式
     console.log('markdown', markdown)
     const { text, equations } = processEquations(markdown);
@@ -505,6 +522,7 @@ export async function insertMarkdown(markdown: string) {
             .replace(/\\\[[\n\r\s]*|[\n\r\s]*\\\]/g, "$$")
             .replace(/\\\([\n\r\s]*|[\n\r\s]*\\\)/g, "$$");
 
+        console.log('sanitizedMarkdown', sanitizedMarkdown);
         // 插入到Word
         await Word.run(async (context) => {
             let range = context.document.getSelection();
@@ -513,7 +531,8 @@ export async function insertMarkdown(markdown: string) {
             for (let i = 0; i < ooxmls.length; i++) {
                 const { ooxml, html } = ooxmls[i];
                 console.log('html', html);
-                console.log('ooxml', ooxml);
+                console.log('ooxml');
+                console.log(ooxml)
                 if (html && html.indexOf('<img') > 0) {
                     range = range.insertHtml(html, Word.InsertLocation.after);
                 } else {

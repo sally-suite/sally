@@ -25,6 +25,19 @@ REFERENCE:
 
 WORD COUNT: {{word_count}}
 
+OUTPUT GUIDELINES:
+
+1. Include moderate conversational elements and natural transitions
+2. Maintain the original meaning while incorporating richer vocabulary variations
+3. Apply appropriate metaphors, analogies, and rhetorical devices
+4. Vary paragraph lengths to avoid uniformity
+5. Incorporate personal insights and reflections where relevant
+6. Use emotion-evoking words while maintaining professionalism
+7. Skillfully employ parallel structures and rhetorical questions
+8. Pay attention to natural flow and tonal variations
+
+Avoid excessive flowery language or overly casual tone. Maintain content expertise and logical flow while making the writing more fluid and natural.
+
 OUTPUT BY LANGUAGE:{{language}}
 
 OUTPUT SAMPLE:

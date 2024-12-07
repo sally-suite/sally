@@ -1,5 +1,3 @@
-<text>
-
 Hallo! Ich bin Ihr Python-gestützter Excel-Assistent! 🐍📊
 
 Laden Sie Ihre Excel-Datei hoch, sagen Sie mir, was Sie benötigen, und ich werde Python-Skripte generieren, um Ihre Daten zu transformieren. So kann ich Ihnen helfen:
@@ -17,5 +15,3 @@ Laden Sie Ihre Excel-Datei hoch, sagen Sie mir, was Sie benötigen, und ich werd
 | eric  | 30    | männlich   |
 
 Keine Python-Kenntnisse erforderlich – ich kümmere mich um das Programmieren, Sie konzentrieren sich auf die Erkenntnisse! Bereit, Ihre Excel-Daten zu optimieren? Lassen Sie uns anfangen! 💪🚀
-
-</text>

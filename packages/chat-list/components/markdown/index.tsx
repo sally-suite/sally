@@ -23,6 +23,7 @@ import Katex from './katex'
 import MathMark from './math'
 // import remarkPlantUml from '@akebifiky/remark-simple-plantuml'
 import './index.less';
+import useChatState from 'chat-list/hook/useChatState';
 
 interface IMarkdownProps {
   docType?: string;
@@ -67,10 +68,11 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     components = {},
     showTableMenu = true,
     supportMath = true,
-    showBookmark = true
+    showBookmark = true,
   } = props;
   const [root, setRoot] = useState(null)
   const container = useRef();
+  const { platform } = useChatState();
   useEffect(() => {
     setRoot(container.current)
   }, []);
@@ -79,7 +81,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   let rehypePlugins = [];
   if (supportMath) {
     remarkPlugins = [remarkGfm, remarkMath, remarkMermaid]
-    rehypePlugins = docType == 'slide' ? [rehypeMathjax] : [rehypeKatex]
+    rehypePlugins = (platform == 'google' || docType == 'slide') ? [rehypeMathjax] : [rehypeKatex]
   }
   return (
     <div className={`relative group w-full ${className}`}>

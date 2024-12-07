@@ -79,9 +79,9 @@ export const replaceText = async (selectedRange: SelectedRange, text?: string, t
             }
         })
     } else {
-        const html = await buildHtml(text, true)
+        // const html = await buildHtml(text, true)
 
-        await copyByClipboard(text, html);
+        await copyByClipboard(text, text);
         return new Promise((resolve, reject) => {
             const selection = restoreRange(selectedRange)
             if (selection == 'input') {
@@ -94,7 +94,7 @@ export const replaceText = async (selectedRange: SelectedRange, text?: string, t
                 // document.execCommand('paste', true, text)
                 // } else {
                 setTimeout(() => {
-                    document.execCommand('paste', true, html)
+                    document.execCommand('paste', true, text)
                     // this.textPasted = true
                     resolve(null);
                 }, 100)
@@ -109,18 +109,18 @@ export const insertText = async (selectedRange: SelectedRange, text?: string, ty
     if (type == 'text') {
         await copyByClipboard(text);
         const inputNode = restoreRange(selectedRange)
-        console.log('inputNode', inputNode)
+        // console.log('inputNode', inputNode)
         if (inputNode == 'input') {
 
             const selection = window.getSelection()
             selection.collapseToEnd()
-            console.log('insertText', text)
+            // console.log('insertText', text)
 
             return document.execCommand('insertText', false, text)
         } else {
             const selection = window.getSelection()
             selection.collapseToEnd()
-            console.log('paste', text)
+            // console.log('paste', text)
 
             setTimeout(() => {
                 document.execCommand('paste', true, text)
@@ -128,24 +128,24 @@ export const insertText = async (selectedRange: SelectedRange, text?: string, ty
         }
 
     } else {
-        const html = await buildHtml(text, true)
-        await copyByClipboard(text, html);
+        // const html = await buildHtml(text, true)
+        await copyByClipboard(text, text);
         const inputNode = restoreRange(selectedRange)
-        console.log('inputNode', inputNode)
+        // console.log('inputNode', inputNode)
         if (inputNode == 'input') {
 
             const selection = window.getSelection()
             selection.collapseToEnd()
-            console.log('insertText', text)
+            // console.log('insertText', text)
 
             return document.execCommand('insertText', false, text)
         } else {
             const selection = window.getSelection()
             selection.collapseToEnd()
-            console.log('paste', html)
+            // console.log('paste', html)
 
             setTimeout(() => {
-                document.execCommand('paste', true, html)
+                document.execCommand('paste', true, text)
             }, 100)
         }
     }

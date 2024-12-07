@@ -31,7 +31,7 @@ export default function BaseAction(props: IBaseActionProps) {
     const Icon = icon;
     return (
         // <Tooltip className='' tip={tip} align='center' side='top'>
-        <div dir={dir} className='h-6 w-auto flex flex-row items-center justify-center text-sm m-1 cursor-pointer' onClick={onActionClick}>
+        <div dir={dir} className='h-6 w-auto flex flex-row items-center justify-center text-sm m-1 select-none cursor-pointer' onClick={onActionClick}>
             {
                 status == 'normal' && <Icon height={size} width={size} />
             }

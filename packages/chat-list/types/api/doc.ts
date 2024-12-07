@@ -7,8 +7,10 @@ export interface IChatWithPromptOptions {
 }
 
 export interface IInsertTextOption {
-    type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown'
-    position?: 'End' | 'After'
+    // 纯文本
+    text?: string;
+    type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown';
+    position?: 'End' | 'After' | 'Replace';
 }
 
 export interface IDocService {
