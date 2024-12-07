@@ -10,13 +10,14 @@ import { IChatMessage } from "chat-list/types/message";
 import { initEnv } from "chat-list/tools/sheet/python/util";
 import i18n from "chat-list/locales/i18n";
 import CardUpload from 'chat-list/components/card-upload'
+import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 
 /**
  * Code generation and run it in Google Apps Script
  */
 export class CustomAgent extends ChatPluginBase implements IChatPlugin {
   constructor(agent: IAgent) {
-    super();
+    super(dataRangeAnalyzeMixin);
     this.id = agent.id + '';
     this.name = agent.name;
     this.icon = agent.avatar;

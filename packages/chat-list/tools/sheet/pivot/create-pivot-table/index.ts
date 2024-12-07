@@ -84,7 +84,7 @@ export async function func(agrs: IPivotTableParams = {}) {
 export default {
     "type": "function",
     "name": "generate_pivot_table",
-    "description": "Design a pivot table to analyze and summarize data by organizing fields into rows, columns, values and filters. The resulting table will show aggregated values (like sum, average, count) at intersections of row and column groups. Charts will be recommended based on your data structure and analysis goals.",
+    "description": "Design a pivot table to analyze and summarize data by organizing fields into rows, columns, values and filters. The resulting table will show aggregated values (like sum, average, count) at intersections of row and column groups. Charts will be recommended based on your data structure and analysis goals. Prefer to use rows as the x-axis",
     "tip": "Create a pivot table to analyze and visualize your data. Specify how you want to organize, summarize, and display the information.",
     "icon": LineChart,
     "parameters": {
@@ -103,7 +103,7 @@ export default {
             },
             "rows": {
                 "type": "array",
-                "description": "Column numbers (1-based) to group rows. For example, if your first column is your grouping field, use 1.",
+                "description": "Column numbers (1-based) to group rows. For example,prefer to use rows,if your first column is your grouping field, use 1.",
                 "items": {
                     "type": "number",
                     "minimum": 1,
@@ -117,7 +117,7 @@ export default {
                 "items": {
                     "type": "number",
                     "minimum": 1,
-                    "description": "Column number (starting from 1) to use for column headers"
+                    "description": "Column number (starting from 1) to use for column headers,it's value is not same as rows"
                 }
             },
             "values": {

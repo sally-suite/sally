@@ -439,9 +439,7 @@ const ChatProvider = ({
   }, [model, plugin]);
 
   const loadAgents = async () => {
-    if (!user.isAuthenticated) {
-      return;
-    }
+
     try {
       const list = await userApi.getAgents({
         email: user.email,
@@ -642,6 +640,9 @@ const ChatProvider = ({
   }, [plugin, model])
 
   useEffect(() => {
+    if (!user.isAuthenticated) {
+      return;
+    }
     loadAgents();
   }, [user.isAuthenticated])
 
