@@ -77,7 +77,6 @@ class GptService implements IGptService {
                         const choice = data.choices[0]
                         const content = choice.delta?.content;
                         const toolCalls = choice.delta?.toolCalls || choice.delta?.tool_calls;
-                        console.log(content)
                         if (content !== undefined && content != null) {
                             res.content += content;
 

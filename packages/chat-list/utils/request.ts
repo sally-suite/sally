@@ -263,7 +263,6 @@ export class Request {
   }
   async fetch(url: string, config: RequestConfig) {
     try {
-      console.log(url)
       const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, config)
       const response = await fetch(fullUrl, {
         ...mergedConfig,

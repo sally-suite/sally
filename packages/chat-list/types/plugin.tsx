@@ -333,7 +333,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     getTools = () => {
         const { docType, agentTools, plugin } = this.context;
-        console.log('agentTools', agentTools)
+        // console.log('agentTools', agentTools)
         // const agentToolKey = `${docType}_${AGENT_TOOL}_${this.action}`;
         const tools = this.tools;
         // const agentTools: IAgentToolItem[] = getLocalStore(agentToolKey)
@@ -461,7 +461,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     })
     buildAllTools = () => {
         const agentTools: IAgentToolItem[] = this.getTools();
-        console.log(agentTools)
+        // console.log(agentTools)
         // const colAgents: IAgentToolItem[] = this.getAgents();
         // const { agentTools, colAgents } = this.context;
         // debugger;
