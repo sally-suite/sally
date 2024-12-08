@@ -61,8 +61,8 @@ function getSheetInfo() {
   var names = sheets.map((p) => p.getName());
   var sheetInfo = [];
   var activeRange = _getActiveRange(activeSheet);
-  var activeRangeAddress = activeRange.getA1Notation();
-
+  var address = activeRange.getA1Notation();
+  var activeRangeAddress = `${current}!${address}`;
   sheets.forEach(function (sheet) {
     var sheetName = sheet.getName();
     var range = _getActiveRange(sheet);
@@ -85,7 +85,7 @@ function getSheetInfo() {
     sheetInfo.push({
       sheetName: sheetName,
       headers: headerInfo,
-      dataRangeCells: dataRange,
+      dataRangeCells: `${sheetName}!${dataRange}`,
       dataRowExample,
     });
   });
@@ -147,4 +147,9 @@ function getActiveRange() {
     colNum: range.getNumColumns(),
     values: range.getValues(),
   };
+}
+
+function testSheetInfo() {
+  const result = getSheetInfo();
+  Logger.log(JSON.stringify(result));
 }

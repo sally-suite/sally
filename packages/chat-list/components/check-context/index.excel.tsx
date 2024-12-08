@@ -19,7 +19,7 @@ const memStore: any = {
 export default function CheckContext({ className = '' }: { className?: string }) {
     const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed' | 'suggest'>(memStore.status);
     const [questions, setQuestions] = useState<string[]>(memStore.questions);
-    const { docType, appendMsg, setDataContext, dataContext, messages } = useChatState();
+    const { docType, appendMsg, setDataContext, dataContext, messages, plugin } = useChatState();
     const { t } = useTranslation(['base']);
     const [address, setAddress] = useState('');
     const lastAddress = useRef({ address: '' });
@@ -56,16 +56,9 @@ export default function CheckContext({ className = '' }: { className?: string })
 
     const initEvent = async () => {
         return sheetApi?.registSelectEvent(async ({ _address, values }) => {
-            // const [sheet, addr] = address.split('!');
-            // if (addr.indexOf(':') < 0) {
-            //     // setAddress(address)
-            //     const sheet = await sheetApi.getSheetInfo();
-            //     setAddress(`${sheet.current}!${dataRangeCells}`)
-            // } else {
-            //     setAddress(address)
-            // }
-            console.log(_address)
-
+            if (plugin.memory.length > 0) {
+                return;
+            }
             const sheetInfo = await sheetApi.getSheetInfo();
             if (!sheetInfo) {
                 return;
@@ -79,7 +72,6 @@ export default function CheckContext({ className = '' }: { className?: string })
 
             lastAddress.current.address = address;
             setAddress(address);
-            // const sheetInfo = await sheetApi.getSheetInfo();
             setDataContext(JSON.stringify(sheetInfo, null, 2))
         })
     }

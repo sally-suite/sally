@@ -154,31 +154,31 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // }
 
     // sheetApi.createPivotTable({
-    //   source_range: "Sheet1!A1:D11",
+    //   source_range: "q042712s!A1:BF368",
     //   title: 'Sales',
-    //   rows: [1],
+    //   rows: [23],
     //   columns: [],
     //   values: [
     //     {
-    //       column: 2,
-    //       title: 'Sales',
+    //       column: 57,
+    //       title: 'Total Visits',
     //       summarize_by: 'SUM',
     //       show_as: 'DEFAULT'
     //     },
     //   ],
     //   chartConfigs: [
-    //     {
-    //       chartType: 'Bar',
-    //       titleSuffix: 'Chart',
-    //       position: [0, 0],
-    //       yValues: [1]
-    //     },
-    //     {
-    //       chartType: 'Line',
-    //       titleSuffix: 'Chart',
-    //       position: [0, 0],
-    //       yValues: [2]
-    //     }
+    //     // {
+    //     //   chartType: 'Bar',
+    //     //   titleSuffix: 'Chart',
+    //     //   position: [0, 0],
+    //     //   yValues: [1]
+    //     // },
+    //     // {
+    //     //   chartType: 'Line',
+    //     //   titleSuffix: 'Chart',
+    //     //   position: [0, 0],
+    //     //   yValues: [2]
+    //     // }
     //   ]
     // });
 

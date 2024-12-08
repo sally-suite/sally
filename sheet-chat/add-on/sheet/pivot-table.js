@@ -94,6 +94,7 @@ function createPivotTable({
   const lastRow = pivotRange.getLastRow();
   const lastColumn = pivotRange.getLastColumn();
   const charRange = sheet.getRange(1, 1, lastRow - 1, lastColumn);
+  Logger.log(chartConfigs);
   // 处理每个图表配置
   chartConfigs.forEach((config, index) => {
     const { chartType, titleSuffix = '', series = [], options = {} } = config;
@@ -145,7 +146,7 @@ function testPivotTable() {
     rows: [1],
     values: [
       {
-        index: 2,
+        column: 2,
         title: '对对对',
         summarize_by: 'SUM',
         show_as: 'DEFAULT',

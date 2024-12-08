@@ -10,6 +10,8 @@ import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import GSPng from 'chat-list/assets/img/gs-32.png'
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
+import { ISheetInfo } from "chat-list/types/api/sheet";
+import ContextSheet from "chat-list/components/context-sheet";
 
 /**
  * Code generation and run it in Google Apps Script
@@ -37,24 +39,27 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     }
   }
   tools = ['code_interpreter'];
-  injectContext = async () => {
-    return await getSheetInfo()
+  renderMessageContext = (context: string) => {
+    const sheetInfo: ISheetInfo = JSON.parse(context);
+    return (
+      <ContextSheet address={sheetInfo.activeRange} />
+    )
   }
   analyzeDataRange: (content: string) => Promise<void>;
   showSheetInfo: (message: IChatMessage) => void;
-  onReceive = async (message: IChatMessage) => {
-    const { setTyping } = this.context;
-    if (!message.content) {
-      return;
-    }
-    setTyping(true);
-    if (message.mentions.length == 0 && this.memory.length == 0) {
-      setTyping(true);
-      await this.showSheetInfo(message);
-      return;
-    }
-    return await super.onReceive(message)
-  }
+  // onReceive = async (message: IChatMessage) => {
+  //   const { setTyping } = this.context;
+  //   if (!message.content) {
+  //     return;
+  //   }
+  //   setTyping(true);
+  //   if (message.mentions.length == 0 && this.memory.length == 0) {
+  //     setTyping(true);
+  //     await this.showSheetInfo(message);
+  //     return;
+  //   }
+  //   return await super.onReceive(message)
+  // }
   render = () => {
     return (
       <CoderRender />

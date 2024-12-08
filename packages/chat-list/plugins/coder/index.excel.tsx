@@ -9,6 +9,8 @@ import CoderRender from 'chat-list/components/render-coder';
 import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.excel.md';
 import i18n from 'chat-list/locales/i18n';
+import { ISheetInfo } from "chat-list/types/api/sheet";
+import ContextSheet from "chat-list/components/context-sheet";
 
 /**
  * Code generation and run it in Google Apps Script
@@ -36,8 +38,11 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     }
   }
   tools = ['code_interpreter'];
-  injectContext = async () => {
-    return await getSheetInfo()
+  renderMessageContext = (context: string) => {
+    const sheetInfo: ISheetInfo = JSON.parse(context);
+    return (
+      <ContextSheet address={sheetInfo.activeRange} />
+    )
   }
   render = () => {
     return (

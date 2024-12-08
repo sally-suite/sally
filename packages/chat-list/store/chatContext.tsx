@@ -449,7 +449,8 @@ const ChatProvider = ({
         const customAgents = list.map((agent: IAgent) => {
           return new CustomAgent(agent)
         });
-        setPlugins(insidePlugins.concat(customAgents));
+        const allPlugins = insidePlugins.concat(customAgents);
+        setPlugins(allPlugins);
 
       }
 
@@ -605,13 +606,7 @@ const ChatProvider = ({
 
   }, [plugin]);
 
-  useEffect(() => {
-    if (memStore.privateState) {
-      return;
-    }
-    memStore.privateState = true;
-    checkState();
-  }, [plugin]);
+
 
   useEffect(() => {
     plugin.context = context.current;
@@ -645,6 +640,14 @@ const ChatProvider = ({
     }
     loadAgents();
   }, [user.isAuthenticated])
+
+  useEffect(() => {
+    if (memStore.privateState) {
+      return;
+    }
+    memStore.privateState = true;
+    checkState();
+  }, [plugin]);
 
   // console.log('agent_tools', agentTools)
 

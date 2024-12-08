@@ -77,6 +77,7 @@ export async function func(agrs: IPivotTableParams = {}) {
     // ${explanation}`
 
     //     context.appendMsg(buildChatMessage(content, 'text', 'assistant'));
+    console.log({ title, source_range, rows, columns, values, filters, chartConfigs })
     await sheetApi.createPivotTable({ title, source_range, rows, columns, values, filters, chartConfigs })
     return explanation;
 }
@@ -84,7 +85,7 @@ export async function func(agrs: IPivotTableParams = {}) {
 export default {
     "type": "function",
     "name": "generate_pivot_table",
-    "description": "Design a pivot table to analyze and summarize data by organizing fields into rows, columns, values and filters. The resulting table will show aggregated values (like sum, average, count) at intersections of row and column groups. Charts will be recommended based on your data structure and analysis goals. Prefer to use rows as the x-axis",
+    "description": "Create a pivot table and charts to analyze and summarize data by organizing fields into rows, columns, values and filters. The resulting table will show aggregated values (like sum, average, count) at intersections of row and column groups. Charts will be recommended based on your data structure and analysis goals. Prefer to use rows as the x-axis",
     "tip": "Create a pivot table to analyze and visualize your data. Specify how you want to organize, summarize, and display the information.",
     "icon": LineChart,
     "parameters": {
@@ -113,7 +114,7 @@ export default {
             },
             "columns": {
                 "type": "array",
-                "description": "Column numbers (1-based) to create column headers. Each unique value in these columns will become a column header.",
+                "description": "Column numbers (1-based) to create column headers. Each unique value in these columns will become a column header.Default is empty,don't set numbers as column headers",
                 "items": {
                     "type": "number",
                     "minimum": 1,
@@ -142,12 +143,9 @@ export default {
                             "enum": SUMMRIZE_FUNCTIONS
                         },
                         "show_as": {
-                            "type": "array",
-                            "description": `Optional display transformations to apply to the values. Options: ${SHOW_AS.join(', ')}`,
-                            "items": {
-                                "type": "string",
-                                "enum": SHOW_AS
-                            }
+                            "type": "string",
+                            "description": `Optional display transformations to apply to the values. Default is DEFAULT `,
+                            "enum": SHOW_AS
                         }
                     },
                     "required": ["column", "title", "summarize_by"]
@@ -195,7 +193,8 @@ export default {
             "source_range",
             "rows",
             "values",
-            "explanation"
+            "explanation",
+            "chartConfigs"
         ]
     },
     func

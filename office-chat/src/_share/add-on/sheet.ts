@@ -932,6 +932,7 @@ export async function getSheetInfo() {
         await context.sync();
 
         var current = activeSheet.name;
+        console.log(current)
         var names = sheets.items.map((sheet) => sheet.name);
         var sheetInfo: any = [];
         let activeRange = workbook.getSelectedRange();
@@ -942,7 +943,9 @@ export async function getSheetInfo() {
         }
         activeRange.load(["address"]);
         await context.sync();
-        var activeRangeAddress = activeRange.address;
+        const addr = activeRange.address.split('!')[1];
+        var activeRangeAddress = `${activeSheet.name}!${addr}`;
+        console.log(activeRangeAddress)
         for (let i = 0; i < sheets.items.length; i++) {
             var sheet = sheets.items[i];
             var range;
@@ -965,7 +968,8 @@ export async function getSheetInfo() {
                 continue;
 
             var headers = values[0];
-            var dataRange = range.address;
+            var rangeAddr = range.address.split('!')[1];
+            var dataRange = `${sheet.name}!${rangeAddr}`;;
             var row = range.rowIndex + 1; // Excel row indexes are 0-based
             var col = range.columnIndex + 1; // Excel column indexes are 0-based
 
@@ -1270,11 +1274,11 @@ export async function createPivotTable({
         if (source_range.indexOf('!') > 0) {
             address = source_range.split('!')[1];
         }
-        console.log(address)
+
         const dataRange = sheet.getRange(address);
         dataRange.load("values");
-
         await context.sync();
+
         let pivotSheet;
         let pivotTable;
 

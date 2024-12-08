@@ -4,7 +4,7 @@ import { IChatMessage } from "chat-list/types/message";
 import React from "react";
 import instruction from './promps/instruction.md';
 import PythonRender from 'chat-list/components/render-python';
-import { getSheetInfo } from "chat-list/service/sheet";
+// import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import { initEnv } from "chat-list/tools/sheet/python/util";
@@ -13,7 +13,7 @@ import { blobToBase64Image, resizeImg } from "chat-list/utils";
 import { IMessageBody } from "chat-list/types/chat";
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import avatarPng from 'chat-list/assets/img/bar-chart.png'
-
+import sheetApi from '@api/sheet';
 /**
  * Generate python code and run it to browser to edit Excel
  */
@@ -216,6 +216,8 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // }
     if (message.mentions.length == 0 && this.memory.length == 0) {
       setTyping(true);
+      const sheetInfo = await sheetApi.getSheetInfo();
+      message.context = JSON.stringify(sheetInfo, null, 2);
       await (this as any).showSheetInfo(message);
       return;
     }

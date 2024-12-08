@@ -18,7 +18,7 @@ let timer: NodeJS.Timeout;
 export default function CheckContext({ className = '' }: { className?: string }) {
     const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed' | 'suggest'>(memStore.status);
     const [questions, setQuestions] = useState<string[]>(memStore.questions);
-    const { appendMsg, dataContext, setDataContext, messages } = useChatState();
+    const { appendMsg, plugin, dataContext, setDataContext, messages } = useChatState();
     const { t } = useTranslation(['base']);
     const [address, setAddress] = useState('');
     const lastAddress = useRef({ address: '' });
@@ -71,7 +71,7 @@ export default function CheckContext({ className = '' }: { className?: string })
             setStatus('success')
             return;
         }
-
+        console.log(sheetInfo)
         lastAddress.current.address = address;
         setAddress(address)
         // const sheetInfo = await sheetApi.getSheetInfo();
@@ -81,6 +81,11 @@ export default function CheckContext({ className = '' }: { className?: string })
 
     const loopAddress = async () => {
         timer = setTimeout(async () => {
+
+            if (plugin.memory.length > 0) {
+                return;
+            }
+
             const sheetInfo = await sheetApi.getSheetInfo();
             // const address = await sheetApi.getRangeA1Notation();
             const address = sheetInfo.activeRange;

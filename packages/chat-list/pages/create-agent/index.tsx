@@ -34,7 +34,7 @@ export default function index() {
             })
             toast.show('Update agent successfully')
         }
-        await loadAgents();
+
         onBack();
 
     }
@@ -48,11 +48,12 @@ export default function index() {
         const plgs = pluginList.current;
         setPlugins(plgs.concat([plg]));
     }
-    const onBack = () => {
-        const plgs = pluginList.current;
+    const onBack = async () => {
+        await loadAgents();
+        // const plgs = pluginList.current;
         // resetList([]);
-        setPlugins(plgs);
-        setPlugin(plgs.find(p => p.action === plugins[0].action));
+        // setPlugins(plgs);
+        // setPlugin(plgs.find(p => p.action === plugins[0].action));
         navigate('/');
     }
     const init = async () => {
