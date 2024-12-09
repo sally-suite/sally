@@ -96,9 +96,17 @@ class SheetServiceMock implements ISheetService {
     const sheetInfo = sheetNames.map(sheetName => {
       const sheet = workbook.Sheets[sheetName];
       const data = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-
+      if (data.length == 0) {
+        return {
+          sheetName: sheetName,
+          headers: [],
+          dataRangeCells: 'A1',
+          dataRowExample: []
+        };
+      }
       // 获取表头（假设第一行是表头）
       const headersRow = data[0];
+
       const headers: ISheetHead[] = headersRow.map((header: string, index: number) => {
         const cellAddress = XLSX.utils.encode_cell({ r: 0, c: index });
         return {
