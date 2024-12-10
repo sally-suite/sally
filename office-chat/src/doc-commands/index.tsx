@@ -152,6 +152,19 @@ async function paraphrase(event: any) {
   return await generate('paraphrase', event)
 }
 
+async function convertToTable(event: any) {
+  return await generate('convert_to_table', event)
+}
+
+async function convertToFlowchart(event: any) {
+  return await generate('convert_to_flowchart', event)
+}
+
+async function convertToList(event: any) {
+  return await generate('convert_to_list', event)
+}
+
+
 // async function makeTitles(event: any) {
 //   return await generate('make_titles', event)
 // }
@@ -167,5 +180,8 @@ Office.actions.associate("makeShorter", makeShorter);
 Office.actions.associate("contineWriting", contineWriting);
 Office.actions.associate("refine", refine);
 Office.actions.associate("paraphrase", paraphrase);
+Office.actions.associate("convertToTable", convertToTable);
+Office.actions.associate("convertToFlowchart", convertToFlowchart);
+Office.actions.associate("convertToList", convertToList);
 // Office.actions.associate("makeTitles", makeTitles);
 

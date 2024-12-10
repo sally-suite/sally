@@ -259,7 +259,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                         <w:ilvl w:val="${level}"/>
                         <w:numId w:val="${listId}"/>
                     </w:numPr>
-                     <w:ind w:left="360" w:hanging="360"/>
+                     <w:ind w:left="${(level + 1) * 360}" w:hanging="360"/>
                 </w:pPr>
                 ${currentItemContent}
             </w:p>

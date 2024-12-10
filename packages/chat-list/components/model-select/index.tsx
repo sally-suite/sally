@@ -60,7 +60,7 @@ export const getModelList = memoize((version: 'free' | 'pro' | 'basic' | 'standa
 export const ModelSelect = (props: IModelSelectProps) => {
     const { type = 'chat', className, value, onChange } = props;
     const [open, setOpen] = useState(false)
-    const { appendMsg, setAgentTools, plugin, user } = useChatState();
+    const { appendMsg, setAgentTools, plugin, user, setModel } = useChatState();
     const modelList = type === 'chat' ? MODEL_LIST : VISION_MODEL_LIST;
     const [models, setModels] = useState<{ value: string, name: string }[]>(modelList);
     // const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
@@ -103,7 +103,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
 
         const { apiKey } = await getApiConfig();
         if (!apiKey) {
-            if ((user.state == 'free' || user.version == 'trial') && (value === 'gpt-4' || value === 'gpt-4o' || value === 'glm-4')) {
+            if ((user.state == 'free' || user.version == 'trial') && (value === 'gpt-4' || value === 'gpt-4o' || value === 'claude-3.5-sonnet' || value === 'glm-4')) {
                 setIsAlert(true);
                 return;
             }
@@ -146,9 +146,28 @@ export const ModelSelect = (props: IModelSelectProps) => {
         await loadModels();
         setOpen(false);
     }
+    const setDefaultModel = async (list: string[]) => {
+        if (value) {
+            if (list.findIndex(p => p === value) === -1) {
+                const val = list[0] as GptModel;
+                setModel(val);
+            }
+        } else {
+            const val = list[0] as GptModel;
+            setModel(val);
+        }
+    }
     const loadModels = async () => {
         try {
-            const modelList = type === 'chat' ? getModelList(user?.version) : VISION_MODEL_LIST;
+            let modelList = type === 'chat' ? getModelList(user?.version) : VISION_MODEL_LIST;
+            if (plugin.models) {
+                modelList = plugin.models.map((item) => {
+                    return {
+                        value: item,
+                        name: item
+                    }
+                })
+            }
             const list = await gptApi.getModels();
             if (list) {
                 const ls = list.map(item => {
@@ -158,20 +177,43 @@ export const ModelSelect = (props: IModelSelectProps) => {
                         name: item.model
                     }
                 });
-                setModels(modelList.concat(ls))
+                const mods = modelList.concat(ls);
+                setModels(mods)
+                setDefaultModel(mods.map(p => p.value))
             } else {
                 setModels(modelList)
+                setDefaultModel(modelList.map(p => p.value))
             }
         } catch (e) {
             console.log(e)
         }
+    }
+    const renderModelList = () => {
+        if (plugin.models && plugin.models.length > 0) {
+            return plugin.models.map((item) =>
+                <SelectItem hideIndicator={false} key={item} className="h-6 cursor-pointer" value={item}>
+                    {item}
+                </SelectItem>
+            )
+        }
+        return models.map((item) =>
+            <SelectItem hideIndicator={false} key={item.value} className="h-6 cursor-pointer" value={item.value}>
+                {item.name}
+            </SelectItem>
+        )
+    }
+    const renderDefaultValue = () => {
+        if (plugin.models && plugin.models.length > 0) {
+            return plugin.models[0];
+        }
+        return models[0]?.value;
     }
     useEffect(() => {
         if (!user?.isAuthenticated) {
             return;
         }
         loadModels();
-    }, [user?.version, user?.isAuthenticated])
+    }, [user?.version, user?.isAuthenticated, plugin])
 
     useEffect(() => {
         if (value === 'free') {
@@ -188,12 +230,14 @@ export const ModelSelect = (props: IModelSelectProps) => {
         //     setAgentTools(tools);
         // }
     }, [value])
+
+
     return (
         <div className="flex flex-row items-center">
             <Select
                 // className={cn('h-9', className)}
                 value={value}
-                defaultValue={'gpt-3.5-turbo'}
+                defaultValue={renderDefaultValue()}
                 onValueChange={onValueChange}
             >
                 <SelectTrigger className={cn("h-6 min-w-[90px] rounded-full", className)}>
@@ -201,24 +245,26 @@ export const ModelSelect = (props: IModelSelectProps) => {
                 </SelectTrigger>
                 <SelectContent side="top" className="-left-2 ">
                     {
-                        models && (
-                            models.map((item) =>
+                        renderModelList()
+                    }
+                    {/* {
+                        models && plugin.models && plugin.models.length > 0 && (
+                            models.filter(p => plugin.models.includes(p.value)).map((item) =>
                                 <SelectItem hideIndicator={false} key={item.value} className="h-6 cursor-pointer" value={item.value}>
                                     {item.name}
-                                    {/* {
-                                        PointConfig[item.value] == 0 && (
-                                            <span className=" text-[12px] text-[#858585] ml-1">free</span>
-                                        )
-                                    }
-                                    {
-                                        PointConfig[item.value] > 0 && (
-                                            <span className=" text-[12px] text-[#858585] ml-1">x{PointConfig[item.value]}</span>
-                                        )
-                                    } */}
                                 </SelectItem>
                             )
                         )
                     }
+                    {
+                        models && (!plugin.models || plugin.models?.length == 0) && (
+                            models.map((item) =>
+                                <SelectItem hideIndicator={false} key={item.value} className="h-6 cursor-pointer" value={item.value}>
+                                    {item.name}
+                                </SelectItem>
+                            )
+                        )
+                    } */}
                     <hr className="my-1" />
                     <SelectItem hideIndicator={true} className="h-6 cursor-pointer" value={'new-model'}>
                         <div className="flex flex-row items-center h-6 text-sm cursor-pointer" >

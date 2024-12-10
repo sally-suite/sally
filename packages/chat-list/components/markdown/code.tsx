@@ -1,5 +1,5 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react'
-import { Check, ChevronDown, ChevronUp, Copy, Edit, FileOutput, Play, } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react'
+import { Check, ChevronUp, Copy, Edit, FileOutput, Play, } from 'lucide-react';
 import IconButton from 'chat-list/components/icon-button'
 
 import { buildChatMessage, copyByClipboard } from 'chat-list/utils';
@@ -78,13 +78,15 @@ export const Code = (props: any) => {
             target = 'python'
         }
         // web page show preview
-        if (docType == 'chat' && target == 'python') {
-            setPreview({
-                title: 'Python',
-                component: (
-                    <CodePreview code={script} />
-                )
-            })
+        if (docType == 'chat') {
+            if (target == 'python') {
+                setPreview({
+                    title: 'Python',
+                    component: (
+                        <CodePreview key={script} code={script} />
+                    )
+                })
+            }
             return;
         }
 

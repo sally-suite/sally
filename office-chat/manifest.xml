@@ -395,6 +395,52 @@
                     <FunctionName>summarize</FunctionName>
                   </Action>
                 </Control>
+                <Control xsi:type="Button" id="VisualizeTableButton">
+                  <Label resid="Writing.ToTable.Label" />
+                  <Supertip>
+                    <Title resid="Writing.ToTable.Label" />
+                    <Description resid="Writing.ToTable.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="table-16" />
+                    <bt:Image size="32" resid="table-32" />
+                    <bt:Image size="80" resid="table-80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>convertToTable</FunctionName>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="VisualizeFlowchatButton">
+                  <Label resid="Writing.ToFlowchart.Label" />
+                  <Supertip>
+                    <Title resid="Writing.ToFlowchart.Label" />
+                    <Description resid="Writing.ToFlowchart.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="flowchart-16" />
+                    <bt:Image size="32" resid="flowchart-32" />
+                    <bt:Image size="80" resid="flowchart-80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>convertToFlowchart</FunctionName>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="VisualizeListButton">
+                  <Label resid="Writing.ToList.Label" />
+                  <Supertip>
+                    <Title resid="Writing.ToList.Label" />
+                    <Description resid="Writing.ToList.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="list-16" />
+                    <bt:Image size="32" resid="list-32" />
+                    <bt:Image size="80" resid="list-80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>convertToList</FunctionName>
+                  </Action>
+                </Control>
+
               </Group>
               <Group id="WordHelpGroup">
                 <Label resid="WordHelpGroup" />
@@ -503,6 +549,15 @@
         <bt:Image id="paraphrase-16" DefaultValue="https://localhost/assets/icons/paraphrase-16.png"/>
         <bt:Image id="paraphrase-32" DefaultValue="https://localhost/assets/icons/paraphrase-32.png"/>
         <bt:Image id="paraphrase-80" DefaultValue="https://localhost/assets/icons/paraphrase-80.png"/>
+        <bt:Image id="list-16" DefaultValue="https://localhost/assets/icons/list-16.png"/>
+        <bt:Image id="list-32" DefaultValue="https://localhost/assets/icons/list-32.png"/>
+        <bt:Image id="list-80" DefaultValue="https://localhost/assets/icons/list-80.png"/>
+        <bt:Image id="table-16" DefaultValue="https://localhost/assets/icons/table-16.png"/>
+        <bt:Image id="table-32" DefaultValue="https://localhost/assets/icons/table-32.png"/>
+        <bt:Image id="table-80" DefaultValue="https://localhost/assets/icons/table-80.png"/>
+        <bt:Image id="flowchart-16" DefaultValue="https://localhost/assets/icons/flowchart-16.png"/>
+        <bt:Image id="flowchart-32" DefaultValue="https://localhost/assets/icons/flowchart-32.png"/>
+        <bt:Image id="flowchart-80" DefaultValue="https://localhost/assets/icons/flowchart-80.png"/>
         <bt:Image id="make-titles-16" DefaultValue="https://localhost/assets/icons/make-titles-16.png"/>
         <bt:Image id="make-titles-32" DefaultValue="https://localhost/assets/icons/make-titles-32.png"/>
         <bt:Image id="make-titles-80" DefaultValue="https://localhost/assets/icons/make-titles-80.png"/>
@@ -591,6 +646,9 @@
         <bt:String id="Writing.MakeTitles.Label" DefaultValue="Make Titles"/>
         <bt:String id="Writing.Refine.Label" DefaultValue="Refine"/>
         <bt:String id="Writing.Paraphrase.Label" DefaultValue="Paraphrase"/>
+        <bt:String id="Writing.ToList.Label" DefaultValue="Convert to List"/>
+        <bt:String id="Writing.ToTable.Label" DefaultValue="Convert to Table"/>
+        <bt:String id="Writing.ToFlowchart.Label" DefaultValue="Convert to Flowchart"/>
         <bt:String id="Word.Paper.Label" DefaultValue="PaperWise"/>
         <bt:String id="Word.Refer.Label" DefaultValue="References"/>
         <bt:String id="Word.Formula.Label" DefaultValue="Formula"/>
@@ -606,12 +664,15 @@
         <bt:String id="SheetChatButton.Tooltip" DefaultValue="Click to Show Sheet Chat"/>
         <bt:String id="WordChatButton.Tooltip" DefaultValue="Click to Show Word Chat"/>
         <bt:String id="PPTChatButton.Tooltip" DefaultValue="Click to Show PowerPoint Chat"/>
-        <bt:String id="Writing.Makelonger.Tooltip" DefaultValue="Make Longer"/>
-        <bt:String id="Writing.MakeShorter.Tooltip" DefaultValue="Make Shorter"/>
-        <bt:String id="Writing.Summarize.Tooltip" DefaultValue="Summarize"/>
-        <bt:String id="Writing.ContinueWriting.Tooltip" DefaultValue="Contine Writing"/>
+        <bt:String id="Writing.Makelonger.Tooltip" DefaultValue="Make  selected text longer"/>
+        <bt:String id="Writing.MakeShorter.Tooltip" DefaultValue="Make selected text shorter"/>
+        <bt:String id="Writing.Summarize.Tooltip" DefaultValue="Summarize selected text"/>
+        <bt:String id="Writing.ContinueWriting.Tooltip" DefaultValue="Contine writing selected text"/>
         <bt:String id="Writing.MakeTitles.Tooltip" DefaultValue="Make Titles"/>
-        <bt:String id="Writing.Optimize.Tooltip" DefaultValue="Embellish"/>
+        <bt:String id="Writing.Optimize.Tooltip" DefaultValue="Embellish selected text"/>
+        <bt:String id="Writing.ToList.Tooltip" DefaultValue="Convert selected text to list"/>
+        <bt:String id="Writing.ToTable.Tooltip" DefaultValue="Convert selected text to table"/>
+        <bt:String id="Writing.ToFlowchart.Tooltip" DefaultValue="Convert selected text to flowchart"/>
         <bt:String id="Help.Tooltip" DefaultValue="Help"/>
 
       </bt:LongStrings>
