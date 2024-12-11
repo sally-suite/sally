@@ -97,6 +97,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         style || 'Formal'
       );
       const result = await context.chat({
+        model: 'gpt-4o-mini',
         messages,
         temperature: 0.5,
       });
@@ -135,8 +136,9 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         setProgress(Math.floor((i + 1) / values.length * 100));
       }
     }
-
-
+    if (progress < 100) {
+      setProgress(100);
+    }
   }
 
   const onTranslateSet = async () => {

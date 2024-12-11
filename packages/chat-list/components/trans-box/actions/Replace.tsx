@@ -15,13 +15,15 @@ interface IReplaceActionProps {
 
 
 export default function ReplaceAction(props: IReplaceActionProps) {
-    const { selectedRange, text = '', onSuccess, type = 'html' } = props;
+    const { selectedRange, text = '', onSuccess } = props;
     const { t } = useTranslation('side')
 
     const onReplace = async () => {
         let content = text;
-        if (type == 'html') {
+        let type: 'text' | 'html' = 'text';
+        if (selectedRange instanceof Range) {
             content = await buildHtml(text, true)
+            type = 'html'
         }
         await replaceText(selectedRange, content, type);
         onSuccess?.();

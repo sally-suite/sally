@@ -36,15 +36,15 @@ const GPT_FUNCTION: { [x: string]: { name: string, functions: string[], examples
 }
 
 const AGENTS: { [x: string]: string[] } = {
-    google: ['python', 'coder', 'jupyter'],
-    office: ['python', 'vba', 'jupyter']
+    google: ['translate', 'python', 'coder', 'jupyter'],
+    office: ['translate', 'python', 'vba', 'jupyter']
 }
 
 export default React.memo(function ToolList(props: IToolListProps) {
 
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { plugin, setAgentTools, platform, setText, tools, setPlugin, plugins, setPlaceholder } = useChatState();
+    const { plugin, setAgentTools, platform, setText, tools, setPlugin, plugins, setMode, setPlaceholder } = useChatState();
     const formula = GPT_FUNCTION['google']
     const [agents, setAgents] = useState([])
     const navigate = useNavigate();
@@ -61,6 +61,7 @@ export default React.memo(function ToolList(props: IToolListProps) {
     const onSelectAgent = (plg: IChatPlugin) => {
         // const plg = plugins.find(p => p.action == agent);
         // setPlugin(plg)
+        setMode(plg.action, plg.mode || 'chat');
         navigate(`/${plg.action}`)
     }
 
