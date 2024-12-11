@@ -14,7 +14,7 @@ import Jupyter from 'chat-list/plugins/jupyter';
 // import Uml from 'chat-list/plugins/uml';
 import Image from 'chat-list/plugins/image'
 import Eric from 'chat-list/plugins/eric';
-// import Claude from 'chat-list/plugins/claude';
+import Claude from 'chat-list/plugins/claude';
 
 import Sally from './sally';
 
@@ -31,7 +31,7 @@ export const plugins = [
     // Uml,
     Stock,
     // Crypto,
-    // Claude,
+    Claude,
     Eric
 ];
 
