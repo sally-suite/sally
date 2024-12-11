@@ -164,6 +164,9 @@ async function convertToList(event: any) {
   return await generate('convert_to_list', event)
 }
 
+async function convertToEquation(event: any) {
+  return await generate('convert_to_equation', event)
+}
 
 // async function makeTitles(event: any) {
 //   return await generate('make_titles', event)
@@ -183,5 +186,7 @@ Office.actions.associate("paraphrase", paraphrase);
 Office.actions.associate("convertToTable", convertToTable);
 Office.actions.associate("convertToFlowchart", convertToFlowchart);
 Office.actions.associate("convertToList", convertToList);
+Office.actions.associate("convertToEquation", convertToEquation);
+
 // Office.actions.associate("makeTitles", makeTitles);
 

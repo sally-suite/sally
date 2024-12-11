@@ -8,6 +8,7 @@ import make_shorter from './prompt/make_shorter.md'
 import convert_to_table from './prompt/convert_to_table.md'
 import convert_to_flowchart from './prompt/convert_to_flowchart.md'
 import convert_to_list from './prompt/convert_to_list.md'
+import convert_to_equation from './prompt/convert_to_equation.md'
 
 import paraphrase from './prompt/paraphrase.md'
 
@@ -17,10 +18,11 @@ export default {
     contine_write,
     make_longer,
     make_shorter,
+    paraphrase,
     // make_titles,
     // add_emoji,
     convert_to_table,
     convert_to_flowchart,
     convert_to_list,
-    paraphrase
+    convert_to_equation,
 } 
