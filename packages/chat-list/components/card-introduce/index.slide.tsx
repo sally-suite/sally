@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState'
 
 import { useTranslation } from 'react-i18next'
@@ -8,20 +8,30 @@ import { buildChatMessage } from 'chat-list/utils';
 import api from '@api/slide'
 import commonApi from "@api/index";
 import gpt from '@api/gpt'
+import Avatar from '../avatars';
 
 import { chatByPrompt } from 'chat-list/service/message';
 import { ImageSearchResult } from 'chat-list/types/search';
 import { ImageGenerations } from 'chat-list/types/image';
+import { IChatPlugin } from 'chat-list/types/plugin';
+import { useNavigate } from 'react-router-dom';
 
 interface IToolListProps {
     className?: string;
 }
 
+const AGENTS: { [x: string]: string[] } = {
+    google: ['translate', 'python', 'coder', 'jupyter'],
+    office: ['vision', 'uml', 'formula', 'python']
+}
 
 export default function ToolList(props: IToolListProps) {
     const { className } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage } = useChatState();
+    const { plugin, platform, plugins, setMode, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage } = useChatState();
+    const [agents, setAgents] = useState([])
+    const navigate = useNavigate();
+
     const tooList = useMemo(() => {
         return [
             {
@@ -157,6 +167,23 @@ export default function ToolList(props: IToolListProps) {
         }
     }
 
+    const onSelectAgent = (plg: IChatPlugin) => {
+        // const plg = plugins.find(p => p.action == agent);
+        // setPlugin(plg)
+        setMode(plg.action, plg.mode || 'chat');
+        navigate(`/${plg.action}`)
+    }
+
+    const init = () => {
+        const map = AGENTS[platform] || [];
+        const agents = plugins?.filter(p => map.includes(p.action));
+        setAgents(agents);
+    }
+
+    useEffect(() => {
+        init();
+    }, [])
+
     return (
         <div className='flex flex-col text-sm mb-96'>
             <p className='markdown py-1'>
@@ -177,7 +204,37 @@ export default function ToolList(props: IToolListProps) {
                     })
                 }
             </div>
-            <p className=' py-1 mt-4'>
+            <p className='text-base mt-3 mb-1'>
+                {t('common.agents', 'Agents')}:
+            </p>
+            <div className='grid grid-cols-1 sm:grid-cols-1 gap-2 mt-1'>
+                {
+                    agents.map((plg) => {
+                        return (
+                            <div
+                                className='flex items-center py-2 px-4 cursor-pointer rounded-2xl border border-slate-200 bg-white select-none hover:bg-slate-100 hover:border-slate-100 transform transition-transform duration-200 hover:scale-102 active:scale-[98%] overflow-hidden'
+
+                                key={plg.action}
+                                onClick={onSelectAgent.bind(null, plg)}
+                            >
+
+                                <div className=' w-9 shrink-0' >
+                                    <Avatar icon={plg.icon} />
+                                </div>
+                                <div className='flex flex-col items-start text-sm overflow-hidden'>
+                                    <div className='font-bold text-gray-900 max-w-fit'>
+                                        {plg.name}
+                                    </div>
+                                    <div className=' text-gray-700 w-full overflow-hidden truncate overflow-ellipsis whitespace-nowrap'>
+                                        {plg.shortDescription || plg.description}
+                                    </div>
+                                </div>
+                            </div>
+                        )
+                    })
+                }
+            </div>
+            {/* <p className=' py-1 mt-4'>
                 {t('doc.agent.sally.choose_tool')}
             </p>
             <div className='grid grid-cols-1 gap-2 mt-1'>
@@ -196,8 +253,7 @@ export default function ToolList(props: IToolListProps) {
                         })
                     }
                 </div>
-            </div>
-
+            </div> */}
         </div>
 
     )

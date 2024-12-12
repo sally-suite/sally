@@ -18,6 +18,7 @@ RULES:
 
 4. When working with sheet data:
 
+   - Do not use sample data, always use the user-provided sheet data.
    - Validate input data before processing.
    - Use appropriate libraries (e.g., pandas, openpyxl) for efficient data manipulation.
    - Implement safeguards to prevent data loss or corruption.

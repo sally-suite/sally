@@ -45,14 +45,15 @@ export default function index(props: ISelectedTextProps) {
         });
 
     }
-    useEffect(() => {
-        const unregist = registEvent();
-        return () => {
-            if (unregist) {
-                unregist();
-            }
-        }
-    }, [])
+
+    // useEffect(() => {
+    //     const unregist = registEvent();
+    //     return () => {
+    //         if (unregist) {
+    //             unregist();
+    //         }
+    //     }
+    // }, [])
 
     useEffect(() => {
         if (messages.length == 0) {

@@ -544,6 +544,74 @@
                   </Action>
                 </Control>
               </Group>
+              <Group id="TextTransformGroup">
+                <Label resid="TextTransformGroup" />
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16x16" />
+                  <bt:Image size="32" resid="Icon.32x32" />
+                  <bt:Image size="80" resid="Icon.80x80" />
+                </Icon>
+                <Control xsi:type="Button" id="VisualizeTableButton">
+                  <Label resid="Writing.ToTable.Label" />
+                  <Supertip>
+                    <Title resid="Writing.ToTable.Label" />
+                    <Description resid="Writing.ToTable.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="table-16" />
+                    <bt:Image size="32" resid="table-32" />
+                    <bt:Image size="80" resid="table-80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>convertToTable</FunctionName>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="VisualizeFlowchatButton">
+                  <Label resid="Writing.ToFlowchart.Label" />
+                  <Supertip>
+                    <Title resid="Writing.ToFlowchart.Label" />
+                    <Description resid="Writing.ToFlowchart.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="flowchart-16" />
+                    <bt:Image size="32" resid="flowchart-32" />
+                    <bt:Image size="80" resid="flowchart-80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>convertToFlowchart</FunctionName>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="VisualizeListButton">
+                  <Label resid="Writing.ToList.Label" />
+                  <Supertip>
+                    <Title resid="Writing.ToList.Label" />
+                    <Description resid="Writing.ToList.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="list-16" />
+                    <bt:Image size="32" resid="list-32" />
+                    <bt:Image size="80" resid="list-80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>convertToList</FunctionName>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="VisualizeEquationButton">
+                  <Label resid="Writing.ToEquation.Label" />
+                  <Supertip>
+                    <Title resid="Writing.ToEquation.Label" />
+                    <Description resid="Writing.ToEquation.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="equation-16" />
+                    <bt:Image size="32" resid="equation-32" />
+                    <bt:Image size="80" resid="equation-80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>convertToEquation</FunctionName>
+                  </Action>
+                </Control>
+              </Group>
             </OfficeTab>
           </ExtensionPoint>
         </DesktopFormFactor>

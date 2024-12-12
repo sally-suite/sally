@@ -113,22 +113,24 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
 
 
 export const getSelectedText = async (): Promise<string> => {
-    return new Promise((resolve, reject) => {
-        if (Office.context.mailbox.item && Office.context.mailbox.item.getSelectedDataAsync) {
-            Office.context.mailbox.item.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
-                if (result.status === Office.AsyncResultStatus.Succeeded) {
-                    // console.log("Selected text: " + result.value);
-                    resolve(result?.value?.data)
-                    // callback(result.value);
-                } else {
-                    resolve(null)
-                    console.error("Error getting selected text: " + result.error.message);
-                }
-            });
-        } else {
-            resolve(null)
-        }
-    });
+    // return new Promise((resolve, reject) => {
+    //     if (Office.context.mailbox.item && Office.context.mailbox.item.getSelectedDataAsync) {
+    //         Office.context.mailbox.item.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
+    //             if (result.status === Office.AsyncResultStatus.Succeeded) {
+    //                 // console.log("Selected text: " + result.value);
+    //                 resolve(result?.value?.data)
+    //                 // callback(result.value);
+    //             } else {
+    //                 resolve(null)
+    //                 console.error("Error getting selected text: " + result.error.message);
+    //             }
+    //         });
+    //     } else {
+    //         resolve(null)
+    //     }
+    // });
+    const result = await getSelectedTextAndType();
+    return result?.text;
 }
 
 const getBodyText = async (): Promise<{ text: string, type: 'email' }> => {
