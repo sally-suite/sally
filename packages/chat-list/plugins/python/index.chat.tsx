@@ -7,7 +7,7 @@ import PythonRender from 'chat-list/components/render-python';
 import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
-import { initEnv } from "chat-list/tools/sheet/python/util";
+import { initEnv, prepareFolder } from "chat-list/tools/sheet/python/util";
 import CardUpload from 'chat-list/components/card-upload'
 import avatarPng from 'chat-list/assets/img/excel-32.png';
 import { blobToBase64Image, resizeImg } from "chat-list/utils";
@@ -217,6 +217,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // }
     if (message.mentions.length == 0 && this.memory.length == 0) {
       setTyping(true);
+      await prepareFolder(['/output'], true);
       const sheetInfo = await sheetApi.getSheetInfo();
       message.context = JSON.stringify(sheetInfo, null, 2);
       await this.showSheetInfo(message);

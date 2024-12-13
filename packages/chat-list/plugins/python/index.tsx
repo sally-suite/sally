@@ -8,7 +8,7 @@ import PythonRender from 'chat-list/components/render-python';
 import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
-import { initEnv } from "chat-list/tools/sheet/python/util";
+import { initEnv, prepareFolder } from "chat-list/tools/sheet/python/util";
 import avatarPng from 'chat-list/assets/img/python-32.png';
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import ContextSheet from "chat-list/components/context-sheet";
@@ -94,6 +94,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
 
     if (message.mentions.length == 0 && this.memory.length == 0) {
       setTyping(true);
+      await prepareFolder(['/output'], true);
       await (this as any).showSheetInfo(message);
       return;
     }
