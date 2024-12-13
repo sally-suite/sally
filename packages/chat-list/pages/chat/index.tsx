@@ -92,12 +92,12 @@ const App = () => {
             )}>
                 <LeftNavigation onOpen={(open) => setOpen(open)} />
             </div>
-            <div className="flex-1 flex h-full flex-row overflow-auto">
+            <div className="flex-1 flex h-full flex-row justify-center overflow-auto">
                 <div className='w-full fixed left-0 top-0 right-0 sm:hidden'>
                     <Menu onClick={() => setOpen(!open)} />
                 </div>
                 <ChatRender className={cn(
-                    'h-full  mx-auto w-[700px]'
+                    'h-full flex-1  max-w-[700px]'
                 )} />
                 <PreviewRender />
             </div>

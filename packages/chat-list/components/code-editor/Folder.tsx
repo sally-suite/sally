@@ -1,4 +1,4 @@
-import { clearFolder, removeFile, readFilesToData, downloadFile } from 'chat-list/tools/sheet/python/util'
+import { clearFolder, removeFile, readFilesToData, downloadFile, readFileToBase64 } from 'chat-list/tools/sheet/python/util'
 import React, { useEffect, useImperativeHandle, useState } from 'react'
 import Markdown from '../markdown/plain';
 import Loading from '../loading';
@@ -7,6 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
 import DataSheet from '../data-sheet';
 import IconButton from './IconButton';
+import useChatState from 'chat-list/hook/useChatState';
+import slideApi from '@api/slide';
 
 interface IFolderProps {
     showFileContent?: boolean;
@@ -16,6 +18,7 @@ interface IFolderProps {
 
 export default React.forwardRef(function Folder(props: IFolderProps, ref) {
     const { folder, folderName, showFileContent = true } = props;
+    const { docType, platform } = useChatState();
     const [marks, setMarks] = useState<{ type: string, name: string, path: string, data: string | { name: string, data: string[][] }[] }[]>([]);
     const [fileStatus, setFileStatus] = useState<{ [x: string]: boolean }>({});
     const [folderStatus, setFolderStatus] = useState(false);
@@ -81,6 +84,15 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
         e.preventDefault();
         await downloadFile(path)
         await refresh();
+    }
+    const insertToSlide = async (path: string, e: Event) => {
+        e.stopPropagation();
+        e.preventDefault();
+        const data = await readFileToBase64(path, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+        // console.log('pptdata', data)
+        await slideApi.insertSlidesFromBase64(data)
+        // await insertToSlide(path)
+        // await refresh();
     }
     useEffect(() => {
         init();
@@ -157,7 +169,17 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
                                                 </span>
                                             </div>
                                             <div className='flex flex-row items-center'>
-                                                <IconButton name="Download" onClick={downloadFileByPath.bind(null, path)} />
+                                                {
+                                                    platform == 'office' && docType == 'slide' && type == 'pptx' && (
+                                                        <IconButton name="FileOutput" onClick={insertToSlide.bind(null, path)} />
+                                                    )
+                                                }
+                                                {
+                                                    platform != 'office' && (
+                                                        <IconButton name="Download" onClick={downloadFileByPath.bind(null, path)} />
+
+                                                    )
+                                                }
                                                 <IconButton name="Trash" onClick={removeFileByPath.bind(null, path)} />
                                             </div>
                                         </div>

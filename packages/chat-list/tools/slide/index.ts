@@ -10,7 +10,7 @@ import create from 'chat-list/tools/slide/create'
 import { ITool } from 'chat-list/types/plugin';
 
 export const toolList: ITool[][] = [
-    translate, writer, formula, uml, common, create
+    translate, common, create
 ]
 
 export default toolList;

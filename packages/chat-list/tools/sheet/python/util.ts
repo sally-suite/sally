@@ -511,11 +511,12 @@ export const readFilesToData = async (folder: string, showFileContent = true): P
 export const convertFileToMark = (files: {
     type: string;
     name: string;
+    path: string;
     data?: string | ({
         name: string;
         data: any[][];
     }[]);
-}[]): { type: string, name: string, content: string, data?: { name: string; data: any[][] }[] }[] => {
+}[]): { type: string, path: string, name: string, content: string, data?: { name: string; data: any[][] }[] }[] => {
     // const files: {
     //     type: string;
     //     name: string;
@@ -526,7 +527,7 @@ export const convertFileToMark = (files: {
     // }[] = await readFilesToData(folder);
     const results = [];
     for (let i = 0; i < files.length; i++) {
-        const { type, name, data } = files[i];
+        const { type, name, data, path } = files[i];
         if (type === 'xlsx' || type === 'xls') {
             const datas = data as { name: string; data: any[][]; }[]
             const content = datas.map(({ name, data }) => {
@@ -534,6 +535,7 @@ export const convertFileToMark = (files: {
             }).join('\n\n');
             results.push({
                 type,
+                path,
                 name,
                 data,
                 content
@@ -546,6 +548,7 @@ export const convertFileToMark = (files: {
             }).join('\n');
             results.push({
                 type,
+                path,
                 name,
                 data,
                 content: markTable
@@ -557,14 +560,23 @@ export const convertFileToMark = (files: {
             const msg = `**${name}**\n![${name}](${url})`;
             results.push({
                 type,
+                path,
                 name,
                 content: msg
             });
         } else if (type === 'txt') {
             results.push({
                 type,
+                path,
                 name,
                 content: data as string
+            });
+        } else {
+            results.push({
+                type,
+                path,
+                name,
+                content: ''
             });
         }
     }

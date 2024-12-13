@@ -6,6 +6,7 @@
     "calculate_by_condtion": "依條件計算",
     "code_interpreter": "程式碼解譯器",
     "python_interpreter": "Python 解譯器",
+    "python_interpreter_slide": "Python 解譯器",
     "pip_install": "安裝Python套件",
     "apply_prompt_by_row": "依列應用提示",
     "get_selected_text": "獲取選取的文本",

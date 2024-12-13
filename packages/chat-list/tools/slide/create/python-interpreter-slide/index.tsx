@@ -92,7 +92,7 @@ export const func = async ({ script, explain, context }: { script: string, expla
 
 export default {
     type: 'function',
-    name: 'python_interpreter',
+    name: 'python_interpreter_slide',
     description: "Run Python to genderate Presentation.",
     parameters: {
         "type": "object",

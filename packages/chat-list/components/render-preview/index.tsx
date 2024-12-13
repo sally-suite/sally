@@ -1,4 +1,5 @@
 import useChatState from 'chat-list/hook/useChatState';
+import { cn } from 'chat-list/lib/utils';
 import { X } from "lucide-react"
 import React, { useState, useEffect } from 'react'
 
@@ -18,8 +19,12 @@ export default function RenderPreview() {
     }, [preview]);
 
     return (
-        <div className={`flex flex-col h-screen max-w-[700px] transition-all border-l duration-300 ease-in-out ${preview ? 'opacity-100 flex-1' : 'opacity-0 w-0 overflow-hidden'
-            }`}>
+        <div
+            className={cn(
+                `flex flex-col h-screen  transition-all border-l duration-300 ease-in-out`,
+                preview ? 'opacity-100 flex-1 ' : 'opacity-0 hidden overflow-hidden',
+                preview?.className
+            )}>
             <div className='flex justify-between px-2 py-1 bg-gray-100'>
                 <div className='text-sm'>
                     {preview?.title}

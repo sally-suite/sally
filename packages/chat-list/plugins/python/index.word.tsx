@@ -14,6 +14,7 @@ import { IMessageBody } from "chat-list/types/chat";
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import avatarPng from 'chat-list/assets/img/bar-chart.png'
 import sheetApi from '@api/sheet';
+import { getSheetInfo } from "chat-list/service/sheet";
 /**
  * Generate python code and run it to browser to edit Excel
  */
@@ -94,6 +95,9 @@ export class Code extends ChatPluginBase implements IChatPlugin {
       content: msgs
     }
   }
+  injectContext = async () => {
+    return await getSheetInfo()
+  }
   onReceive = async (message: IChatMessage) => {
     const { setTyping } = this.context;
     setTyping(true);
@@ -125,8 +129,8 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // }
     if (message.mentions.length == 0 && this.memory.length == 0) {
       setTyping(true);
-      const sheetInfo = await sheetApi.getSheetInfo();
-      message.context = JSON.stringify(sheetInfo, null, 2);
+      // const sheetInfo = await sheetApi.getSheetInfo();
+      // message.context = JSON.stringify(sheetInfo, null, 2);
       await (this as any).showSheetInfo(message);
       return;
     }

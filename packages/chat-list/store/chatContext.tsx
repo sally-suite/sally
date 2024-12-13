@@ -4,6 +4,7 @@ import {
   DocType,
   IChatPlugin,
   IChatStatus,
+  IPreview,
   ModeType,
 } from 'chat-list/types/plugin';
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage } from 'chat-list/types/message';
@@ -102,7 +103,7 @@ const ChatProvider = ({
   const [fileList, setFileList] = useState<File[]>([]);
   const [status, setStatus] = useState<IChatStatus>('done');
   const [placeholder, setPlaceholder] = useState('');
-  const [preview, setPreview] = useState<{ title: string, component: React.ReactNode }>(null);
+  const [preview, setPreview] = useState<IPreview>(null);
 
   const handleAt = useCallback(
     (text: string, messages: any) => {

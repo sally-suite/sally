@@ -8,9 +8,9 @@ import React from 'react';
 import avatar from 'chat-list/assets/img/powerpoint-32.png';
 import docApi from '@api/doc'
 import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
-// import CardSlideRender from 'chat-list/components/card-slide-render';
-// import sample from 'chat-list/components/card-slide-render/data/slide.json';
-// import imagesList from 'chat-list/components/card-slide-render/data/images.json'
+import CardSlideRender from 'chat-list/components/card-slide-render';
+// import slides from './slides.json';
+// import imagesList from './images.json'
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Presentation';
   icon = avatar;
@@ -38,25 +38,48 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return [{
       code: 'generate',
       name: i18n.t('tool:generate_presentation')
-    }];
+    },
+      // {
+      //   code: 'test',
+      //   name: 'test'
+      // }
+    ];
   };
   onQuickReply = async (item: QuickReplyItem) => {
     const { appendMsg, setPreview } = this.context;
-    const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
-    appendMsg(msg);
+    if (item.code === 'generate') {
+      const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
+      appendMsg(msg);
+    } else if (item.code == 'test') {
+      // const { appendMsg } = this.context;
+      // const msg = this.buildChatMessage(
+      //   <CardSlideRender
+      //     slideData={slides}
+      //     slideImages={imagesList}
+      //     metadata={{
+      //       title: 'Sample',
+      //       author: 'Sally',
+      //     }}
+      //   />, 'card', '', 'assistant');
+      // appendMsg(msg);
+      // setPreview({
+      //   title: 'Generate PowerPoint',
+      //   className: 'flex-1',
+      //   component: (
+      //     <CardSlideRender
+      //       slideData={slides}
+      //       slideImages={imagesList}
+      //       metadata={{
+      //         title: 'Sample',
+      //         author: 'Sally',
+      //       }} />
+      //   )
+      // })
+    }
 
-    // setPreview({
-    //   title: 'Generate PowerPoint',
-    //   component: (
-    //     <CardSlideRender
-    //       slideData={sample}
-    //       slideImages={imagesList}
-    //       metadata={{
-    //         title: 'Sample',
-    //         author: 'Sally',
-    //       }} />
-    //   )
-    // })
+
+
+
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

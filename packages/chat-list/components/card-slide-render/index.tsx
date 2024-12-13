@@ -4,7 +4,7 @@ import PPTPreview from 'chat-list/components/card-ppt-render/preview'
 
 import Button from 'chat-list/components/button';
 import { generatePPT } from 'chat-list/service/slide';
-import { getTemplate } from './templates'
+import { getTemplate, getSlideTemplate, ITemplate } from './templates'
 // import sample from './data/sample.json';
 import ThemeSelector, { ThemeItem } from './theme-selector'
 import { ISlideItem, Metadata, Slide, SlideElement, Theme } from 'chat-list/types/api/slide';
@@ -17,11 +17,12 @@ import {
     SheetHeader,
     SheetTitle,
 } from "chat-list/components/ui/sheet"
-import { getImgSize } from 'chat-list/utils';
+import { corpImageByRatio, getImgSize } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { cn } from 'chat-list/lib/utils';
 import Loading from '../loading';
 import ImageSelector from './image-selector-v2';
+import ImageSelectorPanel from './image-selector-panel';
 
 
 // const width = 1276.8;
@@ -31,13 +32,21 @@ import ImageSelector from './image-selector-v2';
 
 const SlideRender = (props: SlideRenderProps) => {
     const { slideData: defaultSlideData, metadata, theme: defaultTheme, slideImages = [], status } = props;// useContext(SlideContext);
-    const { docType, platform } = useChatState();
+    const { docType, platform, setPreview } = useChatState();
     const [slideData, setSlideData] = useState(defaultSlideData);
 
     const [theme, setTheme] = useState(defaultTheme);
-    const [colors, setColors] = useState<any>(null);
+    const [colors, setColors] = useState<any>({
+        "name": "sleek",
+        "primary": "#404040",
+        "background": "#FFFFFF",
+        "title": "#030303",
+        "text": "#464646",
+        "highlight": "#737373",
+        "complementary": "#000000"
+    });
     const [pages, setPages] = useState<Slide[]>([]);
-    const [temps, setTemps] = useState([]);
+    const [temps, setTemps] = useState<ITemplate[]>([]);
     const [tempOptions, setTempOptions] = useState<{ [x: number]: Theme }>({});
     const [fonts, setFonts] = useState({
         title: 'Arial',
@@ -94,10 +103,12 @@ const SlideRender = (props: SlideRenderProps) => {
     }
 
     const onThemeChange = (theme: ThemeItem) => {
-        console.log(theme)
-        setTheme(theme.name)
-        setColors(theme.colors)
-        setFonts(theme.fonts)
+
+        setTheme(theme.name);
+        setColors(theme.colors);
+        setFonts(theme.fonts);
+
+        renderSlide(slideData, temps, theme.colors, theme.fonts);
     }
     const insert = async () => {
         // console.log('todo')
@@ -126,7 +137,7 @@ const SlideRender = (props: SlideRenderProps) => {
 
     }
     const randomTemp = (type: string,) => {
-        const templates = getTemplate(type, isAddImage);
+        const templates = getSlideTemplate(type, isAddImage);
 
         if (!templates.length) return null;
 
@@ -163,19 +174,30 @@ const SlideRender = (props: SlideRenderProps) => {
         // setFonts(tarTheme.fonts)
     }
     const randomGenerate = () => {
-        const templates = slideData.map((item, index) => {
-            return randomTemp(item.type);
-        })
-        setTemps(templates);
+        // const templates = slideData.map((item, index) => {
+        //     return randomTemp(item.type);
+        // })
+        // setTemps(templates);
+        init(slideData);
     }
     const onSelectSlide = async (slide: Slide, index: number) => {
-        setSelectedSlide(slideData[index]);
+        const selectedSlide = slideData[index];
+        setSelectedSlide(selectedSlide);
+        setSelectedSlideIndex(index);
         setLoading(true);
         setOpenTempWin(true);
-        const ts = getTemplate(slideData[index].type, isAddImage);
+        const ts = getSlideTemplate(selectedSlide.type, isAddImage);
         const pages = await Promise.all(ts.map(async (temp: any, i: number) => {
             try {
-                const result = await temp(slideData[index], {
+                const render = temp.render;
+                if (temp.image && temp.imageRatio) {
+                    const img = selectedSlide.image[0];
+                    const imgRatio = temp.imageRatio;
+                    // 按imgRatio比例裁剪img
+                    const tarImage = await corpImageByRatio(img.src, imgRatio, null, 'cover');
+                    selectedSlide.image[0].src = tarImage;
+                }
+                const result = await render(selectedSlide, {
                     colors: colors,
                     fonts: fonts.web
                 });
@@ -184,20 +206,49 @@ const SlideRender = (props: SlideRenderProps) => {
                 return null;
             }
         }));
-        setSlideTemps(pages.filter(p => !!p));
-        // setOpenTempWin(true);
+        const slideTemps = pages.filter(p => !!p);
+        setSlideTemps(slideTemps);
+        setOpenTempWin(true);
         setLoading(false);
+
+        // setPreview({
+        //     title: selectedSlide.title,
+        //     component: (
+        //         <PPTPreview
+        //             key={selectedSlide.title}
+        //             onSelectSlide={onSelectSlideTemp.bind(null, selectedSlide, index)}
+        //             slides={slideTemps}
+        //         />
+        //     )
+        // })
     }
     const onSelectElement = (element: SlideElement, slideIndex: number, elementIndex: number) => {
-        console.log(element, slideIndex, elementIndex)
+        // console.log(element, slideIndex, elementIndex)
+        const selectedSlide = slideData[slideIndex];
+        setSelectedSlide(selectedSlide);
         setSelectedElement(element);
         setSelectedSlideIndex(slideIndex);
         setSelectedSlideElementIndex(elementIndex);
         const imgIndex = pages[slideIndex].elements.filter(p => p.type == 'image').findIndex(p => p.src == element.src);
         setImageIndex(imgIndex);
         setOpenImageWin(true);
+        // setTimeout(() => {
+        //     setPreview({
+        //         title: selectedSlide?.title,
+        //         // className: 'w-[500px] flex-initial',
+        //         component: (
+        //             <ImageSelectorPanel
+        //                 title={selectedSlide?.title}
+        //                 images={slideImages}
+        //                 aspect={temps[slideIndex]?.imageRatio}
+        //                 onSelect={onSelectImage.bind(null, slideIndex, imgIndex)}
+        //             />
+        //         )
+        //     })
+        // }, 100)
+
     }
-    const onSelectImage = async (image: string) => {
+    const onSelectImage = async (image: string,) => {
         let tarImage = slideData[selectedSlideIndex].image[imageIndex];
         if (!tarImage) {
             slideData[selectedSlideIndex].image[imageIndex] = { src: image, width: 'auto', height: 'auto' };
@@ -205,39 +256,38 @@ const SlideRender = (props: SlideRenderProps) => {
         };
         tarImage.src = 'loading';
         setSlideData([...slideData])
-        setOpenImageWin(false);
+        // setOpenImageWin(false);
 
-        await generate();
+        // await generate();
         // const imgBase64 = await proxyImage(image);
-        const img = await getImgSize(image)
-        tarImage.width = img.width;
-        tarImage.height = img.height;
-        tarImage.src = image;
-        setSlideData([...slideData])
+        renderSlide(slideData, temps, colors, fonts);
+        setTimeout(async () => {
+            const img = await getImgSize(image)
+            tarImage.width = img.width;
+            tarImage.height = img.height;
+            tarImage.src = image;
+            setSlideData([...slideData])
+            renderSlide(slideData, temps, colors, fonts);
+            setOpenImageWin(false);
+        }, 100)
 
-        generate();
+
     }
-    const onSelectSlideTemp = (slide: Slide, index: number) => {
+    const onSelectSlideTemp = (slide: any, index: number) => {
+        // console.log(selectedSlide, selectedSlideIndex, slide, index)
         setOpenTempWin(false);
-        const ts = getTemplate(selectedSlide.type, isAddImage);
-        temps[slideData.indexOf(selectedSlide)] = ts[index];
+
+        const ts = getSlideTemplate(selectedSlide.type, isAddImage);
+        temps[selectedSlideIndex] = ts[index];
         setTemps([...temps])
+        renderSlide(slideData, temps, colors, fonts);
     }
-
-    useEffect(() => {
-        generate();
-        // slidesRef.current.scrollTop = slidesRef.current.scrollHeight;
-
-    }, [slideData])
-
-    const init = async () => {
-        if (!temps || temps.length == 0) {
-            return;
-        }
+    const renderSlide = async (slideData: ISlideItem[], temps: ITemplate[], colors: any, fonts: any) => {
         const pages = await Promise.all(temps.map(async (temp: any, index: number) => {
             try {
                 const option = tempOptions[index] || {}
-                const result = await temp(slideData[index], {
+                const render = temp.render;
+                const result = await render(slideData[index], {
                     colors: colors,
                     fonts: fonts.web,
                     ...option
@@ -249,9 +299,38 @@ const SlideRender = (props: SlideRenderProps) => {
         }));
         setPages(pages.filter(p => !!p));
     }
+    const init = async (slideData: ISlideItem[]) => {
+        const templates = slideData.map((item, index) => {
+            return randomTemp(item.type);
+        })
+        const temps = templates.filter(p => !!p);
+        const pages = await Promise.all(temps.map(async (temp: any, index: number) => {
+            try {
+                const option = tempOptions[index] || {}
+                const render = temp.render;
+                if (temp.image && temp.imageRatio) {
+                    const img = slideData[index].image[0];
+                    const imgRatio = temp.imageRatio;
+                    // 按imgRatio比例裁剪img
+                    const tarImage = await corpImageByRatio(img.src, imgRatio, null, 'cover');
+                    slideData[index].image[0].src = tarImage;
+                }
+                const result = await render(slideData[index], {
+                    colors: colors,
+                    fonts: fonts.web,
+                    ...option
+                });
+                return result;
+            } catch (error) {
+                return null;
+            }
+        }));
+        setTemps(temps);
+        setPages(pages.filter(p => !!p));
+    }
     useEffect(() => {
-        init();
-    }, [colors, fonts, temps])
+        init(defaultSlideData);
+    }, [defaultSlideData])
 
     useEffect(() => {
         setSlideData(defaultSlideData)
@@ -262,22 +341,64 @@ const SlideRender = (props: SlideRenderProps) => {
 
     return (
         <div className={cn(
-            "flex flex-col w-full overflow-auto rounded-sm ",
+            "flex flex-row w-full overflow-auto rounded-sm",
             docType == 'chat' ? " h-full" : " h-auto"
         )}>
-            <div className='flex-1 overflow-auto p-2 scroll-smooth' ref={slidesRef}>
-                <CardPPTRender
-                    onSelectSlide={onSelectSlide}
-                    onSelectElement={onSelectElement}
-                    slides={pages}
-                />
+            <div className='flex flex-1 flex-col items-center overflow-hidden'>
+                <div className='flex-1 overflow-auto p-2 scroll-smooth' ref={slidesRef}>
+                    <CardPPTRender
+                        onSelectSlide={onSelectSlide}
+                        onSelectElement={onSelectElement}
+                        slides={pages}
+                    />
 
-                {status === 'generating' && (
-                    <div className=' h-20 flex justify-center items-center'>
-                        <Loading className='h-8' />
+                    {status === 'generating' && (
+                        <div className=' h-20 flex justify-center items-center'>
+                            <Loading className='h-8' />
+                        </div>
+                    )}
+                </div>
+                <div className='p-2 w-full'>
+                    <ThemeSelector value={theme} onChange={onThemeChange} />
+                    {/* <h2 className="font-bold mt-2 text-gray-800">
+                    Crop Image
+                </h2>
+                <div className="flex items-center space-x-2">
+                    <Switch id="airplane-mode" />
+                </div> */}
+                    <div className='flex flex-row space-x-1 mt-2 '>
+                        {
+                            docType == 'slide' && (
+                                <Button variant='outline' onClick={insert}>
+                                    {t('common.insert')}
+                                </Button>
+                            )
+                        }
+                        {
+                            platform !== 'office' && (
+                                <Button variant='outline' className='sm:w-auto' onClick={download}>
+                                    {t('common.download')}
+                                </Button>
+                            )
+                        }
+                        <Button variant='outline' className='sm:w-auto' onClick={randomGenerate}>
+                            {t('common.random_layout')}
+                        </Button>
                     </div>
-                )}
+                </div>
             </div>
+
+            {/* {
+                docType == 'chat' && openImageWin && (
+                    <ImageSelectorPanel
+                        title={selectedSlide?.title}
+                        images={slideImages}
+                        aspect={temps[selectedSlideIndex]?.imageRatio}
+                        onSelect={onSelectImage.bind(null, selectedSlideIndex, imageIndex)}
+                    />
+                )
+            } */}
+
             <Sheet open={openTempWin} onOpenChange={() => {
                 setOpenTempWin(false)
             }}>
@@ -311,85 +432,17 @@ const SlideRender = (props: SlideRenderProps) => {
                     </div>
                 </SheetContent>
             </Sheet>
-            {/* <Sheet open={openImageWin} onOpenChange={() => {
-                setOpenImageWin(false)
-            }}>
-                <SheetContent side={docType == 'chat' ? 'right' : 'bottom'} className='bg-opacity-0'>
-                    <SheetHeader>
-                        <SheetTitle>
-                            {selectedSlide?.title}
-                        </SheetTitle>
-                    </SheetHeader>
-                    <div
-                        className={cn(
-                            'flex flex-col space-y-2 p-2 overflow-auto',
-                            docType == 'chat' ? 'h-full' : 'h-[300px]'
-                        )}
 
-                    >
-                        {
-                            slideImages?.map((item, i) => {
-                                return (
-                                    <div key={i} className='flex flex-col' >
-                                        <h3 className='text-base font-bold'>
-                                            {item.title}
-                                        </h3>
-                                        <div className='grid grid-cols-2 gap-2'>
-                                            {
-                                                item.images.map((image, index) => {
-                                                    return (
-                                                        <img key={index} src={image} className='w-full object-contain rounded-[4px] cursor-pointer' onClick={onSelectImage.bind(null, image)} />
-                                                    )
-                                                })
-                                            }
-                                        </div>
-                                    </div>
-                                )
-                            })
-                        }
-                    </div>
-                </SheetContent>
-            </Sheet> */}
             <ImageSelector
                 title={selectedSlide?.title}
                 images={slideImages}
-                aspect={(selectedElement?.size?.width || 1) / (selectedElement?.size?.height || 1)}
+                aspect={temps[selectedSlideIndex]?.imageRatio}
                 onSelect={onSelectImage}
                 open={openImageWin}
                 onClose={() => {
                     setOpenImageWin(false)
                 }}
             />
-
-            <div className='p-2'>
-                <ThemeSelector value={theme} onChange={onThemeChange} />
-                {/* <h2 className="font-bold mt-2 text-gray-800">
-                    Crop Image
-                </h2>
-                <div className="flex items-center space-x-2">
-                    <Switch id="airplane-mode" />
-                </div> */}
-                <div className='flex flex-row space-x-1 mt-2 '>
-                    {
-                        docType == 'slide' && (
-                            <Button variant='outline' onClick={insert}>
-                                {t('common.insert')}
-                            </Button>
-                        )
-                    }
-                    {
-                        platform !== 'office' && (
-                            <Button variant='outline' className='sm:w-auto' onClick={download}>
-                                {t('common.download')}
-                            </Button>
-                        )
-                    }
-                    <Button variant='outline' className='sm:w-auto' onClick={randomGenerate}>
-                        {t('common.random_layout')}
-                    </Button>
-                </div>
-            </div>
-
         </div>
     );
 };

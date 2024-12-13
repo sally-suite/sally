@@ -182,6 +182,7 @@ const App = (props: IChatListProps) => {
     if (tarAgent) {
       const plg = plugins.find(p => p.action === tarAgent);
       if (plg) {
+        setMode(plg.action, plg.mode || 'chat');
         setPlugin(plg);
       } else {
         navigate('/');

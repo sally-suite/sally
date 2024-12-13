@@ -6,6 +6,7 @@
     "calculate_by_condtion": "条件で計算",
     "code_interpreter": "コードインタープリター",
     "python_interpreter": "Python インタプリタ",
+    "python_interpreter_slide": "Python インタプリタ",
     "pip_install": "パッケージをインストール",
     "apply_prompt_by_row": "行ごとにプロンプトを適用する",
     "get_selected_text": "選択したテキストを取得",

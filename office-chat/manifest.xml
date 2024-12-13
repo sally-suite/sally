@@ -502,7 +502,7 @@
             <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
           </GetStarted>
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
-            <OfficeTab id="TabHome">
+            <CustomTab id="WordTabHome">
               <Group id="CommandsGroup">
                 <Label resid="WordCommandsGroup"/>
                 <Icon>
@@ -526,6 +526,14 @@
                     <SourceLocation resid="PPTChat.Url"/>
                   </Action>
                 </Control>
+              </Group>
+              <Group id="CommandsGroup2">
+                <Label resid="WordCommandsGroup"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16x16"/>
+                  <bt:Image size="32" resid="Icon.32x32"/>
+                  <bt:Image size="80" resid="Icon.80x80"/>
+                </Icon>
                 <Control xsi:type="Button" id="TaskpaneButton2">
                   <Label resid="CreateSlideByPython.Label"/>
                   <Supertip>
@@ -543,76 +551,107 @@
                     <SourceLocation resid="PythonSlide.Url"/>
                   </Action>
                 </Control>
+
+
               </Group>
-              <Group id="TextTransformGroup">
-                <Label resid="TextTransformGroup" />
+              <Group id="CommandsGroup3">
+                <Label resid="WordCommandsGroup"/>
                 <Icon>
-                  <bt:Image size="16" resid="Icon.16x16" />
-                  <bt:Image size="32" resid="Icon.32x32" />
-                  <bt:Image size="80" resid="Icon.80x80" />
+                  <bt:Image size="16" resid="Icon.16x16"/>
+                  <bt:Image size="32" resid="Icon.32x32"/>
+                  <bt:Image size="80" resid="Icon.80x80"/>
                 </Icon>
-                <Control xsi:type="Button" id="VisualizeTableButton">
-                  <Label resid="Writing.ToTable.Label" />
+                <Control xsi:type="Button" id="DataPanelButton2">
+                  <Label resid="Word.Data.Label" />
                   <Supertip>
-                    <Title resid="Writing.ToTable.Label" />
-                    <Description resid="Writing.ToTable.Tooltip" />
+                    <Title resid="Word.Data.Label" />
+                    <Description resid="WordChatButton.Tooltip" />
                   </Supertip>
                   <Icon>
-                    <bt:Image size="16" resid="table-16" />
-                    <bt:Image size="32" resid="table-32" />
-                    <bt:Image size="80" resid="table-80" />
+                    <bt:Image size="16" resid="data-16" />
+                    <bt:Image size="32" resid="data-32" />
+                    <bt:Image size="80" resid="data-80" />
                   </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>convertToTable</FunctionName>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>PowerPointChatPanel</TaskpaneId>
+                    <SourceLocation resid="PPTData.Url" />
                   </Action>
                 </Control>
-                <Control xsi:type="Button" id="VisualizeFlowchatButton">
-                  <Label resid="Writing.ToFlowchart.Label" />
+                <Control xsi:type="Button" id="FomulaPanelButton2">
+                  <Label resid="Word.Formula.Label" />
                   <Supertip>
-                    <Title resid="Writing.ToFlowchart.Label" />
-                    <Description resid="Writing.ToFlowchart.Tooltip" />
+                    <Title resid="Word.Formula.Label" />
+                    <Description resid="WordChatButton.Tooltip" />
                   </Supertip>
                   <Icon>
-                    <bt:Image size="16" resid="flowchart-16" />
-                    <bt:Image size="32" resid="flowchart-32" />
-                    <bt:Image size="80" resid="flowchart-80" />
+                    <bt:Image size="16" resid="formula-16" />
+                    <bt:Image size="32" resid="formula-32" />
+                    <bt:Image size="80" resid="formula-80" />
                   </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>convertToFlowchart</FunctionName>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>PowerPointChatPanel</TaskpaneId>
+                    <SourceLocation resid="PPTFormula.Url" />
                   </Action>
                 </Control>
-                <Control xsi:type="Button" id="VisualizeListButton">
-                  <Label resid="Writing.ToList.Label" />
+                <Control xsi:type="Button" id="FlowPanelButton2">
+                  <Label resid="Word.Flow.Label" />
                   <Supertip>
-                    <Title resid="Writing.ToList.Label" />
-                    <Description resid="Writing.ToList.Tooltip" />
+                    <Title resid="Word.Flow.Label" />
+                    <Description resid="WordChatButton.Tooltip" />
                   </Supertip>
                   <Icon>
-                    <bt:Image size="16" resid="list-16" />
-                    <bt:Image size="32" resid="list-32" />
-                    <bt:Image size="80" resid="list-80" />
+                    <bt:Image size="16" resid="flow-16" />
+                    <bt:Image size="32" resid="flow-32" />
+                    <bt:Image size="80" resid="flow-80" />
                   </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>convertToList</FunctionName>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>PowerPointChatPanel</TaskpaneId>
+                    <SourceLocation resid="PPTFlow.Url" />
                   </Action>
                 </Control>
-                <Control xsi:type="Button" id="VisualizeEquationButton">
-                  <Label resid="Writing.ToEquation.Label" />
+                <Control xsi:type="Button" id="ImagePanelButton2">
+                  <Label resid="Image.Label" />
                   <Supertip>
-                    <Title resid="Writing.ToEquation.Label" />
-                    <Description resid="Writing.ToEquation.Tooltip" />
+                    <Title resid="Image.Label" />
+                    <Description resid="WordChatButton.Tooltip" />
                   </Supertip>
                   <Icon>
-                    <bt:Image size="16" resid="equation-16" />
-                    <bt:Image size="32" resid="equation-32" />
-                    <bt:Image size="80" resid="equation-80" />
+                    <bt:Image size="16" resid="image-16" />
+                    <bt:Image size="32" resid="image-32" />
+                    <bt:Image size="80" resid="image-80" />
                   </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>convertToEquation</FunctionName>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>PowerPointChatPanel</TaskpaneId>
+                    <SourceLocation resid="PPTImage.Url" />
                   </Action>
                 </Control>
               </Group>
-            </OfficeTab>
+              <Group id="PPTHelpGroup">
+                <Label resid="WordHelpGroup" />
+                <Icon>
+                  <bt:Image size="16" resid="connect-16" />
+                  <bt:Image size="32" resid="connect-32" />
+                  <bt:Image size="80" resid="connect-80" />
+                </Icon>
+                <Control xsi:type="Button" id="HelpPanelButton">
+                  <Label resid="Help.Label" />
+                  <Supertip>
+                    <Title resid="Help.Label" />
+                    <Description resid="WordChatButton.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="connect-16" />
+                    <bt:Image size="32" resid="connect-32" />
+                    <bt:Image size="80" resid="connect-80" />
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>WordHelpPanel</TaskpaneId>
+                    <SourceLocation resid="PPTHelpChat.Url" />
+                  </Action>
+                </Control>
+              </Group>
+              <Label resid="SallySuiteButton.Label"/>
+            </CustomTab>
           </ExtensionPoint>
         </DesktopFormFactor>
       </Host>
@@ -703,6 +742,11 @@
         <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3001/doc-chat/index.html"/>
         <bt:Url id="DocCommands.Url" DefaultValue="https://localhost:3001/doc-commands/index.html"/>
         <bt:Url id="PPTChat.Url" DefaultValue="https://localhost:3001/slide-chat/index.html"/>
+        <bt:Url id="PPTFormula.Url" DefaultValue="https://localhost:3001/slide-chat/index.html?agent=formula"/>
+        <bt:Url id="PPTImage.Url" DefaultValue="https://localhost:3001/slide-chat/index.html?agent=vision"/>
+        <bt:Url id="PPTFlow.Url" DefaultValue="https://localhost:3001/slide-chat/index.html?agent=uml"/>
+        <bt:Url id="PPTData.Url" DefaultValue="https://localhost:3001/slide-chat/index.html?agent=python"/>
+        <bt:Url id="PPTHelpChat.Url" DefaultValue="https://localhost:3001/slide-chat/index.html?agent=eric"/>
         <bt:Url id="WordReferences.Url" DefaultValue="https://localhost:3001/references/index.html"/>
         <bt:Url id="HelpChat.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=eric"/>
         <bt:Url id="Formula.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=formula"/>

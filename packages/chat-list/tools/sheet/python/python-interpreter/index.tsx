@@ -2,18 +2,21 @@
 import { ChatState, ITool } from "chat-list/types/plugin";
 import instruction from './instruction.md';
 import { buildChatMessage, extractCodeFromMd } from "chat-list/utils";
-import { createXlsxFile, prepareFolder, writeFile, runFunction, readFilesToData, convertFileToMark, updateFileToSheet, prepareFont } from '../util';
+import { createXlsxFile, prepareFolder, writeFile, runFunction, readFilesToData, convertFileToMark, updateFileToSheet, prepareFont, readFileToBase64 } from '../util';
 import CardDownloadFile from 'chat-list/components/card-download-from-python';
 import React from "react";
-import sheetApi from '@api/sheet'
+import sheetApi from '@api/sheet';
+import slideApi from '@api/slide';
+
 import CardFolder, { FolderList } from 'chat-list/components/card-folder';
-import i18n from 'chat-list/locales/i18n'
+import i18n from 'chat-list/locales/i18n';
+
 /**
  * Code generation and run it in Python
  */
-export const func = async ({ active_sheet, script, explain, context }: { active_sheet: string, script: string, explain: string, context: ChatState }) => {
+export const func = async ({ active_sheet, script, output_files, explain, context }: { active_sheet: string, script: string, output_files: string[], explain: string, context: ChatState }) => {
     // const code = extractCodeFromMd(script);
-
+    console.log('output_files', output_files)
     if (!script) {
         return `Sorry! I can't generate the script code`;
     }
@@ -34,22 +37,35 @@ export const func = async ({ active_sheet, script, explain, context }: { active_
     const wboutArrayBuffer = await createXlsxFile();
 
     await prepareFolder(['/input'], false)
-    await prepareFolder(['/output'], true)
+    await prepareFolder(['/output'], false)
     await writeFile('/input/data.xlsx', wboutArrayBuffer);
     await prepareFont(i18n.resolvedLanguage);
     const result = await runFunction(code, 'main');
     const fileData = await readFilesToData('/output');
+    console.log('output', fileData);
     // await updateFileToSheet(active_sheet, fileData);
     const fileContents = await convertFileToMark(fileData);
+    console.log('fileContents', fileContents);
     if (!fileContents || fileContents.length <= 0) {
         return `Script run completed, here is execution result:\n\n${result}`;
     }
-    let summary = '';
+    let summary = 'Script run completed';
     for (let i = 0; i < fileContents.length; i++) {
-        const { type, content, data } = fileContents[i];
-        const resMsg = buildChatMessage(`${content}`, 'text');
-        appendMsg(resMsg);
-        if (type == 'xlsx') {
+        const { type, content, data, path, name } = fileContents[i];
+        console.log(type, path, name);
+        if (!output_files.includes(`${name}.${type}`)) {
+            continue;
+        }
+        if (content) {
+            const resMsg = buildChatMessage(`${content}`, 'text');
+            appendMsg(resMsg);
+        }
+        if (type == 'pptx') {
+            const data = await readFileToBase64(path, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+            console.log('pptdata', data)
+            await slideApi.insertSlidesFromBase64(data)
+            summary += 'Generating presentation task completed!';
+        } else if (type == 'xlsx') {
             // display a card to show download link
             // if (docType === 'sheet' && platform == 'google') {
             //     const files = await readFilesToData('/output', false);
@@ -106,8 +122,16 @@ export default {
                 "type": "string",
                 "description": `Explain the python code using user's language`
             },
+            'output_files': {
+                "type": "array",
+                "description": "Output files of the script",
+                "items": {
+                    "type": "string",
+                    "description": "Output file name"
+                }
+            }
         },
-        "required": ["active_sheet", 'script', 'explain']
+        "required": ["active_sheet", 'script', 'explain', 'output_files']
     },
     func
 } as unknown as ITool;

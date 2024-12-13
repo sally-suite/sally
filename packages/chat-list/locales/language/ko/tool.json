@@ -6,6 +6,7 @@
     "calculate_by_condtion": "조건으로 계산",
     "code_interpreter": "코드 인터프리터",
     "python_interpreter": "파이썬 인터프리터",
+    "python_interpreter_slide": "파이썬 인터프리터",
     "pip_install": "패키지 설치",
     "apply_prompt_by_row": "행별 프롬프트 적용",
     "get_selected_text": "선택한 텍스트 가져오기",

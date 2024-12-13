@@ -15,6 +15,7 @@ import catelog1 from './catelog1'
 import catelog2 from './catelog2'
 import overview from './overview'
 import end from './end'
+import { ISlideItem, Slide, Theme } from 'chat-list/types/api/slide'
 
 export const templates = [cover1, catelog1, temp1, temp2, temp3, end]
 
@@ -24,6 +25,7 @@ export const catalogs = [catelog1, catelog2];
 
 export const ends = [end, end];
 
+// export const slides = [temp1, temp2, temp3, temp4, temp5, temp6, temp7, temp8, temp9];
 export const slides = [temp1, temp2, temp3, temp4, temp5, temp6, temp7, temp8, temp9];
 
 export const overviews = [overview, overview];
@@ -43,4 +45,29 @@ export const getTemplate = (type: string, addImage: boolean) => {
         default:
             return slides.filter(p => addImage ? true : p.image == addImage).map(p => p.render);
     }
+}
+
+
+export const getSlideTemplate = (type: string, addImage: boolean): ITemplate[] => {
+    switch (type) {
+        case 'cover':
+            return covers.filter(p => addImage ? true : p.image == addImage)
+        case 'catalog':
+            return catalogs.filter(p => addImage ? true : p.image == addImage)
+        case 'end':
+            return ends.filter(p => addImage ? true : p.image == addImage)
+        case 'slide':
+            return slides.filter(p => addImage ? true : p.image == addImage)
+        case 'overview':
+            return overviews.filter(p => addImage ? true : p.image == addImage)
+        default:
+            return slides.filter(p => addImage ? true : p.image == addImage)
+    }
+}
+
+export interface ITemplate {
+    render: (slideItem: ISlideItem, theme: Theme) => Promise<Slide>,
+    name: string,
+    image?: boolean,
+    imageRatio?: number
 }

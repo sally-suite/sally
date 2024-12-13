@@ -206,7 +206,7 @@ export const dataRangeAnalyzeMixin = {
                 // return { name: snakeToWords(tool.name), description: tool.description }
                 return `tool_name:${snakeToWords(tool.name)}\ntool_description:\n"""\n${tool.description}\n"""`
             })
-            this.push({ role: 'user', content: message.context + '\n\n' + message.content })
+            this.push({ role: 'user', content: (message.context || '') + '\n\n' + message.content })
             const newMsg = this.buildChatMessage('', 'text', message.to, 'assistant');
             let isAppend = false;
             const understand = understandPrompt;
@@ -215,7 +215,7 @@ export const dataRangeAnalyzeMixin = {
                 sheet_info: JSON.stringify(sheetInfo, null, 2),
                 tool_list: toolList.join('\n\n'),
                 language: (message.content as string).substring(0, 2)
-            }, { stream: true, model: 'gpt-4o' }, (done, result) => {
+            }, { stream: true }, (done, result) => {
                 if (!result.content) {
                     return;
                 }

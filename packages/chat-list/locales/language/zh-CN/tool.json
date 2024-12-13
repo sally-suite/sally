@@ -6,6 +6,7 @@
     "calculate_by_condtion": "按条件计算",
     "code_interpreter": "代码解释器",
     "python_interpreter": "Python 解释器",
+    "python_interpreter_slide": "Python 解释器",
     "pip_install": "安装Python包",
     "apply_prompt_by_row": "按行构建提示词",
     "get_selected_text": "获取选中文字",

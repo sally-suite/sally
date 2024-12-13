@@ -807,7 +807,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
         const stream = options.stream;
-        let loopCount = 5;
+        let loopCount = 3;
         let isStream = false;
         // if api dos not support stream,use this var to know if it is stream
         try {
@@ -1042,6 +1042,7 @@ export interface IAgentTools {
 }
 
 export type IChatStatus = 'typing' | 'processing' | 'done';
+export type IPreview = { title: string, component: React.ReactNode, className?: string };
 
 export type ChatState = {
     platform: Platform;
@@ -1097,8 +1098,8 @@ export type ChatState = {
     });
     fileList?: File[];
     setFileList?: (fileList: File[]) => void;
-    preview?: { title: string, component: React.ReactNode };
-    setPreview?: (preview: { title: string, component: React.ReactNode }) => void;
+    preview?: IPreview;
+    setPreview?: (preview: IPreview) => void;
     loadAgents?: () => Promise<void>;
 };
 

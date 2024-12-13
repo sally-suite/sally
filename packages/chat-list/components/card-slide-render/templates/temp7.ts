@@ -192,4 +192,5 @@ export default {
     render,
     name: 'Left image with column',
     image: true,
+    imageRatio: 0.7,
 }

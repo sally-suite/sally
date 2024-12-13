@@ -6,6 +6,7 @@
     "calculate_by_condtion": "Calculate by Condition",
     "code_interpreter": "Code Interpreter",
     "python_interpreter": "Python Interpreter",
+    "python_interpreter_slide": "Python Interpreter",
     "pip_install": "Install Package",
     "apply_prompt_by_row": "Apply Prompt by Row",
     "get_selected_text": "Get Selected Text",

@@ -11,7 +11,7 @@ import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
 import ContextSlide from 'chat-list/components/context-slide';
 // import introduction from './prompt/introduction.md'
 // import CardSlideRender from 'chat-list/components/card-slide-render';
-// import sample from './slide.json';
+// import slides from './slides.json';
 // import imagesList from './images.json'
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -71,15 +71,19 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
 
   // };
   quickReplies = () => {
-    return [{
-      code: 'generate',
-      name: i18n.t('tool:generate_presentation')
-    }];
+    return [
+      {
+        code: 'generate',
+        name: i18n.t('tool:generate_presentation')
+      }
+    ];
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    const { appendMsg } = this.context;
-    const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
-    appendMsg(msg);
+    if (item.code === 'generate') {
+      const { appendMsg } = this.context;
+      const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
+      appendMsg(msg);
+    }
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

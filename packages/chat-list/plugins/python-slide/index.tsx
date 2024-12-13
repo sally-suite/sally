@@ -47,7 +47,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
       context.setMode(this.action, 'custom');
     }
   }
-  tools = ['pip_install', 'python_interpreter'];
+  tools = ['pip_install', 'python_interpreter_slide'];
   renderMessageContext = (context: string) => {
     const data = JSON.parse(context);
     return (

@@ -18,6 +18,8 @@ module.exports = {
       },
     },
     screens: {
+      '2xs': '280px',
+      xs: '310px',
       sm: '550px',
       // => @media (min-width: 640px) { ... }
 

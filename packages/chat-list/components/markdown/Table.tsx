@@ -174,75 +174,97 @@ export default React.memo(function Table({
           {children}
         </table>
       </div>
-      {
-        (docType === 'doc' || docType === 'sheet' || docType === 'slide') && (
-          <div className="flex flex-row mb-2 w-full text-sm justify-start">
-            <IconButton
-              title={t('common.table.set_style_tip')}
-              className={cn([
-                ` w-auto px-1 py-3 shrink-0 text-[${colors[colorIndex].headerRowColor}] `,
-              ])}
-              style={{
-                color: colors[colorIndex].headerRowColor
-              }}
-              onClick={() => setOpen(true)}
-              icon={<Palette size={14} style={{ color: colors[colorIndex].headerRowColor }} />}
-            >
-              {t('common.table.set_style')}
-            </IconButton>
-            <IconButton
-              title={t('common.table.insert_tip')}
-              className=' w-auto ml-1 px-1 py-3 shrink-0'
-              onClick={onInsert}
-              icon={Sheet}
-            >
-              {t('common.table.insert')}
-            </IconButton>
-            {
-              docType === 'sheet' && (
-                <>
-                  <IconButton
-                    title={t('common.table.new_sheet_tip')}
-                    className=' w-auto ml-1 px-1 py-3 shrink-0 '
-                    onClick={onNewsheet}
-                    icon={Layers3}
-                  >
-                    {t('common.table.new_sheet')}
-                  </IconButton>
-                  <IconButton
-                    title={t('common.table.append_tip')}
-                    className=' w-auto ml-1 px-1 py-3 shrink-0'
-                    onClick={onAppend}
-                    icon={ListEnd}
-                  >
-                    {t('common.table.append')}
-                  </IconButton>
-                </>
-              )
-            }
-          </div>
-        )
-      }
-      {
-        (docType === 'chat' || docType == 'side') && (
-          <div className="flex flex-row mb-2 w-full text-sm justify-start">
-            <IconButton
-              className=' w-auto ml-1 px-1 py-3 shrink-0'
-              onClick={downLoadExcel}
-              icon={Grid3X3}
-            >
-              {t('common.download')}
-            </IconButton>
-            <IconButton
-              className=' w-auto ml-1 px-1 py-3 shrink-0'
-              onClick={copyTable}
-              icon={copyOk ? Check : Copy}
-            >
-              {t('common.copy')}
-            </IconButton>
-          </div>
-        )
-      }
+      <div className="flex flex-row mb-2 w-full text-sm justify-start">
+        <IconButton
+          title={t('common.table.set_style_tip')}
+          className={cn([
+            ` w-auto px-1 py-3 shrink-0 text-[${colors[colorIndex].headerRowColor}] `,
+          ])}
+          style={{
+            color: colors[colorIndex].headerRowColor
+          }}
+          onClick={() => setOpen(true)}
+          icon={<Palette size={14} style={{ color: colors[colorIndex].headerRowColor }} />}
+        >
+          {t('common.table.set_style')}
+        </IconButton>
+        {
+          (docType === 'doc' || docType === 'sheet') && (
+            <>
+              <IconButton
+                title={t('common.table.set_style_tip')}
+                className={cn([
+                  ` w-auto px-1 py-3 shrink-0 text-[${colors[colorIndex].headerRowColor}] `,
+                ])}
+                style={{
+                  color: colors[colorIndex].headerRowColor
+                }}
+                onClick={() => setOpen(true)}
+                icon={<Palette size={14} style={{ color: colors[colorIndex].headerRowColor }} />}
+              >
+                {t('common.table.set_style')}
+              </IconButton>
+              <IconButton
+                title={t('common.table.insert_tip')}
+                className=' w-auto ml-1 px-1 py-3 shrink-0'
+                onClick={onInsert}
+                icon={Sheet}
+              >
+                {t('common.table.insert')}
+              </IconButton>
+              {
+                docType === 'sheet' && (
+                  <>
+                    <IconButton
+                      title={t('common.table.new_sheet_tip')}
+                      className=' w-auto ml-1 px-1 py-3 shrink-0 '
+                      onClick={onNewsheet}
+                      icon={Layers3}
+                    >
+                      {t('common.table.new_sheet')}
+                    </IconButton>
+                    <IconButton
+                      title={t('common.table.append_tip')}
+                      className=' w-auto ml-1 px-1 py-3 shrink-0'
+                      onClick={onAppend}
+                      icon={ListEnd}
+                    >
+                      {t('common.table.append')}
+                    </IconButton>
+                  </>
+                )
+              }
+            </>
+          )
+        }
+        {
+          (docType === 'chat' || docType == 'side') && (
+            <>
+              <IconButton
+                className=' w-auto ml-1 px-1 py-3 shrink-0'
+                onClick={downLoadExcel}
+                icon={Grid3X3}
+              >
+                {t('common.download')}
+              </IconButton>
+              <IconButton
+                className=' w-auto ml-1 px-1 py-3 shrink-0'
+                onClick={copyTable}
+                icon={copyOk ? Check : Copy}
+              >
+                {t('common.copy')}
+              </IconButton>
+            </>
+          )
+        }
+        <IconButton
+          className=' w-auto ml-1 px-1 py-3 shrink-0'
+          onClick={copyTable}
+          icon={copyOk ? Check : Copy}
+        >
+          {t('common.copy')}
+        </IconButton>
+      </div>
       <Modal
         open={open}
         title="Table Style"

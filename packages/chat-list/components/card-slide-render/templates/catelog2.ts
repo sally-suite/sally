@@ -1,14 +1,53 @@
 import { ISlideItem, Slide, SlideElement, TextBlock, Theme } from "chat-list/types/api/slide";
-import { titleFontSize, contentY } from './constants'
-import { corpImageByRatio } from "chat-list/utils";
+import { titleFontSize, contentY } from './constants';
+import { corpImageByRatio, getImgSize } from "chat-list/utils";
 
+const calculateLayout = async (imageSrc: string) => {
+    const { width, height } = await getImgSize(imageSrc);
+
+    // Handle auto sizes
+    if (width === 'auto' || height === 'auto') {
+        return {
+            imageWidth: 5,
+            textWidth: 7.5,
+            imageX: 8.3, // 13.3 - 5
+            textX: 0.5
+        };
+    }
+
+    // Calculate aspect ratio
+    const aspectRatio = Number(width) / Number(height);
+
+    // Slide dimensions
+    const totalWidth = 13.3;
+    const slideHeight = 7.5;
+
+    // Calculate image width based on height and aspect ratio
+    const imageWidth = slideHeight * aspectRatio;
+
+    // Calculate text width and position
+    const textWidth = totalWidth - imageWidth - 0.8; // 0.4 is gap
+
+    const imageX = totalWidth - imageWidth;
+    const textX = 0.5;
+
+    return {
+        imageWidth,
+        textWidth,
+        imageX,
+        textX
+    };
+};
 
 export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide> {
     const elements: SlideElement[] = [];
     let yPosition = 0.5;
-    const width = 13.3;
-    // const height = 7;
-    // const gap = (height - contentY) / slideItem.list.length;
+
+    // Calculate layout based on image
+    const layout = slideItem.image && slideItem.image.length > 0
+        ? await calculateLayout(slideItem.image[0].src)
+        : { imageWidth: 5, textWidth: 7.5, imageX: 8.3, textX: 0.5 };
+
     // Add title
     elements.push({
         type: 'title',
@@ -19,33 +58,16 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
             fontFamily: theme.fonts.title,
             bold: true,
         },
-        position: { x: 0.5, y: yPosition },
-        size: { width: 7.5, height: 0.8 },
+        position: { x: layout.textX, y: yPosition },
+        size: { width: layout.textWidth, height: 0.8 },
     });
     yPosition += contentY;
-
-    // Add subtitle if exists
-    // if (slideItem.subtitle) {
-    //     elements.push({
-    //         type: 'text',
-    //         content: slideItem.subtitle,
-    //         style: {
-    //             fontSize: 20,
-    //             fontColor: '#000080',
-    //             fontFamily: 'Arial',
-    //             bold: false
-    //         },
-    //         position: { x: 4.3, y: yPosition },
-    //         size: { width: 9, height: 0.6 },
-    //     });
-    //     yPosition += 0.6;
-    // } else {
-    // yPosition += 0.3;
-    // }
 
     // Add list items if exist
     if (slideItem.list) {
         const list: TextBlock[] = [];
+
+        // Add description text
         list.push({
             text: slideItem.text,
             style: {
@@ -57,23 +79,23 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
                 fontColor: theme.colors.text,
                 fontFamily: theme.fonts.body,
             }
-        })
+        });
+
+        // Add numbered list items
         slideItem.list.forEach((item, index) => {
-            list.push(
-                {
-                    text: `${index + 1}. ${item.title}`,
-                    style: {
-                        bullet: true,
-                        bold: false,
-                        fontSize: 18,
-                        lineSpacing: 18,
-                        spaceBefore: 8,
-                        spaceAfter: 8,
-                        fontColor: theme.colors.text,
-                        fontFamily: theme.fonts.body,
-                    }
+            list.push({
+                text: `${index + 1}. ${item.title}`,
+                style: {
+                    bullet: true,
+                    bold: false,
+                    fontSize: 18,
+                    lineSpacing: 18,
+                    spaceBefore: 8,
+                    spaceAfter: 8,
+                    fontColor: theme.colors.text,
+                    fontFamily: theme.fonts.body,
                 }
-            )
+            });
         });
 
         elements.push({
@@ -85,26 +107,26 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
                 fontFamily: theme.fonts.body,
                 valign: 'top'
             },
-            position: { x: 0.5, y: yPosition },
-            size: { width: 7.5, height: 4.8 },
+            position: { x: layout.textX, y: yPosition },
+            size: { width: layout.textWidth, height: 4.8 },
         });
     }
 
     // Add images if exist
     if (slideItem.image && slideItem.image.length > 0) {
         const img = slideItem.image[0];
-        const radio = 5 / 7.5;
-        const image = await corpImageByRatio(img.src, radio)
+        // const ratio = 7.5 / layout.imageWidth;
+        // const image = await corpImageByRatio(img.src, ratio, layout.imageWidth * 96, 'cover');
         elements.push({
             type: 'image',
-            src: image,
+            src: img.src,
             alt: ``,
             position: {
-                x: width - 5,
+                x: layout.imageX,
                 y: 0
             },
             size: {
-                width: 5,
+                width: layout.imageWidth,
                 height: 7.5
             },
         });
@@ -118,12 +140,11 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         },
         elements: elements,
         notes: slideItem.notes
-
     };
 }
 
 export default {
     render,
     name: 'Right image with description and list',
-    image: false,
-}
+    image: true,
+};

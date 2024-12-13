@@ -125,12 +125,20 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
         rowFontColor = '#000000',
         theme = 'LIGHT_GREY',
     } = options;
-    // console.log(values)
-    // await PowerPoint.run(async (context) => {
-    //     const slide = context.presentation.getSelectedSlides().getItemAt(0);
-    //     const shapes = context.presentation.getSelectedShapes();
-    //     // context.presentation.slides.items[0].shapes.
-    // })
+    // Office.context.document.setSelectedDataAsync(
+    //     text,
+    //     {
+    //         coercionType: Office.CoercionType.Html,
+
+    //     },
+    //     (asyncResult) => {
+    //         if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
+    //             resolve(null);
+    //         } else {
+    //             reject(asyncResult.error);
+    //         }
+    //     }
+    // );
 
 }
 

@@ -15,11 +15,12 @@ import { cn } from 'chat-list/lib/utils';
 // import Cropper from 'react-easy-crop'
 import ReactCrop, { Crop, PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop'
 import Button from '../button';
-import { ChevronDown, ChevronLeft } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Crop as CropIcon, FileOutput, Replace } from 'lucide-react';
 import { Slider } from '../ui/slider';
 import { cropImage, proxyImage } from 'chat-list/utils';
 import 'react-image-crop/dist/ReactCrop.css';
 import Image from './image';
+import IconButton from '../icon-button';
 
 interface ImageSelectorProps {
     title?: string;
@@ -27,7 +28,7 @@ interface ImageSelectorProps {
     onClose: () => void;
     images: { title: string, images: string[] }[];
     onSelect: (img: string) => void
-    aspect: number
+    aspect?: number
 }
 
 function centerAspectCrop(
@@ -55,16 +56,26 @@ export default function ThemeSelector(props: ImageSelectorProps) {
     const { docType, platform } = useChatState();
     const [type, setType] = useState<'list' | 'corp'>('list');
     const [currentImage, setCurrentImage] = useState('');
-    const [crop, setCrop] = useState<Crop>()
+    const [crop, setCrop] = useState<Crop>({
+        x: 5,
+        y: 5,
+        width: 60,
+        height: aspect ? (60 / aspect) : 90,
+        unit: '%'
+    })
     const [tarImage, setTarImage] = useState('')
     const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
     const [completedCrop, setCompletedCrop] = useState<PixelCrop>()
     const [scale, setScale] = useState(1)
     const imgRef = useRef<HTMLImageElement>(null)
-
+    const imageListRef = useRef<HTMLDivElement>(null)
     const { t } = useTranslation();
     const onCropComplete = async (croppedArea: any, croppedAreaPixels: any) => {
         setCroppedAreaPixels(croppedAreaPixels);
+    }
+    const onReplace = async (img: string) => {
+        const imgBase64 = await proxyImage(img);
+        onSelect?.(imgBase64)
     }
     const onSelectImage = (img: string) => {
         setCurrentImage(img);
@@ -114,6 +125,29 @@ export default function ThemeSelector(props: ImageSelectorProps) {
         }
     }, [open]);
 
+    useEffect(() => {
+        if (!open || !title) {
+            return;
+        }
+        setTimeout(() => {
+            const titleElement = imageListRef.current.querySelector(`#${title}`);
+            // console.log(title, titleElement)
+            if (titleElement) {
+                titleElement.scrollIntoView({ behavior: 'auto' });
+            }
+        }, 300)
+    }, [open, title])
+    useEffect(() => {
+        if (aspect) {
+            setCrop({
+                unit: '%',
+                x: 5,
+                y: 5,
+                width: 60,
+                height: aspect ? (60 / aspect) : 90,
+            })
+        }
+    }, [aspect])
     return (
         <Sheet open={open} onOpenChange={(open: boolean) => {
             if (!open) {
@@ -144,20 +178,32 @@ export default function ThemeSelector(props: ImageSelectorProps) {
                                 'flex flex-col overflow-auto',
                                 docType == 'chat' ? 'h-full' : 'h-[300px]'
                             )}
-
+                            ref={imageListRef}
                         >
                             {
                                 images?.map((item, i) => {
                                     return (
                                         <div key={i} className='flex flex-col' >
-                                            <h3 className='text-base font-bold sticky top-0 z-10 bg-white py-1'>
+                                            <h3 id={item.title} className='text-base font-bold sticky top-0 z-10 bg-white py-1'>
                                                 {item.title}
                                             </h3>
-                                            <div className='grid grid-cols-2 gap-2 '>
+                                            <div className='grid grid-cols-1 xs:grid-cols-2 gap-2 '>
                                                 {
                                                     item.images.map((image, index) => {
                                                         return (
-                                                            <Image key={index} alt='' src={image} className='w-full object-contain rounded-[4px] cursor-pointer hover:shadow-md scale-[98%] hover:scale-100 transition-all duration-300' onClick={onSelectImage.bind(null, image)} />
+                                                            <div key={index} className=' relative group'>
+                                                                <Image alt='' src={image}
+                                                                    className='w-full object-contain rounded-[4px]  hover:shadow-md scale-[98%] hover:scale-100 transition-all duration-300'
+                                                                />
+                                                                <div className='flex flex-row items-center text-sm opacity-0 group-hover:opacity-90 absolute left-1/2 top-1/2  translate-y-[-50%] translate-x-[-50%]'>
+                                                                    <IconButton icon={Replace} className='ml-1 w-auto sm:w-auto px-1 h-6' onClick={onReplace.bind(null, image)} >
+                                                                        {t('common.replace')}
+                                                                    </IconButton>
+                                                                    <IconButton icon={CropIcon} className='ml-1 w-auto sm:w-auto px-1 h-6' onClick={onSelectImage.bind(null, image)}>
+                                                                        {t('common.crop')}
+                                                                    </IconButton>
+                                                                </div>
+                                                            </div>
                                                         )
                                                     })
                                                 }
@@ -193,7 +239,7 @@ export default function ThemeSelector(props: ImageSelectorProps) {
                                 <ReactCrop
                                     crop={crop}
                                     onChange={(_, percentCrop) => setCrop(percentCrop)}
-                                    aspect={aspect}
+                                    // aspect={aspect}
                                     minHeight={100}
                                     minWidth={100}
                                     onComplete={(c) => setCompletedCrop(c)}
