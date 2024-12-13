@@ -62,7 +62,7 @@
                     <bt:Image size="80" resid="Icon.80x80"/>
                   </Icon>
                   <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>SallyButton</TaskpaneId>
+                    <TaskpaneId>SallyShatPanel</TaskpaneId>
                     <SourceLocation resid="SheetChat.Url"/>
                   </Action>
                 </Control>
@@ -134,8 +134,32 @@
                     <bt:Image size="80" resid="vba-80" />
                   </Icon>
                   <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>VbaButton</TaskpaneId>
+                    <TaskpaneId>SallyShatPanel</TaskpaneId>
                     <SourceLocation resid="Vba.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+              <Group id="ExcelHelpGroup">
+                <Label resid="WordHelpGroup" />
+                <Icon>
+                  <bt:Image size="16" resid="connect-16" />
+                  <bt:Image size="32" resid="connect-32" />
+                  <bt:Image size="80" resid="connect-80" />
+                </Icon>
+                <Control xsi:type="Button" id="HelpPanelButton">
+                  <Label resid="Help.Label" />
+                  <Supertip>
+                    <Title resid="Help.Label" />
+                    <Description resid="WordChatButton.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="connect-16" />
+                    <bt:Image size="32" resid="connect-32" />
+                    <bt:Image size="80" resid="connect-80" />
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>SallyShatPanel</TaskpaneId>
+                    <SourceLocation resid="ExcelHelpChat.Url" />
                   </Action>
                 </Control>
               </Group>
@@ -734,14 +758,15 @@
         <bt:Url id="Functions.LearnMore.Url" DefaultValue="https://www.sally.bot/guide/custom-functions"/>
         <bt:Url id="Functions.Page.Url" DefaultValue="https://localhost:3001/functions/index.html"/>
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://www.sally.bot"/>
-        <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheet-chat/index.html"/>
+        <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheet-chat/index.html?agent=sally"/>
         <bt:Url id="Python.Url" DefaultValue="https://localhost:3001/python/index.html"/>
         <bt:Url id="PythonSlide.Url" DefaultValue="https://localhost:3001/python-slide/index.html"/>
-        <bt:Url id="Vba.Url" DefaultValue="https://localhost:3001/vba/index.html"/>
+        <bt:Url id="Vba.Url" DefaultValue="https://localhost:3001/sheet-chat/index.html?agent=vba"/>
+        <bt:Url id="ExcelHelpChat.Url" DefaultValue="https://localhost:3001/sheet-chat/index.html?agent=eric"/>
         <bt:Url id="Jupyter.Url" DefaultValue="https://localhost:3001/jupyter/index.html"/>
-        <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3001/doc-chat/index.html"/>
+        <bt:Url id="WordChat.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=sally"/>
         <bt:Url id="DocCommands.Url" DefaultValue="https://localhost:3001/doc-commands/index.html"/>
-        <bt:Url id="PPTChat.Url" DefaultValue="https://localhost:3001/slide-chat/index.html"/>
+        <bt:Url id="PPTChat.Url" DefaultValue="https://localhost:3001/slide-chat/index.html?agent=sally"/>
         <bt:Url id="PPTFormula.Url" DefaultValue="https://localhost:3001/slide-chat/index.html?agent=formula"/>
         <bt:Url id="PPTImage.Url" DefaultValue="https://localhost:3001/slide-chat/index.html?agent=vision"/>
         <bt:Url id="PPTFlow.Url" DefaultValue="https://localhost:3001/slide-chat/index.html?agent=uml"/>

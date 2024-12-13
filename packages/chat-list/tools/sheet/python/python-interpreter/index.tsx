@@ -52,8 +52,23 @@ export const func = async ({ active_sheet, script, output_files, explain, contex
     let summary = 'Script run completed';
     for (let i = 0; i < fileContents.length; i++) {
         const { type, content, data, path, name } = fileContents[i];
-        console.log(type, path, name);
-        if (!output_files.includes(`${name}.${type}`)) {
+        // console.log(type, path, name);
+        // if (!output_files.includes(`${name}.${type}`)) {
+        //     continue;
+        // }
+        const exist = output_files.some((fileName) => {
+            if (fileName.startsWith('/output')) {
+                if (fileName == path) {
+                    return true
+                }
+            } else {
+                if (fileName == `${name}.${type}`) {
+                    return true
+                }
+            }
+            return false
+        });
+        if (!exist) {
             continue;
         }
         if (content) {
@@ -127,7 +142,7 @@ export default {
                 "description": "Output files of the script",
                 "items": {
                     "type": "string",
-                    "description": "Output file name"
+                    "description": "Output only file name, not include path"
                 }
             }
         },
