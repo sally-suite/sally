@@ -12,4 +12,4 @@ import Eric from './eric'
 // import Stock from './stock'
 
 // import MarkToDoc from './mark-to-doc'
-export const plugins = [Home, Vision, Python, Image, Uml, Formula, Eric];
+export const plugins = [Home, Vision, Image, Uml, Formula, Python, Eric];

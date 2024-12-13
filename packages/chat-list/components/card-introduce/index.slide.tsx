@@ -21,7 +21,7 @@ interface IToolListProps {
 }
 
 const AGENTS: { [x: string]: string[] } = {
-    google: ['translate', 'python', 'coder', 'jupyter'],
+    google: ['vision', 'uml', 'formula', 'python'],
     office: ['vision', 'uml', 'formula', 'python']
 }
 

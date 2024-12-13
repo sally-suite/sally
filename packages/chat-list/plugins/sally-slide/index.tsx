@@ -90,7 +90,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools: any[] = ['search', 'search_images', 'create_images', 'generate_presentation', 'generate_speaker_notes', 'optimize_slide'];
-  agents: any[] = ['uml', 'formula', 'vision'];
+  agents: any[] = ['uml', 'vision', 'python'];
   // injectContext = async () => {
   //   const selectedText = await docApi.getSelectedText();
   //   let data = '';
