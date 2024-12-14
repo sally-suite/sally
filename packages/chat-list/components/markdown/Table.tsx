@@ -191,7 +191,7 @@ export default React.memo(function Table({
         {
           (docType === 'doc' || docType === 'sheet') && (
             <>
-              <IconButton
+              {/* <IconButton
                 title={t('common.table.set_style_tip')}
                 className={cn([
                   ` w-auto px-1 py-3 shrink-0 text-[${colors[colorIndex].headerRowColor}] `,
@@ -203,7 +203,7 @@ export default React.memo(function Table({
                 icon={<Palette size={14} style={{ color: colors[colorIndex].headerRowColor }} />}
               >
                 {t('common.table.set_style')}
-              </IconButton>
+              </IconButton> */}
               <IconButton
                 title={t('common.table.insert_tip')}
                 className=' w-auto ml-1 px-1 py-3 shrink-0'
@@ -239,31 +239,27 @@ export default React.memo(function Table({
         }
         {
           (docType === 'chat' || docType == 'side') && (
-            <>
-              <IconButton
-                className=' w-auto ml-1 px-1 py-3 shrink-0'
-                onClick={downLoadExcel}
-                icon={Grid3X3}
-              >
-                {t('common.download')}
-              </IconButton>
-              <IconButton
-                className=' w-auto ml-1 px-1 py-3 shrink-0'
-                onClick={copyTable}
-                icon={copyOk ? Check : Copy}
-              >
-                {t('common.copy')}
-              </IconButton>
-            </>
+            <IconButton
+              className=' w-auto ml-1 px-1 py-3 shrink-0'
+              onClick={downLoadExcel}
+              icon={Grid3X3}
+            >
+              {t('common.download')}
+            </IconButton>
           )
         }
-        <IconButton
-          className=' w-auto ml-1 px-1 py-3 shrink-0'
-          onClick={copyTable}
-          icon={copyOk ? Check : Copy}
-        >
-          {t('common.copy')}
-        </IconButton>
+        {
+          (docType === 'chat' || docType == 'side' || docType == 'slide') && (
+            <IconButton
+              className=' w-auto ml-1 px-1 py-3 shrink-0'
+              onClick={copyTable}
+              icon={copyOk ? Check : Copy}
+            >
+              {t('common.copy')}
+            </IconButton>
+          )
+        }
+
       </div>
       <Modal
         open={open}
