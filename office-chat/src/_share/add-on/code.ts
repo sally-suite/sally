@@ -14,13 +14,50 @@ function detectMainFunctionName(code: string) {
   return firstFunctionNameMatch && firstFunctionNameMatch[1];
 }
 
+// 检测代码中是否包含指定函数名
+const hasFunctionName = (code: string, functionName: string): boolean => {
+  // 使用正则表达式匹配函数声明
+  const functionRegex = new RegExp(`function\\s+${functionName}\\s*\\(`);
+  const arrowFunctionRegex = new RegExp(`(const|let|var)\\s+${functionName}\\s*=\\s*(`);
+  return functionRegex.test(code) || arrowFunctionRegex.test(code);
+};
+
+// 封装代码到默认函数中
+const wrapCodeInDefaultFunction = (code: string): string => {
+  return `function main() {
+    ${code}
+  }`;
+};
+
 const initFunc = (code: string, functionName = 'main') => {
-  const fun = eval(`(function() {${code}; \n return ${functionName};})`);
-  return fun();
+  try {
+    // 检查是否存在指定函数
+    if (!hasFunctionName(code, functionName)) {
+      // 如果没有找到指定函数,将代码封装到默认函数中
+      code = wrapCodeInDefaultFunction(code);
+    }
+
+    const fun = eval(`(function() {
+      try {
+        ${code};
+        return ${functionName};
+      } catch (e) {
+        throw new Error('Failed to execute code: ' + e.message);
+      }
+    })`);
+
+    return fun();
+  } catch (error) {
+    throw new Error(`Failed to initialize function: ${error.message}`);
+  }
 };
 
 export async function runCode(code: string) {
-  const functionName = detectMainFunctionName(code);
-  const func = await initFunc(code, functionName);
-  return await func();
+  try {
+    const functionName = detectMainFunctionName(code) || 'main';
+    const func = await initFunc(code, functionName);
+    return await func();
+  } catch (error) {
+    throw new Error(`Failed to run code: ${error.message}`);
+  }
 }

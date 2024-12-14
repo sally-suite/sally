@@ -3,6 +3,7 @@ import { pixelsToPoints } from './utils';
 // import MarkdownToWord from './mark-word'
 import { insertMarkdown, insertFootnoteToDoc } from './mark-katex'
 import { Footnote } from "chat-list/types/api/doc";
+import { runCode } from "./code";
 
 const doc = {
     selectedText: ''
@@ -229,9 +230,8 @@ export function deselect() {
     doc.selectedText = '';
 }
 
-export function runScript(code: string) {
-    return eval(`(${code})()`);
-}
+export const runScript = runCode;
+
 
 export async function insertTitle(titleText: string, headingLevel: number) {
     return await Word.run(async (context) => {

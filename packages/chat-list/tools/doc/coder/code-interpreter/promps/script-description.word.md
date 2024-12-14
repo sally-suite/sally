@@ -4,7 +4,7 @@ RULE:
 
 - Generate the code directly based on TEMPLATE, no need for an installation process.
 - Do not generate the Office.onReady code.
-- Directly return the code for Word.run.
+- Function name is main,put Excel.run code in main function.
 - Remember to execute context.sync() when obtaining property values.
 - Function name is main
 - Consider performance optimization

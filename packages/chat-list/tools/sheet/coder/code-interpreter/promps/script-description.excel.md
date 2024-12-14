@@ -1,12 +1,11 @@
 This is Office add-in javascript code to fulfill user's sheet data editing needs and data queries needs.
 
-RULE:
+CODE GENERATION RULES:
 
 - Generate the code directly based on TEMPLATE, no need for an installation process.
 - Do not generate the Office.onReady code.
-- Directly return the code for Excel.run.
+- Function name is main,put Excel.run code in main function.
 - Remember to execute context.sync() when obtaining property values.
-- Function name is main
 - Consider performance optimization
 - Consider column index out-of-bounds
 - Don't reference other libraries
