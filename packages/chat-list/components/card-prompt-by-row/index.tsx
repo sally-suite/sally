@@ -195,9 +195,9 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
     setTitles(titles);
     setLoading(false);
   }
-  // useEffect(() => {
-  //   init();
-  // }, [])
+  useEffect(() => {
+    init();
+  }, [])
   return (
     <div className=" w-full flex flex-col sm:flex-row h-full">
       <div className=' flex-1 p-1'>

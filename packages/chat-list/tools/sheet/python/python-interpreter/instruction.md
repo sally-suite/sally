@@ -28,6 +28,10 @@ CODE CONSTRAINT:
 1. Set font for chart title, x label, y label, x ticks, y ticks, label
 1. do not call `plt.close()` function in chart code
 
+EXCEPTION HANDLING:
+
+1. To fix `AttributeError: 'NoneType' object has no attribute 'parentNode'`, do not call `plt.close()` function in chart code
+
 [SET FONT CODE SAMPLE]
 
 ```python
