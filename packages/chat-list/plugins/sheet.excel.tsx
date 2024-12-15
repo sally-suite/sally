@@ -22,7 +22,7 @@ import Eric from './eric'
 
 export const plugins = [
   Sally,
-  // Function,
+  Function,
   // Filter,
   // Chart,
   Python,

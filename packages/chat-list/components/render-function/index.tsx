@@ -1,20 +1,19 @@
 import React, { useEffect, useState } from 'react'
 import sheetApi from '@api/sheet'
-import { getHeaderList } from 'chat-list/service/sheet';
 import { Textarea } from 'chat-list/components/ui/textarea';
 import Button from 'chat-list/components/button';
 import Markdown from 'chat-list/components/markdown';
 import CardSheetInfo, { FormulaInfo } from 'chat-list/components/card-sheet-info/form';
-import { func as explainFunction } from 'chat-list/tools/sheet/function/explain-function'
 
-import { columnNum2letter, numberToLetter, parseCellAddress } from 'chat-list/utils';
 import Loading from '../loading';
 import { useTranslation } from 'react-i18next'
 import { chatByPrompt } from 'chat-list/service/message';
 import writeFunctionPrompt from './prompts/function'
+import explainFunctionPrompt from './prompts/explain.md'
+import { ScanSearch, Sigma } from 'lucide-react';
 
 export default function CoderRender() {
-    const { t } = useTranslation(['function']);
+    const { t, i18n } = useTranslation(['function']);
     const [inputValue, setInputValue] = useState('');
     const [formValue, setFormValue] = useState<FormulaInfo>({});
     const [loading, setLoading] = useState(true)
@@ -29,32 +28,23 @@ export default function CoderRender() {
 
     const buildContext = async () => {
         const sheet = await sheetApi.getSheetInfo();
-        const headStart = (formValue.header.range || formValue.dataRangeCells).split(':')[0];
-        const headRange = parseCellAddress(headStart);
-        const headers = formValue.header.names.map((h, i) => {
-            const letter = numberToLetter(headRange.column + i)
-            return `${h}<${letter}${headRange.row}>`
-        }).join(' , ');
 
         const context = `
 Here is the information about sheet:
 
-Spreadsheet include sheets: ${sheet.sheets.join(' , ')}.
+SHEET_INFO:
 
-Active sheet is ${sheet.current}.
+${JSON.stringify(sheet, null, 2)}
 
-Information about data range:
-1. Header names: ${headers}
-2. Data range : ${formValue.dataRangeCells}
-3. Is header in data range: ${formValue.headerInDataRange}
+IS HEADER IN DATA RANGE: ${formValue.headerInDataRange}
 `;
         return context;
     }
 
     const generate = async () => {
         const dataContext = await buildContext();
-        const prompt = `${writeFunctionPrompt}\n${dataContext}`;
-        await chatByPrompt(prompt, `My requirement:${inputValue}`, { stream: true }, (done, result) => {
+        const prompt = `${writeFunctionPrompt}\n\n${dataContext}\n\nMy requirement:${inputValue}`;
+        await chatByPrompt(null, prompt, { stream: true }, (done, result) => {
             if (done) {
                 return;
             }
@@ -64,23 +54,21 @@ Information about data range:
         });
     };
     const explain = async () => {
-        const context = await buildContext();
-
-        const result = await explainFunction({
-            expression: inputValue,
-            dataContext: context
-        })
-        setResult(result);
+        const dataContext = await buildContext();
+        const prompt = `${explainFunctionPrompt}\n${dataContext}\n\nMy function or formula:${inputValue}\n\nReply with language:${i18n.resolvedLanguage}`;
+        await chatByPrompt(null, prompt, { stream: true }, (done, result) => {
+            if (done) {
+                return;
+            }
+            if (result.content) {
+                setResult(result.content);
+            }
+        });
     }
     const init = async () => {
         setLoading(true);
-        const heads = await getHeaderList();
         const dataRangeCells = await sheetApi.getRangeA1Notation();
         setFormValue({
-            header: {
-                names: heads,
-                range: dataRangeCells
-            },
             dataRangeCells,
             headerInDataRange: 'Yes'
         })
@@ -111,14 +99,17 @@ Information about data range:
             />
             <div className='flex flex-row items-center mt-2'>
                 <Button
+                    icon={Sigma}
                     className=' mx-2'
                     onClick={generate}
                 >
                     {t('function:generate')}
                 </Button>
                 <Button
-                    className=' mx-2'
+                    icon={ScanSearch}
+                    className='mx-2'
                     onClick={explain}
+                    variant='secondary'
                 >
                     {t('function:explain')}
                 </Button>

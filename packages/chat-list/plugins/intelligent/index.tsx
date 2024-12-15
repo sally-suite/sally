@@ -3,8 +3,7 @@ import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage, QuickReplyItem } from 'chat-list/types/message';
 import {
   buildDataModeMessages,
-  buildFunctionModeMessages,
-  buildDataModeSystemMessage
+  buildFunctionModeMessages
 } from './util';
 import sheetApi from '@api/sheet';
 import CardUpdateConfirm from 'chat-list/components/card-update-confirm';
@@ -15,9 +14,7 @@ import {
   sleep,
 } from 'chat-list/utils';
 import { ModeType } from 'chat-list/types/edit';
-import { getLocalStore } from 'chat-list/local/local';
 import FormatCreate from 'chat-list/components/card-format';
-import { BrainCircuit } from 'lucide-react';
 import { getValues } from 'chat-list/service/sheet';
 import instruction from './prompts/instruction.md';
 import introduce from './prompts/introduce.md'
@@ -25,14 +22,15 @@ import i18n from 'chat-list/locales/i18n';
 import { tools } from 'chat-list/tools/sheet/intelligent'
 import IntelligentRender from 'chat-list/components/render-intelligent'
 import { chatByPrompt } from 'chat-list/service/message';
+import avatarPng from 'chat-list/assets/img/steps.png'
 // import second from './prompts/introduce.md'
 // import returnFuncion from './prompts/return.md';
 
 // const mode = getLocalStore('sheet-chat-edit-mode') || 'auto';
 
 export class EditSheet extends ChatPluginBase implements IChatPlugin {
-  name = i18n.t('sheet.agent.intelligent', 'Intelligent');
-  icon = BrainCircuit;
+  name = i18n.t('sheet.agent.intelligent', 'Generate by Row');
+  icon = avatarPng;
   selectedRange = '';
   mode = 'custom';
   action = 'intelligent';

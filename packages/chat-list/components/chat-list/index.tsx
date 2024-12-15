@@ -207,10 +207,14 @@ const App = (props: IChatListProps) => {
     return (
       <div className={cn('flex flex-col h-screen relative bg-white', className)}>
         {/* <ChatHeader /> */}
-        <Header title={plugin.name} onBack={() => {
-          navigate(`/`)
-          setMode(plugin.action, 'chat')
-        }} />
+        <Header
+          title={plugin.name}
+          onBack={() => {
+            navigate(`/`)
+            setPlugin(plugins[0]);
+            setMode(plugins[0].action, 'chat');
+          }}
+        />
         <div className='flex-1 overflow-auto'>
           <ErrorBoundary>
             {plugin.render()}

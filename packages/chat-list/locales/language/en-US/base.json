@@ -139,7 +139,7 @@
   "sheet.agent.chart": "Chart",
   "sheet.agent.translate": "Translate",
   "sheet.agent.knowledge": "Knowledge",
-  "sheet.agent.intelligent": "Intelligent",
+  "sheet.agent.intelligent": "Generate by Row",
   "sheet.agent.analyst.short_description": "Analyze data and generate analytical reports.",
   "sheet.agent.knowledge.short_description": "Use your pdf/word/text or sheet as a knowledge base!.",
   "sheet.agent.translate.short_description": "Translate your sheets.",

@@ -10,10 +10,10 @@ import sheetApi from '@api/sheet'
 import { getHeaderList, getValuesByRange } from 'chat-list/service/sheet';
 import { useTranslation } from 'react-i18next'
 export interface FormulaInfo {
-    header: {
-        names: string[],
-        range: string
-    },
+    // header: {
+    //     names: string[],
+    //     range: string
+    // },
     // spreadsheetPlatform: string;
     // formula: string;
     dataRangeCells: string;
@@ -27,10 +27,11 @@ interface InputProps {
     label: string;
     value: string;
     onSetValue: () => void;
+    onChange: (e: ChangeEvent<HTMLInputElement>) => void;
     placeholder?: string;
 }
 
-const InputField: React.FC<InputProps> = ({ label, value, onSetValue }) => {
+const InputField: React.FC<InputProps> = ({ label, value, onSetValue, onChange }) => {
     const { t } = useTranslation('sheet');
 
     // const [waiting, setaiting] = useState(second)
@@ -38,13 +39,13 @@ const InputField: React.FC<InputProps> = ({ label, value, onSetValue }) => {
         <>
             <h3 className="input-label">{label}</h3>
             <div className='flex flex-row items-center'>
-                <Input value={value} className='flex w-full rounded-md border border-input bg-background px-4 py-1 text-sm ring-offset-background '>
+                <Input value={value}
+                    className='flex w-full rounded-md border border-input bg-background px-4 py-1 text-sm ring-offset-background '
+                    onChange={onChange}
+                >
                 </Input>
                 <Icondbutton title={t('sheet.context.select_data_and_click', 'Select data range and click')} className=' bg-transparent border-0 ml-2 ' icon={MousePointerSquare} onClick={onSetValue}></Icondbutton>
             </div>
-            <p className=' text-slate-500 text-sm py-1 mb-2'>
-                {t('sheet.context.select_data_range_desc', 'Select data range and click on the right button to get range info.')}
-            </p>
         </>
     )
 };
@@ -60,10 +61,10 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
     const { t } = useTranslation('sheet');
 
     const [formData, setFormData] = useState<FormulaInfo>({
-        header: {
-            name: [],
-            range: ''
-        },
+        // header: {
+        //     name: [],
+        //     range: ''
+        // },
         // spreadsheetPlatform: '',
         // formula: '',
         dataRangeCells: '',
@@ -73,7 +74,6 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
         // formulaType: '',
         ...value
     });
-    const [sample, setSample] = useState([])
 
     const handleChange = (field: keyof FormulaInfo, value: string) => {
 
@@ -86,14 +86,9 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
 
     const onSetDataRange = async () => {
         const range = await sheetApi.getRangeA1Notation();
-        const heads = await getValuesByRange(range);
         const value = {
+            ...formData,
             dataRangeCells: range,
-            header: {
-                names: heads[0],
-                range
-            },
-            headerInDataRange: 'Yes'
         };
         setFormData(value);
         onChange?.(value);
@@ -115,31 +110,43 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
     }
 
     const onHeaderInDataRange = async (value: string) => {
-        if (value == 'Yes') {
-            const heads = await getValuesByRange(formData.dataRangeCells);
-            const val = {
-                ...formData,
-                headerInDataRange: value,
-                header: {
-                    names: heads[0],
-                    range: formData.dataRangeCells
-                },
-            };
-            setFormData(val);
-            onChange?.(val);
-        } else {
-            const val = {
-                ...formData,
-                headerInDataRange: 'No'
-            }
-            setFormData(val);
-            onChange?.(val);
+        const val = {
+            ...formData,
+            headerInDataRange: value
         }
+        setFormData(val);
+        onChange?.(val);
+    }
+    const onAddrChanbge = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setFormData((prevData) => ({
+            ...prevData,
+            dataRangeCells: e.target.value,
+        }));
+    }
+    const initEvent = async () => {
+        return sheetApi?.registSelectEvent(async ({ address, values }) => {
+
+            setFormData({
+                ...formData,
+                dataRangeCells: address
+            });
+        })
     }
 
     useEffect(() => {
         setFormData(value);
     }, [value])
+
+    useEffect(() => {
+        const unregist = initEvent();
+        return () => {
+            if (unregist) {
+                unregist.then((unreg: any) => {
+                    unreg?.();
+                })
+            }
+        }
+    }, [])
 
     // useEffect(() => {
     //     onChange?.(formData);
@@ -147,14 +154,16 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
 
     return (
         <form className="w-full mx-auto">
-            <InputField label={t('sheet.context.data_range', 'Data Range')}
+            <InputField
+                label={t('sheet.context.data_range', 'Data Range')}
                 value={formData.dataRangeCells}
                 placeholder={t('sheet.context.select_data_range', 'Select data range')}
+                onChange={onAddrChanbge}
                 onSetValue={onSetDataRange}
             />
             <h3 className="input-label">{t('sheet.context.is_header_in_data_range', 'Is header in data range')}</h3>
             <div className='flex flex-row items-center'>
-                <Select className=" h-8"
+                <Select className="h-8"
                     value={formData.headerInDataRange}
                     onValueChange={onHeaderInDataRange}
                 >
@@ -167,11 +176,11 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
                     </SelectContent>
                 </Select>
             </div>
-            <InputField label={t('sheet.context.headers', 'Headers')}
+            {/*  <InputField label={t('sheet.context.headers', 'Headers')}
                 value={formData.header?.names?.join(', ')}
                 placeholder={t('sheet.context.select_header_range', 'Select header range')}
                 onSetValue={onSetHeaders}
-            />
+            /> */}
 
 
             {/* <InputField label="Data range sheet name" value={formData.dataRangeSheetName} onChange={(value) => handleChange('dataRangeSheetName', value)} /> */}

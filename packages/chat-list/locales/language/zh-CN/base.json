@@ -126,7 +126,7 @@
   "sheet.agent.vision.short_description": "从图像中提取信息",
   "sheet.agent.knowledge": "知识库问答",
   "sheet.agent.coder": "代码生成",
-  "sheet.agent.intelligent": "智能生成",
+  "sheet.agent.intelligent": "按行生成",
   "sheet.agent.analyst.short_description": "分析数据并生成分析报告。",
   "sheet.agent.knowledge.short_description": "将您的pdf/word/text或表格用作知识库！",
   "sheet.agent.translate.short_description": "翻译您的表格",

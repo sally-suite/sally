@@ -8,7 +8,7 @@ import {
 } from "chat-list/components/ui/card";
 import Form, { FormulaInfo } from './form'
 import sheetApi from '@api/sheet'
-import { getHeaderList, getValues, getValuesByRange } from 'chat-list/service/sheet';
+import { getHeaderList, getSheetInfo, getValues, getValuesByRange } from 'chat-list/service/sheet';
 import Loading from '../loading';
 import { arrayToMarkdownTable, columnNum2letter, numberToLetter, parseCellAddress } from 'chat-list/utils';
 import Button from '../button';
@@ -24,67 +24,18 @@ export default function CardFormulaInfo(props: ICardFormulaInfoProps) {
 
   const [formValue, setFormValue] = useState<FormulaInfo>({});
   const [loading, setLoading] = useState(true)
-  const init = async () => {
-    setLoading(true);
-    const heads = await getHeaderList();
-    const dataRangeCells = await sheetApi.getRangeA1Notation();
-    setFormValue({
-      header: {
-        names: heads,
-        range: dataRangeCells
-      },
-      dataRangeCells,
-      headerInDataRange: 'Yes'
-    })
-    setLoading(false);
-  }
+
   const onFormChange = (formValue: FormulaInfo) => {
     setFormValue(formValue)
   }
   const onSubmitForm = async () => {
-    console.log(formValue)
 
-    const sheet = await sheetApi.getSheetInfo();
-    const start = formValue.dataRangeCells.split(':')[0];
-    console.log('start', start);
-    // const { column, row } = parseCellAddress(start);
-    const headStart = (formValue.header.range || formValue.dataRangeCells).split(':')[0];
-    const headRange = parseCellAddress(headStart);
-    const headers = formValue.header.names.map((h, i) => {
-      const letter = numberToLetter(headRange.column + i)
-      return `${h}<${letter}${headRange.row}>`
-    }).join(' , ');
+    const content = await getSheetInfo();
 
-    let sampleData;
-
-    if (formValue.headerInDataRange === 'Yes') {
-      const values = await getValuesByRange(formValue.dataRangeCells);
-      sampleData = values.slice(0, 3);
-    } else {
-      const values = await getValuesByRange(formValue.dataRangeCells);
-      sampleData = [formValue.header.names].concat(values.slice(0, 3));
-    }
-    const content = `
-Here is the information about sheet:
-
-Spreadsheet include sheets: ${sheet.sheets.join(' , ')}.
-
-Active sheet is ${sheet.current}.
-
-Information about data range:
-1. Header names: ${headers}
-2. Data range : ${formValue.dataRangeCells}
-3. Is header in data range: ${formValue.headerInDataRange}
-
-Sample data:
-
-${arrayToMarkdownTable(sampleData)}
-`;
     onSubmit?.(content);
+
   }
-  useEffect(() => {
-    init();
-  }, [])
+
   return (
     <Card className="w-full">
       <CardTitle> {t('sheet.context.card_title', 'Confirm Context information')}</CardTitle>
@@ -94,12 +45,7 @@ ${arrayToMarkdownTable(sampleData)}
         }}>
 
         </p>
-        {
-          loading && <Loading className=' h-28' />
-        }
-        {
-          !loading && <Form value={formValue} onChange={onFormChange} />
-        }
+        <Form value={formValue} onChange={onFormChange} />
       </CardContent>
       <CardActions>
         <Button

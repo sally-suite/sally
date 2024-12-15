@@ -202,7 +202,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
           {
             !loading && (
               <>
-                <p className='pb-2'>{t('template_desc', "This is a prompt template constructed from the table's column information, and we'll generate results by row.")}</p>
+                <p className='pb-2 text-sm'>{t('template_desc', "This is a prompt template constructed from the table's column information, and we'll generate results by row.")}</p>
                 <h3 className='input-label flex flex-row items-center justify-between'>
                   {t('prompt_template', "Prompt template :")}
                   <Button
@@ -274,9 +274,13 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
             {t('test_prompt', 'Test Prompt')}
           </Button>
         </div>
-        <Markdown>
-          {testResult}
-        </Markdown>
+        {
+          testResult && (
+            <Markdown>
+              {testResult}
+            </Markdown>
+          )
+        }
       </div>
     </div>
   );

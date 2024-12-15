@@ -12,6 +12,7 @@ function getProjects() {
   return dirs.filter((dir) => {
     return !dir.startsWith("_") && !dir.startsWith(".");
   });
+  // return ["slide-chat"];
 }
 
 function buildProject(name) {

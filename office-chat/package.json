@@ -23,7 +23,7 @@
     "start:desktop": "NODE_ENV=development office-addin-debugging start manifest.xml desktop",
     "start:web": "NODE_ENV=development office-addin-debugging start manifest.xml web",
     "stop": "office-addin-debugging stop manifest.xml",
-    "validate": "office-addin-manifest validate manifest.xml",
+    "validate": "office-addin-manifest validate manifest-v4.xml",
     "watch": "NODE_ENV=development webpack --mode development --watch",
     "build-prod": "node ./script/build-prod.mjs",
     "testppt": "npm run start:web -- --document 'https://onedrive.live.com/personal/a9404808f9508531/_layouts/15/doc.aspx?resid=44342fae-3ca1-4120-b0d3-60c290fe42f0&cid=a9404808f9508531&login_hint=hongyin163%40163.com&ct=1725169024070&wdOrigin=OFFICECOM-WEB.START.EDGEWORTH&wdPreviousSessionSrc=HarmonyWeb&wdPreviousSession=8390dd85-7dfa-412e-98b4-ba59829c3b6e'",

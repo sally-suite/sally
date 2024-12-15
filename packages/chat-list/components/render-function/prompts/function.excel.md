@@ -7,3 +7,4 @@ RULES:
 - Return formula expression in single backticks
 - Return formula explanation
 - Defaults to the active sheet
+- Reply in the language of the user

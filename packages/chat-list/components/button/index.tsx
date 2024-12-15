@@ -37,15 +37,15 @@ export default function index(props: ILogButton) {
       type={type}
       disabled={waiting}
       onClick={onBtnClick}
-      className={cn(['w-full h-8 sm:w-28 flex flex-row', className])}
+      className={cn(['w-full h-8 sm:w-28 flex flex-row space-x-1', className])}
       variant={variant}
       {...rest}
     >
       {
-        waiting && <Loader2 height={16} width={16} className={cn('rotate mr-1 shrink-0 ', iconClassName)} />
+        waiting && <Loader2 height={16} width={16} className={cn('rotate shrink-0 ', iconClassName)} />
       }
       {
-        !waiting && Icon && <Icon height={16} width={16} className={cn('mr-1 shrink-0', iconClassName)} />
+        !waiting && Icon && <Icon height={16} width={16} className={cn('shrink-0', iconClassName)} />
       }
       {children}
     </Button>
