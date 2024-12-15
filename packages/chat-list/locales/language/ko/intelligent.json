@@ -10,5 +10,6 @@
     "stop": "중지",
     "send": "전송",
     "refresh": "새로 고침",
-    "test_prompt": "프롬프트 테스트"
+    "test_prompt": "프롬프트 테스트",
+    "prompt_preview": "프롬프트 미리보기:"
 }

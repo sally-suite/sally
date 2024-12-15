@@ -135,7 +135,7 @@
   "sheet.menu.data_context": "數據上下文",
   "sheet.menu.data_context_tip": "顯示當前聊天的數據上下文",
   "sheet.agent.analyst": "分析師",
-  "sheet.agent.function": "函數",
+  "sheet.agent.function": "公式生成",
   "sheet.agent.chart": "圖表",
   "sheet.agent.translate": "翻譯",
   "sheet.agent.knowledge": "知識",

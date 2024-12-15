@@ -10,5 +10,6 @@
     "stop": "停止",
     "send": "发送",
     "refresh": "刷新",
-    "test_prompt": "测试提示词"
+    "test_prompt": "测试提示词",
+    "prompt_preview": "提示词预览："
 }

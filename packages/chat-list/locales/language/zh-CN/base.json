@@ -119,7 +119,7 @@
   "sheet.menu.data_context": "数据上下文",
   "sheet.menu.data_context_tip": "显示当前聊天的数据上下文",
   "sheet.agent.analyst": "分析师",
-  "sheet.agent.function": "函数",
+  "sheet.agent.function": "公式生成",
   "sheet.agent.chart": "图表",
   "sheet.agent.translate": "翻译",
   "sheet.agent.vision": "图片信息提取",

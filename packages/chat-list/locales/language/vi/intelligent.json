@@ -10,5 +10,6 @@
     "stop": "Dừng",
     "send": "Gửi",
     "refresh": "Làm mới",
-    "test_prompt": "Kiểm tra Prompt"
+    "test_prompt": "Kiểm tra Prompt",
+    "prompt_preview": "Xem trước lời nhắc:"
 }

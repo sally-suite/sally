@@ -10,5 +10,6 @@
     "stop": "Detener",
     "send": "Enviar",
     "refresh": "Actualizar",
-    "test_prompt": "Indicación de prueba"
+    "test_prompt": "Indicación de prueba",
+    "prompt_preview": "Vista previa del aviso:"
 }

@@ -10,5 +10,6 @@
     "stop": "إيقاف",
     "send": "إرسال",
     "refresh": "تحديث",
-    "test_prompt": "اختبار الدعاء"
+    "test_prompt": "اختبار الدعاء",
+    "prompt_preview": "معاينة المطالبة:"
 }

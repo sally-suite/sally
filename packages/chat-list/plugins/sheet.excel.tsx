@@ -26,7 +26,6 @@ export const plugins = [
   // Filter,
   // Chart,
   Python,
-  Jupyter,
   Vba,
   Vision,
   Translate,
@@ -34,6 +33,7 @@ export const plugins = [
   // Analyst,
   // Knowledge,
   // Form,
+  Jupyter,
   Eric
 ];
 

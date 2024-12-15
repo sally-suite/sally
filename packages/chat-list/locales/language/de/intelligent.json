@@ -10,5 +10,6 @@
     "stop": "Stop",
     "send": "Senden",
     "refresh": "Aktualisieren",
-    "test_prompt": "Test-Prompt"
+    "test_prompt": "Test-Prompt",
+    "prompt_preview": "Vorschau der Eingabeaufforderung:"
 }

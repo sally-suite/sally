@@ -14,6 +14,7 @@ import {
   CardTitle,
   // RadioGroup,
 } from "chat-list/components/ui/card";
+
 import Progress from 'chat-list/components/progress';
 
 
@@ -24,6 +25,9 @@ import { getValues } from 'chat-list/service/sheet'
 // import { chatByPrompt } from 'chat-list/service/message';
 import ColumnSelect from 'chat-list/components/column-select'
 import Markdown from 'chat-list/components/markdown';
+import { Info, XCircle } from 'lucide-react';
+import useLocalStore from 'chat-list/hook/useLocalStore';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 
 
 interface ICardPrompByRowProps {
@@ -38,12 +42,13 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
   const { t } = useTranslation(['intelligent']);
   const [inputValue, setInputValue] = useState(requirements);
   const [promptTemplate, setTemplate] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [fillColumn, setFillColumn] = useState(column)
   const [progress, setProgress] = useState(0)
   const [rowData, setRowData] = useState([])
   const [titles, setTitles] = useState([])
   const [testResult, setTestResult] = useState('')
+  const { value: showDesc, setValue: setShowDesc } = useLocalStore('sally-generate-prompt-by-row', true);
   const running = useRef(false);
   const buildTemplate = (titles: string[]) => {
     const content = titles.filter(p => p).map((title) => {
@@ -175,6 +180,9 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
     // TODO
     running.current = false;
   }
+  const onClose = () => {
+    setShowDesc(false);
+  }
   const init = async () => {
     // const titles = ['chunk', 'vector'];
     setLoading(true);
@@ -187,9 +195,9 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
     setTitles(titles);
     setLoading(false);
   }
-  useEffect(() => {
-    init();
-  }, [])
+  // useEffect(() => {
+  //   init();
+  // }, [])
   return (
     <div className=" w-full flex flex-col sm:flex-row h-full">
       <div className=' flex-1 p-1'>
@@ -202,7 +210,22 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
           {
             !loading && (
               <>
-                <p className='pb-2 text-sm'>{t('template_desc', "This is a prompt template constructed from the table's column information, and we'll generate results by row.")}</p>
+                {
+                  showDesc && (
+                    // <div className=' relative'>
+                    //   <p className='pb-2 text-sm'>{t('template_desc', "This is a prompt template constructed from the table's column information, and we'll generate results by row.")}</p>
+                    //   <XCircle height={16} width={16} className=' absolute bottom-0 right-0 cursor-pointer ' onClick={onClose} />
+                    // </div>
+                    <Alert>
+                      <Info className="h-4 w-4" />
+                      <AlertDescription className=' relative'>
+                        {t('template_desc', "This is a prompt template constructed from the table's column information, and we'll generate results by row.")}
+                        <XCircle height={16} width={16} className=' text-gray-500 absolute top-0 right-0 cursor-pointer ' onClick={onClose} />
+                      </AlertDescription>
+                    </Alert>
+                  )
+                }
+
                 <h3 className='input-label flex flex-row items-center justify-between'>
                   {t('prompt_template', "Prompt template :")}
                   <Button
@@ -262,7 +285,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
         </div>
       </div>
       <div className=' flex-1 p-1 sm:border-l'>
-        <h3 className='input-label'>{t('prompt_preview', "Prompt Preview:")}</h3>
+        <h3 className='input-label'>{t('prompt_preview', "Prompt Preview")}</h3>
         <pre className='max-h-60 overflow-auto bg-gray-100 p-2 rounded-md text-sm whitespace-pre-wrap'>
           {renderPreview()}
         </pre>

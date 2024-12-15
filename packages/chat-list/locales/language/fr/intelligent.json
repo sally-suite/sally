@@ -10,5 +10,6 @@
     "stop": "Arrêter",
     "send": "Envoyer",
     "refresh": "Actualiser",
-    "test_prompt": "Prompt de test"
+    "test_prompt": "Prompt de test",
+    "prompt_preview": "Aperçu de la demande:"
 }
