@@ -132,6 +132,7 @@
   "doc.remove_line_breaks": "Xóa ngắt dòng",
   "doc.add_emoji": "Thêm emojis",
   "doc.visualize_as_table": "Chuyển thành bảng",
+  "doc.convert_to_list": "Chuyển thành danh sách",
   "sheet.menu.data_context": "Ngữ cảnh Dữ liệu",
   "sheet.menu.data_context_tip": "Hiển thị ngữ cảnh dữ liệu của trò chuyện hiện tại",
   "sheet.agent.analyst": "Phân tích",

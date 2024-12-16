@@ -132,6 +132,7 @@
   "doc.remove_line_breaks": "إزالة فواصل الأسطر",
   "doc.add_emoji": "إضافة Emojis",
   "doc.visualize_as_table": "تحويل إلى جدول",
+  "doc.convert_to_list": "تحويل إلى قائمة",
   "sheet.menu.data_context": "سياق البيانات",
   "sheet.menu.data_context_tip": "عرض سياق البيانات للدردشة الحالية",
   "sheet.agent.analyst": "محلل",

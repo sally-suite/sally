@@ -115,6 +115,7 @@
     "doc.remove_line_breaks": "改行を削除",
     "doc.add_emoji": "Emojis を追加する",
     "doc.visualize_as_table": "表に変換",
+    "doc.convert_to_list": "リストに変換",
     "sheet.menu.data_context": "データコンテキスト",
     "sheet.menu.data_context_tip": "現在のチャットのデータコンテキストを表示する",
     "sheet.agent.analyst": "アナリスト",

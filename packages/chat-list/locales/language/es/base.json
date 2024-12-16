@@ -112,6 +112,7 @@
   "doc.remove_line_breaks": "Eliminar saltos de línea",
   "doc.add_emoji": "Agregar emojis",
   "doc.visualize_as_table": "Convertir en tabla",
+  "doc.convert_to_list": "Convertir en lista",
   "sheet.menu.data_context": "Contexto de Datos",
   "sheet.menu.data_context_tip": "Mostrar el contexto de datos del chat actual",
   "sheet.agent.analyst": "Analista",

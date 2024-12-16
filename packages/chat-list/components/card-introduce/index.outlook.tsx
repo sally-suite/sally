@@ -24,30 +24,31 @@ export default function ToolList(props: IToolListProps) {
     const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage } = useChatState();
     const tooList = useMemo(() => {
         return [
-            {
-                code: 'translate',
-                icon: 'translate',
-            },
+
             {
                 code: 'summarize',
                 icon: '',
             },
             {
+                code: 'translate',
+                icon: 'translate',
+            },
+            {
                 code: 'optimize',
                 icon: '',
             },
-            {
-                code: 'contine_write',
-                icon: '',
-            },
-            {
-                code: 'make_longer',
-                icon: '',
-            },
-            {
-                code: 'make_shorter',
-                icon: '',
-            },
+            // {
+            //     code: 'contine_write',
+            //     icon: '',
+            // },
+            // {
+            //     code: 'make_longer',
+            //     icon: '',
+            // },
+            // {
+            //     code: 'make_shorter',
+            //     icon: '',
+            // },
             {
                 code: 'make_titles',
                 icon: '',
@@ -58,6 +59,10 @@ export default function ToolList(props: IToolListProps) {
             },
             {
                 code: 'visualize_as_table',
+                icon: '',
+            },
+            {
+                code: 'convert_to_list',
                 icon: '',
             },
             // {
@@ -186,7 +191,7 @@ export default function ToolList(props: IToolListProps) {
             <p className='markdown py-1'>
                 {t('sheet.agent.sally.choose_tool')}
             </p>
-            <div className='grid grid-cols-2 gap-2 mt-1'>
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1'>
                 {
                     plugin.tools?.map((id) => {
                         return (
@@ -205,7 +210,7 @@ export default function ToolList(props: IToolListProps) {
                 {t('doc.agent.sally.choose_tool')}
             </p>
             <div className='grid grid-cols-1 gap-2 mt-1'>
-                <div className='grid grid-cols-2 sm:grid-cols-4 gap-1 mt-2 '>
+                <div className='grid grid-cols-1 sm:grid-cols-2 gap-1 mt-2 '>
                     {
                         tooList.map((tool, i) => {
                             return (

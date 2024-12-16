@@ -116,6 +116,7 @@
     "doc.remove_line_breaks": "Zeilenumbrüche entfernen",
     "doc.add_emoji": "Emojis hinzufügen",
     "doc.visualize_as_table": "In Tabelle umwandeln",
+    "doc.convert_to_list": "In Liste umwandeln",
     "sheet.menu.data_context": "Datenkontext",
     "sheet.menu.data_context_tip": "Zeigen Sie den Datenkontext des aktuellen Chats an",
     "sheet.agent.analyst": "Analyst",

@@ -108,6 +108,7 @@
   "doc.remove_line_breaks": "Remove line breaks",
   "doc.add_emoji": "Add emojis",
   "doc.visualize_as_table": "Visualize as table",
+  "doc.convert_to_list": "Convert to list",
   "doc.selected_text": "You have selected text:",
   "doc.agent.translate": "Translate",
   "doc.agent.translate.short_description": "Translate selectec text or user input to other languages.",

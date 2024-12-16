@@ -106,6 +106,7 @@
     "doc.remove_line_breaks": "Supprimer les sauts de ligne",
     "doc.add_emoji": "Ajouter des emojis",
     "doc.visualize_as_table": "Convertir en tableau",
+    "doc.convert_to_list": "Convertir en liste",
     "sheet.menu.data_context": "Contexte des données",
     "sheet.menu.data_context_tip": "Afficher le contexte de données du chat actuel",
     "sheet.agent.analyst": "Analyste",
