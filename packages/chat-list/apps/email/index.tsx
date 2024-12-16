@@ -116,5 +116,5 @@ export const render = () => {
   init();
   const container: any = document.getElementById('root');
   const root = createRoot(container); // createRoot(container!) if you use TypeScript
-  root.render(<Main docType="doc" plugins={plugins} />);
+  root.render(<Main docType='email' plugins={plugins} />);
 };

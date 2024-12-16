@@ -4,7 +4,7 @@
 
 import { ChatState, ITool } from 'chat-list/types/plugin';
 import descriptiont from './description.md'
-import docApi from '@api/doc'
+import docApi from '@api/email'
 import { IChatMessage } from 'chat-list/types/message';
 // import { chatByPrompt } from 'chat-list/service/message';
 

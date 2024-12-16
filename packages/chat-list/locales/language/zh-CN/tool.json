@@ -74,5 +74,8 @@
     "search_papers.description": "通过 Google Scholar 搜索论文",
     "insert_text": "插入文本",
     "insert_text.tip": "请提供您希望插入到文档中的文本。",
-    "insert_text.description": "将文本插入文档中。"
+    "insert_text.description": "将文本插入文档中。",
+    "write_email": "撰写邮件",
+    "write_email.tip": "请提供邮件主题和内容",
+    "write_email.description": "撰写电子邮件"
 }

@@ -72,5 +72,8 @@
     "search_papers.description": "Papiere über Google Scholar suchen",
     "insert_text": "Text einfügen",
     "insert_text.tip": "Bitte geben Sie den Text ein, den Sie in das Dokument einfügen möchten.",
-    "insert_text.description": "Fügen Sie Text in das Dokument ein."
+    "insert_text.description": "Fügen Sie Text in das Dokument ein.",
+    "write_email": "E-Mail schreiben",
+    "write_email.tip": "Bitte geben Sie den Inhalt der E-Mail an, die Sie schreiben möchten.",
+    "write_email.description": "Schreiben Sie eine E-Mail basierend auf Ihren Anforderungen."
 }

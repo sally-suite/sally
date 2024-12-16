@@ -73,5 +73,8 @@
     "search_papers.description": "Search papers by Google Scholar",
     "insert_text": "Insert Text",
     "insert_text.tip": "Please provide the text you would like to insert into the document.",
-    "insert_text.description": "Insert text into the document."
+    "insert_text.description": "Insert text into the document.",
+    "write_email": "Write Email",
+    "write_email.tip": "Please provide the email content you would like to write.",
+    "write_email.description": "Write an email based on your requirements."
 }

@@ -72,5 +72,8 @@
     "search_papers.description": "Buscar artículos a través de Google Scholar",
     "insert_text": "Insertar texto",
     "insert_text.tip": "Por favor, proporcione el texto que le gustaría insertar en el documento.",
-    "insert_text.description": "Inserte texto en el documento."
+    "insert_text.description": "Inserte texto en el documento.",
+    "write_email": "Escribir correo electrónico",
+    "write_email.tip": "Por favor, proporcione el contenido del correo electrónico que desea escribir.",
+    "write_email.description": "Escriba un correo electrónico según sus requisitos."
 }

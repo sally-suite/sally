@@ -12,8 +12,10 @@ export interface IEmailService {
     getSelectedImageInfo: () => Promise<{ title: string, description: string }>;
     deselect: () => void;
     setSubject: (title: string) => Promise<void>;
-    setBody: (text?: string) => Promise<void>;
-    removeLineBreaks: () => Promise<void>;
+    setBody: (text: string, type: 'text' | 'html') => Promise<void>;
+    setToRecipients: (recipients: { displayName: string, emailAddress: string }[]) => Promise<void>;
+    setCCRecipients: (recipients: { displayName: string, emailAddress: string }[]) => Promise<void>;
+    setBCCRecipients: (recipients: { displayName: string, emailAddress: string }[]) => Promise<void>;
 }
 
 

@@ -16,7 +16,8 @@ export interface IModelConfig {
     prompt?: string;
 }
 
-export type DocType = 'sheet' | 'doc' | 'slide' | 'chat' | 'side';
+export type DocType = 'sheet' | 'doc' | 'slide' | 'chat' | 'side' | 'email';
+
 /**
  * Render mode
  * - chat: Chat list

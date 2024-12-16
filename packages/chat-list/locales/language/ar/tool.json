@@ -73,5 +73,8 @@
     "search_papers.description": "البحث عن الأوراق عبر Google Scholar",
     "insert_text": "إدراج نص",
     "insert_text.tip": "يرجى تقديم النص الذي ترغب في إدراجه في الوثيقة.",
-    "insert_text.description": "إدراج نص في الوثيقة."
+    "insert_text.description": "إدراج نص في الوثيقة.",
+    "write_email": "كتابة البريد الإلكتروني",
+    "write_email.tip": "يرجى تقديم محتوى البريد الإلكتروني الذي ترغب في كتابته.",
+    "write_email.description": "اكتب بريدًا إلكترونيًا بناءً على متطلباتك."
 }

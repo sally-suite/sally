@@ -73,5 +73,8 @@
     "search_papers.description": "透過 Google Scholar 搜尋論文",
     "insert_text": "插入文字",
     "insert_text.tip": "請提供您希望插入到文件中的文字。",
-    "insert_text.description": "將文字插入文件中。"
+    "insert_text.description": "將文字插入文件中。",
+    "write_email": "撰寫電子郵件",
+    "write_email.tip": "請提供您希望撰寫的電子郵件內容。",
+    "write_email.description": "撰寫電子郵件。"
 }

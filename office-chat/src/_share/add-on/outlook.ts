@@ -183,3 +183,5 @@ export const getSelectedImageInfo = (): Promise<{ title: string, description: st
 export function runScript(code: string) {
     eval(`(${code})()`);
 }
+
+export const deselect = () => { }

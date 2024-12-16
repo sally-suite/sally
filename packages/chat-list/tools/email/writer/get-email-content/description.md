@@ -4,3 +4,4 @@ Get email content in order to do follow tasks:
 - sumarize email
 - extract the bullet points
 - rewrite email cotent
+- translate email content

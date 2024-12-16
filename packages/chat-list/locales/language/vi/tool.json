@@ -73,5 +73,8 @@
     "search_papers.description": "Tìm kiếm tài liệu qua Google Scholar",
     "insert_text": "Chèn văn bản",
     "insert_text.tip": "Vui lòng cung cấp văn bản bạn muốn chèn vào tài liệu.",
-    "insert_text.description": "Chèn văn bản vào tài liệu."
+    "insert_text.description": "Chèn văn bản vào tài liệu.",
+    "write_email": "Viết email",
+    "write_email.tip": "Vui lòng cung cấp nội dung email bạn muốn viết.",
+    "write_email.description": "Viết email dựa trên yêu cầu của bạn."
 }

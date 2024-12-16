@@ -72,5 +72,8 @@
     "search_papers.description": "Google Scholarで論文を検索",
     "insert_text": "テキストを挿入",
     "insert_text.tip": "文書に挿入したいテキストを提供してください。",
-    "insert_text.description": "文書にテキストを挿入します。"
+    "insert_text.description": "文書にテキストを挿入します。",
+    "write_email": "メールを書く",
+    "write_email.tip": "作成したいメールの内容を入力してください。",
+    "write_email.description": "あなたの要件に基づいてメールを書きます。"
 }

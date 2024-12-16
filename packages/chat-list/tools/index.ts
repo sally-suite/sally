@@ -3,7 +3,7 @@ import docTools from './doc';
 import chatTools from './chat'
 import sideTools from './side'
 import slideTools from './slide'
-
+import emailTools from './email'
 import { ITool } from 'chat-list/types/plugin';
 import i18n from 'chat-list/locales/i18n'
 import { snakeToWords } from 'chat-list/utils';
@@ -16,6 +16,7 @@ const map: { [x: string]: ITool[][] } = {
     'chat': chatTools,
     'side': sideTools,
     "slide": slideTools,
+    'email': emailTools
 };
 
 function buildToolList(tools: ITool[][]) {
