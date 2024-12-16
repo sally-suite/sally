@@ -189,7 +189,7 @@ export default React.memo(function Table({
           {t('common.table.set_style')}
         </IconButton>
         {
-          (docType === 'doc' || docType === 'sheet') && (
+          (docType === 'doc' || docType === 'sheet' || docType == 'email') && (
             <>
               {/* <IconButton
                 title={t('common.table.set_style_tip')}
@@ -212,28 +212,28 @@ export default React.memo(function Table({
               >
                 {t('common.table.insert')}
               </IconButton>
-              {
-                docType === 'sheet' && (
-                  <>
-                    <IconButton
-                      title={t('common.table.new_sheet_tip')}
-                      className=' w-auto ml-1 px-1 py-3 shrink-0 '
-                      onClick={onNewsheet}
-                      icon={Layers3}
-                    >
-                      {t('common.table.new_sheet')}
-                    </IconButton>
-                    <IconButton
-                      title={t('common.table.append_tip')}
-                      className=' w-auto ml-1 px-1 py-3 shrink-0'
-                      onClick={onAppend}
-                      icon={ListEnd}
-                    >
-                      {t('common.table.append')}
-                    </IconButton>
-                  </>
-                )
-              }
+            </>
+          )
+        }
+        {
+          docType === 'sheet' && (
+            <>
+              <IconButton
+                title={t('common.table.new_sheet_tip')}
+                className=' w-auto ml-1 px-1 py-3 shrink-0 '
+                onClick={onNewsheet}
+                icon={Layers3}
+              >
+                {t('common.table.new_sheet')}
+              </IconButton>
+              <IconButton
+                title={t('common.table.append_tip')}
+                className=' w-auto ml-1 px-1 py-3 shrink-0'
+                onClick={onAppend}
+                icon={ListEnd}
+              >
+                {t('common.table.append')}
+              </IconButton>
             </>
           )
         }
@@ -249,7 +249,7 @@ export default React.memo(function Table({
           )
         }
         {
-          (docType === 'chat' || docType == 'side' || docType == 'slide') && (
+          (docType === 'chat' || docType == 'side' || docType == 'slide' || docType == 'email') && (
             <IconButton
               className=' w-auto ml-1 px-1 py-3 shrink-0'
               onClick={copyTable}
