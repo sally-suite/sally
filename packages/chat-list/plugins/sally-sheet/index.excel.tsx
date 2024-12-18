@@ -1,5 +1,5 @@
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
-import { IChatMessage } from "chat-list/types/message";
+import { IChatMessage, QuickReplyItem } from "chat-list/types/message";
 import instruction from './promps/instruction.md'
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
@@ -99,87 +99,118 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // return [];
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    // if (item.code === 'test') {
-    //   sheetApi.createPivotTable({
-    //     title: 'Sales',
-    //     rows: ['City'],
-    //     columns: [],
-    //     values: [{
-    //       title: 'Sales',
-    //       summarize_by: 'SUM',
-    //       show_as: 'DEFAULT'
-    //     }, {
-    //       title: 'Orders',
-    //       summarize_by: 'SUM',
-    //       show_as: 'PERCENT_OF_GRAND_TOTAL'
-    //     }, {
-    //       title: 'Revenue',
-    //       summarize_by: 'SUM',
-    //       show_as: 'PERCENT_OF_GRAND_TOTAL'
-    //     }],
-    //     filters: [],
-    //     source_range: "E9:H28"
-    //   })
-    //   return;
-    // }
-    // const { appendMsg, setDataContext, plugins, setPlugin, setMode } = this.context;
-    // if (item.code === 'setting') {
-    //   appendMsg?.(this.buildChatMessage(
-    //     <CardFormulaInfo
-    //       onSubmit={(content: string) => {
-    //         console.log(content);
-    //         setDataContext(content);
-    //         appendMsg(buildChatMessage(content, 'text', 'user'));
-    //       }}
-    //     />, 'card'));
-    // } else {
-    //   const plg = plugins.find(p => p.action == item.code);
-    //   setMode('custom');
-    //   setPlugin(plg)
-    // }
-    // const result = await sheetApi.get();
-    // console.log(result)
-    // if (item.code === 'test') {
-    //   await sheetApi.AddChart({
-    //     type: 'Pie',
-    //     title: 'aaa',
-    //     xAxisTitle: 'City',
-    //     yAxisTitle: 'a',
-    //     yAxisTitles: ['Sales'],
-    //     isStack: false,
-    //   })
-    // } else {
-    //   const h = await getHeaderList();
-    //   console.log(h)
-    // }
 
-    // sheetApi.createPivotTable({
-    //   source_range: "q042712s!A1:BF368",
+
+    // await sheetApi.createPivotTable({
+    //   source_range: "A1:D14",
     //   title: 'Sales',
-    //   rows: [23],
-    //   columns: [],
+    //   rows: [4],
+    //   "columns": [],
     //   values: [
     //     {
-    //       column: 57,
-    //       title: 'Total Visits',
-    //       summarize_by: 'SUM',
-    //       show_as: 'DEFAULT'
+    //       "column": 2,
+    //       "summarize_by": "SUM",
+    //       "title": "Total Sales",
     //     },
+    //     {
+    //       "column": 3,
+    //       "summarize_by": "SUM",
+    //       "title": "Total Orders",
+    //     }
     //   ],
-    //   chartConfigs: [
-    //     // {
-    //     //   chartType: 'Bar',
-    //     //   titleSuffix: 'Chart',
-    //     //   position: [0, 0],
-    //     //   yValues: [1]
-    //     // },
-    //     // {
-    //     //   chartType: 'Line',
-    //     //   titleSuffix: 'Chart',
-    //     //   position: [0, 0],
-    //     //   yValues: [2]
-    //     // }
-    //   ]
+    //   chartConfig: {
+    //     chartTitle: 'aa',
+    //     chartType: 'Scatter'
+    //   }
+    // });
+    // await sheetApi.createPivotTable({
+    //   source_range: "A1:D14",
+    //   title: 'Sales',
+    //   rows: [4],
+    //   "columns": [],
+    //   values: [
+    //     {
+    //       "column": 2,
+    //       "summarize_by": "SUM",
+    //       "title": "Total Sales",
+    //     },
+    //     {
+    //       "column": 3,
+    //       "summarize_by": "SUM",
+    //       "title": "Total Orders",
+    //     }
+    //   ],
+    //   chartConfig: {
+    //     chartTitle: 'aa',
+    //     chartType: 'Treemap'
+    //   }
+    // });
+    // await sheetApi.createPivotTable({
+    //   source_range: "A1:D14",
+    //   title: 'Sales',
+    //   rows: [4],
+    //   "columns": [],
+    //   values: [
+    //     {
+    //       "column": 2,
+    //       "summarize_by": "SUM",
+    //       "title": "Total Sales",
+    //     },
+    //     {
+    //       "column": 3,
+    //       "summarize_by": "SUM",
+    //       "title": "Total Orders",
+    //     }
+    //   ],
+    //   chartConfig: {
+    //     chartTitle: 'aa',
+    //     chartType: 'Waterfall'
+    //   }
+    // });
+    // await sheetApi.createPivotTable({
+    //   source_range: "A1:D14",
+    //   title: 'Sales',
+    //   rows: [4],
+    //   "columns": [],
+    //   values: [
+    //     {
+    //       "column": 2,
+    //       "summarize_by": "SUM",
+    //       "title": "Total Sales",
+    //     },
+    //     {
+    //       "column": 3,
+    //       "summarize_by": "SUM",
+    //       "title": "Total Orders",
+    //     }
+    //   ],
+    //   chartConfig: {
+    //     chartTitle: 'aa',
+    //     chartType: 'Bubble'
+    //   }
+    // });
+
+    // await sheetApi.createPivotTable({
+    //   source_range: "A1:D14",
+    //   title: 'Sales',
+    //   rows: [4],
+    //   "columns": [],
+    //   values: [
+    //     {
+    //       "column": 2,
+    //       "summarize_by": "SUM",
+    //       "title": "Total Sales",
+    //     },
+    //     {
+    //       "column": 3,
+    //       "summarize_by": "SUM",
+    //       "title": "Total Orders",
+    //     }
+    //   ],
+    //   chartConfig: {
+    //     chartTitle: 'aa',
+    //     chartType: 'Bar'
+    //   }
     // });
 
   };

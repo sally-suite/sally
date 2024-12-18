@@ -808,7 +808,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
         const stream = options.stream;
-        let loopCount = 3;
+        let loopCount = 5;
         let isStream = false;
         // if api dos not support stream,use this var to know if it is stream
         try {

@@ -4,6 +4,7 @@ import { buildChatMessage } from 'chat-list/utils';
 import { ChartTypeKeys, ChartTypes } from 'chat-list/types/chart';
 import description from './description.md';
 import { LineChart } from 'lucide-react';
+import image from 'chat-list/utils/image';
 
 const SUMMRIZE_FUNCTIONS = [
     'SUM',
@@ -37,10 +38,10 @@ interface IPivotTableParams {
     filters?: number[];
     explanation?: string;
     context?: ChatState;
-    chartConfigs?: {
+    chartConfig?: {
         chartType: any;
-        titleSuffix: string;
-    }[]
+        chartTitle: string;
+    }
 }
 
 
@@ -61,7 +62,7 @@ export async function func(agrs: IPivotTableParams = {}) {
         values = [],
         filters = [],
         explanation = '',
-        chartConfigs = [],
+        chartConfig,
         context
     } = agrs;
     //     const content = `
@@ -77,8 +78,17 @@ export async function func(agrs: IPivotTableParams = {}) {
     // ${explanation}`
 
     //     context.appendMsg(buildChatMessage(content, 'text', 'assistant'));
-    console.log({ title, source_range, rows, columns, values, filters, chartConfigs })
-    await sheetApi.createPivotTable({ title, source_range, rows, columns, values, filters, chartConfigs })
+    console.log({ title, source_range, rows, columns, values, filters, chartConfig })
+    const chart = await sheetApi.createPivotTable({ title, source_range, rows, columns: [], values, filters, chartConfig }) as unknown as { image: string, title: string }
+    if (chart) {
+        // console.log(chart)
+        let result = '';
+        const chartTitle = chart.title;
+        const imgId = Math.random().toString(36).substring(2, 9);
+        const url = image.set(chart.image, `pivote.chart/${imgId}`)
+        result += `Here is ${chartTitle} chart image: ![${chartTitle}](${url})`;
+        return explanation + '\n\n' + result;
+    }
     return explanation;
 }
 
@@ -112,15 +122,15 @@ export default {
                 },
                 "minItems": 1
             },
-            "columns": {
-                "type": "array",
-                "description": "Column numbers (1-based) to create column headers. Each unique value in these columns will become a column header.Default is empty,don't set numbers as column headers",
-                "items": {
-                    "type": "number",
-                    "minimum": 1,
-                    "description": "Column number (starting from 1) to use for column headers,it's value is not same as rows"
-                }
-            },
+            // "columns": {
+            //     "type": "array",
+            //     "description": "Column numbers (1-based) to create column headers. Each unique value in these columns will become a column header.Default is empty,don't set numbers as column headers",
+            //     "items": {
+            //         "type": "number",
+            //         "minimum": 1,
+            //         "description": "Column number (starting from 1) to use for column headers,it's value is not same as rows"
+            //     }
+            // },
             "values": {
                 "type": "array",
                 "description": "Metrics to calculate and display in the pivot table cells",
@@ -161,25 +171,22 @@ export default {
                     "description": "Column number (starting from 1) to use as a filter"
                 }
             },
-            "chartConfigs": {
-                "type": "array",
-                "description": "Optional charts to display alongside the pivot table",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "chartType": {
-                            "type": "string",
-                            "description": `Type of chart to create.`,
-                            "enum": ChartTypes
-                        },
-                        "titleSuffix": {
-                            "type": "string",
-                            "description": "Additional text to append to the chart title",
-                            "maxLength": 100
-                        }
+            "chartConfig": {
+                "type": "object",
+                "description": "Chart to display alongside the pivot table",
+                "properties": {
+                    "chartType": {
+                        "type": "string",
+                        "description": `Type of chart to create.`,
+                        "enum": ChartTypes
                     },
-                    "required": ["chartType"]
-                }
+                    "chartTitle": {
+                        "type": "string",
+                        "description": "Chart title",
+                        "maxLength": 100
+                    }
+                },
+                "required": ["chartTitle", "chartType"]
             },
             "explanation": {
                 "type": "string",
@@ -194,7 +201,7 @@ export default {
             "rows",
             "values",
             "explanation",
-            "chartConfigs"
+            "chartConfig"
         ]
     },
     func

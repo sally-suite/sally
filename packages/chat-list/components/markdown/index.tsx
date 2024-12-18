@@ -76,6 +76,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   useEffect(() => {
     setRoot(container.current)
   }, []);
+
   const content = replaceImageLinks(children);
   let remarkPlugins = [remarkGfm, remarkMermaid]
   let rehypePlugins = [];
@@ -83,6 +84,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     remarkPlugins = [remarkGfm, remarkMath, remarkMermaid]
     rehypePlugins = (platform == 'google' || docType == 'slide') ? [rehypeMathjax] : [rehypeKatex]
   }
+
   return (
     <div className={`relative group w-full ${className}`}>
       <div ref={container}>

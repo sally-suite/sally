@@ -62,12 +62,12 @@ export interface ISheetService {
         source_range: string,
         rows?: number[],
         columns?: number[],
-        values?: { title: string, column: number, summarize_by: string, show_as: string }[],
+        values?: { title: string, column: number, summarize_by: string, show_as?: string }[],
         filters?: number[],
-        chartConfigs: {
+        chartConfig: {
             chartType: any;
-            titleSuffix: string;
-        }[]
+            chartTitle: string;
+        }
     }) => void;
     copySheet: (sourceSheet: string, targetSheet: string) => string;
     activeSheet: (sheetName: string, dataRange?: string) => void;

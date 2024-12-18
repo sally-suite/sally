@@ -77,7 +77,8 @@ export async function addChart(agrs: any = {}) {
         //     'assistant'
         // ));
         // console.log(chartImageUrl)
-        const url = image.set(chartImageUrl, `google.chart/${title.replace(/\s+/g, '')}`)
+        const imgId = Math.random().toString(36).substring(2, 9);
+        const url = image.set(chartImageUrl, `google.chart/${imgId}`)
         return `Here is ${title} chart image link: ![${title}](${url})\n${explanation}`;
     } catch (e) {
         throw new Error(`There are some errors when adding chart,errors:${e.message}`);

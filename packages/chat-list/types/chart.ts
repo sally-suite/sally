@@ -4,7 +4,7 @@ export enum ChartType {
     // TIMELINE = 'Timeline',
     AREA = 'Area',
     BAR = 'Bar',
-    // BUBBLE = 'Bubble',
+    BUBBLE = 'Bubble',
     // CANDLESTICK = 'Candlestick',
     COLUMN = 'Column',
     // COMBO = 'Combo',
