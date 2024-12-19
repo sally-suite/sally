@@ -18,7 +18,7 @@ function detectMainFunctionName(code: string) {
 const hasFunctionName = (code: string, functionName: string): boolean => {
   // 使用正则表达式匹配函数声明
   const functionRegex = new RegExp(`function\\s+${functionName}\\s*\\(`);
-  const arrowFunctionRegex = new RegExp(`(const|let|var)\\s+${functionName}\\s*=\\s*(`);
+  const arrowFunctionRegex = new RegExp(`(const|let|var)\\s+${functionName}\\s*=\\s*\\(`);
   return functionRegex.test(code) || arrowFunctionRegex.test(code);
 };
 
