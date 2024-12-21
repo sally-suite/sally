@@ -3,6 +3,7 @@ import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
 import { TextCursor, TextCursorInput, Mail, X } from 'lucide-react'
 import useChatState from 'chat-list/hook/useChatState';
+import { htmlToText } from 'chat-list/utils';
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
 }
@@ -26,7 +27,7 @@ export default function index(props: ISelectedTextProps) {
         }
         lastText.current.text = selectedText;
 
-        const data = selectedText;
+        const data = htmlToText(selectedText);
         setDataContext(data);
     }
 

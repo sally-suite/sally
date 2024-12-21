@@ -4,11 +4,20 @@ Help me create a professional presentation with the following requirements:
 
 Fill in follow fields and generate a slide page with the following format:
 
+RULE:
+
+- Speaker Notes is about 300 words, provides a more detailed description of the content or list
+- image search keywords is about 5 words, provides a more detailed description of the content or list
+- description in list item is about 40 words
+- list item is about 3 items or more,limited to 4 items
+- Content is about 100 words
+
 OUTPUT SAMPLE:
 
 ```json
 {
   "title": "title",
+  "type": "list or table",
   "content": "Content of Slide 1",
   "list": [
     {
@@ -25,14 +34,6 @@ OUTPUT SAMPLE:
   "image_search_keywords": "Image search keywords"
 }
 ```
-
-RULE:
-
-- Speaker Notes is about 300 words, provides a more detailed description of the content or list
-- image search keywords is about 5 words, provides a more detailed description of the content or list
-- description in list item is about 40 words
-- list item is about 3 items or more,limited to 4 items
-- Content is about 100 words
 
 USER REQUIRMENTS:
 

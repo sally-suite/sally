@@ -128,16 +128,78 @@ export async function generatePPT(pptStructure: Presentation): Promise<string> {
                         rectRadius: element.style.rectRadius || 0,
                     })
                     break;
+                case 'table':
+                    // eslint-disable-next-line no-case-declarations
+                    // const tableBgcolor = element.style.fill?.color.replace('#', '');
+                    // eslint-disable-next-line no-case-declarations
+                    const { rows, options } = element.table;
 
+                    slide.addTable(rows, {
+                        x: element.position.x,
+                        y: element.position.y,
+                        w: element.size.width,
+                        h: element.size.height,
+                        border: options.border,
+                        // fill: {
+                        //     color: tableBgcolor,
+                        //     transparency: 95
+                        // },
+                        fontSize: 16,
+                    })
+                    break;
                 case 'chart':
-                    slide.addChart(
-                        pptxgen.charts[element.chartType],
+                    // const theme = pptStructure.theme;
+                    // eslint-disable-next-line no-case-declarations
+                    const bgcolor = element.style.fill?.color.replace('#', '');
+                    console.log(bgcolor)
+                    // eslint-disable-next-line no-case-declarations
+                    const tittleEle = slideData.elements.find(p => p.type == 'title');
+                    slide.addChart(element.chartType as any,
                         element.data,
                         {
+                            title: tittleEle.content as string,
                             x: element.position.x,
                             y: element.position.y,
                             w: element.size.width,
-                            h: element.size.height
+                            h: element.size.height,
+                            // showValue: true,
+                            chartArea: {
+                                fill: {
+                                    color: bgcolor,
+                                    transparency: element.style?.fill?.transparency || 90
+                                },
+                                roundedCorners: true
+                            },
+                            showLegend: true,
+                            showTitle: true,
+                            // showLabel: true,
+                            showPercent: true,
+                            legendFontSize: 20,
+                            titleBold: true,
+                            titleFontSize: 30,
+                            fontSize: 30,
+                            valAxisLabelFontSize: 20,
+                            dataLabelFontSize: 20,
+
+                            // catAxisLabelColor: bgcolor,
+                            // catAxisLabelFontFace: "Helvetica Neue",
+                            // catAxisLabelFontSize: 14,
+                            // catGridLine: { style: "none" },
+                            // catAxisHidden: true,
+
+                            valGridLine: { color: bgcolor, style: "dash", size: 1 },
+                            valAxisLineColor: bgcolor,
+                            valAxisLineSize: 1,
+                            valAxisLineStyle: "dash",
+                            shadow: {
+                                type: 'outer',
+                                angle: 45,
+                                blur: 5,
+                                color: '000000',
+                                offset: 5,
+                                opacity: 0.5
+                            }
+
                         }
                     );
                     break;

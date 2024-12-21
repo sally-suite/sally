@@ -66,6 +66,7 @@
   "common.replace": "바꾸기",
   "common.theme": "테마",
   "common.random_layout": "무작위 레이아웃",
+  "common.change_template": "템플릿 변경",
   "common.edit": "편집",
   "common.code": "코드",
   "common.run": "실행",

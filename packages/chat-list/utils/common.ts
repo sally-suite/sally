@@ -576,3 +576,37 @@ export function addBlockQuote(content: string) {
     return content.replace(/^(.*)$/gm, '> $1');
 }
 
+/**
+ * 给颜色加透明度
+ * @param hex color,#FFFFFFF
+ * @param alpha 0-1
+ * @returns 
+ */
+export function hexToRgba(hexColor: string, opacity: number) {
+    if (!hexColor) {
+        return '';
+    }
+    // 确保透明度在0-1范围内
+    opacity = Math.min(1, Math.max(0, opacity));
+
+    // 移除#号（如果存在）
+    hexColor = hexColor.replace('#', '');
+
+    // 处理3位和6位十六进制颜色
+    if (hexColor.length === 3) {
+        hexColor = hexColor.split('').map(char => char + char).join('');
+    }
+
+    // 解析RGB值
+    const r = parseInt(hexColor.substr(0, 2), 16);
+    const g = parseInt(hexColor.substr(2, 2), 16);
+    const b = parseInt(hexColor.substr(4, 2), 16);
+
+    // 返回RGBA格式的颜色
+    return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+}
+
+export const htmlToText = (html: string) => {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    return doc.body.textContent || "";
+}

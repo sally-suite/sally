@@ -37,7 +37,7 @@ export async function render(data: ISlideItem, theme: Theme): Promise<Slide> {
     })
     const top = contentY;
     const imageHeight = 2.6;
-    const len = Math.max(data.image.length, data.list.length);
+    const len = Math.min(data.image.length, data.list.length);
     for (let i = 0; i < len; i++) {
         const x = 0.5 + i * (itemWidth + gap);
         const radio = itemWidth / imageHeight;

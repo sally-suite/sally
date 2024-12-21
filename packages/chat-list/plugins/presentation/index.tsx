@@ -8,7 +8,7 @@ import React from 'react';
 import avatar from 'chat-list/assets/img/powerpoint-32.png';
 import docApi from '@api/doc'
 import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
-import CardSlideRender from 'chat-list/components/card-slide-render';
+// import CardSlideRender from 'chat-list/components/card-slide-render';
 // import slides from './slides.json';
 // import imagesList from './images.json'
 export class Start extends ChatPluginBase implements IChatPlugin {

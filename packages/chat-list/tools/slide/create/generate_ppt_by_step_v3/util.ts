@@ -1,11 +1,20 @@
 import { chatByPrompt, chatByTemplate } from 'chat-list/service/message'
 import cataLogPrompt from './prompts/create-catalog.md'
 import outlinePrompt from './prompts/create-outline.md'
-import createPagePrompt from './prompts/create-page.md'
+import createTablePrompt from './prompts/create-table.md'
+import createListPrompt from './prompts/create-list.md'
+import createChartPrompt from './prompts/create-chart.md'
+
 import { blobToBase64, extractJsonDataFromMd, template } from 'chat-list/utils'
 import api from "@api/index";
 import { ImageSearchResult, SearchResult } from 'chat-list/types/search';
 import themeList from 'chat-list/data/slides/theme.json';
+
+const SlidePrompts = {
+    list: createListPrompt,
+    table: createTablePrompt,
+    chart: createChartPrompt,
+}
 
 export interface Presentation {
     title: string;
@@ -18,6 +27,7 @@ export interface Presentation {
 
 export interface Slide {
     title: string;
+    type: 'list' | 'table';
     description: string;
     list?: ContentItem[];
 }
@@ -62,13 +72,19 @@ export interface ISlidePage {
         title: string;
         description: string;
     }[];
+    type: 'list' | 'table' | 'chart';
+    table?: string[][];
     speaker_notes: string;
     image_search_keywords: string;
+    chart_type?: string;
+    data?: { name: string, labels: string[], values: number[] }[]
 }
 
-export const generatePage = async (title: string, description: string, catalog: string[], reference: string, language: string): Promise<ISlidePage> => {
-    const result = await chatByTemplate(createPagePrompt, {
+export const generatePage = async (title: string, description: string, catalog: string[], reference: string, language: string, type: 'list' | 'table' | 'chart'): Promise<ISlidePage> => {
+    const prompt = SlidePrompts[type] || createListPrompt;
+    const result = await chatByTemplate(prompt, {
         title,
+        type,
         description,
         catalog: JSON.stringify(catalog, null, 2),
         reference: reference || 'no reference',

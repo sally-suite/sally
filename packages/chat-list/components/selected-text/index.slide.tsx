@@ -66,14 +66,14 @@ export default function index(props: ISelectedTextProps) {
         setDataContext('')
     }
 
-    useEffect(() => {
-        loopSelectedText();
-        return () => {
-            if (timer) {
-                clearTimeout(timer);
-            }
-        }
-    }, [messages])
+    // useEffect(() => {
+    //     loopSelectedText();
+    //     return () => {
+    //         if (timer) {
+    //             clearTimeout(timer);
+    //         }
+    //     }
+    // }, [messages])
 
     useEffect(() => {
         if (messages.length == 0) {

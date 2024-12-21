@@ -15,6 +15,8 @@ RULE:
 - Choose an appropriate theme from THEMES!
 - Overview is about 100 words
 - If the slide count is specified in the OUTLINE REQUIREMENTS, the page count of the OUTLINE takes precedence
+- Slide type include `list`,`table`,`chart`
+- At least one slide should be a `table` or `chart`
 
 Ouput format refer to the sample below.
 
@@ -33,10 +35,17 @@ OUTPUT SAMPLE:
     },
     {
       "title": "Goals",
+      "type": "list",
       "description": "Content about the project goals."
     },
     {
       "title": "Summary",
+      "type": "table",
+      "description": "Summary of slids."
+    },
+    {
+      "title": "Sale",
+      "type": "chart",
       "description": "Summary of slids."
     }
   ],

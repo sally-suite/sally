@@ -182,6 +182,9 @@ export const getImageSizeByBatch = async (images: string[]): Promise<{
     height: number;
 }[]> => {
     try {
+        if (!images || images.length === 0) {
+            return [];
+        }
         const base64Images = await Promise.all(images.map(proxyImage));
         const imageList = await Promise.all(base64Images.filter(p => p).map(async (image) => {
             const size = await getImgSize(image)

@@ -1,13 +1,15 @@
 import { IChatBody, IChatResult, ICompletionsBody } from "chat-list/types/chat";
-import { ITableOption } from "./sheet";
 
 export interface IChatWithPromptOptions {
     prompt: string;
     temperature: number;
 }
 
+// 'bubble','radar', 'scatter', 'doughnut','bar3d',
+export const ChartTypes = ['area', 'bar', 'line', 'pie',]
+
 export interface ISlideItem {
-    type?: 'cover' | 'catalog' | 'overview' | 'slide' | 'section' | 'end',
+    type?: 'cover' | 'catalog' | 'overview' | 'slide' | 'section' | 'end' | 'list' | 'table' | 'chart',
     background?: {
         color?: string;
         image?: {
@@ -25,6 +27,9 @@ export interface ISlideItem {
         width?: number | string;
         height?: number | string;
     }[];
+    table?: string[][];
+    chartType?: string;
+    data?: { name: string, labels: string[], values: number[] }[];
     notes?: string;
 }
 
@@ -59,7 +64,7 @@ interface Background {
     image?: string; // 背景图片URL（可选）
 }
 
-export interface Style {
+export interface TextOption {
     fontSize: number;
     fontColor: string;
     fontFamily: string;
@@ -93,7 +98,7 @@ export interface Size {
 export interface TextBlock {
     type: "paragraph" | "heading";
     text: string;
-    style: Style;
+    style: TextOption;
 }
 
 export interface FillProps {
@@ -118,19 +123,46 @@ export interface FillProps {
     alpha?: number
 }
 
+export interface ITableCell {
+    text: string,
+    options: ICellOption
+
+}
+export interface ICellOption extends TextOption {
+    align: "left" | 'center' | 'right',
+    fontFace: string,
+    border?: IBorderOption[]
+}
+
+export interface ITableOption {
+    fontFace: string,
+    border?: IBorderOption | IBorderOption[]
+}
+
+export interface IBorderOption {
+    type: 'solid' | 'dashed' | 'none',
+    color: string,
+    pt: number
+}
+
+
 export interface SlideElement {
     id?: string;
     placeholder?: string;
-    type: "title" | "text" | "image" | "chart" | 'shape';
+    type: "title" | "text" | "image" | "chart" | 'shape' | 'table';
     shapeName?: any;
     content?: string | TextBlock[];
-    style?: Style;
+    style?: TextOption;
     position: Position;
     size: Size;
     src?: string; // 仅适用于图片类型
-    chartType?: "BAR"; // 仅适用于图表类型
-    data?: { label: string; value: number }[]; // 仅适用于图表类型
-
+    chartType?: string; // 仅适用于图表类型
+    chartImage?: string; // 仅适用于图表类型
+    table?: {
+        rows?: ITableCell[][]; // 仅适用于表格类型
+        options?: ITableOption; // 仅适用于表格类型
+    }
+    data?: { name: string, labels: string[]; values: number[] }[]; // 仅适用于图表类型
 }
 
 export interface Slide {

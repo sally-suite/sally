@@ -23,6 +23,7 @@ import { getApiConfig, getLocalStore, setApiConfig, setLocalStore } from "chat-l
 import Modal from "../modal";
 import useChatState from "chat-list/hook/useChatState";
 import { buildChatMessage, memoize } from "chat-list/utils";
+import Loading from "../loading";
 // import { PointConfig } from 'chat-list/config/price'
 
 // export const VISION_MODEL_LIST = [
@@ -35,6 +36,12 @@ import { buildChatMessage, memoize } from "chat-list/utils";
 //         name: 'GPT-4 VISION'
 //     }
 // ];
+
+const ModelTip: any = {
+    'gpt-4o-mini': 'Free Trial',
+    'gpt-4o': 'Basic+',
+    'o1-mini': 'Standard+',
+}
 
 interface IModelSelectProps {
     className?: string;
@@ -61,8 +68,9 @@ export const ModelSelect = (props: IModelSelectProps) => {
     const { type = 'chat', className, value, onChange } = props;
     const [open, setOpen] = useState(false)
     const { appendMsg, setAgentTools, plugin, user, setModel } = useChatState();
-    const modelList = type === 'chat' ? MODEL_LIST : VISION_MODEL_LIST;
-    const [models, setModels] = useState<{ value: string, name: string }[]>(modelList);
+
+    const [models, setModels] = useState<{ value: string, name: string }[]>([]);
+    const [modelMap, setModelMap] = useState<{ [x: string]: string }>({});
     // const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
     const [isAlert, setIsAlert] = useState(false)
     // const { apiKey, baseUrl, setApiKey, setBaseUrl } = useModel();
@@ -73,6 +81,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
     const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${value}`;
     const apiKey = getLocalStore(apiLocalKey);
     const baseUrl = getLocalStore(apiBaseUrlKey);
+    const [loading, setLoading] = useState(true);
 
     const checkApiKey = async () => {
         if (isAlert) {
@@ -103,7 +112,13 @@ export const ModelSelect = (props: IModelSelectProps) => {
 
         const { apiKey } = await getApiConfig();
         if (!apiKey) {
-            if ((user.state == 'free' || user.version == 'trial') && (value === 'gpt-4' || value === 'gpt-4o' || value === 'claude-3.5-sonnet' || value === 'glm-4')) {
+            if ((user.state == 'free' || user.version == 'trial') && (
+                value === 'gpt-4'
+                || value === 'gpt-4o'
+                || value === 'o1-mini'
+                || value === 'claude-3.5-sonnet'
+                || value === 'glm-4'
+            )) {
                 setIsAlert(true);
                 return;
             }
@@ -157,6 +172,15 @@ export const ModelSelect = (props: IModelSelectProps) => {
             setModel(val);
         }
     }
+    const initModelMap = async (modelList: { value: string, name: string }[]) => {
+        const map = modelList.reduce((prev, cur) => {
+            return {
+                ...prev,
+                [cur.value]: cur.name,
+            }
+        }, {});
+        setModelMap(map);
+    }
     const loadModels = async () => {
         try {
             let modelList = type === 'chat' ? getModelList(user?.version) : VISION_MODEL_LIST;
@@ -177,13 +201,12 @@ export const ModelSelect = (props: IModelSelectProps) => {
                         name: item.model
                     }
                 });
-                const mods = modelList.concat(ls);
-                setModels(mods)
-                setDefaultModel(mods.map(p => p.value))
-            } else {
-                setModels(modelList)
-                setDefaultModel(modelList.map(p => p.value))
+                modelList = modelList.concat(ls);
             }
+
+            setModels(modelList)
+            setDefaultModel(modelList.map(p => p.value))
+            initModelMap(modelList);
         } catch (e) {
             console.log(e)
         }
@@ -199,6 +222,9 @@ export const ModelSelect = (props: IModelSelectProps) => {
         return models.map((item) =>
             <SelectItem hideIndicator={false} key={item.value} className="h-6 cursor-pointer" value={item.value}>
                 {item.name}
+                <span className=" text-[12px] text-[#858585] ml-1">
+                    {ModelTip[item.value]}
+                </span>
             </SelectItem>
         )
     }
@@ -208,11 +234,20 @@ export const ModelSelect = (props: IModelSelectProps) => {
         }
         return models[0]?.value;
     }
-    useEffect(() => {
+    const initModelList = async () => {
+        setLoading(true);
         if (!user?.isAuthenticated) {
-            return;
+            const modelList = type === 'chat' ? MODEL_LIST : VISION_MODEL_LIST;
+            setModels(modelList)
+            setDefaultModel(modelList.map(p => p.value))
+            initModelMap(modelList);
+        } else {
+            await loadModels();
         }
-        loadModels();
+        setLoading(false);
+    }
+    useEffect(() => {
+        initModelList();
     }, [user?.version, user?.isAuthenticated, plugin])
 
     useEffect(() => {
@@ -231,52 +266,42 @@ export const ModelSelect = (props: IModelSelectProps) => {
         // }
     }, [value])
 
-
     return (
         <div className="flex flex-row items-center">
-            <Select
-                // className={cn('h-9', className)}
-                value={value}
-                defaultValue={renderDefaultValue()}
-                onValueChange={onValueChange}
-            >
-                <SelectTrigger className={cn("h-6 min-w-[90px] rounded-full", className)}>
-                    <SelectValue placeholder="Theme" />
-                </SelectTrigger>
-                <SelectContent side="top" className="-left-2 ">
-                    {
-                        renderModelList()
-                    }
-                    {/* {
-                        models && plugin.models && plugin.models.length > 0 && (
-                            models.filter(p => plugin.models.includes(p.value)).map((item) =>
-                                <SelectItem hideIndicator={false} key={item.value} className="h-6 cursor-pointer" value={item.value}>
-                                    {item.name}
-                                </SelectItem>
-                            )
-                        )
-                    }
-                    {
-                        models && (!plugin.models || plugin.models?.length == 0) && (
-                            models.map((item) =>
-                                <SelectItem hideIndicator={false} key={item.value} className="h-6 cursor-pointer" value={item.value}>
-                                    {item.name}
-                                </SelectItem>
-                            )
-                        )
-                    } */}
-                    <hr className="my-1" />
-                    <SelectItem hideIndicator={true} className="h-6 cursor-pointer" value={'new-model'}>
-                        <div className="flex flex-row items-center h-6 text-sm cursor-pointer" >
-                            <Plus height={16} width={16} className="mx-2 shrink-0" />New Model
-                        </div>
-                    </SelectItem>
-                </SelectContent>
-            </Select>
+            {
+                loading && <Loading className="mr-2 h-6" />
+            }
+            {
+                !loading && (
+                    <Select
+                        value={value}
+                        defaultValue={renderDefaultValue()}
+                        onValueChange={onValueChange}
+                    >
+                        <SelectTrigger className={cn("h-6 min-w-[90px] rounded-full", className)}>
+                            <SelectValue placeholder="Theme" >
+                                {modelMap[value]}
+                            </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent side="top" className="-left-2 ">
+                            {
+                                renderModelList()
+                            }
+                            <hr className="my-1" />
+                            <SelectItem hideIndicator={true} className="h-6 cursor-pointer" value={'new-model'}>
+                                <div className="flex flex-row items-center h-6 text-sm cursor-pointer" >
+                                    <Plus height={16} width={16} className="mx-2 shrink-0" />New Model
+                                </div>
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                )
+            }
+
             {
                 (!value.startsWith('glm')) && (
                     <Tooltip tip={t('common.set_openai_key', 'Set OpenAI Key')}>
-                        <Icon name='openai' className="ml-1 cursor-pointer" style={{
+                        <Icon name='openai' className="ml-1 cursor-pointer shrink-0" style={{
                             width: 16,
                             height: 16
                         }} onClick={() => {

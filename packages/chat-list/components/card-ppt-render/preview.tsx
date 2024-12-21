@@ -1,4 +1,6 @@
 import { SlideElement, Slide } from 'chat-list/types/api/slide';
+import { hexToRgba } from 'chat-list/utils';
+import { generateEChartsOption, renderEChart } from 'chat-list/utils/chart';
 import React, { useEffect, useRef, useState } from 'react';
 // import { LineChart, BarChart, XAxis, YAxis, Tooltip, Legend, Line, Bar } from 'recharts';
 
@@ -69,6 +71,8 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
         top: `${element.position.y * 96}px`,
         width: `${element.size.width * 96}px`,
         height: `${element.size.height * 96}px`,
+        backgroundColor: hexToRgba(element.style?.fill?.color, 1 - ((element.style?.fill?.transparency || 0)) / 100),
+
         ...alignStyle
     };
 
@@ -144,20 +148,77 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                     }}
                 />
             );
-        // case 'chart':
-        //     const ChartComponent = element.chartType === 'BAR' ? BarChart : LineChart;
-        //     const DataComponent = element.chartType === 'BAR' ? Bar : Line;
-        //     return (
-        //         <div style={style}>
-        //             <ChartComponent width={Number(style.width)} height={Number(style.height)} data={element.data}>
-        //                 <XAxis dataKey="label" />
-        //                 <YAxis />
-        //                 <Tooltip />
-        //                 <Legend />
-        //                 <DataComponent type="monotone" dataKey="value" fill="#8884d8" />
-        //             </ChartComponent>
-        //         </div>
-        //     );
+        case 'table':
+            return (
+                <div style={style}>
+                    <table className="w-full h-full border-collapse">
+                        <thead>
+                            {element.table.rows.slice(0, 1).map((row, rowIndex) => (
+                                <tr key={rowIndex}>
+                                    {row.map((cell, cellIndex) => (
+                                        <th
+                                            key={cellIndex}
+                                            className="font-bold"
+                                            style={{
+                                                borderBottom: '1px dashed #000000',
+                                                borderRight: cellIndex !== row.length - 1 ? '1px dashed #000000' : 'none',
+                                                padding: '4px',
+                                                paddingLeft: '10px',
+                                                paddingRight: '10px'
+                                            }}
+                                        >
+                                            {cell.text}
+                                        </th>
+                                    ))}
+                                </tr>
+                            ))}
+                        </thead>
+                        <tbody>
+                            {element.table.rows.slice(1).map((row, rowIndex) => (
+                                <tr key={rowIndex}>
+                                    {row.map((cell, cellIndex) => (
+                                        <td
+                                            key={cellIndex}
+                                            style={{
+                                                borderBottom: rowIndex !== element.table.rows.length - 2 ? '1px dashed #000000' : 'none',
+                                                borderRight: cellIndex !== row.length - 1 ? '1px dashed #000000' : 'none',
+                                                padding: '4px',
+                                                paddingLeft: '10px',
+                                                paddingRight: '10px'
+                                            }}
+                                        >
+                                            {cell.text}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            );
+        case 'chart':
+            // eslint-disable-next-line no-case-declarations
+            const config = generateEChartsOption(element.chartType, element.data, {
+                title: '',
+            });
+            // eslint-disable-next-line no-case-declarations
+            const chartImg = renderEChart({
+                ...config,
+                width: `${element.size.width * 96}px`,
+                height: `${element.size.height * 96}px`,
+                backgroundColor: hexToRgba(element.style?.fill?.color, 1 - ((element.style?.fill?.transparency || 0)) / 100),
+                borderRadius: element.style?.rectRadius * 100
+            });
+            return (
+                <div style={{
+                    ...style,
+                    backgroundColor: 'transparent',
+                    overflow: 'hidden',
+                    borderRadius: 20
+                }}>
+                    <img src={chartImg} alt="" />
+                </div>
+            );
         default:
             return null;
     }

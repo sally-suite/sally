@@ -36,7 +36,7 @@ export interface IMessageBody {
 
 export type Role = 'assistant' | 'user' | 'system' | 'tool';
 
-export type GptModel = 'gpt-3.5-turbo' | 'gpt-4' | 'glm-4v' | 'gemini-pro' | 'gemini-pro-vision' | 'gpt-4-vision-preview' | 'glm-4' | 'gpt-4o' | 'gpt-4o-mini' | 'claude-3.5-sonnet' | 'ERNIE-Speed-128K' | 'deepseek-chat' | 'free' | 'string';//LlmModel[keyof LlmModel];//
+export type GptModel = 'gpt-3.5-turbo' | 'gpt-4' | 'o1-mini' | 'glm-4v' | 'gemini-pro' | 'gemini-pro-vision' | 'gpt-4-vision-preview' | 'glm-4' | 'gpt-4o' | 'gpt-4o-mini' | 'claude-3.5-sonnet' | 'ERNIE-Speed-128K' | 'deepseek-chat' | 'free' | 'string';//LlmModel[keyof LlmModel];//
 
 export enum LlmModel {
   GPT3_5_TURBO = 'gpt-3.5-turbo',

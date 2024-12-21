@@ -1,5 +1,6 @@
 
 export function renderEChart(config: any) {
+    console.log('chart config', config);
     // 判断渲染节点是否存在，如果不存在则创建
     let chartContainer = document.getElementById('chart-container');
     if (!chartContainer) {
@@ -18,9 +19,9 @@ export function renderEChart(config: any) {
 
     // 设置图表配置信息
     const option = {
-        animation: false,  // 禁用动画
         backgroundColor: '#FFF',
         ...config,
+        animation: false,
     };
 
     chart.setOption(option);
@@ -40,4 +41,130 @@ export function renderEChart(config: any) {
 
     // 返回图表 base64 数据
     return base64Data;
+}
+export function generateEChartsOption(type: string, data: any[], options = { title: '' }) {
+    // 提取所有的标签
+    const labels = data[0]?.labels || [];
+
+    // 基础配置
+    const baseOption = {
+        title: {
+            text: options.title || '',
+            left: 'center'
+        },
+        tooltip: {
+            trigger: 'axis',
+            axisPointer: {
+                type: 'shadow'
+            }
+        },
+        legend: {
+            data: data.map(item => item.name),
+            top: '10%'
+        },
+        grid: {
+            left: '3%',
+            right: '4%',
+            bottom: '3%',
+            containLabel: true
+        },
+        xAxis: {
+            type: 'category',
+            data: labels
+        },
+        yAxis: {
+            type: 'value'
+        }
+    };
+
+    // 根据不同图表类型生成不同的系列配置
+    const generateSeries = () => {
+        return data.map(item => {
+            const commonConfig = {
+                name: item.name,
+                type: type,
+                data: item.values,
+                emphasis: {
+                    focus: 'series'
+                }
+            };
+
+            switch (type) {
+                case 'line':
+                    return {
+                        ...commonConfig,
+                        smooth: true,
+                        symbol: 'circle',
+                        symbolSize: 8
+                    };
+                case 'bar':
+                    return commonConfig;
+                case 'pie':
+                    return {
+                        name: item.name,
+                        type: 'pie',
+                        radius: '50%',
+                        // 如果设置了高度，调整饼图大小以适应
+                        center: ['50%', '50%'],
+                        data: item.labels.map((label, index) => ({
+                            name: label,
+                            value: item.values[index]
+                        })),
+                        emphasis: {
+                            itemStyle: {
+                                shadowBlur: 10,
+                                shadowOffsetX: 0,
+                                shadowColor: 'rgba(0, 0, 0, 0.5)'
+                            }
+                        }
+                    };
+                case 'scatter':
+                    return {
+                        ...commonConfig,
+                        symbolSize: 10
+                    };
+                case 'area':
+                    return {
+                        ...commonConfig,
+                        type: 'line',
+                        areaStyle: {},
+                        smooth: true
+                    };
+                default:
+                    return commonConfig;
+            }
+        });
+    };
+
+    // 特殊图表类型的配置调整
+    const adjustConfigForChartType = (config) => {
+        switch (type) {
+            case 'pie':
+                config.xAxis = undefined;
+                config.yAxis = undefined;
+                config.tooltip = {
+                    trigger: 'item',
+                    formatter: '{a} <br/>{b}: {c} ({d}%)'
+                };
+                break;
+            case 'scatter':
+                config.tooltip.axisPointer = {
+                    type: 'cross'
+                };
+                break;
+            case 'area':
+                config.tooltip.trigger = 'axis';
+                break;
+        }
+        return config;
+    };
+
+    // 生成最终配置
+    const finalOption = {
+        ...baseOption,
+        series: generateSeries()
+    };
+
+    // 返回经过图表类型调整的最终配置
+    return adjustConfigForChartType(finalOption);
 }

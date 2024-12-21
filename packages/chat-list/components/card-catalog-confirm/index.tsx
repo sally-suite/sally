@@ -27,6 +27,7 @@ import { parseDocuments } from 'chat-list/utils/file';
 interface Chapter {
     id: string;
     content: string;
+    type?: 'list' | 'table' | 'chart';
 }
 
 interface ChapterManagerProps {
@@ -40,7 +41,29 @@ interface ChapterManagerProps {
 const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProps) => {
     const { catalog: defautlCatalog, onConfirm, reference: referContent, addImages = true, language: defaultLanguage } = props;
     const { showMessage, docType, setTyping, setPreview, appendMsg, platform } = useChatState();
-    const [chapters, setChapters] = useState<Chapter[]>([]);
+    const [chapters, setChapters] = useState<Chapter[]>([
+        // {
+        //     id: Date.now().toString(),
+        //     content: `b`,
+        //     type: 'cover'
+        // }, {
+        //     id: Date.now().toString() + Math.random(),
+        //     content: `a`,
+        //     type: 'catalog'
+        // }, {
+        //     id: Date.now().toString() + Math.random(),
+        //     content: `c`,
+        //     type: 'list'
+        // }, {
+        //     id: Date.now().toString() + Math.random(),
+        //     content: `a`,
+        //     type: 'chart'
+        // }, {
+        //     id: Date.now().toString() + Math.random(),
+        //     content: `b`,
+        //     type: 'table'
+        // }
+    ]);
     const [catalog, setCatalog] = useState<Presentation>(defautlCatalog);
     const [reference, setReference] = useState(referContent);
     const [pageNum, setPageNum] = useState(5);
@@ -58,6 +81,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         const newChapter: Chapter = {
             id: Date.now().toString(),
             content: ``,
+            type: 'list'
         };
         setChapters([...chapters, newChapter]);
     };
@@ -90,6 +114,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
             return {
                 id: Date.now().toString() + Math.random(),
                 content: item.title,
+                type: item.type || 'list'
             }
         });
         setCatalog(catalog);
@@ -196,7 +221,8 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         const slides = chapters.map((chapter) => {
             return {
                 title: chapter.content,
-                description: ''
+                description: '',
+                type: chapter.type
             }
         })
         let slideElements: ISlideItem[] = [];
@@ -244,26 +270,33 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                 //     const result = await searchStore('input-content', reference, item.description, 3)
                 //     refer = result.join('\n');
                 // }
-                const page = await generatePage(item.title, item.description, catalog.table_of_contents, refer, language);
-
+                const page = await generatePage(item.title, item.description, catalog.table_of_contents, refer, language, item.type);
+                console.log(page)
                 let images: string[] = []
-                if (isAddImage) {
+                if (isAddImage && page.type == 'list') {
                     images = await searchImage(page.image_search_keywords + ' png jpeg', 4)
                     slideImages.push({ title: page.title, images })
                 }
                 setTyping(true)
-                let imageList = await getImageSizeByBatch(images.slice(0, 5));
-                if (imageList.length < 4) {
-                    const others = await getImageSizeByBatch(images.slice(5, 10));
-                    imageList = imageList.concat(others)
+                let imageList: any[] = [];
+                if (images.length > 0) {
+                    imageList = await getImageSizeByBatch(images.slice(0, 5));
+                    if (imageList.length < 4) {
+                        const others = await getImageSizeByBatch(images.slice(5, 10));
+                        imageList = imageList.concat(others)
+                    }
                 }
+
                 slideElements = slideElements.concat([
                     {
-                        type: 'slide',
+                        type: item.type,
                         title: page.title,
                         text: page.content,
                         list: page.list,
+                        table: page.table,
                         notes: page.speaker_notes,
+                        chartType: page.chart_type,
+                        data: page.data,
                         image: imageList.map((item) => {
                             return {
                                 src: item.src,
@@ -273,6 +306,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                         })
                     }
                 ])
+                console.log(slideElements)
                 renderSlide(slideElements, slideImages, title, subTitle, 'generating')
             } catch (e) {
                 console.log(e)
@@ -321,6 +355,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
             return {
                 id: Date.now().toString() + Math.random(),
                 content: item.title,
+                type: item.type || 'list'
             }
         });
         setChapters(chapters)

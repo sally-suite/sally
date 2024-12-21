@@ -1,7 +1,12 @@
 import { SlideElement, Slide } from 'chat-list/types/api/slide';
 import React, { useEffect, useRef, useState } from 'react';
 // import { LineChart, BarChart, XAxis, YAxis, Tooltip, Legend, Line, Bar } from 'recharts';
-import { Loader2 } from 'lucide-react';
+import { BookTemplate, FileOutput, LayoutDashboard, Loader2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import IconButton from '../icon-button';
+import { generateEChartsOption, renderEChart } from 'chat-list/utils/chart';
+import { hexToRgba } from 'chat-list/utils';
+import useChatState from 'chat-list/hook/useChatState';
 
 const alignMap = {
     'left': 'flex-start',
@@ -25,6 +30,8 @@ interface SlideProps {
     slide: Slide;
     onSelect?: (slide: Slide) => void;
     onSelectElement?: (element: SlideElement, index: number) => void;
+    onInsert?: (slide: Slide) => void;
+    onChangeTemplate: (slide: Slide) => void;
 }
 
 
@@ -32,6 +39,8 @@ interface PPTRendererProps {
     slides: Slide[];
     onSelectSlide?: (slide: Slide, index: number) => void;
     onSelectElement?: (element: SlideElement, slideIndex: number, elementIndex: number) => void;
+    onInsert?: (slide: Slide, index: number) => void;
+    onChangeTemplate?: (slide: Slide, index: number) => void;
 }
 
 const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => {
@@ -71,6 +80,7 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
         top: `${element.position.y * 96}px`,
         width: `${element.size.width * 96}px`,
         height: `${element.size.height * 96}px`,
+        backgroundColor: hexToRgba(element.style?.fill?.color, 1 - (element.style?.fill?.transparency || 0) / 100),
         ...alignStyle
     };
 
@@ -171,29 +181,93 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                 </div>
 
             );
-        // case 'chart':
-        //     const ChartComponent = element.chartType === 'BAR' ? BarChart : LineChart;
-        //     const DataComponent = element.chartType === 'BAR' ? Bar : Line;
-        //     return (
-        //         <div style={style}>
-        //             <ChartComponent width={Number(style.width)} height={Number(style.height)} data={element.data}>
-        //                 <XAxis dataKey="label" />
-        //                 <YAxis />
-        //                 <Tooltip />
-        //                 <Legend />
-        //                 <DataComponent type="monotone" dataKey="value" fill="#8884d8" />
-        //             </ChartComponent>
-        //         </div>
-        //     );
+        case 'table':
+
+            return (
+                <div style={style}>
+                    <table className="w-full h-full border-collapse">
+                        <thead>
+                            {element.table.rows.slice(0, 1).map((row, rowIndex) => (
+                                <tr key={rowIndex}>
+                                    {row.map((cell, cellIndex) => (
+                                        <th
+                                            key={cellIndex}
+                                            className="font-bold"
+                                            style={{
+                                                borderBottom: `1px dashed `,
+                                                borderRight: cellIndex !== row.length - 1 ? '1px dashed' : 'none',
+                                                padding: '4px',
+                                                paddingLeft: '10px',
+                                                paddingRight: '10px',
+                                                fontFamily: cell?.options?.fontFace || 'Arial',
+                                                borderColor: cell?.options?.border[0].color
+                                            }}
+                                        >
+                                            {cell.text}
+                                        </th>
+                                    ))}
+                                </tr>
+                            ))}
+                        </thead>
+                        <tbody>
+                            {element.table.rows.slice(1).map((row, rowIndex) => (
+                                <tr key={rowIndex}>
+                                    {row.map((cell, cellIndex) => (
+                                        <td
+                                            key={cellIndex}
+                                            style={{
+                                                borderBottom: rowIndex !== element.table.rows.length - 2 ? '1px dashed ' : 'none',
+                                                borderRight: cellIndex !== row.length - 1 ? '1px dashed ' : 'none',
+                                                padding: '4px',
+                                                paddingLeft: '10px',
+                                                paddingRight: '10px',
+                                                fontFamily: cell?.options?.fontFace || 'Arial',
+                                                borderColor: cell?.options?.border[0].color
+                                            }}
+                                        >
+                                            {cell.text}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            );
+        case 'chart':
+
+            // eslint-disable-next-line no-case-declarations
+            // const config = generateEChartsOption(element.chartType, element.data, {
+            //     title: '',
+            // });
+            // // eslint-disable-next-line no-case-declarations
+            // const chartImg = renderEChart({
+            //     ...config,
+            //     width: `${element.size.width * 96}px`,
+            //     height: `${element.size.height * 96}px`,
+            //     backgroundColor: hexToRgba(element.style?.fill?.color, 1 - ((element.style?.fill?.transparency || 0)) / 100),
+            // });
+            return (
+                <div style={{
+                    ...style,
+                    backgroundColor: 'transparent',
+                    overflow: 'hidden',
+                    borderRadius: 20
+                }} className='relative'>
+                    <img src={element.chartImage} className=' relative z-20' />
+                </div >
+            );
         default:
             return null;
     }
 };
 
-const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement }) => {
+const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement, onInsert, onChangeTemplate }) => {
     const contianerRef = useRef(null)
+    const { t } = useTranslation();
     const slideRef = useRef(null);
     const [elements, setElements] = useState([]);
+    const { platform } = useChatState();
     const animateRunning = useRef(0);
     const width = 1276.8;
     const height = 720;
@@ -241,6 +315,16 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement }) =
         onSelect?.(slide)
     }
 
+    const onInsertSlide = async (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+        e.stopPropagation()
+        await onInsert?.(slide)
+    }
+
+    const onUpdateTemp = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+        e.stopPropagation();
+        onChangeTemplate?.(slide)
+    }
+
     useEffect(() => {
         resizeSlide();
     }, [])
@@ -258,7 +342,7 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement }) =
 
     return (
         <div ref={contianerRef}
-            className='relative'
+            className='relative group'
             style={{
                 width: '100%',
             }}
@@ -266,27 +350,50 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement }) =
         >
             <div ref={slideRef} style={slideStyle} className=' border-2 absolute top-0 left-0 transform origin-top-left hover:cursor-pointer shadow-xl hover:shadow-2xl'>
                 {elements.map((element, index) => (
-                    <SlideEle key={index} element={element} onSelectElement={() => {
-                        onSelectElement?.(element, index)
-                    }} />
+                    <SlideEle
+                        key={index}
+                        element={element}
+                        onSelectElement={() => {
+                            onSelectElement?.(element, index)
+                        }}
+                    />
                 ))}
+
+            </div>
+            <div className='absolute left-1 bottom-1 h-8 p-2 space-x-1 flex flex-row items-center opacity-0 group-hover:opacity-100 transition-all duration-300 ease-in-out' >
+                {
+                    (platform == 'office' || platform == 'google') && (
+                        <IconButton icon={FileOutput} className='w-auto sm:w-auto px-1 h-6 shadow-sm text-sm' onClick={onInsertSlide} >
+                            {t('common.insert')}
+                        </IconButton>
+                    )
+                }
+                <IconButton icon={LayoutDashboard} className='w-auto sm:w-auto px-1 h-6 shadow-sm text-sm' onClick={onUpdateTemp} >
+                    {t('common.change_template')}
+                </IconButton>
             </div>
         </div>
     );
 };
 
-const PPTRenderer: React.FC<PPTRendererProps> = ({ slides, onSelectSlide, onSelectElement }) => {
+const PPTRenderer: React.FC<PPTRendererProps> = ({ slides, onSelectSlide, onSelectElement, onChangeTemplate, onInsert }) => {
     return (
         <div className='grid grid-cols-1 gap-2'>
             {slides.map((slide, index) => (
                 <SlidePage
                     key={index}
                     slide={slide}
+                    onInsert={async () => {
+                        await onInsert?.(slide, index);
+                    }}
+                    onChangeTemplate={() => {
+                        onChangeTemplate?.(slide, index);
+                    }}
                     onSelect={() => {
-                        onSelectSlide?.(slide, index)
+                        onSelectSlide?.(slide, index);
                     }}
                     onSelectElement={(element, i) => {
-                        onSelectElement?.(element, index, i)
+                        onSelectElement?.(element, index, i);
                     }}
                 />
             ))}

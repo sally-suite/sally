@@ -3,19 +3,27 @@ import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { Input } from "chat-list/components/ui/input";
 import { Button } from "chat-list/components/ui/button";
-import { Trash2, GripVertical } from "lucide-react";
+import { Trash2, GripVertical, List, Text, Grid3X3, LineChart } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 interface DraggableItem {
   id: string;
   content: string;
+  type?: string;
 }
 
+export const SlideType: any = {
+  list: <List className="h-4 w-4" />,
+  table: <Grid3X3 className="h-4 w-4" />,
+  chart: <LineChart className="h-4 w-4" />,
+}
 interface DraggableItemProps {
   item: DraggableItem;
   index: number;
   moveItem: (dragIndex: number, hoverIndex: number) => void;
   updateItem: (id: string, newContent: string) => void;
   removeItem: (id: string) => void;
+  updateType: (id: string, newType: string) => void;
 }
 
 const DraggableListItem: React.FC<DraggableItemProps> = ({
@@ -23,7 +31,8 @@ const DraggableListItem: React.FC<DraggableItemProps> = ({
   index,
   moveItem,
   updateItem,
-  removeItem
+  removeItem,
+  updateType
 }) => {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -74,6 +83,53 @@ const DraggableListItem: React.FC<DraggableItemProps> = ({
         onChange={(e) => updateItem(item.id, e.target.value)}
         className="flex-grow"
       />
+      <div>
+        <Select value={item.type}
+          onValueChange={(value) => {
+            updateType(item.id, value)
+          }}>
+          <SelectTrigger>
+            <SelectValue >
+              {SlideType[item.type] || <List className="h-4 w-4" />}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              hideIndicator={true}
+
+              value="list">
+              <div
+                className='flex flex-row space-x-1 px-2'
+              >
+                <List className="h-4 w-4" />
+                <span>List</span>
+              </div>
+            </SelectItem>
+            <SelectItem
+              hideIndicator={true}
+              className='flex flex-row space-x-1'
+              value="table">
+              <div
+                className='flex flex-row space-x-1 px-2'
+              >
+                <Grid3X3 className="h-4 w-4" />
+                <span>Table</span>
+              </div>
+            </SelectItem>
+            <SelectItem
+              hideIndicator={true}
+              className='flex flex-row space-x-1'
+              value="chart">
+              <div
+                className='flex flex-row space-x-1 px-2'
+              >
+                <LineChart className="h-4 w-4" />
+                <span>Chart</span>
+              </div>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
       <Button
         variant="ghost"
         size="icon"
@@ -81,9 +137,8 @@ const DraggableListItem: React.FC<DraggableItemProps> = ({
         className="text-red-500 hover:text-red-700"
       >
         <Trash2 className="h-4 w-4" />
-        <span className="sr-only">删除项目</span>
       </Button>
-    </div>
+    </div >
   );
 };
 
@@ -107,6 +162,13 @@ const DraggableList: React.FC<DraggableListProps> = ({ items, onChange }) => {
     onChange(newItems);
   }, [items, onChange]);
 
+  const updateType = useCallback((id: string, newType: string) => {
+    const newItems = items.map(item =>
+      item.id === id ? { ...item, type: newType } : item
+    );
+    onChange(newItems);
+  }, [items, onChange]);
+
   const removeItem = useCallback((id: string) => {
     const newItems = items.filter(item => item.id !== id);
     onChange(newItems);
@@ -123,6 +185,7 @@ const DraggableList: React.FC<DraggableListProps> = ({ items, onChange }) => {
             moveItem={moveItem}
             updateItem={updateItem}
             removeItem={removeItem}
+            updateType={updateType}
           />
         ))}
       </div>

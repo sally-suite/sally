@@ -4,7 +4,7 @@ import PPTPreview from 'chat-list/components/card-ppt-render/preview'
 
 import Button from 'chat-list/components/button';
 import { generatePPT } from 'chat-list/service/slide';
-import { getTemplate, getSlideTemplate, ITemplate } from './templates'
+import { getSlideTemplate, ITemplate } from './templates'
 // import sample from './data/sample.json';
 import ThemeSelector, { ThemeItem } from './theme-selector'
 import { ISlideItem, Metadata, Slide, SlideElement, Theme } from 'chat-list/types/api/slide';
@@ -248,6 +248,25 @@ const SlideRender = (props: SlideRenderProps) => {
         // }, 100)
 
     }
+    const onInsertSlide = async (slide: Slide, index: number) => {
+        console.log(slide)
+        if (platform == 'office') {
+            await slideApi.generatePresentation({
+                slides: [slide],
+                theme: {
+                    colors: colors,
+                    fonts: fonts
+                },
+                metadata: metadata
+            });
+        } else if (platform == 'google') {
+            await slideApi.generateSlide([slide]);
+        }
+    }
+    const onChangeTemplate = (slide: any, index: number) => {
+
+        onSelectSlide(slide, index);
+    }
     const onSelectImage = async (image: string,) => {
         let tarImage = slideData[selectedSlideIndex].image[imageIndex];
         if (!tarImage) {
@@ -273,6 +292,7 @@ const SlideRender = (props: SlideRenderProps) => {
 
 
     }
+
     const onSelectSlideTemp = (slide: any, index: number) => {
         // console.log(selectedSlide, selectedSlideIndex, slide, index)
         setOpenTempWin(false);
@@ -299,10 +319,12 @@ const SlideRender = (props: SlideRenderProps) => {
         }));
         setPages(pages.filter(p => !!p));
     }
+
     const init = async (slideData: ISlideItem[]) => {
         const templates = slideData.map((item, index) => {
             return randomTemp(item.type);
         })
+        // console.log(templates)
         const temps = templates.filter(p => !!p);
         const pages = await Promise.all(temps.map(async (temp: any, index: number) => {
             try {
@@ -328,6 +350,7 @@ const SlideRender = (props: SlideRenderProps) => {
         setTemps(temps);
         setPages(pages.filter(p => !!p));
     }
+
     useEffect(() => {
         init(defaultSlideData);
     }, [defaultSlideData])
@@ -347,8 +370,10 @@ const SlideRender = (props: SlideRenderProps) => {
             <div className='flex flex-1 flex-col items-center overflow-hidden'>
                 <div className='flex-1 overflow-auto p-2 scroll-smooth' ref={slidesRef}>
                     <CardPPTRender
+                        onInsert={onInsertSlide}
                         onSelectSlide={onSelectSlide}
                         onSelectElement={onSelectElement}
+                        onChangeTemplate={onChangeTemplate}
                         slides={pages}
                     />
 

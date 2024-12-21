@@ -63,6 +63,7 @@
     "common.replace": "置き換え",
     "common.theme": "テーマ",
     "common.random_layout": "ランダムレイアウト",
+    "common.change_template": "テンプレートを変更",
     "common.edit": "編集",
     "common.code": "コード",
     "common.run": "実行",

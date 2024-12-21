@@ -8,6 +8,19 @@ import temp7 from './temp7'
 import temp8 from './temp8'
 import temp9 from './temp9'
 
+import table1 from './table1'
+import table2 from './table2'
+import table3 from './table3'
+import table4 from './table4'
+
+
+
+import chart1 from './chart1'
+import { buildChartTpls as buildChartTplsForChart1 } from './chart1'
+import chart2 from './chart2'
+import { buildChartTpls as buildChartTplsForChart2 } from './chart2'
+
+
 import cover1 from './cover1'
 import cover2 from './cover2'
 import cover3 from './cover3'
@@ -26,26 +39,16 @@ export const catalogs = [catelog1, catelog2];
 export const ends = [end, end];
 
 // export const slides = [temp1, temp2, temp3, temp4, temp5, temp6, temp7, temp8, temp9];
-export const slides = [temp1, temp2, temp3, temp4, temp5, temp6, temp7, temp8, temp9];
+export const list = [temp1, temp2, temp3, temp4, temp5, temp6, temp7, temp8, temp9, table1];
+
+export const table = [table1, table2, table3, table4];
+
+const tpls1 = buildChartTplsForChart1()
+const tpls2 = buildChartTplsForChart2()
+export const chart = [chart1, chart2, ...tpls1, ...tpls2];
+
 
 export const overviews = [overview, overview];
-
-export const getTemplate = (type: string, addImage: boolean) => {
-    switch (type) {
-        case 'cover':
-            return covers.filter(p => addImage ? true : p.image == addImage).map(p => p.render);
-        case 'catalog':
-            return catalogs.filter(p => addImage ? true : p.image == addImage).map(p => p.render);
-        case 'end':
-            return ends.filter(p => addImage ? true : p.image == addImage).map(p => p.render);
-        case 'slide':
-            return slides.filter(p => addImage ? true : p.image == addImage).map(p => p.render);
-        case 'overview':
-            return overviews.filter(p => addImage ? true : p.image == addImage).map(p => p.render);
-        default:
-            return slides.filter(p => addImage ? true : p.image == addImage).map(p => p.render);
-    }
-}
 
 
 export const getSlideTemplate = (type: string, addImage: boolean): ITemplate[] => {
@@ -56,12 +59,16 @@ export const getSlideTemplate = (type: string, addImage: boolean): ITemplate[] =
             return catalogs.filter(p => addImage ? true : p.image == addImage)
         case 'end':
             return ends.filter(p => addImage ? true : p.image == addImage)
-        case 'slide':
-            return slides.filter(p => addImage ? true : p.image == addImage)
+        case 'list':
+            return list.filter(p => addImage ? true : p.image == addImage)
+        case 'table':
+            return table;
+        case 'chart':
+            return chart;
         case 'overview':
             return overviews.filter(p => addImage ? true : p.image == addImage)
         default:
-            return slides.filter(p => addImage ? true : p.image == addImage)
+            return list.filter(p => addImage ? true : p.image == addImage)
     }
 }
 
