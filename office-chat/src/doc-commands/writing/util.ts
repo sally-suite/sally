@@ -13,13 +13,13 @@ export const callPrompt = async (code: PromptType, text: string, options: Partia
     const result = await chat({
         temperature: 0.8,
         messages: [
-            {
-                role: 'system',
-                content: `${prompt}\n Returns the language type entered by the user if the user did not specify one.`
-            },
+            // {
+            //     role: 'system',
+            //     content: `${prompt}\n Returns the language type entered by the user if the user did not specify one.`
+            // },
             {
                 role: 'user',
-                content: text,
+                content: `${prompt}\n  Reply with the language the user used if the user did not specify one.\n\nUSER INPUT:\n${text}`
             }],
         ...options
     }, callback);
