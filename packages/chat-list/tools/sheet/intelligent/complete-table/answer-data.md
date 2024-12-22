@@ -1,9 +1,18 @@
-Complete table data with missing data.
+Complete table data with missing data refer to EXAMPLE ROW DATA or TABLE HEADER.
+
+USER REQUIREMENTS:
+{{requirements}}
+
+TABLE HEADERS OR EXAMPLE ROW DATA:
+
+```json
+{{example_row}}
+```
 
 TABLE DATA:
 
 ```json
-{{tableData}}
+{{table_data}}
 ```
 
 RULES:

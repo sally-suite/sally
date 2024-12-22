@@ -3,7 +3,7 @@ import description from './description.md';
 // import { publish } from 'chat-list/msb/public'
 import sheetApi from '@api/sheet';
 import { arrayToMarkdownTable, buildChatMessage, extractJsonDataFromMd, template } from "chat-list/utils";
-import { chatByPrompt } from "chat-list/service/message";
+import { chatByPrompt, chatByTemplate } from "chat-list/service/message";
 import answerDataTmp from './answer-data.md'
 import { Puzzle } from "lucide-react";
 
@@ -22,15 +22,22 @@ export const func = async ({ user_requirements, context }: { user_requirements: 
 
     let allValues: any[] = [];
     const totalBatches = Math.ceil(values.length / BATCH_SIZE);
+    const exampleRow = values[0]; // 获取示例数据行
     for (let batch = 0; batch < totalBatches; batch++) {
         const batchValues = values.slice(batch * BATCH_SIZE, (batch + 1) * BATCH_SIZE);
-        const prompt = template(answerDataTmp, {
-            tableData: JSON.stringify(batchValues, null, 2),
-            requirement: user_requirements
-        });
-        const input = `USER REQUIREMENT:\n${user_requirements}`;
+        // const prompt = template(answerDataTmp, {
+        //     exampleRow: JSON.stringify(exampleRow, null, 2),
+        //     tableData: JSON.stringify(batchValues, null, 2), // 将示例数据行添加到批次数据中
+        //     requirement: user_requirements
+        // });
+        // const input = `USER REQUIREMENT:\n${user_requirements}`;
         let content = '';
-        await chatByPrompt(prompt, input, { stream: true, temperature: 0.7 }, (done, result) => {
+        await chatByTemplate(answerDataTmp, {
+            requirements: user_requirements,
+            example_row: JSON.stringify(exampleRow, null, 2),
+            table_data: JSON.stringify(batchValues, null, 2),
+
+        }, { stream: true, temperature: 0.7 }, (done, result) => {
             if (result.content) {
                 content = result.content;
             }
