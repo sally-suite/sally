@@ -27,7 +27,7 @@ function createPivotTable({
   columns = [],
   values = [],
   filters = [],
-  chartConfigs = [],
+  chartConfig = {},
 }) {
   var spreadsheet = SpreadsheetApp.getActive();
   var sourceData = spreadsheet.getRange(source_range);
@@ -43,6 +43,16 @@ function createPivotTable({
     sheet = spreadsheet.getSheetByName(title);
     if (!sheet) {
       sheet = spreadsheet.insertSheet(title);
+    } else {
+      let i = 1;
+      while (true) {
+        sheet = spreadsheet.getSheetByName(title + i);
+        if (!sheet) {
+          sheet = spreadsheet.insertSheet(title + i);
+          break;
+        }
+        i++;
+      }
     }
   }
 
@@ -94,53 +104,36 @@ function createPivotTable({
   const lastRow = pivotRange.getLastRow();
   const lastColumn = pivotRange.getLastColumn();
   const charRange = sheet.getRange(1, 1, lastRow - 1, lastColumn);
-  Logger.log(chartConfigs);
+
   // 处理每个图表配置
-  chartConfigs.forEach((config, index) => {
-    const { chartType, titleSuffix = '', series = [], options = {} } = config;
+  const { chartType = 'Bar', chartTitle = '' } = chartConfig;
 
-    // 创建新图表
-    let chart = sheet
-      .newChart()
-      .setNumHeaders(1)
-      .setChartType(chartMap[chartType])
-      .setPosition(lastRow + 2 + index * 20, 1, 0, 0)
-      .setOption('title', title + (titleSuffix ? ` - ${titleSuffix}` : ''));
+  // 创建新图表
+  let chart = sheet
+    .newChart()
+    .setNumHeaders(1)
+    .setChartType(chartMap[chartType])
+    .setPosition(lastRow + 2, 1, 0, 0)
+    .setOption('title', chartTitle)
+    .addRange(charRange)
+    .build();
 
-    // 设置数据范围
-    if (series && series.length > 0) {
-      series.forEach((seriesConfig) => {
-        const { range, label } = seriesConfig;
-        const seriesRange = sheet.getRange(range);
-        chart.addRange(seriesRange);
+  // 构建并插入图表
+  sheet.insertChart(chart);
 
-        if (label) {
-          chart.setOption('series', {
-            0: { labelInLegend: label },
-          });
-        }
-      });
-    } else {
-      // 如果没有指定系列，使用整个透视表范围
-      chart.addRange(charRange);
-    }
-
-    // 应用其他图表选项
-    // if (options) {
-    //   Object.entries(options).forEach(([key, value]) => {
-    //     chart.setOption(key, value);
-    //   });
-    // }
-
-    // 构建并插入图表
-    sheet.insertChart(chart.build());
-  });
   sheet.activate();
+
+  const blob = chart.getAs('image/jpeg');
+  const image = `data:image/jpeg;base64,${blobToBase64(blob)}`;
+  return {
+    image,
+    title: chartTitle,
+  };
 }
 
 function testPivotTable() {
   createPivotTable({
-    source_range: 'A1:D11',
+    source_range: 'shee1!A1:D7',
     title: '测试',
     columns: [],
     rows: [1],
@@ -152,15 +145,9 @@ function testPivotTable() {
         show_as: 'DEFAULT',
       },
     ],
-    chartConfigs: [
-      {
-        chartType: 'Column',
-        titleSuffix: '测试',
-      },
-      {
-        chartType: 'Pie',
-        titleSuffix: '测试',
-      },
-    ],
+    chartConfig: {
+      chartType: 'Line',
+      chartTitle: '测试',
+    },
   });
 }

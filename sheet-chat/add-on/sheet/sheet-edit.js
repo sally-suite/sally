@@ -130,8 +130,9 @@ function setValuesByRange(values, row, column, numRows, numColumns, sheetName) {
     const range = sheet.getRange(a1notion);
     range.setValues(values);
   } else {
-    const range = sheet.getRange(row, column, numRows, numColumns);
-    range.setValues(values);
+    const actualNumRows = Math.min(numRows, values.length);
+    const range = sheet.getRange(row, column, actualNumRows, numColumns);
+    range.setValues(values.slice(0, actualNumRows));
   }
 }
 

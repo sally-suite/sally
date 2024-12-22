@@ -7,7 +7,7 @@ import { chatByPrompt } from "chat-list/service/message";
 import answerDataTmp from './answer-data.md'
 import { Puzzle } from "lucide-react";
 
-const BATCH_SIZE = 2; // 每个批次处理的行数
+const BATCH_SIZE = 5; // 每个批次处理的行数
 
 /**
  * Code generation and run it in Google Apps Script

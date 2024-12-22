@@ -1090,8 +1090,9 @@ export const setValuesByRange = (values: string[][], rowOrA1Notation: number | s
             range.values = values;
             return context.sync();
         } else if (typeof rowOrA1Notation == 'number') {
-            const range = sheet.getRangeByIndexes(rowOrA1Notation - 1, column - 1, numRows, numColumns);
-            range.values = values;
+            const numRowsToSet = Math.min(numRows, values.length);
+            const range = sheet.getRangeByIndexes(rowOrA1Notation - 1, column - 1, numRowsToSet, numColumns);
+            range.values = values.slice(0, numRowsToSet);
             return context.sync();
         }
     });
