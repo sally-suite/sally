@@ -282,7 +282,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
 
     // 递归处理DOM节点
     function processNode(node: HTMLElement, inline: boolean, level = 0, listId = 0): string {
-        console.log(node.tagName)
+        // console.log(node.tagName)
         switch (node.nodeType) {
             case Node.ELEMENT_NODE:
                 switch (node.tagName.toLowerCase()) {
@@ -448,12 +448,12 @@ export async function markdownToWordOOXML(markdown: string) {
     // 首先转义特殊字符
     // const escapedMarkdown = escapeXmlSpecialChars(markdown);
     // 处理数学公式
-    console.log('markdown', markdown)
+    // console.log('markdown', markdown)
     const { text, equations } = processEquations(markdown);
-    console.log('text', text)
+    // console.log('text', text)
     // 转换Markdown为HTML
     let html = await buildHtml(text) as string;
-    console.log('html', html)
+    // console.log('html', html)
     // 转换HTML为OOXML
     let ooxmls = htmlToOOXML(html, equations)
 
@@ -522,7 +522,7 @@ export async function insertMarkdown(markdown: string) {
             .replace(/\\\[[\n\r\s]*|[\n\r\s]*\\\]/g, "$$")
             .replace(/\\\([\n\r\s]*|[\n\r\s]*\\\)/g, "$$");
 
-        console.log('sanitizedMarkdown', sanitizedMarkdown);
+        // console.log('sanitizedMarkdown', sanitizedMarkdown);
         // 插入到Word
         await Word.run(async (context) => {
             let range = context.document.getSelection();
@@ -530,9 +530,9 @@ export async function insertMarkdown(markdown: string) {
             const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
             for (let i = 0; i < ooxmls.length; i++) {
                 const { ooxml, html } = ooxmls[i];
-                console.log('html', html);
-                console.log('ooxml');
-                console.log(ooxml)
+                // console.log('html', html);
+                // console.log('ooxml');
+                // console.log(ooxml)
                 if (html && html.indexOf('<img') > 0) {
                     range = range.insertHtml(html, Word.InsertLocation.after);
                 } else {

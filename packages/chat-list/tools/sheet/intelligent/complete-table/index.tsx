@@ -5,57 +5,30 @@ import sheetApi from '@api/sheet';
 import { arrayToMarkdownTable, buildChatMessage, extractJsonDataFromMd, template } from "chat-list/utils";
 import { chatByPrompt } from "chat-list/service/message";
 import answerDataTmp from './answer-data.md'
-import { IChatMessage } from "chat-list/types/message";
-import { getValues } from "chat-list/service/sheet";
 import { Puzzle } from "lucide-react";
+
+const BATCH_SIZE = 2; // 每个批次处理的行数
 
 /**
  * Code generation and run it in Google Apps Script
  */
-export const func = async ({ message, context }: { message: IChatMessage, context: ChatState }) => {
-    // const code = extractCodeFromMd(script);
-    const { platform, model } = context;
-    if (message.content) {
-        let values;
-        const range = await sheetApi.getActiveRange();
-        if (range.colNum > 1 || range.rowNum > 1) {
-            values = range.values;
-        } else {
-            values = await getValues();
+export const func = async ({ user_requirements, context }: { user_requirements: string, context: ChatState }) => {
 
-        }
-        if (!values || values.length <= 0 || values.every(v => v.every(v => !v))) {
-            return 'No data found, tell user select a range of data, and can not select an entire column or row.'
-        }
-        // if (values.length > 100) {
-        //     const address = await sheetApi.getRangeA1Notation();
-        //     const lt = address.split(':')[0];
-        //     let formula;
-        //     // if (platform === 'google') {
-        //     //     formula = model.startsWith('gpt') ? "SALLY_GPT3" : "SALLY_GEMINI";
-        //     // } else if (platform === 'office') {
-        //     //     if (model.startsWith('gpt')) {
-        //     //         formula = "SL.GPT3";
-        //     //     } else if (model.startsWith('glm')) {
-        //     //         formula = "SL.GLM4";
-        //     //     } else {
-        //     //         formula = "SL.GPT3";
-        //     //     }
-        //     // }
-        //     if (model.startsWith('gpt')) {
-        //         formula = "SL.GPT3";
-        //     } else if (model.startsWith('glm')) {
-        //         formula = "SL.GLM4";
-        //     } else {
-        //         formula = "SL.GPT3";
-        //     }
-        //     return `There are too many rows of data, so we recommend using the function mode, you can input function like this \`=${formula}("${message.content}",${lt})\``
-        // }
+    const range = await sheetApi.getActiveRange();
+    const { values, row, col, rowNum, colNum } = range;
+    if (!values || values.length <= 0 || values.every(v => v.every(v => !v))) {
+        return 'No data found, tell user select a range of data, and can not select an entire column or row.'
+    }
+
+    let allValues: any[] = [];
+    const totalBatches = Math.ceil(values.length / BATCH_SIZE);
+    for (let batch = 0; batch < totalBatches; batch++) {
+        const batchValues = values.slice(batch * BATCH_SIZE, (batch + 1) * BATCH_SIZE);
         const prompt = template(answerDataTmp, {
-            tableData: JSON.stringify(values, null, 2),
-            requirement: message.content
-        })
-        const input = `USER REQUIREMENT:\n${message.content}`;
+            tableData: JSON.stringify(batchValues, null, 2),
+            requirement: user_requirements
+        });
+        const input = `USER REQUIREMENT:\n${user_requirements}`;
         let content = '';
         await chatByPrompt(prompt, input, { stream: true, temperature: 0.7 }, (done, result) => {
             if (result.content) {
@@ -64,7 +37,7 @@ export const func = async ({ message, context }: { message: IChatMessage, contex
         });
         const data = extractJsonDataFromMd(content as string);
         if (!data) {
-            return `Sorry! I can't answer your qeustion.`;
+            return `Sorry! I can't answer your question.`;
         }
         let value = data;
         if (!Array.isArray(data)) {
@@ -73,16 +46,14 @@ export const func = async ({ message, context }: { message: IChatMessage, contex
             }
         }
         if (Array.isArray(value) && value.length > 0 && Array.isArray(value[0])) {
-            await sheetApi.setValues(value);
-            const resMsg = buildChatMessage(`${arrayToMarkdownTable(value)}`, 'text');
-            context.appendMsg(resMsg);
-            return resMsg;
-        } else {
-            return JSON.stringify(value);
+            await sheetApi.setValuesByRange(value, row + batch * BATCH_SIZE, col, value.length, colNum);
+            allValues = allValues.concat(value);
         }
-    } else {
-        return `Sorry! I can't answer your qeustion.`;
     }
+    const resMsg = buildChatMessage(arrayToMarkdownTable(allValues), 'text');
+    context.appendMsg(resMsg);
+    return 'Table completion done in batches.';
+
 }
 
 export default {
@@ -94,12 +65,12 @@ export default {
     parameters: {
         "type": "object",
         "properties": {
-            "empty": {
+            "user_requirements": {
                 "type": "string",
-                "description": "no paramter"
+                "description": "User requirements, summarize requirements from message context."
             }
         },
-        "required": []
+        "required": ["user_requirements"]
     },
     func
 } as unknown as ITool;
