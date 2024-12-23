@@ -93,7 +93,7 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                     const padding = convertMarginToPad(block.style.margin);
                     const textStyle: React.CSSProperties = {
                         fontSize: `${pTtoPx(block.style.fontSize)}px`,
-                        color: block.style.fontColor,
+                        color: block.style.color,
                         fontFamily: block.style.fontFamily,
                         fontWeight: block.style.bold ? 'bold' : 'normal',
                         fontStyle: block.style.italic ? 'italic' : 'normal',
@@ -117,7 +117,7 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                 const textStyle: React.CSSProperties = {
                     ...style,
                     fontSize: `${pTtoPx(element.style.fontSize)}px`,
-                    color: element.style.fontColor,
+                    color: element.style.color,
                     fontFamily: element.style.fontFamily,
                     fontWeight: element.style.bold ? 'bold' : 'normal',
                     fontStyle: element.style.italic ? 'italic' : 'normal',
@@ -147,7 +147,7 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
 
         case 'image':
             return (
-                <div className=' hover:opacity-50'
+                <div className=' hover:opacity-50 hover:cursor-pointer'
                     style={{
                         ...style,
                     }}
@@ -200,7 +200,8 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                                                 paddingLeft: '10px',
                                                 paddingRight: '10px',
                                                 fontFamily: cell?.options?.fontFace || 'Arial',
-                                                borderColor: cell?.options?.border[0].color
+                                                borderColor: cell?.options?.border[0].color,
+                                                color: cell?.options?.color || 'black'
                                             }}
                                         >
                                             {cell.text}
@@ -222,7 +223,8 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                                                 paddingLeft: '10px',
                                                 paddingRight: '10px',
                                                 fontFamily: cell?.options?.fontFace || 'Arial',
-                                                borderColor: cell?.options?.border[0].color
+                                                borderColor: cell?.options?.border[0].color,
+                                                color: cell?.options?.color || 'black'
                                             }}
                                         >
                                             {cell.text}
@@ -311,7 +313,9 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement, onI
         await annimation();
         animateRunning.current = 2;
     }
-    const onSelectSlide = () => {
+    const onSelectSlide: React.MouseEventHandler<HTMLDivElement> = (e) => {
+        e.stopPropagation();
+        e.preventDefault();
         onSelect?.(slide)
     }
 
@@ -348,7 +352,7 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement, onI
             }}
             onClick={onSelectSlide}
         >
-            <div ref={slideRef} style={slideStyle} className=' border-2 absolute top-0 left-0 transform origin-top-left hover:cursor-pointer shadow-xl hover:shadow-2xl'>
+            <div ref={slideRef} style={slideStyle} className=' border-2 absolute top-0 left-0 transform origin-top-left shadow-xl hover:shadow-2xl'>
                 {elements.map((element, index) => (
                     <SlideEle
                         key={index}

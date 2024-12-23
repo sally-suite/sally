@@ -55,7 +55,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         content: slideItem.title,
         style: {
             fontSize: titleFontSize,
-            fontColor: theme.colors.title,
+            color: theme.colors.title,
             fontFamily: theme.fonts.title,
             bold: true,
         },
@@ -71,7 +71,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
             content: slideItem.subtitle,
             style: {
                 fontSize: 20,
-                fontColor: theme.colors.text,
+                color: theme.colors.body,
                 fontFamily: theme.fonts.body,
                 bold: false
             },

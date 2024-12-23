@@ -42,7 +42,7 @@ export interface ISlideService {
     registSelectEvent?: (callback: (text: string) => void) => () => void;
     showSidePanel: (name: string, type: string) => Promise<void>;
     getSelectedImageInfo: () => Promise<{ title: string, description: string }>;
-    generateSlide: (items: (ISlideItem | Slide)[]) => Promise<void>;
+    generateSlide: (items: Slide[]) => Promise<void>;
     generatePresentation: (presentation: Presentation) => Promise<void>;
     createPage: (title: string, text: string, list?: string[], image?: { src: string, width?: number, height?: number }, notes?: string) => Promise<void>;
     createCover: (title: string, subTitle: string,) => Promise<void>;
@@ -65,9 +65,9 @@ interface Background {
 }
 
 export interface TextOption {
-    fontSize: number;
-    fontColor: string;
-    fontFamily: string;
+    fontSize?: number;
+    color?: string;
+    fontFamily?: string;
     bold?: boolean;
     italic?: boolean;
     underline?: boolean;
@@ -96,7 +96,7 @@ export interface Size {
 }
 
 export interface TextBlock {
-    type: "paragraph" | "heading";
+    type?: "paragraph" | "heading";
     text: string;
     style: TextOption;
 }
@@ -174,14 +174,14 @@ export interface Slide {
 }
 
 export interface Theme {
-    images: {
+    images?: {
         crop?: boolean
     }
     colors: {
         primary: string;
         background: string;
         title: string;
-        text: string;
+        body: string;
         highlight: string;
         complementary: string;
     };

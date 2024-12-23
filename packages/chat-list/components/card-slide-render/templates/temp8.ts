@@ -126,13 +126,9 @@ export async function render(data: ISlideItem, theme?: Theme): Promise<Slide> {
                     lineSpacing: 18,
                     // spaceBefore: 8,
                     // spaceAfter: 8,
-                    fontColor: '#FFFFFF',
+                    color: theme.colors.title,
                     fontFamily: theme.fonts.body,
                     margin: [10, 10, 10, 10],
-                    fill: {
-                        color: theme.colors.primary,
-                        transparency: 10,
-                    },
                 }
             },
             {
@@ -144,34 +140,38 @@ export async function render(data: ISlideItem, theme?: Theme): Promise<Slide> {
                     lineSpacing: 12,
                     // spaceBefore: 8,
                     // spaceAfter: 8,
-                    fontColor: '#FFFFFF',
+                    color: theme.colors.body,
                     fontFamily: theme.fonts.body,
                     margin: [10, 10, 10, 10],
-                    fill: {
-                        color: theme.colors.primary,
-                        transparency: 10,
-                    }
                 }
             }
         ]
 
-        elements.push({
-            type: 'text',
-            content: list,
-            style: {
-                fontSize: 18,
-                fontColor: '#FFFFFF',
-                fontFamily: theme.fonts.body,
-                valign: 'middle',
-                fill: {
-                    color: theme.colors.primary,
-                    transparency: 10,
+        elements.push(
+            {
+                type: 'shape',
+                shapeName: 'roundRect',
+                style: {
+                    fill: {
+                        color: theme.colors.highlight,
+                    },
+                    rectRadius: 0.1
                 },
-
+                position: { x: 0.5, y: 4.6 },
+                size: { width: 4.8, height: 2.4 },
             },
-            position: { x: 0.5, y: 4.6 },
-            size: { width: 4.8, height: 2.4 },
-        });
+            {
+                type: 'text',
+                content: list,
+                style: {
+                    fontSize: 18,
+                    color: theme.colors.body,
+                    fontFamily: theme.fonts.body,
+                    valign: 'middle',
+                },
+                position: { x: 0.5, y: 4.6 },
+                size: { width: 4.8, height: 2.4 },
+            });
     }
     return {
         id: 'slide1',

@@ -7,6 +7,10 @@ body {
   overflow: hidden;
 }
 
+body[style*='pointer-events: none'] {
+  pointer-events: auto !important;
+}
+
 .form-title {
   @apply text-lg font-bold pt-2 pb-1;
 }

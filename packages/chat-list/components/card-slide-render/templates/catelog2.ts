@@ -54,7 +54,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         content: slideItem.title,
         style: {
             fontSize: titleFontSize,
-            fontColor: theme.colors.title,
+            color: theme.colors.title,
             fontFamily: theme.fonts.title,
             bold: true,
         },
@@ -76,7 +76,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
                 fontSize: 18,
                 spaceBefore: 8,
                 spaceAfter: 8,
-                fontColor: theme.colors.text,
+                color: theme.colors.body,
                 fontFamily: theme.fonts.body,
             }
         });
@@ -92,7 +92,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
                     lineSpacing: 18,
                     spaceBefore: 8,
                     spaceAfter: 8,
-                    fontColor: theme.colors.text,
+                    color: theme.colors.body,
                     fontFamily: theme.fonts.body,
                 }
             });
@@ -103,7 +103,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
             content: list,
             style: {
                 fontSize: 18,
-                fontColor: theme.colors.text,
+                color: theme.colors.body,
                 fontFamily: theme.fonts.body,
                 valign: 'top'
             },

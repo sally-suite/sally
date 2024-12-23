@@ -1,5 +1,24 @@
+import * as echarts from 'echarts';
 
-export function renderEChart(config: any) {
+interface ChartConfig {
+    width?: string;
+    height?: string;
+    [key: string]: any;
+}
+
+interface DataItem {
+    name: string;
+    values: number[];
+    labels?: string[];
+}
+
+interface Options {
+    title?: string;
+    titleColor?: string;
+    labelColor?: string;
+}
+
+export function renderEChart(config: ChartConfig): string {
     console.log('chart config', config);
     // 判断渲染节点是否存在，如果不存在则创建
     let chartContainer = document.getElementById('chart-container');
@@ -15,7 +34,7 @@ export function renderEChart(config: any) {
     }
 
     // 使用 ECharts 渲染图表
-    const chart = window.echarts.init(chartContainer);
+    const chart = echarts.init(chartContainer);
 
     // 设置图表配置信息
     const option = {
@@ -42,15 +61,19 @@ export function renderEChart(config: any) {
     // 返回图表 base64 数据
     return base64Data;
 }
-export function generateEChartsOption(type: string, data: any[], options = { title: '' }) {
+
+export function generateEChartsOption(type: string, data: DataItem[], options: Options = { title: '' }): echarts.EChartOption {
     // 提取所有的标签
     const labels = data[0]?.labels || [];
 
     // 基础配置
-    const baseOption = {
+    const baseOption: echarts.EChartOption = {
         title: {
             text: options.title || '',
-            left: 'center'
+            left: 'center',
+            textStyle: {
+                color: options.titleColor || '#000' // 标题字体颜色
+            }
         },
         tooltip: {
             trigger: 'axis',
@@ -60,7 +83,10 @@ export function generateEChartsOption(type: string, data: any[], options = { tit
         },
         legend: {
             data: data.map(item => item.name),
-            top: '10%'
+            top: '10%',
+            textStyle: {
+                color: options.labelColor || '#000' // 标签字体颜色
+            }
         },
         grid: {
             left: '3%',
@@ -70,17 +96,24 @@ export function generateEChartsOption(type: string, data: any[], options = { tit
         },
         xAxis: {
             type: 'category',
-            data: labels
+            data: labels,
+            axisLabel: {
+                color: options.labelColor || '#000' // x轴标签字体颜色
+            }
         },
         yAxis: {
-            type: 'value'
-        }
+            type: 'value',
+            axisLabel: {
+                color: options.labelColor || '#000' // y轴标签字体颜色
+            }
+        },
+        animation: false,
     };
 
     // 根据不同图表类型生成不同的系列配置
-    const generateSeries = () => {
+    const generateSeries = (): echarts.EChartOption.Series[] => {
         return data.map(item => {
-            const commonConfig = {
+            const commonConfig: echarts.EChartOption.Series = {
                 name: item.name,
                 type: type,
                 data: item.values,
@@ -137,7 +170,7 @@ export function generateEChartsOption(type: string, data: any[], options = { tit
     };
 
     // 特殊图表类型的配置调整
-    const adjustConfigForChartType = (config) => {
+    const adjustConfigForChartType = (config: echarts.EChartOption): echarts.EChartOption => {
         switch (type) {
             case 'pie':
                 config.xAxis = undefined;

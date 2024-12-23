@@ -20,7 +20,7 @@ export async function render(data: ISlideItem, theme: Theme): Promise<Slide> {
         content: data.title,
         style: {
             fontSize: titleFontSize,
-            fontColor: theme.colors.title,
+            color: theme.colors.title,
             fontFamily: theme.fonts.title,
             bold: true,
             italic: false,
@@ -85,7 +85,7 @@ export async function render(data: ISlideItem, theme: Theme): Promise<Slide> {
             content: item.title,
             style: {
                 fontSize: 18,
-                fontColor: theme.colors.text,
+                color: theme.colors.body,
                 fontFamily: theme.fonts.body,
                 bold: true,
                 valign: 'middle'
@@ -105,7 +105,7 @@ export async function render(data: ISlideItem, theme: Theme): Promise<Slide> {
             style: {
                 fontSize: 14,
                 spaceBefore: 6,
-                fontColor: theme.colors.text,
+                color: theme.colors.body,
                 fontFamily: theme.fonts.body,
             },
             position: {

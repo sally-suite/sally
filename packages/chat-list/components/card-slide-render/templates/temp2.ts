@@ -26,7 +26,7 @@ export function render(data: ISlideItem, theme: Theme): Slide {
         content: data.title,
         style: {
             fontSize: titleFontSize,
-            fontColor: theme.colors.title,
+            color: theme.colors.title,
             fontFamily: theme.fonts.title,
             bold: true,
             italic: false,
@@ -44,9 +44,11 @@ export function render(data: ISlideItem, theme: Theme): Slide {
 
     data.list.forEach((item, index) => {
         const x = 0.5 + index * (itemWidth + gap);
-        const bgColor = index % 2 == 0 ? theme.colors.primary : theme.colors.highlight;
-        const transparency = index % 2 == 0 ? 40 : 70;
-        const fontColor = index % 2 == 0 ? '#FFFFFF' : theme.colors.text;
+        // const bgColor = index % 2 == 0 ? theme.colors.primary : theme.colors.highlight;
+        const bgColor = theme.colors.highlight;
+        const transparency = 0;
+        // const color = index % 2 == 0 ? '#FFFFFF' : theme.colors.body;
+        const color = theme.colors.body;
 
         elements.push(
             {
@@ -73,7 +75,7 @@ export function render(data: ISlideItem, theme: Theme): Slide {
                 content: '0' + (index + 1),
                 style: {
                     fontSize: 70,
-                    fontColor: fontColor,
+                    color: color,
                     fontFamily: theme.fonts.body,
                     bold: true,
                     margin: [margin, margin, margin, margin]
@@ -92,7 +94,7 @@ export function render(data: ISlideItem, theme: Theme): Slide {
                 content: item.title,
                 style: {
                     fontSize: 18,
-                    fontColor: fontColor,
+                    color: color,
                     fontFamily: theme.fonts.body,
                     bold: true,
                     margin: [margin, 0, margin, 0],
@@ -112,7 +114,7 @@ export function render(data: ISlideItem, theme: Theme): Slide {
                 content: item.description,
                 style: {
                     fontSize: 14,
-                    fontColor: fontColor,
+                    color: color,
                     fontFamily: theme.fonts.body,
                     margin: [margin, margin, margin, margin]
                 },

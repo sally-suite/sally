@@ -1,6 +1,6 @@
 import { ITableOption } from "chat-list/types/api/sheet";
-import { ISlideItem, PptStructure, Presentation } from "chat-list/types/api/slide";
-import { generatePPT } from 'chat-list/service/slide'
+import { ISlideItem, PptStructure, Presentation, Slide } from "chat-list/types/api/slide";
+import { generatePPT, generateSlides } from 'chat-list/service/slide'
 import pptxgen from "pptxgenjs";
 
 const doc = {
@@ -232,9 +232,9 @@ export const getSelectedImageInfo = (): Promise<{ title: string, description: st
     return null;
 }
 
-export async function generateSlide(elements: ISlideItem[]) {
+export async function generateSlide(elements: Slide[]) {
 
-    const result = await generateSlides(elements, { outputType: 'base64' });
+    const result = await generateSlides(elements);
 
     await PowerPoint.run(async function (context) {
 
@@ -712,10 +712,14 @@ export const generatePresentation = async (presentation: Presentation) => {
         await context.sync();
 
         const items = context.presentation.slides.items;
-        const slide = items[items.length - 1]
+        let targetSlideId = '';
+        if (items.length > 0) {
+            const slide = items[items.length - 1]
+            targetSlideId = slide.id;
+        }
         context.presentation.insertSlidesFromBase64(result, {
             formatting: 'UseDestinationTheme',
-            targetSlideId: slide.id
+            targetSlideId: targetSlideId
         });
         await context.sync();
     })

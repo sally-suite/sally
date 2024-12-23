@@ -12,7 +12,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         content: slideItem.title,
         style: {
             fontSize: 40,
-            fontColor: theme.colors.primary,
+            color: theme.colors.primary,
             fontFamily: theme.fonts.title,
             bold: true,
             align: 'center'

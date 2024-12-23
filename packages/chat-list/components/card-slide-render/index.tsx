@@ -9,6 +9,7 @@ import { getSlideTemplate, ITemplate } from './templates'
 import ThemeSelector, { ThemeItem } from './theme-selector'
 import { ISlideItem, Metadata, Slide, SlideElement, Theme } from 'chat-list/types/api/slide';
 import slideApi from '@api/slide';
+import ThemeSelect from 'chat-list/components/theme-selector';
 // import { SlideContext, SlideProvider } from './context'
 import { useTranslation } from 'react-i18next';
 import {
@@ -23,6 +24,7 @@ import { cn } from 'chat-list/lib/utils';
 import Loading from '../loading';
 import ImageSelector from './image-selector-v2';
 import ImageSelectorPanel from './image-selector-panel';
+import { Download, FileOutput, LayoutDashboard, Paintbrush, Palette } from 'lucide-react';
 
 
 // const width = 1276.8;
@@ -37,13 +39,14 @@ const SlideRender = (props: SlideRenderProps) => {
 
     const [theme, setTheme] = useState(defaultTheme);
     const [colors, setColors] = useState<any>({
-        "name": "sleek",
-        "primary": "#404040",
+        "name": "Pearl",
+        "primary": "#1B1B27",
+        "highlight": "#ECECF3",
+        "title": "#1B1B27",
+        "body": "#3C3939",
         "background": "#FFFFFF",
-        "title": "#030303",
-        "text": "#464646",
-        "highlight": "#737373",
-        "complementary": "#000000"
+        "pageBackground": "#ECECF3",
+        "complementary": "#27271B"
     });
     const [pages, setPages] = useState<Slide[]>([]);
     const [temps, setTemps] = useState<ITemplate[]>([]);
@@ -63,7 +66,8 @@ const SlideRender = (props: SlideRenderProps) => {
     const [selectedSlideIndex, setSelectedSlideIndex] = useState<number>(0);
     const [selectedSlideElementIndex, setSelectedSlideElementIndex] = useState<number>(0);
     const [imageIndex, setImageIndex] = useState(0);
-    const [openImageWin, setOpenImageWin] = useState(false)
+    const [openImageWin, setOpenImageWin] = useState(false);
+    const [openThemeSelector, setOpenThemeSelector] = useState(false);
     const [loading, setLoading] = useState(false);
     const slidesRef = useRef(null);
     const isAddImage = !!slideImages.length;
@@ -105,7 +109,7 @@ const SlideRender = (props: SlideRenderProps) => {
     const onThemeChange = (theme: ThemeItem) => {
 
         setTheme(theme.name);
-        setColors(theme.colors);
+        // setColors(theme.colors);
         setFonts(theme.fonts);
 
         renderSlide(slideData, temps, theme.colors, theme.fonts);
@@ -181,6 +185,12 @@ const SlideRender = (props: SlideRenderProps) => {
         init(slideData);
     }
     const onSelectSlide = async (slide: Slide, index: number) => {
+        if (openTempWin) {
+            console.log('====')
+            // setOpenTempWin(false);
+            return;
+        }
+        console.log('++++')
         const selectedSlide = slideData[index];
         setSelectedSlide(selectedSlide);
         setSelectedSlideIndex(index);
@@ -223,6 +233,10 @@ const SlideRender = (props: SlideRenderProps) => {
         // })
     }
     const onSelectElement = (element: SlideElement, slideIndex: number, elementIndex: number) => {
+        if (openImageWin) {
+            setOpenImageWin(false);
+            return;
+        }
         // console.log(element, slideIndex, elementIndex)
         const selectedSlide = slideData[slideIndex];
         setSelectedSlide(selectedSlide);
@@ -231,6 +245,7 @@ const SlideRender = (props: SlideRenderProps) => {
         setSelectedSlideElementIndex(elementIndex);
         const imgIndex = pages[slideIndex].elements.filter(p => p.type == 'image').findIndex(p => p.src == element.src);
         setImageIndex(imgIndex);
+
         setOpenImageWin(true);
         // setTimeout(() => {
         //     setPreview({
@@ -293,6 +308,12 @@ const SlideRender = (props: SlideRenderProps) => {
 
     }
 
+    const onThemeSelect = (theme: any, font: any) => {
+        setTheme(theme.name);
+        setColors(theme);
+        setFonts(font);
+        renderSlide(slideData, temps, theme, font);
+    }
     const onSelectSlideTemp = (slide: any, index: number) => {
         // console.log(selectedSlide, selectedSlideIndex, slide, index)
         setOpenTempWin(false);
@@ -371,7 +392,6 @@ const SlideRender = (props: SlideRenderProps) => {
                 <div className='flex-1 overflow-auto p-2 scroll-smooth' ref={slidesRef}>
                     <CardPPTRender
                         onInsert={onInsertSlide}
-                        onSelectSlide={onSelectSlide}
                         onSelectElement={onSelectElement}
                         onChangeTemplate={onChangeTemplate}
                         slides={pages}
@@ -384,7 +404,7 @@ const SlideRender = (props: SlideRenderProps) => {
                     )}
                 </div>
                 <div className='p-2 w-full'>
-                    <ThemeSelector value={theme} onChange={onThemeChange} />
+                    {/* <ThemeSelector value={theme} onChange={onThemeChange} /> */}
                     {/* <h2 className="font-bold mt-2 text-gray-800">
                     Crop Image
                 </h2>
@@ -394,19 +414,24 @@ const SlideRender = (props: SlideRenderProps) => {
                     <div className='flex flex-row space-x-1 mt-2 '>
                         {
                             docType == 'slide' && (
-                                <Button variant='outline' onClick={insert}>
+                                <Button icon={FileOutput} variant='outline' onClick={insert}>
                                     {t('common.insert')}
                                 </Button>
                             )
                         }
                         {
                             platform !== 'office' && (
-                                <Button variant='outline' className='sm:w-auto' onClick={download}>
+                                <Button icon={Download} variant='outline' className='sm:w-auto' onClick={download}>
                                     {t('common.download')}
                                 </Button>
                             )
                         }
-                        <Button variant='outline' className='sm:w-auto' onClick={randomGenerate}>
+                        <Button icon={Palette} variant='outline' onClick={() => {
+                            setOpenThemeSelector(true)
+                        }}>
+                            {t('common.theme')}
+                        </Button>
+                        <Button icon={LayoutDashboard} variant='outline' className='sm:w-auto' onClick={randomGenerate}>
                             {t('common.random_layout')}
                         </Button>
                     </div>
@@ -424,8 +449,10 @@ const SlideRender = (props: SlideRenderProps) => {
                 )
             } */}
 
-            <Sheet open={openTempWin} onOpenChange={() => {
-                setOpenTempWin(false)
+            <Sheet open={openTempWin} onOpenChange={(open) => {
+                if (!open) {
+                    setOpenTempWin(false)
+                }
             }}>
                 {/* <SheetTrigger>Open</SheetTrigger> */}
                 <SheetContent side={docType == 'chat' ? 'right' : 'bottom'} className='bg-opacity-0'>
@@ -468,6 +495,19 @@ const SlideRender = (props: SlideRenderProps) => {
                     setOpenImageWin(false)
                 }}
             />
+
+            <ThemeSelect
+                sample={{
+                    title: (selectedSlide || defaultSlideData[0])?.title,
+                    body: (selectedSlide || defaultSlideData[0])?.text
+                }}
+                open={openThemeSelector}
+                onClose={() => {
+                    setOpenThemeSelector(false)
+                }}
+                onChange={onThemeSelect}
+            />
+
         </div>
     );
 };

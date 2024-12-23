@@ -26,7 +26,7 @@ export function render(data: ISlideItem, theme?: Theme): Slide {
         content: data.title,
         style: {
             fontSize: titleFontSize,
-            fontColor: theme.colors.title,
+            color: theme.colors.title,
             fontFamily: theme.fonts.title,
             bold: true,
             italic: false,
@@ -44,16 +44,15 @@ export function render(data: ISlideItem, theme?: Theme): Slide {
 
     function renderItem(item: any, index: number, x: number, y: number, itemWidth: number) {
         const elements = [];
-        const fontColor = '#000000'
         elements.push(
             {
                 type: 'shape',
                 shapeName: 'roundRect',
                 style: {
                     fill: {
-                        color: theme.colors.primary,
-                        transparency: 50,
+                        color: theme.colors.highlight
                     },
+                    color: theme.colors.body,
                     align: 'center',
                     valign: 'middle',
                     rectRadius: 100
@@ -72,7 +71,7 @@ export function render(data: ISlideItem, theme?: Theme): Slide {
                 content: '0' + (index + 1),
                 style: {
                     fontSize: 14,
-                    fontColor: '#FFFFFF',
+                    color: theme.colors.body,
                     fontFamily: theme.fonts.body,
                     bold: true,
                     margin: 0,
@@ -93,7 +92,7 @@ export function render(data: ISlideItem, theme?: Theme): Slide {
                 content: item.title,
                 style: {
                     fontSize: 18,
-                    fontColor: fontColor,
+                    color: theme.colors.body,
                     fontFamily: theme.fonts.body,
                     bold: true,
                     margin: [margin, 0, 0, 0],
@@ -113,7 +112,7 @@ export function render(data: ISlideItem, theme?: Theme): Slide {
                 content: item.description,
                 style: {
                     fontSize: 14,
-                    fontColor: fontColor,
+                    color: theme.colors.body,
                     fontFamily: theme.fonts.body,
                     margin: [margin, margin, margin, margin]
                 },

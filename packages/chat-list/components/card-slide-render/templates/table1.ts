@@ -16,7 +16,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         content: slideItem.title,
         style: {
             fontSize: titleFontSize,
-            fontColor: theme.colors.title,
+            color: theme.colors.title,
             fontFamily: theme.fonts.title,
             bold: true,
         },
@@ -40,14 +40,14 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
                     fontSize: 16,
                     spaceBefore: 6,
                     spaceAfter: 4,
-                    fontColor: theme.colors.text,
+                    color: theme.colors.body,
                     fontFamily: theme.fonts.body,
                     bullet: false
                 }
             }],
             style: {
                 fontSize: 18,
-                fontColor: theme.colors.text,
+                color: theme.colors.body,
                 fontFamily: theme.fonts.body,
                 valign: 'top'
             },
@@ -78,27 +78,28 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
                             { // top border
                                 type: isFirstRow ? 'none' : 'dash',
                                 pt: 1,
-                                color: theme.colors.highlight,
+                                color: theme.colors.body,
                             },
                             { // right border
                                 type: isLastCell ? 'none' : 'dash',
                                 pt: 1,
-                                color: theme.colors.highlight,
+                                color: theme.colors.body,
                             },
                             { // bottom border
                                 type: isLastRow ? 'none' : 'dash',
                                 pt: 1,
-                                color: theme.colors.highlight,
+                                color: theme.colors.body,
                             },
                             { // left border
                                 type: isFirstCell ? 'none' : 'dash',
                                 pt: 1,
-                                color: theme.colors.highlight,
+                                color: theme.colors.body,
                             }
                         ],
                         align: i == 0 ? 'center' : 'left',
                         // fontFace: i == 0 ? theme.fonts.title : theme.fonts.body,
-                        bold: i == 0
+                        bold: i == 0,
+                        color: theme.colors.body,
                     }
                 }
             })
@@ -119,7 +120,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
             },
             style: {
                 fontSize: 18,
-                fontColor: theme.colors.text,
+                color: theme.colors.body,
                 fontFamily: 'Arial',
                 valign: 'top'
             },

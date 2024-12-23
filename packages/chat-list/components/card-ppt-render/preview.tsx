@@ -84,7 +84,7 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                     const padding = convertMarginToPad(block.style.margin);
                     const textStyle: React.CSSProperties = {
                         fontSize: `${pTtoPx(block.style.fontSize)}px`,
-                        color: block.style.fontColor,
+                        color: block.style.color,
                         fontFamily: block.style.fontFamily,
                         fontWeight: block.style.bold ? 'bold' : 'normal',
                         fontStyle: block.style.italic ? 'italic' : 'normal',
@@ -108,7 +108,7 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                 const textStyle: React.CSSProperties = {
                     ...style,
                     fontSize: `${pTtoPx(element.style.fontSize)}px`,
-                    color: element.style.fontColor,
+                    color: element.style.color,
                     fontFamily: element.style.fontFamily,
                     fontWeight: element.style.bold ? 'bold' : 'normal',
                     fontStyle: element.style.italic ? 'italic' : 'normal',
@@ -144,7 +144,8 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                     alt="Slide content"
                     style={{
                         ...style,
-                        objectFit: 'contain'
+                        objectFit: 'contain',
+                        border: '1px solid #000000'
                     }}
                 />
             );
@@ -164,7 +165,10 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                                                 borderRight: cellIndex !== row.length - 1 ? '1px dashed #000000' : 'none',
                                                 padding: '4px',
                                                 paddingLeft: '10px',
-                                                paddingRight: '10px'
+                                                paddingRight: '10px',
+                                                fontFamily: cell?.options?.fontFace || 'Arial',
+                                                borderColor: cell?.options?.border[0].color,
+                                                color: cell?.options?.color || 'black'
                                             }}
                                         >
                                             {cell.text}
@@ -184,7 +188,10 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                                                 borderRight: cellIndex !== row.length - 1 ? '1px dashed #000000' : 'none',
                                                 padding: '4px',
                                                 paddingLeft: '10px',
-                                                paddingRight: '10px'
+                                                paddingRight: '10px',
+                                                fontFamily: cell?.options?.fontFace || 'Arial',
+                                                borderColor: cell?.options?.border[0].color,
+                                                color: cell?.options?.color || 'black'
                                             }}
                                         >
                                             {cell.text}
@@ -206,7 +213,7 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                 ...config,
                 width: `${element.size.width * 96}px`,
                 height: `${element.size.height * 96}px`,
-                backgroundColor: hexToRgba(element.style?.fill?.color, 1 - ((element.style?.fill?.transparency || 0)) / 100),
+                backgroundColor: 'transparent',
                 borderRadius: element.style?.rectRadius * 100
             });
             return (
@@ -300,7 +307,7 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement }) =
 
 export const PPTPreview: React.FC<PPTRendererProps> = ({ slides, onSelectSlide, onSelectElement }) => {
     return (
-        <div className='grid grid-cols-2 gap-2'>
+        <div className='grid grid-cols-2 md:grid-cols-1 gap-2'>
             {slides.map((slide, index) => (
                 <SlidePage
                     key={index}

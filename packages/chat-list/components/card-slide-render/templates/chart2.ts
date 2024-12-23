@@ -18,7 +18,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         content: slideItem.title,
         style: {
             fontSize: titleFontSize,
-            fontColor: theme.colors.title,
+            color: theme.colors.title,
             fontFamily: theme.fonts.title,
             bold: true,
         },
@@ -42,14 +42,14 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
                     fontSize: 16,
                     spaceBefore: 6,
                     spaceAfter: 4,
-                    fontColor: theme.colors.text,
+                    color: theme.colors.body,
                     fontFamily: theme.fonts.body,
                     bullet: false
                 }
             }],
             style: {
                 fontSize: 18,
-                fontColor: theme.colors.text,
+                color: theme.colors.body,
                 fontFamily: theme.fonts.body,
                 valign: 'top'
             },
@@ -68,6 +68,8 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         // eslint-disable-next-line no-case-declarations
         const config = generateEChartsOption(chartType, slideItem.data, {
             title: '',
+            titleColor: theme.colors.title,
+            labelColor: theme.colors.body,
         });
         // eslint-disable-next-line no-case-declarations
         const chartImg = renderEChart({
@@ -83,7 +85,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
             data: slideItem.data,
             style: {
                 fontSize: 18,
-                fontColor: theme.colors.text,
+                color: theme.colors.body,
                 fontFamily: theme.fonts.body,
                 valign: 'top',
                 rectRadius: 0.2,
@@ -126,7 +128,7 @@ const buildRender = (type: string) => {
             content: slideItem.title,
             style: {
                 fontSize: titleFontSize,
-                fontColor: theme.colors.title,
+                color: theme.colors.title,
                 fontFamily: theme.fonts.title,
                 bold: true,
             },
@@ -150,14 +152,14 @@ const buildRender = (type: string) => {
                         fontSize: 16,
                         spaceBefore: 6,
                         spaceAfter: 4,
-                        fontColor: theme.colors.text,
+                        color: theme.colors.body,
                         fontFamily: theme.fonts.body,
                         bullet: false
                     }
                 }],
                 style: {
                     fontSize: 18,
-                    fontColor: theme.colors.text,
+                    color: theme.colors.body,
                     fontFamily: theme.fonts.body,
                     valign: 'top'
                 },
@@ -176,13 +178,15 @@ const buildRender = (type: string) => {
             // eslint-disable-next-line no-case-declarations
             const config = generateEChartsOption(chartType, slideItem.data, {
                 title: '',
+                titleColor: theme.colors.title,
+                labelColor: theme.colors.body,
             });
             // eslint-disable-next-line no-case-declarations
             const chartImg = renderEChart({
                 ...config,
                 width: `${contentWidth * 96}px`,
                 height: `${remainingHeight * 96}px`,
-                backgroundColor: hexToRgba(theme.colors.highlight, 1 - 90 / 100),
+                backgroundColor: theme.colors.highlight// hexToRgba(theme.colors.highlight, 1 - 90 / 100),
             });
 
             elements.push({
@@ -192,12 +196,11 @@ const buildRender = (type: string) => {
                 data: slideItem.data,
                 style: {
                     fontSize: 18,
-                    fontColor: theme.colors.text,
+                    color: theme.colors.body,
                     fontFamily: theme.fonts.body,
                     valign: 'top',
                     fill: {
                         color: theme.colors.highlight,
-                        transparency: 90
                     }
                 },
                 position: { x: MARGIN_X, y: yPosition },
