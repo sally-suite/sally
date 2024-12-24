@@ -10,7 +10,7 @@ RULE:
 - image search keywords is about 5 words, provides a more detailed description of the content or list
 - description in list item is about 40 words
 - list item is about 3 items or more,limited to 4 items
-- Content is about 100 words
+- Content is about 80 words
 
 OUTPUT SAMPLE:
 

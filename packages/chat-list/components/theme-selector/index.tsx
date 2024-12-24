@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Sun, Moon, Check, ChevronLeft, Text } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Sun, Moon, Check, ChevronLeft, Text, Type } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from "chat-list/components/ui/card";
 import { Button } from "chat-list/components/ui/button";
 import { ScrollArea } from "chat-list/components/ui/scroll-area";
@@ -12,6 +12,7 @@ import { Tabs, TabsList, TabsTrigger } from '../ui/tabs';
 import { cn } from 'chat-list/lib/utils';
 import fontList from './fonts.json';
 import { useTranslation } from 'react-i18next';
+import { debounce } from 'chat-list/utils';
 
 interface Theme {
     name: string;
@@ -216,6 +217,7 @@ const ThemePanel: React.FC<IThemePanelProps> = (props: IThemePanelProps) => {
     const [selectedTheme, setSelectedTheme] = useState<Theme>(theme || lightThemes[0]);
     const [selectedFont, setSelectedFont] = useState<Font>(font || fonts[0]);
     const { docType } = useChatState();
+    const [side, setSide] = useState<'bottom' | 'right'>('bottom')
     const themes = mode === 'light' ? lightThemes : darkThemes;
     const onSelectedTheme = (theme: Theme) => {
         // const theme = themes.find((theme) => theme.name === themeName);
@@ -231,6 +233,30 @@ const ThemePanel: React.FC<IThemePanelProps> = (props: IThemePanelProps) => {
             onChange(selectedTheme, font);
         }
     }
+    const resizePanel = () => {
+        // 判断屏幕宽度
+        if (window.innerWidth > 500) {
+            setSide('right');
+        } else {
+            setSide('bottom');
+        }
+    }
+    useEffect(() => {
+        const handleResize = () => {
+            resizePanel();
+        };
+
+        const debounceResize = debounce(handleResize, 300);
+
+        window.addEventListener('resize', debounceResize);
+
+        resizePanel();
+
+        return () => {
+            window.removeEventListener('resize', debounceResize);
+        };
+    }, []);
+
     return (
         <Sheet
             open={open}
@@ -240,32 +266,37 @@ const ThemePanel: React.FC<IThemePanelProps> = (props: IThemePanelProps) => {
                 }
             }}>
             {/* <SheetTrigger>Open</SheetTrigger> */}
-            <SheetContent side={docType == 'chat' ? 'right' : 'bottom'} className='flex flex-col bg-opacity-0 p-2'>
+            <SheetContent side={side} className='flex flex-col bg-opacity-0 p-2'>
                 <SheetHeader>
-                    <SheetTitle className='flex flex-row items-center '>
+                    {/* <SheetTitle className='flex flex-row items-center '>
                         <span>
                             {t('common.theme')}
                         </span>
-                    </SheetTitle>
+                    </SheetTitle> */}
                 </SheetHeader>
                 <div
                     className={cn(
                         'flex flex-col overflow-auto',
-                        docType == 'chat' ? 'h-full' : 'h-[380px]'
+                        side == 'right' ? 'h-full' : 'h-[380px]'
                     )}
                 >
-                    <Tabs defaultValue="light" className="w-full px-10 py-2" onValueChange={(value: "light" | "dark") => setMode(value)}>
+                    <Tabs
+                        defaultValue="light"
+                        value={mode}
+                        className="w-full px-5 py-2"
+                        onValueChange={(value: "light" | "dark") => setMode(value)}
+                    >
                         <TabsList className="grid w-full grid-cols-3">
                             <TabsTrigger value="light">
-                                <Sun className="w-4 h-4" />
+                                <Sun className="w-4 h-4 shrink-0" />
                                 Light
                             </TabsTrigger>
                             <TabsTrigger value="dark" >
-                                <Moon className="w-4 h-4" />
+                                <Moon className="w-4 h-4 shrink-0" />
                                 Dark
                             </TabsTrigger>
                             <TabsTrigger value="font" >
-                                <Text className="w-4 h-4" />
+                                <Type className="w-4 h-4 shrink-0" />
                                 Font
                             </TabsTrigger>
                         </TabsList>
@@ -274,7 +305,7 @@ const ThemePanel: React.FC<IThemePanelProps> = (props: IThemePanelProps) => {
                     {
                         (mode == 'light' || mode == 'dark') && (
                             <ScrollArea className="flex-1 overflow-auto pr-4">
-                                <div className="grid grid-cols-2 gap-2 p-2">
+                                <div className="grid grid-cols-1 xs:grid-cols-2 gap-2 p-2">
                                     {themes.map((theme) => (
                                         <ThemePreviewCard
                                             key={theme.name}

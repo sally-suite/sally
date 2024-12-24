@@ -5,7 +5,7 @@ import { BookTemplate, FileOutput, LayoutDashboard, Loader2 } from 'lucide-react
 import { useTranslation } from 'react-i18next';
 import IconButton from '../icon-button';
 import { generateEChartsOption, renderEChart } from 'chat-list/utils/chart';
-import { hexToRgba } from 'chat-list/utils';
+import { debounce, hexToRgba } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
 
 const alignMap = {
@@ -67,6 +67,7 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
     if (element?.style?.align) {
         alignStyle = {
             display: 'flex',
+            // flexDirection: 'column',
             justifyContent: alignMap[element?.style?.align || 'left'],
             alignItems: vAlignMap[element?.style?.valign || 'middle'],
         }
@@ -107,6 +108,7 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                         overflow: 'hidden',
                         background: block.style?.fill?.color || 'none',
                         opacity: (1 - (block.style?.fill?.transparency / 100)) || 1,
+                        userSelect: 'none'
                     };
                     return <p key={index + block.text} style={textStyle} className='p-0 m-0'>{block.text}</p>;
                 })
@@ -132,6 +134,7 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                     overflow: 'hidden',
                     background: element.style?.fill?.color || 'none',
                     opacity: (1 - (element.style?.fill?.transparency / 100)) || 1,
+                    userSelect: 'none'
                 };
                 return <div style={textStyle}>{element.content}</div>;
             }
@@ -250,12 +253,15 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
             //     backgroundColor: hexToRgba(element.style?.fill?.color, 1 - ((element.style?.fill?.transparency || 0)) / 100),
             // });
             return (
-                <div style={{
-                    ...style,
-                    backgroundColor: 'transparent',
-                    overflow: 'hidden',
-                    borderRadius: 20
-                }} className='relative'>
+                <div
+                    style={{
+                        ...style,
+                        backgroundColor: 'transparent',
+                        overflow: 'hidden',
+                        borderRadius: 10
+                    }}
+                    className='relative'
+                >
                     <img src={element.chartImage} className=' relative z-20' />
                 </div >
             );
@@ -330,8 +336,20 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement, onI
     }
 
     useEffect(() => {
+        const handleResize = () => {
+            resizeSlide();
+        };
+
+        const debounceResize = debounce(handleResize, 300);
+
+        window.addEventListener('resize', debounceResize);
+
         resizeSlide();
-    }, [])
+
+        return () => {
+            window.removeEventListener('resize', debounceResize);
+        };
+    }, []);
 
     useEffect(() => {
         init()

@@ -1,20 +1,14 @@
-import React, { useContext, useState } from 'react'
-import { Tabs, TabsList, TabsTrigger } from "chat-list/components/ui/tabs"
+import React, { useContext } from 'react'
 import useChatState from 'chat-list/hook/useChatState'
-import { Bookmark, ChevronDown, Headphones, HelpCircle, Twitter, Youtube } from 'lucide-react';
+import { Bookmark, Twitter, Youtube } from 'lucide-react';
 import AgentPanel from 'chat-list/components/agent-panel'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'chat-list/lib/utils';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import Button from '../button';
 import Tooltip from 'chat-list/components/tooltip'
-import IconButton from '../icon-button';
 import { useNavigate } from "react-router-dom";
-import LanguageSwitch from '../language-switch';
 import { UserContext } from 'chat-list/store/userContext';
-import Loading from '../loading';
-import PriceCard from '../price-card';
-import LicenseSetting from '../license-setting';
 
 export default function index() {
     const { setPlugin, mode, plugins, plugin, setMode, newChat, messages, docType, platform } = useChatState();
@@ -23,14 +17,7 @@ export default function index() {
     const { user, loading: userInfoLoading, points } = useContext(UserContext);
 
     const navigate = useNavigate();
-    const onTabChange = (value: any) => {
-        // console.log('onTabChange', value)
-        // resetList([]);
-        // if (value == 'chat') {
-        //     setPlugin(plugins[0]);
-        // }
-        setMode(value);
-    }
+
     const onClickBookmark = () => {
         navigate(`/bookmarks/${plugin.action}`)
     }

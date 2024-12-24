@@ -7,8 +7,9 @@ import instruction from './prompt/instruction.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce/index'
 // import slideElements from 'chat-list/tools/slide/create/generate_ppt_by_step_v3/prompts/data.json';
-import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
+// import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
 import ContextSlide from 'chat-list/components/context-slide';
+import SlideRender from 'chat-list/components/render-slide';
 // import introduction from './prompt/introduction.md'
 // import CardSlideRender from 'chat-list/components/card-slide-render';
 // import slides from '../presentation/slides.json';
@@ -85,9 +86,10 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   };
   onQuickReply = async (item: QuickReplyItem) => {
     if (item.code === 'generate') {
-      const { appendMsg } = this.context;
-      const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
-      appendMsg(msg);
+      const { appendMsg, setMode } = this.context;
+      // const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
+      // appendMsg(msg);
+      setMode(this.action, 'custom');
     } else if (item.code === 'test') {
       // const { appendMsg } = this.context;
       // // const { appendMsg } = this.context;
@@ -142,9 +144,9 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
 
     return await super.onReceive(message)
   }
-  // render() {
-  //   return <SallyRender />
-  // }
+  render() {
+    return <SlideRender />
+  }
 }
 
 export default new Sally();

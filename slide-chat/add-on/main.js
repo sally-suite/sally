@@ -21,6 +21,10 @@ function showPythonForSlide() {
   showSidePanel('python');
 }
 
+function showGenerateSlide() {
+  showSidePanel('generate-slides');
+}
+
 function showModalDialog(file, title, width = 1500, height = 900) {
   var html = HtmlService.createHtmlOutputFromFile(file)
     .setWidth(width)
@@ -33,6 +37,7 @@ function onDocOpen() {
     .createMenu(APP_NAME)
     // .addItem('Start', 'showMainPanel')
     .addItem('🚀 Launch', 'showChatPanelForDoc')
-    .addItem('👩‍💻 Create with Python', 'showPythonForSlide')
+    .addItem('🖥️ Generate Slides', 'showGenerateSlide')
+    .addItem('👩‍💻 Generate with Python', 'showPythonForSlide')
     .addToUi();
 }

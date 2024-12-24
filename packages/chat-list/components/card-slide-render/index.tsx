@@ -6,7 +6,7 @@ import Button from 'chat-list/components/button';
 import { generatePPT } from 'chat-list/service/slide';
 import { getSlideTemplate, ITemplate } from './templates'
 // import sample from './data/sample.json';
-import ThemeSelector, { ThemeItem } from './theme-selector'
+import { ThemeItem } from './theme-selector'
 import { ISlideItem, Metadata, Slide, SlideElement, Theme } from 'chat-list/types/api/slide';
 import slideApi from '@api/slide';
 import ThemeSelect from 'chat-list/components/theme-selector';
@@ -24,8 +24,8 @@ import { cn } from 'chat-list/lib/utils';
 import Loading from '../loading';
 import ImageSelector from './image-selector-v2';
 import ImageSelectorPanel from './image-selector-panel';
-import { Download, FileOutput, LayoutDashboard, Paintbrush, Palette } from 'lucide-react';
-
+import { Download, FileOutput, LayoutDashboard, Paintbrush, Palette, Undo2 } from 'lucide-react';
+import ThemeSelector from './theme-selector'
 
 // const width = 1276.8;
 // const height = 720;
@@ -33,31 +33,34 @@ import { Download, FileOutput, LayoutDashboard, Paintbrush, Palette } from 'luci
 
 
 const SlideRender = (props: SlideRenderProps) => {
-    const { slideData: defaultSlideData, metadata, theme: defaultTheme, slideImages = [], status } = props;// useContext(SlideContext);
+    const { slideData: defaultSlideData, metadata, theme: defaultTheme, slideImages = [], status, onRegenerate } = props;// useContext(SlideContext);
     const { docType, platform, setPreview } = useChatState();
     const [slideData, setSlideData] = useState(defaultSlideData);
 
-    const [theme, setTheme] = useState(defaultTheme);
+    const [theme, setTheme] = useState(null);
     const [colors, setColors] = useState<any>({
-        "name": "Pearl",
-        "primary": "#1B1B27",
-        "highlight": "#ECECF3",
-        "title": "#1B1B27",
-        "body": "#3C3939",
-        "background": "#FFFFFF",
-        "pageBackground": "#ECECF3",
-        "complementary": "#27271B"
+        "name": "minimalist",
+        "primary": "#6f6f6f",
+        "background": "#F8F8F8",
+        "title": "#030303",
+        "body": "#464646",
+        "highlight": "#D9D9D9",
+        "complementary": "#404040"
     });
     const [pages, setPages] = useState<Slide[]>([]);
     const [temps, setTemps] = useState<ITemplate[]>([]);
     const [tempOptions, setTempOptions] = useState<{ [x: number]: Theme }>({});
     const [fonts, setFonts] = useState({
-        title: 'Arial',
-        body: 'Arial',
-        web: {
-            title: 'Arial',
-            body: 'Arial'
-        }
+        "name": "Modern Clean",
+        "code": "modern-clean",
+        "title": "Segoe UI Light",
+        "body": "Segoe UI",
+        "web": {
+            "title": "'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
+            "body": "'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
+        },
+        "headingClass": "font-light",
+        "bodyClass": "font-normal"
     })
     const [slideTemps, setSlideTemps] = useState([]);
     const [openTempWin, setOpenTempWin] = useState(false);
@@ -75,6 +78,7 @@ const SlideRender = (props: SlideRenderProps) => {
 
     const download = async () => {
         if (platform != 'office') {
+            const pages = await renderForNative(slideData, colors, fonts);
             await generatePPT({
                 slides: pages,
                 theme: {
@@ -108,7 +112,7 @@ const SlideRender = (props: SlideRenderProps) => {
 
     const onThemeChange = (theme: ThemeItem) => {
 
-        setTheme(theme.name);
+        setTheme(theme);
         // setColors(theme.colors);
         setFonts(theme.fonts);
 
@@ -124,6 +128,7 @@ const SlideRender = (props: SlideRenderProps) => {
         //     },
         //     metadata: metadata
         // })
+        const pages = await renderForNative(slideData, colors, fonts);
         if (platform == 'office') {
             await slideApi.generatePresentation({
                 slides: pages,
@@ -185,12 +190,6 @@ const SlideRender = (props: SlideRenderProps) => {
         init(slideData);
     }
     const onSelectSlide = async (slide: Slide, index: number) => {
-        if (openTempWin) {
-            console.log('====')
-            // setOpenTempWin(false);
-            return;
-        }
-        console.log('++++')
         const selectedSlide = slideData[index];
         setSelectedSlide(selectedSlide);
         setSelectedSlideIndex(index);
@@ -265,9 +264,10 @@ const SlideRender = (props: SlideRenderProps) => {
     }
     const onInsertSlide = async (slide: Slide, index: number) => {
         console.log(slide)
+        const page = await renderForSingle(index, colors, fonts);
         if (platform == 'office') {
             await slideApi.generatePresentation({
-                slides: [slide],
+                slides: [page],
                 theme: {
                     colors: colors,
                     fonts: fonts
@@ -275,7 +275,7 @@ const SlideRender = (props: SlideRenderProps) => {
                 metadata: metadata
             });
         } else if (platform == 'google') {
-            await slideApi.generateSlide([slide]);
+            await slideApi.generateSlide([page]);
         }
     }
     const onChangeTemplate = (slide: any, index: number) => {
@@ -309,7 +309,8 @@ const SlideRender = (props: SlideRenderProps) => {
     }
 
     const onThemeSelect = (theme: any, font: any) => {
-        setTheme(theme.name);
+        console.log(theme, font)
+        setTheme(theme);
         setColors(theme);
         setFonts(font);
         renderSlide(slideData, temps, theme, font);
@@ -341,13 +342,46 @@ const SlideRender = (props: SlideRenderProps) => {
         setPages(pages.filter(p => !!p));
     }
 
+    const renderForNative = async (slideData: any[], colors: any, fonts: any) => {
+        const pages = await Promise.all(temps.map(async (temp: any, index: number) => {
+            try {
+                const option = tempOptions[index] || {}
+                const render = temp.render;
+                const result = await render(slideData[index], {
+                    colors: colors,
+                    fonts: fonts,
+                    ...option
+                });
+                return result;
+            } catch (error) {
+                return null;
+            }
+        }));
+        return pages;
+    }
+    const renderForSingle = async (index: number, colors: any, fonts: any) => {
+        const temp = temps[index];
+        const data = slideData[index];
+        const option = tempOptions[index] || {}
+        const render = temp.render;
+        const result = await render(data, {
+            colors: colors,
+            fonts: fonts,
+            ...option
+        });
+        return result;
+    }
+
     const init = async (slideData: ISlideItem[]) => {
         const templates = slideData.map((item, index) => {
+            if (index < temps.length) {
+                return temps[index];
+            }
             return randomTemp(item.type);
         })
         // console.log(templates)
-        const temps = templates.filter(p => !!p);
-        const pages = await Promise.all(temps.map(async (temp: any, index: number) => {
+        const newTemps = templates.filter(p => !!p);
+        const pages = await Promise.all(newTemps.map(async (temp: any, index: number) => {
             try {
                 const option = tempOptions[index] || {}
                 const render = temp.render;
@@ -368,7 +402,7 @@ const SlideRender = (props: SlideRenderProps) => {
                 return null;
             }
         }));
-        setTemps(temps);
+        setTemps(newTemps);
         setPages(pages.filter(p => !!p));
     }
 
@@ -385,11 +419,15 @@ const SlideRender = (props: SlideRenderProps) => {
 
     return (
         <div className={cn(
-            "flex flex-row w-full overflow-auto rounded-sm",
-            docType == 'chat' ? " h-full" : " h-auto"
+            "flex flex-row w-full overflow-auto h-full",
+            // docType == 'chat' ? " h-full" : " h-auto"
         )}>
             <div className='flex flex-1 flex-col items-center overflow-hidden'>
-                <div className='flex-1 overflow-auto p-2 scroll-smooth' ref={slidesRef}>
+                <div className={cn('flex-1 w-full overflow-auto p-2 scroll-smooth',
+                    docType != 'chat' && (openThemeSelector || openImageWin) ? " pb-[350px]" : ""
+                )}
+                    ref={slidesRef}
+                >
                     <CardPPTRender
                         onInsert={onInsertSlide}
                         onSelectElement={onSelectElement}
@@ -403,52 +441,39 @@ const SlideRender = (props: SlideRenderProps) => {
                         </div>
                     )}
                 </div>
-                <div className='p-2 w-full'>
-                    {/* <ThemeSelector value={theme} onChange={onThemeChange} /> */}
-                    {/* <h2 className="font-bold mt-2 text-gray-800">
-                    Crop Image
-                </h2>
-                <div className="flex items-center space-x-2">
-                    <Switch id="airplane-mode" />
-                </div> */}
+                {/* <ThemeSelector onChange={onThemeChange} /> */}
+                <div className='w-full'>
                     <div className='flex flex-row space-x-1 mt-2 '>
                         {
                             docType == 'slide' && (
-                                <Button icon={FileOutput} variant='outline' onClick={insert}>
+                                <Button size='sm' icon={FileOutput} variant='outline' onClick={insert}>
                                     {t('common.insert')}
                                 </Button>
                             )
                         }
                         {
                             platform !== 'office' && (
-                                <Button icon={Download} variant='outline' className='sm:w-auto' onClick={download}>
+                                <Button size='sm' icon={Download} variant='outline' className='sm:w-auto' onClick={download}>
                                     {t('common.download')}
                                 </Button>
                             )
                         }
-                        <Button icon={Palette} variant='outline' onClick={() => {
+                        <Button size='sm' icon={Palette} variant='outline' onClick={() => {
                             setOpenThemeSelector(true)
                         }}>
                             {t('common.theme')}
                         </Button>
-                        <Button icon={LayoutDashboard} variant='outline' className='sm:w-auto' onClick={randomGenerate}>
-                            {t('common.random_layout')}
+                        <Button icon={Undo2} variant='secondary' size='sm' onClick={() => {
+                            onRegenerate?.();
+                        }} >
+                            {t('common.regenerate')}
                         </Button>
+                        {/* <Button size='sm' icon={LayoutDashboard} variant='outline' className='sm:w-auto' onClick={randomGenerate}>
+                            {t('common.random_layout')}
+                        </Button> */}
                     </div>
                 </div>
             </div>
-
-            {/* {
-                docType == 'chat' && openImageWin && (
-                    <ImageSelectorPanel
-                        title={selectedSlide?.title}
-                        images={slideImages}
-                        aspect={temps[selectedSlideIndex]?.imageRatio}
-                        onSelect={onSelectImage.bind(null, selectedSlideIndex, imageIndex)}
-                    />
-                )
-            } */}
-
             <Sheet open={openTempWin} onOpenChange={(open) => {
                 if (!open) {
                     setOpenTempWin(false)
@@ -518,6 +543,7 @@ interface SlideRenderProps {
     slideImages: { title: string, images: string[] }[];
     metadata: Metadata;
     status: 'generating' | 'done';
+    onRegenerate?: () => void;
 }
 
 export default SlideRender;

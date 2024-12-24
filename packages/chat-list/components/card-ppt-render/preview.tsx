@@ -205,25 +205,25 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
             );
         case 'chart':
             // eslint-disable-next-line no-case-declarations
-            const config = generateEChartsOption(element.chartType, element.data, {
-                title: '',
-            });
-            // eslint-disable-next-line no-case-declarations
-            const chartImg = renderEChart({
-                ...config,
-                width: `${element.size.width * 96}px`,
-                height: `${element.size.height * 96}px`,
-                backgroundColor: 'transparent',
-                borderRadius: element.style?.rectRadius * 100
-            });
+            // const config = generateEChartsOption(element.chartType, element.data, {
+            //     title: '',
+            // });
+            // // eslint-disable-next-line no-case-declarations
+            // const chartImg = renderEChart({
+            //     ...config,
+            //     width: `${element.size.width * 96}px`,
+            //     height: `${element.size.height * 96}px`,
+            //     backgroundColor: 'transparent',
+            //     borderRadius: element.style?.rectRadius * 100
+            // });
             return (
                 <div style={{
                     ...style,
                     backgroundColor: 'transparent',
                     overflow: 'hidden',
-                    borderRadius: 20
+                    borderRadius: 10
                 }}>
-                    <img src={chartImg} alt="" />
+                    <img src={element.chartImage} alt="" />
                 </div>
             );
         default:

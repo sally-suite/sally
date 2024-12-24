@@ -1,5 +1,5 @@
 function createTable(slide, element) {
-  const { position, size, table } = element;
+  const { position, size, table, style } = element;
   const presentation = SlidesApp.getActivePresentation();
   var width = presentation.getPageWidth();
   // var height = presentation.getPageHeight();
@@ -45,7 +45,11 @@ function createTable(slide, element) {
       tableCell.getText().setText(cell.text);
       tableCell.setContentAlignment(SlidesApp.ContentAlignment.MIDDLE);
       if (rowIndex == 0) {
-        tableCell.getText().getTextStyle().setBold(true);
+        tableCell
+          .getText()
+          .getTextStyle()
+          .setBold(true)
+          .setForegroundColor(style.color);
       }
       // Apply cell options
       if (cell.options) {
@@ -70,7 +74,11 @@ function createTable(slide, element) {
               .setParagraphAlignment(SlidesApp.ParagraphAlignment.END);
             break;
         }
-        tableCell.getText().getTextStyle().setFontSize(12);
+        tableCell
+          .getText()
+          .getTextStyle()
+          .setFontSize(12)
+          .setForegroundColor(style.color);
       }
     });
   });
@@ -138,7 +146,7 @@ function generateSlide(slidePages) {
                 .getRange()
                 .getTextStyle()
                 .setFontSize(block.style.fontSize * fontRate)
-                .setForegroundColor(block.style.fontColor)
+                .setForegroundColor(block.style.color)
                 .setFontFamily(block.style.fontFamily)
                 .setBold(block.style.bold)
                 .setItalic(!!block.style.italic);
@@ -148,7 +156,7 @@ function generateSlide(slidePages) {
             textRange
               .getTextStyle()
               .setFontSize(element.style.fontSize * fontRate)
-              .setForegroundColor(element.style.fontColor)
+              .setForegroundColor(element.style.color)
               .setFontFamily(element.style.fontFamily)
               .setBold(!!element.style.bold)
               .setItalic(!!element.style.italic);
@@ -180,7 +188,7 @@ function generateSlide(slidePages) {
                 .getRange()
                 .getTextStyle()
                 .setFontSize(block.style.fontSize * fontRate)
-                .setForegroundColor(block.style.fontColor)
+                .setForegroundColor(block.style.color)
                 .setFontFamily(block.style.fontFamily)
                 .setBold(block.style.bold)
                 .setItalic(!!block.style.italic);
@@ -196,7 +204,7 @@ function generateSlide(slidePages) {
             textRange
               .getTextStyle()
               .setFontSize(element.style.fontSize * fontRate)
-              .setForegroundColor(element.style.fontColor)
+              .setForegroundColor(element.style.color)
               .setFontFamily(element.style.fontFamily)
               .setBold(!!element.style.bold)
               .setItalic(!!element.style.italic);
@@ -243,7 +251,7 @@ function generateSlide(slidePages) {
               .getFill()
               .setSolidFill(
                 element.style.fill.color,
-                (100 - element.style.fill.transparency) / 100
+                (100 - (element.style.fill.transparency || 0)) / 100
               );
           }
           break;
@@ -311,7 +319,7 @@ function generatePresentation(slideData) {
                 .getRange()
                 .getTextStyle()
                 .setFontSize(block.style.fontSize * fontRate)
-                .setForegroundColor(block.style.fontColor)
+                .setForegroundColor(block.style.color)
                 .setFontFamily(block.style.fontFamily)
                 .setBold(block.style.bold)
                 .setItalic(!!block.style.italic);
@@ -321,7 +329,7 @@ function generatePresentation(slideData) {
             textRange
               .getTextStyle()
               .setFontSize(element.style.fontSize * fontRate)
-              .setForegroundColor(element.style.fontColor)
+              .setForegroundColor(element.style.color)
               .setFontFamily(element.style.fontFamily)
               .setBold(!!element.style.bold)
               .setItalic(!!element.style.italic);
@@ -351,7 +359,7 @@ function generatePresentation(slideData) {
                 .getRange()
                 .getTextStyle()
                 .setFontSize(block.style.fontSize * fontRate)
-                .setForegroundColor(block.style.fontColor)
+                .setForegroundColor(block.style.color)
                 .setFontFamily(block.style.fontFamily)
                 .setBold(block.style.bold)
                 .setItalic(!!block.style.italic);
@@ -364,7 +372,7 @@ function generatePresentation(slideData) {
             textRange
               .getTextStyle()
               .setFontSize(element.style.fontSize * fontRate)
-              .setForegroundColor(element.style.fontColor)
+              .setForegroundColor(element.style.color)
               .setFontFamily(element.style.fontFamily)
               .setBold(!!element.style.bold)
               .setItalic(!!element.style.italic);

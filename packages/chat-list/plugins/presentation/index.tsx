@@ -7,7 +7,9 @@ import CardIntroduce from 'chat-list/components/card-tools'
 import React from 'react';
 import avatar from 'chat-list/assets/img/powerpoint-32.png';
 // import docApi from '@api/doc'
-import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
+// import CardCalogConfirm from 'chat-list/components/card-catalog-confirm';
+import SlideRender from 'chat-list/components/render-slide';
+
 // import CardSlideRender from 'chat-list/components/card-slide-render';
 // import slides from './slides.json';
 // import imagesList from './images.json'
@@ -16,6 +18,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   icon = avatar;
   // model = null;
   action = "presentation";
+  mode = 'custom';
   placeholder = i18n.t('slide.agent.sally.placeholder', 'Input your message...');;
   shortDescription = i18n.t('agent.presentation.short_description');
   description = "Generate PowerPoint for you";
@@ -35,10 +38,11 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   quickReplies = () => {
-    return [{
-      code: 'generate',
-      name: i18n.t('tool:generate_presentation')
-    },
+    return [
+      //   {
+      //   code: 'generate',
+      //   name: i18n.t('tool:generate_presentation')
+      // },
       // {
       //   code: 'test',
       //   name: 'test'
@@ -46,36 +50,36 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     ];
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    const { appendMsg, setPreview } = this.context;
-    if (item.code === 'generate') {
-      const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
-      appendMsg(msg);
-    } else if (item.code == 'test') {
-      // const { appendMsg } = this.context;
-      // const msg = this.buildChatMessage(
-      //   <CardSlideRender
-      //     slideData={slides}
-      //     slideImages={imagesList}
-      //     metadata={{
-      //       title: 'Sample',
-      //       author: 'Sally',
-      //     }}
-      //   />, 'card', '', 'assistant');
-      // appendMsg(msg);
-      // setPreview({
-      //   title: 'Generate PowerPoint',
-      //   className: 'flex-1',
-      //   component: (
-      //     <CardSlideRender
-      //       slideData={slides}
-      //       slideImages={imagesList}
-      //       metadata={{
-      //         title: 'Sample',
-      //         author: 'Sally',
-      //       }} />
-      //   )
-      // })
-    }
+    // const { appendMsg, setPreview } = this.context;
+    // if (item.code === 'generate') {
+    //   const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
+    //   appendMsg(msg);
+    // } else if (item.code == 'test') {
+    // const { appendMsg } = this.context;
+    // const msg = this.buildChatMessage(
+    //   <CardSlideRender
+    //     slideData={slides}
+    //     slideImages={imagesList}
+    //     metadata={{
+    //       title: 'Sample',
+    //       author: 'Sally',
+    //     }}
+    //   />, 'card', '', 'assistant');
+    // appendMsg(msg);
+    // setPreview({
+    //   title: 'Generate PowerPoint',
+    //   className: 'flex-1',
+    //   component: (
+    //     <CardSlideRender
+    //       slideData={slides}
+    //       slideImages={imagesList}
+    //       metadata={{
+    //         title: 'Sample',
+    //         author: 'Sally',
+    //       }} />
+    //   )
+    // })
+    // }
 
 
 
@@ -112,6 +116,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       }
     }
     return await super.onReceive(message)
+  }
+  render() {
+    return <SlideRender />
   }
 }
 

@@ -208,13 +208,17 @@ const App = (props: IChatListProps) => {
       <div className={cn('flex flex-col h-screen relative bg-white', className)}>
         {/* <ChatHeader /> */}
         <Header
-          title={plugin.name}
           onBack={() => {
             navigate(`/`)
             setPlugin(plugins[0]);
             setMode(plugins[0].action, 'chat');
           }}
-        />
+        >
+          <Avatar icon={plugin.icon} name={plugin.name} />
+        </Header>
+
+
+
         <div className='flex-1 overflow-auto'>
           <ErrorBoundary>
             {plugin.render()}

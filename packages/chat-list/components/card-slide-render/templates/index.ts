@@ -19,6 +19,7 @@ import chart1 from './chart1'
 import { buildChartTpls as buildChartTplsForChart1 } from './chart1'
 import chart2 from './chart2'
 import { buildChartTpls as buildChartTplsForChart2 } from './chart2'
+import chart3 from './chart3'
 
 
 import cover1 from './cover1'
@@ -39,13 +40,13 @@ export const catalogs = [catelog1, catelog2];
 export const ends = [end, end];
 
 // export const slides = [temp1, temp2, temp3, temp4, temp5, temp6, temp7, temp8, temp9];
-export const list = [temp1, temp2, temp3, temp4, temp5, temp6, temp7, temp8, temp9, table1];
+export const list = [temp1, temp2, temp3, temp4, temp5, temp6, temp7, temp8, temp9];
 
 export const table = [table1, table2, table3, table4];
 
-const tpls1 = buildChartTplsForChart1()
-const tpls2 = buildChartTplsForChart2()
-export const chart = [chart1, chart2, ...tpls1, ...tpls2];
+// const tpls1 = buildChartTplsForChart1()
+// const tpls2 = buildChartTplsForChart2()
+export const chart = [chart1, chart2, chart3];
 
 
 export const overviews = [overview, overview];

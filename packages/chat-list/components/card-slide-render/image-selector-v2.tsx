@@ -17,7 +17,7 @@ import ReactCrop, { Crop, PixelCrop, centerCrop, makeAspectCrop } from 'react-im
 import Button from '../button';
 import { ChevronDown, ChevronLeft, Crop as CropIcon, FileOutput, Replace } from 'lucide-react';
 import { Slider } from '../ui/slider';
-import { cropImage, proxyImage } from 'chat-list/utils';
+import { cropImage, debounce, proxyImage } from 'chat-list/utils';
 import 'react-image-crop/dist/ReactCrop.css';
 import Image from './image';
 import IconButton from '../icon-button';
@@ -56,6 +56,8 @@ export default function ThemeSelector(props: ImageSelectorProps) {
     const { docType, platform } = useChatState();
     const [type, setType] = useState<'list' | 'corp'>('list');
     const [currentImage, setCurrentImage] = useState('');
+    const [side, setSide] = useState<'bottom' | 'right'>('bottom')
+
     const [crop, setCrop] = useState<Crop>({
         x: 5,
         y: 5,
@@ -148,6 +150,31 @@ export default function ThemeSelector(props: ImageSelectorProps) {
             })
         }
     }, [aspect])
+
+    const resizePanel = () => {
+        // 判断屏幕宽度
+        if (window.innerWidth > 500) {
+            setSide('right');
+        } else {
+            setSide('bottom');
+        }
+    }
+    useEffect(() => {
+        const handleResize = () => {
+            resizePanel();
+        };
+
+        const debounceResize = debounce(handleResize, 300);
+
+        window.addEventListener('resize', debounceResize);
+
+        resizePanel();
+
+        return () => {
+            window.removeEventListener('resize', debounceResize);
+        };
+    }, []);
+
     return (
         <Sheet open={open} onOpenChange={(open: boolean) => {
             if (!open) {
@@ -155,7 +182,7 @@ export default function ThemeSelector(props: ImageSelectorProps) {
             }
         }}>
             {/* <SheetTrigger>Open</SheetTrigger> */}
-            <SheetContent side={docType == 'chat' ? 'right' : 'bottom'} className='flex flex-col bg-opacity-0 p-2'>
+            <SheetContent side={side} className='flex flex-col bg-opacity-0 p-2'>
                 <SheetHeader>
                     <SheetTitle className='flex flex-row items-center'>
                         {
@@ -176,7 +203,7 @@ export default function ThemeSelector(props: ImageSelectorProps) {
                         <div
                             className={cn(
                                 'flex flex-col overflow-auto',
-                                docType == 'chat' ? 'h-full' : 'h-[300px]'
+                                side == 'right' ? 'h-full' : 'h-[350px]'
                             )}
                             ref={imageListRef}
                         >
@@ -220,7 +247,7 @@ export default function ThemeSelector(props: ImageSelectorProps) {
                         <div
                             className={cn(
                                 'flex  flex-col space-y-2 p-2 overflow-auto',
-                                docType == 'chat' ? 'h-auto' : 'max-h-[450px]'
+                                side == 'right' ? 'h-auto' : 'max-h-[450px]'
                             )}
 
                         >

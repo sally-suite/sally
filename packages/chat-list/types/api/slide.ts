@@ -28,8 +28,7 @@ export interface ISlideItem {
         height?: number | string;
     }[];
     table?: string[][];
-    chartType?: string;
-    data?: { name: string, labels: string[], values: number[] }[];
+    data?: { chart_type?: string, name: string, labels: string[], values: number[] }[];
     notes?: string;
 }
 

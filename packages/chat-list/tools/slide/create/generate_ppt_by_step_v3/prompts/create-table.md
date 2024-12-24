@@ -7,8 +7,8 @@ Fill in follow fields and generate a slide page with the following format:
 RULE:
 
 - Speaker Notes is about 300 words, provides a more detailed description of the content or list
-- Content is about 100 words
 - Output table data based on USER REQUIRMENTS and REFERENCE
+- The content field is the description about table data, about 80 words
 
 OUTPUT SAMPLE:
 
@@ -16,11 +16,11 @@ OUTPUT SAMPLE:
 {
   "title": "title",
   "type": "table",
-  "content": "Content of Slide 1",
   "table": [
     ["Head1", "Head2", "Head3"],
     ["Data1", "Data2", "Data3"]
   ],
+  "content": "Description of table data",
   "speaker_notes": "Speaker Notes for Slide 1"
 }
 ```

@@ -29,7 +29,7 @@ import { useTranslation } from 'react-i18next';
 import PythonEditor from 'chat-list/pages/python-editor';
 import Bookmarks from 'chat-list/components/bookmarks';
 import PPTRender from 'chat-list/pages/ppt-render';
-
+import GenerateSlides from 'chat-list/pages/generate-slides'
 const router = createMemoryRouter(
   [
     {
@@ -55,6 +55,10 @@ const router = createMemoryRouter(
     {
       path: '/ppt-editor',
       element: <PPTRender />,
+    },
+    {
+      path: '/generate-slides',
+      element: <GenerateSlides />,
     },
     {
       path: '/bookmarks/:agent',

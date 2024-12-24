@@ -9,12 +9,13 @@ import { UserContext } from 'chat-list/store/userContext';
 import { useTranslation } from 'react-i18next'
 import docApi from '@api/doc';
 import Button from '../button';
+import { cn } from 'chat-list/lib/utils';
 
 const memStore = {
     init: false
 }
 
-export default function LicenseSetting() {
+export default function LicenseSetting({ className = '' }: { className?: string }) {
     const { loading: authLoading, checkLicense, openLogin: open, setOpenLogin: setOpen } = useContext(UserContext);
     // const [open, setOpen] = useState(false);
     const [licenseKey, setLicenseKey] = useState('');
@@ -81,7 +82,7 @@ export default function LicenseSetting() {
         <>
             <Tooltip tip={t('common.login')}>
                 {/* <KeyRound name='openai' className="ml-1" width={16} height={16} onClick={showSignIn} /> */}
-                <div className='block text-xs rounded-full border px-2 cursor-pointer whitespace-nowrap' onClick={showSignIn}>
+                <div className={cn('block text-xs rounded-full border px-2 cursor-pointer whitespace-nowrap', className)} onClick={showSignIn}>
                     {t('common.login')}
                 </div>
             </Tooltip>

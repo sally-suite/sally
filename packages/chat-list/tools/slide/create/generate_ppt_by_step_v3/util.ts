@@ -76,8 +76,7 @@ export interface ISlidePage {
     table?: string[][];
     speaker_notes: string;
     image_search_keywords: string;
-    chart_type?: string;
-    data?: { name: string, labels: string[], values: number[] }[]
+    data?: { chart_type?: string, name: string, labels: string[], values: number[] }[]
 }
 
 export const generatePage = async (title: string, description: string, catalog: string[], reference: string, language: string, type: 'list' | 'table' | 'chart'): Promise<ISlidePage> => {

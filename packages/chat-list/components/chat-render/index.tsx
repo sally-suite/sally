@@ -205,10 +205,13 @@ const App = (props: IChatListProps) => {
       pageView(plugin.action);
       return (
         <div className={cn('flex flex-col h-screen bg-white', className)}>
-          <Header title={plugin.name} onBack={() => {
-            navigate(`/`)
-            setMode(plugin.action, 'chat')
-          }} />
+          <Header
+            onBack={() => {
+              navigate(`/`)
+              setMode(plugin.action, 'chat')
+            }} >
+            <Avatar icon={plugin.icon} name={plugin.name} />
+          </Header>
           <div className='flex-1 overflow-auto'>
             <ErrorBoundary>
               {plugin.render()}

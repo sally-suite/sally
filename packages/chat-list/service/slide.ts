@@ -2,7 +2,8 @@
 import { Presentation, Slide } from 'chat-list/types/api/slide';
 import pptxgen from 'pptxgenjs'
 
-export async function generatePPT(pptStructure: Presentation): Promise<string> {
+export async function generatePPT(data: Presentation): Promise<string> {
+    const pptStructure = JSON.parse(JSON.stringify(data));
     const pres = new pptxgen();
     pres.layout = 'LAYOUT_WIDE';
     // 设置元数据
@@ -140,10 +141,9 @@ export async function generatePPT(pptStructure: Presentation): Promise<string> {
                         w: element.size.width,
                         h: element.size.height,
                         border: options.border,
-                        // fill: {
-                        //     color: tableBgcolor,
-                        //     transparency: 95
-                        // },
+                        fill: {
+                            color: element.style.fill.color
+                        },
                         fontSize: 16,
                         color: element.style.color,
                     })
@@ -154,11 +154,11 @@ export async function generatePPT(pptStructure: Presentation): Promise<string> {
                     const bgcolor = element.style.fill?.color.replace('#', '');
                     console.log(bgcolor)
                     // eslint-disable-next-line no-case-declarations
-                    const tittleEle = slideData.elements.find(p => p.type == 'title');
+                    const title = element.data[0].name;
                     slide.addChart(element.chartType as any,
                         element.data,
                         {
-                            title: tittleEle.content as string,
+                            title,
                             x: element.position.x,
                             y: element.position.y,
                             w: element.size.width,
@@ -174,7 +174,6 @@ export async function generatePPT(pptStructure: Presentation): Promise<string> {
                             chartArea: {
                                 fill: {
                                     color: bgcolor,
-                                    transparency: element.style?.fill?.transparency || 90
                                 },
                                 roundedCorners: true
                             },
@@ -182,12 +181,12 @@ export async function generatePPT(pptStructure: Presentation): Promise<string> {
                             showTitle: true,
                             // showLabel: true,
                             showPercent: true,
-                            legendFontSize: 20,
+                            legendFontSize: 16,
                             titleBold: true,
-                            titleFontSize: 30,
-                            fontSize: 30,
-                            valAxisLabelFontSize: 20,
-                            dataLabelFontSize: 20,
+                            titleFontSize: 20,
+                            fontSize: 16,
+                            valAxisLabelFontSize: 16,
+                            dataLabelFontSize: 16,
 
                             // catAxisLabelColor: bgcolor,
                             // catAxisLabelFontFace: "Helvetica Neue",

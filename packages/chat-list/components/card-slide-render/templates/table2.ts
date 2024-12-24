@@ -132,7 +132,10 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
                 fontSize: 18,
                 color: theme.colors.body,
                 fontFamily: 'Arial',
-                valign: 'top'
+                valign: 'top',
+                fill: {
+                    color: theme.colors.highlight,
+                }
             },
             position: { x: MARGIN_X * 2 + textWidth, y: MARGIN_Y },
             size: { width: tableWidth, height: tableHeight },

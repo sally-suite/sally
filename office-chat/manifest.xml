@@ -591,18 +591,34 @@
                   </Action>
                 </Control>
               </Group>
-              <Group id="CreateByPython">
-                <Label resid="CreateSlideByPython.Label"/>
+              <Group id="GenerateSlides">
+                <Label resid="GenerateSlides.Label"/>
                 <Icon>
                   <bt:Image size="16" resid="Icon.16x16"/>
                   <bt:Image size="32" resid="Icon.32x32"/>
                   <bt:Image size="80" resid="Icon.80x80"/>
                 </Icon>
                 <Control xsi:type="Button" id="TaskpaneButton2">
+                  <Label resid="GenerateSlides.Label"/>
+                  <Supertip>
+                    <Title resid="GenerateSlides.Label"/>
+                    <Description resid="GenerateSlides.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="ppt-16"/>
+                    <bt:Image size="32" resid="ppt-32"/>
+                    <bt:Image size="80" resid="ppt-80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>GeneratePanel</TaskpaneId>
+                    <SourceLocation resid="GenerateSlides.Url"/>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="TaskpaneButton3">
                   <Label resid="CreateSlideByPython.Label"/>
                   <Supertip>
                     <Title resid="CreateSlideByPython.Label"/>
-                    <Description resid="SheetChatButton.Tooltip"/>
+                    <Description resid="GenerateSlides.Tooltip"/>
                   </Supertip>
                   <Icon>
 
@@ -611,7 +627,7 @@
                     <bt:Image size="80" resid="python-80"/>
                   </Icon>
                   <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>PythonButton</TaskpaneId>
+                    <TaskpaneId>GeneratePanel</TaskpaneId>
                     <SourceLocation resid="PythonSlide.Url"/>
                   </Action>
                 </Control>
@@ -795,6 +811,9 @@
         <bt:Image id="image-16" DefaultValue="https://localhost:3001/assets/icons/image-16.png"/>
         <bt:Image id="image-32" DefaultValue="https://localhost:3001/assets/icons/image-32.png"/>
         <bt:Image id="image-80" DefaultValue="https://localhost:3001/assets/icons/image-80.png"/>
+        <bt:Image id="ppt-16" DefaultValue="https://localhost:3001/assets/icons/ppt-16.png"/>
+        <bt:Image id="ppt-32" DefaultValue="https://localhost:3001/assets/icons/ppt-32.png"/>
+        <bt:Image id="ppt-80" DefaultValue="https://localhost:3001/assets/icons/ppt-80.png"/>
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Functions.Script.Url" DefaultValue="https://localhost:3001/functions/functions.js"/>
@@ -805,6 +824,7 @@
         <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheet-chat/index.html?agent=sally"/>
         <bt:Url id="Python.Url" DefaultValue="https://localhost:3001/sheet-chat/index.html?agent=python"/>
         <bt:Url id="PythonSlide.Url" DefaultValue="https://localhost:3001/python-slide/index.html"/>
+        <bt:Url id="GenerateSlides.Url" DefaultValue="https://localhost:3001/generate-slides/index.html"/>
         <bt:Url id="Vba.Url" DefaultValue="https://localhost:3001/sheet-chat/index.html?agent=vba"/>
         <bt:Url id="SheetTranslate.Url" DefaultValue="https://localhost:3001/sheet-chat/index.html?agent=translate"/>
         <bt:Url id="SheetGenerate.Url" DefaultValue="https://localhost:3001/sheet-chat/index.html?agent=intelligent"/>
@@ -844,7 +864,8 @@
         <bt:String id="DataAnalysis.Label" DefaultValue="Data Analysis"/>
         <bt:String id="SheetTranslate.Label" DefaultValue="Translate by Row"/>
         <bt:String id="SheetGenerate.Label" DefaultValue="Generate by Row"/>
-        <bt:String id="CreateSlideByPython.Label" DefaultValue="Create by Python"/>
+        <bt:String id="CreateSlideByPython.Label" DefaultValue="Generate by Python"/>
+        <bt:String id="GenerateSlides.Label" DefaultValue="Generate Presentation"/>
         <bt:String id="Vba.Label" DefaultValue="VBA Assistant"/>
         <bt:String id="Jupyter.Label" DefaultValue="Analysis Notes"/>
         <bt:String id="SheetFormula.Label" DefaultValue="Generate Formula"/>
@@ -896,6 +917,7 @@
         <bt:String id="SheetGenerate.Tooltip" DefaultValue="Generate content by Row"/>
         <bt:String id="Image.Tooltip" DefaultValue="Extact information from image"/>
         <bt:String id="SheetFormula.Tooltip" DefaultValue="Generate Formula for you"/>
+        <bt:String id="GenerateSlides.Tooltip" DefaultValue="Generate Presentation for you"/>
         <bt:String id="Help.Tooltip" DefaultValue="Help"/>
       </bt:LongStrings>
     </Resources>
