@@ -16,7 +16,7 @@ const memStore = {
 }
 
 export default function LicenseSetting({ className = '' }: { className?: string }) {
-    const { loading: authLoading, checkLicense, openLogin: open, setOpenLogin: setOpen } = useContext(UserContext);
+    const { loading: authLoading, user, checkLicense, openLogin: open, setOpenLogin: setOpen } = useContext(UserContext);
     // const [open, setOpen] = useState(false);
     const [licenseKey, setLicenseKey] = useState('');
     const [loading, setLoading] = useState(false);
@@ -78,10 +78,14 @@ export default function LicenseSetting({ className = '' }: { className?: string 
             checkKey();
         }
     }, [authLoading])
+
+    if (user?.isAuthenticated) {
+        return null;
+    }
+
     return (
         <>
             <Tooltip tip={t('common.login')}>
-                {/* <KeyRound name='openai' className="ml-1" width={16} height={16} onClick={showSignIn} /> */}
                 <div className={cn('block text-xs rounded-full border px-2 cursor-pointer whitespace-nowrap', className)} onClick={showSignIn}>
                     {t('common.login')}
                 </div>
