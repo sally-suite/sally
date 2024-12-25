@@ -77,11 +77,14 @@ export default function EricPromote() {
                     <p>
                         You can upgrade or get an extra 7-day trial:
                     </p>
-                    <p>
-                        <a target='_blank' rel="noreferrer" href="https://www.sally.bot/pricing" >🎁 Upgrade now at a special discount</a>
-                        <br />
-                        <a target='_blank' rel="noreferrer" href="https://www.sally.bot/earn-free-trial">⭐ Share your review to get extra 7 free days</a>
-                    </p>
+                    <ul>
+                        <li>
+                            <a target='_blank' rel="noreferrer" href="https://www.sally.bot/pricing">Upgrade now at a special discount</a>
+                        </li>
+                        <li>
+                            <a target='_blank' rel="noreferrer" href="https://www.sally.bot/earn-free-trial">Share your review to get extra 7 free days</a>
+                        </li>
+                    </ul>
                     <p>
                         Thank you for being part of Sally AI!🙏 We look forward to serving you better.😊
                     </p>
