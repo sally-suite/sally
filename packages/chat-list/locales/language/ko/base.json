@@ -71,6 +71,7 @@
   "common.edit": "편집",
   "common.code": "코드",
   "common.run": "실행",
+  "common.back": "뒤로",
   "common.running": "실행 중",
   "common.analyze": "분석",
   "common.analyze_by_vision": "비전으로 분석",

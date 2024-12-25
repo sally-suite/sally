@@ -370,7 +370,7 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement, onI
             }}
             onClick={onSelectSlide}
         >
-            <div ref={slideRef} style={slideStyle} className=' border-2 absolute top-0 left-0 transform origin-top-left shadow-xl hover:shadow-2xl'>
+            <div ref={slideRef} style={slideStyle} className=' border-2 absolute top-0 left-0 transform origin-top-left shadow-xl hover:shadow-2xl select-none'>
                 {elements.map((element, index) => (
                     <SlideEle
                         key={index}

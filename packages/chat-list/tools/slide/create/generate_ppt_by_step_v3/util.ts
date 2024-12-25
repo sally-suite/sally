@@ -10,7 +10,7 @@ import api from "@api/index";
 import { ImageSearchResult, SearchResult } from 'chat-list/types/search';
 import themeList from 'chat-list/data/slides/theme.json';
 
-const SlidePrompts = {
+export const SlidePrompts = {
     list: createListPrompt,
     table: createTablePrompt,
     chart: createChartPrompt,

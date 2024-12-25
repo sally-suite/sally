@@ -25,19 +25,30 @@ interface Chapter {
     type?: 'list' | 'table' | 'chart';
 }
 
-interface ChapterManagerProps {
+export type IStatus = 'input' | 'confirm' | 'generating' | 'done';
+
+export interface ChapterManagerProps {
     catalog?: Presentation;
     addImages?: boolean;
     reference?: string;
     onConfirm?: (list: Chapter[]) => void;
     language?: string;
     className?: string;
+    onStatusChange?: (status: IStatus) => void;
 }
 
 const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProps) => {
-    const { className = '', catalog: defautlCatalog, onConfirm, reference: referContent, addImages = true, language: defaultLanguage } = props;
+    const {
+        className = '',
+        catalog: defautlCatalog,
+        onConfirm,
+        reference: referContent,
+        addImages = true,
+        language: defaultLanguage,
+        onStatusChange
+    } = props;
     const { showMessage, docType, setTyping, setPreview, appendMsg, platform } = useChatState();
-    const [status, setStatus] = useState<'input' | 'confirm' | 'generating' | 'done'>('input');
+    const [status, setStatus] = useState<IStatus>('input');
     const [slides, setSlides] = useState<ISlideItem[]>([]);
     const [images, setImages] = useState([]);
     const [chapters, setChapters] = useState<Chapter[]>([
@@ -87,7 +98,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
     };
 
     const handleConfirm = async () => {
-        // // 这里可以添加确认逻辑，比如保存到后端
+        // 这里可以添加确认逻辑，比如保存到后端
 
         try {
             await generateSlide();
@@ -333,6 +344,10 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
     useEffect(() => {
         init();
     }, [])
+
+    useEffect(() => {
+        onStatusChange?.(status)
+    }, [status])
 
     return (
         <div className={cn('w-full h-full p-2 overflow-hidden', className)}>

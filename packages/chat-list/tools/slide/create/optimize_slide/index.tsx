@@ -44,7 +44,7 @@ export const func = async ({ from_page, to_page, language, context }: { from_pag
             }
             slideElements = slideElements.concat([
                 {
-                    type: 'slide',
+                    type: 'list',
                     title: page.title,
                     text: page.content,
                     list: page.list,

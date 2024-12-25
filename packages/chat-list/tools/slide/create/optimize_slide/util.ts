@@ -34,6 +34,7 @@ export interface ISlidePage {
     image_search_keywords: string;
 }
 
+
 export const generatePage = async (description: string, language: string): Promise<ISlidePage> => {
     const result = await chatByTemplate(createPagePrompt, {
         description,

@@ -67,7 +67,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
                 valign: 'top'
             },
             position: { x: MARGIN_X, y: textStartY + titleHeight + textSpacing },
-            size: { width: textWidth, height: 2.0 },
+            size: { width: textWidth, height: 4 },
         });
     }
 

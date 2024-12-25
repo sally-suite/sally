@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import docApi from '@api/doc';
 import Button from '../button';
 import { cn } from 'chat-list/lib/utils';
+import Loading from '../loading';
 
 const memStore = {
     init: false
@@ -79,8 +80,19 @@ export default function LicenseSetting({ className = '' }: { className?: string 
         }
     }, [authLoading])
 
+
+    if (authLoading) {
+        return (
+            <Loading className='h-6 w-6' />
+        )
+    }
+
     if (user?.isAuthenticated) {
-        return null;
+        return (
+            <a href='https://www.sally.bot/profile' target='_blank' rel="noreferrer" className={cn('text-xs rounded-full border px-2 cursor-pointer', className)}>
+                {user.version.toUpperCase()}
+            </a>
+        )
     }
 
     return (

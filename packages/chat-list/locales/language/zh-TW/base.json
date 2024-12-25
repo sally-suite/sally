@@ -76,6 +76,7 @@
   "common.analyze_by_vision": "按視覺進行分析",
   "common.chat": "聊天",
   "common.tool": "工具",
+  "common.back": "返回",
   "common.tool_placeholder": "輸入您的要求並選擇要使用的工具",
   "common.gpt_formulas": "GPT 公式",
   "common.edit_data": "編輯範圍數據",

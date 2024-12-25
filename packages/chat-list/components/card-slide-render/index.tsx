@@ -30,7 +30,14 @@ import ThemeSelector from './theme-selector'
 // const width = 1276.8;
 // const height = 720;
 
-
+interface SlideRenderProps {
+    theme?: string;
+    slideData: ISlideItem[];
+    slideImages: { title: string, images: string[] }[];
+    metadata: Metadata;
+    status: 'generating' | 'done';
+    onRegenerate?: () => void;
+}
 
 const SlideRender = (props: SlideRenderProps) => {
     const { slideData: defaultSlideData, metadata, theme: defaultTheme, slideImages = [], status, onRegenerate } = props;// useContext(SlideContext);
@@ -463,11 +470,16 @@ const SlideRender = (props: SlideRenderProps) => {
                         }}>
                             {t('common.theme')}
                         </Button>
-                        <Button icon={Undo2} variant='secondary' size='sm' onClick={() => {
-                            onRegenerate?.();
-                        }} >
-                            {t('common.regenerate')}
-                        </Button>
+                        {
+                            onRegenerate && (
+                                <Button icon={Undo2} variant='secondary' size='sm' onClick={() => {
+                                    onRegenerate?.();
+                                }} >
+                                    {t('common.back')}
+                                </Button>
+                            )
+                        }
+
                         {/* <Button size='sm' icon={LayoutDashboard} variant='outline' className='sm:w-auto' onClick={randomGenerate}>
                             {t('common.random_layout')}
                         </Button> */}
@@ -537,14 +549,7 @@ const SlideRender = (props: SlideRenderProps) => {
     );
 };
 
-interface SlideRenderProps {
-    theme?: string;
-    slideData: ISlideItem[];
-    slideImages: { title: string, images: string[] }[];
-    metadata: Metadata;
-    status: 'generating' | 'done';
-    onRegenerate?: () => void;
-}
+
 
 export default SlideRender;
 

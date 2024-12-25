@@ -65,6 +65,7 @@
   "common.insert": "Insert",
   "common.replace": "Replace",
   "common.regenerate": "Regenerate",
+  "common.back": "Back",
   "common.theme": "Theme",
   "common.random_layout": "Random Layout",
   "common.change_template": "Change Template",
