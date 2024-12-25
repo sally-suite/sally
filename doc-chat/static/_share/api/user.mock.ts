@@ -30,20 +30,20 @@ class UserServiceMock implements IUserService {
     checkUser = async (): Promise<IUserOrderState> => {
         // await sleep();
         // debugger;
-        // const result = await api.checkUser({});
-        // // debugger;
-        // return result;
-        return Promise.resolve({
-            state: 'free',
-            email: 'hongyin163@gmail.com',
-            order: null,
-            version: 'basic',
-            gpt: 0,
-            exp: Date.now(),
-            gptLimit: 12,
-            noApiKey: true,
-            points: 10
-        } as unknown as IUserOrderState)
+        const result = await api.checkUser({});
+        // debugger;
+        return result;
+        // return Promise.resolve({
+        //     state: 'free',
+        //     email: 'hongyin163@gmail.com',
+        //     order: null,
+        //     version: 'basic',
+        //     gpt: 0,
+        //     exp: Date.now(),
+        //     gptLimit: 12,
+        //     noApiKey: true,
+        //     points: 10
+        // } as unknown as IUserOrderState)
     };
     sentMessage: (message: IUserMessage) => Promise<void> = async (message) => {
         console.log(message)

@@ -11,7 +11,7 @@ import { join, dirname } from 'path';
 import OpenAI from 'openai';
 
 const client = new OpenAI({
-  apiKey: 'sk-FD4QGsZdkDhRk1kgAUFX4QXFRI8VwWuYZ6TlTQHdz3lYCrbB',
+  apiKey: '',
   baseURL: 'https://api.deepbricks.ai/v1/',
 });
 
@@ -71,7 +71,7 @@ async function main() {
   ];
 
   // 指定要翻译的源文件
-  const sourceFiles = ['latex.json'];
+  const sourceFiles = ['agent/eric_introduction.md'];
 
   for await (const lng of targetLangs) {
     await translate(lng, sourceFiles);

@@ -1,23 +1,18 @@
-import React, { useEffect, useRef } from 'react'
-import promote from './promote.md'
-import { chatByTemplate } from 'chat-list/service/message';
-import { useTranslation } from 'react-i18next';
-import { Button } from '../ui/button';
-import { buildChatMessage } from 'chat-list/utils';
+import React from 'react';
+import { useEffect } from 'react';
 import useUserState from 'chat-list/hook/useUserState';
-import useChatState from 'chat-list/hook/useChatState';
-import { useNavigate } from 'react-router-dom';
 import useLocalStore from 'chat-list/hook/useLocalStore';
-import alert from './alert.md'
+import Modal from "chat-list/components/modal";
+import { useNavigate } from 'react-router-dom';
+import useChatState from 'chat-list/hook/useChatState';
 
 export default function EricPromote() {
-    const { appendMsg, showMessage, resetList, messages, plugin, plugins } = useChatState();
-    const { points, user } = useUserState();
-    const { value: isPromoteAlert, setValue: setIsPromoteAlert } = useLocalStore('sally-promote-alert', false);
-    const { value: isPointAlert, setValue: setIsPointAlert } = useLocalStore('user-point-alert', false);
-    const { t, i18n } = useTranslation();
+    const { resetList, messages, plugin, plugins } = useChatState();
+
+    const { points, user, loading } = useUserState();
     const navigate = useNavigate();
 
+    const { value: isPromoteAlert, setValue: setIsPromoteAlert, } = useLocalStore<boolean>('sally-promote-alert', false);
     const setAgent = (agent: string) => {
         const plg = plugins.find((p) => p.action === agent);
         if (plugin) {
@@ -31,93 +26,76 @@ export default function EricPromote() {
         }
         navigate(`/${agent}`)
     }
-    // 
-    const showPromo = () => {
-        // appendMsg(promote);
-        const msg = showMessage('', 'assistant')
-        chatByTemplate(promote, {
-            "user_name": user.username,
-            language: i18n.resolvedLanguage || 'en-US'
-        }, { stream: true }, (done, result) => {
-            msg.update(result.content);
-            if (done) {
-                const msg = buildChatMessage((
-                    (
-                        <div className='flex flex-col items-start space-y-2'>
-                            <Button size='sm' variant='secondary' onClick={() => {
-                                window.open('https://www.sally.bot/pricing', '_blank')
-                            }}>
-                                {t('common.plans_pricing', 'Plans & Pricing')}
-                            </Button>
-                            <Button size='sm' variant='secondary' onClick={() => {
-                                window.open('https://www.sally.bot/earn-free-trial', '_blank')
-                            }}>
-                                {t('common.earn_free_trial', 'Earn Free Trial')}
-                            </Button>
-                            <Button size='sm' variant='secondary' onClick={() => {
-                                setAgent(`eric`)
-                            }}>
-                                {t('common.technical_support', 'Feedback')}
-                            </Button>
-                        </div>
-                    )
-                ), 'card')
-                appendMsg(msg)
-            }
-        })
-    }
-    const showAlert = () => {
-        const msg = showMessage('', 'assistant')
-        chatByTemplate(alert, {
-            "user_name": user.username,
-            language: i18n.resolvedLanguage || 'en-US'
-        }, { stream: true }, (done, result) => {
-            msg.update(result.content);
-            if (done) {
-                const msg = buildChatMessage((
-                    (
-                        <div className='flex flex-col items-start space-y-2'>
-                            <Button size='sm' variant='secondary' onClick={() => {
-                                window.open('https://www.sally.bot/pricing', '_blank')
-                            }}>
-                                {t('common.plans_pricing', 'Plans & Pricing')}
-                            </Button>
-                            <Button size='sm' variant='secondary' onClick={() => {
-                                window.open('https://www.sally.bot/earn-free-trial', '_blank')
-                            }}>
-                                {t('common.earn_free_trial', 'Earn Free Trial')}
-                            </Button>
-                            <Button size='sm' variant='secondary' onClick={() => {
-                                setAgent(`eric`)
-                            }}>
-                                {t('common.technical_support', 'Feedback')}
-                            </Button>
-                        </div>
-                    )
-                ), 'card')
-                appendMsg(msg)
-            }
-        })
+    const contact = () => {
+        setIsPromoteAlert(false);
+        setAgent('eric')
     }
     useEffect(() => {
-        if (user.version === 'pro' || user.version === 'basic' || user.version === 'standard' || user.version === 'trial') {
+        if (loading) {
             return;
         }
-        if (points < 0) {
+        if (!user.isAuthenticated) {
+            return;
+        }
+        if (user.version !== 'free') {
+            return;
+        }
+        if (points <= 0 && Date.now() > user.exp) {
             if (!isPromoteAlert) {
                 setIsPromoteAlert(true);
-                showPromo();
             }
-        } else if (points < -4000) {
-            if (!isPointAlert) {
-                setIsPointAlert(true);
-                showAlert();
-            }
-        } else if (points > 0) {
+        } else {
             setIsPromoteAlert(false);
-            setIsPointAlert(false);
         }
-    }, [points, user?.version]);
+    }, [loading, points, user]);
 
-    return <></>;
+    if (loading) {
+        return null;
+    }
+    if (!user.isAuthenticated) {
+        return null;
+    }
+
+    if (isPromoteAlert) {
+        return (
+            <Modal
+                closeText=""
+                confirmText='Chat with Eric'
+                showClose={false}
+                showConfirm={false}
+                title={"Free Trial Period Ending"}
+                open={isPromoteAlert} onClose={() => {
+                    setIsPromoteAlert(false);
+                }}>
+                <div className='markdown text-base '>
+                    <p>
+                        Dear {user.username},
+                    </p>
+                    <p>
+                        Your <b>7-day trial</b> of Sally AI has ended. ✨
+                    </p>
+                    <p>
+                        Choose from two exclusive offers:
+                    </p>
+                    <p>
+                        <a href="https://www.sally.bot/pricing">🎁 Upgrade now at a special discount</a>
+                        <br />
+                        <a href="https://www.sally.bot/earn-free-trial">⭐ Share your review to get extra 7 free days</a>
+                    </p>
+                    <p>
+                        Thank you for being part of Sally AI!🙏 We look forward to serving you better.😊
+                    </p>
+                    <p>
+                        Get in touch with us anytime:
+                    </p>
+                    <ul>
+                        <li>Whatsapp: <a href="https://wa.me/8619066504137">https://wa.me/8619066504137</a></li>
+                        <li>Discord: <a href="https://discord.gg/txPgpZmv36">https://discord.gg/txPgpZmv36</a></li>
+                        <li>Email: <a href="mailto:sally-suite@hotmail.com">sally-suite@hotmail.com</a></li>
+                    </ul>
+                </div>
+            </Modal >
+        );
+    }
+    return null;
 }

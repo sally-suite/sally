@@ -26,7 +26,7 @@ import ToolList from 'chat-list/components/tool-list';
 import { useTranslation } from 'react-i18next'
 import LanguageSelect from '../language-select';
 import Message from '../message';
-// import EricPromote from '../eric-promo'
+import EricPromote from '../eric-promo';
 import Button from '../button';
 import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
 
@@ -281,7 +281,7 @@ const App = (props: IChatListProps) => {
         }} />
       <ChatFooter />
       <LanguageSelect />
-      {/* <EricPromote /> */}
+      <EricPromote />
       {
         (docType == 'doc' || docType == 'side' || docType == 'email') && (
           <TextSelectionToolbar />
