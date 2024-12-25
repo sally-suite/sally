@@ -260,7 +260,13 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
                         overflow: 'hidden',
                         borderRadius: 10
                     }}
-                    className='relative'
+                    className='relative hover:opacity-50 hover:cursor-pointer'
+                    onClick={(e) => {
+                        if (onSelectElement) {
+                            e.stopPropagation();
+                            onSelectElement?.(element)
+                        }
+                    }}
                 >
                     <img src={element.chartImage} className=' relative z-20' />
                 </div >

@@ -301,6 +301,15 @@ export function generateEChartsOption(type: string, data: DataItem[], options: O
                         areaStyle: {},
                         smooth: true
                     };
+                case 'radar':
+                    return {
+                        ...commonConfig,
+                        type: 'radar',
+                        data: item.values.map((value, index) => ({
+                            value: value,
+                            name: labels[index]
+                        }))
+                    };
                 default:
                     return commonConfig;
             }
@@ -325,6 +334,16 @@ export function generateEChartsOption(type: string, data: DataItem[], options: O
                 break;
             case 'area':
                 config.tooltip.trigger = 'axis';
+                break;
+            case 'radar':
+                config.xAxis = undefined;
+                config.yAxis = undefined;
+                config.tooltip = {
+                    trigger: 'item'
+                };
+                config.radar = {
+                    indicator: labels.map(label => ({ name: label }))
+                };
                 break;
         }
         return config;

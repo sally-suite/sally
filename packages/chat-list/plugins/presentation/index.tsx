@@ -52,33 +52,33 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   onQuickReply = async (item: QuickReplyItem) => {
     // const { appendMsg, setPreview } = this.context;
     // if (item.code === 'generate') {
-    //   const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
-    //   appendMsg(msg);
+    //   // const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
+    //   // appendMsg(msg);
     // } else if (item.code == 'test') {
-    // const { appendMsg } = this.context;
-    // const msg = this.buildChatMessage(
-    //   <CardSlideRender
-    //     slideData={slides}
-    //     slideImages={imagesList}
-    //     metadata={{
-    //       title: 'Sample',
-    //       author: 'Sally',
-    //     }}
-    //   />, 'card', '', 'assistant');
-    // appendMsg(msg);
-    // setPreview({
-    //   title: 'Generate PowerPoint',
-    //   className: 'flex-1',
-    //   component: (
-    //     <CardSlideRender
-    //       slideData={slides}
-    //       slideImages={imagesList}
-    //       metadata={{
-    //         title: 'Sample',
-    //         author: 'Sally',
-    //       }} />
-    //   )
-    // })
+    //   // const { appendMsg } = this.context;
+    //   // const msg = this.buildChatMessage(
+    //   //   <CardSlideRender
+    //   //     slideData={slides}
+    //   //     slideImages={imagesList}
+    //   //     metadata={{
+    //   //       title: 'Sample',
+    //   //       author: 'Sally',
+    //   //     }}
+    //   //   />, 'card', '', 'assistant');
+    //   // appendMsg(msg);
+    //   // setPreview({
+    //   //   title: 'Generate PowerPoint',
+    //   //   className: 'flex-1',
+    //   //   component: (
+    //   //     <CardSlideRender
+    //   //       slideData={slides}
+    //   //       slideImages={[]}
+    //   //       metadata={{
+    //   //         title: 'Sample',
+    //   //         author: 'Sally',
+    //   //       }} />
+    //   //   )
+    //   // })
     // }
 
 

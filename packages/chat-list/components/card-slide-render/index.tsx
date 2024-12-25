@@ -6,7 +6,6 @@ import Button from 'chat-list/components/button';
 import { generatePPT } from 'chat-list/service/slide';
 import { getSlideTemplate, ITemplate } from './templates'
 // import sample from './data/sample.json';
-import { ThemeItem } from './theme-selector'
 import { ISlideItem, Metadata, Slide, SlideElement, Theme } from 'chat-list/types/api/slide';
 import slideApi from '@api/slide';
 import ThemeSelect from 'chat-list/components/theme-selector';
@@ -23,9 +22,8 @@ import useChatState from 'chat-list/hook/useChatState';
 import { cn } from 'chat-list/lib/utils';
 import Loading from '../loading';
 import ImageSelector from './image-selector-v2';
-import ImageSelectorPanel from './image-selector-panel';
-import { Download, FileOutput, LayoutDashboard, Paintbrush, Palette, Undo2 } from 'lucide-react';
-import ThemeSelector from './theme-selector'
+import { Download, FileOutput, Palette, Undo2 } from 'lucide-react';
+import ChartSelector from './chart-selector'
 
 // const width = 1276.8;
 // const height = 720;
@@ -77,6 +75,8 @@ const SlideRender = (props: SlideRenderProps) => {
     const [selectedSlideElementIndex, setSelectedSlideElementIndex] = useState<number>(0);
     const [imageIndex, setImageIndex] = useState(0);
     const [openImageWin, setOpenImageWin] = useState(false);
+    const [chartIndex, setChartIndex] = useState(0);
+    const [openChartWin, setOpenChartWin] = useState(false)
     const [openThemeSelector, setOpenThemeSelector] = useState(false);
     const [loading, setLoading] = useState(false);
     const slidesRef = useRef(null);
@@ -116,25 +116,7 @@ const SlideRender = (props: SlideRenderProps) => {
             // }
         }
     }
-
-    const onThemeChange = (theme: ThemeItem) => {
-
-        setTheme(theme);
-        // setColors(theme.colors);
-        setFonts(theme.fonts);
-
-        renderSlide(slideData, temps, theme.colors, theme.fonts);
-    }
     const insert = async () => {
-        // console.log('todo')
-        // console.log('slide', {
-        //     slides: pages,
-        //     theme: {
-        //         colors: colors,
-        //         fonts: fonts
-        //     },
-        //     metadata: metadata
-        // })
         const pages = await renderForNative(slideData, colors, fonts);
         if (platform == 'office') {
             await slideApi.generatePresentation({
@@ -176,26 +158,7 @@ const SlideRender = (props: SlideRenderProps) => {
         // }
         // return temp;
     }
-    const generate = () => {
-        const templates = slideData.map((item, index) => {
-            if (index < temps.length) {
-                return temps[index]
-            }
-            return randomTemp(item.type);
-        })
-        setTemps(templates.filter(p => !!p));
 
-        // const tarTheme: any = ThemeColors.find(p => p.name == theme);
-        // setColors(tarTheme.colors)
-        // setFonts(tarTheme.fonts)
-    }
-    const randomGenerate = () => {
-        // const templates = slideData.map((item, index) => {
-        //     return randomTemp(item.type);
-        // })
-        // setTemps(templates);
-        init(slideData);
-    }
     const onSelectSlide = async (slide: Slide, index: number) => {
         const selectedSlide = slideData[index];
         setSelectedSlide(selectedSlide);
@@ -239,38 +202,38 @@ const SlideRender = (props: SlideRenderProps) => {
         // })
     }
     const onSelectElement = (element: SlideElement, slideIndex: number, elementIndex: number) => {
-        if (openImageWin) {
-            setOpenImageWin(false);
-            return;
-        }
-        // console.log(element, slideIndex, elementIndex)
-        const selectedSlide = slideData[slideIndex];
-        setSelectedSlide(selectedSlide);
-        setSelectedElement(element);
-        setSelectedSlideIndex(slideIndex);
-        setSelectedSlideElementIndex(elementIndex);
-        const imgIndex = pages[slideIndex].elements.filter(p => p.type == 'image').findIndex(p => p.src == element.src);
-        setImageIndex(imgIndex);
+        // if (openImageWin) {
+        //     setOpenImageWin(false);
+        //     return;
+        // }
 
-        setOpenImageWin(true);
-        // setTimeout(() => {
-        //     setPreview({
-        //         title: selectedSlide?.title,
-        //         // className: 'w-[500px] flex-initial',
-        //         component: (
-        //             <ImageSelectorPanel
-        //                 title={selectedSlide?.title}
-        //                 images={slideImages}
-        //                 aspect={temps[slideIndex]?.imageRatio}
-        //                 onSelect={onSelectImage.bind(null, slideIndex, imgIndex)}
-        //             />
-        //         )
-        //     })
-        // }, 100)
+        // console.log(element, slideIndex, elementIndex)
+        if (element.type == 'image') {
+            const selectedSlide = slideData[slideIndex];
+            setSelectedSlide(selectedSlide);
+            setSelectedElement(element);
+            setSelectedSlideIndex(slideIndex);
+            setSelectedSlideElementIndex(elementIndex);
+            const imgIndex = pages[slideIndex].elements.filter(p => p.type == 'image').findIndex(p => p.src == element.src);
+            setImageIndex(imgIndex);
+
+            setOpenImageWin(true);
+        } else if (element.type == 'chart') {
+            const selectedSlide = slideData[slideIndex];
+            console.log(selectedSlide)
+            setSelectedSlide(selectedSlide);
+            setSelectedElement(element);
+            setSelectedSlideIndex(slideIndex);
+            setSelectedSlideElementIndex(elementIndex);
+            const chartIndex = pages[slideIndex].elements.filter(p => p.type == 'chart').findIndex(p => p === element);
+            setChartIndex(chartIndex);
+            setOpenChartWin(true);
+        }
+
 
     }
     const onInsertSlide = async (slide: Slide, index: number) => {
-        console.log(slide)
+        // console.log(slide)
         const page = await renderForSingle(index, colors, fonts);
         if (platform == 'office') {
             await slideApi.generatePresentation({
@@ -315,8 +278,16 @@ const SlideRender = (props: SlideRenderProps) => {
 
     }
 
+    const onSelectChart = async (chartType: string) => {
+        const tarChart = slideData[selectedSlideIndex].data[chartIndex];
+        tarChart.chart_type = chartType;
+        setSlideData([...slideData])
+        renderSlide(slideData, temps, colors, fonts);
+        setOpenChartWin(false)
+    }
+
     const onThemeSelect = (theme: any, font: any) => {
-        console.log(theme, font)
+        // console.log(theme, font)
         setTheme(theme);
         setColors(theme);
         setFonts(font);
@@ -543,6 +514,20 @@ const SlideRender = (props: SlideRenderProps) => {
                     setOpenThemeSelector(false)
                 }}
                 onChange={onThemeSelect}
+            />
+
+            <ChartSelector
+                title={selectedSlide?.title}
+                data={selectedSlide?.data?.[chartIndex]}
+                theme={{
+                    colors,
+                    fonts
+                }}
+                onSelect={onSelectChart}
+                open={openChartWin}
+                onClose={() => {
+                    setOpenChartWin(false)
+                }}
             />
 
         </div>

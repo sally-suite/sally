@@ -1,17 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Sun, Moon, Check, ChevronLeft, Text, Type } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from "chat-list/components/ui/card";
-import { Button } from "chat-list/components/ui/button";
+import { Sun, Moon, Check, Type } from 'lucide-react';
+import { Card, CardContent } from "chat-list/components/ui/card";
 import { ScrollArea } from "chat-list/components/ui/scroll-area";
 import lightThemes from './theme-light.json'
 import darkThemes from './theme-dark.json'
-import { t } from 'i18next';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '../ui/sheet';
-import useChatState from 'chat-list/hook/useChatState';
+import { Sheet, SheetContent, SheetHeader } from '../ui/sheet';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs';
 import { cn } from 'chat-list/lib/utils';
 import fontList from './fonts.json';
-import { useTranslation } from 'react-i18next';
 import { debounce } from 'chat-list/utils';
 
 interface Theme {
@@ -211,12 +207,10 @@ interface IThemePanelProps {
 
 const ThemePanel: React.FC<IThemePanelProps> = (props: IThemePanelProps) => {
     const { theme, font, open, onClose, onChange, sample } = props;
-    const { t } = useTranslation();
     const [fonts] = useState(fontList)
     const [mode, setMode] = useState<'light' | 'dark' | 'font'>('light');
     const [selectedTheme, setSelectedTheme] = useState<Theme>(theme || lightThemes[0]);
     const [selectedFont, setSelectedFont] = useState<Font>(font || fonts[0]);
-    const { docType } = useChatState();
     const [side, setSide] = useState<'bottom' | 'right'>('bottom')
     const themes = mode === 'light' ? lightThemes : darkThemes;
     const onSelectedTheme = (theme: Theme) => {
