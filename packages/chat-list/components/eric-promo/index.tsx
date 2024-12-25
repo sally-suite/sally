@@ -75,12 +75,12 @@ export default function EricPromote() {
                         Your <b>7-day trial</b> of Sally AI has ended. ✨
                     </p>
                     <p>
-                        Choose from two exclusive offers:
+                        You can upgrade or get an extra 7-day trial:
                     </p>
                     <p>
-                        <a href="https://www.sally.bot/pricing">🎁 Upgrade now at a special discount</a>
+                        <a target='_blank' rel="noreferrer" href="https://www.sally.bot/pricing" >🎁 Upgrade now at a special discount</a>
                         <br />
-                        <a href="https://www.sally.bot/earn-free-trial">⭐ Share your review to get extra 7 free days</a>
+                        <a target='_blank' rel="noreferrer" href="https://www.sally.bot/earn-free-trial">⭐ Share your review to get extra 7 free days</a>
                     </p>
                     <p>
                         Thank you for being part of Sally AI!🙏 We look forward to serving you better.😊
@@ -89,9 +89,9 @@ export default function EricPromote() {
                         Get in touch with us anytime:
                     </p>
                     <ul>
-                        <li>Whatsapp: <a href="https://wa.me/8619066504137">https://wa.me/8619066504137</a></li>
-                        <li>Discord: <a href="https://discord.gg/txPgpZmv36">https://discord.gg/txPgpZmv36</a></li>
-                        <li>Email: <a href="mailto:sally-suite@hotmail.com">sally-suite@hotmail.com</a></li>
+                        <li>Whatsapp: <a target='_blank' rel="noreferrer" href="https://wa.me/8619066504137">https://wa.me/8619066504137</a></li>
+                        <li>Discord: <a target='_blank' rel="noreferrer" href="https://discord.gg/txPgpZmv36">https://discord.gg/txPgpZmv36</a></li>
+                        <li>Email: <a target='_blank' rel="noreferrer" href="mailto:sally-suite@hotmail.com">sally-suite@hotmail.com</a></li>
                     </ul>
                 </div>
             </Modal >
