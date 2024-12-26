@@ -325,8 +325,10 @@ export const setValues = async (values: string[][], sheetName?: string) => {
             }
 
             tarSheet.load(['name'])
+            await context.sync();
             const range = context.workbook.getSelectedRange();
             range.worksheet.load(['name'])
+            await context.sync();
             range.load(['rowCount', 'rowIndex', 'columnCount', 'columnIndex'])
             await context.sync();
             let startRow = 1, startColumn = 1;

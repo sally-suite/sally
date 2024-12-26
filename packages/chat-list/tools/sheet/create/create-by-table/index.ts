@@ -46,7 +46,7 @@ export const func = async ({ table_creation_requirements = '', context }: ICreat
     const sheetName = await sheetApi.initSheet(table_name, [], { active: true });
     const values = [table_headers].concat(table_rows);
     await sheetApi.setValues(values, sheetName);
-    await sheetApi.formatTable();
+    await sheetApi.formatTable({}, sheetName);
     if (table_column_options.length > 0) {
         const colConfig = table_headers.map((name, index) => {
             const field = table_column_options.find(p => p.name == name);

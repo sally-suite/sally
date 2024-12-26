@@ -34,7 +34,7 @@ export interface IAddChartOption {
 
 export interface ISheetService {
     initSheet: (name?: string, titles?: string[], options?: ITableOption) => Promise<string>;
-    formatTable: (options?: ITableOption) => Promise<void>;
+    formatTable: (options?: ITableOption, sheetName?: string) => Promise<void>;
     AddChart: (option: IAddChartOption) => Promise<string>;
     setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void>
     setFormula: (formula: string) => void;
