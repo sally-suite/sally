@@ -54,9 +54,9 @@ function processEquations(text: string) {
         equations.push({
             type: 'block',
             ooxml,
-            placeholder: `<p math="true">EQUATION_${equations.length}</p>`
+            placeholder: `  <p math="true">EQUATION_${equations.length}</p>`
         });
-        return `<p math="true">EQUATION_${equations.length - 1}</p>`;
+        return `  <p math="true">EQUATION_${equations.length - 1}</p>`;
     });
 
     // 处理行内公式 ($...$)
