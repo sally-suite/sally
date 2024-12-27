@@ -710,6 +710,7 @@ function App({
       content: input,
       time: new Date(),
       status: 'success',
+      expand: true,
       code: editorCode
     };
     setCurrentCell(log.id);

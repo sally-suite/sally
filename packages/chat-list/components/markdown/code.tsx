@@ -164,7 +164,7 @@ export const Code = (props: any) => {
                                 loading={running}
                                 // title={status === 'processing' ? "Processing" : `Run code`}
                                 onClick={onRun}
-                                className={cn('h-5 w-5 bg-transparent text-slate-200 text-[10px]', running ? "w-auto px-1" : "")}
+                                className={cn('h-5 w-5 bg-transparent hover:bg-transparent text-slate-200 text-[10px]', running ? "w-auto px-1" : "")}
                                 icon={Play}
                             >
                                 {
@@ -174,7 +174,7 @@ export const Code = (props: any) => {
                             <IconButton
                                 // title={t('common.edit')}
                                 onClick={onEdit}
-                                className='h-5 w-5 ml-1 bg-transparent text-slate-200'
+                                className='h-5 w-5 ml-1 bg-transparent hover:bg-transparent text-slate-200'
                                 icon={Edit}
                             >
                             </IconButton>
@@ -184,7 +184,7 @@ export const Code = (props: any) => {
                 <IconButton
                     // title={t('common.copy')}
                     onClick={handleClick}
-                    className='h-5 w-5 ml-1 bg-transparent text-slate-200'
+                    className='h-5 w-5 ml-1 bg-transparent hover:bg-transparent text-slate-200'
                     icon={(
                         copyOk ? Check : Copy
                     )}
