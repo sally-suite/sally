@@ -45,6 +45,6 @@ function onSheetOpen() {
     .addItem('🚀 Start Chat', 'showChatPanelForSheet')
     .addItem('👩‍💻 Edit Sheets with Chat', 'showCoderForSheet')
     .addItem('🧑‍🔬 Analyze Data with Python', 'showPythonForSheet')
-    .addItem('📓 Data Analysis Flow', 'showJupyterForSheet')
+    // .addItem('📓 Data Analysis Flow', 'showJupyterForSheet')
     .addToUi();
 }

@@ -51,6 +51,7 @@ def main():
 
     output_file = '/output/<chart name>.png'
     plt.savefig(output_file)
+    plt.clf()
     # plt.close # do not call plt.close functions
 ```
 

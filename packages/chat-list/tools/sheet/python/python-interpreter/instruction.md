@@ -100,6 +100,7 @@ def main():
 
     output_file = '/output/<chart name>.png'
     plt.savefig(output_file)
+    plt.clf()
 
     # must not call plt.close functions
     # plt.close
