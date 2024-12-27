@@ -26,10 +26,11 @@ export interface ICell {
     content?: string | React.ReactNode | any;
     status?: ActionStatus;
     code?: string;
-    result?: string
+    result?: string;
+    expand?: boolean;
 }
 
-export type ActionStatus = 'running' | 'success' | 'error';
+export type ActionStatus = 'generating' | 'running' | 'success' | 'error';
 
 export interface IActionState {
     [id: string]: ILog;

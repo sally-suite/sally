@@ -199,62 +199,82 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
     init();
   }, [])
   return (
-    <div className=" w-full flex flex-col sm:flex-row h-full">
-      <div className=' flex-1 p-1'>
-        <div className="flex flex-col ">
+    <div className=" w-full flex flex-col h-full p-1">
+      <div className="flex flex-col ">
+        {
+          loading && (
+            <Loading className='h-20' text={t('loading_info', 'Building prompt template information')} />
+          )
+        }
+        {
+          !loading && (
+            <>
+              {
+                showDesc && (
+                  // <div className=' relative'>
+                  //   <p className='pb-2 text-sm'>{t('template_desc', "This is a prompt template constructed from the table's column information, and we'll generate results by row.")}</p>
+                  //   <XCircle height={16} width={16} className=' absolute bottom-0 right-0 cursor-pointer ' onClick={onClose} />
+                  // </div>
+                  <Alert>
+                    <Info className="h-4 w-4" />
+                    <AlertDescription className=' relative'>
+                      {t('template_desc', "This is a prompt template constructed from the table's column information, and we'll generate results by row.")}
+                      <XCircle height={16} width={16} className=' text-gray-500 absolute top-0 right-0 cursor-pointer ' onClick={onClose} />
+                    </AlertDescription>
+                  </Alert>
+                )
+              }
+
+              <h3 className='input-label flex flex-row items-center justify-between'>
+                {t('prompt_template', "Prompt template :")}
+                <Button
+                  className=' w-20'
+                  onClick={init}
+                  loading={loading}
+                  variant='secondary'
+                  size={'sm'}
+                >
+                  {t('refresh', 'Refresh')}
+                </Button>
+              </h3>
+              <Textarea
+                rows={6}
+                value={promptTemplate}
+                onChange={onTemplateChange}
+                className="border p-2 mt-2"
+              />
+
+            </>
+
+          )
+        }
+        <div className=' flex-1 p-1 sm:border-l'>
+          <h3 className='input-label'>{t('prompt_preview', "Prompt Preview")}</h3>
+          <pre className='max-h-28 overflow-auto bg-gray-100 p-2 rounded-md text-sm whitespace-pre-wrap'>
+            {renderPreview()}
+          </pre>
+          <div className='flex flex-row items-center space-x-1'>
+            <Button
+              className='mt-2'
+              onClick={testPrompt}
+            >
+              {t('test_prompt', 'Test Prompt')}
+            </Button>
+          </div>
           {
-            loading && (
-              <Loading className='h-20' text={t('loading_info', 'Building prompt template information')} />
+            testResult && (
+              <Markdown>
+                {testResult}
+              </Markdown>
             )
           }
-          {
-            !loading && (
-              <>
-                {
-                  showDesc && (
-                    // <div className=' relative'>
-                    //   <p className='pb-2 text-sm'>{t('template_desc', "This is a prompt template constructed from the table's column information, and we'll generate results by row.")}</p>
-                    //   <XCircle height={16} width={16} className=' absolute bottom-0 right-0 cursor-pointer ' onClick={onClose} />
-                    // </div>
-                    <Alert>
-                      <Info className="h-4 w-4" />
-                      <AlertDescription className=' relative'>
-                        {t('template_desc', "This is a prompt template constructed from the table's column information, and we'll generate results by row.")}
-                        <XCircle height={16} width={16} className=' text-gray-500 absolute top-0 right-0 cursor-pointer ' onClick={onClose} />
-                      </AlertDescription>
-                    </Alert>
-                  )
-                }
+        </div>
 
-                <h3 className='input-label flex flex-row items-center justify-between'>
-                  {t('prompt_template', "Prompt template :")}
-                  <Button
-                    className=' w-20'
-                    onClick={init}
-                    loading={loading}
-                    variant='secondary'
-                    size={'sm'}
-                  >
-                    {t('refresh', 'Refresh')}
-                  </Button>
-                </h3>
-                <Textarea
-                  rows={8}
-                  value={promptTemplate}
-                  onChange={onTemplateChange}
-                  className="border p-2 mt-2"
-                />
+        <h3 className='input-label'>{t('column_label', "Populate the result into this column:")}</h3>
+        {/* <Input value={fillColumn} placeholder={t('column_placeholder', "Letter column label, such as: H")} onChange={onColumnChange} /> */}
+        <ColumnSelect value={fillColumn} placeholder={t('column_placeholder', "Letter column label, such as: H")} onChange={onColumnChange} />
 
-              </>
-
-            )
-          }
-
-          <h3 className='input-label'>{t('column_label', "Populate the result into this column:")}</h3>
-          {/* <Input value={fillColumn} placeholder={t('column_placeholder', "Letter column label, such as: H")} onChange={onColumnChange} /> */}
-          <ColumnSelect value={fillColumn} placeholder={t('column_placeholder', "Letter column label, such as: H")} onChange={onColumnChange} />
-
-          {/* <h3 className='input-label'>{t('requirement', "Requirement:")}</h3>
+        {/* <h3 className='input-label'>{t('requirement', "Requirement:")}</h3>
           <Textarea
             rows={4}
             value={inputValue}
@@ -262,48 +282,26 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
             className="border p-2 mt-2"
             placeholder={t('enter_requirement', "Enter your requirement.")}
           /> */}
-          {
-            progress > 0 && (
-              <Progress className="my-2" percentage={progress} />
-            )
-          }
-        </div >
-        <div className='flex flex-row items-center space-x-1'>
-          <Button
-            className='mt-2'
-            onClick={ask}
-          >
-            {t('send', 'Send')}
-          </Button>
-          <Button
-            className='mt-2'
-            variant='secondary'
-            onClick={stop}
-          >
-            {t('stop', 'Stop')}
-          </Button>
-        </div>
-      </div>
-      <div className=' flex-1 p-1 sm:border-l'>
-        <h3 className='input-label'>{t('prompt_preview', "Prompt Preview")}</h3>
-        <pre className='max-h-60 overflow-auto bg-gray-100 p-2 rounded-md text-sm whitespace-pre-wrap'>
-          {renderPreview()}
-        </pre>
-        <div className='flex flex-row items-center space-x-1'>
-          <Button
-            className='mt-2'
-            onClick={testPrompt}
-          >
-            {t('test_prompt', 'Test Prompt')}
-          </Button>
-        </div>
         {
-          testResult && (
-            <Markdown>
-              {testResult}
-            </Markdown>
+          progress > 0 && (
+            <Progress className="my-2" percentage={progress} />
           )
         }
+      </div >
+      <div className='flex flex-row items-center space-x-1'>
+        <Button
+          className='mt-2'
+          onClick={ask}
+        >
+          {t('send', 'Send')}
+        </Button>
+        <Button
+          className='mt-2'
+          variant='secondary'
+          onClick={stop}
+        >
+          {t('stop', 'Stop')}
+        </Button>
       </div>
     </div>
   );

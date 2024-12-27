@@ -13,8 +13,8 @@ export const extractCodeFromMd = (inputText: string) => {
     if (!inputText.includes('```')) {
         return inputText;
     }
-    // Regular expression to extract JSON data
-    const regex = /```.*\n*([\s\S]+?)```/;
+    // Regular expression to extract code block, even if it doesn't have an ending ```
+    const regex = /```.*\n*([\s\S]*?)(```|$)/;
     const match = regex.exec(inputText);
 
     if (match && match[1]) {

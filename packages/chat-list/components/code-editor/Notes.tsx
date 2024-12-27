@@ -57,7 +57,7 @@ export default function BookMarks(props: INoteListProps) {
             {
                 list.map((item: { id: string, name: string }) => {
                     return (
-                        <div key={item.id} className='flex flex-row items-center px-2 p-1 border-b hover:bg-gray-100 ' >
+                        <div key={item.id} className='flex flex-row items-center px-2 p-1 border-b hover:bg-gray-100 cursor-pointer ' onClick={() => onSelectNote(item)} >
                             <span className='flex-1'>
                                 {item.name}
                             </span>

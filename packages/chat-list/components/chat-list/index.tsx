@@ -150,7 +150,7 @@ const App = (props: IChatListProps) => {
   }
 
   function renderInputContext() {
-    if (docType == 'doc' || docType == 'slide' || docType == 'side') {
+    if (docType == 'doc' || docType == 'slide' || docType == 'side' || docType == 'email') {
       return (
         <SelectText />
       )

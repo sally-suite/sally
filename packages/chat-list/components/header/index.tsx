@@ -6,7 +6,7 @@ interface HeaderProps {
     title?: string;
     onBack?: () => void;
     className?: string;
-    children: React.ReactNode;
+    children?: React.ReactNode;
 }
 
 const Header: React.FC<HeaderProps> = ({ title, onBack, className, children }) => {
@@ -27,9 +27,14 @@ const Header: React.FC<HeaderProps> = ({ title, onBack, className, children }) =
                     </div>
                 )
             }
-            <div className='flex-1 flex flex-row' >
-                {children}
-            </div>
+            {
+                children && (
+                    <div className='flex-1 flex flex-row' >
+                        {children}
+                    </div>
+                )
+            }
+
         </header>
     );
 };

@@ -19,7 +19,7 @@ const fromLng = 'en-US';
 const targetFolder = 'language';
 
 async function translateContent(content, lng) {
-  const prompt = `Translate the following text to ${lng},only output result:\n\n<text>\n\n${content}\n\n</text>`;
+  const prompt = `Translate the following text to ${lng},only output result: """\n\n${content}\n\n"""`;
   const chatCompletion = await client.chat.completions.create({
     messages: [{ role: 'user', content: prompt }],
     model: 'GPT-4o-mini',
@@ -84,17 +84,7 @@ async function translate(lng) {
 async function main() {
   // const result = await translateContent('Hello, how are you?', 'zh-CN');
   // console.log(result);
-  const targetLangs = [
-    'ar',
-    'de',
-    'es',
-    'fr',
-    'ja',
-    'ko',
-    'zh-CN',
-    'zh-TW',
-    'vi',
-  ];
+  const targetLangs = ['ru'];
   for await (const lng of targetLangs) {
     await translate(lng);
   }

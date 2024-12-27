@@ -42,9 +42,9 @@ function onSheetOpen() {
   SpreadsheetApp.getUi() // Or DocumentApp or SlidesApp or FormApp.
     .createMenu(APP_NAME)
     // .addItem('Start', 'showMainPanel')
-    .addItem('🚀 Launch', 'showChatPanelForSheet')
-    .addItem('👩‍💻 Edit Data by Chat', 'showCoderForSheet')
-    .addItem('🧑‍🔬 Data Analysis', 'showPythonForSheet')
-    .addItem('📓 Analysis Note', 'showJupyterForSheet')
+    .addItem('🚀 Start Chat', 'showChatPanelForSheet')
+    .addItem('👩‍💻 Edit Sheets with Chat', 'showCoderForSheet')
+    .addItem('🧑‍🔬 Analyze Data with Python', 'showPythonForSheet')
+    .addItem('📓 Data Analysis Flow', 'showJupyterForSheet')
     .addToUi();
 }

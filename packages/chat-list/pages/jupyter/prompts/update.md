@@ -16,6 +16,10 @@ RULE:
 1. when read excel file using pandas, consider header parameter is from 0
 1. Input and output directories need to be absolute paths
 
+OUTPUT GUIDE:
+
+- Output result directly, do not ask questions.
+
 CURRENT CODE:
 
 ```python

@@ -3,7 +3,7 @@ import IconButton from 'chat-list/components/icon';
 import { cn } from 'chat-list/lib/utils';
 
 interface SendButtonProps {
-  disabled: boolean;
+  disabled?: boolean;
   onClick: (e: React.MouseEvent) => void;
   className?: string;
 }
