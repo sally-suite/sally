@@ -27,5 +27,7 @@
     "notes": "Ghi chú",
     "note_name": "Tên ghi chú",
     "save": "Lưu",
-    "close": "Đóng"
+    "close": "Đóng",
+    "generate": "Tạo",
+    "try_to_fix": "Thử sửa"
 }

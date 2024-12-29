@@ -27,5 +27,7 @@
     "notes": "노트",
     "note_name": "노트 이름",
     "save": "저장",
-    "close": "닫기"
+    "close": "닫기",
+    "generate": "생성",
+    "try_to_fix": "수정 시도"
 }

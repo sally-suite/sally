@@ -30,6 +30,14 @@ export const MODEL_LIST = [
         value: 'gpt-4o',
         name: 'GPT-4o'
     },
+    {
+        value: 'o1-mini',
+        name: 'o1-mini'
+    },
+    // {
+    //     value: 'claude-3.5-sonnet',
+    //     name: 'CLAUDE-3.5'
+    // }
     // {
     //     value: 'glm-4-air',
     //     name: 'GLM-4-AIR'

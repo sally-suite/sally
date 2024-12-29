@@ -24,6 +24,7 @@ import Modal from "../modal";
 import useChatState from "chat-list/hook/useChatState";
 import { buildChatMessage, memoize } from "chat-list/utils";
 import Loading from "../loading";
+import { VersionModelMapping } from "chat-list/config/model";
 // import { PointConfig } from 'chat-list/config/price'
 
 // export const VISION_MODEL_LIST = [
@@ -39,8 +40,10 @@ import Loading from "../loading";
 
 const ModelTip: any = {
     'gpt-4o-mini': 'Free Trial',
+    'deepseek-chat': 'Free Trial',
     'gpt-4o': 'Basic+',
     'o1-mini': 'Standard+',
+    'claude-3.5-sonnet': 'Pro+',
 }
 
 interface IModelSelectProps {
@@ -55,14 +58,17 @@ export const getModelList = memoize((version: 'free' | 'pro' | 'basic' | 'standa
     if (!version) {
         return MODEL_LIST.filter(item => item.value == DEFAULT_MODEL)
     }
-    if (version == 'free' || version == 'standard' || version == 'pro' || version == 'trial') {
-        return MODEL_LIST;
+    if (VersionModelMapping[version]) {
+        const list = VersionModelMapping[version];
+        return MODEL_LIST.filter((item) => list.includes(item.value));
     }
-    // if (version == 'basic') {
-    //     return MODEL_LIST.filter(item => item.value == DEFAULT_MODEL)
-    // }
     return MODEL_LIST;
 });
+
+const getUserModels = memoize(async () => {
+    const list = await gptApi.getModels();
+    return list;
+})
 
 export const ModelSelect = (props: IModelSelectProps) => {
     const { type = 'chat', className, value, onChange } = props;
@@ -181,6 +187,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
         }, {});
         setModelMap(map);
     }
+
     const loadModels = async () => {
         try {
             let modelList = type === 'chat' ? getModelList(user?.version) : VISION_MODEL_LIST;
@@ -192,7 +199,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
                     }
                 })
             }
-            const list = await gptApi.getModels();
+            const list = await getUserModels();
             if (list) {
                 const ls = list.map(item => {
                     return {
@@ -251,19 +258,19 @@ export const ModelSelect = (props: IModelSelectProps) => {
     }, [user?.version, user?.isAuthenticated, plugin])
 
     useEffect(() => {
-        if (value === 'free') {
+        if (value === 'claude-3.5-sonnet') {
             setAgentTools([])
+        } else {
+            const tools = plugin.tools.map((id) => {
+                return {
+                    id,
+                    name: id,
+                    enable: true
+                }
+            })
+            setAgentTools(tools);
         }
-        // else {
-        //     const tools = plugin.tools.map((id) => {
-        //         return {
-        //             id,
-        //             name: id,
-        //             enable: true
-        //         }
-        //     })
-        //     setAgentTools(tools);
-        // }
+
     }, [value])
 
     return (

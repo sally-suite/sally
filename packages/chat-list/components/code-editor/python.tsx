@@ -577,12 +577,12 @@ function App({
     setCurrentCell('');
     setCurrentCellIndex(-1);
   }
-  const onMarkChange = (id: string, content: string) => {
+  const onMarkChange = (id: string, note: string) => {
     setActionState({
       ...actionState,
       [id]: {
         ...actionState[id],
-        content
+        note
       },
     });
   }
@@ -904,7 +904,7 @@ function App({
                       </span>
                     </IconButton>
 
-                    <DropdownMenu>
+                    {/* <DropdownMenu>
                       <DropdownMenuTrigger>
                         <IconButton
                           name="Download"
@@ -936,7 +936,7 @@ function App({
                           </IconButton>
                         </DropdownMenuItem>
                       </DropdownMenuContent>
-                    </DropdownMenu>
+                    </DropdownMenu> */}
 
                   </>
                 )
@@ -967,7 +967,7 @@ function App({
                 "flex flex-col h-screen items-center  border border-gray-300",
                 className,
               ])}>
-                <div className='flex flex-col items-center w-full mt-[200px]'>
+                <div className='flex flex-col items-center w-full mt-[150px]'>
                   <img src={stepsPng} className='w-14 py-4' alt="" />
                   <p className=' font-mono text-base font-semibold'>
                     Build Your Analytics Flow
@@ -1009,6 +1009,7 @@ function App({
                       const content = actionState[action.id].content;
                       const expand = actionState[action.id].expand;
                       const status = actionState[action.id].status;
+                      const note = actionState[action.id].note;
                       return (
                         <div
                           key={action.id}
@@ -1044,6 +1045,7 @@ function App({
                                 currentCell == action.id && (
                                   <div className='absolute top-0 right-1'>
                                     <IconButton
+                                      loading={status == 'generating'}
                                       name={'Wand'}
                                       className='bg-white  w-auto ml-1 px-2 py-1 my-1 border shrink-0 rounded-sm hover:bg-gray-100 active:bg-gray-200'
                                       onClick={onEnter.bind(null, action.id)}
@@ -1056,66 +1058,85 @@ function App({
                               }
 
                             </div>
-                            <div className='w-full border-b relative'>
-                              <CodeEditor
-                                basicSetup={{
-                                  lineNumbers: false,
-                                  foldGutter: false,
+                            {
+                              code && (
+                                <div className='w-full border-b relative'>
+                                  <CodeEditor
+                                    basicSetup={{
+                                      lineNumbers: false,
+                                      foldGutter: false,
 
-                                }}
-                                className={cn(expand ? "h-auto" : " h-9 overflow-hidden")}
-                                editable={true}
-                                lang="python"
-                                value={code || ""}
-                                extensions={[python()]}
-                                onChange={onCodeChange.bind(null, action.id)}
-                                theme={githubLightInit({
-                                  settings: {
-                                    background: '#f5f5f5',
-                                    foreground: '#333333'
+                                    }}
+                                    className={cn(expand ? "h-auto" : " h-9 overflow-hidden")}
+                                    editable={true}
+                                    lang="python"
+                                    value={code || ""}
+                                    extensions={[python()]}
+                                    onChange={onCodeChange.bind(null, action.id)}
+                                    theme={githubLightInit({
+                                      settings: {
+                                        background: '#f5f5f5',
+                                        foreground: '#333333'
+                                      }
+                                    })}
+                                  />
+                                  {
+                                    currentCell == action.id && (
+                                      <div className='absolute top-0 right-1 flex flex-row items-center space-x-1'>
+                                        <IconButton
+                                          loading={status == 'running'}
+                                          name={'Play'}
+                                          className='bg-white  w-auto ml-1 px-2 py-1 my-1 border shrink-0 rounded-sm hover:bg-gray-100 active:bg-gray-200'
+                                          onClick={onRunCode.bind(null, action.id)}
+                                        >
+                                          {t('run', 'Run')}
+                                        </IconButton>
+                                        <IconButton
+                                          icon={<ChevronUp className={cn('h-4 w-4 transition-all duration-300', expand ? 'rotate-180' : 'rotate-0')} />}
+                                          className='bg-white  w-auto ml-1 px-1 py-1 my-1 border shrink-0 rounded-sm hover:bg-gray-100 active:bg-gray-200'
+                                          onClick={onExpand.bind(null, action.id)}
+                                        >
+                                        </IconButton>
+                                      </div>
+                                    )
                                   }
-                                })}
-                              />
-                              {
-                                currentCell == action.id && (
-                                  <div className='absolute top-0 right-1 flex flex-row items-center space-x-1'>
-                                    <IconButton
-                                      loading={status == 'running'}
-                                      name={'Play'}
-                                      className='bg-white  w-auto ml-1 px-2 py-1 my-1 border shrink-0 rounded-sm hover:bg-gray-100 active:bg-gray-200'
-                                      onClick={onRunCode.bind(null, action.id)}
-                                    >
-                                      {t('run', 'Run')}
-                                    </IconButton>
-                                    <IconButton
-                                      icon={<ChevronUp className={cn('h-4 w-4 transition-all duration-300', expand ? 'rotate-180' : 'rotate-0')} />}
-                                      className='bg-white  w-auto ml-1 px-1 py-1 my-1 border shrink-0 rounded-sm hover:bg-gray-100 active:bg-gray-200'
-                                      onClick={onExpand.bind(null, action.id)}
-                                    >
-                                    </IconButton>
-                                  </div>
-                                )
-                              }
 
-                            </div>
-                            <div className='w-full border-b relative'>
-                              <Markdown className='p-2'>
-                                {result}
-                              </Markdown>
-                              {
-                                currentCell == action.id && status == 'error' && (
-                                  <div className='absolute top-0 right-1 flex flex-row items-center space-x-1'>
-                                    <IconButton
-                                      name={'Bug'}
-                                      className='bg-white  w-auto ml-1 px-2 py-1 my-1 border shrink-0 rounded-sm hover:bg-gray-100 active:bg-gray-200'
-                                      onClick={onFixError.bind(null, action.id)}
-                                    >
-                                      {t('try-to-fix', 'Try to Fix')}
-                                    </IconButton>
-                                  </div>
-                                )
-                              }
-                            </div>
+                                </div>
+                              )
+                            }
+
+                            {
+                              result && (
+                                <div className='w-full border-b relative'>
+                                  <Markdown className='p-2'>
+                                    {result}
+                                  </Markdown>
+                                  {
+                                    currentCell == action.id && status == 'error' && (
+                                      <div className='absolute top-0 right-1 flex flex-row items-center space-x-1'>
+                                        <IconButton
+                                          name={'Bug'}
+                                          className='bg-white  w-auto ml-1 px-2 py-1 my-1 border shrink-0 rounded-sm hover:bg-gray-100 active:bg-gray-200'
+                                          onClick={onFixError.bind(null, action.id)}
+                                        >
+                                          {t('try_to_fix', 'Try to Fix')}
+                                        </IconButton>
+                                      </div>
+                                    )
+                                  }
+                                </div>
+                              )
+                            }
+                            {/* {
+                              code && result && (
+                                <div className={cn(
+                                  "flex-1 w-full overflow-x-auto ",
+                                )}>
+                                  <MarkEdit value={note} onChange={onMarkChange.bind(null, action.id)} >
+                                  </MarkEdit>
+                                </div>
+                              )
+                            } */}
                           </div>
                         </div>
 

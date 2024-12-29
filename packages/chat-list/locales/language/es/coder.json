@@ -27,5 +27,7 @@
     "notes": "Notas",
     "note_name": "Nombre de la nota",
     "save": "Guardar",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "generate": "Generar",
+    "try_to_fix": "Intentar arreglar"
 }

@@ -28,6 +28,7 @@ export interface ICell {
     code?: string;
     result?: string;
     expand?: boolean;
+    note?: string;
 }
 
 export type ActionStatus = 'generating' | 'running' | 'success' | 'error';

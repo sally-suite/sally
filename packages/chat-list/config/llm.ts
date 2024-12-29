@@ -6,10 +6,7 @@ export const MODEL_LIST = [
     //     name: 'GPT-4'
     // },
 
-    // {
-    //     value: 'deepseek-chat',
-    //     name: 'DEEPSEAK'
-    // },
+
     {
         value: 'gpt-4o-mini',
         name: 'GPT-4o-mini'
@@ -18,10 +15,10 @@ export const MODEL_LIST = [
         value: 'gpt-4o',
         name: 'GPT-4o'
     },
-    // {
-    //     value: 'o1-mini',
-    //     name: 'o1-mini'
-    // },
+    {
+        value: 'o1-mini',
+        name: 'o1-mini'
+    },
     // {
     //     value: 'claude-3.5-sonnet',
     //     name: 'CLAUDE-3.5'

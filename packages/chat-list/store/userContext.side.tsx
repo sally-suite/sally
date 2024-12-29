@@ -63,6 +63,9 @@ const UserProvider = ({ children }: any) => {
         username: email.split('@')[0],
         isAuthenticated: true
       });
+      if (userState.key) {
+        setToken(userState.key);
+      }
       if (version !== 'pro' && version !== 'standard' && version !== 'trial') {
         await updatePoints();
       }

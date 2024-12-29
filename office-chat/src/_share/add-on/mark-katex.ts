@@ -162,8 +162,50 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
         `;
     }
 
+    // function processTableCell(cell: HTMLElement, isHeader: boolean): string {
+    //     const escapedText = escapeXmlSpecialChars((cell.textContent || ''));
+    //     const cellStyle = isHeader
+    //         ? `<w:tcPr>
+    //            <w:shd w:val="clear" w:fill="EEEEEE"/>
+    //            <w:vAlign w:val="center"/>
+    //            <w:tcMar>
+    //                <w:top w:w="100" w:type="dxa"/>
+    //                <w:left w:w="100" w:type="dxa"/>
+    //                <w:bottom w:w="100" w:type="dxa"/>
+    //                <w:right w:w="100" w:type="dxa"/>
+    //            </w:tcMar>
+    //            <w:tcW w:w="1000" w:type="dxa"/>
+    //        </w:tcPr>` // Header cell with center vertical alignment and padding
+    //         : `<w:tcPr>
+    //            <w:shd w:val="clear" w:fill="FFFFFF"/>
+    //            <w:tcMar>
+    //                <w:top w:w="100" w:type="dxa"/>
+    //                <w:left w:w="100" w:type="dxa"/>
+    //                <w:bottom w:w="100" w:type="dxa"/>
+    //                <w:right w:w="100" w:type="dxa"/>
+    //            </w:tcMar>
+    //            <w:tcW w:w="1000" w:type="dxa"/>
+    //        </w:tcPr>`; // Body cell background color with padding
+
+    //     return `
+    //     <w:tc>
+    //         ${cellStyle}
+    //         <w:p>
+    //             <w:pPr>
+    //                 <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+    //             </w:pPr>
+    //             <w:r>
+    //                 <w:rPr>${isHeader ? "<w:b/>" : ""}</w:rPr>
+    //                 <w:t>${escapedText}</w:t>
+    //             </w:r>
+    //         </w:p>
+    //     </w:tc>
+    //     `;
+    // }
+
     function processTableCell(cell: HTMLElement, isHeader: boolean): string {
-        const escapedText = escapeXmlSpecialChars((cell.textContent || ''));
+        // Instead of directly using textContent, we need to process the cell content
+        // to handle potential equations and other formatting
         const cellStyle = isHeader
             ? `<w:tcPr>
                <w:shd w:val="clear" w:fill="EEEEEE"/>
@@ -175,7 +217,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                    <w:right w:w="100" w:type="dxa"/>
                </w:tcMar>
                <w:tcW w:w="1000" w:type="dxa"/>
-           </w:tcPr>` // Header cell with center vertical alignment and padding
+           </w:tcPr>`
             : `<w:tcPr>
                <w:shd w:val="clear" w:fill="FFFFFF"/>
                <w:tcMar>
@@ -185,7 +227,29 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                    <w:right w:w="100" w:type="dxa"/>
                </w:tcMar>
                <w:tcW w:w="1000" w:type="dxa"/>
-           </w:tcPr>`; // Body cell background color with padding
+           </w:tcPr>`;
+
+        // Process cell content to handle equations and other formatting
+        const cellContent = Array.from(cell.childNodes)
+            .map((node: Node) => {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    const text = node.textContent || '';
+                    return text.trim() ? `<w:r><w:t>${escapeXmlSpecialChars(text)}</w:t></w:r>` : '';
+                } else if (node.nodeType === Node.ELEMENT_NODE) {
+                    const element = node as HTMLElement;
+                    if (element.tagName.toLowerCase() === 'span' && element.getAttribute('math')) {
+                        // Handle equation
+                        const index = parseInt(element.textContent?.replace('EQUATION_', '') || '0');
+                        if (equations[index]) {
+                            return `<w:r>${equations[index].ooxml}</w:r>`;
+                        }
+                    }
+                    // Handle other element types if needed
+                    return processNode(element as HTMLElement, true);
+                }
+                return '';
+            })
+            .join('');
 
         return `
         <w:tc>
@@ -193,45 +257,13 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
             <w:p>
                 <w:pPr>
                     <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+                    ${isHeader ? '<w:jc w:val="center"/>' : ''}
                 </w:pPr>
-                <w:r>
-                    <w:rPr>${isHeader ? "<w:b/>" : ""}</w:rPr>
-                    <w:t>${escapedText}</w:t>
-                </w:r>
+                ${cellContent}
             </w:p>
         </w:tc>
         `;
     }
-
-
-    // Table cell processing
-    // function processTableCell(cell: HTMLElement, isHeader: boolean): string {
-    //     const tag = cell.tagName.toLowerCase();
-    //     const isHeaderCell = isHeader || tag === 'th';
-
-    //     return `
-    //     <w:tc>
-    //         <w:tcPr>
-    //             <w:tcW w:w="0" w:type="auto"/>
-    //             ${isHeaderCell ? '<w:shd w:fill="EEEEEE" w:val="clear"/>' : ''}
-    //             <w:tcBorders>
-    //                 <w:top w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-    //                 <w:left w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-    //                 <w:bottom w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-    //                 <w:right w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-    //             </w:tcBorders>
-    //         </w:tcPr>
-    //         <w:p>
-    //             <w:pPr>
-    //                 <w:jc w:val="${isHeaderCell ? 'center' : 'left'}"/>
-    //             </w:pPr>
-    //             ${Array.from(cell.childNodes).map((child: HTMLElement) =>
-    //         processNode(child, true)
-    //     ).join('')}
-    //         </w:p>
-    //     </w:tc>
-    // `;
-    // }
 
     function processListItem(li: HTMLElement, isOrdered: boolean, level: number, listId: number): string {
         let result = '';

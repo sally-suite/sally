@@ -27,5 +27,7 @@
     "notes": "Notizen",
     "note_name": "Notizname",
     "save": "Speichern",
-    "close": "Schließen"
+    "close": "Schließen",
+    "generate": "Erstellen",
+    "try_to_fix": "Versuchen zu beheben"
 }
