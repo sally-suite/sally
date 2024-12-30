@@ -336,27 +336,32 @@ export const ModelSelect = (props: IModelSelectProps) => {
 
                 )
             }
-            <Modal
-                title='Sorry~'
-                open={isAlert}
-                showConfirm={true}
-                showClose={false}
-                onConfirm={onConfirm}
-                onClose={() => {
-                    setIsAlert(false)
-                }}
-                confirmText="Ok"
-            >
-                <p className="px-1">
-                    The current <b>{user.version.toUpperCase()}</b> version you are using does not support this model. you can upgrade your plan at <a
-                        className=" text-blue-700"
-                        target="_blank"
-                        href="https://www.sally.bot/pricing" rel="noreferrer"
+            {
+                user?.version && (
+                    <Modal
+                        title='Sorry~'
+                        open={isAlert}
+                        showConfirm={true}
+                        showClose={false}
+                        onConfirm={onConfirm}
+                        onClose={() => {
+                            setIsAlert(false)
+                        }}
+                        confirmText="Ok"
                     >
-                        Price & Plan
-                    </a>.
-                </p>
-            </Modal>
+                        <p className="px-1">
+                            The current <b>{user?.version?.toUpperCase()}</b> version you are using does not support this model. you can upgrade your plan at <a
+                                className=" text-blue-700"
+                                target="_blank"
+                                href="https://www.sally.bot/pricing" rel="noreferrer"
+                            >
+                                Price & Plan
+                            </a>.
+                        </p>
+                    </Modal>
+                )
+            }
+
             {/* <Modal
                 title='No Gemini API Key'
                 open={open}
