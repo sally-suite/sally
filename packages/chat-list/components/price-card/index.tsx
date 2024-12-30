@@ -45,7 +45,7 @@ export default function PriceCard() {
 
     if (versions[user.version]) {
         return (
-            <a href='https://www.sally.bot/profile' target='_blank' rel="noreferrer" className='text-xs rounded-full border px-2 cursor-pointer'>
+            <a href='https://www.sally.bot/profile' target='_blank' rel="noreferrer" className='text-xs rounded-full border py-[2px] px-2 cursor-pointer'>
                 {user.version.toUpperCase()}
             </a>
         )

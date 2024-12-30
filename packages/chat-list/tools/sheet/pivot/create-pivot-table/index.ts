@@ -109,7 +109,7 @@ export default {
             },
             "source_range": {
                 "type": "string",
-                "description": "Source data range in A1 notation (e.g., 'A1:H50' or 'Sheet1!A1:H50')",
+                "description": "Source data range in A1 notation (e.g., 'A1:H50' or 'Sheet1!A1:H50'), only one data range.",
                 "pattern": "^([A-Za-z0-9]+!)?[A-Z]+[0-9]+:[A-Z]+[0-9]+$"
             },
             "rows": {

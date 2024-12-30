@@ -736,9 +736,9 @@ export const AddChart = async (option: AddChartOption) => {
             activeRange.select();
 
             return `data:image/jpeg;base64,${base64.value}`;
-        } catch (err) {
-            console.error(err);
-            throw new Error(err);
+        } catch (error) {
+            console.error(error);
+            throw new Error("Error in create chart:" + error.message + '\n\n' + error.stack);
             // console.log(err);
         }
     });
@@ -1688,7 +1688,7 @@ export async function createPivotSheet({
         } catch (error) {
             console.error("Error in createPivotSheet:", error);
             console.log(error.stack)
-            throw error;
+            throw new Error("Error in create pivot table:" + error.message + '\n\n' + error.stack);
         }
     });
 }
@@ -1763,8 +1763,8 @@ export async function createPivotChart({
             return chartImage;
 
         } catch (error) {
-            console.error("Error in createPivotTable:", error);
-            return null;
+            // console.error("Error in createPivotTable:", error);
+            throw new Error("Error in create chart:" + error.message + '\n\n' + error.stack);
         }
     });
 }

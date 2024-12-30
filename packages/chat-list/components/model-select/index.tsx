@@ -231,7 +231,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
                             {
                                 (ModelTip?.[item.value] || []).map((label: string) => {
                                     return (
-                                        <span key={label} className="text-xs text-[#858585] py-1 px-2 border rounded-full">
+                                        <span key={label} className="text-xs text-gray-500 py-[2px] px-2 border border-gray-400 rounded-full">
                                             {label}
                                         </span>
                                     )
