@@ -235,7 +235,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
         }
         return models.map((item) =>
             <SelectItem hideIndicator={true} key={item.value} className="h-auto cursor-pointer" value={item.value}>
-                <div className="px-1 mb-1">
+                <div className="px-1">
                     {item.name}
                 </div>
                 {/* <span className=" text-[12px] text-[#858585] ml-1">
@@ -243,11 +243,11 @@ export const ModelSelect = (props: IModelSelectProps) => {
                 </span> */}
                 {
                     ModelTip?.[item.value] && ModelTip?.[item.value].length > 0 && (
-                        <div className="flex flex-row items-center space-x-1 px-1">
+                        <div className="flex flex-row items-center space-x-1 px-1 mt-1">
                             {
                                 (ModelTip?.[item.value] || []).map((label: string) => {
                                     return (
-                                        <span key={label} className="text-xs text-[#858585] py-1 px-2 border rounded-sm">
+                                        <span key={label} className="text-xs text-[#858585] py-1 px-2 border rounded">
                                             {label}
                                         </span>
                                     )
