@@ -10,3 +10,11 @@ export const VersionModelMapping: { [x: string]: string[] } = {
     'standard': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'deepseek-chat'],
     'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'claude-3.5-sonnet', 'deepseek-chat']
 }
+
+export const ModelTip: any = {
+    'gpt-4o-mini': ['TRIAL', 'Fast+'],
+    'deepseek-chat': ['TRIAL', 'Fast+'],
+    'gpt-4o': ['BASIC+', ' Fast'],
+    'o1-mini': ['STANDARD+', 'Slow'],
+    'claude-3.5-sonnet': ['PRO', 'Slow'],
+}

@@ -24,7 +24,7 @@ import Modal from "../modal";
 import useChatState from "chat-list/hook/useChatState";
 import { buildChatMessage, memoize } from "chat-list/utils";
 import Loading from "../loading";
-import { VersionModelMapping } from "chat-list/config/model";
+import { ModelTip, VersionModelMapping } from "chat-list/config/model";
 // import { PointConfig } from 'chat-list/config/price'
 
 // export const VISION_MODEL_LIST = [
@@ -38,13 +38,7 @@ import { VersionModelMapping } from "chat-list/config/model";
 //     }
 // ];
 
-const ModelTip: any = {
-    'gpt-4o-mini': ['Free Trial', 'Fast+'],
-    'deepseek-chat': ['Free Trial', 'Fast+'],
-    'gpt-4o': ['Basic+', ' Fast'],
-    'o1-mini': ['Standard+', 'Slow'],
-    'claude-3.5-sonnet': ['Pro', 'Slow'],
-}
+
 
 interface IModelSelectProps {
     className?: string;
@@ -116,19 +110,9 @@ export const ModelSelect = (props: IModelSelectProps) => {
             appendMsg(buildChatMessage(`This model is free and may have rate limits and cannot use tools, so if it doesn't meet your requirements, try another model.`, 'text', 'assistant'))
         }
 
-        const { apiKey } = await getApiConfig();
+        const { apiKey } = await getApiConfig(value);
         if (!apiKey) {
-            // if ((user.state == 'free' || user.version == 'trial') && (
-            //     value === 'gpt-4'
-            //     || value === 'gpt-4o'
-            //     || value === 'o1-mini'
-            //     || value === 'claude-3.5-sonnet'
-            //     || value === 'glm-4'
-            // )) {
-            //     setIsAlert(true);
-            //     return;
-            // }
-            if (VersionModelMapping[user.version]) {
+            if (MODEL_LIST.some((p) => p.value == value) && VersionModelMapping[user.version]) {
                 const list = VersionModelMapping[user.version];
                 if (!list.includes(value)) {
                     setIsAlert(true);
@@ -235,7 +219,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
         }
         return models.map((item) =>
             <SelectItem hideIndicator={true} key={item.value} className="h-auto cursor-pointer" value={item.value}>
-                <div className="px-1">
+                <div className="px-2 font-bold">
                     {item.name}
                 </div>
                 {/* <span className=" text-[12px] text-[#858585] ml-1">
@@ -247,7 +231,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
                             {
                                 (ModelTip?.[item.value] || []).map((label: string) => {
                                     return (
-                                        <span key={label} className="text-xs text-[#858585] py-1 px-2 border rounded">
+                                        <span key={label} className="text-xs text-[#858585] py-1 px-2 border rounded-full">
                                             {label}
                                         </span>
                                     )

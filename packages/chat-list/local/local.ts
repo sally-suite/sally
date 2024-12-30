@@ -224,10 +224,10 @@ export const getModel = async () => {
   return getLocalStore(USER_SET_AI_MODEL) || DEFAULT_MODEL;
 }
 
-export async function getApiConfig() {
-  const model = getLocalStore(USER_SET_AI_MODEL) || DEFAULT_MODEL;
-  const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;
-  const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
+export async function getApiConfig(model?: string) {
+  const tarModel = model || getLocalStore(USER_SET_AI_MODEL) || DEFAULT_MODEL;
+  const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${tarModel}`;
+  const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${tarModel}`;
   const apiHost = getLocalStore(apiBaseUrlKey) || 'https://api.openai.com/v1'
   const apiKey = getLocalStore(apiLocalKey)
   const clear = async () => {
@@ -235,7 +235,7 @@ export async function getApiConfig() {
     setLocalStore(apiBaseUrlKey, '');
   }
   return {
-    model, apiKey, apiHost, clear
+    model: tarModel, apiKey, apiHost, clear
   }
 }
 
