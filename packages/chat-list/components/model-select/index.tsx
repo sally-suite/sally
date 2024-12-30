@@ -241,18 +241,21 @@ export const ModelSelect = (props: IModelSelectProps) => {
                 {/* <span className=" text-[12px] text-[#858585] ml-1">
                     {ModelTip[item.value]}
                 </span> */}
-                <div className="flex flex-row items-center space-x-1 px-1">
-                    {
-                        ModelTip[item.value].map((label: string) => {
-                            return (
-                                <span key={label} className="text-xs text-[#858585] py-1 px-2 border rounded-sm">
-                                    {label}
-                                </span>
-                            )
-                        })
-                    }
-                </div>
-
+                {
+                    ModelTip?.[item.value] && ModelTip?.[item.value].length > 0 && (
+                        <div className="flex flex-row items-center space-x-1 px-1">
+                            {
+                                (ModelTip?.[item.value] || []).map((label: string) => {
+                                    return (
+                                        <span key={label} className="text-xs text-[#858585] py-1 px-2 border rounded-sm">
+                                            {label}
+                                        </span>
+                                    )
+                                })
+                            }
+                        </div>
+                    )
+                }
             </SelectItem>
         )
     }
