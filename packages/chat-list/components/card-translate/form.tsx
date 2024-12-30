@@ -16,6 +16,7 @@ import { extractJsonDataFromMd, isTwoDimensionalArray, template } from "chat-lis
 import useChatState from "chat-list/hook/useChatState";
 import Progress from "../progress";
 import transDataPrompt from './promps/translate.md'
+import { getApiConfig } from "chat-list/local/local";
 
 export function buildTransLateMessages(data: string[][], sourceLanguage: string, targetLanguage: string, style: string) {
   const tableData = JSON.stringify(data, null, 2);
@@ -96,8 +97,9 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         targetLanguage,
         style || 'Formal'
       );
+      const { apiKey } = await getApiConfig();
       const result = await context.chat({
-        model: 'gpt-4o-mini',
+        model: apiKey ? undefined : 'gpt-4o-mini',
         messages,
         temperature: 0.5,
       });

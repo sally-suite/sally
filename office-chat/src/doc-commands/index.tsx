@@ -83,7 +83,7 @@ async function generate(name: PromptType, event: any, position?: Word.InsertLoca
       // 创建Markdown处理器实例
       const markdownProcessor = new StreamingMarkdownProcessor();
 
-      await callPrompt(name, text, { stream: true, temperature: 0.8 },
+      await callPrompt(name, text, { model: 'gpt-4o-mini', stream: true, temperature: 0.8 },
         async (done, result) => {
           if (done) {
             // 处理最后剩余的内容

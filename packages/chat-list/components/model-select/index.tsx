@@ -39,11 +39,11 @@ import { VersionModelMapping } from "chat-list/config/model";
 // ];
 
 const ModelTip: any = {
-    'gpt-4o-mini': 'Free Trial',
-    'deepseek-chat': 'Free Trial',
-    'gpt-4o': 'Basic+',
-    'o1-mini': 'Standard+',
-    'claude-3.5-sonnet': 'Pro+',
+    'gpt-4o-mini': ['Free Trial', 'Fast+'],
+    'deepseek-chat': ['Free Trial', 'Fast+'],
+    'gpt-4o': ['Basic+', ' Fast'],
+    'o1-mini': ['Standard+', 'Slow'],
+    'claude-3.5-sonnet': ['Pro', 'Slow'],
 }
 
 interface IModelSelectProps {
@@ -58,17 +58,17 @@ export const getModelList = memoize((version: 'free' | 'pro' | 'basic' | 'standa
     if (!version) {
         return MODEL_LIST.filter(item => item.value == DEFAULT_MODEL)
     }
-    if (VersionModelMapping[version]) {
-        const list = VersionModelMapping[version];
-        return MODEL_LIST.filter((item) => list.includes(item.value));
-    }
+    // if (VersionModelMapping[version]) {
+    //     const list = VersionModelMapping[version];
+    //     return MODEL_LIST.filter((item) => list.includes(item.value));
+    // }
     return MODEL_LIST;
 });
 
-const getUserModels = memoize(async () => {
+const getUserModels = async () => {
     const list = await gptApi.getModels();
     return list;
-})
+}
 
 export const ModelSelect = (props: IModelSelectProps) => {
     const { type = 'chat', className, value, onChange } = props;
@@ -118,15 +118,22 @@ export const ModelSelect = (props: IModelSelectProps) => {
 
         const { apiKey } = await getApiConfig();
         if (!apiKey) {
-            if ((user.state == 'free' || user.version == 'trial') && (
-                value === 'gpt-4'
-                || value === 'gpt-4o'
-                || value === 'o1-mini'
-                || value === 'claude-3.5-sonnet'
-                || value === 'glm-4'
-            )) {
-                setIsAlert(true);
-                return;
+            // if ((user.state == 'free' || user.version == 'trial') && (
+            //     value === 'gpt-4'
+            //     || value === 'gpt-4o'
+            //     || value === 'o1-mini'
+            //     || value === 'claude-3.5-sonnet'
+            //     || value === 'glm-4'
+            // )) {
+            //     setIsAlert(true);
+            //     return;
+            // }
+            if (VersionModelMapping[user.version]) {
+                const list = VersionModelMapping[user.version];
+                if (!list.includes(value)) {
+                    setIsAlert(true);
+                    return;
+                }
             }
         }
 
@@ -221,17 +228,31 @@ export const ModelSelect = (props: IModelSelectProps) => {
     const renderModelList = () => {
         if (plugin.models && plugin.models.length > 0) {
             return plugin.models.map((item) =>
-                <SelectItem hideIndicator={false} key={item} className="h-6 cursor-pointer" value={item}>
+                <SelectItem hideIndicator={true} key={item} className="h-6 cursor-pointer" value={item}>
                     {item}
                 </SelectItem>
             )
         }
         return models.map((item) =>
-            <SelectItem hideIndicator={false} key={item.value} className="h-6 cursor-pointer" value={item.value}>
-                {item.name}
-                <span className=" text-[12px] text-[#858585] ml-1">
+            <SelectItem hideIndicator={true} key={item.value} className="h-auto cursor-pointer" value={item.value}>
+                <div className="px-1 mb-1">
+                    {item.name}
+                </div>
+                {/* <span className=" text-[12px] text-[#858585] ml-1">
                     {ModelTip[item.value]}
-                </span>
+                </span> */}
+                <div className="flex flex-row items-center space-x-1 px-1">
+                    {
+                        ModelTip[item.value].map((label: string) => {
+                            return (
+                                <span key={label} className="text-xs text-[#858585] py-1 px-2 border rounded-sm">
+                                    {label}
+                                </span>
+                            )
+                        })
+                    }
+                </div>
+
             </SelectItem>
         )
     }
@@ -255,23 +276,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
     }
     useEffect(() => {
         initModelList();
-    }, [user?.version, user?.isAuthenticated, plugin])
-
-    useEffect(() => {
-        if (value === 'claude-3.5-sonnet') {
-            setAgentTools([])
-        } else {
-            const tools = plugin.tools.map((id) => {
-                return {
-                    id,
-                    name: id,
-                    enable: true
-                }
-            })
-            setAgentTools(tools);
-        }
-
-    }, [value])
+    }, [user?.version, user?.isAuthenticated])
 
     return (
         <div className="flex flex-row items-center">
@@ -343,7 +348,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
                 confirmText="Ok"
             >
                 <p className="px-1">
-                    Only GPT-4o-mini can be used under the free trial status, you can upgrade your plan at <a
+                    The current <b>{user.version.toUpperCase()}</b> version you are using does not support this model. you can upgrade your plan at <a
                         className=" text-blue-700"
                         target="_blank"
                         href="https://www.sally.bot/pricing" rel="noreferrer"
