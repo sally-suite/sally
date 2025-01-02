@@ -68,7 +68,7 @@ export const func = async ({ table_creation_requirements = '', context }: ICreat
     context.appendMsg(buildChatMessage(result, 'text', 'assistant'))
 
     // return `The table ${sheetName} has been created.\n${result}`
-    return `The table ${sheetName} has been created.`
+    return `Task done, The table ${sheetName} has been created.`
 
 }
 

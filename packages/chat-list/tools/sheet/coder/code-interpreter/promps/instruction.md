@@ -1,5 +1,4 @@
 Generate Google Apps Scripts to fulfill user's sheet data editing and filtring needs.
-
 User input like this:
 
 1. enter 100 in cell B5.

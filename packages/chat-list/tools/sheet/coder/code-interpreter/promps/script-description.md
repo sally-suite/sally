@@ -1,4 +1,4 @@
-This is Google Apps Scripts code to fulfill user's sheet data editing needs, according to the following rules:
+This is Google Apps Scripts code to fulfill user's sheet data editing needs, handles line breaks in code, the script field is a string.
 
 RULE:
 

@@ -66,9 +66,9 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
         } else {
             return (
                 <div className='p-2'>
-                    <Markdown  >
+                    <pre  >
                         {data as string}
-                    </Markdown>
+                    </pre>
                 </div>
             )
         }

@@ -133,7 +133,6 @@ export default function CheckContext({ className = '' }: { className?: string })
             <Button className='context-button' variant='ghost'
                 icon={Grid3X3}
                 onClick={updateContext}
-                loading={status == 'running'}
             >
                 {address}
             </Button>

@@ -2,7 +2,7 @@ This is Office add-in javascript code to fulfill user's sheet data editing needs
 
 RULE:
 
-- Generate the code directly, no need for an installation process.
+- Generate the code directly refer to CODE TEMPLATE, no need for an installation process.
 - Do not generate the Office.onReady code.
 - Directly return the code for Excel.run.
 - Remember to execute context.sync() when obtaining property values.

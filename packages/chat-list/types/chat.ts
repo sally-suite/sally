@@ -138,7 +138,7 @@ export interface FunctionCall {
 
 export interface ToolFunctinCall {
   id?: string,
-  type: 'function',
+  type: 'function' | 'tool',
   function: FunctionCall
 }
 

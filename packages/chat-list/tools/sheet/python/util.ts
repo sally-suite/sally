@@ -146,7 +146,7 @@ export const readFileToText = async (path: string) => {
 
 export const getPackages = (): string[] => {
     const pkgs = getLocalStore('python_packages');
-    return pkgs || ['pandas', 'matplotlib', 'numpy', 'openpyxl'];
+    return pkgs || ['pandas', 'matplotlib', 'numpy', 'openpyxl', 'seaborn'];
 }
 
 export const addPackages = (packages: string[] = []) => {
@@ -569,7 +569,7 @@ export const convertFileToMark = (files: {
                 type,
                 path,
                 name,
-                content: data as string
+                content: `\`\`\`plaintext\n${data}\n\`\`\`` as string
             });
         } else {
             results.push({
@@ -644,7 +644,7 @@ export const runScript = async (script: string) => {
             } else if (ext === 'txt') {
                 const modifiedFileData = pyodide.FS.readFile(path, { encoding: "binary" });
                 const text = new TextDecoder("utf-8").decode(modifiedFileData);
-                execResult += `\n\n${result}\n\n${text}`;
+                execResult += `\n\n${result}\n\n\`\`\`plaintext\n${text}\n\`\`\``;
             }
         }
         return execResult;

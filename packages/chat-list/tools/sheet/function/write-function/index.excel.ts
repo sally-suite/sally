@@ -19,7 +19,7 @@ export const func: IToolFunction = async ({ function_code, explain, dataContext,
     const { appendMsg } = context;
     const msg = "`" + function_code + "`\n" + explain;
     appendMsg(buildChatMessage(msg))
-    return msg;
+    return 'Task done,' + msg;
 }
 
 export default {

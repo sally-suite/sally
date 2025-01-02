@@ -1,4 +1,4 @@
-You need to help me visualize follow text in a table format.
+You need to help me visualize the following text in a table format or create a table based on the input text.
 
 INPUT:
 {{input}}

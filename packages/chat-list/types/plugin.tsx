@@ -1,14 +1,18 @@
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, QuickReplyItem, Sender } from "chat-list/types/message";
 // import { Role } from "./chat";
 import { ReactNode } from "react";
-import { adaptToolArguments, addBlockQuote, memoize, removeMentions, sleep, snakeToWords, uuid } from "chat-list/utils";
-import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
+import { adaptToolArguments, addBlockQuote, extractJsonDataFromMd, memoize, removeMentions, sleep, snakeToWords, template, uuid } from "chat-list/utils";
+import { FunctionCall, GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
 import React from "react";
 import { IUserState } from "./user";
 import { AGENT_AGENT, AGENT_TOOL, getLocalStore } from "chat-list/local/local";
 import i18n from 'chat-list/locales/i18n';
 import userApi from '@api/user';
 import ContextText from 'chat-list/components/context-text';
+import { NotSupportToolCallModel } from "chat-list/config/model";
+import taskExecPrompt from 'chat-list/service/react/task_exec.md'
+import taskSummaryPrompt from 'chat-list/service/react/task_summary.md'
+
 // import { getTool } from "chat-list/service/intend";
 export interface IModelConfig {
     model?: GptModel;
@@ -686,9 +690,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //     }
     // }
     async onReceive(message: IChatMessage, options: IChatOptions = { stream: true }) {
+
         const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
         setTyping(true)
         setStatus('typing');
+
+
 
         if (message.mentions && message.mentions.length > 0) {
             // let other agent do this work
@@ -769,6 +776,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
             }
         }
+        const { tools, toolMap } = this.buildAllTools();
+        const tarModel = options.model || model;
+
+        if (NotSupportToolCallModel[tarModel] && tools.length > 0) {
+            return await this.handleByReact(message, options);
+        }
 
         let instruction = this.instruction;
         let dataContext = '';
@@ -804,11 +817,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
         });
 
         // const msgs: any = this.buildContextMessage(message.content);
-        const { tools, toolMap } = this.buildAllTools();
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
-        const stream = options.stream;
-        let loopCount = 5;
+
+        let loopCount = 4;
         let isStream = false;
         // if api dos not support stream,use this var to know if it is stream
         try {
@@ -819,14 +831,17 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 setTyping(true)
                 setStatus('typing');
                 const messages = context.concat(this.memory);
+                const stream: boolean = options.stream || true;
+                const tarTools = options.tools || tools;
+                const tarModel = options.model || model;
                 const result = await chat({
                     agent: this.action,
                     messages,
                     temperature: 0.7,
-                    model: options.model || model,
+                    model: tarModel,
                     // functions,
-                    tools: (options.tools || tools),
-                    stream: stream //model == 'deepseek-chat' ? (((options?.tools || tools).length == 0) || messages[messages.length - 1].role == 'tool') : true
+                    tools: tarTools,
+                    stream: stream
                 }, async (done: boolean, res: IChatResult, abort) => {
                     this.abort = abort;
                     isStream = true;
@@ -909,6 +924,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }
         }
         finally {
+            setTyping(false);
             setStatus('done');
         }
     }
@@ -1026,6 +1042,196 @@ export abstract class ChatPluginBase implements IChatPlugin {
             } catch (e) {
                 return e.message
             }
+        }
+    }
+    async fixJsonFormat(jsonData: string) {
+        const { chat } = this.context;
+        const prompt = `Extract json and Fix json format error,only return json,don't wrap it in \`\`\`.":\n\n${jsonData}`;
+        const messages: any[] = [{
+            role: 'user',
+            content: prompt
+        }]
+        const result = await chat(
+            { messages, model: 'gpt-4o-mini', temperature: 0.5, stream: true },
+            async (done: boolean, res: IChatResult, abort) => {
+                this.abort = abort;
+            }
+        );
+        return result.content;
+    }
+    async handleByReact(message: IChatMessage, options: IChatOptions = { stream: true }) {
+        const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
+        setTyping(true)
+        setStatus('typing');
+        const { tools, toolMap } = this.buildAllTools();
+        let instruction = this.instruction;
+        let dataContext = '';
+        if (this.injectContext) {
+            const additionalContext = await this.injectContext();
+            instruction = `${this.instruction}\n\n${additionalContext}`;
+            dataContext = additionalContext;
+        }
+        const context: IMessageBody[] = [{
+            role: 'system',
+            content: instruction
+        }];
+        const tarModel = options.model || model;
+
+        this.push({
+            role: 'user',
+            content: message.context ? message.context + '\n\n' + message.content : message.content
+        });
+
+        let loopCount = 3;
+        try {
+            while (loopCount-- > 0) {
+                if (this.context.mute) {
+                    break;
+                }
+                setTyping(true)
+                setStatus('typing');
+                const tool_status = this.memory.filter(p => p.role == 'tool').map((task) => {
+                    return `tool ${task.tool_call_id},status:done`
+                }).join('\n');
+                const prompt = template(taskExecPrompt, {
+                    history: JSON.stringify(this.memory, null, 2),
+                    user_input: message.content,
+                    tool_status: tool_status,
+                    tools: JSON.stringify(tools, null, 2)
+                });
+                const messages = context
+                    .concat([
+                        {
+                            role: 'user',
+                            content: prompt
+                        }
+                    ]);
+                // console.log(messages)
+                const result = await chat({
+                    messages,
+                    temperature: 0.7,
+                    model: tarModel,
+                    stream: true
+                }, async (done: boolean, res: IChatResult, abort) => {
+                    this.abort = abort;
+                });
+                const content = result.content;
+                console.log(content)
+                let res = extractJsonDataFromMd(content);
+                if (!res.status || !res.tools) {
+
+                    const json = await this.fixJsonFormat(content)
+                    console.log('fix json')
+                    console.log(json)
+                    res = extractJsonDataFromMd(json);
+                }
+                console.log(res)
+                if ((res.tools && res.tools.length > 0)) {
+                    const tool_calls: ToolFunctinCall[] = res.tools.map((tool: any) => {
+                        return {
+                            id: tool.id,
+                            type: 'function',
+                            function: {
+                                name: tool.function.name,
+                                arguments: JSON.stringify(tool.function.parameters || tool.function.arguments)
+                            }
+                        }
+
+                    });
+                    const toolCalls = tool_calls.filter(p => this.tools.includes(p.function.name));
+                    console.log('toolCalls')
+                    console.log(toolCalls)
+                    if (toolCalls && toolCalls.length > 0) {
+                        await this.handleToolCall(message, { ...result, tool_calls: toolCalls }, toolMap, dataContext);
+                    }
+
+                } else if (res.status == 'done') {
+                    setTyping(true);
+                    const msgs: IMessageBody[] = this.memory.map((msg) => {
+                        if (msg.role === 'assistant' && msg?.tool_calls?.length > 0) {
+                            return {
+                                role: 'assistant',
+                                content: "Call tools:\n\n" + JSON.stringify(msg?.tool_calls)
+                            }
+                        }
+                        if (msg.role == 'tool') {
+                            return {
+                                role: 'user',
+                                // name: msg.name,
+                                content: `Call tool ${msg.name} result:\n\n${msg.content}.`
+                            }
+                        }
+
+                        return msg;
+                    })
+
+                    // let history = msgs.map((msg) => {
+                    //     if (msg.name) {
+                    //         return `role:${msg.role}\nname:${msg.name}\ncontent:${msg.content}`
+                    //     }
+                    //     return `role:${msg.role}\ncontent:${msg.content}`
+                    // }).join('\n\n')
+
+                    // history += '\n\nrole:assistant\ncontent:'
+
+                    // const summaryPrompt = template(taskSummaryPrompt, {
+                    //     history,
+                    // });
+
+                    // const messages = context
+                    //     .concat([
+                    //         {
+                    //             role: 'user',
+                    //             content: summaryPrompt
+                    //         }
+                    //     ]);
+                    const resMsg = this.buildChatMessage('', 'text');
+                    let isAppend = false;
+                    const result = await chat({
+                        messages: context.concat(msgs),
+                        temperature: 0.7,
+                        model: tarModel,
+                        stream: true
+                    }, async (done: boolean, res: IChatResult, abort) => {
+                        this.abort = abort;
+                        if (!res.content) {
+                            return;
+                        }
+                        if (res.content) {
+                            if (!isAppend) {
+                                setStatus('processing');
+                                resMsg.content = res.content;
+                                appendMsg(resMsg);
+                                isAppend = true;
+                            } else {
+                                resMsg.content = res.content;
+                                updateMsg(resMsg._id, resMsg)
+                            }
+                        }
+                        if (done) {
+                            setStatus('done');
+                            if (res.content) {
+                                resMsg.content = res.content;
+                                updateMsg(resMsg._id, resMsg)
+                            }
+                            isAppend = false;
+                        }
+                    });
+                    this.memory = msgs.concat([{ role: 'assistant', content: result.content }]) as IMessageBody[]
+                    break;
+                } else {
+                    appendMsg(this.buildChatMessage(content))
+                    this.push({
+                        role: 'assistant',
+                        content: content
+                    })
+                    break;
+                }
+            }
+        } catch (e) {
+            console.error(e)
+            setTyping(false);
+            setStatus('done');
         }
     }
 }

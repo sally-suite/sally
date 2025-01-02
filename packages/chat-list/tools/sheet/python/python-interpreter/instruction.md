@@ -1,4 +1,4 @@
-Generate python to fulfill user's sheet data editing and analysis requirements,This field must not be empty.
+Generate python to fulfill user's sheet data editing and analysis requirements,This field must not be empty,handles line breaks in code, the script field is a string
 
 DATA ANALYZE CODE RULE:
 
@@ -27,6 +27,7 @@ CODE CONSTRAINT:
 1. Output result should be saved into the "/output" directory, the output can be xlsx file, picture, text or pptx file.
 1. Set font for chart title, x label, y label, x ticks, y ticks, label
 1. do not call `plt.close()` function in chart code
+1. Handles line breaks in code, the script field is a string
 
 EXCEPTION HANDLING:
 

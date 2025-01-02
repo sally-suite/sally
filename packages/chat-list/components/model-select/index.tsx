@@ -24,7 +24,8 @@ import Modal from "../modal";
 import useChatState from "chat-list/hook/useChatState";
 import { buildChatMessage, memoize } from "chat-list/utils";
 import Loading from "../loading";
-import { ModelTip, VersionModelMapping } from "chat-list/config/model";
+import { ModelIcon, ModelTip, VersionModelMapping } from "chat-list/config/model";
+import { Badge } from "../ui/badge";
 // import { PointConfig } from 'chat-list/config/price'
 
 // export const VISION_MODEL_LIST = [
@@ -219,7 +220,12 @@ export const ModelSelect = (props: IModelSelectProps) => {
         }
         return models.map((item) =>
             <SelectItem hideIndicator={true} key={item.value} className="h-auto cursor-pointer" value={item.value}>
-                <div className="px-2 font-bold">
+                <div className="flex flex-row items-center px-2 font-bold text-sm">
+                    {
+                        ModelIcon[item.value] && (
+                            <img src={ModelIcon[item.value]} alt="" className="h-4 w-4 mr-1 shrink-0" />
+                        )
+                    }
                     {item.name}
                 </div>
                 {/* <span className=" text-[12px] text-[#858585] ml-1">
@@ -227,13 +233,17 @@ export const ModelSelect = (props: IModelSelectProps) => {
                 </span> */}
                 {
                     ModelTip?.[item.value] && ModelTip?.[item.value].length > 0 && (
-                        <div className="flex flex-row items-center space-x-1 px-1 mt-1">
+                        <div className="flex flex-row items-center space-x-1 px-1 mt-1 pl-7">
                             {
                                 (ModelTip?.[item.value] || []).map((label: string) => {
                                     return (
-                                        <span key={label} className="text-xs text-gray-500 py-[2px] px-2 border border-gray-400 rounded-full">
+                                        // <span key={label} className="text-xs text-gray-400 py-[1px] px-2 border border-gray-400 rounded-full">
+                                        //     {label}
+                                        // </span>
+                                        <Badge key={label} variant="outline">
                                             {label}
-                                        </span>
+                                        </Badge>
+
                                     )
                                 })
                             }

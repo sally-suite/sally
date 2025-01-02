@@ -1,6 +1,6 @@
 import sheetApi from '@api/sheet';
 import { ChatState, ITool } from 'chat-list/types/plugin';
-import { buildChatMessage } from 'chat-list/utils';
+import { arrayToMarkdownTable, buildChatMessage } from 'chat-list/utils';
 import { ChartTypeKeys, ChartTypes } from 'chat-list/types/chart';
 import description from './description.md';
 import { LineChart } from 'lucide-react';
@@ -78,16 +78,23 @@ export async function func(agrs: IPivotTableParams = {}) {
     // ${explanation}`
 
     //     context.appendMsg(buildChatMessage(content, 'text', 'assistant'));
-    console.log({ title, source_range, rows, columns, values, filters, chartConfig })
-    const chart = await sheetApi.createPivotTable({ title, source_range, rows, columns: [], values, filters, chartConfig }) as unknown as { image: string, title: string }
+    // console.log({ title, source_range, rows, columns, values, filters, chartConfig })
+    const chart = await sheetApi.createPivotTable({ title, source_range, rows, columns: [], values, filters, chartConfig });
     if (chart) {
         // console.log(chart)
         let result = '';
-        const chartTitle = chart.title;
-        const imgId = Math.random().toString(36).substring(2, 9);
-        const url = image.set(chart.image, `pivote.chart/${imgId}`)
-        result += `Here is ${chartTitle} chart image: ![${chartTitle}](${url})`;
-        return explanation + '\n\n' + result;
+        if (chart.title && chart.image) {
+            const chartTitle = chart.title;
+            const imgId = Math.random().toString(36).substring(2, 9);
+            const url = image.set(chart.image, `pivote.chart/${imgId}`)
+            result += `\n\nHere is ${chartTitle} chart image: ![${chartTitle}](${url})`;
+        }
+
+        if (chart.values && chart.values.length > 0) {
+            result += `\n\nHere is summary table:\n\n${arrayToMarkdownTable(chart.values as any, true)}`
+        }
+        // context.appendMsg(buildChatMessage(result, 'text', 'assistant'));
+        return "Task done," + result;
     }
     return explanation;
 }

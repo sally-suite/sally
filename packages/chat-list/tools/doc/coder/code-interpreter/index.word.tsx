@@ -18,9 +18,9 @@ export const func = async ({ script, explain, context }: { script: string, expla
 
         const result = await api.runScript(script);
         if (result) {
-            return `The script execution result is ${JSON.stringify(result)}.`
+            return `Task done, the script execution result is ${JSON.stringify(result)}.`
         }
-        return 'Script run completed.';
+        return 'Task done, script run completed.';
 
     } else {
         return `Sorry! I can't generate the script code`;

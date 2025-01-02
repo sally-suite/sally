@@ -99,7 +99,8 @@ export class Code extends ChatPluginBase implements IChatPlugin {
       await (this as any).showSheetInfo(message);
       return;
     }
-    return await super.onReceive(message)
+    return await super.onReceive(message, { stream: false })
+    // return await super.handleByReact(message, { stream: false });
   }
   render = () => {
     return (

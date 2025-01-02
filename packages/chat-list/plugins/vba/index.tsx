@@ -45,19 +45,19 @@ export class Code extends ChatPluginBase implements IChatPlugin {
       <ContextSheet address={sheetInfo.activeRange} />
     )
   }
-  onReceive = async (message: IChatMessage) => {
-    const { setTyping } = this.context;
-    if (!message.content) {
-      return;
-    }
-    setTyping(true);
-    if (this.memory.length == 0) {
-      setTyping(true);
-      await (this as any).showSheetInfo(message);
-      return;
-    }
-    return await super.onReceive(message)
-  }
+  // onReceive = async (message: IChatMessage) => {
+  //   const { setTyping } = this.context;
+  //   if (!message.content) {
+  //     return;
+  //   }
+  //   setTyping(true);
+  //   if (this.memory.length == 0) {
+  //     setTyping(true);
+  //     await (this as any).showSheetInfo(message);
+  //     return;
+  //   }
+  //   return await super.onReceive(message)
+  // }
   render = () => {
     return <VbaRender />
   }

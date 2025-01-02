@@ -1534,7 +1534,11 @@ export async function createPivotSheet({
     values?: IValuesParams[],  // column property is 1-based index
     filters?: number[]  // 1-based column index
 
-}) {
+}): Promise<{
+    pivotSheetName: string,
+    pivotTableName: string
+    values: string[][]
+} | null> {
     return await Excel.run(async (context) => {
         try {
             if (!source_range) {
@@ -1674,14 +1678,15 @@ export async function createPivotSheet({
             pivotSheet.activate();
 
             pivotSheet.load("name");
-            // const pivotRange = pivotTable.layout.getRange();
-            // pivotRange.load(["address"]);
             await context.sync();
 
+            const rang = await pivotSheet.getUsedRange(true);
+            rang.load('values');
+            await context.sync();
             return {
                 pivotSheetName: pivotSheet.name,
                 pivotTableName: title,
-                // dataRange: pivotRange.address,  // 返回数据区域的地址
+                values: rang.values
                 // valueColumns: valueColumns  // 返回值列的索引信息
             };
 
@@ -1752,7 +1757,7 @@ export async function createPivotChart({
 
             let chartImage = ({
                 image: `data:image/jpeg;base64,${base64.value}`,
-                title: chart.title.text
+                title: chart.title.text,
             });
 
 
@@ -1792,8 +1797,9 @@ export async function createPivotTable({
         chartTitle: string;
     }
 }): Promise<{
-    image: string;
-    title: string;
+    image?: string;
+    title?: string;
+    values?: string[][];
 } | null> {
 
     if (chartConfig.chartType == 'Scatter'
@@ -1827,6 +1833,7 @@ export async function createPivotTable({
 
         if (!result)
             return null;
+
         if (chartConfig && chartConfig.chartType) {
             const chartImage = await createPivotChart({
                 pivotSheetName: result.pivotSheetName,
@@ -1835,9 +1842,15 @@ export async function createPivotTable({
                 chartTitle: chartConfig.chartTitle,
             })
 
-            return chartImage;
+            return {
+                image: chartImage.image,
+                title: chartImage.title,
+                values: result.values
+            };
         } else {
-            return null;
+            return {
+                values: result.values
+            };
         }
     }
 }

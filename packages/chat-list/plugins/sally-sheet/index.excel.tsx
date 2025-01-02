@@ -190,28 +190,34 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     //   }
     // });
 
-    // await sheetApi.createPivotTable({
-    //   source_range: "A1:D14",
-    //   title: 'Sales',
-    //   rows: [4],
+    // const result = await sheetApi.createPivotTable({
+    //   "title": "City Sales Orders and Revenue Analysis",
+    //   "source_range": "Sheet1!A1:D11",
+    //   "rows": [1],
     //   "columns": [],
-    //   values: [
-    //     {
-    //       "column": 2,
-    //       "summarize_by": "SUM",
-    //       "title": "Total Sales",
-    //     },
+    //   "values": [
     //     {
     //       "column": 3,
-    //       "summarize_by": "SUM",
     //       "title": "Total Orders",
-    //     }
+    //       "summarize_by": "SUM"
+    //     },
+    //     // {
+    //     //   "column": 4,
+    //     //   "title": "Total Revenue",
+    //     //   "summarize_by": "SUM"
+    //     // },
+    //     // {
+    //     //   "column": 4,
+    //     //   "title": "Average Order Revenue",
+    //     //   "summarize_by": "AVERAGE"
+    //     // }
     //   ],
-    //   chartConfig: {
-    //     chartTitle: 'aa',
-    //     chartType: 'Bar'
+    //   "chartConfig": {
+    //     "chartType": "Bar",
+    //     "chartTitle": "City Sales Performance Comparison"
     //   }
     // });
+    // console.log(result)
 
   };
   onSend = (input: IChatMessage) => {

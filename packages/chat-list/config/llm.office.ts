@@ -11,10 +11,10 @@ export const MODEL_LIST = [
         value: 'gpt-4o-mini',
         name: 'GPT-4o-mini'
     },
-    // {
-    //     value: 'deepseek-chat',
-    //     name: 'DEEPSEAK-V3'
-    // },
+    {
+        value: 'deepseek-chat',
+        name: 'DEEPSEAK-V3'
+    },
     {
         value: 'gpt-4o',
         name: 'GPT-4o'
@@ -23,10 +23,14 @@ export const MODEL_LIST = [
         value: 'o1-mini',
         name: 'o1-mini'
     },
-    // {
-    //     value: 'claude-3.5-sonnet',
-    //     name: 'CLAUDE-3.5'
-    // }
+    {
+        value: 'claude-3.5-haiku',
+        name: 'CLAUDE-3.5-haiku'
+    },
+    {
+        value: 'claude-3.5-sonnet',
+        name: 'CLAUDE-3.5-sonnet'
+    }
     // {
     //     value: 'gemini-pro',
     //     name: 'GEMINI'

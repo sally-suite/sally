@@ -68,7 +68,7 @@ export interface ISheetService {
             chartType: any;
             chartTitle: string;
         }
-    }) => void;
+    }) => Promise<{ image: string, title: string, values?: string[][] }>;
     copySheet: (sourceSheet: string, targetSheet: string) => string;
     activeSheet: (sheetName: string, dataRange?: string) => void;
 }
