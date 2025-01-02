@@ -12,6 +12,10 @@ export const MODEL_LIST = [
         name: 'GPT-4o-mini'
     },
     {
+        value: 'deepseek-chat',
+        name: 'DEEPSEAK-V3'
+    },
+    {
         value: 'gpt-4o',
         name: 'GPT-4o'
     },
@@ -20,8 +24,12 @@ export const MODEL_LIST = [
         name: 'o1-mini'
     },
     {
+        value: 'claude-3.5-haiku',
+        name: 'CLAUDE-3.5-haiku'
+    },
+    {
         value: 'claude-3.5-sonnet',
-        name: 'CLAUDE-3.5'
+        name: 'CLAUDE-3.5-sonnet'
     }
     // {
     //     value: 'gemini-pro',

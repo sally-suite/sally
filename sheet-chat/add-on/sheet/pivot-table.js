@@ -29,7 +29,7 @@ function createPivotTable({
   filters = [],
   chartConfig = {},
 }) {
-  var spreadsheet = SpreadsheetApp.getActive();
+  var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   var sourceData = spreadsheet.getRange(source_range);
   var rowIndexs = getColumnNumberByTitle(sourceData, rows);
   var colIndexs = getColumnNumberByTitle(sourceData, columns);
@@ -125,9 +125,11 @@ function createPivotTable({
 
   const blob = chart.getAs('image/jpeg');
   const image = `data:image/jpeg;base64,${blobToBase64(blob)}`;
+  const pivotValues = pivotRange.getValues();
   return {
     image,
     title: chartTitle,
+    values: pivotValues,
   };
 }
 
