@@ -61,7 +61,7 @@ export const setLocalStore = (key: string, value: any = {}) => {
   if (!localStore) {
     localStore = memoryStore;
   }
-  if (value == null || typeof value === 'undefined') {
+  if (value == null || typeof value === 'undefined' || value === '') {
     localStore?.removeItem(key);
   } else {
     localStore?.setItem(key, JSON.stringify(value));
@@ -74,7 +74,7 @@ export const setChromeStore = (key: string, value: any = {}) => {
     if (chrome?.storage?.sync) {
       // console.log('getToken', token)
       let val = value;
-      if (value == null || typeof value === 'undefined') {
+      if (value == null || typeof value === 'undefined' || value === '') {
         val = '';
       } else {
         val = JSON.stringify(value);
@@ -293,8 +293,12 @@ export const setApiConfig = async (model: string, apiKey: string, baseUrl: strin
   const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
   if (apiKey) {
     setChromeStore(apiLocalKey, apiKey)
+  } else {
+    setChromeStore(apiLocalKey, '')
   }
   if (baseUrl) {
     setChromeStore(apiBaseUrlKey, baseUrl)
+  } else {
+    setChromeStore(apiBaseUrlKey, '')
   }
 }

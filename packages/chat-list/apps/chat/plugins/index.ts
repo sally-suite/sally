@@ -31,7 +31,7 @@ export const plugins = [
     // Uml,
     Stock,
     // Crypto,
-    Claude,
+    // Claude,
     Eric
 ];
 

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import styles from './index.module.css';
 import { IPagePlugin, SelectedRange } from '../plugins/types';
 import cn from 'classnames';
-import { Globe, Menu, Pin, X, } from 'lucide-react';
+import { Menu, Pin, Settings, X, } from 'lucide-react';
 import Tooltip from 'chat-list/components/tooltip';
 import { useTranslation } from 'react-i18next';
 import DropdownMenu from '../dropdown-menu';
@@ -74,9 +74,9 @@ export default function Toolbar(props: IToolbarProps) {
         })
 
         options = options.concat([{
-            value: 'language',
-            text: t('language_setting'),
-            icon: Globe,
+            value: 'setting',
+            text: t('setting'),
+            icon: Settings,
         }])
         setSettingOptions(options)
     }
@@ -154,7 +154,7 @@ export default function Toolbar(props: IToolbarProps) {
             <DropdownMenu
                 options={settingOptions}
                 renderOption={(item) => {
-                    if (item.value === 'language') {
+                    if (item.value === 'setting') {
                         return (
                             <div
                                 key={item.value}

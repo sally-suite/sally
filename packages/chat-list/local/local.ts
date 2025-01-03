@@ -84,7 +84,7 @@ export const setLocalStore = (key: string, value: any = {}) => {
   if (!localStore) {
     localStore = memoryStore;
   }
-  if (value == null || typeof value === 'undefined') {
+  if (value == null || typeof value === 'undefined' || value == '') {
     localStore?.removeItem(key);
   } else {
     localStore?.setItem(key, JSON.stringify(value));
@@ -244,8 +244,12 @@ export const setApiConfig = async (model: string, apiKey: string, baseUrl: strin
   const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
   if (apiKey) {
     setLocalStore(apiLocalKey, apiKey)
+  } else {
+    setLocalStore(apiLocalKey, '')
   }
   if (baseUrl) {
     setLocalStore(apiBaseUrlKey, baseUrl)
+  } else {
+    setLocalStore(apiBaseUrlKey, '')
   }
 }

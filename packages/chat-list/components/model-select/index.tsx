@@ -249,9 +249,6 @@ export const ModelSelect = (props: IModelSelectProps) => {
                     }
                     {item.name}
                 </div>
-                {/* <span className=" text-[12px] text-[#858585] ml-1">
-                    {ModelTip[item.value]}
-                </span> */}
                 {
                     ModelTip?.[item.value] && ModelTip?.[item.value].length > 0 && (
                         <div className="flex flex-row items-center space-x-1 px-1 mt-1 pl-7">

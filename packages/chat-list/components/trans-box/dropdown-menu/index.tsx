@@ -3,6 +3,7 @@ import { LucideIcon } from 'lucide-react';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import useDir from '../store/useDir';
+import { cn } from 'chat-list/lib/utils';
 
 interface Option {
     [key: string]: any;
@@ -14,6 +15,7 @@ interface Option {
 }
 
 interface DropdownMenuProps {
+    className?: string;
     options: Option[];
     onChange: (value: string, subValue?: string) => void;
     children: React.ReactNode;  // 允许传入自定义触发元素
@@ -24,7 +26,7 @@ interface DropdownMenuProps {
     onClose?: () => void;
 }
 
-const DropdownMenu: React.FC<DropdownMenuProps> = ({ onOpen, onClose, valueField = 'value', textField = 'text', options, onChange, renderOption, children }) => {
+const DropdownMenu: React.FC<DropdownMenuProps> = ({ className, onOpen, onClose, valueField = 'value', textField = 'text', options, onChange, renderOption, children }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [menuPosition, setMenuPosition] = useState({ top: '100%', left: 0, reverse: false });
     const buttonRef = useRef<HTMLDivElement | null>(null);
@@ -89,7 +91,7 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ onOpen, onClose, valueField
     return (
         <div
             dir={dir}
-            className="relative w-full h-full flex items-center justify-center "
+            className={cn("relative w-full h-full flex items-center justify-center", className)}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
         >
@@ -98,7 +100,7 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ onOpen, onClose, valueField
             </div >
             {isOpen && (
                 <div ref={menuRef}
-                    className=" absolute z-10 w-56 pt-1 origin-top-right bg-transparent  animate-slide-down"
+                    className=" absolute z-10 min-w-56 pt-1 origin-top-right bg-transparent  animate-slide-down"
                     style={{ top: menuPosition.top, left: menuPosition.left }}
                 >
                     <div

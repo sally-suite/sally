@@ -7,6 +7,16 @@ import Checkbox from '../checkbox';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitch from '../language-switch'
 import useDir from '../store/useDir';
+import { Input } from 'chat-list/components/ui/input';
+import { getApiConfig, getModel, setApiConfig, setModel } from 'chat-list/local/local';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'chat-list/components/ui/select';
+import { cn } from 'chat-list/lib/utils';
+import { MODEL_LIST } from 'chat-list/config/llm';
+import DropdownMenu from '../dropdown-menu';
+import { ChevronUp, X } from 'lucide-react';
+import { Button } from 'chat-list/components/ui/button';
+import { ModelIcon, ModelTip } from 'chat-list/config/model';
+import { Badge } from 'chat-list/components/ui/badge';
 export interface ISettingProps {
     disableSetting: { localDisable: boolean, globalDisable: boolean },
     list: { id: string, name: string }[]
@@ -16,9 +26,15 @@ export interface ISettingProps {
 }
 
 export default function Setting(props: ISettingProps) {
-    const { list, onChange, disableSetting = { localDisable: false, globalDisable: false }, onDisableSetting } = props;
+    const { list, onChange, disableSetting = { localDisable: false, globalDisable: false }, onDisableSetting, onClose } = props;
     const { t } = useTranslation('side')
     const { dir } = useDir();
+    const [open, setOpen] = useState(false)
+    const [setting, setSetting] = useState<{ model: string, apiKey: string, baseUrl: string, custom?: boolean }>({
+        model: 'gpt-4o-mini',
+        baseUrl: '',
+        apiKey: ''
+    })
     const [plgs, setPlgs] = useState([])
     const onCheckPlugins = (id: string) => {
         const checked = list.find(p => p.id === id) ? true : false;
@@ -36,6 +52,29 @@ export default function Setting(props: ISettingProps) {
         onDisableSetting?.(v);
     }
 
+    const onValueChange = async (name: string, e: any) => {
+        setSetting({ ...setting, [name]: e.target.value });
+    }
+
+    const onConfirm = () => {
+        setApiConfig(setting.model, setting.apiKey, setting.baseUrl);
+        setModel(setting.model)
+        onClose?.();
+    }
+
+    const onModelChange = (value: string) => {
+        setSetting({ ...setting, model: value });
+    }
+    const initKey = async () => {
+        const model = await getModel();
+        const config = await getApiConfig(model);
+        console.log(config)
+        setSetting({
+            model: config.model,
+            apiKey: config.apiKey,
+            baseUrl: config.apiHost
+        })
+    }
     useEffect(() => {
         const ps = list.map(item => {
             return plugins
@@ -44,6 +83,10 @@ export default function Setting(props: ISettingProps) {
         setPlgs(ps);
 
     }, [list])
+
+    useEffect(() => {
+        initKey();
+    }, [])
 
     return (
         <div dir={dir} className={styles.setting}>
@@ -99,6 +142,87 @@ export default function Setting(props: ISettingProps) {
                         {t('disable_globally')}
                     </div>
                 </div>
+            </div>
+            <div className='mt-4'>
+                <div className="text-base font-bold">
+                    MODEL SETTING
+                </div>
+                <div className="flex flex-col items-start text-sm mt-2 mb-4">
+                    <div className="p-1 w-full flex flex-row items-center">
+                        <h3 className="input-label w-24 shrink-0 mr-2">MODEL:</h3>
+                        <div className='flex flex-row justify-start'>
+                            <DropdownMenu
+                                className='w-auto border p-2 rounded cursor-pointer'
+                                options={MODEL_LIST.map(({ value, name }) => {
+                                    return {
+                                        value,
+                                        text: name
+                                    }
+                                })}
+                                onClose={() => {
+                                    setOpen(false)
+                                }}
+                                onOpen={() => {
+                                    setOpen(true)
+                                }}
+                                onChange={onModelChange}
+                                renderOption={(item) => {
+                                    return (
+                                        <div className='flex flex-row w-[250px] bg-white items-center justify-start px-1 py-1 hover:bg-gray-100 rounded m-1 overflow-hidden' onClick={() => {
+                                            onModelChange(item.value)
+                                        }}>
+                                            <div className="flex flex-row items-center px-1 font-bold text-sm shrink-0">
+                                                {
+                                                    ModelIcon[item.value] && (
+                                                        <img src={ModelIcon[item.value]} alt="" className="h-4 w-4 shrink-0" />
+                                                    )
+                                                }
+                                                <span className=' whitespace-nowrap ml-1'>
+                                                    {item.text}
+                                                </span>
+                                            </div>
+                                            {
+                                                ModelTip?.[item.value] && ModelTip?.[item.value].length > 0 && (
+                                                    <Badge variant="outline" className='px-1'>
+                                                        {ModelTip?.[item.value][0]}
+                                                    </Badge>
+                                                )
+                                            }
+                                        </div>
+                                    )
+                                }}
+                            >
+                                <span className='flex flex-row items-center font-semibold group'>
+                                    {
+                                        setting.model
+                                    }
+                                    <ChevronUp className={(cn(
+                                        'h-4 w-4 group-hover:rotate-180 transition-all duration-300 ease-in-out ml-2',
+                                        open ? "rotate-180" : ""))
+                                    } />
+                                </span>
+                            </DropdownMenu>
+                        </div>
+                    </div>
+                    <div className="p-1 w-full flex flex-row items-center">
+                        <h3 className="input-label mr-2 whitespace-nowrap w-24 shrink-0 ">API KEY:</h3>
+                        <Input placeholder={'API KEY'} value={setting.apiKey} onChange={onValueChange.bind(null, 'apiKey')} />
+                    </div>
+                    <div className="p-1 w-full flex flex-row items-center">
+                        <h3 className="input-label whitespace-nowrap mr-2 w-24 shrink-0 ">BASE URL:</h3>
+                        <Input placeholder={'https://api.openai.com/v1'} value={setting.baseUrl} onChange={onValueChange.bind(null, 'baseUrl')} />
+                    </div>
+                </div>
+            </div>
+            <div className='p-1 flex flex-row space-x-1 items-center justify-end'>
+                <Button size='sm' onClick={onConfirm} >
+                    {t('base:common.confirm', 'Confirm')}
+                </Button>
+                <Button size='sm' variant='secondary' onClick={() => {
+                    onClose?.();
+                }}>
+                    {t('base:common.close', 'Close')}
+                </Button>
             </div>
         </div>
     )
