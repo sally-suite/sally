@@ -1,6 +1,6 @@
 
 import React, { useEffect, useRef, useState } from 'react'
-import { Grid3X3 } from 'lucide-react';
+import { Grid3X3, RefreshCw } from 'lucide-react';
 import Button from '../button'
 import sheetApi from '@api/sheet'
 import { cn } from 'chat-list/lib/utils';
@@ -55,7 +55,7 @@ export default function CheckContext({ className = '' }: { className?: string })
     }
 
     const initEvent = async () => {
-        return sheetApi?.registSelectEvent(async ({ _address, values }) => {
+        return sheetApi?.registSelectEvent?.(async ({ _address, values }) => {
             if (plugin.memory.length > 0) {
                 return;
             }
@@ -130,12 +130,26 @@ export default function CheckContext({ className = '' }: { className?: string })
 
     return (
         <div className={cn('flex flex-row items-center h-6 mb-1 px-0 w-auto text-sm bg-white border-b justify-start sm:w-auto  rounded-t-sm relative', className)}>
-            <Button className='context-button' variant='ghost'
-                icon={Grid3X3}
+            <div
+                className='flex flex-row items-center text-sm ml-1 space-x-1 cursor-pointer'
                 onClick={updateContext}
             >
-                {address}
-            </Button>
+                <Grid3X3 className='h-4 w-4' />
+                <span>
+                    {address}
+                </span>
+            </div>
+            <div className={cn(
+                'border-none cursor-pointer ml-1',
+                status == 'running' ? " text-gray-300" : ""
+            )}
+                onClick={updateContext}
+            >
+                <RefreshCw className={cn(
+                    'h-4 w-4',
+                    status == 'running' ? "rotate" : ""
+                )} />
+            </div>
         </div >
     )
     // return (

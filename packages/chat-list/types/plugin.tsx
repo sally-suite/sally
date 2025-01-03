@@ -1199,10 +1199,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         }
                         if (res.content) {
                             if (!isAppend) {
-                                setStatus('processing');
+                                isAppend = true;
+                                // setStatus('processing');
                                 resMsg.content = res.content;
                                 appendMsg(resMsg);
-                                isAppend = true;
                             } else {
                                 resMsg.content = res.content;
                                 updateMsg(resMsg._id, resMsg)

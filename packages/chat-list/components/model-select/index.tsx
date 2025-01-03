@@ -13,7 +13,7 @@ import userApi from '@api/user'
 import gptApi from '@api/gpt'
 import { cn } from "chat-list/lib/utils";
 import ModelSetting from 'chat-list/components/model-setting'
-import { Plus } from "lucide-react"
+import { Plus, Settings, Trash } from "lucide-react"
 import { useTranslation } from 'react-i18next';
 
 import Tooltip from '../tooltip';
@@ -65,12 +65,16 @@ const getUserModels = async () => {
     return list;
 }
 
+interface IModel {
+    value: string, name: string, custom?: boolean
+}
+
 export const ModelSelect = (props: IModelSelectProps) => {
     const { type = 'chat', className, value, onChange } = props;
     const [open, setOpen] = useState(false)
     const { appendMsg, setAgentTools, plugin, user, setModel } = useChatState();
 
-    const [models, setModels] = useState<{ value: string, name: string }[]>([]);
+    const [models, setModels] = useState<IModel[]>([]);
     const [modelMap, setModelMap] = useState<{ [x: string]: string }>({});
     // const { value: isAlert, setValue: setIsAlert } = useLocalStore('gemini-key-alert', false);
     const [isAlert, setIsAlert] = useState(false)
@@ -82,6 +86,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
     const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${value}`;
     const apiKey = getLocalStore(apiLocalKey);
     const baseUrl = getLocalStore(apiBaseUrlKey);
+    const [custom, setCustom] = useState(false);
     const [loading, setLoading] = useState(true);
 
     const checkApiKey = async () => {
@@ -123,6 +128,8 @@ export const ModelSelect = (props: IModelSelectProps) => {
         }
 
         setIsEdit(true);
+        const custom = !MODEL_LIST.some(p => p.value == value);
+        setCustom(custom);
         onChange(value);
     }
     const onModelChange = async ({ model, apiKey, baseUrl }: { model: string, apiKey: string, baseUrl: string }) => {
@@ -133,6 +140,14 @@ export const ModelSelect = (props: IModelSelectProps) => {
             setOpen(false);
             return;
         }
+        if (model.startsWith('claude')) {
+            models.filter(p => p.value.startsWith('claude')).forEach(async ({ value }) => {
+                await setApiConfig(value, apiKey, baseUrl);
+            })
+            setOpen(false);
+            return;
+        }
+
 
         // const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;
         // const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
@@ -155,20 +170,25 @@ export const ModelSelect = (props: IModelSelectProps) => {
     }
     const onRemove = async (model: string) => {
         await gptApi.removeModel(model)
-        onChange('gpt-4o-mini')
         await loadModels();
+        onChange('gpt-4o-mini')
         setOpen(false);
     }
     const setDefaultModel = async (list: string[]) => {
+        let val = value;
         if (value) {
-            if (list.findIndex(p => p === value) === -1) {
-                const val = list[0] as GptModel;
-                setModel(val);
+            let val = value;
+            if (list.findIndex(p => p === val) === -1) {
+                val = list[0] as GptModel;
             }
         } else {
-            const val = list[0] as GptModel;
-            setModel(val);
+            val = list[0] as GptModel;
+
         }
+        setModel(val);
+        const custom = !MODEL_LIST.some(p => p.value == val);
+        setCustom(custom);
+
     }
     const initModelMap = async (modelList: { value: string, name: string }[]) => {
         const map = modelList.reduce((prev, cur) => {
@@ -182,12 +202,13 @@ export const ModelSelect = (props: IModelSelectProps) => {
 
     const loadModels = async () => {
         try {
-            let modelList = type === 'chat' ? getModelList(user?.version) : VISION_MODEL_LIST;
+            let modelList: IModel[] = type === 'chat' ? getModelList(user?.version) : VISION_MODEL_LIST;
             if (plugin.models) {
                 modelList = plugin.models.map((item) => {
                     return {
                         value: item,
-                        name: item
+                        name: item,
+                        custom: false
                     }
                 })
             }
@@ -275,51 +296,45 @@ export const ModelSelect = (props: IModelSelectProps) => {
         initModelList();
     }, [user?.version, user?.isAuthenticated])
 
+    if (loading) {
+        return (
+            <div className="flex flex-row items-center">
+                <Loading className="mr-2 h-6" />
+            </div>
+        )
+    }
     return (
         <div className="flex flex-row items-center">
-            {
-                loading && <Loading className="mr-2 h-6" />
-            }
-            {
-                !loading && (
-                    <Select
-                        value={value}
-                        defaultValue={renderDefaultValue()}
-                        onValueChange={onValueChange}
-                    >
-                        <SelectTrigger className={cn("h-6 min-w-[90px] rounded-full", className)}>
-                            <SelectValue placeholder="Theme" >
-                                {modelMap[value]}
-                            </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent side="top" className="-left-2 ">
-                            {
-                                renderModelList()
-                            }
-                            <hr className="my-1" />
-                            <SelectItem hideIndicator={true} className="h-6 cursor-pointer" value={'new-model'}>
-                                <div className="flex flex-row items-center h-6 text-sm cursor-pointer" >
-                                    <Plus height={16} width={16} className="mx-2 shrink-0" />New Model
-                                </div>
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
-                )
-            }
+            <Select
+                value={value}
+                defaultValue={renderDefaultValue()}
+                onValueChange={onValueChange}
+            >
+                <SelectTrigger className={cn("h-6 min-w-[90px] rounded-full", className)}>
+                    <SelectValue placeholder="Theme" >
+                        {modelMap[value]}
+                    </SelectValue>
+                </SelectTrigger>
+                <SelectContent side="top" className="-left-2 ">
+                    {
+                        renderModelList()
+                    }
+                    <hr className="my-1" />
+                    <SelectItem hideIndicator={true} className="h-6 cursor-pointer" value={'new-model'}>
+                        <div className="flex flex-row items-center h-6 text-sm cursor-pointer" >
+                            <Plus height={16} width={16} className="mx-2 shrink-0" />New Model
+                        </div>
+                    </SelectItem>
+                </SelectContent>
+            </Select>
 
-            {
-                (!value.startsWith('glm')) && (
-                    <Tooltip tip={t('common.set_openai_key', 'Set OpenAI Key')}>
-                        <Icon name='openai' className="ml-1 cursor-pointer shrink-0" style={{
-                            width: 16,
-                            height: 16
-                        }} onClick={() => {
-                            setIsEdit(true);
-                            onOpen(true)
-                        }} />
-                    </Tooltip>
-                )
-            }
+            <Settings
+                className="h-4 w-4 ml-1 cursor-pointer shrink-0"
+                onClick={() => {
+                    setIsEdit(true);
+                    onOpen(true)
+                }}
+            />
 
             {
                 !isEdit && (
@@ -329,7 +344,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
             }
             {
                 isEdit && (
-                    <ModelSetting isEdit={isEdit} value={{ model: value, baseUrl, apiKey }} onOpen={onOpen} open={open} onChange={onModelChange} onRemove={onRemove} />
+                    <ModelSetting isEdit={isEdit} value={{ model: value, baseUrl, apiKey, custom }} onOpen={onOpen} open={open} onChange={onModelChange} onRemove={onRemove} />
 
                 )
             }
@@ -358,30 +373,6 @@ export const ModelSelect = (props: IModelSelectProps) => {
                     </Modal>
                 )
             }
-
-            {/* <Modal
-                title='No Gemini API Key'
-                open={open}
-                showConfirm={true}
-                showClose={false}
-                onConfirm={onConfirm}
-                onClose={() => {
-                    setOpen(false);
-                    setIsAlert(true)
-                }}
-                confirmText="Ok"
-            >
-                <p className="px-1">
-                    Sorry~ you haven&apos;t set up your Gemini API Key yet.You can get one at this link {" "}
-                    <a
-                        className=" text-blue-700"
-                        target="_blank"
-                        href="https://makersuite.google.com/" rel="noreferrer"
-                    >
-                        Gemini AI
-                    </a>.
-                </p>
-            </Modal> */}
         </div>
 
     )

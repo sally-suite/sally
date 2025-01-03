@@ -1,26 +1,27 @@
 import React, { useEffect, useState } from 'react'
 import Modal from 'chat-list/components/modal'
-import { Loader2 } from 'lucide-react';
+import { Loader2, Trash } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
 import { USER_SET_MODEL_API_KEY } from 'chat-list/config/openai';
 import { useTranslation } from 'react-i18next';
 import { getApiConfig, setLocalStore } from 'chat-list/local/local';
 import Button from '../button';
+import IconButton from '../icon-button';
 
 interface IModelSettingProps {
     isEdit: boolean;
     open: boolean;
     onOpen: (open: boolean) => void;
-    value: { model: string, baseUrl?: string, apiKey?: string }
+    value: { model: string, baseUrl?: string, apiKey?: string, custom?: boolean }
     onChange: (value: { model: string, baseUrl: string, apiKey: string }) => void
     onRemove?: (model: string) => void;
 }
 
 export default function ModelSetting(props: IModelSettingProps) {
-    const { isEdit, open, value = { model: '', baseUrl: '', apiKey: '' }, onChange, onOpen, onRemove } = props;
+    const { isEdit, open, value = { model: '', baseUrl: '', apiKey: '', custom: false }, onChange, onOpen, onRemove } = props;
     const { t } = useTranslation();
     // const [open, setOpen] = useState(visible);
-    const [setting, setSetting] = useState<{ model: string, apiKey: string, baseUrl: string }>({
+    const [setting, setSetting] = useState<{ model: string, apiKey: string, baseUrl: string, custom?: boolean }>({
         model: value.model,
         baseUrl: value.baseUrl,
         apiKey: ''
@@ -62,9 +63,9 @@ export default function ModelSetting(props: IModelSettingProps) {
     // }, [value.model]);
 
     useEffect(() => {
-        const { model, baseUrl, apiKey } = value;
+        const { model, baseUrl, apiKey, custom } = value;
         setSetting({
-            model, baseUrl, apiKey
+            model, baseUrl, apiKey, custom
         })
     }, [value])
 
@@ -118,21 +119,20 @@ export default function ModelSetting(props: IModelSettingProps) {
                         </li>
                     </ol>
                 </p>
-                <div className='p-1 flex flex-row space-x-1'>
+                <div className='p-1 flex flex-row space-x-1 items-center'>
                     <Button onClick={onConfirm}>
                         {t('common.confirm', 'Confirm')}
                     </Button>
                     <Button variant="secondary" onClick={onClear} >
                         {t('common.clear', 'Clear')}
                     </Button>
+                    {
+                        isEdit && (setting.custom) && (
+                            <IconButton className='shrink-0 border-0 text-red-500 h-8 w-8' icon={Trash} onClick={() => onRemove(setting.model)} >
 
-                    {/* {
-                        isEdit && !(setting.model === 'gpt-3.5-turbo' || setting.model === 'gpt-4o' || setting.model === 'gpt-4') && (
-                            <Button variant='destructive' onClick={() => onRemove(setting.model)} >
-                                {t('common.remove', 'Remove')}
-                            </Button>
+                            </IconButton>
                         )
-                    } */}
+                    }
                 </div>
             </Modal>
         </>

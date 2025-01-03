@@ -124,7 +124,7 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
         }));
     }
     const initEvent = async () => {
-        return sheetApi?.registSelectEvent(async ({ address, values }) => {
+        return sheetApi?.registSelectEvent?.(async ({ address, values }) => {
 
             setFormData({
                 ...formData,
