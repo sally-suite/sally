@@ -147,6 +147,20 @@ export const ModelSelect = (props: IModelSelectProps) => {
             setOpen(false);
             return;
         }
+        if (model == 'o1-mini') {
+            models.filter(p => p.value.startsWith('o1-mini')).forEach(async ({ value }) => {
+                await setApiConfig(value, apiKey, baseUrl);
+            })
+            setOpen(false);
+            return;
+        }
+        if (model == 'deepseek-chat') {
+            models.filter(p => p.value.startsWith('deepseek')).forEach(async ({ value }) => {
+                await setApiConfig(value, apiKey, baseUrl);
+            })
+            setOpen(false);
+            return;
+        }
 
 
         // const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;
