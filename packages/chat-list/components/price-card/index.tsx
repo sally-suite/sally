@@ -43,7 +43,7 @@ export default function PriceCard() {
         return null;
     }
 
-    if (versions[user.version]) {
+    if (user.points <= 0 && versions[user.version]) {
         return (
             <a href='https://www.sally.bot/profile' target='_blank' rel="noreferrer" className='text-xs rounded-full border py-[2px] px-2 cursor-pointer'>
                 {user.version.toUpperCase()}
@@ -73,51 +73,6 @@ export default function PriceCard() {
                 {
                     points < 1000 && (
                         <>
-                            {/* <div className='text-sm text-left'>
-                                <div>
-                                    1M <span className=' text-gray-500'>credits</span>
-                                </div>
-                                <div>
-                                    ={(1 / PointConfig['gpt-4o']).toFixed(1)}M GPT-4o <span className=' text-gray-500'>tokens</span>
-                                </div>
-                                <div>
-                                    ={(1 / PointConfig['gpt-4o-mini']).toFixed(1)}M GPT-4o-mini <span className=' text-gray-500'>tokens</span>
-                                </div>
-                            </div>
-                            <hr className='my-2' />
-                            <div>
-                                {
-                                    Points.map((item, i) => {
-                                        return (
-                                            <div key={i} className='flex flex-row space-x-1  text-sm'>
-                                                <div className='text-sm w-16'>
-                                                    <span className='w-auto'>
-                                                        ${item.price}
-                                                    </span>
-                                                    <span className='mx-1 text-gray-500'>
-                                                        /
-                                                    </span>
-
-                                                    <span className=' text-gray-500'>
-                                                        {(item.point / 100)}M
-                                                    </span>
-                                                </div>
-                                                <div className='text-left px-1 '>
-                                                    ≈
-                                                </div>
-                                                <div>
-                                                    {priceTime[item.price + ""]}
-                                                    <span className=' text-gray-500 ml-1'>
-                                                        {
-                                                            item.price > 2 && t('common.months', 'months')
-                                                        }
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        )
-                                    })
-                                }
-                            </div> */}
                             <div className='flex flex-col space-y-2 text-sm text-center'>
                                 <a className='link' target='_blank' rel="noreferrer" href="https://www.sally.bot/pricing" >
                                     {
