@@ -47,7 +47,7 @@ export default function index(props: ILogButton) {
       {
         !waiting && Icon && <Icon height={16} width={16} className={cn('shrink-0', iconClassName)} />
       }
-      <span className='ml-1'>
+      <span className='mx-1 flex flex-row items-center '>
         {children}
       </span>
     </Button>
