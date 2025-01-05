@@ -66,9 +66,9 @@ const UserProvider = ({ children }: any) => {
       if (userState.key) {
         setToken(userState.key);
       }
-      if (version !== 'pro' && version !== 'standard' && version !== 'trial') {
-        await updatePoints();
-      }
+
+      await updatePoints();
+
       setLoading(false);
     } catch (e) {
       if (e.code == 401) {
@@ -109,9 +109,7 @@ const UserProvider = ({ children }: any) => {
         username: email.split('@')[0],
         isAuthenticated: true
       });
-      if (version !== 'pro' && version !== 'standard' && version !== 'trial') {
-        await updatePoints();
-      }
+      await updatePoints();
     } catch (e) {
       console.log(e.message);
     } finally {

@@ -24,6 +24,10 @@ export interface IUserState {
   username: string;
   email: string;
   image?: string;
+  /**
+   * 1是订阅用户，2是积分用户
+   *  */
+  type?: 1 | 2,
   state: 'free' | 'paid';
   order?: string;
   version?: 'standard' | 'pro' | 'trial' | string;

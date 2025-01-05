@@ -43,15 +43,13 @@ export default function PriceCard() {
         return null;
     }
 
-    if (user.points <= 0 && versions[user.version]) {
+    if (user.type == 1 && versions[user.version]) {
         return (
             <a href='https://www.sally.bot/profile' target='_blank' rel="noreferrer" className='text-xs rounded-full border py-[2px] px-2 cursor-pointer'>
                 {user.version.toUpperCase()}
             </a>
         )
     }
-
-    // const points = realPoints > 0 ? realPoints : 5000 + realPoints;
 
     return (
         <HoverCard >
@@ -88,8 +86,6 @@ export default function PriceCard() {
                         </>
                     )
                 }
-
-
             </HoverCardContent>
         </HoverCard>
     )
