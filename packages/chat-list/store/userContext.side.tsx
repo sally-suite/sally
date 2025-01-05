@@ -50,15 +50,14 @@ const UserProvider = ({ children }: any) => {
         }
       }
       const userState = await userApi.checkUser();
-      const { state, email, version, exp, gptLimit, interval } = userState;
-      console.log(userState)
+      const { state, email, version, exp, interval, type, points } = userState;
       setUser({
         ...user,
+        type,
         email,
         state,
         version,
         exp,
-        gptLimit,
         interval,
         username: email.split('@')[0],
         isAuthenticated: true
@@ -66,10 +65,7 @@ const UserProvider = ({ children }: any) => {
       if (userState.key) {
         setToken(userState.key);
       }
-
-      await updatePoints();
-
-      setLoading(false);
+      setPoints(points)
     } catch (e) {
       if (e.code == 401) {
         setUser({
@@ -96,10 +92,11 @@ const UserProvider = ({ children }: any) => {
       await setToken(token);
       await setLicenseConfig(licenseKey || '');
       const userState = await userApi.checkUser();
-      const { state, email, version, exp, gptLimit, interval } = userState;
+      const { state, email, version, exp, gptLimit, interval, type, points } = userState;
       // console.log(userState)
       setUser({
         ...user,
+        type,
         email,
         state,
         version,
@@ -109,7 +106,7 @@ const UserProvider = ({ children }: any) => {
         username: email.split('@')[0],
         isAuthenticated: true
       });
-      await updatePoints();
+      setPoints(points)
     } catch (e) {
       console.log(e.message);
     } finally {

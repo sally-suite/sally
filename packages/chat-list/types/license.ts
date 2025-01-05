@@ -1,5 +1,6 @@
 export interface IUserOrderState {
     state: "free" | 'paid',
+    type: 1 | 2,
     email: string,
     order: string,
     version: 'standard' | 'pro',

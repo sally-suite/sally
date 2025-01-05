@@ -42,7 +42,7 @@ export default function PriceCard() {
     if (userInfoLoading || !user.isAuthenticated) {
         return null;
     }
-
+    console.log(user.type, user.version)
     if (user.type == 1 && versions[user.version]) {
         return (
             <a href='https://www.sally.bot/profile' target='_blank' rel="noreferrer" className='text-xs rounded-full border py-[2px] px-2 cursor-pointer'>
