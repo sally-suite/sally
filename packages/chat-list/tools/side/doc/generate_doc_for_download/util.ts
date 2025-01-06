@@ -48,7 +48,7 @@ export const generateCatalog = async (input: string, language: string): Promise<
     }, {
         temperature: 0.8,
         max_tokens: 3000,
-        response_format: { "type": "json_object" },
+        // response_format: { "type": "json_object" },
     })
     return extractJsonDataFromMd(result.content)
 }
@@ -74,7 +74,7 @@ export const generatePage = async (title: string, description: string, catalog: 
     }, {
         temperature: 0.8,
         max_tokens: 3000,
-        response_format: { "type": "json_object" },
+        // response_format: { "type": "json_object" },
     })
     return extractJsonDataFromMd(result?.content)
 }

@@ -108,6 +108,9 @@ export const chatStream = async (body: any, callback: any) => {
     const res: any = { content: '', tool_calls: [] };
     const lines = [];
     for await (const line of makeTextSteamLineIterator(reader)) {
+        if (!(line as string).startsWith("data:")) {
+            continue;
+        }
         lines.push(line);
         if (!line || line.includes('[DONE]')) {
             continue;

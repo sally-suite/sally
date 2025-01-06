@@ -307,13 +307,13 @@ export const ModelSelect = (props: IModelSelectProps) => {
         initModelList();
     }, [user?.version, user?.isAuthenticated])
 
-    if (loading) {
-        return (
-            <div className="flex flex-row items-center">
-                <Loading className="mr-2 h-6" />
-            </div>
-        )
-    }
+    // if (loading) {
+    //     return (
+    //         <div className="flex flex-row items-center">
+    //             <Loading className="mr-2 h-6" />
+    //         </div>
+    //     )
+    // }
     return (
         <div className="flex flex-row items-center">
             <Select

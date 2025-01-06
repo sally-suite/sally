@@ -33,3 +33,7 @@ declare module 'gapi' {
     const value: any;
     export default value;
 }
+declare module 'echarts' {
+    const value: any;
+    export default value;
+}

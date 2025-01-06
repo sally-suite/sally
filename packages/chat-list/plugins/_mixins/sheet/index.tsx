@@ -256,9 +256,9 @@ export const dataRangeAnalyzeMixin = {
             input: message.content
         }, {
             stream: false,
-            response_format: {
-                type: "json_object"
-            }
+            // response_format: {
+            //     type: "json_object"
+            // }
         })
         const result = extractJsonDataFromMd(res.content) as { type: '1' | '2' | '3' }
         if (result) {

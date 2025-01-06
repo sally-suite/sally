@@ -127,6 +127,14 @@ export async function generatePPT(data: Presentation): Promise<string> {
                             transparency: element.style?.fill?.transparency || 0,
                         },
                         rectRadius: element.style.rectRadius || 0,
+                        // shadow: {
+                        //     type: 'outer',
+                        //     opacity: 0.4,
+                        //     angle: 45,
+                        //     offset: 3,
+                        //     color: '000000',
+                        //     blur: 4
+                        // }
                     })
                     break;
                 case 'table':

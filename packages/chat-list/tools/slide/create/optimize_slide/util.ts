@@ -42,7 +42,7 @@ export const generatePage = async (description: string, language: string): Promi
     }, {
         temperature: 0.8,
         max_tokens: 3000,
-        response_format: { "type": "json_object" },
+        // response_format: { "type": "json_object" },
     })
     return extractJsonDataFromMd(result?.content)
 }

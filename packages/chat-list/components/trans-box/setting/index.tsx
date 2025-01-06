@@ -17,6 +17,8 @@ import { ChevronUp, X } from 'lucide-react';
 import { Button } from 'chat-list/components/ui/button';
 import { ModelIcon, ModelTip } from 'chat-list/config/model';
 import { Badge } from 'chat-list/components/ui/badge';
+import gptApi from '@api/gpt'
+
 export interface ISettingProps {
     disableSetting: { localDisable: boolean, globalDisable: boolean },
     list: { id: string, name: string }[]
@@ -56,9 +58,10 @@ export default function Setting(props: ISettingProps) {
         setSetting({ ...setting, [name]: e.target.value });
     }
 
-    const onConfirm = () => {
+    const onConfirm = async () => {
         setApiConfig(setting.model, setting.apiKey, setting.baseUrl);
         setModel(setting.model)
+        await gptApi.addModel(setting.model)
         onClose?.();
     }
 
@@ -151,8 +154,10 @@ export default function Setting(props: ISettingProps) {
                     <div className="p-1 w-full flex flex-row items-center">
                         <h3 className="input-label w-24 shrink-0 mr-2">MODEL:</h3>
                         <div className='flex flex-row justify-start'>
-                            <DropdownMenu
-                                className='w-auto border p-2 rounded cursor-pointer'
+                            <Input placeholder={'MODEL NAME'} value={setting.model} onChange={onValueChange.bind(null, 'model')} />
+
+                            {/* <DropdownMenu
+                                className='w-auto border p-2 rounded-md cursor-pointer'
                                 options={MODEL_LIST.map(({ value, name }) => {
                                     return {
                                         value,
@@ -172,11 +177,6 @@ export default function Setting(props: ISettingProps) {
                                             onModelChange(item.value)
                                         }}>
                                             <div className="flex flex-row items-center px-1 font-bold text-sm shrink-0">
-                                                {
-                                                    ModelIcon[item.value] && (
-                                                        <img src={ModelIcon[item.value]} alt="" className="h-4 w-4 shrink-0" />
-                                                    )
-                                                }
                                                 <span className=' whitespace-nowrap ml-1'>
                                                     {item.text}
                                                 </span>
@@ -192,7 +192,7 @@ export default function Setting(props: ISettingProps) {
                                     )
                                 }}
                             >
-                                <span className='flex flex-row items-center font-semibold group'>
+                                <span className='flex flex-row items-center font-semibold group h-4'>
                                     {
                                         setting.model
                                     }
@@ -201,7 +201,7 @@ export default function Setting(props: ISettingProps) {
                                         open ? "rotate-180" : ""))
                                     } />
                                 </span>
-                            </DropdownMenu>
+                            </DropdownMenu> */}
                         </div>
                     </div>
                     <div className="p-1 w-full flex flex-row items-center">
@@ -211,6 +211,9 @@ export default function Setting(props: ISettingProps) {
                     <div className="p-1 w-full flex flex-row items-center">
                         <h3 className="input-label whitespace-nowrap mr-2 w-24 shrink-0 ">BASE URL:</h3>
                         <Input placeholder={'https://api.openai.com/v1'} value={setting.baseUrl} onChange={onValueChange.bind(null, 'baseUrl')} />
+                    </div>
+                    <div className='p-1'>
+                        You can get MODEL and API KEY at: <a className='link' target='_blank' rel="noreferrer" href="https://openrouter.ai/" >OpenRouter</a> or  <a className='link' target='_blank' rel="noreferrer" href="https://platform.openai.com/">Open AI</a>
                     </div>
                 </div>
             </div>

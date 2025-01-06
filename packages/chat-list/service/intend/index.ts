@@ -21,7 +21,7 @@ export const getTool = async (context: string, goal: string, tools: ITool[]) => 
     }, {
         temperature: 0.7,
         stream: false,
-        response_format: { "type": "json_object" },
+        // response_format: { "type": "json_object" },
     })
     return extractJsonDataFromMd(result.content)
 }

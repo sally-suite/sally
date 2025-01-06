@@ -9,7 +9,7 @@ import { AGENT_AGENT, AGENT_TOOL, getLocalStore } from "chat-list/local/local";
 import i18n from 'chat-list/locales/i18n';
 import userApi from '@api/user';
 import ContextText from 'chat-list/components/context-text';
-import { NotSupportToolCallModel } from "chat-list/config/model";
+import { IsSupportToolCallModel, NotSupportToolCallModel } from "chat-list/config/model";
 import taskExecPrompt from 'chat-list/service/react/task_exec.md'
 import taskSummaryPrompt from 'chat-list/service/react/task_summary.md'
 
@@ -779,7 +779,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { tools, toolMap } = this.buildAllTools();
         const tarModel = options.model || model;
 
-        if (NotSupportToolCallModel[tarModel] && tools.length > 0) {
+        if (!IsSupportToolCallModel(tarModel) && tools.length > 0) {
             return await this.handleByReact(message, options);
         }
 
@@ -820,7 +820,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
 
-        let loopCount = 4;
+        let loopCount = 5;
         let isStream = false;
         // if api dos not support stream,use this var to know if it is stream
         try {
@@ -1052,7 +1052,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             content: prompt
         }]
         const result = await chat(
-            { messages, model: 'gpt-4o-mini', temperature: 0.5, stream: true },
+            { messages, temperature: 0.5, stream: true },
             async (done: boolean, res: IChatResult, abort) => {
                 this.abort = abort;
             }
@@ -1082,7 +1082,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             content: message.context ? message.context + '\n\n' + message.content : message.content
         });
 
-        let loopCount = 3;
+        let loopCount = 4;
         try {
             while (loopCount-- > 0) {
                 if (this.context.mute) {

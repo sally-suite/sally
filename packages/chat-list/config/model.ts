@@ -38,3 +38,11 @@ export const NotSupportToolCallModel: { [x: string]: boolean } = {
     'claude-3.5-haiku': true,
     'deepseek-chat': true,
 }
+
+export const IsSupportToolCallModel = (model = '') => {
+    const name = model.toLowerCase();
+    if (name.includes('gpt') || name.includes('o1')) {
+        return true;
+    }
+    return false;
+}
