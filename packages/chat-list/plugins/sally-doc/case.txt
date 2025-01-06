@@ -183,8 +183,15 @@ $$
 | $K$ [veh/km] | 150             | 10             |
 | $\theta$     | 2.5             | 0.2            |
 
-**Solution:**  
-For inductors in series:
+#### 1. Total Purchases by Category:
+
+| Category    | Total Purchase Amount |
+| ----------- | --------------------- |
+| Books       | $59.97                |
+| Clothing    | $794.93               |
+| Electronics | $4049.90              |
+| Furniture   | $2269.98              |
+| Home Goods  | $59.98                |
 
 - **Formula:**  
 $$L_{\text{total}} = L_1 + L_2$$

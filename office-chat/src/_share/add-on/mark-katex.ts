@@ -60,7 +60,7 @@ function processEquations(text: string) {
     });
 
     // 处理行内公式 ($...$)
-    text = text.replace(/\$([^\$]*?)\$/g, (match: any, latex: string) => {
+    text = text.replace(/\$([^\$\n]*?)\$/g, (match: any, latex: string) => {
         const mathML = latexToMathML(latex.trim(), false);
         const ooxml = mathMLToWordOOXML(mathML);
         equations.push({
@@ -480,12 +480,12 @@ export async function markdownToWordOOXML(markdown: string) {
     // 首先转义特殊字符
     // const escapedMarkdown = escapeXmlSpecialChars(markdown);
     // 处理数学公式
-    // console.log('markdown', markdown)
+    console.log('markdown', markdown)
     const { text, equations } = processEquations(markdown);
-    // console.log('text', text)
+    console.log('text', text)
     // 转换Markdown为HTML
     let html = await buildHtml(text) as string;
-    // console.log('html', html)
+    console.log('html', html)
     // 转换HTML为OOXML
     let ooxmls = htmlToOOXML(html, equations)
 
