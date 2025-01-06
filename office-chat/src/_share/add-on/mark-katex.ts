@@ -60,8 +60,21 @@ function processEquations(text: string) {
     });
 
     // 处理行内公式 ($...$)
-    text = text.replace(/\$([^\$\n]*?)\$/g, (match: any, latex: string) => {
-        const mathML = latexToMathML(latex.trim(), false);
+    // text = text.replace(/\$([^\$\n]*?)\$/g, (match: any, content: string) => {
+    text = text.replace(/\$([a-zA-Z\\\(\)\[\]\{\}+\-*/^_=<>,][\s\S]*?)\$/g, (match: any, content: string) => {
+        // text = text.replace(/\$([^\$\n]+?)\$/g, (match, content) => {
+        // // 检查是否是货币格式
+        // if (/^\s*\d[\d,\.\s]*$/.test(content)) {
+        //     // 是货币格式，直接返回原文本
+        //     return match;
+        // }
+
+        // // 检查是否包含数学符号或字母
+        // if (!/[a-zA-Z\\{}()$$$$+\-*\/^_=<>]/.test(content)) {
+        //     // 不包含数学相关字符，可能是货币，返回原文本
+        //     return match;
+        // }
+        const mathML = latexToMathML(content.trim(), false);
         const ooxml = mathMLToWordOOXML(mathML);
         equations.push({
             type: 'inline',
@@ -73,6 +86,57 @@ function processEquations(text: string) {
 
     return { text, equations };
 }
+
+// function processEquations(text: string) {
+//     const equations: any[] = [];
+
+//     // 分离表格和非表格内容
+//     const parts = text.split(/((?:^|\n)\|.*\|(?:\n|$))/g);
+//     console.log(parts)
+//     const processedParts = parts.map(part => {
+//         if (part.trim().startsWith('|') && part.trim().endsWith('|')) {
+//             // 这是表格内容，保持货币符号不变
+//             return part;
+//         } else {
+//             // 非表格内容，处理数学公式
+//             return processMathEquations(part, equations);
+//         }
+//     });
+
+//     return { text: processedParts.join(''), equations };
+// }
+
+// function processMathEquations(text: string, equations: any[]) {
+
+//     // 处理块级公式 ($$...$$)
+//     text = text.replace(/\$\$([\s\S]*?)\$\$/g, (match: any, latex: string) => {
+//         const mathML = latexToMathML(latex.trim(), true);
+//         const ooxml = mathMLToWordOOXML(mathML);
+
+//         equations.push({
+//             type: 'block',
+//             ooxml,
+//             placeholder: `  <p math="true">EQUATION_${equations.length}</p>`
+//         });
+//         return `  <p math="true">EQUATION_${equations.length - 1}</p>`;
+//     });
+
+//     // 处理行内公式 ($...$)
+//     text = text.replace(/\$([^\$\n]*?)\$/g, (match: any, latex: string) => {
+//         // text = text.replace(/\$([a-zA-Z\\\(\)\[\]\{\}+\-*/^_=<>,][\s\S]*?)\$/g, (match: any, latex: string) => {
+
+//         const mathML = latexToMathML(latex.trim(), false);
+//         const ooxml = mathMLToWordOOXML(mathML);
+//         equations.push({
+//             type: 'inline',
+//             ooxml,
+//             placeholder: `<span math="true">EQUATION_${equations.length}</span>`
+//         });
+//         return `<span math="true">EQUATION_${equations.length - 1}</span>`;
+//     });
+
+//     return text;
+// }
 
 function processHeading(node: HTMLElement) {
     const level = parseInt(node.tagName[1]);

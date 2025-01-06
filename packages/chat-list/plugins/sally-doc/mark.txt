@@ -28,6 +28,47 @@
 | Furniture   | $2269.98              |
 | Home Goods  | $59.98                |
 
+**Regional Breakdown:**
+| Region | Total Sales | Avg Order Value |
+|--------|-------------|-----------------|
+| North America | $3,044.85 | $152.24 |
+| Asia | $2,349.97 | $587.49 |
+| Europe | $1,839.94 | $229.99 |
+
+| Column | Value |
+|--------|-------|
+| Price | $123.45 |
+| Formula | $x^2 + y^2$ |
+| Mixed | $100.00 and $\sqrt{2}$ |
+
+
+**Key Metrics:**
+- **Average Rating**: 3.94/5.0
+- **Rating-View Time Correlation**: -0.12
+
+## Recommendations
+
+1. **Product Strategy**
+   - Maintain strong focus on Electronics and Clothing
+   - Consider expanding these popular categories
+   - Investigate potential for Home Goods growth
+
+2. **Regional Optimization**
+   - Study Asian market success factors
+   - Apply high-value purchase strategies to other regions
+   - Target North America for increasing average order value
+
+3. **Payment Methods**
+   - Maintain strong support for Credit Card and PayPal
+   - Consider promotions for Debit Card usage
+   - Explore additional payment options
+
+4. **Customer Experience**
+   - Current satisfaction levels are good (3.94/5.0)
+   - View time doesn't significantly impact ratings
+   - Focus on maintaining product quality standards
+
+
 ##### 2. 结果的解释与意义
 
 - **流量参数 ($Q$)**: 估计的流量参数为 1800 veh/h，反映了在该城市交通条件下，交通流的最大流量水平。与先前研究的结果相似，表明模型在捕捉城市交通流特性方面的有效性。

@@ -193,6 +193,19 @@ $$
 | Furniture   | $2269.98              |
 | Home Goods  | $59.98                |
 
+**Regional Breakdown:**
+| Region | Total Sales | Avg Order Value |
+|--------|-------------|-----------------|
+| North America | $3,044.85 | $152.24 |
+| Asia | $2,349.97 | $587.49 |
+| Europe | $1,839.94 | $229.99 |
+
+| Column | Value |
+|--------|-------|
+| Price | $123.45 |
+| Formula | $x^2 + y^2$ |
+| Mixed | $100.00 and $\sqrt{2}$ |
+
 - **Formula:**  
 $$L_{\text{total}} = L_1 + L_2$$
 - **Calculation:**  
