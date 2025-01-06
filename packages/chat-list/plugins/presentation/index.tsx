@@ -18,7 +18,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   icon = avatar;
   // model = null;
   action = "presentation";
-  // mode = 'custom';
+  mode = 'custom';
   placeholder = i18n.t('slide.agent.sally.placeholder', 'Input your message...');;
   shortDescription = i18n.t('agent.presentation.short_description');
   description = "Generate PowerPoint for you";
