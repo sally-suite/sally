@@ -43,6 +43,65 @@ function mathMLToWordOOXML(mathML: string): string {
  * @param {string} text Markdown文本
  * @returns {string} 处理后的文本
  */
+// function processEquations(text: string) {
+//     const equations: any[] = [];
+
+//     // 处理块级公式 ($$...$$)
+//     text = text.replace(/\$\$([\s\S]*?)\$\$/g, (match: any, latex: string) => {
+//         const mathML = latexToMathML(latex.trim(), true);
+//         const ooxml = mathMLToWordOOXML(mathML);
+
+//         equations.push({
+//             type: 'block',
+//             ooxml,
+//             placeholder: `  <p math="true">EQUATION_${equations.length}</p>`
+//         });
+//         return `  <p math="true">EQUATION_${equations.length - 1}</p>`;
+//     });
+
+//     // 处理行内公式 ($...$)
+//     text = text.replace(/\$([^\$\n]*?)\$/g, (match: any, content: string) => {
+//         // text = text.replace(
+//         //     /\$((?:\d+(?:[a-zA-Z\\×÷±∑∏∫√α-ωΑ-Ω\+\-\*\/\^_=<>≠≤≥≈]|\{|$$|\$$a-zA-Z]+)|[a-zA-Z\\×÷±∑∏∫√α-ωΑ-Ω\+\-\*\/\^_=<>≠≤≥≈$$$$$$$$\{\}])[^\$]*?)\$/g
+//         //     ,
+//         //     (match: any, content: string) => {
+//         // text = text.replace(/\$([^\$\n]+?)\$/g, (match, content) => {
+//         // // 检查是否是货币格式
+//         // if (/^\s*\d[\d,\.\s]*$/.test(content)) {
+//         //     // 是货币格式，直接返回原文本
+//         //     return match;
+//         // }
+
+//         // // 检查是否包含数学符号或字母
+//         // if (!/[a-zA-Z\\{}()$$$$+\-*\/^_=<>]/.test(content)) {
+//         //     // 不包含数学相关字符，可能是货币，返回原文本
+//         //     return match;
+//         // }
+
+//         if (/^\s*\d+(,\d{3})*(\.\d+)?\s*$/.test(content)) {
+//             return match;  // 是货币格式，保持原样
+//         }
+
+//         const mathML = latexToMathML(content.trim(), false);
+//         const ooxml = mathMLToWordOOXML(mathML);
+//         equations.push({
+//             type: 'inline',
+//             ooxml,
+//             placeholder: `<span math="true">EQUATION_${equations.length}</span>`
+//         });
+//         return `<span math="true">EQUATION_${equations.length - 1}</span>`;
+//     });
+
+
+
+//     return { text, equations };
+// }
+
+/**
+ * 处理文本中的数学公式，同时正确处理货币符号
+ * @param {string} text Markdown文本
+ * @returns {string} 处理后的文本
+ */
 function processEquations(text: string) {
     const equations: any[] = [];
 
@@ -59,21 +118,27 @@ function processEquations(text: string) {
         return `  <p math="true">EQUATION_${equations.length - 1}</p>`;
     });
 
-    // 处理行内公式 ($...$)
-    // text = text.replace(/\$([^\$\n]*?)\$/g, (match: any, content: string) => {
-    text = text.replace(/\$([a-zA-Z\\\(\)\[\]\{\}+\-*/^_=<>,][\s\S]*?)\$/g, (match: any, content: string) => {
-        // text = text.replace(/\$([^\$\n]+?)\$/g, (match, content) => {
-        // // 检查是否是货币格式
-        // if (/^\s*\d[\d,\.\s]*$/.test(content)) {
-        //     // 是货币格式，直接返回原文本
-        //     return match;
-        // }
+    // 处理行内公式 ($...$)，但排除货币格式
+    text = text.replace(/\$([^$\n]*?)\$/g, (match: string, content: string) => {
+        // 检查是否是表格中的货币格式 ($number|$number)
+        if (/\$\d+(?:\.\d+)?(?:\|\$\d+(?:\.\d+)?)+/.test(match)) {
+            return match;
+        }
 
-        // // 检查是否包含数学符号或字母
-        // if (!/[a-zA-Z\\{}()$$$$+\-*\/^_=<>]/.test(content)) {
-        //     // 不包含数学相关字符，可能是货币，返回原文本
-        //     return match;
-        // }
+        // 检查是否是普通货币格式
+        if (/^\$\s*\d+(,\d{3})*(\.\d+)?\s*$/.test(match)) {
+            return match;
+        }
+
+        // 检查是否确实包含数学表达式的特征
+        const hasMathFeatures = /[a-zA-Z\\×÷±∑∏∫√α-ωΑ-Ω\+\-\*\/\^_=<>≠≤≥≈\{\}]/.test(content) ||
+            /\d+[a-zA-Z]/.test(content) ||  // 数字后跟字母
+            /[a-zA-Z]\d+/.test(content);     // 字母后跟数字
+
+        if (!hasMathFeatures) {
+            return match;  // 不是数学表达式，保持原样
+        }
+
         const mathML = latexToMathML(content.trim(), false);
         const ooxml = mathMLToWordOOXML(mathML);
         equations.push({
@@ -85,6 +150,16 @@ function processEquations(text: string) {
     });
 
     return { text, equations };
+}
+
+/**
+ * 辅助函数：判断是否是表格单元格中的货币格式
+ * @param {string} text 要检查的文本
+ * @returns {boolean} 是否是表格中的货币格式
+ */
+function isTableCellCurrency(text: string): boolean {
+    // 匹配表格单元格中的货币格式：$13 或 $13.45 或 $13,456.78
+    return /^\$\s*\d+(,\d{3})*(\.\d+)?\s*(?:\||\s*$)/.test(text);
 }
 
 // function processEquations(text: string) {
