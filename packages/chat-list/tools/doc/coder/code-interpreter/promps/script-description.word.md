@@ -13,6 +13,7 @@ RULE:
 - do not set parameters for main function
 - Use latest version of Office JavsaScript API, refer to CODE TEMPLATE to generate code
 - By default, content is inserted at the cursor position
+- Don't use Promise.all to execute in parallel, use a for loop to execute serially.
 
 UPDATE FONT STYLE CODE TEMPLATE:
 
@@ -133,6 +134,47 @@ function main() {
       }
     }
     return context.sync();
+  });
+}
+```
+
+SEARCH TEXT AND SET FONT PROPERTIES:
+
+```javascript
+function main() {
+  Word.run(async function (context) {
+    try {
+      const names = ['xxx', 'yyy', 'zzz']; // Example multiple values
+      const body = context.document.body;
+      body.load('text');
+      await context.sync();
+
+      // Process each name one by one
+      for (const name of names) {
+        // Search for the current name
+        const ranges = body.search(name, {
+          matchCase: true,
+          matchWholeWord: true,
+        });
+
+        // Explicitly load the items property of ranges
+        ranges.load('items');
+
+        // Wait for the search results to load
+        await context.sync();
+
+        // Now it is safe to access ranges.items
+        for (let i = 0; i < ranges.items.length; i++) {
+          ranges.items[i].font.bold = true;
+        }
+
+        // Apply the bold change
+        await context.sync();
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      throw error;
+    }
   });
 }
 ```
