@@ -1283,6 +1283,8 @@ export type ChatState = {
     setMute?: (mute?: boolean) => void;
     model?: GptModel,
     setModel?: (model: GptModel) => void;
+    provider?: string,
+    setProvider?: (provider: string) => void;
     dataContext?: string;
     setDataContext?: (dataContext: string) => void;
     dataAsContext: boolean;

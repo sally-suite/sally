@@ -2,7 +2,7 @@ import openaiLogo from 'chat-list/assets/img/openai.png';
 import deepseekLogo from 'chat-list/assets/img/deepseek.png';
 import claudeLogo from 'chat-list/assets/img/claude.png';
 
-export const VersionModelMapping = {
+export const VersionModelMapping: any = {
     'chrome': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
     'excel': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
     'powerpoint': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
@@ -12,7 +12,8 @@ export const VersionModelMapping = {
     'free': ['gpt-4o-mini', 'deepseek-chat'],
     'basic': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
     'standard': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'deepseek-chat', 'claude-3.5-haiku'],
-    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'claude-3.5-sonnet', 'deepseek-chat', 'claude-3.5-haiku']
+    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'claude-3.5-sonnet', 'deepseek-chat', 'claude-3.5-haiku'],
+    'flex': []
 }
 
 export const ModelTip: any = {
@@ -46,3 +47,51 @@ export const IsSupportToolCallModel = (model = '') => {
     }
     return false;
 }
+
+export const Providers = [
+
+    // {
+    //     id: 'anthropic',
+    //     name: 'Anthropic',
+    //     logo: claudeLogo,
+    //     baseUrl: 'https://api.anthropic.com',
+    // },
+
+    {
+        id: 'custom',
+        name: 'Custom',
+        baseUrl: '',
+    },
+    {
+        id: 'openai',
+        name: 'OpenAI',
+        logo: openaiLogo,
+        baseUrl: 'https://api.openai.com/v1',
+        siteUrl: 'https://openai.com/'
+    },
+    {
+        id: 'openrouter',
+        name: 'OpenRouter',
+        baseUrl: 'https://openrouter.ai/api/v1',
+        siteUrl: 'https://openrouter.ai/'
+    },
+    {
+        id: 'siliconflow',
+        name: 'SiliconFlow',
+        baseUrl: 'https://api.siliconflow.cn/v1',
+        siteUrl: 'https://www.siliconflow.cn/'
+    },
+    {
+        id: 'deepseek',
+        name: 'DeepSeek',
+        baseUrl: 'https://api.deepseek.ai',
+        siteUrl: 'https://platform.deepseek.com/',
+    }
+]
+
+export const ProvidersMap = Providers.reduce((acc: any, cur: any) => {
+    return {
+        ...acc,
+        [cur.id]: cur
+    }
+}, {})

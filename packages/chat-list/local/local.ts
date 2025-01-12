@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import { DEFAULT_MODEL } from "chat-list/config/llm";
-import { USER_SET_AI_MODEL, USER_SET_MODEL_API_BASE_URL, USER_SET_MODEL_API_KEY } from "chat-list/config/openai";
+import { USER_SET_AI_MODEL, USER_SET_AI_PROVIDER, USER_SET_MODEL_API_BASE_URL, USER_SET_MODEL_API_KEY } from "chat-list/config/openai";
 import { SHEET_CHAT_FROM_LANG, SHEET_CHAT_TO_LANG, SHEET_CHAT_TRANSLATE_ENGINE } from "chat-list/config/translate";
 import { GptModel } from "chat-list/types/chat";
 import { ILangItem } from "chat-list/types/translate";
@@ -224,10 +224,19 @@ export const getModel = async () => {
   return getLocalStore(USER_SET_AI_MODEL) || DEFAULT_MODEL;
 }
 
-export async function getApiConfig(model?: string) {
+export const setProvider = async (provider: string) => {
+  return setLocalStore(USER_SET_AI_PROVIDER, provider);
+}
+export const getProvider = async () => {
+  return getLocalStore(USER_SET_AI_PROVIDER) || '';
+}
+
+export async function getApiConfig(model?: string, provider?: string) {
   const tarModel = model || getLocalStore(USER_SET_AI_MODEL) || DEFAULT_MODEL;
-  const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${tarModel}`;
-  const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${tarModel}`;
+  const tarProvider = provider || getLocalStore(USER_SET_AI_PROVIDER) || '';
+  const apiLocalKey = tarProvider ? `${USER_SET_MODEL_API_KEY}_${tarModel}_${tarProvider}` : `${USER_SET_MODEL_API_KEY}_${tarModel}`;
+  const apiBaseUrlKey = tarProvider ? `${USER_SET_MODEL_API_BASE_URL}_${tarModel}_${tarProvider}` : `${USER_SET_MODEL_API_BASE_URL}_${tarModel}`;
+
   const apiHost = getLocalStore(apiBaseUrlKey) || 'https://api.openai.com/v1'
   const apiKey = getLocalStore(apiLocalKey)
   const clear = async () => {
@@ -239,9 +248,9 @@ export async function getApiConfig(model?: string) {
   }
 }
 
-export const setApiConfig = async (model: string, apiKey: string, baseUrl: string) => {
-  const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;
-  const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
+export const setApiConfig = async (model: string, apiKey: string, baseUrl: string, provider = '') => {
+  const apiLocalKey = provider ? `${USER_SET_MODEL_API_KEY}_${model}_${provider}` : `${USER_SET_MODEL_API_KEY}_${model}`;
+  const apiBaseUrlKey = provider ? `${USER_SET_MODEL_API_BASE_URL}_${model}_${provider}` : `${USER_SET_MODEL_API_BASE_URL}_${model}`;
   if (apiKey) {
     setLocalStore(apiLocalKey, apiKey)
   } else {

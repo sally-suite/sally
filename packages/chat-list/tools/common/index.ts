@@ -4,7 +4,7 @@ import searchImage from './search-image';
 import search from './search'
 import searchPaper from './search_papers'
 import searchNews from './search-news'
-import chatWithSite from './chat-with-site'
+// import chatWithSite from './chat-with-site'
 
 export const tools: ITool[] = [
     createImage,
@@ -12,7 +12,7 @@ export const tools: ITool[] = [
     search,
     searchPaper,
     searchNews,
-    chatWithSite
+    // chatWithSite
 ];
 
 export default tools;

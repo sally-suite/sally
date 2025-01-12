@@ -94,7 +94,8 @@ const ChatProvider = ({
   const context = useRef<ChatState>(null);
   const { value: mode, setValue: setMode } = useLocalStore<{ [x: string]: ModeType }>('sally-chat-mode', {});
   const [mute, setMute] = useState(false);
-  const { model, setModel } = useModel();
+  const { model, setModel, provider, setProvider } = useModel();
+
   const [conversationId, setConversationId] = useState(uuid());
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore<boolean>('sheet-chat-data-context', true);
   const [dataContext, setDataContext] = useState('');
@@ -555,6 +556,8 @@ const ChatProvider = ({
     setMute,
     model,
     setModel,
+    provider,
+    setProvider,
     dataAsContext,
     setDataAsContext,
     dataContext,
@@ -593,14 +596,21 @@ const ChatProvider = ({
     }
 
     // if (plugin.action != plugins[0].action) {
-    const tools = plugin.tools.map((id) => {
-      return {
-        id,
-        name: id,
-        enable: true
-      }
-    })
-    setAgentTools(tools);
+    if (plugin.tools && plugin.tools.length > 0) {
+      plugin.tools = plugin.tools.filter(name => tools.some(tool => tool.name == name));
+      const agentTools = plugin.tools.map((id) => {
+        return {
+          id,
+          name: id,
+          enable: true
+        }
+      })
+
+      setAgentTools(agentTools);
+    } else {
+      setAgentTools([]);
+    }
+
     // } else {
     //   setAgentTools([]);
     // }

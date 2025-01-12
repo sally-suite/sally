@@ -1,31 +1,73 @@
 import React, { useEffect, useState } from 'react'
 import Modal from 'chat-list/components/modal'
-import { Loader2, Trash } from 'lucide-react';
+import { Check, ChevronsUpDown, Loader2, Trash, ArrowRight, ArrowLeft } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
 import { USER_SET_MODEL_API_KEY } from 'chat-list/config/openai';
 import { useTranslation } from 'react-i18next';
 import { getApiConfig, setLocalStore } from 'chat-list/local/local';
-import Button from '../button';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "chat-list/components/ui/select";
+
 import IconButton from '../icon-button';
+import { Providers } from 'chat-list/config/model';
+import api from '@api/index';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../ui/command';
+import { cn } from 'chat-list/lib/utils';
+import Button from '../button';
+import { Badge } from '../ui/badge';
+import { formatCurrency, formatNumber } from 'chat-list/utils';
+
+interface IApiSeting {
+    provider: string;
+    model: string;
+    apiKey: string;
+    baseUrl?: string;
+    custom?: boolean;
+}
 
 interface IModelSettingProps {
     isEdit: boolean;
     open: boolean;
     onOpen: (open: boolean) => void;
-    value: { model: string, baseUrl?: string, apiKey?: string, custom?: boolean }
-    onChange: (value: { model: string, baseUrl: string, apiKey: string }) => void
-    onRemove?: (model: string) => void;
+    value: IApiSeting
+    onChange: (value: IApiSeting) => void
+    onRemove?: (model: string, provider: string) => void;
 }
 
+
+interface Pricing {
+    prompt: number;
+    completion: number;
+    image: string;
+    request: string;
+}
+
+interface Model {
+    value: string;
+    text: string;
+    context_length?: number;
+    pricing?: Pricing;
+}
+
+
 export default function ModelSetting(props: IModelSettingProps) {
-    const { isEdit, open, value = { model: '', baseUrl: '', apiKey: '', custom: false }, onChange, onOpen, onRemove } = props;
+    const { isEdit, open, value = { provider: '', model: '', baseUrl: '', apiKey: '', custom: false }, onChange, onOpen, onRemove } = props;
     const { t } = useTranslation();
     // const [open, setOpen] = useState(visible);
-    const [setting, setSetting] = useState<{ model: string, apiKey: string, baseUrl: string, custom?: boolean }>({
+    const [setting, setSetting] = useState<IApiSeting>({
+        provider: '',
         model: value.model,
         baseUrl: value.baseUrl,
         apiKey: ''
     })
+    const [provider, setProvider] = useState(null);
+    const [models, setModels] = useState<Model[]>([])
+    const [openSelectModel, setOpenSelectModel] = useState(false)
 
     const [loading, setLoading] = useState(false);
     const modelKey = `${USER_SET_MODEL_API_KEY}_${setting.model}`;
@@ -58,84 +100,245 @@ export default function ModelSetting(props: IModelSettingProps) {
         setSetting({ ...setting, [name]: e.target.value });
     }
 
-    // useEffect(() => {
-    //     loadKey();
-    // }, [value.model]);
+    const onProviderChange = async (value: any) => {
+
+        const provider = Providers.find(p => p.id == value) || null;
+
+        setProvider(provider);
+
+        setSetting({
+            ...setting,
+            'provider': value,
+            baseUrl: provider.baseUrl,
+            'model': ''
+        });
+
+        if (value == 'custom') {
+            return;
+        }
+        loadModel(value);
+    }
+
+    const onModelChange = (value: any) => {
+        setSetting({ ...setting, 'model': value });
+    }
+
+    const handleClickOutside = (event: React.MouseEvent) => {
+        const commandPanel = document.getElementById('model_panel');
+        if (commandPanel && !commandPanel.contains(event.target as Node)) {
+            setOpenSelectModel(false);
+        }
+    };
+    const loadModel = async (provider: string) => {
+        setLoading(true);
+        const list = await api.getProviderModels({
+            provider
+        })
+        const options = list.data.map((item: any) => {
+            return {
+                value: item.id,
+                text: item.id,
+                context_length: item?.context_length,
+                pricing: item?.pricing
+
+            }
+        })
+        setModels(options)
+        setLoading(false);
+    }
 
     useEffect(() => {
-        const { model, baseUrl, apiKey, custom } = value;
+        const { model, baseUrl, apiKey, custom, provider } = value;
+        const defaultProvider = provider ? Providers.find(p => p.id === provider) : Providers[0];
+
         setSetting({
-            model, baseUrl, apiKey, custom
+            model, baseUrl, apiKey, custom, provider: defaultProvider.id
         })
-    }, [value])
+
+        setProvider(defaultProvider);
+
+        if (open && defaultProvider.id !== 'custom') {
+            loadModel(defaultProvider.id);
+        }
+
+    }, [open, value])
 
     return (
-        <>
+        <Modal
+            title="MODEL SETTING"
+            open={open}
+            showConfirm={false}
+            showClose={false}
+            onClose={() => onOpen(false)}
+        >
+            <div onClick={handleClickOutside} className='w-full overflow-hidden'>
+                <div className="p-1 space-y-1">
+                    <h3 className="input-label">API Provider</h3>
+                    <Select
+                        value={setting.provider}
+                        defaultValue={setting.provider}
+                        onValueChange={onProviderChange}
+                    >
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select Provider" />
+                        </SelectTrigger>
+                        <SelectContent >
+                            {
+                                Providers.map((item) => {
+                                    return (
+                                        <SelectItem key={item.id} value={item.id} className='hover:bg-gray-100 cursor-pointer'>
+                                            {item.name}
+                                        </SelectItem>
+                                    )
+                                })
+                            }
+                        </SelectContent>
+                    </Select>
+                    {
+                        provider && provider.id != 'custom' && (
+                            <p className="text-sm text-gray-600 p-1">
+                                Get API KEY at <a target="_blank" rel="noreferrer" className='link' href={provider.siteUrl}>{provider.name}</a>.
+                            </p>
+                        )
+                    }
+                </div>
+                <div className="p-1 space-y-1">
+                    <h3 className="input-label">Model</h3>
+                    {
+                        setting.provider == 'custom' && (
+                            <Input placeholder={'MODEL NAME'} value={setting.model} onChange={onValueChange.bind(null, 'model')} />
+                        )
+                    }
+                    {
+                        setting.provider != 'custom' && (
 
-            <Modal
-                title="MODEL SETTING"
-                open={open}
-                showConfirm={false}
-                showClose={false}
-                onClose={() => onOpen(false)}
-            >
+                            <>
+                                <div id="model_panel" className='relative' >
+                                    <Button
+                                        size='sm'
+                                        loading={loading}
+                                        variant="outline"
+                                        role="combobox"
+                                        aria-expanded={openSelectModel}
+                                        className="flex flex-row items-center sm:w-full justify-between relative overflow-hidden"
+                                        onClick={() => setOpenSelectModel(true)}
+                                    >
+                                        {
+                                            !loading && (
+                                                <span className='flex-1 text-left overflow-hidden whitespace-nowrap text-ellipsis pr-4'>
+                                                    {setting.model || 'Select Model'}
+                                                </span>
+                                            )
+                                        }
+                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50 absolute top-1/2 right-3 transform -translate-y-1/2" />
+                                    </Button>
+                                    <div className={cn(
+                                        ' absolute top-10 left-0 w-full overflow-y-auto slide-in-from-top-2',
+                                        openSelectModel ? "animate-in fade-in-0 zoom-in-95" : "animate-out fade-out-0 zoom-out-95 hidden"
+                                    )} >
+                                        <Command className='border rounded-md  border-gray-200 bg-white shadow-md z-10'>
+                                            <CommandInput
+                                                placeholder={`Search models`}
+                                                className="h-9"
+                                            />
+                                            <CommandList className='h-40'>
+                                                <CommandEmpty>
+                                                    {
+                                                        loading && (
+                                                            <div className='flex flex-row justify-center'>
+                                                                <Loader2 className="ml-1 rotate" width={16} height={16} />
+                                                            </div>
+                                                        )
+                                                    }
+                                                    {
+                                                        !loading && "No model found."
+                                                    }
+                                                </CommandEmpty>
+                                                <CommandGroup>
+                                                    {models.map((option) => (
+                                                        <CommandItem
+                                                            key={option.value}
+                                                            value={option.value}
+                                                            onSelect={(currentValue) => {
+                                                                onModelChange(currentValue);
+                                                                setOpenSelectModel(false);
+                                                            }}
+                                                        >
+                                                            <div className='flex flex-col overflow-hidden'>
+                                                                <div className='w-full overflow-hidden text-ellipsis whitespace-nowrap'>
+                                                                    {option.text}
+                                                                </div>
+                                                                {
+                                                                    option.context_length && option.pricing && (
+                                                                        <div className='flex flex-row items-center space-x-2  font-normal'>
+                                                                            <Badge variant='outline' >
+                                                                                {formatNumber(option.context_length)}
+                                                                            </Badge>
+                                                                            <Badge variant='outline' >
+                                                                                {formatCurrency(option.pricing.prompt * 1000000)}-{formatCurrency(option.pricing.completion * 1000000)}/M
+                                                                            </Badge>
+                                                                        </div>
+                                                                    )
+                                                                }
+                                                            </div>
+                                                        </CommandItem>
+                                                    ))}
+                                                </CommandGroup>
+                                            </CommandList>
+                                        </Command>
+                                    </div>
+                                </div>
+                            </>
+
+                        )
+                    }
+
+                </div>
+                <div className="p-1">
+                    <h3 className="input-label">API KEY</h3>
+                    <Input placeholder={'API KEY'} value={setting.apiKey} onChange={onValueChange.bind(null, 'apiKey')} />
+                </div>
                 {
-                    loading && (
-                        <div className='flex flex-row justify-center'>
-                            <Loader2 className="ml-1 rotate" width={16} height={16} />
+                    setting.provider == 'custom' && (
+                        <div className="p-1">
+                            <h3 className="input-label">BASE URL</h3>
+                            <Input placeholder={'https://api.openai.com/v1'} value={setting.baseUrl} onChange={onValueChange.bind(null, 'baseUrl')} />
                         </div>
                     )
                 }
-                {
-                    !loading && (
-                        <>
-                            <div className="p-1 space-y-1">
-                                <h3 className="input-label">MODEL</h3>
-                                <Input placeholder={'MODEL NAME'} value={setting.model} onChange={onValueChange.bind(null, 'model')} />
-                            </div>
-                            <div className="p-1">
-                                <h3 className="input-label">API KEY</h3>
-                                <Input placeholder={'API KEY'} value={setting.apiKey} onChange={onValueChange.bind(null, 'apiKey')} />
-                            </div>
-                            <div className="p-1">
-                                <h3 className="input-label">BASE URL</h3>
-                                <Input placeholder={'https://api.openai.com/v1'} value={setting.baseUrl} onChange={onValueChange.bind(null, 'baseUrl')} />
-                            </div>
-                        </>
 
+                {
+                    provider && (
+                        <p className=' text-sm p-1'>
+                            <b>Notes:  </b>
+                            <ol>
+                                <li>
+                                    1. We do not store your API KEY and BASE URL on our server; they are kept in your local storage.
+                                </li>
+                                <li>
+                                    2. We recommend using models from OpenRouter.
+                                </li>
+                            </ol>
+                        </p>
                     )
                 }
-                <p className=' text-sm'>
-                    <b>Notes:  </b>
-                    <ol>
-                        <li>
-                            1. We do not store your API KEY and BASE URL on our server; they are kept in your local storage.
-                        </li>
-                        <li>
-                            2. The API KEY is added to request header, ensuring compatibility with OpenAI&apos;s authentication method.
-                        </li>
-                        <li>
-                            3. Your server must support Cross-Origin Resource Sharing (CORS).
-                        </li>
-                    </ol>
-                </p>
+
                 <div className='p-1 flex flex-row space-x-1 items-center'>
-                    <Button onClick={onConfirm}>
+                    <Button size='sm' onClick={onConfirm}>
                         {t('common.confirm', 'Confirm')}
                     </Button>
-                    <Button variant="secondary" onClick={onClear} >
+                    <Button size='sm' variant="secondary" onClick={onClear} >
                         {t('common.clear', 'Clear')}
                     </Button>
                     {
                         isEdit && (setting.custom) && (
-                            <IconButton className='shrink-0 border-0 text-red-500 h-8 w-8' icon={Trash} onClick={() => onRemove(setting.model)} >
+                            <IconButton className='shrink-0 border-0 text-red-500 h-8 w-8' icon={Trash} onClick={() => onRemove(setting.model, setting.provider)} >
 
                             </IconButton>
                         )
                     }
                 </div>
-            </Modal>
-        </>
-
+            </div>
+        </Modal>
     )
 }

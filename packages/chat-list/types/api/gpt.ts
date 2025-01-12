@@ -7,7 +7,7 @@ export interface IGptService {
     completions?: (body: ICompletionsBody) => Promise<string>;
     embeddings: (body: IEmbeddingsBody) => Promise<number[]>;
     generateImages?: (body: IGetImagesOptions) => Promise<ImageGenerations>;
-    addModel?: (model: string, baseUrl: string) => Promise<void>;
+    addModel?: (model: string, provider: string) => Promise<void>;
     getModels?: () => Promise<{ model: string, baseUrl: string }[]>;
-    removeModel?: (model: string) => Promise<void>;
+    removeModel?: (model: string, provider: string) => Promise<void>;
 }

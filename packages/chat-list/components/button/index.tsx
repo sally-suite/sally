@@ -37,7 +37,7 @@ export default function index(props: ILogButton) {
       type={type}
       disabled={waiting}
       onClick={onBtnClick}
-      className={cn(['w-full h-8 sm:w-28 flex flex-row', className])}
+      className={cn(['w-full h-8 sm:w-28 flex flex-row justify-center', className])}
       variant={variant}
       {...rest}
     >
@@ -47,7 +47,7 @@ export default function index(props: ILogButton) {
       {
         !waiting && Icon && <Icon height={16} width={16} className={cn('shrink-0', iconClassName)} />
       }
-      <span className='mx-1 flex flex-row items-center '>
+      <span className='mx-1 flex flex-row items-center overflow-hidden'>
         {children}
       </span>
     </Button>

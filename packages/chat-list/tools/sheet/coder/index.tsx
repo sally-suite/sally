@@ -8,9 +8,9 @@
 // import coder from './coder'
 import { ITool } from 'chat-list/types/plugin';
 import runScript from './code-interpreter'
-import editData from './edit-data'
+// import editData from './edit-data'
 export const tools: ITool[] = [
-  runScript, editData
+  runScript
 ];
 export default tools;
 // export const toolMap = toolList.reduce((acc, tool) => {

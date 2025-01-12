@@ -51,6 +51,8 @@ export default function CheckContext({ className = '' }: { className?: string })
             console.log(e.message)
             setStatus('failed');
             // appendMsg(buildChatMessage(<CardCheckHeader status={'failed'} heads={[]} />, 'card', 'assistant'));
+        } finally {
+            setStatus('success');
         }
     }
 
@@ -79,25 +81,29 @@ export default function CheckContext({ className = '' }: { className?: string })
         await checkContext();
     }
     const updateContext = async () => {
-        setStatus('running')
-        // const address = await sheetApi.getRangeA1Notation();
+        try {
+            setStatus('running')
+            // const address = await sheetApi.getRangeA1Notation();
 
-        const sheetInfo = await sheetApi.getSheetInfo();
+            const sheetInfo = await sheetApi.getSheetInfo();
 
-        if (!sheetInfo) {
-            return;
-        }
-        const address = sheetInfo.activeRange;
+            if (!sheetInfo) {
+                return;
+            }
+            const address = sheetInfo.activeRange;
 
-        if (lastAddress.current.address == address) {
+            if (lastAddress.current.address == address) {
+                setStatus('success')
+                return;
+            }
+
+            lastAddress.current.address = address;
+            setAddress(address)
+            setDataContext(JSON.stringify(sheetInfo, null, 2))
             setStatus('success')
-            return;
+        } finally {
+            setStatus('success')
         }
-
-        lastAddress.current.address = address;
-        setAddress(address)
-        setDataContext(JSON.stringify(sheetInfo, null, 2))
-        setStatus('success')
     }
     const init = async () => {
         await updateContext();

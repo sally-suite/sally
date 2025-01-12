@@ -106,7 +106,7 @@ export const func = async ({ active_sheet, script, output_files, explain, contex
             setPreview({
                 title: i18n.t('coder:folder', 'Folder'),
                 component: (
-                    <FolderList folders={['/output']} />
+                    <FolderList folders={['/output']} expand={true} />
                 )
             })
         } else {
@@ -121,7 +121,7 @@ export const func = async ({ active_sheet, script, output_files, explain, contex
 export default {
     type: 'function',
     name: 'python_interpreter',
-    description: "Run Python to analyze your spreadsheet.",
+    description: "Run Python to analyze your spreadsheet or do other works.",
     parameters: {
         "type": "object",
         "properties": {

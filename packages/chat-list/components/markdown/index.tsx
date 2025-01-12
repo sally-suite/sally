@@ -21,6 +21,7 @@ import Svg from './svg'
 import rehypeKatex from 'rehype-katex'
 import Katex from './katex'
 import MathMark from './math'
+import Link from './link'
 // import remarkPlantUml from '@akebifiky/remark-simple-plantuml'
 import './index.less';
 import useChatState from 'chat-list/hook/useChatState';
@@ -104,11 +105,11 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
               return <Svg {...props}></Svg>;
             },
             a: ({ node, ...props }: any) => {
-              const url = props.href;
+              const url = props.href as string;
               if (isImageLink(url)) {
                 return <Image src={url} />;
               }
-              return <a target='_blank' {...props}></a>;
+              return <Link target='_blank' {...props}></Link>;
             },
             img: ({ node, ...props }: any) => {
               // console.log(props)

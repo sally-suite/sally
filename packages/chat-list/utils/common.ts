@@ -500,13 +500,24 @@ export function snakeToWords(snakeCase: string) {
 }
 
 export function formatNumber(number: number) {
-    if (number >= 10000) {
-        return (number / 10000).toFixed(1) + 'w';
+    if (number >= 1000000) {
+        const million = number / 1000000;
+        return million % 1 === 0 ? million + 'M' : million.toFixed(1) + 'M';
     } else if (number >= 1000) {
-        return (number / 1000).toFixed(1) + 'k';
+        const thousand = number / 1000;
+        return thousand % 1 === 0 ? thousand + 'K' : thousand.toFixed(1) + 'K';
     } else {
         return number.toString();
     }
+}
+
+export function formatCurrency(number: number): string {
+    // 将数字格式化为字符串，保留两位小数
+    const formatted = number.toFixed(2);
+    // 移除不必要的零和小数点
+    const cleaned = formatted.replace(/\.?0+$/, '');
+    // 在前面添加美元符号
+    return `$${cleaned}`;
 }
 
 export const formatNumberWithCommas = (num: number) => {

@@ -26,7 +26,8 @@ const versions: any = {
     "powerpoint": "Powerpoint",
     "excel": "Excel",
     "chrome": "Chrome",
-    "outook": "Outook"
+    "outook": "Outook",
+    "flex": "Flex"
 }
 
 export default function PriceCard() {

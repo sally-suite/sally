@@ -9,6 +9,7 @@ import CardTools from 'chat-list/components/card-tools';
 import CardAgents from 'chat-list/components/card-agents';
 import React from 'react';
 import { getSheetInfo } from 'chat-list/service/sheet';
+// import mark from './mark.md';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -40,7 +41,25 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'python_interpreter'];
+  quickReplies = () => {
+
+
+    return [
+      // {
+      //   code: 'test1',
+      //   name: 'test1'
+      // },
+      // {
+      //   code: 'test2',
+      //   name: 'test2'
+      // }
+    ]
+  };
+  onQuickReply = async () => {
+    // const { appendMsg, setPlugins, plugins } = this.context;
+    // appendMsg(this.buildChatMessage(mark, 'text'))
+  }
+  tools: any[] = ['search', 'pip_install', 'python_interpreter'];
   agents: any[] = ['vision'];
   initialize = false;
   injectContext = async () => {

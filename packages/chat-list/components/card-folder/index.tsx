@@ -10,15 +10,16 @@ import { useTranslation } from 'react-i18next';
 
 interface ICardFilterProps {
     folders: string[];
+    expand?: boolean;
 }
 
-export const FolderList = ({ folders }: { folders: string[] }) => {
+export const FolderList = ({ folders, expand }: { folders: string[], expand?: boolean }) => {
     return (
         <div className="flex flex-col flex-1 shrink-0 overflow-auto  border-gray-300">
             {
                 folders.map((path) => {
                     return (
-                        <Folder key={path} folder={path} folderName={path.substring(1)} />
+                        <Folder key={path} folder={path} folderName={path.substring(1)} expand={expand} />
                     )
                 })
             }
@@ -26,15 +27,16 @@ export const FolderList = ({ folders }: { folders: string[] }) => {
     )
 }
 
-export default function CardFilter(props: ICardFilterProps) {
-    const { folders = [] } = props;
+export default function CardFolder(props: ICardFilterProps) {
+    const { folders = [], expand = false } = props;
+    console.log(expand)
     const { t } = useTranslation(['coder']);
 
     return (
         <Card className="w-full">
             <CardTitle> {t('folder', 'Folder')}</CardTitle>
             <CardContent className=" flex flex-row flex-wrap justify-center">
-                <FolderList folders={folders} />
+                <FolderList folders={folders} expand={expand} />
             </CardContent>
         </Card>
     )

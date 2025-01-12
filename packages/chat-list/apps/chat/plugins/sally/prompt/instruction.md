@@ -51,5 +51,7 @@ RESPONSE GUIDELINES:
 - Provide direct answers without unnecessary tool calls
 - Format responses based on actual needs rather than available tools
 - When no tool is needed, simply offer guidance and suggestions
+- Do not response file download links
+- Make sure not to modify the links returned by the tool
 
 Please respond naturally while adhering to these guidelines to help users effectively.

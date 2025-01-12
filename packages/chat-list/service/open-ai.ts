@@ -72,8 +72,26 @@ export const chat = async (body: any) => {
         headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${key}`,
+            "HTTP-Referer": "https://www.sally.bot",
+            "X-Title": "Sally",
         },
         body: JSON.stringify(body)
+    })
+    const result = await response.json();
+    // console.log(result)
+    return result;
+}
+
+export const models = async (apiHost: string, apiKey: string) => {
+    const key = apiKey;
+    const response = await fetch(`${apiHost}/models`, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${key}`,
+            "HTTP-Referer": "https://www.sally.bot",
+            "X-Title": "Sally",
+        }
     })
     const result = await response.json();
     // console.log(result)
@@ -90,6 +108,8 @@ export const chatStream = async (body: any, callback: any) => {
         headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${key}`,
+            "HTTP-Referer": "https://www.sally.bot",
+            "X-Title": "Sally",
         },
         body: JSON.stringify(body)
     })
@@ -151,6 +171,8 @@ export const embeddings = async (body: IEmbeddingsBody) => {
         headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${key}`,
+            "HTTP-Referer": "https://www.sally.bot",
+            "X-Title": "Sally",
         },
         body: JSON.stringify(body)
     })
@@ -171,6 +193,8 @@ export const generateImages = async (body: any) => {
         headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${key}`,
+            "HTTP-Referer": "https://www.sally.bot",
+            "X-Title": "Sally",
         },
         body: JSON.stringify(body)
     })

@@ -254,7 +254,6 @@ function s2ab(s: string) {
 export const downloadFile = async (filePath: string) => {
     const pyodide = await initEnv();
     const fileData = pyodide.FS.readFile(filePath, { encoding: 'binary' });
-
     let mimeType;
     if (filePath.endsWith('.xlsx')) {
         mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -305,6 +304,9 @@ export const prepareFolder = async (folders: string[], clear = true) => {
 }
 
 export const writeFile = async (path: string, dataArrayBuffer: ArrayBuffer) => {
+    if (!dataArrayBuffer) {
+        return;
+    }
     const pyodide = await initEnv();
     pyodide.FS.writeFile(path, dataArrayBuffer, { encoding: "binary" });
 

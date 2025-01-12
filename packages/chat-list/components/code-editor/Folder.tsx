@@ -14,14 +14,15 @@ interface IFolderProps {
     showFileContent?: boolean;
     folder: string;
     folderName?: string;
+    expand?: boolean;
 }
 
 export default React.forwardRef(function Folder(props: IFolderProps, ref) {
-    const { folder, folderName, showFileContent = true } = props;
+    const { folder, folderName, showFileContent = true, expand = false } = props;
     const { docType, platform } = useChatState();
     const [marks, setMarks] = useState<{ type: string, name: string, path: string, data: string | { name: string, data: string[][] }[] }[]>([]);
     const [fileStatus, setFileStatus] = useState<{ [x: string]: boolean }>({});
-    const [folderStatus, setFolderStatus] = useState(false);
+    const [folderStatus, setFolderStatus] = useState(expand);
     const [loading, setLoading] = useState(true)
     const { t } = useTranslation('coder');
     const init = async () => {
@@ -29,6 +30,14 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
             setLoading(true)
             const marks = await readFilesToData(folder, showFileContent);
             setMarks(marks);
+            const fsStatus = marks.reduce((pre, { name, path, data, type }, i) => {
+                const fileName = `${name}.${type}`;
+                return {
+                    ...pre,
+                    [fileName]: expand
+                }
+            }, {});
+            setFileStatus(fsStatus)
             setLoading(false)
         } finally {
             setLoading(false)
@@ -107,7 +116,7 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
             <Loading />
         )
     }
-
+    console.log('folderStatus', folderStatus, expand)
     return (
         <div className='flex flex-col text-sm'>
             <div className='flex flex-row items-center justify-start p-1 cursor-pointer hover:bg-gray-100 border-b ' onClick={onFolderExpand}>
