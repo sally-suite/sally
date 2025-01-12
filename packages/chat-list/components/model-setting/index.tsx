@@ -225,7 +225,10 @@ export default function ModelSetting(props: IModelSettingProps) {
                                     >
                                         {
                                             !loading && (
-                                                <span className='flex-1 text-left overflow-hidden whitespace-nowrap text-ellipsis pr-4'>
+                                                <span className={cn(
+                                                    'flex-1 text-left overflow-hidden font-normal whitespace-nowrap text-ellipsis pr-4',
+                                                    setting.model ? "" : " text-gray-500"
+                                                )}>
                                                     {setting.model || 'Select Model'}
                                                 </span>
                                             )
