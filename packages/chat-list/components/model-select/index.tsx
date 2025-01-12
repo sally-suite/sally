@@ -191,18 +191,17 @@ export const ModelSelect = (props: IModelSelectProps) => {
         onChange('gpt-4o-mini')
         setOpen(false);
     }
-    const setDefaultModel = async (list: IModel[], defaultModel = '', defaultProvider = '') => {
+    const setDefaultModel = async (list: IModel[]) => {
         if (list.length == 0) {
             setModel(DEFAULT_MODEL);
             setProvider('');
             return;
         }
         let tarModel: IModel;
-        if (defaultModel) {
-            if (list.findIndex(p => p.value === defaultModel && p.provider === defaultProvider) === -1) {
+        if (model) {
+            tarModel = list.find(p => p.value === model && p.provider === provider) as IModel;
+            if (!tarModel) {
                 tarModel = list[0];
-            } else {
-                tarModel = list.find(p => p.value === defaultModel && p.provider === defaultProvider) as IModel;
             }
         } else {
             tarModel = list[0];
@@ -319,32 +318,26 @@ export const ModelSelect = (props: IModelSelectProps) => {
 
     const initModelList = async () => {
         setLoading(true);
-        let list;
-        if (!user?.isAuthenticated) {
-            const modelList = type === 'chat' ? MODEL_LIST : VISION_MODEL_LIST;
-            list = modelList.map((item) => {
-                return {
-                    id: item.value,
-                    custom: false,
-                    value: item.value,
-                    name: item.name,
-                    provider: ''
-                }
-            })
-        } else {
-            list = await loadModels();
-        }
+        const list = await loadModels();
         setModels(list)
         setDefaultModel(list);
         initModelMap(list);
         setLoading(false);
     }
     useEffect(() => {
+        if (!user?.isAuthenticated) {
+            return;
+        }
         initModelList();
     }, [user?.version, user?.isAuthenticated])
 
+    if (loading) {
+        return null;
+    }
+
     return (
         <div className="flex flex-row items-center">
+
             <Select
                 value={selectedModel}
                 onValueChange={onValueChange}
