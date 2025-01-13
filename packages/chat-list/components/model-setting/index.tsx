@@ -93,6 +93,7 @@ export default function ModelSetting(props: IModelSettingProps) {
         if (onRemove) {
             await onRemove(setting.model, setting.provider);
         }
+
     }
 
     const onClear = async () => {
