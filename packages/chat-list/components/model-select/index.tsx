@@ -5,7 +5,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "chat-list/components/ui/select";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { DEFAULT_MODEL, MODEL_LIST, VISION_MODEL_LIST } from 'chat-list/config/llm';
 import { GptModel } from "chat-list/types/chat";
 import { USER_SET_GEMINI_API_KEY, USER_SET_MODEL_API_BASE_URL, USER_SET_MODEL_API_KEY } from 'chat-list/config/openai';
@@ -80,7 +80,6 @@ export const ModelSelect = (props: IModelSelectProps) => {
     const apiKey = getLocalStore(apiLocalKey);
     const baseUrl = getLocalStore(apiBaseUrlKey);
     const [custom, setCustom] = useState(false);
-    const [selectedModel, setSelectedModel] = useState(provider ? `${model}_${provider}` : model)
     const [loading, setLoading] = useState(true);
 
     const checkApiKey = async () => {
@@ -104,8 +103,6 @@ export const ModelSelect = (props: IModelSelectProps) => {
             setOpen(true)
             return;
         }
-
-        setSelectedModel(value);
 
         const [model, provider = ''] = value.split('_');
         const { apiKey } = await getApiConfig(model, provider);
@@ -188,8 +185,19 @@ export const ModelSelect = (props: IModelSelectProps) => {
         const list = await loadModels();
         setModels(list)
         initModelMap(list);
-        onChange('gpt-4o-mini')
         setOpen(false);
+
+        const m = list.find(p => p.custom);
+        if (m) {
+            setModel(m.value as GptModel);
+            setProvider(m.provider);
+            onChange(m.value as GptModel, m.provider);
+        } else {
+            setModel(DEFAULT_MODEL);
+            setProvider('');
+            onChange(DEFAULT_MODEL, '');
+        }
+
     }
     const setDefaultModel = async (list: IModel[]) => {
         if (list.length == 0) {
@@ -324,6 +332,10 @@ export const ModelSelect = (props: IModelSelectProps) => {
         initModelMap(list);
         setLoading(false);
     }
+    const selectedModel = useMemo(() => {
+        return provider ? `${model}_${provider}` : model;
+    }, [model, provider]);
+
     useEffect(() => {
         if (!user?.isAuthenticated) {
             return;

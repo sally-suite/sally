@@ -77,15 +77,30 @@ export default function ModelSetting(props: IModelSettingProps) {
         // setLocalStore(USER_SET_OPENAI_API_HOST, setting.apiHost || 'https://api.openai.com/v1');
         // await userApi.setUserProperty(modelKey, setting.apiKey || '');
         // setOpen(false);
-        await onChange(setting);
+        if (!setting.model && !setting.apiKey) {
+            return;
+        }
+
+        const result = Providers.find(p => p.id === setting.provider);
+
+        await onChange({
+            ...setting,
+            baseUrl: result.baseUrl
+        });
+    }
+    const handleRemove = async () => {
+        onClear();
+        if (onRemove) {
+            await onRemove(setting.model, setting.provider);
+        }
     }
 
     const onClear = async () => {
         setLocalStore(modelKey, '');
         // await userApi.setUserProperty(modelKey, '');
-        const { clear } = await getApiConfig()
+        const { clear } = await getApiConfig(setting.model, setting.provider);
         await clear();
-        setSetting({ ...setting, apiKey: '', baseUrl: '' });
+        setSetting({ ...setting, apiKey: '', baseUrl: '', model: '' });
         // setOpen(false);
     }
 
@@ -148,17 +163,36 @@ export default function ModelSetting(props: IModelSettingProps) {
     }
 
     useEffect(() => {
+        if (!open) {
+            return;
+        }
         const { model, baseUrl, apiKey, custom, provider } = value;
-        const defaultProvider = provider ? Providers.find(p => p.id === provider) : Providers[0];
+        if (provider) {
+            const result = Providers.find(p => p.id === provider);
 
-        setSetting({
-            model, baseUrl, apiKey, custom, provider: defaultProvider.id
-        })
+            setSetting({
+                model,
+                baseUrl: result.baseUrl,
+                apiKey,
+                custom,
+                provider: result.id
+            })
 
-        setProvider(defaultProvider);
+            setProvider(result);
 
-        if (open && defaultProvider.id !== 'custom') {
-            loadModel(defaultProvider.id);
+            if (result.id !== 'custom') {
+                loadModel(result.id);
+            }
+        } else {
+            setSetting({
+                model,
+                baseUrl,
+                apiKey,
+                custom,
+                provider: 'custom'
+            })
+
+            setProvider('custom');
         }
 
     }, [open, value])
@@ -203,7 +237,7 @@ export default function ModelSetting(props: IModelSettingProps) {
                     }
                 </div>
                 <div className="p-1 space-y-1">
-                    <h3 className="input-label">Model</h3>
+                    <h3 className="input-label"><span className=' text-red-500'>*</span> Model</h3>
                     {
                         setting.provider == 'custom' && (
                             <Input placeholder={'MODEL NAME'} value={setting.model} onChange={onValueChange.bind(null, 'model')} />
@@ -298,17 +332,21 @@ export default function ModelSetting(props: IModelSettingProps) {
 
                 </div>
                 <div className="p-1">
-                    <h3 className="input-label">API KEY</h3>
+                    <h3 className="input-label"><span className=' text-red-500'>*</span> API KEY</h3>
                     <Input placeholder={'API KEY'} value={setting.apiKey} onChange={onValueChange.bind(null, 'apiKey')} />
                 </div>
-                {
+                {/* {
                     setting.provider == 'custom' && (
                         <div className="p-1">
                             <h3 className="input-label">BASE URL</h3>
                             <Input placeholder={'https://api.openai.com/v1'} value={setting.baseUrl} onChange={onValueChange.bind(null, 'baseUrl')} />
                         </div>
                     )
-                }
+                } */}
+                <div className="p-1">
+                    <h3 className="input-label">BASE URL</h3>
+                    <Input placeholder={'https://api.openai.com/v1'} value={setting.baseUrl} onChange={onValueChange.bind(null, 'baseUrl')} />
+                </div>
 
                 {
                     provider && (
@@ -335,7 +373,7 @@ export default function ModelSetting(props: IModelSettingProps) {
                     </Button>
                     {
                         isEdit && (setting.custom) && (
-                            <IconButton className='shrink-0 border-0 text-red-500 h-8 w-8' icon={Trash} onClick={() => onRemove(setting.model, setting.provider)} >
+                            <IconButton className='shrink-0 border-0 text-red-500 h-8 w-8' icon={Trash} onClick={handleRemove} >
 
                             </IconButton>
                         )
