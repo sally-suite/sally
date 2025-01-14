@@ -37,7 +37,7 @@ export default function EricPromote() {
         if (!user.isAuthenticated) {
             return;
         }
-        if (user.version !== 'free') {
+        if (user.version !== 'trial') {
             return;
         }
         if (points <= 0 && Date.now() > user.exp) {
