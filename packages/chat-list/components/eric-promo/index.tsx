@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useEffect } from 'react';
 import useUserState from 'chat-list/hook/useUserState';
 import useLocalStore from 'chat-list/hook/useLocalStore';
@@ -13,6 +13,7 @@ export default function EricPromote() {
     const navigate = useNavigate();
 
     const { value: isPromoteAlert, setValue: setIsPromoteAlert, } = useLocalStore<boolean>('sally-promote-alert', false);
+    const [showAlert, setShowAlert] = useState(false);
     const setAgent = (agent: string) => {
         const plg = plugins.find((p) => p.action === agent);
         if (plugin) {
@@ -40,14 +41,13 @@ export default function EricPromote() {
         if (user.version !== 'trial') {
             return;
         }
-        if (points <= 0 && Date.now() > user.exp) {
-            if (!isPromoteAlert) {
-                setIsPromoteAlert(true);
-            }
-        } else {
-            setIsPromoteAlert(false);
+        if (isPromoteAlert) {
+            return;
         }
-    }, [loading, points, user]);
+        if (points <= 0 && Date.now() > user.exp) {
+            setShowAlert(true);
+        }
+    }, [loading, points, user, isPromoteAlert]);
 
     if (loading) {
         return null;
@@ -56,7 +56,7 @@ export default function EricPromote() {
         return null;
     }
 
-    if (isPromoteAlert) {
+    if (showAlert) {
         return (
             <Modal
                 closeText=""
@@ -64,9 +64,12 @@ export default function EricPromote() {
                 showClose={false}
                 showConfirm={false}
                 title={"Free Trial Period Ending"}
-                open={isPromoteAlert} onClose={() => {
-                    setIsPromoteAlert(false);
-                }}>
+                open={showAlert}
+                onClose={() => {
+                    setShowAlert(false);
+                    setIsPromoteAlert(true);
+                }}
+            >
                 <div className='markdown text-base '>
                     <p>
                         Dear {user.username},
