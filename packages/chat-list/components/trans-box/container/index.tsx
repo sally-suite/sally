@@ -26,6 +26,7 @@ interface IChatListProps {
     width?: number;
     isVisible?: boolean;
     onRender?: () => void;
+    showSelectBar?: boolean;
 }
 
 const width = 450;
@@ -36,7 +37,7 @@ const App = (props: IChatListProps) => {
         onPositionChange, onClose, width, isVisible = true,
         onRender,
         renderToolbar,
-
+        showSelectBar = true
     } = props;
     const { selectedRange } = useSelection();
 
@@ -151,6 +152,9 @@ const App = (props: IChatListProps) => {
 
     const onContentMouseUp: MouseEventHandler<HTMLDivElement> = (e) => {
         e.stopPropagation();
+        if (!showSelectBar) {
+            return;
+        }
         setTimeout(() => {
             const selection = window.getSelection();
             const text = selection.toString().trim();

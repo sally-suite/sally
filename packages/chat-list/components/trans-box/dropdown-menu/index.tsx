@@ -24,9 +24,10 @@ interface DropdownMenuProps {
     renderOption?: (option: Option, index: number) => React.ReactNode;
     onOpen?: () => void;
     onClose?: () => void;
+    align?: 'left' | 'right';
 }
 
-const DropdownMenu: React.FC<DropdownMenuProps> = ({ className, onOpen, onClose, valueField = 'value', textField = 'text', options, onChange, renderOption, children }) => {
+const DropdownMenu: React.FC<DropdownMenuProps> = ({ className, align, onOpen, onClose, valueField = 'value', textField = 'text', options, onChange, renderOption, children }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [menuPosition, setMenuPosition] = useState({ top: '100%', left: 0, reverse: false });
     const buttonRef = useRef<HTMLDivElement | null>(null);
@@ -41,7 +42,7 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ className, onOpen, onClose,
             const menuRect = menuRef.current.getBoundingClientRect();
             let reverse = false;
             let top = '100%';
-            let left = - menuRect.width / 5
+            let left = align == 'left' ? 0 : (- menuRect.width / 5)
 
             if (buttonRect.bottom + menuRect.height > window.innerHeight) {
                 top = `-${menuRect.height}px`; // 向上弹出
@@ -58,7 +59,7 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ className, onOpen, onClose,
         handlePosition();
         window.addEventListener('resize', handlePosition);
         return () => window.removeEventListener('resize', handlePosition);
-    }, [isOpen]);
+    }, [isOpen, options.length]);
 
     const toggleMenu = () => {
         console.log(isOpen)
@@ -91,7 +92,7 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ className, onOpen, onClose,
     return (
         <div
             dir={dir}
-            className={cn("relative w-full h-full flex items-center justify-center", className)}
+            className={cn("relative w-full h-full flex items-center justify-center select-none", className)}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
         >
@@ -100,11 +101,11 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ className, onOpen, onClose,
             </div >
             {isOpen && (
                 <div ref={menuRef}
-                    className=" absolute z-10 min-w-56 pt-1 origin-top-right bg-transparent  animate-slide-down"
+                    className=" absolute z-10 min-w-56 py-1 origin-top-right bg-transparent  animate-slide-down"
                     style={{ top: menuPosition.top, left: menuPosition.left }}
                 >
                     <div
-                        className=" rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5"
+                        className=" rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 border  max-h-96 overflow-auto"
                     >
                         <div className="py-1" onClick={(e) => {
                             e.stopPropagation();

@@ -283,13 +283,13 @@ export const getProvider = async () => {
 
 export async function getApiConfig(model?: string, provider?: string) {
   const tarModel = model || (await getChromeStore(USER_SET_AI_MODEL)) || DEFAULT_MODEL;
-  const tarProvider = provider || getLocalStore(USER_SET_AI_PROVIDER) || '';
-
+  const tarProvider = provider || (await getChromeStore(USER_SET_AI_PROVIDER)) || '';
   const apiLocalKey = tarProvider ? `${USER_SET_MODEL_API_KEY}_${tarModel}_${tarProvider}` : `${USER_SET_MODEL_API_KEY}_${tarModel}`;
   const apiBaseUrlKey = tarProvider ? `${USER_SET_MODEL_API_BASE_URL}_${tarModel}_${tarProvider}` : `${USER_SET_MODEL_API_BASE_URL}_${tarModel}`;
 
   const apiHost = await getChromeStore(apiBaseUrlKey) || 'https://api.openai.com/v1'
   const apiKey = await getChromeStore(apiLocalKey);
+  console.log(apiKey, apiHost)
   const clear = async () => {
     await setChromeStore(apiLocalKey, '');
     await setChromeStore(apiBaseUrlKey, '');

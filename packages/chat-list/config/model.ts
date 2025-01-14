@@ -84,7 +84,7 @@ export const Providers = [
     {
         id: 'deepseek',
         name: 'DeepSeek',
-        baseUrl: 'https://api.deepseek.ai',
+        baseUrl: 'https://api.deepseek.com',
         siteUrl: 'https://platform.deepseek.com/',
     }
 ]

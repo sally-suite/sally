@@ -771,9 +771,14 @@ const App = () => {
                     </div>
                 </div>
             </Container>
-            <Container isVisible={settingVisible} title={t('setting')} position={boxPosition} onClose={() => {
-                setSettingVisible(false);
-            }}  >
+            <Container
+                isVisible={settingVisible}
+                title={t('setting')}
+                position={boxPosition} onClose={() => {
+                    setSettingVisible(false);
+                }}
+                showSelectBar={false}
+            >
                 <Setting
                     list={list}
                     onChange={(value) => {
