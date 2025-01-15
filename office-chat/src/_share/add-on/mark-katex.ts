@@ -679,12 +679,12 @@ export async function markdownToWordOOXML(markdown: string) {
     // 首先转义特殊字符
     // const escapedMarkdown = escapeXmlSpecialChars(markdown);
     // 处理数学公式
-    console.log('markdown', markdown)
+    // console.log('markdown', markdown)
     const { text, equations } = processEquations(markdown);
-    console.log('text', text)
+    // console.log('text', text)
     // 转换Markdown为HTML
     let html = await buildHtml(text) as string;
-    console.log('html', html)
+    // console.log('html', html)
     // 转换HTML为OOXML
     let ooxmls = htmlToOOXML(html, equations)
 
@@ -765,24 +765,11 @@ export async function insertMarkdown(markdown: string) {
                 // console.log('ooxml');
                 // console.log(ooxml)
                 if (html && html.indexOf('<img') > 0) {
-                    console.log('html', html)
-                    try {
-
-                        // if (!checkImageSrc(html)) {
-                        //     continue;
-                        // }
-                        range = range.insertHtml(html, Word.InsertLocation.after);
-                        await context.sync();
-                    } catch (e) {
-                        console.log(e)
-                    }
-
+                    range = range.insertHtml(html, Word.InsertLocation.after);
                 } else {
-                    console.log('ooxml', ooxml)
                     range = range.insertOoxml(ooxml, Word.InsertLocation.after);
-                    await context.sync();
                 }
-                // await context.sync();
+                await context.sync();
             }
             // 把鼠标焦点移动到range后，不选择文本
             // 插入一个空文本范围并选中它
