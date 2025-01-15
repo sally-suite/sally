@@ -9,10 +9,9 @@ $$
 ### 公式组件解释：
 
 1. **$A \cdot B$**：这是向量 $A$ 和向量 $B$ 的点积（内积）。点积是通过将对应元素相乘并求和得到的，例如，如果 $A = (a_1, a_2, \ldots, a_n)$ 和 $B = (b_1, b_2, \ldots, b_n)$，则点积可以表示为：
-
-$$
-A \cdot B = a_1 b_1 + a_2 b_2 + \ldots + a_n b_n
-$$
+   $$
+   A \cdot B = a_1 b_1 + a_2 b_2 + \ldots + a_n b_n
+   $$
 
 2. **$\|A\|$** 和 **$\|B\|$**：这是向量 $A$ 和 $B$ 的范数（长度）。对于任意向量 $A$，其范数定义为：
    $$
@@ -237,4 +236,6 @@ Where:
 - $\|A\|$ 表示向量 $A$ 的模（或长度），计算方式为 $\|A\| = \sqrt{\sum_{i=1}^{n} A_i^2}$。
 - $\|B\|$ 表示向量 $B$ 的模，计算方式相同。
 
-余弦相似度的结果范围是 $[-1, 1]$，其中 $1$ 表示两个向量完全相同，$0$ 表示它们之间没有相似性，$-1$ 表示两个向量的方向完全相反。
+余弦`相似度的结果`范围是 $[-1, 1]$，其中 $1$ 表示两个向量完全相同，$0$ 表示它们之间没有相似性，$-1$ 表示两个向量的方向完全相反。
+
+Once you're familiar with the editor, you can find `various` project settings in the Overleaf menu, please visit our [help library](https://www.overleaf.com/learn), or head to our plans page to [choose your plan](https://www.overleaf.com/user/subscription/plans).

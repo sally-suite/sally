@@ -255,6 +255,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
     // 创建临时DOM元素来解析HTML
     const div = document.createElement('div');
     div.innerHTML = html;
+    const hyperlinks: Array<{ id: string, url: string }> = [];
 
     let ooxml = '';
     // Table processing function
@@ -480,7 +481,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                         }
                         return `
                             <w:p>
-                                ${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('')}
+                                ${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, true)).join('')}
                             </w:p>
                             <w:p>
                             </w:p>
@@ -533,14 +534,45 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                         return `<w:br/>`;
                     case 'code':
                         if (inline) {
-                            return `<w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t>${node.textContent}</w:t></w:r>`
+                            return `<w:r>
+                                <w:rPr>
+                                    <w:shd w:val="clear" w:color="auto" w:fill="D3D3D3"/>
+                                </w:rPr>
+                                <w:t xml:space="preserve"> ${node.textContent} </w:t>
+                            </w:r>`;
+                            // return `<w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t> ${node.textContent} </w:t></w:r>`
                         }
-                        return ` <w:p><w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t>${node.textContent}</w:t></w:r></w:p>`;
+                        return `<w:p><w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t>${node.textContent}</w:t></w:r></w:p>`;
                     case 'table':
                         return processTable(node);
                     case 'th':
                     case 'td':
                         return node.textContent || '';
+                    case 'a':
+                        const href = node.getAttribute('href');
+                        if (href) {
+                            // 生成唯一的关系ID
+                            const rId = `rId${Math.floor(Date.now() * Math.random())}`;
+                            hyperlinks.push({
+                                id: rId,
+                                url: href
+                            });
+
+                            return `
+                                    <w:hyperlink r:id="${rId}" w:history="1">
+                                        <w:r>
+                                            <w:rPr>
+                                                <w:rStyle w:val="Hyperlink"/>
+                                                <w:color w:val="0000FF"/>
+                                                <w:u w:val="single"/>
+                                            </w:rPr>
+                                            <w:t xml:space="preserve"> ${node.textContent} </w:t>
+                                        </w:r>
+                                    </w:hyperlink>
+                                `;
+                        }
+                        return `<w:r><w:t xml:space="preserve"> ${node.textContent} </w:t></w:r>`;
+
                     default:
                         return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('');
                 }
@@ -566,14 +598,14 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
         //     return buildOOXML(`<w:br/>`)
         // }
         return {
-            ooxml: buildOOXML(ooxml),
+            ooxml: buildOOXML(ooxml, hyperlinks),
             html
         }
     })
 
 }
 
-function buildOOXML(ooxml: string) {
+function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }> = []) {
     // `<w:p><w:r><w:t xml:space="preserve">${ooxml}</w:t></w:r></w:p>`
     // 检查ooxml是否是以<w:r>开头，如果是，用<w:p>包裹
     let tarOoxml = ooxml.trim();
@@ -591,11 +623,27 @@ function buildOOXML(ooxml: string) {
           </pkg:part>
           <pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml">
             <pkg:xmlData>
-             <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+             <w:document 
+                xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+                xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+             >
                 <w:body>
                     ${tarOoxml}
                 </w:body>
             </w:document>
+            </pkg:xmlData>
+          </pkg:part>
+          <pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml">
+            <pkg:xmlData>
+                <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+                ${hyperlinks.map(link => `
+                    <Relationship 
+                    Id="${link.id}"
+                    Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"
+                    Target="${link.url}"
+                    TargetMode="External"
+                    />`).join('')}
+                </Relationships>
             </pkg:xmlData>
           </pkg:part>
         </pkg:package>`
@@ -610,6 +658,18 @@ function escapeXmlSpecialChars(text: string): string {
         .replace(/'/g, '&apos;');
 }
 
+function checkImageSrc(html: string) {
+    console.log('checkImageSrc')
+    console.log(html)
+    const src = /<img[^>]+src="([^">]+)"/.exec(html);
+    const url = src && src[1]; // 提取图片URL
+    console.log(src, url)
+    if (url.startsWith('data:')) {
+        return true;
+    }
+    return false;
+}
+
 /**
  * 将Markdown转换为Word OOXML
  * @param {string} markdown Markdown文本
@@ -619,12 +679,12 @@ export async function markdownToWordOOXML(markdown: string) {
     // 首先转义特殊字符
     // const escapedMarkdown = escapeXmlSpecialChars(markdown);
     // 处理数学公式
-    // console.log('markdown', markdown)
+    console.log('markdown', markdown)
     const { text, equations } = processEquations(markdown);
-    // console.log('text', text)
+    console.log('text', text)
     // 转换Markdown为HTML
     let html = await buildHtml(text) as string;
-    // console.log('html', html)
+    console.log('html', html)
     // 转换HTML为OOXML
     let ooxmls = htmlToOOXML(html, equations)
 
@@ -705,11 +765,24 @@ export async function insertMarkdown(markdown: string) {
                 // console.log('ooxml');
                 // console.log(ooxml)
                 if (html && html.indexOf('<img') > 0) {
-                    range = range.insertHtml(html, Word.InsertLocation.after);
+                    console.log('html', html)
+                    try {
+
+                        // if (!checkImageSrc(html)) {
+                        //     continue;
+                        // }
+                        range = range.insertHtml(html, Word.InsertLocation.after);
+                        await context.sync();
+                    } catch (e) {
+                        console.log(e)
+                    }
+
                 } else {
+                    console.log('ooxml', ooxml)
                     range = range.insertOoxml(ooxml, Word.InsertLocation.after);
+                    await context.sync();
                 }
-                await context.sync();
+                // await context.sync();
             }
             // 把鼠标焦点移动到range后，不选择文本
             // 插入一个空文本范围并选中它

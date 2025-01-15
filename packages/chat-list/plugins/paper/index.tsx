@@ -47,7 +47,7 @@ export class Paper extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'search_images', 'get_document_content', 'search_papers', 'code_interpreter'];
+  tools: any[] = ['search', 'insert_text', 'get_document_content', 'search_papers', 'code_interpreter'];
   agents: any[] = [];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();
