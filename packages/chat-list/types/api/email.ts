@@ -1,9 +1,10 @@
+import { IInsertTextOption } from "./doc";
 import { ITableOption } from "./sheet";
 
 
 export interface IEmailService {
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
-    insertText: (value: string) => Promise<void>;
+    insertText: (value: string, opitions?: IInsertTextOption) => Promise<void>;
     insertImage: (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string, position?: string) => Promise<void>;
     getSelectedText: () => Promise<string>;
     getDocumentContent: () => Promise<string>;

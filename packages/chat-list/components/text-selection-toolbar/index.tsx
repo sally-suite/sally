@@ -3,6 +3,9 @@ import { FileOutput, Quote } from 'lucide-react';
 import CopyButton from 'chat-list/components/copy-button'
 import useChatState from 'chat-list/hook/useChatState';
 import docApi from '@api/doc';
+import slideApi from '@api/slide';
+import emailApi from '@api/email';
+
 import { buildHtml, removeMentions } from 'chat-list/utils';
 const TextSelectionToolbar = () => {
     const [showToolbar, setShowToolbar] = useState(false);
@@ -87,11 +90,19 @@ const TextSelectionToolbar = () => {
         // } else {
         //     await docApi.insertText(result);
         // }
-        await docApi.insertText(html, {
-            type: 'html',
-            text: result,
-        });
-
+        if (docType == 'doc' || docType == 'side') {
+            await docApi.insertText(html, {
+                type: 'html',
+                text: result,
+            });
+        } else if (docType == 'slide') {
+            await slideApi.insertText(result);
+        } else if (docType == 'email') {
+            await emailApi.insertText(html, {
+                type: 'html',
+                text: result,
+            });
+        }
         setShowToolbar(false);
     };
 
