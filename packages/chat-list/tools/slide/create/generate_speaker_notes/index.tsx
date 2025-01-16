@@ -19,23 +19,24 @@ export const func = async ({ tone, all_page, from_page, to_page, context }: { to
             end = Number(to_page) - 1;
         }
     }
-
+    let notes = ''
     for (let i = start; i <= end; i++) {
         const item = slides[i];
         setTyping(true);
         const result = await slideApi.getSlidesText(item.id);
+
         for (let j = 0; j < result.length; j++) {
             const { id, texts } = result[j];
             const content = await generateNotes(texts, tone);
-            console.log(content)
             if (content) {
-                appendMsg(buildChatMessage(content, 'text', 'assistant'));
+                notes += content;
+                // appendMsg(buildChatMessage(content, 'text', 'assistant'));
                 await slideApi.setSpeakerNote(id, content)
             }
         }
     }
 
-    return "Task completed, please let user check the generated speaker notes and manually insert the notes into the presentation,and the speaker notes is AI-generated and is not guaranteed to be accurate, so please be sure to proofread";
+    return `Task completed, speaker nodes is:\n\n${notes}\n\nPlease let user check the generated speaker notes and manually insert the notes into the presentation,and the speaker notes is AI-generated and is not guaranteed to be accurate, so please be sure to proofread`;
 
 }
 

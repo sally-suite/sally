@@ -288,7 +288,7 @@ const App = (props: IChatListProps) => {
       <LanguageSelect />
       <EricPromote />
       {
-        (docType == 'doc' || docType == 'side' || docType == 'email') && (
+        (docType == 'doc' || docType == 'side' || docType == 'email' || docType == 'slide') && (
           <TextSelectionToolbar />
         )
       }
