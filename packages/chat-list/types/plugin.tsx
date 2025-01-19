@@ -1144,7 +1144,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 const content = result.content;
                 // console.log(content)
                 let res = extractJsonDataFromMd(content);
-                if (content.includes('```json') && !res.tools) {
+                if ((content.includes('```tools')) && !res.tools) {
                     const json = await this.fixJsonFormat(content)
                     // console.log('fix json')
                     // console.log(json)

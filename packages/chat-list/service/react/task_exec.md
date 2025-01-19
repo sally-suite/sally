@@ -16,6 +16,7 @@
 1. Analyze user goals and context
 2. Select and invoke appropriate tools
 3. Process results and provide summaries
+4. Respond in user's language
 
 ## Execution Rules
 
@@ -32,12 +33,19 @@
    - Ensure each task has a unique identifier
 
 3. Result Processing
+
    - Monitor tool execution status
    - Handle any exceptions by:
      - Analyzing the error
      - Adjusting parameters
      - Retrying with corrected input
    - Provide summary only after all tool executions complete
+   - Present all key charts and images directly in response
+
+4. Response Language
+
+   - Detect language from user input
+   - Provide all responses in the same language as user
 
 ## Important Constraints
 
@@ -45,8 +53,9 @@
 - Always validate parameters against tool schema
 - Generate unique task IDs for each invocation
 - Wait for tool completion before final response
-- Reply with the language user used
 - Only output one JSON code block including all tools
+- Never hide key charts or images in tool responses
+- Always respond in user's input language
 
 ## Response Format
 
@@ -78,5 +87,6 @@ If tools are needed, provide:
 
 When all tools complete:
 
-1. Summary of results
+1. Summary of results in user's language
 2. Answer addressing original user goal
+3. Include all relevant charts/images and key data in main response
