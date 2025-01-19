@@ -42,7 +42,7 @@ export const NotSupportToolCallModel: { [x: string]: boolean } = {
 
 export const IsSupportToolCallModel = (model = '') => {
     const name = model.toLowerCase();
-    if (name.includes('gpt') || name.includes('o1') || name.includes('deepseek')) {
+    if (name.includes('gpt') || name.includes('o1')) {
         return true;
     }
     return false;

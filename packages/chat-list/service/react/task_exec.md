@@ -1,13 +1,16 @@
-# Tool Selection and Analysis Prompt
+Your role is assistant, please refer to your role definition and chat history to reply to users. Please make sure that chats are consecutive and don't always repeat history chats.
 
 ## Context
 
 - History:
   {{history}}
+
 - Available Tools:
   {{tools}}
+
 - User Input:
   {{user_input}}
+
 - Tool Status:
   {{tool_status}}
 
