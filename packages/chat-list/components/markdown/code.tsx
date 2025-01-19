@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Check, ChevronUp, Copy, Edit, FileOutput, Play, } from 'lucide-react';
+import { Check, ChevronUp, Copy, Edit, FileOutput, Loader2, Play, } from 'lucide-react';
 import IconButton from 'chat-list/components/icon-button'
 
 import { buildChatMessage, copyByClipboard } from 'chat-list/utils';
@@ -15,6 +15,7 @@ import CodePreview from 'chat-list/components/code-preview';
 import sheetApi from '@api/sheet';
 import slideApi from '@api/slide';
 import docApi from '@api/doc';
+import Loading from '../loading';
 
 export const Code = (props: any) => {
     const { children, } = props;
@@ -30,6 +31,8 @@ export const Code = (props: any) => {
     const { docType, appendMsg, status, setPreview } = useChatState();
     const [copyOk, setCopyOk] = React.useState(false);
     const [running, setRunning] = useState(false);
+    const [isGenerating, setIsGenerating] = useState(false);
+    const [prevContent, setPrevContent] = useState(script);
     const [language, setLanguage] = useState(lng);
     const [expand, setExpand] = useState(false);
     const { t } = useTranslation();
@@ -261,24 +264,21 @@ export const Code = (props: any) => {
     }
 
     useEffect(() => {
+        if (script !== prevContent) {
+            setIsGenerating(true);
+            setPrevContent(script);
+        } else {
+            const timer = setTimeout(() => {
+                setIsGenerating(false);
+            }, 500);
+            return () => clearTimeout(timer);
+        }
+    }, [script, prevContent]);
+
+    useEffect(() => {
         init();
     }, [])
 
-
-    // if (!language || language === 'bash') {
-    //     return (
-    //         <div
-    //             className="relative py-2 rounded"
-    //             style={{
-    //                 width: 'auto'
-    //             }}
-    //         >
-    //             <code className='bg-slate-700 p-1 rounded'>
-    //                 {children[0].props.children}
-    //             </code>
-    //         </div>
-    //     )
-    // }
     return (
         <div
             className="relative py-2 rounded"
@@ -290,8 +290,18 @@ export const Code = (props: any) => {
                 <div className='flex flex-row justify-between'>
                     <div className='flex flex-row items-center flex-1 cursor-pointer ' onClick={toogleExpand}>
                         <span className=' h-5 w-5 border border-slate-200 rounded-[4px] flex justify-center items-center ' >
-                            {
+                            {/* {
                                 <ChevronUp className={cn('text-slate-200 transition-transform ', expand ? "rotate-180" : "")} />
+                            } */}
+                            {
+                                !isGenerating && (
+                                    <ChevronUp className={cn('text-slate-200 transition-transform ', expand ? "rotate-180" : "")} />
+                                )
+                            }
+                            {
+                                isGenerating && (
+                                    <Loader2 height={14} width={14} className='rotate text-slate-200 ' />
+                                )
                             }
                         </span>
                         <span className='text-slate-200 ml-1'>

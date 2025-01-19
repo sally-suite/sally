@@ -1129,7 +1129,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         } else {
                             resMsg.content = res.content;
                             updateMsg(resMsg._id, resMsg)
-                            setTyping(true)
                         }
                     }
                     if (done) {
@@ -1140,7 +1139,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         }
                         isAppend = false;
                         resMsg = this.buildChatMessage('', 'text');
-                        setTyping(false);
                     }
                 });
                 const content = result.content;
@@ -1230,6 +1228,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }
         } catch (e) {
             console.error(e)
+            setTyping(false);
+            setStatus('done');
+        } finally {
             setTyping(false);
             setStatus('done');
         }
