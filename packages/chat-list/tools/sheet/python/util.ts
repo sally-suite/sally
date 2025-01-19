@@ -257,7 +257,7 @@ export const downloadFile = async (filePath: string) => {
     let mimeType;
     if (filePath.endsWith('.xlsx')) {
         mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-    } else if (filePath.endsWith('.txt')) {
+    } else if (filePath.endsWith('.txt') || filePath.endsWith('.md')) {
         mimeType = 'plain/text';
     } else if (filePath.endsWith('.png')) {
         mimeType = 'image/png';
@@ -491,6 +491,18 @@ export const readFilesToData = async (folder: string, showFileContent = true): P
                 path,
                 data: text
             });
+        } else if (ext === 'md') {
+            let text: any = [];
+            if (showFileContent) {
+                text = await readFileToText(path)
+            }
+
+            results.push({
+                type: ext,
+                name: fileName || path,
+                path,
+                data: text
+            });
         } else if (ext === 'pptx') {
             results.push({
                 type: ext,
@@ -573,6 +585,13 @@ export const convertFileToMark = (files: {
                 name,
                 content: `\`\`\`plaintext\n${data}\n\`\`\`` as string
             });
+        } else if (type === 'md') {
+            results.push({
+                type,
+                path,
+                name,
+                content: data as string
+            });
         } else {
             results.push({
                 type,
@@ -647,6 +666,10 @@ export const runScript = async (script: string) => {
                 const modifiedFileData = pyodide.FS.readFile(path, { encoding: "binary" });
                 const text = new TextDecoder("utf-8").decode(modifiedFileData);
                 execResult += `\n\n${result}\n\n\`\`\`plaintext\n${text}\n\`\`\``;
+            } else if (ext === 'md') {
+                const modifiedFileData = pyodide.FS.readFile(path, { encoding: "binary" });
+                const text = new TextDecoder("utf-8").decode(modifiedFileData);
+                execResult += `\n\n${result}\n\n${text}\n`;
             }
         }
         return execResult;

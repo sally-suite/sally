@@ -1,69 +1,82 @@
-Analyze user goals and select appropriate tools, **Do not output tools repeatedly**
+# Tool Selection and Analysis Prompt
 
-RULES:
+## Context
 
-1. Determine if tool invocation is needed based on user input and chat history
-2. If tool is needed, output invocation info strictly following the tool's JSON Schema
-3. Output tools or tool call status to user
-4. Strictly check the results of tool execution，and output `done` status affter all tool calls finished
-5. Only output one result `running` or `done`
-6. If the tool execution throws an exception, try to fix the exception and retry
+- History:
+  {{history}}
+- Available Tools:
+  {{tools}}
+- User Input:
+  {{user_input}}
+- Tool Status:
+  {{tool_status}}
 
-CONSTRAINT:
+## Core Objectives
 
-- **Do not output tool repeatedly**
-- Refer to tool role content field, **if all tool calls done, reply tool execution status `done`**
-- If the user's goal has been completed, return `done`
+1. Analyze user goals and context
+2. Select and invoke appropriate tools
+3. Process results and provide summaries
 
-INPUT:
+## Execution Rules
 
-History:
-{{history}}
+1. Evaluate Need
 
-Available Tools:
-{{tools}}
+   - Analyze user input and chat history
+   - Determine if tool invocation is necessary
+   - Consider current tool execution status
 
-User Input:
-{{user_input}}
+2. Tool Selection
 
-Tool Status:
-{{tool_status}}
+   - Choose tools based on user goals
+   - Never invoke the same tool twice for identical purposes
+   - Ensure each task has a unique identifier
 
-OUTPUT:
+3. Result Processing
+   - Monitor tool execution status
+   - Handle any exceptions by:
+     - Analyzing the error
+     - Adjusting parameters
+     - Retrying with corrected input
+   - Provide summary only after all tool executions complete
 
-- If all tool execution results are completed, output `done` status in markdown format as follow
+## Important Constraints
 
-```json
-{
-  "status": "done"
-}
-```
+- Never repeat tool invocations
+- Always validate parameters against tool schema
+- Generate unique task IDs for each invocation
+- Wait for tool completion before final response
+- Reply with the language user used
+- Only output one JSON code block including all tools
 
-- If tool invocation is needed,output tools in in markdown format as follow:
+## Response Format
 
-```json
+### For Tool Invocation
+
+If tools are needed, provide:
+
+1. Brief reasoning for tool selection
+2. Tool invocation in JSON format:
+
+```tools
 {
   "tools": [
     {
-      "id": "a",
+      "id": "unique_task_id",
       "type": "function",
       "function": {
-        "name": "tool_a",
+        "name": "tool_name",
         "parameters": {
-          // Parameters strictly following tool schema
-        }
-      }
-    },
-    {
-      "id": "b",
-      "type": "function",
-      "function": {
-        "name": "tool_b",
-        "parameters": {
-          // Parameters strictly following tool schema
+          // Parameters following tool schema
         }
       }
     }
   ]
 }
 ```
+
+### For Final Response
+
+When all tools complete:
+
+1. Summary of results
+2. Answer addressing original user goal

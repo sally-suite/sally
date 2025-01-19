@@ -22,7 +22,7 @@ export default function RenderPreview() {
         <div
             className={cn(
                 `flex flex-col h-screen  transition-all border-l duration-300 ease-in-out`,
-                preview ? 'opacity-100 flex-1 ' : 'opacity-0 hidden overflow-hidden',
+                preview ? 'opacity-100 flex-1 overflow-auto ' : 'opacity-0 hidden overflow-hidden',
                 preview?.className
             )}>
             <div className='flex justify-between px-2 py-1 bg-gray-100'>

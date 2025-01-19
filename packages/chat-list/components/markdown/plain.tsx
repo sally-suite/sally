@@ -80,7 +80,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
               return <Image {...props}></Image>;
             },
             table: ({ node, ...props }: any) => {
-              return <Table showMenu={showTableMenu} {...props}></Table>;
+              return <Table showMenu={showTableMenu} {...props} showScroll={false}></Table>;
             },
             ...components
           }}

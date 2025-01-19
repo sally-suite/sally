@@ -72,6 +72,16 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
                     </Markdown>
                 </div>
             )
+        } else if (type == 'md') {
+            return (
+                <div className='p-2'>
+                    <Markdown>
+                        {
+                            data as string
+                        }
+                    </Markdown>
+                </div>
+            )
         } else {
             return (
                 <div className='p-2'>

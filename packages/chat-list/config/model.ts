@@ -37,12 +37,12 @@ export const ModelIcon: any = {
 export const NotSupportToolCallModel: { [x: string]: boolean } = {
     'claude-3.5-sonnet': true,
     'claude-3.5-haiku': true,
-    'deepseek-chat': true,
+    // 'deepseek-chat': true,
 }
 
 export const IsSupportToolCallModel = (model = '') => {
     const name = model.toLowerCase();
-    if (name.includes('gpt') || name.includes('o1')) {
+    if (name.includes('gpt') || name.includes('o1') || name.includes('deepseek')) {
         return true;
     }
     return false;

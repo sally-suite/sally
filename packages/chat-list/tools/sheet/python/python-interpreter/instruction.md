@@ -28,6 +28,7 @@ CODE CONSTRAINT:
 1. Set font for chart title, x label, y label, x ticks, y ticks, label
 1. do not call `plt.close()` function in chart code
 1. Handles line breaks in code, the script field is a string
+1. Output text in markdown file with extension `.md`
 
 EXCEPTION HANDLING:
 
@@ -120,7 +121,7 @@ def main():
 
     # other code
 
-    output_file = '/output/<name>.txt'
+    output_file = '/output/<name>.md
     with open(output_file, 'w') as file:
         file.write(f'<result>')
 

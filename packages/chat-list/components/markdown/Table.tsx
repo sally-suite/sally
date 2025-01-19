@@ -18,12 +18,14 @@ interface ITableProps {
   className?: string;
   children?: React.ReactNode;
   showMenu?: boolean;
+  showScroll?: boolean;
 }
 
 export default React.memo(function Table({
   className,
   children,
   showMenu = true,
+  showScroll = true,
   ...props
 }: ITableProps) {
   const [colorIndex, setColor] = useState(0);
@@ -165,7 +167,7 @@ export default React.memo(function Table({
 
   if (!showMenu) {
     return (
-      <div className="w-full overflow-auto max-h-52">
+      <div className={cn("w-full", showScroll ? "overflow-auto max-h-52" : "")}>
         <table ref={table} className={className} {...props}>
           {children}
         </table>
@@ -174,7 +176,7 @@ export default React.memo(function Table({
   }
   return (
     <>
-      <div className="w-full overflow-auto max-h-52">
+      <div className={cn("w-full", showScroll ? "overflow-auto max-h-52" : "")}>
         <table ref={table} className={className} {...props}>
           {children}
         </table>

@@ -11,7 +11,7 @@ import Stock from 'chat-list/plugins/stock';
 import PowerPoint from 'chat-list/plugins/presentation';
 import Word from 'chat-list/plugins/article';
 import Jupyter from 'chat-list/plugins/jupyter';
-// import Uml from 'chat-list/plugins/uml';
+import Uml from 'chat-list/plugins/uml';
 import Image from 'chat-list/plugins/image'
 import Eric from 'chat-list/plugins/eric';
 import Claude from 'chat-list/plugins/claude';
@@ -28,7 +28,7 @@ export const plugins = [
     // Analyst,
     Vision,
     Image,
-    // Uml,
+    Uml,
     Stock,
     // Crypto,
     // Claude,
