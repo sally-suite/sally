@@ -12,8 +12,7 @@ import ContextText from 'chat-list/components/context-text';
 import { IsSupportToolCallModel, NotSupportToolCallModel } from "chat-list/config/model";
 import taskExecPrompt from 'chat-list/service/react/task_exec.md'
 import taskToolPrompt from 'chat-list/service/react/task_tool.md'
-import taskSummaryPrompt from 'chat-list/service/react/task_summary.md'
-import taskDeepseekPrompt from 'chat-list/service/react/task_exec_deepseek.md';
+// import taskDeepseekPrompt from 'chat-list/service/react/task_exec_deepseek.md';
 
 // import { getTool } from "chat-list/service/intend";
 export interface IModelConfig {
@@ -782,9 +781,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const tarModel = options.model || model;
 
         if (!IsSupportToolCallModel(tarModel) && tools.length > 0) {
-            // if (tarModel.toLowerCase().indexOf('deepseek') >= 0) {
-            //     return await this.handleByReactForDeepseek(message, options);
-            // }
+            if (tarModel.toLowerCase().indexOf('deepseek') >= 0) {
+                return await this.handleByReactForDeepseek(message, options);
+            }
             return await this.handleByReact(message, options);
         }
 
@@ -1086,8 +1085,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
             role: 'user',
             content: message.context ? message.context + '\n\n' + message.content : message.content
         });
-        const isDeepseek = tarModel.toLowerCase().indexOf('deepseek') >= 0;
-        const taskPrompt = isDeepseek ? taskDeepseekPrompt : taskExecPrompt;
+        // const isDeepseek = tarModel.toLowerCase().indexOf('deepseek') >= 0;
+        const taskPrompt = taskExecPrompt;
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
 
@@ -1299,16 +1298,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     this.abort = abort;
                 });
                 const content = result.content;
-                console.log(content)
                 let res = extractJsonDataFromMd(content);
                 if (!res.status || !res.tools) {
 
                     const json = await this.fixJsonFormat(content)
-                    console.log('fix json')
-                    console.log(json)
                     res = extractJsonDataFromMd(json);
                 }
-                console.log(res)
                 if ((res.tools && res.tools.length > 0)) {
                     const tool_calls: ToolFunctinCall[] = res.tools.map((tool: any) => {
                         return {
@@ -1322,8 +1317,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
                     });
                     const toolCalls = tool_calls.filter(p => this.tools.includes(p.function.name));
-                    console.log('toolCalls')
-                    console.log(toolCalls)
                     if (toolCalls && toolCalls.length > 0) {
                         await this.handleToolCall(message, { ...result, tool_calls: toolCalls }, toolMap, dataContext);
                     }
