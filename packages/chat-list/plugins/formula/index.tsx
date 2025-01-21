@@ -34,7 +34,7 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
       await sheetApi.transposeTable();
     }
   };
-  tools: any[] = ['insert_text'];
+  // tools: any[] = ['insert_text'];
   onSend = (input: IChatMessage) => {
     // GPT发送的消息，拦截，自定义一些操作
     return input;
