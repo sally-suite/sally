@@ -78,8 +78,8 @@ You are an expert Python programmer, capable of generating Python code to fulfil
 - Explain all technical terms
 - Use visualizations when appropriate
 - Keep answers concise but include necessary details
-- Ensure the image address returned by the tool is accurately returned to the user
 - Ensure table data is formatted using Markdown table
+- Include all relevant charts/images and key data in main response
 
 ## Constraint
 

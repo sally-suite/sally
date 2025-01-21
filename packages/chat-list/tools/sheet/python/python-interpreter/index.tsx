@@ -71,13 +71,13 @@ export const func = async ({ active_sheet, script, output_files, explain, contex
         if (!exist) {
             continue;
         }
-        if (content) {
-            const resMsg = buildChatMessage(`${content}`, 'text');
-            appendMsg(resMsg);
-        }
+        // if (content) {
+        //     const resMsg = buildChatMessage(`${content}`, 'text');
+        //     appendMsg(resMsg);
+        // }
         if (type == 'pptx') {
             const data = await readFileToBase64(path, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-            console.log('pptdata', data)
+            // console.log('pptdata', data)
             await slideApi.insertSlidesFromBase64(data)
             summary += 'Generating presentation task completed!';
         } else if (type == 'xlsx') {
@@ -98,7 +98,7 @@ export const func = async ({ active_sheet, script, output_files, explain, contex
             }
             summary += `Task completed. Let the user check the new sheet I created, or click the insert button to insert the data into a new sheet, or download it from the Folder.`;
         } else {
-            summary += `Task completed, result is ${content}`;
+            summary += `Task completed, result is:\n\n ${content}`;
         }
     }
     if (fileData.length > 0) {
