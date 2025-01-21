@@ -80,4 +80,7 @@ Only output the expanded text, maintaining:
 - Mathematical expression standards
 - Language consistency
 
-Input: {{input}}
+INPUT: {{input}}
+
+OUTPUT:
+[Response in the language INPUT text]

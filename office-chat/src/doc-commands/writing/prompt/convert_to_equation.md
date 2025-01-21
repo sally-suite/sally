@@ -18,3 +18,6 @@ Please maintain proper LaTeX syntax including:
 
 INPUT:
 {{input}}
+
+OUTPUT:
+[Response in the language INPUT text ]

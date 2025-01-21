@@ -60,3 +60,4 @@ INPUT:
 {{input}}
 
 OUTPUT:
+[Response in the language INPUT text ]
