@@ -151,7 +151,7 @@ export const Code = (props: any) => {
         const match = /language-(\w+)/.exec(codeClass || '')
         const language = match ? match[1] : '';
         setLanguage(language);
-        if (!language || language == 'bash') {
+        if (language && language == 'bash') {
             setExpand(true);
         }
     }
