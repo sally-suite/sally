@@ -96,9 +96,9 @@ export const func = async ({ active_sheet, script, output_files, explain, contex
                     await sheetApi.setValues(file?.data || [], n);
                 }
             }
-            summary += `Task completed. Let the user check the new sheet I created, or click the insert button to insert the data into a new sheet, or download it from the Folder.`;
+            summary += `\n\nTask completed. Let the user check the new sheet I created, or click the insert button to insert the data into a new sheet, or download it from the Folder.`;
         } else {
-            summary += `Task completed, result is:\n\n ${content}`;
+            summary += `\n\nTask completed, result is:\n\n ${content}`;
         }
     }
     if (fileData.length > 0) {

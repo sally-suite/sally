@@ -95,10 +95,11 @@ function main() {
     const rowFontColor = '#000000';
     const theme = 'LIGHT_GREY';
 
+    //must set location to after or before
     var table = selection.insertTable(
       values.length,
       values[0].length,
-      Word.InsertLocation.after,
+      Word.InsertLocation.after, //after or before
       values
     );
 
