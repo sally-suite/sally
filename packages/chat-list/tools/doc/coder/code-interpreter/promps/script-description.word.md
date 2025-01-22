@@ -218,7 +218,7 @@ function main() {
         // Search for the current name
         const ranges = body.search(name, {
           matchCase: true,
-          matchWholeWord: true,
+          matchWholeWord: false,
         });
 
         // Explicitly load the items property of ranges
@@ -235,6 +235,38 @@ function main() {
         // Apply the bold change
         await context.sync();
       }
+    } catch (error) {
+      console.error('Error:', error);
+      throw error;
+    }
+  });
+}
+```
+
+FIX SPELLING MISTAKES AND ADD COMMENTS CODE TEMPLATES
+
+```javascript
+function main() {
+  Word.run(async function (context) {
+    try {
+      //update word1 to word2 and add a comment
+      const body = context.document.body;
+      // search for 'word1'
+      let ranges = body.search('word1', {
+        matchCase: true,
+        //set matchWholeWord to false
+        matchWholeWord: false,
+      });
+      ranges.load('items');
+      await context.sync();
+
+      for (let range of ranges.items) {
+        range.insertText('word2', Word.InsertLocation.replace);
+        // add comment
+        range.insertComment('Fixed正：word1 → word2');
+      }
+
+      await context.sync();
     } catch (error) {
       console.error('Error:', error);
       throw error;
