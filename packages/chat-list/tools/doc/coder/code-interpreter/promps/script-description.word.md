@@ -139,6 +139,69 @@ function main() {
 }
 ```
 
+SET TABLE STYLE CODE TEMPLATE:
+
+```javascript
+function main() {
+  return Word.run(async function (context) {
+    try {
+      var selection = context.document.getSelection();
+      var tables = selection.tables;
+      context.load(tables, 'items');
+      await context.sync();
+
+      if (!tables.items.length) {
+        throw new Error('Plase select a table');
+      }
+
+      var table = tables.getFirst();
+      context.load(table, ['rowCount']);
+      await context.sync();
+
+      // set border
+      table.getBorder(Word.BorderLocation.all).type = Word.BorderType.single;
+      table.getBorder(Word.BorderLocation.all).color = '#EDEDED';
+
+      const headerRowColor = '#f5f5f5';
+      const headerFontColor = '#000000';
+      const firstRowColor = '#ffffff';
+      const secondRowColor = '#f3f3f3';
+      const rowFontColor = '#000000';
+
+      // get rows
+      let rows = table.rows;
+      context.load(rows, 'items');
+      await context.sync();
+
+      // loop through rows, set font color and shading color
+      for (let i = 0; i < rows.items.length; i++) {
+        let row = rows.items[i];
+        let cells = row.cells;
+        context.load(cells, 'items');
+        await context.sync();
+
+        // loop through cells, set shading color
+        for (let cell of cells.items) {
+          if (i === 0) {
+            cell.shadingColor = headerRowColor;
+            row.font.color = headerFontColor;
+            row.font.bold = true;
+          } else {
+            cell.shadingColor = i % 2 === 0 ? firstRowColor : secondRowColor;
+            row.font.color = rowFontColor;
+          }
+        }
+      }
+
+      return context.sync();
+    } catch (error) {
+      console.error('Error:', error);
+      throw error;
+    }
+  });
+}
+```
+
 SEARCH TEXT AND SET FONT PROPERTIES:
 
 ```javascript
