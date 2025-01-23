@@ -236,17 +236,22 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         setSlides(slideElements);
         setImages(slideImages);
         // renderSlide(slideElements, slideImages, title, subTitle, 'generating')
+        let fileContent;
+        if (fileList.length > 0) {
+            fileContent = await parseDocuments(fileList);
+        }
+        const allRefer = reference + '\n\n' + fileContent;
 
         for (let i = 0; i < slides.length; i++) {
             // setTyping(true)
             const item = slides[i];
             try {
-                const refer = reference;
+                // const refer = allRefer;
                 // if (reference && reference.length > 1000) {
                 //     const result = await searchStore('input-content', reference, item.description, 3)
                 //     refer = result.join('\n');
                 // }
-                const page = await generatePage(item.title, item.description, catalog.table_of_contents, refer, language, item.type);
+                const page = await generatePage(item.title, item.description, catalog.table_of_contents, allRefer, language, item.type);
                 console.log(page)
                 let images: string[] = []
                 if (isAddImage && page.type == 'list') {
