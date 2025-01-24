@@ -218,7 +218,7 @@ function processHeading(node: HTMLElement) {
     const fontSize = 20 - (level - 1) * 2; // H1: 20pt, H2: 18pt, H3: 16pt, etc.
     const color = level <= 2 ? "2F5496" : "1F3763"; // Darker blue for H1 and H2, lighter for others
     const spacing = 240 + (6 - level) * 60; // More spacing for higher level headings
-
+    const escapedText = escapeXmlSpecialChars(node.textContent);
     return `
         <w:p> </w:p>
         <w:p>
@@ -239,7 +239,7 @@ function processHeading(node: HTMLElement) {
                     <w:szCs w:val="${fontSize * 2}"/>
                     <w:color w:val="${color}"/>
                 </w:rPr>
-                <w:t>${node.textContent}</w:t>
+                <w:t>${escapedText}</w:t>
             </w:r>
         </w:p>
         <w:p> </w:p>
@@ -413,7 +413,8 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
             .filter(child => child.nodeType === Node.TEXT_NODE || (child.nodeType === Node.ELEMENT_NODE && !['ul', 'ol'].includes(child.nodeName.toLowerCase())))
             .map(child => {
                 if (child.nodeType === Node.TEXT_NODE) {
-                    return (child.textContent || '').trim() ? `<w:r><w:t>${(child.textContent || '').trim()}</w:t></w:r>` : '';
+                    const escapedText = escapeXmlSpecialChars(child.textContent);
+                    return (child.textContent || '').trim() ? `<w:r><w:t>${(escapedText || '').trim()}</w:t></w:r>` : '';
                 } else {
                     return processNode(child as HTMLElement, true);
                 }
@@ -529,20 +530,22 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                                 return `<w:r>${equations[index].ooxml}</w:r>`;
                             }
                         }
-                        return `<w:r><w:t>${node.textContent}</w:t></w:r>`;
+                        const escapedSpanText = escapeXmlSpecialChars(node.textContent);
+                        return `<w:r><w:t>${escapedSpanText}</w:t></w:r>`;
                     case 'br':
                         return `<w:br/>`;
                     case 'code':
+                        const escapedCodeText = escapeXmlSpecialChars(node.textContent);
                         if (inline) {
                             return `<w:r>
                                 <w:rPr>
                                     <w:shd w:val="clear" w:color="auto" w:fill="D3D3D3"/>
                                 </w:rPr>
-                                <w:t xml:space="preserve"> ${node.textContent} </w:t>
+                                <w:t xml:space="preserve"> ${escapedCodeText} </w:t>
                             </w:r>`;
                             // return `<w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t> ${node.textContent} </w:t></w:r>`
                         }
-                        return `<w:p><w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t>${node.textContent}</w:t></w:r></w:p>`;
+                        return `<w:p><w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t>${escapedCodeText}</w:t></w:r></w:p>`;
                     case 'table':
                         return processTable(node);
                     case 'th':
@@ -550,6 +553,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                         return node.textContent || '';
                     case 'a':
                         const href = node.getAttribute('href');
+                        const escapedLinkText = escapeXmlSpecialChars(node.textContent);
                         if (href) {
                             // 生成唯一的关系ID
                             const rId = `rId${Math.floor(Date.now() * Math.random())}`;
@@ -566,12 +570,12 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                                                 <w:color w:val="0000FF"/>
                                                 <w:u w:val="single"/>
                                             </w:rPr>
-                                            <w:t xml:space="preserve"> ${node.textContent} </w:t>
+                                            <w:t xml:space="preserve"> ${escapedLinkText} </w:t>
                                         </w:r>
                                     </w:hyperlink>
                                 `;
                         }
-                        return `<w:r><w:t xml:space="preserve"> ${node.textContent} </w:t></w:r>`;
+                        return `<w:r><w:t xml:space="preserve"> ${escapedLinkText} </w:t></w:r>`;
 
                     default:
                         return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('');
@@ -753,7 +757,7 @@ export async function insertMarkdown(markdown: string) {
             .replace(/\\\[[\n\r\s]*|[\n\r\s]*\\\]/g, "$$")
             .replace(/\\\([\n\r\s]*|[\n\r\s]*\\\)/g, "$$");
 
-        // console.log('sanitizedMarkdown', sanitizedMarkdown);
+        // console.log(sanitizedMarkdown);
         // 插入到Word
         await Word.run(async (context) => {
             let range = context.document.getSelection();
