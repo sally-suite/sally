@@ -49,7 +49,7 @@ class GptServiceMock implements IGptService {
                 }
                 return result;
             } else {
-                const res: any = { content: '', tool_calls: [] };
+                const res: any = { content: '', delta: { content: '' }, tool_calls: [] };
                 await api.chatStreamLine({
                     messages,
                     temperature,
@@ -72,7 +72,9 @@ class GptServiceMock implements IGptService {
                         console.log(content)
                         if (content !== undefined && content != null) {
                             res.content += content;
-
+                            res.delta.content = content;
+                        } else {
+                            res.delta.content = '';
                         }
                         if (toolCalls != undefined) {
                             res.tool_calls = openai.mergeToolCalls(res.tool_calls, toolCalls);

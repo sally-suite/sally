@@ -71,10 +71,10 @@ export const func = async ({ active_sheet, script, output_files, explain, contex
         if (!exist) {
             continue;
         }
-        // if (content) {
-        //     const resMsg = buildChatMessage(`${content}`, 'text');
-        //     appendMsg(resMsg);
-        // }
+        if (content) {
+            const resMsg = buildChatMessage(`${content}`, 'text');
+            appendMsg(resMsg);
+        }
         if (type == 'pptx') {
             const data = await readFileToBase64(path, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
             // console.log('pptdata', data)

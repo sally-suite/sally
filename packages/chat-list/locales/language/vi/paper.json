@@ -7,5 +7,8 @@
     "view": "Xem",
     "cited_by": "Được trích dẫn bởi {{num}}",
     "add_footnote": "Thêm chú thích",
-    "add_cite": "Thêm trích dẫn"
+    "add_cite": "Thêm trích dẫn",
+    "select_text": "Chọn văn bản để thêm chú thích hoặc trích dẫn",
+    "ask_for_citations": "Yêu cầu AI trích dẫn",
+    "searching_papers": "Đang tìm kiếm trên Google Scholar..."
 }

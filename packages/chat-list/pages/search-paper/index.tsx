@@ -20,7 +20,6 @@ export default function SearchPaper(props: { hideBack?: boolean }) {
     return (
         <div className='flex flex-col w-full h-screen'>
             <Header title={t('paper:search_papers')} onBack={displayBack ? onBack : null} />
-
             <CardPapers papers={papers} />
         </div>
     )

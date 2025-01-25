@@ -7,5 +7,8 @@
     "view": "查看",
     "cited_by": "被引用{{num}}次",
     "add_footnote": "添加脚注",
-    "add_cite": "添加引用"
+    "add_cite": "添加引用",
+    "select_text": "选择文本以添加脚注或引用",
+    "ask_for_citations": "向 AI 请求引用",
+    "searching_papers": "正在搜索 Google Scholar..."
 }

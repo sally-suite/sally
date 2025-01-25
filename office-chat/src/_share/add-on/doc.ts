@@ -161,17 +161,20 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
 }
 
 export const getSelectedText = async (): Promise<string> => {
-    // const context = await Word.run(async (context) => context)
-    // var body = context.document.body;
-    // var selection = context.document.getSelection();
-    // selection.load(['isEmpty', 'text'])
-    // await context.sync()
-    // if (selection.isEmpty) {
-    //     return "";
-    // } else {
-    //     return selection.text;
-    // }
-    return doc.selectedText;
+
+    if (doc.selectedText) {
+        return doc.selectedText;
+    }
+
+    const context = await Word.run(async (context) => context)
+    var selection = context.document.getSelection();
+    selection.load(['isEmpty', 'text'])
+    await context.sync()
+    if (selection.isEmpty) {
+        return "";
+    } else {
+        return selection.text;
+    }
 }
 
 export const getDocumentContent = async () => {

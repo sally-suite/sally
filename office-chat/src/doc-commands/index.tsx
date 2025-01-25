@@ -1,7 +1,10 @@
 // import docApi from '@api/doc'
 import { PromptType, callPrompt } from './writing/util'
 /* global global, Office, self, window */
-import { insertMarkdown } from '../_share/add-on/mark-katex';
+import { insertMarkdown, insertFootnoteToDoc } from '../_share/add-on/mark-katex';
+import { insertFootnote } from '../_share/add-on/doc';
+import { extractJsonDataFromMd } from 'chat-list/utils';
+import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 
 Office.onReady(async () => {
 
@@ -65,7 +68,7 @@ class StreamingMarkdownProcessor {
   }
 }
 
-async function generate(name: PromptType, event: any, position?: Word.InsertLocation) {
+async function generate(name: PromptType, event: any, position: string = Word.InsertLocation.after) {
   try {
     await Word.run(async (context) => {
       const selection = context.document.getSelection();
@@ -85,6 +88,7 @@ async function generate(name: PromptType, event: any, position?: Word.InsertLoca
 
       await callPrompt(name, text, { model: 'gpt-4o-mini', stream: true, temperature: 0.8 },
         async (done, result) => {
+          console.log(result.delta?.content)
           if (done) {
             // 处理最后剩余的内容
             const finalParagraphs = await markdownProcessor.finalize();
@@ -113,7 +117,11 @@ async function generate(name: PromptType, event: any, position?: Word.InsertLoca
         }
       );
       range.delete();
+      if (position === Word.InsertLocation.replace) {
+        selection.delete();
+      }
     });
+
   } catch (error) {
     await Word.run(async (context) => {
       // 输出异常
@@ -129,11 +137,11 @@ async function generate(name: PromptType, event: any, position?: Word.InsertLoca
 
 
 async function makeLonger(event: any) {
-  return await generate('make_longer', event)
+  return await generate('make_longer', event, 'Replace')
 }
 
 async function makeShorter(event: any) {
-  return await generate('make_shorter', event)
+  return await generate('make_shorter', event, 'Replace')
 }
 
 async function summarize(event: any) {
@@ -145,11 +153,64 @@ async function contineWriting(event: any) {
 }
 
 async function refine(event: any) {
-  return await generate('refine', event)
+  return await generate('refine', event, 'Replace')
+}
+
+async function spellCheck(event: any) {
+  return await generate('spell_check', event, 'Replace')
+}
+
+async function addCitation(event: any) {
+  // return await generate('add_citation', event)
+  const name = 'add_citation';
+  try {
+    await Word.run(async (context) => {
+      const selection = context.document.getSelection();
+      selection.load(['isEmpty', 'text']);
+      await context.sync();
+
+      if (selection.isEmpty) {
+        return "";
+      }
+
+      const text = selection.text;
+      const result = await callPrompt(name, text, { model: 'gpt-4o-mini', stream: false, temperature: 0.8 });
+      if (result) {
+        const footNote = extractJsonDataFromMd(result);
+        // //
+        // Office.addin.showAsTaskpane
+        // return context.sync();
+        Office.context.ui.displayDialogAsync(
+          `${SHEET_CHAT_SITE}/office-chat/references/index.html?keyword=${encodeURIComponent(footNote.title)}`,
+          { height: 80, width: 30 },
+          function (asyncResult) {
+            if (asyncResult.status === Office.AsyncResultStatus.Failed) {
+              // console.error("打开 Task Pane 失败:", asyncResult.error.message);
+            } else {
+              // console.log("Task Pane 已打开");
+            }
+          }
+        );
+      }
+
+      return context.sync();
+    });
+
+  } catch (error) {
+    await Word.run(async (context) => {
+      // 输出异常
+      const selection = context.document.getSelection();
+      selection.insertText(`Sorry, there was an error.\n` + error.toString(), Word.InsertLocation.after);
+      await context.sync();
+    });
+    console.error(error);
+  } finally {
+    event.completed();
+  }
 }
 
 async function paraphrase(event: any) {
-  return await generate('paraphrase', event)
+  return await generate('paraphrase', event, 'Replace')
 }
 
 async function convertToTable(event: any) {
@@ -182,6 +243,8 @@ Office.actions.associate("makeLonger", makeLonger);
 Office.actions.associate("makeShorter", makeShorter);
 Office.actions.associate("contineWriting", contineWriting);
 Office.actions.associate("refine", refine);
+Office.actions.associate("spellCheck", spellCheck);
+Office.actions.associate("addCitation", addCitation);
 Office.actions.associate("paraphrase", paraphrase);
 Office.actions.associate("convertToTable", convertToTable);
 Office.actions.associate("convertToFlowchart", convertToFlowchart);

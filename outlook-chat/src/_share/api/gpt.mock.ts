@@ -82,7 +82,8 @@ class GptServiceMock implements IGptService {
                         if (content !== undefined && content != null) {
                             res.content += content;
                             res.delta.content = content;
-
+                        } else {
+                            res.delta.content = '';
                         }
                         if (toolCalls != undefined) {
                             res.tool_calls = openai.mergeToolCalls(res.tool_calls, toolCalls);

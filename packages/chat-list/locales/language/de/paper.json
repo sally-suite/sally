@@ -7,5 +7,8 @@
     "view": "Ansehen",
     "cited_by": "Zitiert von {{num}}",
     "add_footnote": "Fußnote hinzufügen",
-    "add_cite": "Zitation hinzufügen"
+    "add_cite": "Zitation hinzufügen",
+    "select_text": "Text auswählen, um eine Fußnote oder ein Zitat hinzuzufügen",
+    "ask_for_citations": "KI nach Zitaten fragen",
+    "searching_papers": "Google Scholar wird durchsucht..."
 }

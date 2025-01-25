@@ -399,26 +399,11 @@
                     <FunctionName>contineWriting</FunctionName>
                   </Action>
                 </Control>
-                <Control xsi:type="Button" id="RefineButton">
-                  <Label resid="Writing.Refine.Label" />
-                  <Supertip>
-                    <Title resid="Writing.Refine.Label" />
-                    <Description resid="Writing.Optimize.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="refine-16" />
-                    <bt:Image size="32" resid="refine-32" />
-                    <bt:Image size="80" resid="refine-80" />
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction">
-                    <FunctionName>refine</FunctionName>
-                  </Action>
-                </Control>
                 <Control xsi:type="Button" id="ParaphraseButton">
                   <Label resid="Writing.Paraphrase.Label" />
                   <Supertip>
                     <Title resid="Writing.Paraphrase.Label" />
-                    <Description resid="Writing.Optimize.Tooltip" />
+                    <Description resid="Writing.Paraphrase.Tooltip" />
                   </Supertip>
                   <Icon>
                     <bt:Image size="16" resid="paraphrase-16" />
@@ -459,7 +444,21 @@
                     <FunctionName>summarize</FunctionName>
                   </Action>
                 </Control>
-
+                <Control xsi:type="Button" id="SpellButton">
+                  <Label resid="Writing.Spell.Label" />
+                  <Supertip>
+                    <Title resid="Writing.Spell.Label" />
+                    <Description resid="Writing.Spell.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="spell-16" />
+                    <bt:Image size="32" resid="spell-32" />
+                    <bt:Image size="80" resid="spell-80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>spellCheck</FunctionName>
+                  </Action>
+                </Control>
               </Group>
               <Group id="TextTransformGroup">
                 <Label resid="TextTransformGroup" />
@@ -751,9 +750,9 @@
         <bt:Image id="summarize-16" DefaultValue="https://localhost:3001/assets/icons/summarize-16.png"/>
         <bt:Image id="summarize-32" DefaultValue="https://localhost:3001/assets/icons/summarize-32.png"/>
         <bt:Image id="summarize-80" DefaultValue="https://localhost:3001/assets/icons/summarize-80.png"/>
-        <bt:Image id="refine-16" DefaultValue="https://localhost:3001/assets/icons/refine-16.png"/>
-        <bt:Image id="refine-32" DefaultValue="https://localhost:3001/assets/icons/refine-32.png"/>
-        <bt:Image id="refine-80" DefaultValue="https://localhost:3001/assets/icons/refine-80.png"/>
+        <bt:Image id="spell-16" DefaultValue="https://localhost:3001/assets/icons/spell-16.png"/>
+        <bt:Image id="spell-32" DefaultValue="https://localhost:3001/assets/icons/spell-32.png"/>
+        <bt:Image id="spell-80" DefaultValue="https://localhost:3001/assets/icons/spell-80.png"/>
         <bt:Image id="paraphrase-16" DefaultValue="https://localhost:3001/assets/icons/paraphrase-16.png"/>
         <bt:Image id="paraphrase-32" DefaultValue="https://localhost:3001/assets/icons/paraphrase-32.png"/>
         <bt:Image id="paraphrase-80" DefaultValue="https://localhost:3001/assets/icons/paraphrase-80.png"/>
@@ -878,10 +877,10 @@
         <bt:String id="Writing.Makelonger.Label" DefaultValue="Expand"/>
         <bt:String id="Writing.MakeShorter.Label" DefaultValue="Shorten"/>
         <bt:String id="Writing.Summarize.Label" DefaultValue="Summarize"/>
+        <bt:String id="Writing.Spell.Label" DefaultValue="Spell Check"/>
         <bt:String id="Writing.ContinueWriting.Label" DefaultValue="Contine Writing"/>
         <bt:String id="Writing.MakeTitles.Label" DefaultValue="Make Titles"/>
-        <bt:String id="Writing.Refine.Label" DefaultValue="Refine"/>
-        <bt:String id="Writing.Paraphrase.Label" DefaultValue="Paraphrase"/>
+        <bt:String id="Writing.Paraphrase.Label" DefaultValue="Raphrase"/>
         <bt:String id="Writing.ToList.Label" DefaultValue="To List"/>
         <bt:String id="Writing.ToTable.Label" DefaultValue="Convert to Table"/>
         <bt:String id="Writing.ToFlowchart.Label" DefaultValue="To Flowchart"/>
@@ -906,7 +905,8 @@
         <bt:String id="Writing.Summarize.Tooltip" DefaultValue="Summarize selected text"/>
         <bt:String id="Writing.ContinueWriting.Tooltip" DefaultValue="Contine writing selected text"/>
         <bt:String id="Writing.MakeTitles.Tooltip" DefaultValue="Make Titles"/>
-        <bt:String id="Writing.Optimize.Tooltip" DefaultValue="Embellish selected text"/>
+        <bt:String id="Writing.Paraphrase.Tooltip" DefaultValue="Raphrase selected text"/>
+        <bt:String id="Writing.Spell.Tooltip" DefaultValue="Check spelling of selected text"/>
         <bt:String id="Writing.ToList.Tooltip" DefaultValue="Convert selected text to list"/>
         <bt:String id="Writing.ToTable.Tooltip" DefaultValue="Convert selected text to table"/>
         <bt:String id="Writing.ToFlowchart.Tooltip" DefaultValue="Convert selected text to flowchart"/>

@@ -7,5 +7,8 @@
     "view": "View",
     "cited_by": "Cited by {{num}}",
     "add_footnote": "Add Footnote",
-    "add_cite": "Add Cite"
+    "add_cite": "Add Cite",
+    "select_text": "Select text to add footnote or cite",
+    "ask_for_citations": " Asking AI for citations",
+    "searching_papers": "Searching google scholar..."
 }

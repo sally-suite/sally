@@ -12,6 +12,10 @@ import convert_to_equation from './prompt/convert_to_equation.md'
 
 import paraphrase from './prompt/paraphrase.md'
 
+import spell_check from './prompt/spell_check'
+import add_citation from './prompt/add_citation'
+
+
 export default {
     summarize,
     refine,
@@ -25,4 +29,6 @@ export default {
     convert_to_flowchart,
     convert_to_list,
     convert_to_equation,
+    spell_check,
+    add_citation
 } 

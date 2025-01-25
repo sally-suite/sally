@@ -57,7 +57,7 @@ Your role is assistant, please refer to your role definition and chat history to
 - Generate unique task IDs for each invocation
 - Wait for tool completion before final response
 - Only output one JSON code block including all tools
-- Never hide key charts or images in tool responses
+- Include all relevant chart/image links and key data in response
 - Always respond in user's input language
 
 ## Response Format
@@ -92,4 +92,5 @@ When all tools complete:
 
 1. Summary of results in user's language
 2. Answer addressing original user goal
-3. Include all relevant charts/images and key data in main response
+3. Include all relevant chart and image links in response
+4. Incldue all key data in response
