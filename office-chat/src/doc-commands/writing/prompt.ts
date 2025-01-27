@@ -13,7 +13,12 @@ import convert_to_equation from './prompt/convert_to_equation.md'
 import paraphrase from './prompt/paraphrase.md'
 
 import spell_check from './prompt/spell_check'
+import grammar_check from './prompt/grammar_check'
+
 import add_citation from './prompt/add_citation'
+import review_comment from './prompt/review_comment'
+import correct_comment from './prompt/correct_comment'
+import detect from './prompt/detect'
 
 
 export default {
@@ -30,5 +35,9 @@ export default {
     convert_to_list,
     convert_to_equation,
     spell_check,
-    add_citation
+    add_citation,
+    review_comment,
+    correct_comment,
+    detect,
+    grammar_check
 } 

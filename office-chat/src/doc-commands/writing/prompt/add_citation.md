@@ -50,7 +50,6 @@ Example JSON:
   ],
   "year": 2021,
   "title": "An Example Publication",
-  "url": "https://example.com/publication",
   "journal": {
     "name": "Example Journal",
     "volume": "10",

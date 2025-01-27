@@ -444,6 +444,29 @@
                     <FunctionName>summarize</FunctionName>
                   </Action>
                 </Control>
+                <Control xsi:type="Button" id="CitationButton">
+                  <Label resid="Writing.Citation.Label" />
+                  <Supertip>
+                    <Title resid="Writing.Citation.Label" />
+                    <Description resid="Writing.Citation.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="quote-16" />
+                    <bt:Image size="32" resid="quote-32" />
+                    <bt:Image size="80" resid="quote-80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>addCitation</FunctionName>
+                  </Action>
+                </Control>
+              </Group>
+              <Group id="WordReviewGroup">
+                <Label resid="WordReviewGroup" />
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16x16" />
+                  <bt:Image size="32" resid="Icon.32x32" />
+                  <bt:Image size="80" resid="Icon.80x80" />
+                </Icon>
                 <Control xsi:type="Button" id="SpellButton">
                   <Label resid="Writing.Spell.Label" />
                   <Supertip>
@@ -457,6 +480,36 @@
                   </Icon>
                   <Action xsi:type="ExecuteFunction">
                     <FunctionName>spellCheck</FunctionName>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="GrammarButton">
+                  <Label resid="Writing.Grammar.Label" />
+                  <Supertip>
+                    <Title resid="Writing.Grammar.Label" />
+                    <Description resid="Writing.Grammar.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="grammar-16" />
+                    <bt:Image size="32" resid="grammar-32" />
+                    <bt:Image size="80" resid="grammar-80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>grammarCheck</FunctionName>
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="RemoveCommentsButton">
+                  <Label resid="Writing.RemoveComments.Label" />
+                  <Supertip>
+                    <Title resid="Writing.RemoveComments.Label" />
+                    <Description resid="Writing.RemoveComments.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="remove-comments-16" />
+                    <bt:Image size="32" resid="remove-comments-32" />
+                    <bt:Image size="80" resid="remove-comments-80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>removeAllComments</FunctionName>
                   </Action>
                 </Control>
               </Group>
@@ -753,6 +806,15 @@
         <bt:Image id="spell-16" DefaultValue="https://localhost:3001/assets/icons/spell-16.png"/>
         <bt:Image id="spell-32" DefaultValue="https://localhost:3001/assets/icons/spell-32.png"/>
         <bt:Image id="spell-80" DefaultValue="https://localhost:3001/assets/icons/spell-80.png"/>
+        <bt:Image id="grammar-16" DefaultValue="https://localhost:3001/assets/icons/grammar-16.png"/>
+        <bt:Image id="grammar-32" DefaultValue="https://localhost:3001/assets/icons/grammar-32.png"/>
+        <bt:Image id="grammar-80" DefaultValue="https://localhost:3001/assets/icons/grammar-80.png"/>
+        <bt:Image id="quote-16" DefaultValue="https://localhost:3001/assets/icons/quote-16.png"/>
+        <bt:Image id="quote-32" DefaultValue="https://localhost:3001/assets/icons/quote-32.png"/>
+        <bt:Image id="quote-80" DefaultValue="https://localhost:3001/assets/icons/quote-80.png"/>
+        <bt:Image id="remove-comments-16" DefaultValue="https://localhost:3001/assets/icons/remove-comments-16.png"/>
+        <bt:Image id="remove-comments-32" DefaultValue="https://localhost:3001/assets/icons/remove-comments-32.png"/>
+        <bt:Image id="remove-comments-80" DefaultValue="https://localhost:3001/assets/icons/remove-comments-80.png"/>
         <bt:Image id="paraphrase-16" DefaultValue="https://localhost:3001/assets/icons/paraphrase-16.png"/>
         <bt:Image id="paraphrase-32" DefaultValue="https://localhost:3001/assets/icons/paraphrase-32.png"/>
         <bt:Image id="paraphrase-80" DefaultValue="https://localhost:3001/assets/icons/paraphrase-80.png"/>
@@ -855,6 +917,7 @@
         <bt:String id="OtherAgentsGroup" DefaultValue="Other Agents"/>
         <bt:String id="WordPaperGroup" DefaultValue="Paper"/>
         <bt:String id="WordWritingGroup" DefaultValue="Writing"/>
+        <bt:String id="WordReviewGroup" DefaultValue="Review"/>
         <bt:String id="TextTransformGroup" DefaultValue="Text Transform"/>
         <bt:String id="WordDataGroup" DefaultValue="Data Analysis"/>
         <bt:String id="ImageScanner" DefaultValue="Image Scanner"/>
@@ -877,7 +940,10 @@
         <bt:String id="Writing.Makelonger.Label" DefaultValue="Expand"/>
         <bt:String id="Writing.MakeShorter.Label" DefaultValue="Shorten"/>
         <bt:String id="Writing.Summarize.Label" DefaultValue="Summarize"/>
-        <bt:String id="Writing.Spell.Label" DefaultValue="Spell Check"/>
+        <bt:String id="Writing.Spell.Label" DefaultValue="Spelling Check"/>
+        <bt:String id="Writing.Grammar.Label" DefaultValue="Spelling &amp; Grammar"/>
+        <bt:String id="Writing.Citation.Label" DefaultValue="Add Citation"/>
+        <bt:String id="Writing.RemoveComments.Label" DefaultValue="Remove Comments"/>
         <bt:String id="Writing.ContinueWriting.Label" DefaultValue="Contine Writing"/>
         <bt:String id="Writing.MakeTitles.Label" DefaultValue="Make Titles"/>
         <bt:String id="Writing.Paraphrase.Label" DefaultValue="Raphrase"/>
@@ -894,9 +960,9 @@
         <bt:String id="Help.Label" DefaultValue="Help"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="Sheet.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the HOME tab and click the 'Sheet Chat' button to get started."/>
-        <bt:String id="Word.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the HOME tab and click the 'Word Chat' button to get started."/>
-        <bt:String id="PPT.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the HOME tab and click the 'Word Chat' button to get started."/>
+        <bt:String id="Sheet.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the Sally tab and click the 'Sally' button to get started."/>
+        <bt:String id="Word.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the Sally tab and click the 'Sally' button to get started."/>
+        <bt:String id="PPT.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the Sally tab and click the 'Sally' button to get started."/>
         <bt:String id="SheetChatButton.Tooltip" DefaultValue="Click to Show Sheet Chat"/>
         <bt:String id="WordChatButton.Tooltip" DefaultValue="Click to Show Word Chat"/>
         <bt:String id="PPTChatButton.Tooltip" DefaultValue="Click to Show PowerPoint Chat"/>
@@ -907,6 +973,9 @@
         <bt:String id="Writing.MakeTitles.Tooltip" DefaultValue="Make Titles"/>
         <bt:String id="Writing.Paraphrase.Tooltip" DefaultValue="Raphrase selected text"/>
         <bt:String id="Writing.Spell.Tooltip" DefaultValue="Check spelling of selected text"/>
+        <bt:String id="Writing.Grammar.Tooltip" DefaultValue="Check spelling and grammar of selected text"/>
+        <bt:String id="Writing.Citation.Tooltip" DefaultValue="Add citation to selected text"/>
+        <bt:String id="Writing.RemoveComments.Tooltip" DefaultValue="Remove all comments in document"/>
         <bt:String id="Writing.ToList.Tooltip" DefaultValue="Convert selected text to list"/>
         <bt:String id="Writing.ToTable.Tooltip" DefaultValue="Convert selected text to table"/>
         <bt:String id="Writing.ToFlowchart.Tooltip" DefaultValue="Convert selected text to flowchart"/>

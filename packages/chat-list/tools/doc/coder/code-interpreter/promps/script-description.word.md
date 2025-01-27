@@ -263,7 +263,7 @@ function main() {
       for (let range of ranges.items) {
         range.insertText('word2', Word.InsertLocation.replace);
         // add comment
-        range.insertComment('Fixed正：word1 → word2');
+        range.insertComment('Fixed：word1 → word2');
       }
 
       await context.sync();

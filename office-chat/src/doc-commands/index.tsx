@@ -3,8 +3,9 @@ import { PromptType, callPrompt } from './writing/util'
 /* global global, Office, self, window */
 import { insertMarkdown, insertFootnoteToDoc } from '../_share/add-on/mark-katex';
 import { insertFootnote } from '../_share/add-on/doc';
-import { extractJsonDataFromMd } from 'chat-list/utils';
+import { extractJsonDataFromMd, sleep } from 'chat-list/utils';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
+import api from '@api/index';
 
 Office.onReady(async () => {
 
@@ -80,7 +81,7 @@ async function generate(name: PromptType, event: any, position: string = Word.In
       }
 
       const text = selection.text;
-      let range = selection.insertText('Writing...', Word.InsertLocation.after);
+      let range = selection.insertText('Writing...\n', Word.InsertLocation.after);
       await context.sync();
 
       // 创建Markdown处理器实例
@@ -88,7 +89,7 @@ async function generate(name: PromptType, event: any, position: string = Word.In
 
       await callPrompt(name, text, { model: 'gpt-4o-mini', stream: true, temperature: 0.8 },
         async (done, result) => {
-          console.log(result.delta?.content)
+          // console.log(result.delta?.content)
           if (done) {
             // 处理最后剩余的内容
             const finalParagraphs = await markdownProcessor.finalize();
@@ -130,6 +131,7 @@ async function generate(name: PromptType, event: any, position: string = Word.In
       await context.sync();
     });
     console.error(error);
+    event.completed();
   } finally {
     event.completed();
   }
@@ -157,7 +159,114 @@ async function refine(event: any) {
 }
 
 async function spellCheck(event: any) {
-  return await generate('spell_check', event, 'Replace')
+  // return await generate('spell_check', event, 'Replace')
+  try {
+    await Word.run(async (context) => {
+      const selection = context.document.getSelection();
+      selection.load(['isEmpty', 'text']);
+      await context.sync();
+
+      if (selection.isEmpty) {
+        return "";
+      }
+      const text = selection.text;
+      const messageRange = selection.insertText('Checking...\n', Word.InsertLocation.after);
+
+      await context.sync();
+      const result = await callPrompt('spell_check', text, { model: 'gpt-4o-mini', stream: false, temperature: 0.8 });
+      if (result) {
+        const comment = extractJsonDataFromMd(result);
+        // console.log(comment);
+        const { comments = [] } = comment;
+
+        for (let i = 0; i < comments.length; i++) {
+          const { original, suggestion, corrected, type } = comments[i];
+          // console.log(original)
+          const ranges = selection.search(original);
+          ranges.load('items');
+          await context.sync();
+          if (!ranges.items.length) {
+            continue;
+          }
+          for (let range of ranges.items) {
+            // replace text
+            range.insertText(corrected, Word.InsertLocation.replace);
+            range.insertComment(`${original}->${corrected}`);
+          }
+          await context.sync();
+          await sleep(500);
+        }
+      }
+      messageRange.delete();
+    });
+
+  } catch (error) {
+    await Word.run(async (context) => {
+      // 输出异常
+      const selection = context.document.getSelection();
+      selection.insertText(`Sorry, there was an error.\n` + error.toString(), Word.InsertLocation.after);
+      await context.sync();
+    });
+    console.error(error);
+    event.completed();
+  } finally {
+    event.completed();
+  }
+}
+
+async function grammarCheck(event: any) {
+  try {
+    await Word.run(async (context) => {
+      const selection = context.document.getSelection();
+      selection.load(['isEmpty', 'text']);
+      await context.sync();
+
+      if (selection.isEmpty) {
+        return "";
+      }
+      const text = selection.text;
+      const messageRange = selection.insertText('Checking...\n', Word.InsertLocation.after);
+
+      await context.sync();
+      const result = await callPrompt('grammar_check', text, { model: 'gpt-4o-mini', stream: false, temperature: 0.8 });
+      if (result) {
+        const comment = extractJsonDataFromMd(result);
+        // console.log(comment);
+        const { comments = [] } = comment;
+
+        for (let i = 0; i < comments.length; i++) {
+          const { original, suggestion, corrected, type } = comments[i];
+          // console.log(original)
+          const ranges = selection.search(original);
+          ranges.load('items');
+          await context.sync();
+          if (!ranges.items.length) {
+            continue;
+          }
+          for (let range of ranges.items) {
+            // replace text
+            range.insertText(corrected, Word.InsertLocation.replace);
+            range.insertComment(suggestion);
+          }
+          await context.sync();
+          await sleep(500);
+        }
+      }
+      messageRange.delete();
+    });
+
+  } catch (error) {
+    await Word.run(async (context) => {
+      // 输出异常
+      const selection = context.document.getSelection();
+      selection.insertText(`Sorry, there was an error.\n` + error.toString(), Word.InsertLocation.after);
+      await context.sync();
+    });
+    console.error(error);
+    event.completed();
+  } finally {
+    event.completed();
+  }
 }
 
 async function addCitation(event: any) {
@@ -174,26 +283,177 @@ async function addCitation(event: any) {
       }
 
       const text = selection.text;
+      let range = selection.insertText('Searching...\n', Word.InsertLocation.after);
+      await context.sync();
+
       const result = await callPrompt(name, text, { model: 'gpt-4o-mini', stream: false, temperature: 0.8 });
       if (result) {
         const footNote = extractJsonDataFromMd(result);
-        // //
-        // Office.addin.showAsTaskpane
-        // return context.sync();
-        Office.context.ui.displayDialogAsync(
-          `${SHEET_CHAT_SITE}/office-chat/references/index.html?keyword=${encodeURIComponent(footNote.title)}`,
-          { height: 80, width: 30 },
-          function (asyncResult) {
-            if (asyncResult.status === Office.AsyncResultStatus.Failed) {
-              // console.error("打开 Task Pane 失败:", asyncResult.error.message);
-            } else {
-              // console.log("Task Pane 已打开");
-            }
-          }
-        );
+        const title = footNote.title;
+        const papers = await api.searchScholar({
+          keyword: title,
+        })
+        if (papers.length > 0) {
+          const paper = papers[0];
+          const url = paper.link || paper.pdfUrl;
+          footNote.url = url;
+        }
+        await insertFootnoteToDoc(footNote, selection);
       }
-
+      range.delete();
       return context.sync();
+    });
+
+  } catch (error) {
+    await Word.run(async (context) => {
+      // 输出异常
+      const selection = context.document.getSelection();
+      selection.insertText(`Sorry, there was an error.\n` + error.toString(), Word.InsertLocation.after);
+      await context.sync();
+    });
+    console.error(error);
+  } finally {
+    event.completed();
+  }
+}
+
+async function reviewComment(event: any) {
+  //review_comment
+  try {
+    await Word.run(async (context) => {
+      const selection = context.document.getSelection();
+      selection.load(['isEmpty', 'text']);
+      await context.sync();
+
+      if (selection.isEmpty) {
+        return "";
+      }
+      const text = selection.text;
+      const messageRange = selection.insertText('Reviewing...\n', Word.InsertLocation.after);
+
+      await context.sync();
+      const result = await callPrompt('review_comment', text, { model: 'gpt-4o-mini', stream: false, temperature: 0.8 });
+      if (result) {
+        const comment = extractJsonDataFromMd(result);
+        const { comments = [] } = comment;
+
+        for (let i = 0; i < comments.length; i++) {
+          const { original, suggestion, type } = comments[i];
+          const ranges = selection.search(original);
+          ranges.load('items');
+          await context.sync();
+          for (let range of ranges.items) {
+            // add comment
+            range.insertComment(suggestion);
+          }
+          await context.sync();
+          await sleep(1000);
+        }
+      }
+      messageRange.delete();
+    });
+
+  } catch (error) {
+    await Word.run(async (context) => {
+      // 输出异常
+      const selection = context.document.getSelection();
+      selection.insertText(`Sorry, there was an error.\n` + error.toString(), Word.InsertLocation.after);
+      await context.sync();
+    });
+    console.error(error);
+  } finally {
+    event.completed();
+  }
+}
+
+async function correctComment(event: any) {
+  try {
+    await Word.run(async (context) => {
+      const selection = context.document.getSelection();
+      selection.load(['isEmpty', 'text']);
+      await context.sync();
+
+      if (selection.isEmpty) {
+        return "";
+      }
+      const text = selection.text;
+      const messageRange = selection.insertText('Correcting...\n', Word.InsertLocation.after);
+
+      await context.sync();
+      const result = await callPrompt('correct_comment', text, { model: 'gpt-4o-mini', stream: false, temperature: 0.8 });
+      if (result) {
+        const comment = extractJsonDataFromMd(result);
+        const { comments = [] } = comment;
+
+        for (let i = 0; i < comments.length; i++) {
+          const { original, suggestion, corrected, type } = comments[i];
+          const ranges = selection.search(original);
+          ranges.load('items');
+          await context.sync();
+          for (let range of ranges.items) {
+            // replace text
+            range.insertText(corrected, Word.InsertLocation.replace);
+            // add comment
+            range.insertComment(suggestion);
+          }
+          await context.sync();
+          await sleep(1000);
+        }
+      }
+      messageRange.delete();
+    });
+
+  } catch (error) {
+    await Word.run(async (context) => {
+      // 输出异常
+      const selection = context.document.getSelection();
+      selection.insertText(`Sorry, there was an error.\n` + error.toString(), Word.InsertLocation.after);
+      await context.sync();
+    });
+    console.error(error);
+  } finally {
+    event.completed();
+  }
+}
+
+async function detecAIComment(event: any) {
+  try {
+    await Word.run(async (context) => {
+      const selection = context.document.getSelection();
+      selection.load(['isEmpty', 'text']);
+      await context.sync();
+
+      if (selection.isEmpty) {
+        return "";
+      }
+      const text = selection.text;
+      const messageRange = selection.insertText('Detecting...\n', Word.InsertLocation.after);
+
+      await context.sync();
+      const result = await callPrompt('detect', text, { model: 'gpt-4o-mini', stream: false, temperature: 0.8 });
+      if (result) {
+        const comment = extractJsonDataFromMd(result);
+        // console.log(comment);
+        const { comments = [] } = comment;
+
+        for (let i = 0; i < comments.length; i++) {
+          const { sentences, explanation } = comments[i];
+          const ranges = selection.search(sentences);
+          ranges.load('items');
+
+          await context.sync();
+          if (!ranges.items.length) {
+            continue;
+          }
+          for (let range of ranges.items) {
+            // add comment
+            range.insertComment(explanation);
+          }
+          await context.sync();
+          await sleep(1000);
+        }
+      }
+      messageRange.delete();
     });
 
   } catch (error) {
@@ -229,6 +489,21 @@ async function convertToEquation(event: any) {
   return await generate('convert_to_equation', event)
 }
 
+async function removeAllComments(event: any) {
+  await Word.run(async (context) => {
+    const comments = context.document.body.getComments();
+    comments.load('items');
+    await context.sync();
+
+    for (let i = comments.items.length - 1; i >= 0; i--) {
+      comments.items[i].delete();
+    }
+
+    await context.sync();
+
+    event.completed();
+  });
+}
 // async function makeTitles(event: any) {
 //   return await generate('make_titles', event)
 // }
@@ -244,8 +519,13 @@ Office.actions.associate("makeShorter", makeShorter);
 Office.actions.associate("contineWriting", contineWriting);
 Office.actions.associate("refine", refine);
 Office.actions.associate("spellCheck", spellCheck);
+Office.actions.associate("grammarCheck", grammarCheck);
 Office.actions.associate("addCitation", addCitation);
+Office.actions.associate("review", reviewComment);
+Office.actions.associate("correct", correctComment);
+Office.actions.associate("detect", detecAIComment);
 Office.actions.associate("paraphrase", paraphrase);
+Office.actions.associate("removeAllComments", removeAllComments);
 Office.actions.associate("convertToTable", convertToTable);
 Office.actions.associate("convertToFlowchart", convertToFlowchart);
 Office.actions.associate("convertToList", convertToList);
