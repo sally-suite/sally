@@ -150,7 +150,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
             <div ref={messagesEndRef} />
             {
                 showBackBottom && (
-                    <div className=' rounded-full border w-8 h-8 z-20 shrink-0  sticky left-1/2 -bottom-20 -translate-x-1/2 flex items-center justify-center bg-white shadow-md cursor-pointer' onClick={showNewMessage}>
+                    <div className=' rounded-full border w-8 h-8 z-20 shrink-0  sticky left-1/2 -bottom-24 -translate-x-1/2 flex items-center justify-center bg-white shadow-md cursor-pointer' onClick={showNewMessage}>
                         <ChevronsDown height={16} width={16} className='text-gray-500' />
                     </div>
                 )
