@@ -64,10 +64,7 @@ Your role is assistant, please refer to your role definition and chat history to
 
 ### For Tool Invocation
 
-If tools are needed, provide:
-
-1. Brief reasoning for tool selection
-2. Tool invocation in JSON format:
+If tools are needed, provide Tool invocation in JSON format:
 
 ```tools
 {

@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import styles from './index.module.css';
 import { TRANSLATE_STYLE } from "chat-list/data/translate/languages";
-import cn from 'classnames';
 import { useTranslation } from 'react-i18next';
 import DropdownMenu from '../dropdown-menu'
 import { ChevronDown } from 'lucide-react';

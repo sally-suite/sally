@@ -891,7 +891,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
 
                 if (result.content && (result.tool_calls && result.tool_calls.length > 0)) {
-                    this.push({ role: 'assistant', content: result.content })
+                    // this.push({ role: 'assistant', content: result.content })
                     if (!isStream) {
                         // this.push({ role: 'assistant', content: result.content })
                         appendMsg(this.buildChatMessage(result.content));

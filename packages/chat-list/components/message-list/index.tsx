@@ -52,7 +52,6 @@ const scrollToBottom = throttle((messagesEndRef: any, wrapper: any) => {
 
 const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages, renderMessageContent }) => {
     const messagesEndRef = useRef<HTMLDivElement>(null);
-    const { t } = useTranslation(['base']);
     const wrapper = useRef(null);
     const [showBackBottom, setShowBackBottom] = useState(false);
     const [newCount, setNewCount] = useState(0);
@@ -66,7 +65,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
     const checkShowBottomRef = useRef(
         throttle((el: HTMLElement) => {
             setLocalStore('scoll-position', el.scrollTop);
-            if (isNearBottom(el, 3)) {
+            if (isNearBottom(el, 1)) {
                 if (newCountRef.current) {
                     // 如果有新消息，离底部0.5屏-隐藏提示
                     if (isNearBottom(el, 0.5)) {
@@ -91,7 +90,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
     };
 
     const showNewMessage = () => {
-        scrollToBottom();
+        scrollToBottom(messagesEndRef, wrapper);
         setShowBackBottom(false);
     }
 
@@ -115,8 +114,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
             // 自己发的消息，强制滚动到底部
             scrollToBottom(messagesEndRef, wrapper);
             setShowBackBottom(false);
-        }
-        else if (isNearBottom(wrapper.current, 1)) {
+        } else if (isNearBottom(wrapper.current, 1)) {
             // console.log('isNearBottom')
             scrollToBottom(messagesEndRef, wrapper);
             setShowBackBottom(false);
@@ -140,7 +138,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
         }
     }, [])
     return (
-        <div className={cn('message-list pb-28', className)} ref={wrapper} onScroll={handleScroll} >
+        <div className={cn('message-list pb-28 relative', className)} ref={wrapper} onScroll={handleScroll} >
             {messages.map((message, index) => (
                 <Message
                     key={index}
@@ -150,18 +148,13 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
                 />
             ))}
             <div ref={messagesEndRef} />
-            {/* {
+            {
                 showBackBottom && (
-                    <div className='float-button z-20' onClick={showNewMessage}>
-                        <ChevronsDown height={16} width={16} />
-                        <span>
-                            {t('base:common.new_messages', {
-                                num: newCount
-                            })}
-                        </span>
+                    <div className=' rounded-full border w-8 h-8 z-20 shrink-0  sticky left-1/2 -bottom-20 -translate-x-1/2 flex items-center justify-center bg-white shadow-md cursor-pointer' onClick={showNewMessage}>
+                        <ChevronsDown height={16} width={16} className='text-gray-500' />
                     </div>
                 )
-            } */}
+            }
             {/* {
                 messages.length >= 1 && (
                     <div className='float-button z-10' onClick={clearMessages}>
