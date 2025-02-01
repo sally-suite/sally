@@ -35,8 +35,6 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   };
 
   quickReplies = () => {
-
-
     return [
       // {
       //   code: 'test1',
