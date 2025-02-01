@@ -90,10 +90,10 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
     };
 
     const showNewMessage = () => {
-        scrollToBottom(messagesEndRef, wrapper);
+        setShowBackBottom(false);
 
         setTimeout(() => {
-            setShowBackBottom(false);
+            scrollToBottom(messagesEndRef, wrapper);
         }, 300);
     }
 

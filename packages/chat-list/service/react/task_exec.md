@@ -8,9 +8,6 @@ Your role is assistant, please refer to your role definition and chat history to
 - Available Tools:
   {{tools}}
 
-- User Input:
-  {{user_input}}
-
 - Tool Status:
   {{tool_status}}
 
@@ -64,16 +61,26 @@ Your role is assistant, please refer to your role definition and chat history to
 
 ### For Tool Invocation
 
-If tools are needed, provide Tool invocation in JSON format:
+If tools are needed, output tool invocation in one JSON code block, don't repeat tool invocations:
 
 ```tools
 {
   "tools": [
     {
-      "id": "unique_task_id",
+      "id": "unique_task_a",
       "type": "function",
       "function": {
-        "name": "tool_name",
+        "name": "tool_name1",
+        "parameters": {
+          // Parameters following tool schema
+        }
+      }
+    },
+    {
+      "id": "unique_task_b",
+      "type": "function",
+      "function": {
+        "name": "tool_name2",
         "parameters": {
           // Parameters following tool schema
         }

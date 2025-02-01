@@ -698,8 +698,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
         setTyping(true)
         setStatus('typing');
 
-
-
         if (message.mentions && message.mentions.length > 0) {
             // let other agent do this work
             const mentions = message.mentions;
@@ -1414,14 +1412,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         this.push({
             role: 'user',
-            content: message.context ? message.context + '\n\n' + message.content : message.content
+            content: `<user_input>\n\n${message.context ? message.context + '\n\n' + message.content : message.content}\n\n</user_input>`
         });
+
         // const isDeepseek = tarModel.toLowerCase().indexOf('deepseek') >= 0;
         const taskPrompt = taskExecListPrompt;
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
 
-        let loopCount = 4;
+        let loopCount = 3;
         try {
             while (loopCount-- > 0) {
                 if (this.context.mute) {
@@ -1436,7 +1435,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
                 const prompt = template(taskPrompt, {
                     // history: JSON.stringify(this.memory, null, 2),
-                    user_input: message.content,
+                    // user_input: message.context ? message.context + '\n\n' + message.content : message.content,
                     tool_status: tool_status || 'None',
                     tools: JSON.stringify(tools, null, 2)
                 });
@@ -1457,15 +1456,33 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     }
 
                     return msg;
-                })
+                }).concat([
+                    {
+                        role: 'user',
+                        content: prompt
+                    }
+                ]).reduce((prev, cur) => {
+                    // merge user role
+                    if (cur.role === 'user' && prev[prev.length - 1]?.role === 'user') {
+                        // copy content,do not update origin
+                        prev[prev.length - 1].content = prev[prev.length - 1].content + '\n\n' + cur.content
+                        // prev.push({
+                        //     ...prev[prev.length - 1],
+                        //     content: prev[prev.length - 1].content + '\n\n' + cur.content
+                        // })
+                    } else {
+                        prev.push({
+                            ...cur
+                        });
+                    }
+                    return prev;
+                }, [])
+                console.log('memory')
+                console.log(this.memory)
+                console.log('hisotry')
+                console.log(hisotry)
                 const messages = context
                     .concat(hisotry)
-                    .concat([
-                        {
-                            role: 'user',
-                            content: prompt
-                        }
-                    ]);
                 // console.log(messages)
                 const result = await chat({
                     messages,
