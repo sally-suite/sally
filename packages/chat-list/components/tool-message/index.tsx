@@ -1,5 +1,5 @@
-import React from 'react'
-import { AlertCircle, Check, CheckCircle2, Loader2, XCircle } from 'lucide-react';
+import React from 'react';
+import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 
 interface IToolMessageProps {
     status: 'running' | 'success' | 'failed';
@@ -33,5 +33,5 @@ export default function ToolMessage(props: IToolMessageProps) {
                 {content}
             </span>
         </div>
-    )
+    );
 }

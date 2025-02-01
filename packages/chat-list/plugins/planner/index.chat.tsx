@@ -2,19 +2,16 @@ import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import React from "react";
-import { buildCreateTaskPrompt, parseNextTask, parseTaskList, parseTaskResult } from "./util";
+import { buildCreateTaskPrompt, parseTaskList } from "./util";
 import { ITask } from "chat-list/types/task";
-import CardTaskList from 'chat-list/components/card-tasks/plan-tasks'
-import CardProgress from 'chat-list/components/card-tasks/progress'
-import { SHEET_CHAT_TASK_AUTO_EXEC } from "chat-list/config/task";
-import { getLocalStore } from "chat-list/local/local";
-import { shortTermMemory } from 'chat-list/utils/chat'
+import CardTaskList from 'chat-list/components/card-tasks/plan-tasks';
+import CardProgress from 'chat-list/components/card-tasks/progress';
+import { shortTermMemory } from 'chat-list/utils/chat';
 import { Waypoints } from "lucide-react";
-import introduce from './promps/introduce.md'
-import CardConfirm from 'chat-list/components/card-confirm'
-import { getHeaderList } from 'chat-list/service/sheet'
+import introduce from './promps/introduce.md';
+import CardConfirm from 'chat-list/components/card-confirm';
 import instruction from './promps/instruction.md';
-import FlowRender from 'chat-list/components/render-planner'
+import FlowRender from 'chat-list/components/render-planner';
 import AgentSelector from 'chat-list/components/agent-selector';
 /**
  * Main service, task split ,plan
@@ -37,7 +34,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       element: <AgentSelector onChange={(agents: IChatPlugin[]) => {
         this.colAgents = agents;
       }} />,
-    }]
+    }];
     // return [] as QuickReplyItem[];
   };
   onSend = (input: IChatMessage) => {
@@ -96,22 +93,22 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       this.step = 0;
       this.context.setTyping(false);
     }
-  }
+  };
   updateTaskStatus = async (id: number, status: ITask['status']) => {
     const task = this.taskList.find(t => t.id === id);
     if (task) {
       task.status = status;
       // this.sendMsg(this.buildChatMessage(<CardProgress tasks={this.taskList} />, 'card'));
     }
-  }
+  };
   confirmTasks = async (tasks: ITask[], input: string) => {
     this.context.appendMsg(this.buildChatMessage(
       <CardTaskList
         plan={input}
         tasks={tasks}
       />, 'card'
-    ))
-  }
+    ));
+  };
   onReceive = async (message: IChatMessage) => {
     const { content: input } = message;
     const plugins = this.colAgents;
@@ -123,8 +120,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     return;
   };
   render = () => {
-    return <FlowRender />
-  }
+    return <FlowRender />;
+  };
 }
 
 export default new Main();

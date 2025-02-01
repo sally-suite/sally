@@ -13,22 +13,11 @@ export default function AgentList(props: IAgentListProps) {
     const { hideName = false, onSelect: onAgentSelect } = props;
     const { plugins, plugin, } = useChatState();
     const onSelect = (plg: IChatPlugin) => {
-        // console.log(plugin)
-        // if (plugin) {
-        //     (plugin as any)['messages'] = messages;
-        // }
-        // const msgs = (plg as any)['messages'];
-        // if (msgs) {
-        //     resetList(msgs);
-        // } else {
-        //     resetList([]);
-        // }
-        // setMode('chat');
-        // setPlugin(plg)
+
         if (onAgentSelect) {
-            onAgentSelect(plg)
+            onAgentSelect(plg);
         }
-    }
+    };
     return (
         <div className='flex flex-col p-2 pt-0 space-y-1 w-full'>
             {plugins.map((item) => {
@@ -48,8 +37,8 @@ export default function AgentList(props: IAgentListProps) {
                             )
                         }
                     </div>
-                )
+                );
             })}
         </div>
-    )
+    );
 }

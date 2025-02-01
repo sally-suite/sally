@@ -14,7 +14,6 @@ const api = {
   login: 'POST /auth/login', //token
   regist: 'POST /regist',
   getMessages: 'GET /message/get_messages',
-  sentMessage: 'POST /message/sent_message',
   getConversation: 'GET /message/get_conversation',
   chat: 'POST /chat',
   embeddings: 'POST /embeddings',

@@ -1,10 +1,8 @@
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import React from 'react';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 // import introduction from './prompt/introduction.md'
-import CardPapers from 'chat-list/components/card-papers';
 import paperPng from 'chat-list/assets/img/latex.png';
 
 export class Latex extends ChatPluginBase implements IChatPlugin {

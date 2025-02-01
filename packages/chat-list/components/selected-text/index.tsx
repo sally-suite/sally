@@ -1,14 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import docApi from '@api/doc';
-import { useTranslation } from 'react-i18next';
-import { TextCursorInput, X } from 'lucide-react'
+import { TextCursorInput, X } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
-interface ISelectedTextProps {
-    onSelect?: (text: string) => void;
-}
+
+
 let timer: NodeJS.Timeout = null;
-export default function index(props: ISelectedTextProps) {
-    const { onSelect } = props;
+export default function index() {
     // const { t } = useTranslation();
     const lastText = useRef({ text: '' });
     const { setDataContext, dataContext } = useChatState();
@@ -22,7 +19,7 @@ export default function index(props: ISelectedTextProps) {
         }
         // setText(selectedText);
         setDataContext(data);
-    }
+    };
     const loopSelectedText = () => {
         timer = setTimeout(async () => {
             const text = await docApi.getSelectedText();
@@ -33,12 +30,12 @@ export default function index(props: ISelectedTextProps) {
             lastText.current.text = text;
             updateContext();
             await loopSelectedText();
-        }, 1000)
-    }
+        }, 1000);
+    };
     const onDeselect = async () => {
         await docApi.deselect();
         setDataContext('');
-    }
+    };
     function init() {
         // docApi.registSelectEvent((text: string) => {
         //     setText(text);
@@ -50,13 +47,13 @@ export default function index(props: ISelectedTextProps) {
         loopSelectedText();
     }
     useEffect(() => {
-        init()
+        init();
         return () => {
             if (timer) {
                 clearTimeout(timer);
             }
-        }
-    }, [])
+        };
+    }, []);
 
     if (!dataContext) {
         return null;
@@ -76,5 +73,5 @@ export default function index(props: ISelectedTextProps) {
                 <X height={16} width={16} className='text-gray-500' />
             </span>
         </div>
-    )
+    );
 }

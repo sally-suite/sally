@@ -1,7 +1,6 @@
 import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { buildChatMessages } from 'chat-list/service/chat';
 import { MessagesSquare } from 'lucide-react';
 export class SheetChat extends ChatPluginBase implements IChatPlugin {
   name = 'Chat with Doc';

@@ -1,9 +1,7 @@
 import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-// import introduce from './promps/introduce.ppt.md'
 import instruction from './promps/instruction.md';
-// import { tools } from 'chat-list/tools/sheet/coder';
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import { initEnv } from "chat-list/tools/sheet/python/util";
@@ -26,7 +24,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   instruction = instruction;
   introduce = () => {
     return i18n.t('agent:python-slide_introduction', "Hi! How can I assist you today?");
-  }
+  };
   fileConfig = {
     accept: {
       text: false,
@@ -48,15 +46,15 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     if (quickReply.code == 'editor') {
       context.setMode(this.action, 'custom');
     }
-  }
+  };
   tools = ['pip_install', 'python_interpreter_slide'];
   renderMessageContext = (context: string) => {
     const data = JSON.parse(context);
     return (
       <ContextSlide type={data.type} text={data.text} slides={data.slides} />
-    )
-  }
-  initialize = false
+    );
+  };
+  initialize = false;
   async onReceive(message: IChatMessage, options?: { stream: boolean; }): Promise<any> {
     const { showMessage } = this.context;
     if (!this.initialize) {
@@ -66,7 +64,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
       this.initialize = true;
     }
 
-    return await super.onReceive(message, options)
+    return await super.onReceive(message, options);
   }
 }
 

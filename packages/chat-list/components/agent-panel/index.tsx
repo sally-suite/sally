@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import useChatState from 'chat-list/hook/useChatState'
+import useChatState from 'chat-list/hook/useChatState';
 import {
     Bot,
     Code2,
     HelpCircle,
-    ChevronDown,
     ChevronUp
-} from "lucide-react"
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -19,7 +18,7 @@ import {
     DropdownMenuTrigger,
 } from "chat-list/components/ui/dropdown-menu";
 import { cn } from 'chat-list/lib/utils';
-import { useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next';
 import Tooltip from '../tooltip';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import Avatar from '../avatars';
@@ -31,20 +30,20 @@ interface IToolListProps {
 }
 
 export default function AgentPanel(props: IToolListProps) {
-    const { className, onAgentSelect } = props;
+    const { onAgentSelect } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { plugin, setPlugin, messages, plugins, resetList, docType, setMode } = useChatState();
+    const { plugin, setPlugin, messages, plugins, resetList, setMode } = useChatState();
 
     const [open, setOpen] = useState(false);
     const navigate = useNavigate();
 
     const onToggle = () => {
         setOpen(!open);
-    }
+    };
 
     const onCreateAgent = () => {
         navigate("/create-agent");
-    }
+    };
 
     const onSelectAgent = (plg: IChatPlugin) => {
         if (plugin) {
@@ -57,16 +56,16 @@ export default function AgentPanel(props: IToolListProps) {
             resetList([]);
         }
         setMode(plg.action, plg.mode || 'chat');
-        navigate(`/${plg.action}`)
+        navigate(`/${plg.action}`);
         setPlugin(plg);
         if (onAgentSelect) {
             onAgentSelect(plg);
         }
         onToggle();
-    }
+    };
     const showAgents = () => {
-        window.open(`${SHEET_CHAT_SITE}/guide/agents`, '_blank')
-    }
+        window.open(`${SHEET_CHAT_SITE}/guide/agents`, '_blank');
+    };
     return (
         <>
 
@@ -128,7 +127,7 @@ export default function AgentPanel(props: IToolListProps) {
                                                             }
                                                         </span>
                                                     </DropdownMenuItem>
-                                                )
+                                                );
                                             })
                                         }
                                     </DropdownMenuGroup>
@@ -154,5 +153,5 @@ export default function AgentPanel(props: IToolListProps) {
             </DropdownMenu>
         </>
 
-    )
+    );
 }

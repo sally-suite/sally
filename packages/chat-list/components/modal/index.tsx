@@ -8,7 +8,7 @@ import {
     DialogHeader,
     DialogTitle,
     DialogTrigger,
-} from "chat-list/components/ui/dialog"
+} from "chat-list/components/ui/dialog";
 import Button from '../button';
 
 interface IModalProps {
@@ -37,11 +37,11 @@ export default function index(props: IModalProps) {
         if (!open) {
             onClose?.();
         }
-    }
+    };
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             {/* <DialogTrigger>{title}</DialogTrigger> */}
-            <DialogContent className="p-4 w-4/5 md:w-1/2 overflow-hidden rounded-md">
+            <DialogContent className="p-4 w-4/5 md:w-1/2  rounded-md">
                 {
                     title && (
                         <DialogHeader>
@@ -79,5 +79,5 @@ export default function index(props: IModalProps) {
             </DialogContent>
         </Dialog>
 
-    )
+    );
 }

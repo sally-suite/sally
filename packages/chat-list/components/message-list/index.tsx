@@ -1,12 +1,10 @@
 // MessageList.tsx
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Message from '../message';
 import { IChatMessage } from 'chat-list/types/message';
 import { cn } from 'chat-list/lib/utils';
-import { ChevronsDown, Eraser } from 'lucide-react';
+import { ChevronsDown } from 'lucide-react';
 import { throttle } from 'chat-list/utils/common';
-import Tooltip from 'chat-list/components/tooltip';
-import { useTranslation } from 'react-i18next';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 
 interface MessageListProps {
@@ -47,7 +45,7 @@ const scrollToBottom = throttle((messagesEndRef: any, wrapper: any) => {
         });
     }
     return;
-}, 300)
+}, 300);
 
 
 const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages, renderMessageContent }) => {
@@ -90,20 +88,17 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
     };
 
     const showNewMessage = () => {
-        setShowBackBottom(false);
+        scrollToBottom(messagesEndRef, wrapper);
 
         setTimeout(() => {
-            scrollToBottom(messagesEndRef, wrapper);
+            setShowBackBottom(false);
         }, 300);
-    }
+    };
 
     const clearMessages = () => {
         onClear?.();
         setShowBackBottom(false);
-    }
-    // useEffect(() => {
-    //     scrollToBottom();
-    // }, [messages]);
+    };
 
     useEffect(() => {
         // if (!wrapper.current) {
@@ -139,7 +134,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
                 behavior: 'auto'
             });
         }
-    }, [])
+    }, []);
     return (
         <div className={cn('message-list pb-28 relative', className)} ref={wrapper} onScroll={handleScroll} >
             {messages.map((message, index) => (

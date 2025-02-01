@@ -1,11 +1,4 @@
 import React from 'react';
-import {
-  Card,
-  CardContent,
-  CardTitle,
-  CardActions,
-  // RadioGroup,
-} from "chat-list/components/ui/card";
 import Button from '../button';
 import LanguageList from 'chat-list/components/language-list';
 import toast from "chat-list/components/ui/use-toast";
@@ -15,8 +8,8 @@ import {
   SHEET_CHAT_TO_LANG,
   SHEET_CHAT_TRANSLATE_STYLE,
 } from 'chat-list/config/translate';
-import TransStyleList from '../trans-box/trans-style-list';
-import { useTranslation } from 'react-i18next'
+import TransStyleList from '../trans-style-list';
+import { useTranslation } from 'react-i18next';
 
 import { ArrowUpDown } from 'lucide-react';
 

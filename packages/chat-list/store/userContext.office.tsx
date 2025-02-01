@@ -1,6 +1,6 @@
 import userApi from '@api/user';
 
-import React, { createContext, useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import React, { createContext, useCallback, useLayoutEffect, useState } from 'react';
 import { IUserContextState, IUserState } from 'chat-list/types/user';
 import { getLicenseConfig, setLicenseConfig, getToken, getTokenExpireTime, setToken } from 'chat-list/local/local';
 import { login } from 'chat-list/service/auth';
@@ -21,7 +21,7 @@ const UserProvider = ({ children }: any) => {
       return false;
     }
     return true;
-  }
+  };
 
   const checkUserState = async () => {
     // check token first
@@ -67,7 +67,7 @@ const UserProvider = ({ children }: any) => {
       if (userState.key) {
         setToken(userState.key);
       }
-      setPoints(points)
+      setPoints(points);
 
     } catch (e) {
       if (e.code == 401) {
@@ -85,31 +85,8 @@ const UserProvider = ({ children }: any) => {
     setUser({
       ...user,
       ...state
-    })
+    });
   }, [user]);
-
-  // const checkTimestamp = async () => {
-  //   // a month
-  //   if (timestampLoading) {
-  //     return;
-  //   }
-  //   if (timestamp > 0) {
-  //     if (Date.now() - timestamp > 1000 * 60 * 60 * 24 * 30) {
-  //       setTimestamp(Date.now());
-  //       await setGpt4limit(0);
-  //       await setGpt3limit(0);
-  //     }
-  //   } else {
-  //     setTimestamp(Date.now());
-  //   }
-  // }
-
-  // const checkLimit = async () => {
-  //   if (!gptFreelimitLoading && !gpt4limitLoading && !gpt3limitLoading && !timestampLoading) {
-  //     await checkTimestamp();
-  //     setLoading(false);
-  //   }
-  // }
 
   const checkLicense = async (licenseKey: string) => {
     try {
@@ -133,26 +110,25 @@ const UserProvider = ({ children }: any) => {
         username: email.split('@')[0],
         isAuthenticated: true
       });
-      setPoints(points)
-      // await updatePoints();
+      setPoints(points);
     } catch (e) {
       console.log(e.message);
     } finally {
       setLoading(false);
     }
-  }
+  };
 
 
   const updatePoints = async () => {
     try {
       const points = await userApi.getPoints();
       if (typeof points !== 'undefined') {
-        setPoints(points)
+        setPoints(points);
       }
     } catch (e) {
-      console.log(e)
+      console.log(e);
     }
-  }
+  };
 
   useLayoutEffect(() => {
     checkUserState();
@@ -163,15 +139,12 @@ const UserProvider = ({ children }: any) => {
   if (!user) {
     return null;
   }
-  // console.log(user)
-  // console.log(gpt4limit, gpt3limit)
+
   return (
     <UserContext.Provider value={{
       loading,
       user,
-      // gptFreelimit: Number(gptFreelimit),
       setUserState,
-      // setGptFreelimit
       points,
       updatePoints,
       checkLicense,

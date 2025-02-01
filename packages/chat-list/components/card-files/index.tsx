@@ -1,62 +1,25 @@
 // FileList.js
 import { File, Image } from 'lucide-react';
 import React, { useState } from 'react';
-import ImageFile from '../ImageFile'
+import ImageFile from '../ImageFile';
 import { formatFileSize } from 'chat-list/utils/file';
-// export const FileCard = ({ file }: IFileCardProps) => {
-//     const { name, size, type } = file;
-
-//     return (
-//         <div className="p-2 rounded-md">
-//             <h2 className="text-sm font-semibold mb-2">{name}</h2>
-//             <p className="text-gray-600 mb-2">{size}</p>
-//             <p className="text-gray-600 mb-2">{type}</p>
-//         </div>
-//     );
-// };
 
 interface IFileListProps {
     title?: string;
     text?: string;
     files: File[];
-    // onUpload?: (content: string) => void;
 }
 
-// const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 const FileList = ({ title = 'File List', files, text }: IFileListProps) => {
 
-    //     const [progress, setProgress] = useState(0)
-
-    //     const parseFiles = async () => {
-    //         await parseDocuments(files, async (file, i) => {
-    //             await sleep(500);
-    //             setProgress(((i + 1) / files.length) * 100)
-    //         })
-    //         const content = files.filter((p: any) => p['content']).map((file: any) => {
-    //             return `
-    // [FILE NAME]
-    // ${file.name}
-
-    // [FILE CONTENT]
-    // ${file['content']}
-    //             `
-    //         })
-    //         if (content.length > 0) {
-    //             onUpload(content.join('\n\n'));
-    //         }
-    //     }
-    //     useEffect(() => {
-    //         parseFiles();
-    //     }, [])
-
-    const [visible, setVisible] = useState<{ [x: string]: boolean }>({})
+    const [visible, setVisible] = useState<{ [x: string]: boolean }>({});
     const showMore = (id: string) => {
         setVisible({
             ...visible,
             [id]: !visible[id]
-        })
-    }
+        });
+    };
     const renderPreview = (file: File & { content: string }) => {
         if (file.type.startsWith('image')) {
             return (
@@ -67,10 +30,10 @@ const FileList = ({ title = 'File List', files, text }: IFileListProps) => {
                     </p>
                 </div>
 
-            )
+            );
         }
         return file.content;
-    }
+    };
     return (
         <div className="flex flex-col p-2 shadow rounded-xl rounded-tr-none items-center bg-white w-card">
             <h2 className="w-full text-left pl-2 text-base mb-1">{title}</h2>
@@ -103,7 +66,7 @@ const FileList = ({ title = 'File List', files, text }: IFileListProps) => {
                                     }
                                 </div>
                             </div>
-                        )
+                        );
                     })
                 }
             </div>

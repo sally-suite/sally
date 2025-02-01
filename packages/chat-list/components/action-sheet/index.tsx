@@ -1,5 +1,5 @@
-import React from 'react'
-import { Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetDescription } from 'chat-list/components/ui/sheet'
+import React from 'react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from 'chat-list/components/ui/sheet';
 
 interface IActionSheetProps {
     title?: string;
@@ -11,11 +11,11 @@ interface IActionSheetProps {
 
 export default function index(props: IActionSheetProps) {
     const { title, open, description, children, onClose } = props;
-    const onOpenChange = (open: string) => {
+    const onOpenChange = (open: boolean) => {
         if (!open) {
             onClose?.();
         }
-    }
+    };
     return (
         <Sheet open={open} onOpenChange={onOpenChange} modal={false}>
             {/* <SheetTrigger></SheetTrigger> */}
@@ -34,5 +34,5 @@ export default function index(props: IActionSheetProps) {
             </SheetContent>
         </Sheet>
 
-    )
+    );
 }

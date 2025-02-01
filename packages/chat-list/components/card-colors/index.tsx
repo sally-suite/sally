@@ -20,7 +20,7 @@ interface ICardConfirmProps {
 
 
 export function CardColor(props: ICardConfirmProps) {
-    const { title, content, okText, cancelText, hideCancel = false, onOk = () => void 0, onCancel = () => void 0 } = props;
+    const { title, content, okText, hideCancel = false, onOk = () => void 0, onCancel = () => void 0 } = props;
 
     return (
         <Card className=" w-card">

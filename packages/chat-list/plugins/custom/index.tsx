@@ -1,8 +1,6 @@
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 // import { tools } from 'chat-list/tools/sheet/coder';
-import { getSheetInfo } from "chat-list/service/sheet";
 import { IAgent } from "chat-list/types/agent";
-import docApi from "@api/doc";
 
 /**
  * Code generation and run it in Google Apps Script
@@ -17,7 +15,7 @@ export class CustomAgent extends ChatPluginBase implements IChatPlugin {
     this.agents = [];
     this.instruction = agent.instruction || '';
     this.description = agent.description || '';
-    this.introduce = agent.introduce || `Hi,I'm ${this.name},How can I assistant you?`
+    this.introduce = agent.introduce || `Hi,I'm ${this.name},How can I assistant you?`;
     this.dataAsContext = agent.dataAsContext;
     this.action = this.name;
     this.isCustom = true;

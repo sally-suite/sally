@@ -1,19 +1,15 @@
 import React, { MouseEventHandler, useEffect, useState } from 'react';
-import useChatState from 'chat-list/hook/useChatState'
+import useChatState from 'chat-list/hook/useChatState';
 import {
-    Bot,
-    PlusCircle,
     Code2,
     HelpCircle,
-    Wrench,
     Settings,
     X
-} from "lucide-react"
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import {
     DropdownMenu,
-    DropdownMenuCheckboxItem,
     DropdownMenuContent,
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -21,27 +17,23 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "chat-list/components/ui/dropdown-menu";
-import { Switch } from 'chat-list/components/ui/switch'
+import { Switch } from 'chat-list/components/ui/switch';
 import { cn } from 'chat-list/lib/utils';
-import { useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next';
 import Tooltip from '../tooltip';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
-interface IToolListProps {
-    className?: string;
-}
 
-export default function ToolList(props: IToolListProps) {
-    const { className } = props;
+export default function ToolList() {
     const { t } = useTranslation(['base', 'tool']);
-    const { agentTools, plugin, model, docType, colAgents, tools, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
+    const { agentTools, plugin, model, setAgentTools } = useChatState();
 
     const [open, setOpen] = useState(false);
-    const [canUseTool, setCanUseTool] = useState(true)
+    const [canUseTool, setCanUseTool] = useState(true);
     const navigate = useNavigate();
 
     const onToggle = () => {
         setOpen(!open);
-    }
+    };
     const onToolCheckChange = (checked: boolean) => {
         if (checked) {
             setAgentTools(plugin.tools.map(id => {
@@ -49,13 +41,13 @@ export default function ToolList(props: IToolListProps) {
                     id,
                     name: id,
                     enable: true
-                }
+                };
             }));
         } else {
-            setAgentTools([])
+            setAgentTools([]);
         }
 
-    }
+    };
     const onToolItemCheckChange = (id: string) => {
         // setAgentTool(id, checked);
         const checked = !!agentTools.find(p => p.id == id);
@@ -63,55 +55,37 @@ export default function ToolList(props: IToolListProps) {
             // setAgentTools([{ id, name: id, enable: true }])
             setAgentTools(agentTools.concat({ id, name: id, enable: true }));
         } else {
-            setAgentTools(agentTools.filter(item => item.id !== id))
+            setAgentTools(agentTools.filter(item => item.id !== id));
         }
         // setOpen(false)
-    }
-    const onAgentCheckChange = (checked: boolean) => {
-        setColAgents(colAgents.map(item => {
-            return {
-                ...item,
-                enable: checked
-            }
-        }));
-
-    }
-    const onAgentItemCheckChange = (id: string, checked: boolean) => {
-        setColAgent(id, checked)
-    }
-    const onCreateAgent = () => {
-        navigate("/create-agent");
-    }
+    };
     const showTools = () => {
-        window.open(`${SHEET_CHAT_SITE}/guide/tools`, '_blank')
-    }
-    const showAgents = () => {
-        window.open(`${SHEET_CHAT_SITE}/guide/agents`, '_blank')
-    }
+        window.open(`${SHEET_CHAT_SITE}/guide/tools`, '_blank');
+    };
     const onClear: MouseEventHandler<HTMLSpanElement> = (e) => {
         e.stopPropagation();
-        setAgentTools([])
-    }
+        setAgentTools([]);
+    };
     const gotoSetting = () => {
-        navigate(`/setting/${plugin.id}`)
-    }
+        navigate(`/setting/${plugin.id}`);
+    };
     // if (!plugin.tools || plugin.tools.length == 0) {
     //     return null;
     // }
     const renderToolDescription = (id: string) => {
         // const tool = tools.find(p => p.name == id);
-        return t(`tool:${id}.description`)
-    }
+        return t(`tool:${id}.description`);
+    };
     useEffect(() => {
         if (model === 'ERNIE-Speed-128K') {
-            setCanUseTool(false)
+            setCanUseTool(false);
             if (agentTools.length > 0) {
-                setAgentTools([])
+                setAgentTools([]);
             }
         } else {
-            setCanUseTool(true)
+            setCanUseTool(true);
         }
-    }, [model, agentTools])
+    }, [model, agentTools]);
 
     if (plugin?.tools?.length == 0) {
         return null;
@@ -139,7 +113,7 @@ export default function ToolList(props: IToolListProps) {
                                 <div className='flex flex-row items-center text-gray-500 text-sm  whitespace-nowrap  px-1 cursor-pointer'>
                                     {t('common.tools')}:{" "}
                                     {
-                                        agentTools.length <= 3 && agentTools?.map((item, index) => {
+                                        agentTools.length <= 3 && agentTools?.map((item) => {
                                             return t(`tool:${item.id}`);
                                         }).join(' , ')
                                     }
@@ -190,7 +164,7 @@ export default function ToolList(props: IToolListProps) {
                                     plugin.tools?.length >= 4 ? 'w-[735px] grid grid-cols-4 gap-1 text-sm' : 'flex flex-row space-x-1 text-sm',
                                 )}>
                                     {
-                                        plugin.tools?.map((id, index) => {
+                                        plugin.tools?.map((id) => {
                                             return (
                                                 <div key={id}
                                                     className={cn(
@@ -208,7 +182,7 @@ export default function ToolList(props: IToolListProps) {
                                                         {renderToolDescription(id)}
                                                     </div>
                                                 </div>
-                                            )
+                                            );
                                         })
                                     }
                                 </DropdownMenuGroup>
@@ -291,5 +265,5 @@ export default function ToolList(props: IToolListProps) {
             </DropdownMenu>
         </>
 
-    )
+    );
 }

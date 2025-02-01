@@ -1,7 +1,7 @@
 import React from 'react';
-import useChatState from 'chat-list/hook/useChatState'
+import useChatState from 'chat-list/hook/useChatState';
 
-import { useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
 import Avatar from '../avatars';
 import { useNavigate } from 'react-router-dom';
@@ -13,30 +13,15 @@ interface IToolListProps {
 
 
 export default function ToolList(props: IToolListProps) {
-    const { className, introduction } = props;
+    const { introduction } = props;
     const { t } = useTranslation(['base', 'tool']);
-    const { plugins, plugin, setAgentTools, setPlaceholder, agentTools } = useChatState();
+    const { plugins, plugin } = useChatState();
     const navigate = useNavigate();
     const onSelect = (id: string) => {
 
-        // const checked = !!agentTools.find(p => p.id == id);
-        // setAgentTools([])
-        // if (!checked) {
-        //     const tip = t(`tool:${id}.tip`, '');
-        //     setPlaceholder(tip);
-        //     setAgentTools([{ id, name: id, enable: true }]);
-        // } else {
-        //     setPlaceholder('');
-        //     setAgentTools(agentTools.filter(item => item.id !== id))
-        // }
-        navigate(`/${id}`)
+        navigate(`/${id}`);
 
-    }
-
-    const renderToolDescription = (id: string) => {
-        // const tool = tools.find(p => p.name == id);
-        return t(`tool:${id}.description`)
-    }
+    };
 
     return (
         <div className='flex flex-col text-sm'>
@@ -67,12 +52,12 @@ export default function ToolList(props: IToolListProps) {
                                     {plg.shortDescription || plg.description}
                                 </div>
                             </div>
-                        )
+                        );
                     })
                 }
             </div>
 
         </div>
 
-    )
+    );
 }

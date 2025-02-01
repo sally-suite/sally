@@ -7,15 +7,9 @@ import { ModeType } from 'chat-list/types/edit';
 import FormatCreate from 'chat-list/components/card-format';
 import { LayoutList } from 'lucide-react';
 import instruction from './prompts/instruction.md';
-import introduce from './prompts/introduce.md'
+import introduce from './prompts/introduce.md';
 import i18n from 'chat-list/locales/i18n';
-import { tools } from 'chat-list/tools/sheet/intelligent'
-import FormRender from 'chat-list/components/render-form'
-import { chatByPrompt } from 'chat-list/service/message';
-// import second from './prompts/introduce.md'
-// import returnFuncion from './prompts/return.md';
-
-// const mode = getLocalStore('sheet-chat-edit-mode') || 'auto';
+import FormRender from 'chat-list/components/render-form';
 
 export class FormSheet extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.form', 'Form');
@@ -62,7 +56,7 @@ export class FormSheet extends ChatPluginBase implements IChatPlugin {
   currentCode = '';
   tools: any = [];
   render() {
-    return <FormRender />
+    return <FormRender />;
   }
 }
 

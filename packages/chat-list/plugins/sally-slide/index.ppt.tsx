@@ -1,36 +1,24 @@
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage, QuickReplyItem } from 'chat-list/types/message';
 import React from 'react';
-// import docApi from '@api/slide'
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
-// import SallyAvatar from 'chat-list/components/avatars/sally'
 import sallyPng from 'chat-list/assets/img/sally-32.png';
-import CardIntroduce from 'chat-list/components/card-introduce'
-// import { func } from 'chat-list/tools/slide/create/generate_speaker_notes'
-// import introduction from './prompt/introduction.md'
-// import slides from 'chat-list/tools/slide/create/generate_ppt_by_step_v2/prompts/slides.json';
-// import slideApi from '@api/slide'
-// import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
-import ContextSlide from 'chat-list/components/context-slide'
+import CardIntroduce from 'chat-list/components/card-introduce';
+import ContextSlide from 'chat-list/components/context-slide';
 import SlideRender from 'chat-list/components/render-slide';
 
-// import CardSlideRender from 'chat-list/components/card-slide-render';
-// import slides from '../presentation/slides.json';
-// import imagesList from '../presentation/images.json'
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
   // model = null;
   action = "sally";
-  placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
+  placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');
   description = "Your AI Assistant, powered by GPT or Gemini.";
-  // introduce = i18n.t('doc.wellcome_message', `Hi! I'm Sally,How can I assist you today?`);
-  // introduce = i18n.t('prompt:slide_introduction', "Hi! I'm Sally,How can I assist you today?");
   introduce = () => {
-    return <CardIntroduce />
-  }
+    return <CardIntroduce />;
+  };
   // quickReplies = () => {
   //   return [
   //     {
@@ -105,8 +93,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     const data = JSON.parse(context);
     return (
       <ContextSlide type={data.type} text={data.text} slides={data.slides} />
-    )
-  }
+    );
+  };
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     // const text = message.content as string;
@@ -118,10 +106,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     }
 
 
-    return await super.onReceive(message)
-  }
+    return await super.onReceive(message);
+  };
   render() {
-    return <SlideRender />
+    return <SlideRender />;
   }
 }
 

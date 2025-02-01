@@ -10,9 +10,8 @@ import Button from '../button';
 import sheetService from '@api/sheet';
 import colors from 'chat-list/data/templates/colors';
 
-interface ICardFormatProps { }
 
-export default function CardCreate(props: ICardFormatProps) {
+export default function CardCreate() {
   const [colorIndex, setColor] = useState(0);
 
   const handleAddInNew = async () => {

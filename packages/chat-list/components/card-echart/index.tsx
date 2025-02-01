@@ -8,12 +8,8 @@ import {
 } from "chat-list/components/ui/card";
 import Button from '../button';
 import sheetApi from '@api/sheet';
-import ReactECharts, {
-  EChartsInstance,
-  EChartsOption,
-} from 'echarts-for-react';
 import { setChartEditValue } from 'chat-list/local/session';
-import useChatState from 'chat-list/hook/useChatState'
+import useChatState from 'chat-list/hook/useChatState';
 import { Loader2 } from 'lucide-react';
 import { renderEChart } from 'chat-list/utils/chart';
 
