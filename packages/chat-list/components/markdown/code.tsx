@@ -36,7 +36,6 @@ export const Code = (props: any) => {
         const lng = match ? match[1] : '';
         return lng;
     }, [codeProps.className]);
-    console.log(language)
     const { docType, appendMsg, status, setPreview } = useChatState();
     const [copyOk, setCopyOk] = React.useState(false);
     const [running, setRunning] = useState(false);
