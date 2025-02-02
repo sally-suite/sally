@@ -80,10 +80,10 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   }, []);
 
   const content = replaceImageLinks(children);
-  let remarkPlugins = [remarkGfm, [remarkMermaid, { theme: 'neutral', look: 'classic' }]];
+  let remarkPlugins = [remarkGfm];
   let rehypePlugins = [];
   if (supportMath) {
-    remarkPlugins = [remarkGfm, remarkMath, [remarkMermaid, { theme: 'neutral', look: 'classic' }]];
+    remarkPlugins = [remarkGfm, remarkMath];
     rehypePlugins = (platform == 'google' || docType == 'slide') ? [rehypeMathjax] : [rehypeKatex];
   }
 

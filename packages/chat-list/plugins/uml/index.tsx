@@ -6,7 +6,7 @@ import description from './prompts/description.md';
 import i18n from 'chat-list/locales/i18n';
 import RenderUml from 'chat-list/components/render-uml';
 import umlPng from 'chat-list/assets/img/flow-chart.png';
-
+// import mark from './mark.txt';
 
 export class UML extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('doc.agent.uml', 'Diagram');
@@ -20,7 +20,10 @@ export class UML extends ChatPluginBase implements IChatPlugin {
   introduce = i18n.t('agent:uml_introduction', "Hi! I'm Sally,How can I assist you today?");
   quickReplies = () => {
     return [
-
+      // {
+      //   code: 'test',
+      //   name: 'test'
+      // }
     ];
   };
   onQuickReply = async (item: QuickReplyItem) => {
@@ -33,9 +36,9 @@ export class UML extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   // tools: any[] = ['insert_text'];
-  onReceive = async (message: IChatMessage) => {
-    return super.onReceive(message, { stream: false });
-  };
+  // onReceive = async (message: IChatMessage) => {
+  //   return super.onReceive(message, { stream: false });
+  // };
   render = () => {
     return <RenderUml />;
   };
