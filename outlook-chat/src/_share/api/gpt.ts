@@ -81,15 +81,32 @@ class GptServiceMock implements IGptService {
                         // lines.push(json)
                         if (data.choices && data.choices.length > 0) {
                             const choice = data.choices[0]
-                            const content = choice.delta?.content;
-                            const toolCalls = choice.delta?.toolCalls || choice.delta?.tool_calls;
-                            // console.log(content)
-                            if (content !== undefined && content != null) {
-                                res.content += content;
-                                res.delta.content = content;
+
+                            // handle reasoning_content
+                            if (choice.delta?.reasoning_content) {
+                                const content = choice.delta.reasoning_content;
+                                if (content !== undefined && content != null) {
+                                    res.content += content;
+                                    res.delta.content = content;
+                                    // add flag 
+                                    res.hasReasoningContent = true;
+                                }
+                            } else if (choice.delta?.content) {
+                                const content = choice.delta.content;
+                                if (content !== undefined && content != null) {
+                                    // if flat is true, add content to reasoning_content
+                                    if (res.hasReasoningContent) {
+                                        res.content += '\n';
+                                        res.hasReasoningContent = false; // reset
+                                    }
+                                    res.content += content;
+                                    res.delta.content = content;
+                                }
                             } else {
                                 res.delta.content = '';
                             }
+
+                            const toolCalls = choice.delta?.toolCalls || choice.delta?.tool_calls;
                             if (toolCalls != undefined) {
                                 res.tool_calls = openai.mergeToolCalls(res.tool_calls, toolCalls);
                             }
