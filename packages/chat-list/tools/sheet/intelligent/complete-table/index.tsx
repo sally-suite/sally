@@ -53,7 +53,7 @@ export const func = async ({ user_requirements, context }: { user_requirements: 
             }
         }
         if (Array.isArray(value) && value.length > 0 && Array.isArray(value[0])) {
-            await sheetApi.setValuesByRange(value, row + batch * BATCH_SIZE, col, value.length, colNum);
+            await sheetApi.setValuesByRange(value, row + batch * BATCH_SIZE, col, value.length, value[0].length);
             allValues = allValues.concat(value);
         }
     }
