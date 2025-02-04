@@ -788,7 +788,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             content: instruction
         }];
 
-        if (this.memory.length > 20) {
+        if (this.memory.length > 30) {
             this.memory = await this.summaryHistory(this.memory);
         }
 
@@ -866,6 +866,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
 
                 if (result.content && (result.tool_calls && result.tool_calls.length > 0)) {
+                    setTyping(true);
                     // this.push({ role: 'assistant', content: result.content })
                     if (!isStream) {
                         // this.push({ role: 'assistant', content: result.content })
