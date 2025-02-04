@@ -40,7 +40,8 @@ export const Code = (props: any) => {
     const [copyOk, setCopyOk] = React.useState(false);
     const [running, setRunning] = useState(false);
     const [isGenerating, setIsGenerating] = useState(false);
-    const [prevContent, setPrevContent] = useState(script);
+    // const [prevContent, setPrevContent] = useState(script);
+    const prevContent = useRef(script);
     // const [language, setLanguage] = useState(lng);
     const [expand, setExpand] = useState(false);
     const [mermaidSvg, setMermaidSvg] = useState('');
@@ -375,16 +376,16 @@ export const Code = (props: any) => {
     }, [script, theme, isMermaid]);
 
     useEffect(() => {
-        if (script !== prevContent) {
+        if (script !== prevContent.current) {
             setIsGenerating(true);
-            setPrevContent(script);
+            prevContent.current = script;
         } else {
             const timer = setTimeout(() => {
                 setIsGenerating(false);
-            }, 500);
+            }, 1000);
             return () => clearTimeout(timer);
         }
-    }, [script, prevContent]);
+    }, [script]);
 
     // useEffect(() => {
     //     init();
