@@ -49,7 +49,7 @@ class GptService implements IGptService {
                 }
                 return result;
             } else {
-                const res: any = { content: '', tool_calls: [] };
+                const res: any = { content: '', delta: { content: '' }, tool_calls: [] };
                 let lastLine = '';
                 await api.chatStreamLine({
                     messages,
