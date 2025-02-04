@@ -243,6 +243,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     setTyping(true);
 
     if (!message.content) {
+      setTyping(false);
       return;
     }
 
