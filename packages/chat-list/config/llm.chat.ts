@@ -16,8 +16,8 @@ export const MODEL_LIST = [
         name: 'GPT-4o'
     },
     {
-        value: 'o1-mini',
-        name: 'o1-mini'
+        value: 'o3-mini',
+        name: 'o3-mini'
     },
     {
         value: 'deepseek-chat',

@@ -2,7 +2,7 @@ import openaiLogo from 'chat-list/assets/img/openai.png';
 import deepseekLogo from 'chat-list/assets/img/deepseek.png';
 import claudeLogo from 'chat-list/assets/img/claude.png';
 
-export const VersionModelMapping: any = {
+export const VersionModelMapping: { [x: string]: string[] } = {
     'chrome': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
     'excel': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
     'powerpoint': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
@@ -11,10 +11,11 @@ export const VersionModelMapping: any = {
     'trial': ['gpt-4o-mini', 'deepseek-chat'],
     'free': ['gpt-4o-mini', 'deepseek-chat'],
     'basic': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
-    'standard': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku'],
-    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'claude-3.5-sonnet', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku'],
+    'standard': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku'],
+    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'claude-3.5-sonnet', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku'],
     'flex': []
 }
+
 
 export const ModelTip: any = {
     'gpt-4o-mini': ['TRIAL', 'Fast+'],
@@ -22,6 +23,7 @@ export const ModelTip: any = {
     'deepseek-reasoner': ['STANDARD+', 'Slow'],
     'gpt-4o': ['BASIC+', ' Fast'],
     'o1-mini': ['STANDARD+', 'Slow'],
+    'o3-mini': ['STANDARD+', 'Slow'],
     'claude-3.5-sonnet': ['PRO', 'Slow'],
     'claude-3.5-haiku': ['STANDARD+', 'Slow'],
 }
@@ -31,6 +33,7 @@ export const ModelIcon: any = {
     'deepseek-chat': deepseekLogo,
     'gpt-4o': openaiLogo,
     'o1-mini': openaiLogo,
+    'o3-mini': openaiLogo,
     'claude-3.5-sonnet': claudeLogo,
     'claude-3.5-haiku': claudeLogo,
     'deepseek-reasoner': deepseekLogo,
