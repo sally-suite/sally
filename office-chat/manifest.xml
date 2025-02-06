@@ -269,7 +269,7 @@
                   <Label resid="Word.Refer.Label" />
                   <Supertip>
                     <Title resid="Word.Refer.Label" />
-                    <Description resid="WordChatButton.Tooltip" />
+                    <Description resid="Word.Refer.Tooltip" />
                   </Supertip>
                   <Icon>
                     <bt:Image size="16" resid="refer-16" />
@@ -285,7 +285,7 @@
                   <Label resid="Word.Formula.Label" />
                   <Supertip>
                     <Title resid="Word.Formula.Label" />
-                    <Description resid="WordChatButton.Tooltip" />
+                    <Description resid="Word.Formula.Tooltip" />
                   </Supertip>
                   <Icon>
                     <bt:Image size="16" resid="formula-16" />
@@ -301,7 +301,7 @@
                   <Label resid="Word.Flow.Label" />
                   <Supertip>
                     <Title resid="Word.Flow.Label" />
-                    <Description resid="WordChatButton.Tooltip" />
+                    <Description resid="Word.Flow.Tooltip" />
                   </Supertip>
                   <Icon>
                     <bt:Image size="16" resid="flow-16" />
@@ -341,7 +341,7 @@
                   <Label resid="Word.Data.Label" />
                   <Supertip>
                     <Title resid="Word.Data.Label" />
-                    <Description resid="WordChatButton.Tooltip" />
+                    <Description resid="Word.Data.Tooltip" />
                   </Supertip>
                   <Icon>
                     <bt:Image size="16" resid="data-16" />
@@ -711,7 +711,7 @@
                   <Label resid="Word.Data.Label" />
                   <Supertip>
                     <Title resid="Word.Data.Label" />
-                    <Description resid="WordChatButton.Tooltip" />
+                    <Description resid="Word.Data.Tooltip" />
                   </Supertip>
                   <Icon>
                     <bt:Image size="16" resid="data-16" />
@@ -727,7 +727,7 @@
                   <Label resid="Word.Formula.Label" />
                   <Supertip>
                     <Title resid="Word.Formula.Label" />
-                    <Description resid="WordChatButton.Tooltip" />
+                    <Description resid="Word.Formula.Tooltip" />
                   </Supertip>
                   <Icon>
                     <bt:Image size="16" resid="formula-16" />
@@ -743,7 +743,7 @@
                   <Label resid="Word.Flow.Label" />
                   <Supertip>
                     <Title resid="Word.Flow.Label" />
-                    <Description resid="WordChatButton.Tooltip" />
+                    <Description resid="Word.Flow.Tooltip" />
                   </Supertip>
                   <Icon>
                     <bt:Image size="16" resid="flow-16" />
@@ -783,7 +783,7 @@
                   <Label resid="Help.Label" />
                   <Supertip>
                     <Title resid="Help.Label" />
-                    <Description resid="WordChatButton.Tooltip" />
+                    <Description resid="Help.Tooltip" />
                   </Supertip>
                   <Icon>
                     <bt:Image size="16" resid="connect-16" />
@@ -984,8 +984,12 @@
         <bt:String id="Word.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the Sally tab and click the 'Sally' button to get started."/>
         <bt:String id="PPT.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the Sally tab and click the 'Sally' button to get started."/>
         <bt:String id="SheetChatButton.Tooltip" DefaultValue="Click to Show Sheet Chat"/>
-        <bt:String id="WordChatButton.Tooltip" DefaultValue="Click to lanch Sally"/>
+        <bt:String id="WordChatButton.Tooltip" DefaultValue="Click to Launch Sally"/>
         <bt:String id="Word.Paper.Tooltip" DefaultValue="Click to Show PaperWise"/>
+        <bt:String id="Word.Refer.Tooltip" DefaultValue="Click to Show References"/>
+        <bt:String id="Word.Formula.Tooltip" DefaultValue="Click to Show Formulas"/>
+        <bt:String id="Word.Flow.Tooltip" DefaultValue="Click to Show Flow Chart"/>
+        <bt:String id="Word.Data.Tooltip" DefaultValue="Click to Show Data Analysis"/>
         <bt:String id="PPTChatButton.Tooltip" DefaultValue="Click to Show PowerPoint Chat"/>
         <bt:String id="Writing.Makelonger.Tooltip" DefaultValue="Make  selected text longer"/>
         <bt:String id="Writing.MakeShorter.Tooltip" DefaultValue="Make selected text shorter"/>

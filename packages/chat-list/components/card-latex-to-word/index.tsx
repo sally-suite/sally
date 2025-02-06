@@ -6,11 +6,14 @@ import { chatByTemplate } from 'chat-list/service/message';
 import prompt from './prompt.md';
 import docApi from '@api/doc';
 import Markdown from 'chat-list/components/markdown';
+import { useTranslation } from 'react-i18next';
 
 const LatexToWordConverter = () => {
     const [input, setInput] = useState('');
     const [marks, setMarks] = useState([]);
     const [error, setError] = useState('');
+    const { t } = useTranslation(['paper']);
+
     const handleConvert = async () => {
         setError('');
         setMarks([]);
@@ -32,7 +35,7 @@ const LatexToWordConverter = () => {
                                     await docApi.insertText(paragraph)
                                 } catch (e) {
                                     console.error('Error inserting text:', e);
-                                    setError('以下内容转换失败，请尝试手动输入:');
+                                    setError(t('try_insert_manually'));
                                     setMarks((prevMarks) => [...prevMarks, paragraph]);
                                 }
 
@@ -54,7 +57,7 @@ const LatexToWordConverter = () => {
                                     await docApi.insertText(paragraph)
                                 } catch (e) {
                                     console.error('Error inserting text:', e);
-                                    setError('以下内容转换失败，请尝试手动输入:');
+                                    setError(t('try_insert_manually'));
                                     setMarks((prevMarks) => [...prevMarks, paragraph]);
                                 }
                             }
@@ -72,7 +75,7 @@ const LatexToWordConverter = () => {
             <Textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Input LaTeX code..."
+                placeholder={t('latext_to_word_tip')}
                 className="h-[100px] w-full p-4"
             />
 
@@ -80,7 +83,7 @@ const LatexToWordConverter = () => {
                 className="sm:w-auto px-4"
                 onClick={handleConvert}
             >
-                Convert to Word
+                {t('convert')}
             </Button>
             {
                 error && (
