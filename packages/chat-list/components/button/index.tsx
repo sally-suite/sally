@@ -53,3 +53,7 @@ export default function index(props: ILogButton) {
     </Button>
   );
 }
+
+export {
+  Button,
+}

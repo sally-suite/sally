@@ -2,9 +2,7 @@
 import { PromptType, callPrompt } from './writing/util'
 /* global global, Office, self, window */
 import { insertMarkdown, insertFootnoteToDoc } from '../_share/add-on/mark-katex';
-import { insertFootnote } from '../_share/add-on/doc';
-import { extractJsonDataFromMd, sleep } from 'chat-list/utils';
-import { SHEET_CHAT_SITE } from 'chat-list/config/site';
+import { extractJsonDataFromMd, sleep, StreamingMarkdownProcessor } from 'chat-list/utils';
 import api from '@api/index';
 
 Office.onReady(async () => {
@@ -24,50 +22,6 @@ async function getSelectedText() {
   }
 }
 
-
-interface MarkdownProcessor {
-  processChunk: (chunk: string) => Promise<string>;
-}
-
-class StreamingMarkdownProcessor {
-  processedParagraphsCount: number = 0;
-  buffer: string = '';
-  paragraphDelimiter: RegExp = /\n\s*\n/;
-  async processStream(chunk: string): Promise<{
-    newParagraphs: string[];
-    remainingBuffer: string;
-  }> {
-    this.buffer += chunk;
-    const parts = this.buffer.split(this.paragraphDelimiter);
-
-    // 保留最后一个可能不完整的段落
-    const remainingBuffer = parts.pop() || '';
-
-    // 只处理新的段落
-    const newParagraphs = await Promise.all(
-      parts.slice(this.processedParagraphsCount)
-    );
-
-    // 更新已处理段落计数
-    this.processedParagraphsCount = parts.length;
-
-    // 更新buffer只包含未完成的部分
-    this.buffer = remainingBuffer;
-
-    return {
-      newParagraphs,
-      remainingBuffer
-    };
-  }
-
-  async finalize(): Promise<string[]> {
-    if (!this.buffer) return [];
-    const final = this.buffer.trim();
-    this.buffer = '';
-    this.processedParagraphsCount = 0;
-    return [final];
-  }
-}
 
 async function generate(name: PromptType, event: any, position: string = Word.InsertLocation.after) {
   try {

@@ -253,7 +253,7 @@
                   <Label resid="Word.Paper.Label" />
                   <Supertip>
                     <Title resid="Word.Paper.Label" />
-                    <Description resid="WordChatButton.Tooltip" />
+                    <Description resid="Word.Paper.Tooltip" />
                   </Supertip>
                   <Icon>
                     <bt:Image size="16" resid="paper-16" />
@@ -311,6 +311,22 @@
                   <Action xsi:type="ShowTaskpane">
                     <TaskpaneId>WordPaperPanel</TaskpaneId>
                     <SourceLocation resid="Flow.Url" />
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="LatexPanelButton">
+                  <Label resid="Word.Latex.Label" />
+                  <Supertip>
+                    <Title resid="Word.Latex.Label" />
+                    <Description resid="Word.Latex.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="latex-16" />
+                    <bt:Image size="32" resid="latex-32" />
+                    <bt:Image size="80" resid="latex-80" />
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>LatexPanel</TaskpaneId>
+                    <SourceLocation resid="Latex.Url" />
                   </Action>
                 </Control>
               </Group>
@@ -875,6 +891,9 @@
         <bt:Image id="ppt-16" DefaultValue="https://localhost:3001/assets/icons/ppt-16.png"/>
         <bt:Image id="ppt-32" DefaultValue="https://localhost:3001/assets/icons/ppt-32.png"/>
         <bt:Image id="ppt-80" DefaultValue="https://localhost:3001/assets/icons/ppt-80.png"/>
+        <bt:Image id="latex-16" DefaultValue="https://localhost:3001/assets/icons/latex-16.png"/>
+        <bt:Image id="latex-32" DefaultValue="https://localhost:3001/assets/icons/latex-32.png"/>
+        <bt:Image id="latex-80" DefaultValue="https://localhost:3001/assets/icons/latex-80.png"/>
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Functions.Script.Url" DefaultValue="https://localhost:3001/functions/functions.js"/>
@@ -908,7 +927,7 @@
         <bt:Url id="Image.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=vision"/>
         <bt:Url id="Flow.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=uml"/>
         <bt:Url id="Data.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=python"/>
-
+        <bt:Url id="Latex.Url" DefaultValue="https://localhost:3001/latex/index.html/"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Functions.Namespace" DefaultValue="SL"/>
@@ -957,6 +976,7 @@
         <bt:String id="Word.Flow.Label" DefaultValue="Flow Chart"/>
         <bt:String id="Word.Data.Label" DefaultValue="Data Analysis"/>
         <bt:String id="Image.Label" DefaultValue="Image Scanner"/>
+        <bt:String id="Word.Latex.Label" DefaultValue="LaTeX to Word"/>
         <bt:String id="Help.Label" DefaultValue="Help"/>
       </bt:ShortStrings>
       <bt:LongStrings>
@@ -964,7 +984,8 @@
         <bt:String id="Word.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the Sally tab and click the 'Sally' button to get started."/>
         <bt:String id="PPT.GetStarted.Description" DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the Sally tab and click the 'Sally' button to get started."/>
         <bt:String id="SheetChatButton.Tooltip" DefaultValue="Click to Show Sheet Chat"/>
-        <bt:String id="WordChatButton.Tooltip" DefaultValue="Click to Show Word Chat"/>
+        <bt:String id="WordChatButton.Tooltip" DefaultValue="Click to lanch Sally"/>
+        <bt:String id="Word.Paper.Tooltip" DefaultValue="Click to Show PaperWise"/>
         <bt:String id="PPTChatButton.Tooltip" DefaultValue="Click to Show PowerPoint Chat"/>
         <bt:String id="Writing.Makelonger.Tooltip" DefaultValue="Make  selected text longer"/>
         <bt:String id="Writing.MakeShorter.Tooltip" DefaultValue="Make selected text shorter"/>
@@ -987,6 +1008,7 @@
         <bt:String id="Image.Tooltip" DefaultValue="Extact information from image"/>
         <bt:String id="SheetFormula.Tooltip" DefaultValue="Generate Formula for you"/>
         <bt:String id="GenerateSlides.Tooltip" DefaultValue="Generate Presentation for you"/>
+        <bt:String id="Word.Latex.Tooltip" DefaultValue="Convert LaTeX to Word"/>
         <bt:String id="Help.Tooltip" DefaultValue="Help"/>
       </bt:LongStrings>
     </Resources>
