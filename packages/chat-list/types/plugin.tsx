@@ -826,33 +826,55 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }, async (done: boolean, res: IChatResult, abort) => {
                     this.abort = abort;
                     isStream = true;
-                    if (!res.content) {
+                    if (!res.content && !res.reasoning_content) {
                         return;
                     }
-                    if (res.content) {
+
+                    const content = res.reasoning_content ? `${res.reasoning_content}\n\n----\n\n${res.content}` : res.content;
+                    if (res.content || res.reasoning_content) {
                         if (!isAppend) {
                             setStatus('processing');
-                            resMsg.content = res.content;
+                            resMsg.content = content
                             appendMsg(resMsg);
                             isAppend = true;
                         } else {
-                            resMsg.content = res.content;
+                            resMsg.content = content
                             updateMsg(resMsg._id, resMsg);
                         }
                     }
                     if (done) {
                         setStatus('done');
                         if (res.content) {
-                            // this.push({
-                            //     role: 'assistant',
-                            //     content: res.content
-                            // })
-                            resMsg.content = res.content;
+                            resMsg.content = content;
                             updateMsg(resMsg._id, resMsg);
                         }
                         isAppend = false;
                         resMsg = this.buildChatMessage('', 'text');
                     }
+
+                    // if (!res.content) {
+                    //     return;
+                    // }
+                    // if (res.content) {
+                    //     if (!isAppend) {
+                    //         setStatus('processing');
+                    //         resMsg.content = res.content;
+                    //         appendMsg(resMsg);
+                    //         isAppend = true;
+                    //     } else {
+                    //         resMsg.content = res.content;
+                    //         updateMsg(resMsg._id, resMsg);
+                    //     }
+                    // }
+                    // if (done) {
+                    //     setStatus('done');
+                    //     if (res.content) {
+                    //         resMsg.content = res.content;
+                    //         updateMsg(resMsg._id, resMsg);
+                    //     }
+                    //     isAppend = false;
+                    //     resMsg = this.buildChatMessage('', 'text');
+                    // }
                 });
                 setStatus('processing');
                 if (!result) {
@@ -1125,25 +1147,26 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     stream: true
                 }, async (done: boolean, res: IChatResult, abort) => {
                     this.abort = abort;
-                    if (!res.content) {
+                    if (!res.content && !res.reasoning_content) {
                         return;
                     }
+                    const content = res.reasoning_content ? `${res.reasoning_content}\n\n----\n\n${res.content}` : res.content;
 
-                    if (res.content) {
+                    if (res.content || res.reasoning_content) {
                         if (!isAppend) {
                             setStatus('processing');
-                            resMsg.content = res.content;
+                            resMsg.content = content
                             appendMsg(resMsg);
                             isAppend = true;
                         } else {
-                            resMsg.content = res.content;
+                            resMsg.content = content
                             updateMsg(resMsg._id, resMsg);
                         }
                     }
                     if (done) {
                         setStatus('done');
                         if (res.content) {
-                            resMsg.content = res.content;
+                            resMsg.content = content
                             updateMsg(resMsg._id, resMsg);
                         }
                         isAppend = false;

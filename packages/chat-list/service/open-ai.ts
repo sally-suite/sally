@@ -137,7 +137,7 @@ export const chatStream = async (body: any, callback: any) => {
         done = true;
         controller.abort();
     };
-    const res: any = { content: '', tool_calls: [] };
+    const res: any = { content: '', reasoning_content: '', delta: { content: '', reasoning_content: '', }, tool_calls: [] };
     const lines = [];
     for await (const line of makeTextSteamLineIterator(reader)) {
         if (!(line as string).startsWith("data:")) {
@@ -153,11 +153,23 @@ export const chatStream = async (body: any, callback: any) => {
         if (data.choices && data.choices.length > 0) {
             const choice = data.choices[0];
             const content = choice.delta?.content;
+            const reasoning_content = choice.delta?.reasoning_content;
             const toolCalls = choice.delta?.tool_calls;
+
+            if (reasoning_content !== undefined && reasoning_content != null) {
+                res.reasoning_content += reasoning_content;
+                res.delta.reasoning_content = reasoning_content;
+            } else {
+                res.delta.reasoning_content = "";
+            }
+
             if (content !== undefined && content != null) {
                 res.content += content;
-
+                res.delta.content = content;
+            } else {
+                res.delta.content = "";
             }
+
             if (toolCalls != undefined) {
                 res.tool_calls = mergeToolCalls(res.tool_calls, toolCalls);
             }

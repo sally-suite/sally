@@ -4,6 +4,7 @@ import { PromptType, callPrompt } from './writing/util'
 import { insertMarkdown, insertFootnoteToDoc } from '../_share/add-on/mark-katex';
 import { extractJsonDataFromMd, sleep, StreamingMarkdownProcessor } from 'chat-list/utils';
 import api from '@api/index';
+import { getApiConfig } from 'chat-list/local/local';
 
 Office.onReady(async () => {
 
@@ -40,8 +41,12 @@ async function generate(name: PromptType, event: any, position: string = Word.In
 
       // 创建Markdown处理器实例
       const markdownProcessor = new StreamingMarkdownProcessor();
-
-      await callPrompt(name, text, { model: 'gpt-4o-mini', stream: true, temperature: 0.8 },
+      const { apiKey } = await getApiConfig();
+      await callPrompt(name, text, {
+        model: apiKey ? undefined : 'gpt-4o-mini',
+        stream: true,
+        temperature: 0.8
+      },
         async (done, result) => {
           // console.log(result.delta?.content)
           if (done) {
@@ -127,7 +132,12 @@ async function spellCheck(event: any) {
       const messageRange = selection.insertText('Checking...\n', Word.InsertLocation.after);
 
       await context.sync();
-      const result = await callPrompt('spell_check', text, { model: 'gpt-4o-mini', stream: false, temperature: 0.8 });
+      const { apiKey } = await getApiConfig();
+      const result = await callPrompt('spell_check', text, {
+        model: apiKey ? undefined : 'gpt-4o-mini',
+        stream: false,
+        temperature: 0.8
+      });
       if (result) {
         const comment = extractJsonDataFromMd(result);
         // console.log(comment);
@@ -182,7 +192,12 @@ async function grammarCheck(event: any) {
       const messageRange = selection.insertText('Checking...\n', Word.InsertLocation.after);
 
       await context.sync();
-      const result = await callPrompt('grammar_check', text, { model: 'gpt-4o-mini', stream: false, temperature: 0.8 });
+      const { apiKey } = await getApiConfig();
+      const result = await callPrompt('grammar_check', text, {
+        model: apiKey ? undefined : 'gpt-4o-mini',
+        stream: false,
+        temperature: 0.8
+      });
       if (result) {
         const comment = extractJsonDataFromMd(result);
         // console.log(comment);
@@ -239,8 +254,12 @@ async function addCitation(event: any) {
       const text = selection.text;
       let range = selection.insertText('Searching...\n', Word.InsertLocation.after);
       await context.sync();
-
-      const result = await callPrompt(name, text, { model: 'gpt-4o-mini', stream: false, temperature: 0.8 });
+      const { apiKey } = await getApiConfig();
+      const result = await callPrompt(name, text, {
+        model: apiKey ? undefined : 'gpt-4o-mini',
+        stream: false,
+        temperature: 0.8
+      });
       if (result) {
         const footNote = extractJsonDataFromMd(result);
         const title = footNote.title;
@@ -286,7 +305,12 @@ async function reviewComment(event: any) {
       const messageRange = selection.insertText('Reviewing...\n', Word.InsertLocation.after);
 
       await context.sync();
-      const result = await callPrompt('review_comment', text, { model: 'gpt-4o-mini', stream: false, temperature: 0.8 });
+      const { apiKey } = await getApiConfig();
+      const result = await callPrompt('review_comment', text, {
+        model: apiKey ? undefined : 'gpt-4o-mini',
+        stream: false,
+        temperature: 0.8
+      });
       if (result) {
         const comment = extractJsonDataFromMd(result);
         const { comments = [] } = comment;
@@ -334,7 +358,12 @@ async function correctComment(event: any) {
       const messageRange = selection.insertText('Correcting...\n', Word.InsertLocation.after);
 
       await context.sync();
-      const result = await callPrompt('correct_comment', text, { model: 'gpt-4o-mini', stream: false, temperature: 0.8 });
+      const { apiKey } = await getApiConfig();
+      const result = await callPrompt('correct_comment', text, {
+        model: apiKey ? undefined : 'gpt-4o-mini',
+        stream: false,
+        temperature: 0.8
+      });
       if (result) {
         const comment = extractJsonDataFromMd(result);
         const { comments = [] } = comment;
@@ -384,7 +413,12 @@ async function detecAIComment(event: any) {
       const messageRange = selection.insertText('Detecting...\n', Word.InsertLocation.after);
 
       await context.sync();
-      const result = await callPrompt('detect', text, { model: 'gpt-4o-mini', stream: false, temperature: 0.8 });
+      const { apiKey } = await getApiConfig();
+      const result = await callPrompt('detect', text, {
+        model: apiKey ? undefined : 'gpt-4o-mini',
+        stream: false,
+        temperature: 0.8
+      });
       if (result) {
         const comment = extractJsonDataFromMd(result);
         // console.log(comment);

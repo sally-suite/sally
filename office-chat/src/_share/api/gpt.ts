@@ -53,7 +53,7 @@ class GptServiceMock implements IGptService {
                     }
                     return result;
                 } else {
-                    const res: any = { content: '', delta: { content: '' }, tool_calls: [] };
+                    const res: any = { content: '', reasoning_content: '', delta: { reasoning_content: '', content: '' }, tool_calls: [] };
                     let lastLine = '';
                     await api.chatStreamLine({
                         messages,
@@ -79,27 +79,15 @@ class GptServiceMock implements IGptService {
                         // lines.push(json)
                         if (data.choices && data.choices.length > 0) {
                             const choice = data.choices[0]
-
-                            // handle reasoning_content
                             if (choice.delta?.reasoning_content) {
-                                const content = choice.delta.reasoning_content;
-                                if (content !== undefined && content != null) {
-                                    res.content += content;
-                                    res.delta.content = content;
-                                    // add flag 
-                                    res.hasReasoningContent = true;
-                                }
-                            } else if (choice.delta?.content) {
-                                const content = choice.delta.content;
-                                if (content !== undefined && content != null) {
-                                    // if flat is true, add content to reasoning_content
-                                    if (res.hasReasoningContent) {
-                                        res.content += '\n';
-                                        res.hasReasoningContent = false; // reset
-                                    }
-                                    res.content += content;
-                                    res.delta.content = content;
-                                }
+                                res.reasoning_content += choice.delta?.reasoning_content;
+                                res.delta.reasoning_content = choice.delta?.reasoning_content;
+                            } else {
+                                res.delta.reasoning_content = '';
+                            }
+                            if (choice.delta?.content) {
+                                res.content += choice.delta?.content;
+                                res.delta.content = choice.delta?.content;
                             } else {
                                 res.delta.content = '';
                             }
