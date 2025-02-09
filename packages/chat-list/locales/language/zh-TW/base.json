@@ -30,6 +30,7 @@
   "common.agents": "代理人",
   "common.setting": "設置",
   "common.download": "下載",
+  "common.refresh_version": "刷新版本",
   "common.openai_setting_notes": "您可以免費使用您的 OpenAI 金鑰來使用 Sally 聊天，您可以在此鏈接獲取它 <a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>。",
   "common.openai_setting_placeholder": "輸入您的 OpenAI 金鑰",
   "common.confirm": "確認",

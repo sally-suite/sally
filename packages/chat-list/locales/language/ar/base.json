@@ -30,6 +30,7 @@
   "common.agents": "الوكلاء",
   "common.setting": "الإعدادات",
   "common.download": "تنزيل",
+  "common.refresh_version": "تحديث الإصدار",
   "common.openai_setting_notes": " يمكنك استخدام Sally Chat مجانًا باستخدام مفتاح OpenAI الخاص بك، يمكنك الحصول عليه من هذا الرابط <a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>.",
   "common.openai_setting_placeholder": "أدخل مفتاح OpenAI الخاص بك",
   "common.confirm": "تأكيد",

@@ -75,6 +75,7 @@
     "common.chat": "Chat",
     "common.tool": "Werkzeug",
     "common.download": "Herunterladen",
+    "common.refresh_version": "Version aktualisieren",
     "common.tool_placeholder": "Geben Sie Ihre Anforderungen ein und wählen Sie das gewünschte Werkzeug aus",
     "common.gpt_formulas": "GPT-Formeln",
     "common.edit_data": "Daten bearbeiten",

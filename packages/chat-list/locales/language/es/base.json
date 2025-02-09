@@ -75,6 +75,7 @@
   "common.tool": "Herramienta",
   "common.chat_only": "Solo chat",
   "common.download": "Descargar",
+  "common.refresh_version": "Actualizar versión",
   "common.tool_placeholder": "Ingrese sus requisitos y seleccione la herramienta que desea usar",
   "common.gpt_formulas": "Fórmulas GPT",
   "common.edit_data": "Editar datos",

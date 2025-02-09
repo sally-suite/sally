@@ -25,7 +25,7 @@ const versions: any = {
 
 export default function PriceCard() {
     const { t } = useTranslation('base');
-    const { user, loading: userInfoLoading, points } = useUserState();
+    const { user, loading: userInfoLoading, points, checkUserState } = useUserState();
     function renderPoint(realPoints: number) {
         // const points = realPoints > 0 ? realPoints : 5000 + realPoints;
         if (realPoints < 0) {
@@ -33,14 +33,36 @@ export default function PriceCard() {
         }
         return realPoints;
     }
+    const refresh = () => {
+        // TODO
+        checkUserState();
+    }
     if (userInfoLoading || !user.isAuthenticated) {
         return null;
     }
     if (user.type == 1 && versions[user.version]) {
         return (
-            <a href='https://www.sally.bot/profile' target='_blank' rel="noreferrer" className='text-xs rounded-full border py-[2px] px-2 cursor-pointer'>
-                {user.version.toUpperCase()}
-            </a>
+            <HoverCard >
+                <HoverCardTrigger asChild>
+                    <div className='text-xs rounded-full border py-[2px] px-2 cursor-pointer'>
+                        {user.version.toUpperCase()}
+                    </div>
+                </HoverCardTrigger>
+                <HoverCardContent className="w-auto p-2 text-sm">
+                    <div className='flex flex-col space-y-2 text-sm text-center'>
+                        <a className='link' target='_blank' rel="noreferrer" href="https://www.sally.bot/pricing" >
+                            {
+                                t('common.plans_pricing', 'Plans & Pricing')
+                            }
+                        </a>
+                        <div className='link cursor-pointer' onClick={refresh} >
+                            {
+                                t('common.refresh_version', 'Refresh Version')
+                            }
+                        </div>
+                    </div>
+                </HoverCardContent>
+            </HoverCard>
         );
     }
 
@@ -75,6 +97,11 @@ export default function PriceCard() {
                                         t('common.earn_free_trial', 'Earn Free Trial')
                                     }
                                 </a>
+                                <div className='link cursor-pointer' onClick={refresh} >
+                                    {
+                                        t('common.refresh_version', 'Refresh Version')
+                                    }
+                                </div>
                             </div>
                         </>
                     )

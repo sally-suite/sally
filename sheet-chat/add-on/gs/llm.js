@@ -6,6 +6,24 @@ function getOpenAISetting() {
   };
 }
 
+function getModelSetting() {
+  const provider = getUserProperty(USER_SET_AI_PROVIDER);
+  // Logger.log(provider);
+  const apiKey = getUserProperty(`${USER_SET_MODEL_API_KEY}_${provider}`);
+  // Logger.log(apiKey);
+  const apiHost = getUserProperty(`${USER_SET_MODEL_API_BASE_URL}_${provider}`);
+  // Logger.log(apiHost);
+  const model = getUserProperty(USER_SET_AI_MODEL);
+  // Logger.log(model);
+
+  return {
+    model,
+    provider,
+    apiKey,
+    apiHost: apiHost || SHEET_CHAT_OPENAI_API_URL,
+  };
+}
+
 function getOpenAIAudioSetting(gpt) {
   if (gpt == 1) {
     return {
@@ -71,11 +89,55 @@ function chatWithGemini(params) {
 
 function chat(params) {
   var { messages, temperature, model, ...rest } = params;
-  if (model === 'gpt-4o-mini' || model === 'gpt-4o') {
-    return chatWithOpenAI(params);
-  } else if (model === 'gemini-pro' || model === 'gemini-pro-vision') {
-    return chatWithGemini(params);
+
+  // get api provider, model  from user setting
+  const setting = getModelSetting();
+  let url;
+  let apiKey;
+  if (!setting.provider) {
+    apiKey = getUserProperty(SHEET_CHAT_OPENAI_API_KEY);
+    url = 'https://www.sally.bot/api/chat_proxy';
+  } else {
+    apiKey = setting.apiKey;
+    url = `${setting.apiHost}/chat/completions`;
   }
+
+  const response = fetchProxy(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: model || setting.model || 'gpt-4o-mini',
+      messages: messages,
+      temperature,
+      ...rest,
+    }),
+  });
+
+  if (!response.ok) {
+    return {
+      content: response.text(),
+      usage: null,
+    };
+  }
+
+  const result = response.json();
+
+  if (result.choices.length > 0) {
+    // return result.choices[0].message;
+    return {
+      ...result.choices[0].message,
+      usage: result.usage,
+    };
+  } else {
+    return {
+      content: '',
+      usage: null,
+    };
+  }
+  // get api key and api base url by provider
 }
 
 function speechToText(audioData) {
@@ -130,6 +192,6 @@ function testChat() {
     { role: 'system', content: 'You are a helpful assistant.' },
     { role: 'user', content: 'Hello!' },
   ];
-  const result = chat({ messages });
+  const result = chat({ messages, model: 'aa' });
   Logger.log(result);
 }

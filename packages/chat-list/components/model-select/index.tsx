@@ -8,14 +8,12 @@ import {
 import React, { useEffect, useMemo, useState } from "react";
 import { DEFAULT_MODEL, MODEL_LIST, VISION_MODEL_LIST } from 'chat-list/config/llm';
 import { GptModel } from "chat-list/types/chat";
-import { USER_SET_GEMINI_API_KEY, USER_SET_MODEL_API_BASE_URL, USER_SET_MODEL_API_KEY } from 'chat-list/config/openai';
-import userApi from '@api/user';
 import gptApi from '@api/gpt';
 import { cn } from "chat-list/lib/utils";
 import ModelSetting from 'chat-list/components/model-setting';
 import { Plus, Settings } from "lucide-react";
 
-import { getApiConfig, getLocalStore, setApiConfig, setProvider } from "chat-list/local/local";
+import { getApiConfig, setApiConfig, setProvider } from "chat-list/local/local";
 // import useUserState from "chat-list/hook/useUserState";
 import Modal from "../modal";
 import useChatState from "chat-list/hook/useChatState";
@@ -46,7 +44,7 @@ const getUserModels = async () => {
 };
 
 interface IModel {
-    id?: string, value: string, name: string, custom?: boolean, provider?: string
+    id?: string, value: string, name: string, custom?: boolean, provider?: string, apiKey?: string
 }
 
 export const ModelSelect = (props: IModelSelectProps) => {
@@ -58,10 +56,11 @@ export const ModelSelect = (props: IModelSelectProps) => {
     const [modelMap, setModelMap] = useState<{ [x: string]: string }>({});
     const [isAlert, setIsAlert] = useState(false);
     const [isEdit, setIsEdit] = useState(true);
-    const apiLocalKey = provider ? `${USER_SET_MODEL_API_KEY}_${model}_${provider}` : `${USER_SET_MODEL_API_KEY}_${model}`;
-    const apiBaseUrlKey = provider ? `${USER_SET_MODEL_API_BASE_URL}_${model}_${provider}` : `${USER_SET_MODEL_API_BASE_URL}_${model}`;
-    const apiKey = getLocalStore(apiLocalKey);
-    const baseUrl = getLocalStore(apiBaseUrlKey);
+    const [hasKey, setHasKey] = useState(true);
+    // const apiLocalKey = provider ? `${USER_SET_MODEL_API_KEY}_${model}_${provider}` : `${USER_SET_MODEL_API_KEY}_${model}`;
+    // const apiBaseUrlKey = provider ? `${USER_SET_MODEL_API_BASE_URL}_${model}_${provider}` : `${USER_SET_MODEL_API_BASE_URL}_${model}`;
+    // const apiKey = getLocalStore(apiLocalKey);
+    // const baseUrl = getLocalStore(apiBaseUrlKey);
     const [custom, setCustom] = useState(false);
     const [loading, setLoading] = useState(true);
 
@@ -76,10 +75,11 @@ export const ModelSelect = (props: IModelSelectProps) => {
             setOpen(true);
             return;
         }
+        setHasKey(true);
 
         const [model, provider = ''] = value.split('_');
         const { apiKey } = await getApiConfig(model, provider);
-        if (!apiKey) {
+        if (!provider && !apiKey) {
             if (MODEL_LIST.some((p) => p.value == model) && VersionModelMapping[user.version]) {
                 const list = VersionModelMapping[user.version];
                 if (!list.includes(model)) {
@@ -87,6 +87,12 @@ export const ModelSelect = (props: IModelSelectProps) => {
                     return;
                 }
             }
+
+        }
+        if (provider && !apiKey) {
+            setIsEdit(true);
+            setHasKey(false);
+            setOpen(true);
         }
 
         setIsEdit(true);
@@ -191,8 +197,16 @@ export const ModelSelect = (props: IModelSelectProps) => {
         console.log('default model', tarModel);
         setModel(tarModel.value as GptModel);
         setProvider(tarModel.provider);
+
         const custom = !MODEL_LIST.some(p => p.value == tarModel.value && provider == '');
         setCustom(custom);
+
+        if (tarModel.provider) {
+            const { apiKey } = await getApiConfig(tarModel.value, tarModel.provider);
+            if (!apiKey) {
+                setHasKey(false);
+            }
+        }
 
     };
     const initModelMap = async (modelList: { value: string, name: string }[]) => {
@@ -221,15 +235,29 @@ export const ModelSelect = (props: IModelSelectProps) => {
             }
             const list = await getUserModels();
             if (list) {
-                const ls = list.map(item => {
-                    return {
+                // const ls = list.map(item => {
+
+                //     return {
+                //         id: item.provider ? (item.model + "_" + item.provider) : item.model,
+                //         custom: true,
+                //         value: item.model,
+                //         name: item.model,
+                //         provider: item.provider,
+                //         apiKey
+                //     };
+                // });
+                const ms = [];
+                for (const item of list) {
+                    const { apiKey } = await getApiConfig(item.model, item.provider);
+                    ms.push({
                         id: item.provider ? (item.model + "_" + item.provider) : item.model,
                         custom: true,
                         value: item.model,
                         name: item.model,
-                        provider: item.provider
-                    };
-                });
+                        provider: item.provider,
+                        apiKey
+                    })
+                }
                 const sysList = modelList.map((item) => {
                     return {
                         id: item.value,
@@ -239,7 +267,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
                         provider: ''
                     };
                 });
-                modelList = sysList.concat(ls);
+                modelList = sysList.concat(ms);
             }
             return modelList;
         } catch (e) {
@@ -254,47 +282,57 @@ export const ModelSelect = (props: IModelSelectProps) => {
                 </SelectItem>
             );
         }
-        return models.map((item) =>
-            <SelectItem hideIndicator={true} key={item.id} className="h-auto cursor-pointer" value={item.id}>
-                <div className="flex flex-row items-center px-2 font-bold text-sm">
+        return models.map((item) => {
+
+            return (
+                <SelectItem hideIndicator={true} key={item.id} className="h-auto cursor-pointer" value={item.id}>
+                    <div className="flex flex-row items-center px-2 font-bold text-sm">
+                        {
+                            ModelIcon[item.id] && (
+                                <img src={ModelIcon[item.id]} alt="" className="h-4 w-4 mr-1 shrink-0" />
+                            )
+                        }
+
+                        {item.name}
+                    </div>
                     {
-                        ModelIcon[item.id] && (
-                            <img src={ModelIcon[item.id]} alt="" className="h-4 w-4 mr-1 shrink-0" />
+                        ModelTip?.[item.id] && ModelTip?.[item.id].length > 0 && (
+                            <div className="flex flex-row items-center space-x-1 px-1 mt-1 pl-7">
+                                {
+                                    (ModelTip?.[item.id] || []).map((label: string) => {
+                                        return (
+                                            // <span key={label} className="text-xs text-gray-400 py-[1px] px-2 border border-gray-400 rounded-full">
+                                            //     {label}
+                                            // </span>
+                                            <Badge key={label} variant="outline">
+                                                {label}
+                                            </Badge>
+
+                                        );
+                                    })
+                                }
+                            </div>
                         )
                     }
-
-                    {item.name}
-                </div>
-                {
-                    ModelTip?.[item.id] && ModelTip?.[item.id].length > 0 && (
-                        <div className="flex flex-row items-center space-x-1 px-1 mt-1 pl-7">
-                            {
-                                (ModelTip?.[item.id] || []).map((label: string) => {
-                                    return (
-                                        // <span key={label} className="text-xs text-gray-400 py-[1px] px-2 border border-gray-400 rounded-full">
-                                        //     {label}
-                                        // </span>
-                                        <Badge key={label} variant="outline">
-                                            {label}
+                    {
+                        item.provider && (
+                            <div className="flex flex-row items-center space-x-1 px-1 mt-1">
+                                <Badge variant="outline">
+                                    {item.provider}
+                                </Badge>
+                                {
+                                    !item.apiKey && (
+                                        <Badge variant="outline" className=" border-red-500">
+                                            No API Key
                                         </Badge>
-
-                                    );
-                                })
-                            }
-                        </div>
-                    )
-                }
-                {
-                    item.provider && (
-                        <div className="flex flex-row items-center space-x-1 px-1 mt-1">
-                            <Badge variant="outline">
-                                {item.provider}
-                            </Badge>
-                        </div>
-                    )
-                }
-            </SelectItem>
-        );
+                                    )
+                                }
+                            </div>
+                        )
+                    }
+                </SelectItem>
+            )
+        });
     };
 
     const initModelList = async () => {
@@ -327,7 +365,12 @@ export const ModelSelect = (props: IModelSelectProps) => {
                 value={selectedModel}
                 onValueChange={onValueChange}
             >
-                <SelectTrigger className={cn("h-6 min-w-[90px] rounded-full", className)}>
+                <SelectTrigger className={cn(
+                    "h-6 min-w-[90px] rounded-full",
+                    hasKey ? "" : "border-red-500",
+                    className,
+
+                )}>
                     <SelectValue placeholder="" >
                         {modelMap[model]}
                     </SelectValue>
@@ -368,13 +411,25 @@ export const ModelSelect = (props: IModelSelectProps) => {
             }
             {
                 !isEdit && (
-                    <ModelSetting isEdit={isEdit} value={{ model: '', provider: '', apiKey: '' }} onOpen={onOpen} open={open} onChange={onModelChange} />
+                    <ModelSetting
+                        isEdit={isEdit}
+                        value={{ model: '', provider: '', }}
+                        onOpen={onOpen} open={open}
+                        onChange={onModelChange}
+                    />
 
                 )
             }
             {
                 isEdit && (
-                    <ModelSetting isEdit={isEdit} value={{ model: model, baseUrl, apiKey, custom, provider }} onOpen={onOpen} open={open} onChange={onModelChange} onRemove={onRemove} />
+                    <ModelSetting
+                        isEdit={isEdit}
+                        value={{ model: model, custom, provider }}
+                        onOpen={onOpen}
+                        open={open}
+                        onChange={onModelChange}
+                        onRemove={onRemove}
+                    />
 
                 )
             }

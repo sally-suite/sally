@@ -30,6 +30,7 @@
   "common.agents": "에이전트",
   "common.setting": "설정",
   "common.download": "다운로드",
+  "common.refresh_version": "버전 새로고침",
   "common.openai_setting_notes": "무료로 Sally Chat을 사용하려면 OpenAI 키가 필요합니다. 이 링크에서 키를 받을 수 있습니다. <a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>.",
   "common.openai_setting_placeholder": "OpenAI 키 입력",
   "common.confirm": "확인",

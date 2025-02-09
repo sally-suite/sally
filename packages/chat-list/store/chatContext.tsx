@@ -94,7 +94,7 @@ const ChatProvider = ({
   const context = useRef<ChatState>(null);
   const { value: mode, setValue: setMode } = useLocalStore<{ [x: string]: ModeType }>('sally-chat-mode', {});
   const [mute, setMute] = useState(false);
-  const { model, setModel, provider, setProvider } = useModel();
+  const { model, setModel, provider, setProvider, setApiKey, setBaseUrl, getApiKey, getBaseUrl } = useModel();
 
   const [conversationId, setConversationId] = useState(uuid());
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore<boolean>('sheet-chat-data-context', true);
@@ -558,6 +558,10 @@ const ChatProvider = ({
     setModel,
     provider,
     setProvider,
+    setApiKey,
+    setBaseUrl,
+    getApiKey,
+    getBaseUrl,
     dataAsContext,
     setDataAsContext,
     dataContext,

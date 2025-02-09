@@ -296,8 +296,11 @@ export async function getApiConfig(model?: string, provider?: string) {
   const apiBaseUrlKey = tarProvider ? `${USER_SET_MODEL_API_BASE_URL}_${tarModel}_${tarProvider}` : `${USER_SET_MODEL_API_BASE_URL}_${tarModel}`;
 
   const apiHost = await getChromeStore(apiBaseUrlKey) || 'https://api.openai.com/v1';
-  const apiKey = await getChromeStore(apiLocalKey);
-  console.log(apiKey, apiHost);
+  let apiKey = await getChromeStore(apiLocalKey);
+
+  if (!apiKey) {
+    apiKey = await getApiKey(tarProvider as unknown as string);
+  }
   const clear = async () => {
     await setChromeStore(apiLocalKey, '');
     await setChromeStore(apiBaseUrlKey, '');

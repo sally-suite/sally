@@ -30,6 +30,7 @@
   "common.agents": "Агенты",
   "common.setting": "Настройки",
   "common.download": "Скачать",
+  "common.refresh_version": "Обновить версию",
   "common.openai_setting_notes": "Вы можете использовать Sally Chat бесплатно с вашим ключом OpenAI. Получить его можно по ссылке <a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>.",
   "common.openai_setting_placeholder": "Введите ваш ключ OpenAI",
   "common.confirm": "Подтвердить",

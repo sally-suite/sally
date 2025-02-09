@@ -16,6 +16,7 @@ import PriceCard from 'chat-list/components/price-card';
 import Loading from '../loading';
 import { Headphones } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+
 export default function index() {
     const { t } = useTranslation('base');
     const navigate = useNavigate();

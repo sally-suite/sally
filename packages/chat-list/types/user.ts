@@ -17,6 +17,7 @@ export interface IUserContextState {
   checkLicense: (license: string) => void;
   openLogin: boolean;
   setOpenLogin: (open: boolean) => void;
+  checkUserState: () => void;
 }
 
 export interface IUserState {

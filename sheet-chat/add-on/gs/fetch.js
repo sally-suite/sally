@@ -71,15 +71,16 @@ function fetchProxy(url, options = {}) {
       headers: response.getHeaders(),
 
       // 实现标准 Response 接口的方法
-      text: () => Promise.resolve(response.getContentText()),
-      json: () => Promise.resolve(JSON.parse(response.getContentText())),
-      blob: () => Promise.resolve(response.getBlob()),
-      arrayBuffer: () => Promise.resolve(response.getContent()),
+      text: () => response.getContentText(),
+      json: () => JSON.parse(response.getContentText()),
+      blob: () => response.getBlob(),
+      arrayBuffer: () => response.getContent(),
 
       // 原始响应对象
       originalResponse: response,
     };
   } catch (error) {
+    Logger.log(error.message);
     throw new Error(`Fetch failed: ${error.message}`);
   }
 }

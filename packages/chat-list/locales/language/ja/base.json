@@ -75,6 +75,7 @@
     "common.chat": "チャット",
     "common.tool": "ツール",
     "common.download": "ダウンロード",
+    "common.refresh_version": "バージョンを更新",
     "common.tool_placeholder": "要件を入力し、使用するツールを選択してください",
     "common.gpt_formulas": "GPTの式",
     "common.edit_data": "データを編集する",

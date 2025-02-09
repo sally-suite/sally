@@ -1,34 +1,53 @@
+import { IUserOrderState } from 'chat-list/types/license';
+import { IUserService } from 'chat-list/types/api/user'
+import api from '@api/index';
+import userGoogle from './user.google';
+import { login } from 'chat-list/service/auth'
+import { IUserMessage } from 'chat-list/types/user';
+import { IAgent } from 'chat-list/types/agent';
 
-import { IUserService } from "chat-list/types/api/user";
-
-const funs = [
-    'getEmail',
-    'setUserProperty',
-    'getUserProperty',
-    'checkUser',
-    'sentMessage',
-    'getAgents',
-    'addAgent',
-    'getAgent',
-    'updateAgent',
-    'getPoints'
-];
-
-const obj = funs.reduce((pre, cur) => {
-    return {
-        [cur]: (...args: any[]) =>
-            new Promise((resolve, reject) => {
-                google.script.run
-                    .withSuccessHandler((result: any) => {
-                        resolve(result);
-                    })
-                    .withFailureHandler((error: any) => {
-                        reject(error);
-                    })
-                [cur](...args);
-            }),
-        ...pre,
+class UserService implements IUserService {
+    login: (license: string) => Promise<string> = async (licenseKey: string) => {
+        const token = await login(licenseKey)
+        return token;
     };
-}, {});
+    getEmail = (): Promise<string> => {
+        return Promise.resolve('');
+    };
+    setUserProperty: (key: string, value: string) => Promise<void> = async (key: string, value: string) => {
+        // await sleep()
+        // setLocalStore(key, value);
+        await userGoogle.setUserProperty(key, value);
+    };
+    getUserProperty: (key: string) => Promise<string> = async (key: string) => {
+        const value = await userGoogle.getUserProperty(key) as unknown as string;
+        return value;
+    };
+    checkUser = async (): Promise<IUserOrderState> => {
+        const result = await userGoogle.checkUser();
+        return result;
+    };
+    sentMessage? = async (message: IUserMessage) => {
+        await userGoogle.sentMessage(message);
+    };
+    getAgent = async (id: string) => {
+        return await api.getAgent({ id });
+    }
+    getAgents = async ({ email, type }: any) => {
+        return await api.getAgents({ email, type });
+    }
+    addAgent = async (agent: IAgent) => {
+        await api.addAgent(agent);
+        return Promise.resolve();
+    }
+    updateAgent = async (agent: IAgent) => {
+        await api.updateAgent(agent)
+        return Promise.resolve();
+    }
+    getPoints = async () => {
+        return await api.getPoints({});
+    }
 
-export default obj as IUserService;
+}
+
+export default new UserService();

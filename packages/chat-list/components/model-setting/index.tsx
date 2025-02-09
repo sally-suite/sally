@@ -4,7 +4,7 @@ import { ChevronsUpDown, Loader2, Trash } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
 import { USER_SET_MODEL_API_KEY } from 'chat-list/config/openai';
 import { useTranslation } from 'react-i18next';
-import { getApiConfig, getApiKey, setApiKey, setLocalStore } from 'chat-list/local/local';
+import { getApiConfig, setLocalStore } from 'chat-list/local/local';
 import {
     Select,
     SelectContent,
@@ -21,11 +21,13 @@ import Button from '../button';
 import { Badge } from '../ui/badge';
 import { formatCurrency, formatNumber } from 'chat-list/utils';
 import { models as getModels } from 'chat-list/service/open-ai';
+import useChatState from 'chat-list/hook/useChatState';
+
 
 interface IApiSeting {
     provider: string;
     model: string;
-    apiKey: string;
+    apiKey?: string;
     baseUrl?: string;
     custom?: boolean;
 }
@@ -56,8 +58,9 @@ interface Model {
 
 
 export default function ModelSetting(props: IModelSettingProps) {
-    const { isEdit, open, value = { provider: '', model: '', baseUrl: '', apiKey: '', custom: false }, onChange, onOpen, onRemove } = props;
+    const { isEdit, open, value = { provider: '', model: '', custom: false }, onChange, onOpen, onRemove } = props;
     const { t } = useTranslation();
+    const { setApiKey, getApiKey, setBaseUrl, getBaseUrl } = useChatState();
 
     // const [open, setOpen] = useState(visible);
     const [setting, setSetting] = useState<IApiSeting>({
@@ -82,13 +85,16 @@ export default function ModelSetting(props: IModelSettingProps) {
             return;
         }
 
-        const result = Providers.find(p => p.id === setting.provider);
         if (setting.apiKey) {
             setApiKey(setting.provider, setting.apiKey);
+            // await userApi.setUserProperty(`${USER_SET_MODEL_API_KEY}_${setting.provider}`, setting.apiKey);
         }
+        if (setting.baseUrl) {
+            setBaseUrl(setting.provider, setting.baseUrl);
+        }
+
         await onChange({
             ...setting,
-            baseUrl: result.baseUrl
         });
     };
     const handleRemove = async () => {
@@ -177,38 +183,40 @@ export default function ModelSetting(props: IModelSettingProps) {
 
     };
 
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-        const { model, baseUrl, apiKey, custom, provider } = value;
+    const initSetting = async () => {
+        const { model, custom, provider } = value;
         if (provider) {
             const result = Providers.find(p => p.id === provider);
+            const { apiKey, apiHost, } = await getApiConfig(model, provider);
 
             setSetting({
                 model,
-                baseUrl: result.baseUrl,
+                baseUrl: apiHost || result.baseUrl,
                 apiKey,
                 custom,
                 provider: result.id
             });
 
             setProvider(result);
-
-            // if (result.id !== 'custom') {
-            //     loadModel(result.id);
-            // }
         } else {
             setSetting({
                 model,
-                baseUrl,
-                apiKey,
+                baseUrl: "",
+                apiKey: "",
                 custom,
                 provider: 'custom'
             });
 
             setProvider('custom');
         }
+
+    }
+
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+        initSetting();
 
     }, [open, value]);
 
@@ -247,7 +255,7 @@ export default function ModelSetting(props: IModelSettingProps) {
                 </div>
                 <div className="p-1">
                     <h3 className="input-label"><span className=' text-red-500'>*</span> API KEY</h3>
-                    <Input placeholder={'API KEY'} value={setting.apiKey} onChange={onValueChange.bind(null, 'apiKey')} />
+                    <Input placeholder={'API KEY'} autoFocus value={setting.apiKey} onChange={onValueChange.bind(null, 'apiKey')} />
                 </div>
                 {
                     setting.apiKey && (

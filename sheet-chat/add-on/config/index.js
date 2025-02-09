@@ -29,3 +29,8 @@ const USER_SET_GEMINI_API_KEY = 'gemini_api_key';
 
 const SHEET_CHAT_OPENAI_API_KEY = 'sheet_chat_api_key';
 const SHEET_CHAT_OPENAI_API_URL = 'https://www.sally.bot';
+
+const USER_SET_AI_MODEL = 'ai_model';
+const USER_SET_AI_PROVIDER = 'ai_provider';
+const USER_SET_MODEL_API_KEY = 'model_api_key';
+const USER_SET_MODEL_API_BASE_URL = 'model_api_base_url';

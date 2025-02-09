@@ -30,6 +30,7 @@
   "common.agents": "Đại lý",
   "common.setting": "Cài đặt",
   "common.download": "Tải về",
+  "common.refresh_version": "Làm mới phiên bản",
   "common.openai_setting_notes": "Bạn có thể sử dụng Sally Chat miễn phí với Khóa OpenAI của mình, bạn có thể lấy một cái tại liên kết này <a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>.",
   "common.openai_setting_placeholder": "Nhập Khóa OpenAI của bạn",
   "common.confirm": "Xác nhận",

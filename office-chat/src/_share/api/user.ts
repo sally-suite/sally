@@ -1,10 +1,8 @@
 import { IUserOrderState } from 'chat-list/types/license';
 import { IUserService } from 'chat-list/types/api/user'
-import { sleep } from 'chat-list/utils';
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
-import { getLocalStore, setLocalStore } from 'chat-list/local/local'
-import { IApiLimit, IUserMessage } from 'chat-list/types/user';
+import { IUserMessage } from 'chat-list/types/user';
 import { IAgent } from 'chat-list/types/agent';
 
 class UserService implements IUserService {
@@ -17,7 +15,7 @@ class UserService implements IUserService {
     };
     setUserProperty: (key: string, value: string) => Promise<void> = async (key: string, value: string) => {
         // await sleep()
-        setLocalStore(key, value)
+        // setLocalStore(key, value)
         return Promise.resolve();
     };
     getUserProperty: (key: string) => Promise<string> = async (key: string) => {
@@ -25,8 +23,8 @@ class UserService implements IUserService {
         //     'OPENAI_API_MODEL': "gpt-3.5-turbo"
         // }
         // return store[key] || ""
-        const value = getLocalStore(key) as unknown as string;
-        return Promise.resolve(value);
+        // const value = getLocalStore(key) as unknown as string;
+        return Promise.resolve("");
     };
     checkUser = async (): Promise<IUserOrderState> => {
         // await sleep();

@@ -543,9 +543,17 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 { role: 'user', content: 'Please summarize the conversation.' }
                 ]
             });
+        const contexts = this.context.messages.filter(p => p.context);
+        if (contexts.length > 0) {
+            return [{
+                role: 'assistant',
+                content: `[Context]\n${contexts[contexts.length - 1].context}\n\n[History]\n${result.content}`
+            }]
+        }
         return [
             {
-                role: 'assistant', content: `\n[History]\n${result.content}`
+                role: 'assistant',
+                content: `\n[History]\n${result.content}`
             },
         ];
     };
@@ -788,8 +796,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
             content: instruction
         }];
 
-        if (this.memory.length > 30) {
+        if (this.memory.length > 6) {
             this.memory = await this.summaryHistory(this.memory);
+            console.log(this.memory)
         }
 
         this.push({
@@ -1271,6 +1280,10 @@ export type ChatState = {
     setModel?: (model: GptModel) => void;
     provider?: string,
     setProvider?: (provider: string) => void;
+    setApiKey?: (provider: string, apiKey: string) => void;
+    setBaseUrl?: (provider: string, baseUrl: string) => void;
+    getApiKey?: (provider: string) => Promise<string>;
+    getBaseUrl?: (provider: string) => Promise<string>;
     dataContext?: string;
     setDataContext?: (dataContext: string) => void;
     dataAsContext: boolean;

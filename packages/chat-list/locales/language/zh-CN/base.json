@@ -75,6 +75,7 @@
   "common.tool": "工具",
   "common.chat_only": "仅聊天",
   "common.download": "下载",
+  "common.refresh_version": "刷新版本",
   "common.back": "返回",
   "common.tool_placeholder": "输入您的需求并选择要使用的工具",
   "common.gpt_formulas": "GPT公式",

@@ -14,6 +14,7 @@ export const USER_TOKEN_EXPIRE = 'user-token-expire';
 const AGENT_MODEL = 'agent-model';
 export const AGENT_TOOL = 'agent-tool';
 export const AGENT_AGENT = 'agent-agent';
+import userApi from '@api/user';
 
 const memoryStore = {
   cache: new Map(),
@@ -218,6 +219,7 @@ export const setColAgents = (name: string, tools: string[]) => {
 
 export const setModel = async (model: string) => {
   // USER_SET_AI_MODEL
+
   return setLocalStore(USER_SET_AI_MODEL, model);
 };
 export const getModel = async () => {
@@ -239,6 +241,14 @@ export const setApiKey = async (provider: string, apiKey: string) => {
   return await setLocalStore(`${USER_SET_MODEL_API_KEY}_${provider}`, apiKey);
 };
 
+export const getBaseUrl = async (provider: string) => {
+  return await getLocalStore(`${USER_SET_MODEL_API_BASE_URL}_${provider}`);
+};
+
+export const setBaseUrl = async (provider: string, apiKey: string) => {
+  return await setLocalStore(`${USER_SET_MODEL_API_BASE_URL}_${provider}`, apiKey);
+};
+
 export async function getApiConfig(model?: string, provider?: string) {
   const tarModel = model || getLocalStore(USER_SET_AI_MODEL) || DEFAULT_MODEL;
   const tarProvider = provider || getLocalStore(USER_SET_AI_PROVIDER) || '';
@@ -246,7 +256,11 @@ export async function getApiConfig(model?: string, provider?: string) {
   const apiBaseUrlKey = tarProvider ? `${USER_SET_MODEL_API_BASE_URL}_${tarModel}_${tarProvider}` : `${USER_SET_MODEL_API_BASE_URL}_${tarModel}`;
 
   const apiHost = getLocalStore(apiBaseUrlKey) || 'https://api.openai.com/v1';
-  const apiKey = getLocalStore(apiLocalKey);
+  let apiKey = getLocalStore(apiLocalKey);
+  if (!apiKey) {
+    apiKey = await getApiKey(tarProvider);
+  }
+
   const clear = async () => {
     setLocalStore(apiLocalKey, '');
     setLocalStore(apiBaseUrlKey, '');
