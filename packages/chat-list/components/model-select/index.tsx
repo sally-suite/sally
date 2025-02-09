@@ -89,17 +89,20 @@ export const ModelSelect = (props: IModelSelectProps) => {
             }
 
         }
-        if (provider && !apiKey) {
-            setIsEdit(true);
-            setHasKey(false);
-            setOpen(true);
-        }
 
         setIsEdit(true);
         const custom = !MODEL_LIST.some(p => p.value == value);
         setCustom(custom);
-
         onChange(model as GptModel, provider);
+
+        if (provider && !apiKey) {
+            setHasKey(false);
+
+            setTimeout(() => {
+                setOpen(true);
+            }, 500);
+            return;
+        }
     };
     const onModelChange = async ({ model, apiKey, baseUrl, provider }: { model: string, apiKey: string, baseUrl: string, provider: string }) => {
         if (!provider) {
@@ -144,6 +147,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
         // 去除model首尾的空格
         const m = model.trim();
         await setApiConfig(m, apiKey, baseUrl, provider);
+        setHasKey(true);
         await gptApi.addModel(m, provider || '');
         const list = await loadModels();
         setModels(list);
@@ -154,6 +158,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
         setCustom(custom);
 
         setOpen(false);
+
 
     };
     const onConfirm = () => {

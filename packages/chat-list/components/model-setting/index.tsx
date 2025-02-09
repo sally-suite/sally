@@ -356,14 +356,18 @@ export default function ModelSetting(props: IModelSettingProps) {
                         </div>
                     )
                 }
-                {
+                {/* {
                     setting.provider == 'custom' && (
                         <div className="p-1">
                             <h3 className="input-label">BASE URL</h3>
                             <Input placeholder={'https://api.openai.com/v1'} value={setting.baseUrl} onChange={onValueChange.bind(null, 'baseUrl')} />
                         </div>
                     )
-                }
+                } */}
+                <div className="p-1">
+                    <h3 className="input-label">BASE URL</h3>
+                    <Input placeholder={'https://api.openai.com/v1'} value={setting.baseUrl} onChange={onValueChange.bind(null, 'baseUrl')} />
+                </div>
 
                 {
                     provider && (

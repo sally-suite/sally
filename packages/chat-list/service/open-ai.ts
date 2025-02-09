@@ -173,6 +173,9 @@ export const chatStream = async (body: any, callback: any) => {
             if (toolCalls != undefined) {
                 res.tool_calls = mergeToolCalls(res.tool_calls, toolCalls);
             }
+        } else if (data.error) {
+            fail(data.error.message);
+            throw new Error(JSON.stringify(data.error, null, 2));
         }
         if (callback && res) {
             await callback(done, res, () => {

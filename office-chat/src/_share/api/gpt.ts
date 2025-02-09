@@ -5,6 +5,7 @@ import api from '@api/index';
 import { getApiConfig, getToken } from 'chat-list/local/local';
 import * as openai from 'chat-list/service/open-ai'
 import { IGetImagesOptions } from 'chat-list/types/image';
+import { fail } from 'chat-list/components/ui/use-toast';
 
 class GptServiceMock implements IGptService {
     embeddings = async (body: IEmbeddingsBody) => {
@@ -96,6 +97,9 @@ class GptServiceMock implements IGptService {
                             if (toolCalls != undefined) {
                                 res.tool_calls = openai.mergeToolCalls(res.tool_calls, toolCalls);
                             }
+                        } else if (data.error) {
+                            fail(data.error.message);
+                            throw new Error(JSON.stringify(data.error, null, 2));
                         }
                         if (callback && res) {
                             await callback(done, res, abort);

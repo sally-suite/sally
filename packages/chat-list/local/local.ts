@@ -255,7 +255,10 @@ export async function getApiConfig(model?: string, provider?: string) {
   const apiLocalKey = tarProvider ? `${USER_SET_MODEL_API_KEY}_${tarModel}_${tarProvider}` : `${USER_SET_MODEL_API_KEY}_${tarModel}`;
   const apiBaseUrlKey = tarProvider ? `${USER_SET_MODEL_API_BASE_URL}_${tarModel}_${tarProvider}` : `${USER_SET_MODEL_API_BASE_URL}_${tarModel}`;
 
-  const apiHost = getLocalStore(apiBaseUrlKey) || 'https://api.openai.com/v1';
+  let apiHost = getLocalStore(apiBaseUrlKey)
+  if (!apiHost) {
+    apiHost = await getBaseUrl(tarProvider);
+  }
   let apiKey = getLocalStore(apiLocalKey);
   if (!apiKey) {
     apiKey = await getApiKey(tarProvider);
@@ -264,6 +267,8 @@ export async function getApiConfig(model?: string, provider?: string) {
   const clear = async () => {
     setLocalStore(apiLocalKey, '');
     setLocalStore(apiBaseUrlKey, '');
+    setApiKey(tarProvider, '');
+    setBaseUrl(tarProvider, '');
   };
   return {
     model: tarModel, apiKey, apiHost, clear
@@ -275,11 +280,15 @@ export const setApiConfig = async (model: string, apiKey: string, baseUrl: strin
   const apiBaseUrlKey = provider ? `${USER_SET_MODEL_API_BASE_URL}_${model}_${provider}` : `${USER_SET_MODEL_API_BASE_URL}_${model}`;
   if (apiKey) {
     setLocalStore(apiLocalKey, apiKey);
+    if (provider)
+      setApiKey(provider, apiKey);
   } else {
     setLocalStore(apiLocalKey, '');
   }
   if (baseUrl) {
     setLocalStore(apiBaseUrlKey, baseUrl);
+    if (provider)
+      setBaseUrl(provider, baseUrl);
   } else {
     setLocalStore(apiBaseUrlKey, '');
   }
