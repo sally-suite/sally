@@ -13,6 +13,7 @@ import { getValues } from 'chat-list/service/sheet';
 
 
 interface ICreateByNameParams {
+    sheet_name: string,
     table_creation_requirements: string,
     context: ChatState,
 }
@@ -31,7 +32,7 @@ export function getColConfig(fields: FieldConfig[]): DataValidationColConfig[] {
         .filter((p) => !!p);
     return titles as unknown as DataValidationColConfig[];
 }
-export const func = async ({ table_creation_requirements = '', context }: ICreateByNameParams) => {
+export const func = async ({ table_creation_requirements = '', sheet_name = '', context }: ICreateByNameParams) => {
     // console.log(table_column_options)
     let tableValues = [];
     const range = await sheetApi.getActiveRange();
@@ -43,7 +44,7 @@ export const func = async ({ table_creation_requirements = '', context }: ICreat
 
     const tableInfo = await generateTable(table_creation_requirements, arrayToMarkdownTable(tableValues));
     const { table_name, table_rows, table_headers = [], table_column_options } = tableInfo;
-    const sheetName = await sheetApi.initSheet(table_name, [], { active: true });
+    const sheetName = await sheetApi.initSheet(sheet_name || table_name, [], { active: true });
     const values = [table_headers].concat(table_rows);
     try {
         await sheetApi.setValues(values, sheetName);
@@ -90,7 +91,7 @@ export default {
         "properties": {
             "sheet_name": {
                 "type": "string",
-                "description": `Current sheet name`
+                "description": `sheet name`
             },
             "table_creation_requirements": {
                 "type": "string",

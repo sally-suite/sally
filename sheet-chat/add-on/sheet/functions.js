@@ -15,7 +15,7 @@ function SALLY_ASK(model, ...args) {
     // lock.waitLock(interval);
     // Utilities.sleep(requestInterval);
     const result = chat({
-      model: model || 'gpt-4o-mini',
+      // model: model || 'gpt-4o-mini',
       messages: [
         {
           role: 'user',
@@ -81,7 +81,7 @@ Only return result, not output other infor.
   // lock.waitLock(interval);
   // Utilities.sleep(requestInterval);
   const result = chat({
-    model: 'gpt-4o-mini',
+    // model: 'gpt-4o-mini',
     messages: [
       {
         role: 'user',
@@ -123,7 +123,7 @@ Only return result, not output other infor.
   // lock.waitLock(interval);
   // Utilities.sleep(requestInterval);
   const result = chat({
-    model: 'gpt-4o-mini',
+    // model: 'gpt-4o-mini',
     messages: [
       {
         role: 'user',

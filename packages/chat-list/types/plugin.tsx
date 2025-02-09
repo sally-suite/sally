@@ -796,9 +796,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
             content: instruction
         }];
 
-        if (this.memory.length > 6) {
+        if (this.memory.length > 30) {
             this.memory = await this.summaryHistory(this.memory);
-            console.log(this.memory)
         }
 
         this.push({
