@@ -23,6 +23,7 @@ import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 import PythonEditor from 'chat-list/pages/python-editor';
 import Jupyter from 'chat-list/pages/jupyter';
+import PromptManage from 'chat-list/pages/prompt-manage';
 // import PPTRender from 'chat-list/pages/ppt-render';
 
 const router = createHashRouter(
@@ -55,6 +56,10 @@ const router = createHashRouter(
         //   path: '/agent-store',
         //   element: <AgentStore />,
         // }
+        {
+            path: '/prompt-manage',
+            element: <PromptManage />
+        },
         {
             path: '/:agent/*',
             element: <Chat />

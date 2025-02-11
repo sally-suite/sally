@@ -94,12 +94,15 @@ function chat(params) {
   const setting = getModelSetting();
   let url;
   let apiKey;
+  let tarModel;
   if (!setting.provider) {
     apiKey = getUserProperty(SHEET_CHAT_OPENAI_API_KEY);
     url = 'https://www.sally.bot/api/chat_proxy';
+    tarModel = 'gpt-4o-mini';
   } else {
     apiKey = setting.apiKey;
     url = `${setting.apiHost}/chat/completions`;
+    tarModel = model || setting.model || 'gpt-4o-mini';
   }
 
   const response = fetchProxy(url, {
@@ -109,7 +112,7 @@ function chat(params) {
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: model || setting.model || 'gpt-4o-mini',
+      model: tarModel,
       messages: messages,
       temperature,
       ...rest,

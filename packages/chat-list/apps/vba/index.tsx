@@ -24,6 +24,7 @@ import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 import Bookmarks from 'chat-list/components/bookmarks';
+import PromptManage from 'chat-list/pages/prompt-manage';
 
 const router = createMemoryRouter(
   [
@@ -39,9 +40,14 @@ const router = createMemoryRouter(
       path: '/setting/:id',
       element: <CreateAgent />,
     },
+
     {
       path: '/bookmarks/:agent',
       element: <Bookmarks />
+    },
+    {
+      path: '/prompt-manage',
+      element: <PromptManage />
     },
     // {
     //   path: '/agent-store',

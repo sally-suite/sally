@@ -1,6 +1,6 @@
-// const lock = LockService.getScriptLock();
+const lock = LockService.getDocumentLock();
 const interval = 180000; //3 minitues
-const requestInterval = 500;
+const requestInterval = 1500;
 /**
  *
  * @param  string model ,gpt-4o-mini,gpt-4,gemini-pro
@@ -12,8 +12,9 @@ function SALLY_ASK(model, ...args) {
   try {
     let cells = flattenArray(args);
     const message = cells.join('\n');
-    // lock.waitLock(interval);
-    // Utilities.sleep(requestInterval);
+    lock.waitLock(interval);
+    Utilities.sleep(requestInterval);
+    lock.releaseLock();
     const result = chat({
       // model: model || 'gpt-4o-mini',
       messages: [
@@ -27,7 +28,9 @@ function SALLY_ASK(model, ...args) {
     return result.content;
   } finally {
     // 释放锁定
-    // lock.releaseLock();
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
   }
 }
 let count = 0;
@@ -78,19 +81,27 @@ ${target}
 
 Only return result, not output other infor.
   `;
-  // lock.waitLock(interval);
-  // Utilities.sleep(requestInterval);
-  const result = chat({
-    // model: 'gpt-4o-mini',
-    messages: [
-      {
-        role: 'user',
-        content: prompt,
-      },
-    ],
-    temperature: 0.7,
-  });
-  return result?.content;
+  try {
+    lock.waitLock(interval);
+    Utilities.sleep(requestInterval);
+    lock.releaseLock();
+    const result = chat({
+      // model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'user',
+          content: prompt,
+        },
+      ],
+      temperature: 0.7,
+    });
+    return result?.content;
+  } finally {
+    // 释放锁定
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
 }
 
 /**
@@ -120,17 +131,25 @@ ${target}
 
 Only return result, not output other infor.
   `;
-  // lock.waitLock(interval);
-  // Utilities.sleep(requestInterval);
-  const result = chat({
-    // model: 'gpt-4o-mini',
-    messages: [
-      {
-        role: 'user',
-        content: prompt,
-      },
-    ],
-    temperature: 0.7,
-  });
-  return result?.content;
+  try {
+    lock.waitLock(interval);
+    Utilities.sleep(requestInterval);
+    lock.releaseLock();
+    const result = chat({
+      // model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'user',
+          content: prompt,
+        },
+      ],
+      temperature: 0.7,
+    });
+    return result?.content;
+  } finally {
+    // 释放锁定
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
 }

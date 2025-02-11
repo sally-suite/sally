@@ -59,7 +59,8 @@ const App = (props: IChatListProps) => {
     mode,
     setMode,
     placeholder,
-    status
+    status,
+    loadPrompts
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -189,6 +190,10 @@ const App = (props: IChatListProps) => {
 
   }, [agent]);
 
+  useEffect(() => {
+    loadPrompts();
+  }, [])
+
 
   if (loading) {
     return (
@@ -232,7 +237,6 @@ const App = (props: IChatListProps) => {
           <Message key={plugin.action} timestamp='' message={{ _id: "0", type: 'text', content: '' }} renderMessageContent={renderIntroduction} />
         </div>
       )}
-
       {
         messages.length > 0 && (
           <MessageList

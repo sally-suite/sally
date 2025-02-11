@@ -30,6 +30,7 @@ import PythonEditor from 'chat-list/pages/python-editor';
 import Bookmarks from 'chat-list/components/bookmarks';
 import PPTRender from 'chat-list/pages/ppt-render';
 import GenerateSlides from 'chat-list/pages/generate-slides';
+import PromptManage from 'chat-list/pages/prompt-manage';
 const router = createMemoryRouter(
   [
     {
@@ -63,6 +64,10 @@ const router = createMemoryRouter(
     {
       path: '/bookmarks/:agent',
       element: <Bookmarks />
+    },
+    {
+      path: '/prompt-manage',
+      element: <PromptManage />
     },
     {
       path: '/:agent/*',

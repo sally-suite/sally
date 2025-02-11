@@ -1244,7 +1244,12 @@ export interface IAgentTools {
 
 export type IChatStatus = 'typing' | 'processing' | 'done';
 export type IPreview = { title: string, component: React.ReactNode, className?: string };
-
+export type IQuickPrompt = {
+    id: string;
+    name: string;
+    prompt: string;
+    order: number;
+}
 export type ChatState = {
     platform: Platform;
     text: string;
@@ -1308,5 +1313,7 @@ export type ChatState = {
     preview?: IPreview;
     setPreview?: (preview: IPreview) => void;
     loadAgents?: () => Promise<void>;
+    prompts?: IQuickPrompt[];
+    loadPrompts?: () => Promise<void>;
 };
 

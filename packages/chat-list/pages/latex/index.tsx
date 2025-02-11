@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import CardLatexToWord from 'chat-list/components/card-latex-to-word'
 import { useTranslation } from 'react-i18next';
 
-export default function SearchPaper(props: { hideBack?: boolean }) {
+export default function Latex(props: { hideBack?: boolean }) {
     const { hideBack } = props;
     const [displayBack, setDisplayBack] = useState(!hideBack);
     const { t } = useTranslation(['paper']);

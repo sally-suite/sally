@@ -29,7 +29,6 @@ const router = createMemoryRouter(
       path: '/',
       element: <LatexToWord hideBack={true} />,
     },
-
   ],
   {
     basename: '/',

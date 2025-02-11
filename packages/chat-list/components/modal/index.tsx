@@ -62,7 +62,7 @@ export default function index(props: IModalProps) {
                     {
                         showClose && (
                             <DialogClose asChild>
-                                <Button type="button" action='close' className='my-1' >
+                                <Button type="button" variant='secondary' action='close' className='my-1' >
                                     {closeText}
                                 </Button>
                             </DialogClose>

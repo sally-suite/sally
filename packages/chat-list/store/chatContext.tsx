@@ -39,6 +39,7 @@ import CustomAgent from 'chat-list/plugins/custom';
 import { IAgent } from 'chat-list/types/agent';
 import ToolMessage from 'chat-list/components/tool-message';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
+import usePrompts from 'chat-list/hook/usePrompts';
 
 const PLATFORM = platform();
 const memStore = {
@@ -95,7 +96,7 @@ const ChatProvider = ({
   const { value: mode, setValue: setMode } = useLocalStore<{ [x: string]: ModeType }>('sally-chat-mode', {});
   const [mute, setMute] = useState(false);
   const { model, setModel, provider, setProvider, setApiKey, setBaseUrl, getApiKey, getBaseUrl } = useModel();
-
+  const { prompts, loadPrompts } = usePrompts();
   const [conversationId, setConversationId] = useState(uuid());
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore<boolean>('sheet-chat-data-context', true);
   const [dataContext, setDataContext] = useState('');
@@ -581,7 +582,9 @@ const ChatProvider = ({
     setFileList,
     preview,
     setPreview,
-    loadAgents
+    loadAgents,
+    prompts,
+    loadPrompts
   };
 
   useEffect(() => {
@@ -620,8 +623,6 @@ const ChatProvider = ({
     // }
 
   }, [plugin]);
-
-
 
   useEffect(() => {
     plugin.context = context.current;

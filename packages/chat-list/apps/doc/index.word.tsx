@@ -30,6 +30,7 @@ import PythonEditor from 'chat-list/pages/python-editor';
 import Bookmarks from 'chat-list/components/bookmarks';
 import JavascriptEditor from 'chat-list/pages/javascript-editor';
 import SearchPaper from 'chat-list/pages/search-paper';
+import PromptManage from 'chat-list/pages/prompt-manage';
 
 const router = createMemoryRouter(
   [
@@ -64,6 +65,10 @@ const router = createMemoryRouter(
     {
       path: '/search-paper',
       element: <SearchPaper />
+    },
+    {
+      path: '/prompt-manage',
+      element: <PromptManage />
     },
     {
       path: '/:agent/*',

@@ -41,6 +41,9 @@ const api = {
   getBookmarkList: 'POST /bookmark/get_bookmarks',
   removeBookmark: 'POST /bookmark/remove_bookmark',
   getProviderModels: 'POST /models/get_provider_models',
+  getUserPrompts: 'POST /prompts/get_prompts',
+  addUserPrompt: 'POST /prompts/add_prompt',
+  removeUserPrompt: 'POST /prompts/remove_prompt',
 };
 
 export default api;
