@@ -166,7 +166,7 @@ export default function ToolList() {
     };
 
     return (
-        <div className='flex flex-col text-sm mb-96'>
+        <div className='flex flex-col text-sm'>
             <p className='markdown py-1'>
                 {t('sheet.agent.sally.choose_tool')}
             </p>
