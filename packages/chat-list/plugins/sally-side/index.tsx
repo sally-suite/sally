@@ -6,6 +6,7 @@ import CardIntroduce from 'chat-list/components/card-introduce';
 import React from 'react';
 // import docApi from '@api/doc'
 import sallyPng from 'chat-list/assets/img/sally-32.png';
+import CardPrompts from 'chat-list/components/card-prompts';
 // import mark from './mark.md'
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -16,7 +17,12 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   description = "";
   // introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
   introduce = () => {
-    return <CardIntroduce />;
+    return (
+      <>
+        <CardIntroduce />
+        <CardPrompts />
+      </>
+    )
   };
   instruction = instruction;
   fileConfig = {
