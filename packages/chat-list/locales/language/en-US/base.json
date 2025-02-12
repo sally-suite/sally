@@ -89,7 +89,7 @@
   "common.bookmark": "Bookmark",
   "common.all": "All",
   "common.no_bookmarks": "No bookmarks",
-  "common.prompt": "Prompt:",
+  "common.prompt": "Prompt",
   "common.attach_file": "Attach File",
   "common.generate_outline": "Generate Outline",
   "common.outline": "Outline",
@@ -102,6 +102,8 @@
   "common.add_prompt": "Add Prompt",
   "common.no_prompt": "No prompts found",
   "common.prompt_manage": "Prompt Management",
+  "common.inside_tool_tip": "Select the text in the document and use the following tools.",
+  "common.prompt_tip": "Here are your saved prompts. Click to quickly send them to Sally.",
   "common.add": "Add",
   "common.update": "Update",
   "common.short_name": "Short name",
@@ -216,5 +218,6 @@
   "agent.jupyter": "Analysis Note",
   "agent.jupyter.short_description": "An AI-based data analysis notebook.",
   "agent.image": "Generate Image",
-  "agent.image.short_description": " Generate image by your description."
+  "agent.image.short_description": " Generate image by your description.",
+  "agent.sally.choose_tool": "Hi, I'm Sally, chat with me or use the tools below:"
 }

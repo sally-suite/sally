@@ -9,9 +9,11 @@ import usePrompts from 'chat-list/hook/usePrompts';
 import Modal from 'chat-list/components/modal';
 import Loading from '../loading';
 import { useTranslation } from 'react-i18next';
+import useChatState from 'chat-list/hook/useChatState';
 
 const PromptManagement = () => {
-    const { prompts, addPrompts, loadPrompts, removePropmt, loading } = usePrompts();
+    const { docType } = useChatState();
+    const { prompts, addPrompts, loadPrompts, removePropmt, loading } = usePrompts(docType);
     const [formData, setFormData] = useState({ id: '', name: '', prompt: '' });
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const { t } = useTranslation(['base']);

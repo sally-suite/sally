@@ -91,7 +91,7 @@
                       <bt:Image size="80" resid="Icon.80x80"/>
                     </Icon>
                     <Action xsi:type="ShowTaskpane">
-                      <SourceLocation resid="MailChat.Url"/>
+                      <SourceLocation resid="MailRead.Url"/>
                     </Action>
                   </Control>
                 </Group>
@@ -109,6 +109,7 @@
         <bt:Urls>
           <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://www.sally.bot"/>
           <bt:Url id="MailChat.Url" DefaultValue="https://localhost:3001/email-chat/index.html"/>
+          <bt:Url id="MailRead.Url" DefaultValue="https://localhost:3001/email-read/index.html"/>
         </bt:Urls>
         <bt:ShortStrings>
           <bt:String id="GetStarted.Title" DefaultValue="Get started with your Sally for Outlook!"/>
