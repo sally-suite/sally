@@ -25,6 +25,7 @@ export default function ToolList() {
 
             {
                 code: 'summarize',
+                prompt: 'summarize-email',
                 icon: '',
             },
             {
@@ -133,7 +134,7 @@ export default function ToolList() {
                 return;
             }
             const msg = showMessage('', 'assistant');
-            const promptTpl = promptSetting[item.code];
+            const promptTpl = promptSetting[item.prompt || item.code];
             const prompt = template(promptTpl, {
                 input: text
             })
