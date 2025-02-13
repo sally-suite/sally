@@ -32,10 +32,10 @@ export default function ToolList() {
                 code: 'rephrase',
                 icon: '',
             },
-            {
-                code: 'contine_write',
-                icon: '',
-            },
+            // {
+            //     code: 'contine_write',
+            //     icon: '',
+            // },
             // {
             //     code: 'make_longer',
             //     icon: '',
@@ -44,10 +44,10 @@ export default function ToolList() {
                 code: 'grammar_check',
                 icon: '',
             },
-            {
-                code: 'make_titles',
-                icon: '',
-            },
+            // {
+            //     code: 'make_titles',
+            //     icon: '',
+            // },
             {
                 code: 'search_images',
                 icon: '',
