@@ -19,7 +19,7 @@ import { getApiConfig } from 'chat-list/local/local';
 
 export default function ToolList() {
     const { t } = useTranslation(['base', 'tool']);
-    const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage } = useChatState();
+    const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage, setDataContext } = useChatState();
     const tooList = useMemo(() => {
         return [
 
@@ -62,6 +62,7 @@ export default function ToolList() {
 
     const callTool = async (item: any) => {
         // setResult('')
+        setDataContext('');
         if (item.code == 'translate') {
             appendMsg(buildChatMessage(
                 <CardTranslate
