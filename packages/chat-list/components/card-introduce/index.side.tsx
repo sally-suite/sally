@@ -29,7 +29,7 @@ export default function ToolList() {
                 icon: '',
             },
             {
-                code: 'optimize',
+                code: 'rephrase',
                 icon: '',
             },
             {
@@ -148,6 +148,7 @@ export default function ToolList() {
             });
             const { apiKey } = await getApiConfig();
             await chat({
+                stream: true,
                 model: apiKey ? undefined : 'gpt-4o-mini',
                 temperature: 0.8,
                 messages: [{
