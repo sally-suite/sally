@@ -193,7 +193,7 @@ async function grammarCheck(event: any) {
 
       await context.sync();
       const { apiKey } = await getApiConfig();
-      const result = await callPrompt('grammar_check', text, {
+      const result = await callPrompt('spell_grammar', text, {
         model: apiKey ? undefined : 'gpt-4o-mini',
         stream: false,
         temperature: 0.8
@@ -458,7 +458,7 @@ async function detecAIComment(event: any) {
 }
 
 async function paraphrase(event: any) {
-  return await generate('paraphrase', event, 'Replace')
+  return await generate('rephrase', event, 'Replace')
 }
 
 async function convertToTable(event: any) {

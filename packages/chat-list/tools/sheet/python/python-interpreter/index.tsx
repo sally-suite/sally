@@ -20,9 +20,9 @@ export const func = async ({ active_sheet, script, output_files, explain, contex
     if (!script) {
         return `Sorry! I can't generate the script code`;
     }
+    const { appendMsg, docType, platform, setPreview, user } = context;
     const code = extractCodeFromMd(script);
     const resMsg = buildChatMessage(`${explain}\n\`\`\`python\n${code}\n\`\`\``, 'text');
-    const { appendMsg, docType, platform, setPreview } = context;
     appendMsg(resMsg);
 
     // let wboutArrayBuffer

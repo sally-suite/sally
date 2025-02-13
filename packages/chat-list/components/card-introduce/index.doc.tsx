@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
-import promptSetting from 'chat-list/plugins/sally-slide/prompt';
+import promptSetting from 'chat-list/service/writing/prompt';
 import CardTranslate from 'chat-list/components/card-translate-doc';
-import { buildChatMessage } from 'chat-list/utils';
+import { buildChatMessage, template } from 'chat-list/utils';
 import api from '@api/doc';
 import commonApi from "@api/index";
 import gpt from '@api/gpt';
@@ -12,6 +12,7 @@ import { ImageSearchResult } from 'chat-list/types/search';
 import { ImageGenerations } from 'chat-list/types/image';
 import Tooltip from '../tooltip';
 import { HelpCircle } from 'lucide-react';
+import { getApiConfig } from 'chat-list/local/local';
 
 
 export default function ToolList() {
@@ -28,19 +29,19 @@ export default function ToolList() {
                 icon: '',
             },
             {
-                code: 'optimize',
+                code: 'rephrase',
                 icon: '',
             },
             {
                 code: 'contine_write',
                 icon: '',
             },
+            // {
+            //     code: 'make_longer',
+            //     icon: '',
+            // },
             {
-                code: 'make_longer',
-                icon: '',
-            },
-            {
-                code: 'make_shorter',
+                code: 'grammar_check',
                 icon: '',
             },
             {
@@ -51,22 +52,22 @@ export default function ToolList() {
                 code: 'search_images',
                 icon: '',
             },
-            // {
-            //     code: 'add_emoji',
-            //     icon: '',
-            // },
             {
-                code: 'visualize_as_table',
+                code: 'convert_to_table',
                 icon: '',
             },
             {
-                code: 'remove_line_breaks',
-                icon: 'Remove line breaks',
+                code: 'convert_to_list',
+                icon: '',
+            },
+            {
+                code: 'format_text',
+                icon: '',
             },
             // {
-            //     code: 'create_images',
-            //     icon: '',
-            // }
+            //     code: 'remove_line_breaks',
+            //     icon: 'Remove line breaks',
+            // },
         ];
     }, []);
     const onSelect = (id: string) => {
@@ -138,7 +139,6 @@ export default function ToolList() {
         } else {
 
             setTyping(true);
-            const prompt = (promptSetting as any)[item.code];
             let text;
             if (item.code == 'summarize' || item.code == 'make_titles') {
                 text = await api.getDocumentContent();
@@ -150,18 +150,23 @@ export default function ToolList() {
                 return;
             }
             const msg = showMessage('', 'assistant');
+            const promptTpl = promptSetting[item.code];
+            const prompt = template(promptTpl, {
+                input: text
+            })
             plugin.memory.push({
                 role: 'user',
-                content: `${prompt}\n\nUSER INPUT:\n${text}`
+                content: prompt
             });
+            const { apiKey } = await getApiConfig();
             await chat({
                 stream: true,
-                temperature: 0.7,
-                messages: [
-                    {
-                        role: 'user',
-                        content: `${prompt}\n\nUSER INPUT:\n${text}\n\nOUTPUT:`
-                    }]
+                model: apiKey ? undefined : 'gpt-4o-mini',
+                temperature: 0.8,
+                messages: [{
+                    role: 'user',
+                    content: prompt
+                }],
             }, (done, result) => {
                 if (!result.content) {
                     return;
