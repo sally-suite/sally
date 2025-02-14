@@ -22,12 +22,12 @@ export interface IVisionRenderProps {
 export default function VisionRender(props: IVisionRenderProps) {
     const { images: sourceImages = [] } = props;
     const { t } = useTranslation(['vision']);
-    const { fileList } = useChatState();
+    const { fileList, setProvider, model, setModel } = useChatState();
     // const { plugin } = useContext(ChatContext);
     const [inputValue, setInputValue] = useState('');
     const [result, setResult] = useState('');
     const [images, setImages] = useState(sourceImages);
-    const { value: model, setValue: setModel } = useLocalStore('vision-model', 'gpt-4o');
+    // const { value: model, setValue: setModel } = useLocalStore('vision-model', '');
     const { value: tipVisible, setValue: setTipVisible } = useLocalStore('sheet-chat-vison-tip', true);
     const [maxTokens, setMaxTokens] = useState(500);
 
@@ -140,9 +140,10 @@ export default function VisionRender(props: IVisionRenderProps) {
     const closeTip = () => {
         setTipVisible(false);
     };
-    const onModelChange = (model: string) => {
+    const onModelChange = (model: string, provider: string) => {
         // console.log(model)
         setModel(model);
+        setProvider(provider)
     };
     const onMaxTokensChange = (e: any) => {
         setMaxTokens(e.target.value);
