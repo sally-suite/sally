@@ -13,7 +13,7 @@ function SALLY_ASK(model, ...args) {
     let cells = flattenArray(args);
     const message = cells.join('\n');
     // lock.waitLock(interval);
-    const time = Math.random() * 10 * 1000;
+    const time = Math.random() * 10 * requestInterval;
     Utilities.sleep(time);
     // lock.releaseLock();
     const result = chat({
@@ -84,7 +84,7 @@ Only return result, not output other infor.
   `;
   try {
     // lock.waitLock(interval);
-    const time = Math.random() * 10 * 1000;
+    const time = Math.random() * 10 * requestInterval;
     Utilities.sleep(time);
     // lock.releaseLock();
     const result = chat({
@@ -135,7 +135,7 @@ Only return result, not output other infor.
   `;
   try {
     // lock.waitLock(interval);
-    const time = Math.random() * 10 * 1000;
+    const time = Math.random() * 10 * requestInterval;
     Utilities.sleep(time);
     // lock.releaseLock();
     const result = chat({
