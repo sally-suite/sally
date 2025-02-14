@@ -1,6 +1,6 @@
 // const lock = LockService.getDocumentLock();
 const interval = 180000; //3 minitues
-const requestInterval = 1500;
+const requestInterval = 20000;
 /**
  *
  * @param  string model ,gpt-4o-mini,gpt-4,gemini-pro
