@@ -1,4 +1,4 @@
-const lock = LockService.getDocumentLock();
+// const lock = LockService.getDocumentLock();
 const interval = 180000; //3 minitues
 const requestInterval = 1500;
 /**
@@ -12,9 +12,10 @@ function SALLY_ASK(model, ...args) {
   try {
     let cells = flattenArray(args);
     const message = cells.join('\n');
-    lock.waitLock(interval);
-    Utilities.sleep(requestInterval);
-    lock.releaseLock();
+    // lock.waitLock(interval);
+    const time = Math.random() * 10 * 1000;
+    Utilities.sleep(time);
+    // lock.releaseLock();
     const result = chat({
       // model: model || 'gpt-4o-mini',
       messages: [
@@ -28,9 +29,9 @@ function SALLY_ASK(model, ...args) {
     return result.content;
   } finally {
     // 释放锁定
-    if (lock.hasLock()) {
-      lock.releaseLock();
-    }
+    // if (lock.hasLock()) {
+    //   lock.releaseLock();
+    // }
   }
 }
 let count = 0;
@@ -82,9 +83,10 @@ ${target}
 Only return result, not output other infor.
   `;
   try {
-    lock.waitLock(interval);
-    Utilities.sleep(requestInterval);
-    lock.releaseLock();
+    // lock.waitLock(interval);
+    const time = Math.random() * 10 * 1000;
+    Utilities.sleep(time);
+    // lock.releaseLock();
     const result = chat({
       // model: 'gpt-4o-mini',
       messages: [
@@ -98,9 +100,9 @@ Only return result, not output other infor.
     return result?.content;
   } finally {
     // 释放锁定
-    if (lock.hasLock()) {
-      lock.releaseLock();
-    }
+    // if (lock.hasLock()) {
+    //   lock.releaseLock();
+    // }
   }
 }
 
@@ -132,9 +134,10 @@ ${target}
 Only return result, not output other infor.
   `;
   try {
-    lock.waitLock(interval);
-    Utilities.sleep(requestInterval);
-    lock.releaseLock();
+    // lock.waitLock(interval);
+    const time = Math.random() * 10 * 1000;
+    Utilities.sleep(time);
+    // lock.releaseLock();
     const result = chat({
       // model: 'gpt-4o-mini',
       messages: [
@@ -148,8 +151,8 @@ Only return result, not output other infor.
     return result?.content;
   } finally {
     // 释放锁定
-    if (lock.hasLock()) {
-      lock.releaseLock();
-    }
+    // if (lock.hasLock()) {
+    //   lock.releaseLock();
+    // }
   }
 }
