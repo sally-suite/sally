@@ -9,9 +9,10 @@ import userApi from '@api/user';
 import { UserContext } from 'chat-list/store/userContext';
 import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
-import docApi from '@api/doc';
+import docApi from '@api/email';
 import Button from '../button';
 import PriceCard from '../price-card';
+import Loading from '../loading';
 
 const memStore = {
     init: false
@@ -50,27 +51,12 @@ export default function LicenseSetting() {
         setLicenseKey(e.target.value);
     };
     const signInBy = async (platfrom: 'azure-ad' | 'google') => {
-        // const licenseKey = await getLicenseConfig();
-        // appendMsg(buildChatMessage(<CardLicense licenseKey={licenseKey} />, 'card', 'assistant'))
-
-        // setLoading(true);
-        // const LicenseKey = await getLicenseConfig();
-        // setLicenseKey(LicenseKey);
-        // setLoading(false);
-        // setOpen(true)
         const host = window.location.hostname;
         setOpen(false);
         docApi.openDialog(`https://${host}/auth/add-on/callback/target?platform=${platfrom}`, {}, async (message) => {
             const res = JSON.parse(message);
             const licenseKey = res.key;
-            const token = await userApi.login(licenseKey);
-            // console.log(token)
-            setToken(token);
-            await setLicenseConfig(licenseKey || '');
-            setUserState({
-                ...user,
-                isAuthenticated: true
-            });
+            await checkLicense(licenseKey);
             setOpen(false);
         });
     };
@@ -102,6 +88,11 @@ export default function LicenseSetting() {
         }
     }, [authLoading]);
 
+    if (authLoading) {
+        return (
+            <Loading className='h-6 w-6' />
+        );
+    }
 
     if (user?.isAuthenticated) {
         return (
@@ -133,6 +124,36 @@ export default function LicenseSetting() {
                         </div>
                     )
                 }
+                <div className="grid gap-4 py-4 px-2">
+                    <Button
+                        variant={"outline"}
+                        disabled={loading}
+                        className="mb-1rounded-sm sm:w-full"
+                        onClick={signInBy.bind(null, 'google')}
+                    >
+                        <img
+                            className=' h-6 w-6'
+                            src="https://www.sally.bot/image/google-48.png"
+                            alt="google"
+                        />
+                        <span className="ml-5 w-32">{t('common.login_with_google')}</span>
+                    </Button>
+                    <Button
+                        variant={"outline"}
+                        disabled={loading}
+                        className=" rounded-sm sm:w-full"
+                        onClick={signInBy.bind(null, 'azure-ad')}
+                    >
+                        <img
+                            className=' h-6 w-6'
+                            src="https://www.sally.bot/image/microsoft-48.png"
+                            alt="microsoft"
+                        />
+                        <span className="ml-5  w-32">{t('common.login_with_microsoft')}</span>
+                    </Button>
+                </div>
+
+                <hr />
                 {
                     !loading && (
                         <div className="p-1">
