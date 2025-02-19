@@ -22,7 +22,7 @@ export interface IVisionRenderProps {
 export default function VisionRender(props: IVisionRenderProps) {
     const { images: sourceImages = [] } = props;
     const { t } = useTranslation(['vision']);
-    const { fileList, setProvider, model, setModel } = useChatState();
+    const { fileList, model } = useChatState();
     // const { plugin } = useContext(ChatContext);
     const [inputValue, setInputValue] = useState('');
     const [result, setResult] = useState('');
@@ -140,11 +140,7 @@ export default function VisionRender(props: IVisionRenderProps) {
     const closeTip = () => {
         setTipVisible(false);
     };
-    const onModelChange = (model: string, provider: string) => {
-        // console.log(model)
-        setModel(model);
-        setProvider(provider)
-    };
+
     const onMaxTokensChange = (e: any) => {
         setMaxTokens(e.target.value);
     };
@@ -183,7 +179,7 @@ export default function VisionRender(props: IVisionRenderProps) {
             <h3 className='input-label'>
                 {t('vision_model', 'Vision Model')}
             </h3>
-            <ModelSelect className='h-8' type='vision' value={model} onChange={onModelChange} />
+            <ModelSelect className='h-8' type='vision' />
             <h3 className='input-label'>
                 MAX TOKENS:
             </h3>

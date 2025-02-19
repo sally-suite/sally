@@ -105,6 +105,7 @@
     "common.prompt_placeholder": "Geben Sie Ihren Prompt ein",
     "common.inside_tool_tip": "Wählen Sie den Text im Dokument aus und verwenden Sie die folgenden Werkzeuge.",
     "common.prompt_tip": "Hier sind Ihre gespeicherten Eingabeaufforderungen. Klicken Sie, um sie schnell an Sally zu senden.",
+    "common.sign_out": "Abmelden",
     "doc.translate": "Übersetzen",
     "doc.summarize": "Zusammenfassen",
     "doc.rephrase": "Optimieren",

@@ -106,6 +106,7 @@
   "common.prompt_placeholder": "输入你的提示词",
   "common.inside_tool_tip": "选择文档中的文本，并使用以下工具。",
   "common.prompt_tip": "这里是您保存的提示，点击即可快速发送给 Sally。",
+  "common.sign_out": "退出登录",
   "doc.summarize": "总结",
   "doc.translate": "翻译",
   "doc.rephrase": "润色",

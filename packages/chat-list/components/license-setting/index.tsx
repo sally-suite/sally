@@ -11,13 +11,14 @@ import docApi from '@api/doc';
 import Button from '../button';
 import { cn } from 'chat-list/lib/utils';
 import Loading from '../loading';
+import PriceCard from 'chat-list/components/price-card';
 
 const memStore = {
     init: false
 };
 
 export default function LicenseSetting({ className = '' }: { className?: string }) {
-    const { loading: authLoading, user, checkLicense, openLogin: open, setOpenLogin: setOpen } = useContext(UserContext);
+    const { loading: authLoading, user, checkLicense, openLogin: open, setOpenLogin: setOpen, signOut } = useContext(UserContext);
     // const [open, setOpen] = useState(false);
     const [licenseKey, setLicenseKey] = useState('');
     const [loading, setLoading] = useState(false);
@@ -39,14 +40,7 @@ export default function LicenseSetting({ className = '' }: { className?: string 
         setLicenseKey(e.target.value);
     };
     const signInBy = async (platfrom: 'azure-ad' | 'google') => {
-        // const licenseKey = await getLicenseConfig();
-        // appendMsg(buildChatMessage(<CardLicense licenseKey={licenseKey} />, 'card', 'assistant'))
 
-        // setLoading(true);
-        // const LicenseKey = await getLicenseConfig();
-        // setLicenseKey(LicenseKey);
-        // setLoading(false);
-        // setOpen(true)
         const host = window.location.hostname;
         setOpen(false);
         docApi.openDialog(`https://${host}/auth/add-on/callback/target?platform=${platfrom}`, {}, async (message) => {
@@ -73,6 +67,10 @@ export default function LicenseSetting({ className = '' }: { className?: string 
         }
     };
 
+    const onSignOut = async () => {
+        await signOut();
+    }
+
 
     useEffect(() => {
         if (!authLoading) {
@@ -89,9 +87,7 @@ export default function LicenseSetting({ className = '' }: { className?: string 
 
     if (user?.isAuthenticated) {
         return (
-            <a href='https://www.sally.bot/profile' target='_blank' rel="noreferrer" className={cn('text-xs rounded-full border px-2 cursor-pointer', className)}>
-                {user.version.toUpperCase()}
-            </a>
+            <PriceCard onSignOut={onSignOut} />
         );
     }
 

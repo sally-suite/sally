@@ -182,7 +182,7 @@ export class Request {
       });
 
       if (!response.ok) {
-        throw new ErrorWithCode(`Request failed with status ${response.status}`, response.status);
+        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText}`, response.status);
       }
 
       const data = response.body;
@@ -269,7 +269,7 @@ export class Request {
         method: "POST"
       });
       if (!response.ok) {
-        throw new ErrorWithCode(`Request failed with status ${response.status}`, response.status);
+        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText}`, response.status);
       }
       return response;
     } catch (error) {

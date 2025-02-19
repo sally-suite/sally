@@ -11,13 +11,14 @@ import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
 import docApi from '@api/doc';
 import Button from '../button';
+import PriceCard from '../price-card';
 
 const memStore = {
     init: false
 };
 
 export default function LicenseSetting() {
-    const { user, setUserState, loading: authLoading, checkLicense, openLogin: open, setOpenLogin: setOpen } = useContext(UserContext);
+    const { user, setUserState, loading: authLoading, checkLicense, openLogin: open, setOpenLogin: setOpen, signOut } = useContext(UserContext);
     useChatState();
     // const [open, setOpen] = useState(false);
     const [licenseKey, setLicenseKey] = useState('');
@@ -78,6 +79,10 @@ export default function LicenseSetting() {
         setOpen(true);
     };
 
+    const onSignOut = async () => {
+        await signOut();
+    }
+
     const checkKey = async () => {
         const token = await getToken();
         if (!token) {
@@ -96,6 +101,15 @@ export default function LicenseSetting() {
             checkKey();
         }
     }, [authLoading]);
+
+
+    if (user?.isAuthenticated) {
+        return (
+            <PriceCard onSignOut={onSignOut} />
+        );
+    }
+
+
     return (
         <>
             <Tooltip tip={t('common.login')}>
@@ -119,37 +133,6 @@ export default function LicenseSetting() {
                         </div>
                     )
                 }
-
-                {/* <div className="grid gap-4 py-4 px-2">
-                    <Button
-                        variant={"outline"}
-                        disabled={loading}
-                        className="mb-1rounded-sm sm:w-full"
-                        onClick={signInBy.bind(null, 'google')}
-                    >
-                        <img
-                            className=' h-6 w-6'
-                            src="https://www.sally.bot/image/google-48.png"
-                            alt="google"
-                        />
-                        <span className="ml-5 w-32">{t('common.login_with_google')}</span>
-                    </Button>
-                    <Button
-                        variant={"outline"}
-                        disabled={loading}
-                        className=" rounded-sm sm:w-full"
-                        onClick={signInBy.bind(null, 'azure-ad')}
-                    >
-                        <img
-                            className=' h-6 w-6'
-                            src="https://www.sally.bot/image/microsoft-48.png"
-                            alt="microsoft"
-                        />
-                        <span className="ml-5  w-32">{t('common.login_with_microsoft')}</span>
-                    </Button>
-                </div>
-
-                <hr /> */}
                 {
                     !loading && (
                         <div className="p-1">

@@ -108,6 +108,7 @@
   "common.prompt_placeholder": "Nhập lời nhắc của bạn",
   "common.inside_tool_tip": "Chọn văn bản trong tài liệu và sử dụng các công cụ sau.",
   "common.prompt_tip": "Đây là các lời nhắc đã lưu của bạn. Nhấp để nhanh chóng gửi chúng đến Sally.",
+  "common.sign_out": "Đăng xuất",
   "doc.translate": "Dịch",
   "doc.summarize": "Tóm tắt",
   "doc.rephrase": "Diễn đạt lại",

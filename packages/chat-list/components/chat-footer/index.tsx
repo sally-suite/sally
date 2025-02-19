@@ -21,7 +21,7 @@ export default function index() {
     const { t } = useTranslation('base');
     const navigate = useNavigate();
     // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
-    const { platform, model, setModel, provider, setProvider } = useContext(ChatContext);
+    const { platform } = useContext(ChatContext);
     const { user, loading: userInfoLoading } = useContext(UserContext);
     const [alert, setAlert] = useState({
         open: false,
@@ -29,11 +29,11 @@ export default function index() {
         content: null
     });
     // const haveSetOpenAIKey = getLocalStore(USER_SET_OPENAI_API_KEY);
-    const onModelChange = (value: GptModel, provider: string) => {
-        // console.log(value)
-        setModel(value);
-        setProvider(provider);
-    };
+    // const onModelChange = (value: GptModel, provider: string) => {
+    //     // console.log(value)
+    //     setModel(value);
+    //     setProvider(provider);
+    // };
     const onAlertClose = () => {
         setAlert({ open: false, title: '', content: '' });
     };
@@ -43,7 +43,7 @@ export default function index() {
     return (
         <div className='flex flex-row px-1 pb-1 justify-between items-center text-gray-500'>
             <div className='flex flex-row items-center'>
-                <ModelSelect value={model} provider={provider} onChange={onModelChange} />
+                <ModelSelect />
             </div>
             <div className='flex flex-row items-center'>
                 {
@@ -52,12 +52,7 @@ export default function index() {
                     )
                 }
                 {
-                    (!userInfoLoading && user.isAuthenticated) ? (
-                        <PriceCard />
-                    ) : null
-                }
-                {
-                    !userInfoLoading && !user.isAuthenticated && (platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
+                    !userInfoLoading && (platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
                         <LicenseSetting />
                     )
                 }

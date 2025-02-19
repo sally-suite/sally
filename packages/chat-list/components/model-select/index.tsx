@@ -13,20 +13,22 @@ import { cn } from "chat-list/lib/utils";
 import ModelSetting from 'chat-list/components/model-setting';
 import { Plus, Settings } from "lucide-react";
 
-import { getApiConfig, setApiConfig, setProvider } from "chat-list/local/local";
+import { getApiConfig, getModelConfig, setProvider } from "chat-list/local/local";
 // import useUserState from "chat-list/hook/useUserState";
 import Modal from "../modal";
 import useChatState from "chat-list/hook/useChatState";
 import { memoize } from "chat-list/utils";
-import { ModelIcon, ModelTip, VersionModelMapping } from "chat-list/config/model";
+import { ModelIcon, ModelTip } from "chat-list/config/model";
 import { Badge } from "../ui/badge";
+import useLocalStore from "chat-list/hook/useLocalStore";
+import { USER_SET_AI_MODEL_CONFIG, USER_SET_AI_MODEL_CONFIG_VALUE } from "chat-list/config/openai";
 
 interface IModelSelectProps {
     className?: string;
     list?: GptModel[];
-    value: GptModel;
+    value?: GptModel;
     provider?: string;
-    onChange: (value: GptModel, provider?: string) => void;
+    onChange?: (value: GptModel, provider?: string) => void;
     type?: 'chat' | 'vision'
 }
 
@@ -44,25 +46,25 @@ const getUserModels = async () => {
 };
 
 interface IModel {
-    id?: string, value: string, name: string, custom?: boolean, provider?: string, apiKey?: string
+    id?: string, model: string, name?: string, custom?: boolean, provider?: string, apiKey?: string, baseUrl?: string,
 }
 
+
+
 export const ModelSelect = (props: IModelSelectProps) => {
-    const { type = 'chat', className, value: model, provider = '', onChange } = props;
+    const { type = 'chat', className } = props;
     const [open, setOpen] = useState(false);
-    const { plugin, user, setModel } = useChatState();
+    const { user, setModel } = useChatState();
 
     const [models, setModels] = useState<IModel[]>([]);
-    const [modelMap, setModelMap] = useState<{ [x: string]: string }>({});
     const [isAlert, setIsAlert] = useState(false);
-    const [isEdit, setIsEdit] = useState(true);
     const [hasKey, setHasKey] = useState(true);
-    // const apiLocalKey = provider ? `${USER_SET_MODEL_API_KEY}_${model}_${provider}` : `${USER_SET_MODEL_API_KEY}_${model}`;
-    // const apiBaseUrlKey = provider ? `${USER_SET_MODEL_API_BASE_URL}_${model}_${provider}` : `${USER_SET_MODEL_API_BASE_URL}_${model}`;
-    // const apiKey = getLocalStore(apiLocalKey);
-    // const baseUrl = getLocalStore(apiBaseUrlKey);
+
     const [custom, setCustom] = useState(false);
     const [loading, setLoading] = useState(true);
+
+    const { value: currentConfig, setValue: setCurrentConfig } = useLocalStore<string>(USER_SET_AI_MODEL_CONFIG, 'gpt-4o-mini')
+    const { value: currentConfigValue, setValue: setCurrentConfigValue } = useLocalStore<IModel>(USER_SET_AI_MODEL_CONFIG_VALUE, {})
 
     const onOpen = (open: boolean) => {
         setOpen(open);
@@ -71,208 +73,136 @@ export const ModelSelect = (props: IModelSelectProps) => {
     const onValueChange = async (value: string) => {
 
         if (value === 'new-model') {
-            setIsEdit(false);
+            setCurrentConfigValue({} as any);
             setOpen(true);
             return;
         }
         setHasKey(true);
+        const config = models.find(p => p.id == value);
+        setModel(config.model as any);
+        setProvider(config.provider);
+        setCurrentConfig(value)
+        setCurrentConfigValue(config);
 
-        const [model, provider = ''] = value.split('_');
-        const { apiKey } = await getApiConfig(model, provider);
-        if (!provider && !apiKey) {
-            if (MODEL_LIST.some((p) => p.value == model) && VersionModelMapping[user.version]) {
-                const list = VersionModelMapping[user.version];
-                if (!list.includes(model)) {
-                    setIsAlert(true);
-                    return;
-                }
-            }
-
-        }
-
-        setIsEdit(true);
         const custom = !MODEL_LIST.some(p => p.value == value);
         setCustom(custom);
-        onChange(model as GptModel, provider);
 
-        if (provider && !apiKey) {
+        if (custom && !config.apiKey) {
             setHasKey(false);
-
-            setTimeout(() => {
-                setOpen(true);
-            }, 500);
-            return;
         }
+
     };
-    const onModelChange = async ({ model, apiKey, baseUrl, provider }: { model: string, apiKey: string, baseUrl: string, provider: string }) => {
-        if (!provider) {
-            if (model.startsWith('gpt')) {
-                models.filter(p => p.value.startsWith('gpt')).forEach(async ({ value }) => {
-                    await setApiConfig(value, apiKey, baseUrl);
-                });
-                setOpen(false);
-                return;
-            }
-            if (model.startsWith('claude')) {
-                models.filter(p => p.value.startsWith('claude')).forEach(async ({ value }) => {
-                    await setApiConfig(value, apiKey, baseUrl);
-                });
-                setOpen(false);
-                return;
-            }
-            if (model == 'o1-mini') {
-                models.filter(p => p.value.startsWith('o1-mini')).forEach(async ({ value }) => {
-                    await setApiConfig(value, apiKey, baseUrl);
-                });
-                setOpen(false);
-                return;
-            }
-            if (model == 'deepseek-chat') {
-                models.filter(p => p.value.startsWith('deepseek')).forEach(async ({ value }) => {
-                    await setApiConfig(value, apiKey, baseUrl);
-                });
-                setOpen(false);
-                return;
-            }
-        }
+    const onSave = async ({ id, model, apiKey, baseUrl, provider }: IModel) => {
 
-        // const apiLocalKey = `${USER_SET_MODEL_API_KEY}_${model}`;
-        // const apiBaseUrlKey = `${USER_SET_MODEL_API_BASE_URL}_${model}`;
-        // if (apiKey) {
-        //     setLocalStore(apiLocalKey, apiKey)
-        // }
-        // if (baseUrl) {
-        //     setLocalStore(apiBaseUrlKey, baseUrl)
-        // }
-        // 去除model首尾的空格
-        const m = model.trim();
-        await setApiConfig(m, apiKey, baseUrl, provider);
         setHasKey(true);
-        await gptApi.addModel(m, provider || '');
         const list = await loadModels();
         setModels(list);
-        initModelMap(list);
         setModel(model as GptModel);
         setProvider(provider);
-        const custom = !MODEL_LIST.some(p => p.value == model && provider == '');
-        setCustom(custom);
-
+        setCurrentConfig(id)
+        setCurrentConfigValue({ id, model, apiKey, baseUrl, provider });
+        setCustom(true);
         setOpen(false);
-
 
     };
     const onConfirm = () => {
         setIsAlert(false);
     };
-    const onRemove = async (model: string, provider: string) => {
-        await gptApi.removeModel(model, provider);
+    const onRemove = async () => {
         const list = await loadModels();
         setModels(list);
-        initModelMap(list);
         setOpen(false);
 
-        const m = list.find(p => p.custom);
+        const m = list.find(p => p.custom == true);
         if (m) {
-            setModel(m.value as GptModel);
+            setModel(m.model as GptModel);
             setProvider(m.provider);
-            onChange(m.value as GptModel, m.provider);
+            setCurrentConfigValue(m);
+            setCurrentConfig(m.id);
         } else {
-            setModel(DEFAULT_MODEL);
+            setModel(list[0].model as GptModel);
             setProvider('');
-            onChange(DEFAULT_MODEL, '');
+            setCurrentConfigValue(list[0]);
+            setCurrentConfig(list[0].id);
         }
 
     };
     const setDefaultModel = async (list: IModel[]) => {
         if (list.length == 0) {
+            setCurrentConfig(DEFAULT_MODEL)
             setModel(DEFAULT_MODEL);
             setProvider('');
+            setCurrentConfigValue({
+                id: DEFAULT_MODEL,
+                model: DEFAULT_MODEL,
+                provider: '',
+                custom: false
+            });
             return;
         }
+
         let tarModel: IModel;
-        if (model) {
-            tarModel = list.find(p => p.value === model && p.provider === provider) as IModel;
+        if (currentConfig) {
+            tarModel = list.find(p => p.id == currentConfig) as IModel;
             if (!tarModel) {
                 tarModel = list[0];
             }
         } else {
             tarModel = list[0];
-
         }
         console.log('default model', tarModel);
-        setModel(tarModel.value as GptModel);
+        setModel(tarModel.model as GptModel);
         setProvider(tarModel.provider);
-
-        const custom = !MODEL_LIST.some(p => p.value == tarModel.value && provider == '');
+        setCurrentConfig(tarModel.id);
+        setCurrentConfigValue(tarModel);
+        const custom = !MODEL_LIST.some(p => p.value == tarModel.id);
         setCustom(custom);
 
-        if (tarModel.provider) {
-            const { apiKey } = await getApiConfig(tarModel.value, tarModel.provider);
-            if (!apiKey) {
-                setHasKey(false);
-            }
+        if (custom && !tarModel.apiKey) {
+            setHasKey(false);
         }
-
-    };
-    const initModelMap = async (modelList: { value: string, name: string }[]) => {
-        const map = modelList.reduce((prev, cur) => {
-            return {
-                ...prev,
-                [cur.value]: cur.name,
-            };
-        }, {});
-        setModelMap(map);
     };
 
     const loadModels = async () => {
         try {
-            let modelList: IModel[] = type === 'chat' ? getModelList(user?.version) : VISION_MODEL_LIST;
-            if (plugin.models) {
-                modelList = plugin.models.map((item) => {
-                    return {
-                        id: item,
-                        value: item,
-                        name: item,
-                        custom: false,
-                        provider: ''
-                    };
-                });
-            }
+            const modelSys = type === 'chat' ? getModelList(user?.version) : VISION_MODEL_LIST;
+            let modelList = modelSys.map((item) => {
+                return {
+                    id: item.value,
+                    custom: false,
+                    model: item.value,
+                    name: item.name,
+                    provider: ''
+                };
+            })
             const list = await getUserModels();
             if (list) {
-                // const ls = list.map(item => {
-
-                //     return {
-                //         id: item.provider ? (item.model + "_" + item.provider) : item.model,
-                //         custom: true,
-                //         value: item.model,
-                //         name: item.model,
-                //         provider: item.provider,
-                //         apiKey
-                //     };
-                // });
                 const ms = [];
                 for (const item of list) {
-                    const { apiKey } = await getApiConfig(item.model, item.provider);
+                    let baseUrl, apiKey;
+                    const config = await getModelConfig(item.id);
+                    if (config) {
+                        baseUrl = config.baseUrl;
+                        apiKey = config.apiKey;
+                    } else {
+                        const setting = await getApiConfig(item.model, item.provider);
+                        if (setting) {
+                            baseUrl = setting.apiHost;
+                            apiKey = setting.apiKey;
+                        }
+                    }
+
                     ms.push({
-                        id: item.provider ? (item.model + "_" + item.provider) : item.model,
+                        id: item.id,// item.provider ? (item.model + "_" + item.provider) : item.model,
                         custom: true,
-                        value: item.model,
+                        model: item.model,
                         name: item.model,
                         provider: item.provider,
-                        apiKey
+                        apiKey,
+                        baseUrl
                     })
                 }
-                const sysList = modelList.map((item) => {
-                    return {
-                        id: item.value,
-                        custom: false,
-                        value: item.value,
-                        name: item.name,
-                        provider: ''
-                    };
-                });
-                modelList = sysList.concat(ms);
+                modelList = modelList.concat(ms);
             }
             return modelList;
         } catch (e) {
@@ -280,13 +210,6 @@ export const ModelSelect = (props: IModelSelectProps) => {
         }
     };
     const renderModelList = () => {
-        if (plugin.models && plugin.models.length > 0) {
-            return plugin.models.map((item) =>
-                <SelectItem hideIndicator={true} key={item} className="h-6 cursor-pointer" value={item}>
-                    {item}
-                </SelectItem>
-            );
-        }
         return models.map((item) => {
 
             return (
@@ -298,7 +221,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
                             )
                         }
 
-                        {item.name}
+                        {item.name || item.model}
                     </div>
                     {
                         ModelTip?.[item.id] && ModelTip?.[item.id].length > 0 && (
@@ -343,14 +266,20 @@ export const ModelSelect = (props: IModelSelectProps) => {
     const initModelList = async () => {
         setLoading(true);
         const list = await loadModels();
+        console.log(list)
         setModels(list);
         setDefaultModel(list);
-        initModelMap(list);
         setLoading(false);
     };
-    const selectedModel = useMemo(() => {
-        return provider ? `${model}_${provider}` : model;
-    }, [model, provider]);
+    const currentModel = useMemo(() => {
+        if (models.length <= 0) {
+            return "";
+        }
+        if (!currentConfig) {
+            return "";
+        }
+        return models.find(item => item.id === currentConfig).model
+    }, [currentConfig, models])
 
     useEffect(() => {
         if (!user?.isAuthenticated) {
@@ -365,19 +294,18 @@ export const ModelSelect = (props: IModelSelectProps) => {
 
     return (
         <div className="flex flex-row items-center">
-
             <Select
-                value={selectedModel}
+                value={currentConfig}
                 onValueChange={onValueChange}
             >
                 <SelectTrigger className={cn(
-                    "h-6 min-w-[90px] rounded-full",
+                    "h-6 min-w-[90px] max-w-[120px] rounded-full",
                     hasKey ? "" : "border-red-500",
                     className,
 
                 )}>
                     <SelectValue placeholder="" >
-                        {modelMap[model]}
+                        {currentModel}
                     </SelectValue>
                 </SelectTrigger>
                 <SelectContent side="top" className="-left-2 max-h-[500px] ">
@@ -397,7 +325,6 @@ export const ModelSelect = (props: IModelSelectProps) => {
                     <Settings
                         className="h-4 w-4 ml-1 cursor-pointer shrink-0"
                         onClick={() => {
-                            setIsEdit(true);
                             onOpen(true);
                         }}
                     />
@@ -408,36 +335,21 @@ export const ModelSelect = (props: IModelSelectProps) => {
                     <Plus
                         className="h-4 w-4 ml-1 cursor-pointer shrink-0"
                         onClick={() => {
-                            setIsEdit(false);
                             setOpen(true);
                         }}
                     />
                 )
             }
-            {
-                !isEdit && (
-                    <ModelSetting
-                        isEdit={isEdit}
-                        value={{ model: '', provider: '', }}
-                        onOpen={onOpen} open={open}
-                        onChange={onModelChange}
-                    />
-
-                )
-            }
-            {
-                isEdit && (
-                    <ModelSetting
-                        isEdit={isEdit}
-                        value={{ model: model, custom, provider }}
-                        onOpen={onOpen}
-                        open={open}
-                        onChange={onModelChange}
-                        onRemove={onRemove}
-                    />
-
-                )
-            }
+            <ModelSetting
+                value={currentConfigValue}
+                onOpen={onOpen}
+                open={open}
+                onSave={onSave}
+                onRemove={onRemove}
+                onClose={() => {
+                    setOpen(false);
+                }}
+            />
             {
                 user?.version && (
                     <Modal

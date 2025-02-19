@@ -2,14 +2,15 @@ import { IGptService } from 'chat-list/types/api/gpt'
 import { IChatBody, IChatResult, IEmbeddingsBody } from 'chat-list/types/chat';
 import { isProd } from 'chat-list/utils';
 import api from '@api/index';
-import { getApiConfig, getToken } from 'chat-list/local/local';
+import { getCurrentModelConfig, getToken } from 'chat-list/local/local';
 import * as openai from 'chat-list/service/open-ai'
 import { IGetImagesOptions } from 'chat-list/types/image';
 import { fail } from 'chat-list/components/ui/use-toast';
 
 class GptServiceMock implements IGptService {
     embeddings = async (body: IEmbeddingsBody) => {
-        const { apiKey } = await getApiConfig();
+        const { apiKey } = await getCurrentModelConfig();
+
         if (!apiKey) {
             const token = getToken();
             if (token) {
@@ -29,7 +30,8 @@ class GptServiceMock implements IGptService {
     };
     chat: (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
 
-        const { apiKey } = await getApiConfig();
+        const { apiKey } = await getCurrentModelConfig();
+
         if (!apiKey) {
             const { messages = [], temperature = 0, stream, ...rest } = chatBody;
             const token = getToken();
@@ -152,22 +154,22 @@ class GptServiceMock implements IGptService {
         }
     };
     generateImages = async (body: IGetImagesOptions) => {
-        const { apiKey } = await getApiConfig();
+        const { apiKey } = await getCurrentModelConfig();
+
         if (!apiKey) {
             return api.generateImages(body);
         }
         return openai.generateImages(body);
     };
-    addModel = (model: string, provider?: string) => {
-        return api.addModel({ model, provider });
+    addModel = (value: { id?: string, model: string, provider?: string, baseUrl?: string }) => {
+        return api.addModel(value);
     };
-    getModels: () => Promise<{ model: string, provider?: string, baseUrl: string }[]> = () => {
+    getModels: () => Promise<{ id: string, model: string, provider?: string, baseUrl: string }[]> = () => {
         return api.getModels({});
     };
-    removeModel = (model: string, provider?: string) => {
-        return api.removeModel({ model, provider });
+    removeModel = (id: string) => {
+        return api.removeModel({ id });
     };
-
 }
 
 export default new GptServiceMock();

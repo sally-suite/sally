@@ -104,6 +104,7 @@
   "common.prompt_placeholder": "Introduce tu prompt",
   "common.inside_tool_tip": "Seleccione el texto en el documento y use las siguientes herramientas.",
   "common.prompt_tip": "Aquí están sus indicaciones guardadas. Haga clic para enviarlas rápidamente a Sally.",
+  "common.sign_out": "Cerrar sesión",
   "doc.translate": "Traducir",
   "doc.summarize": "Resumir",
   "doc.rephrase": "Optimizar",

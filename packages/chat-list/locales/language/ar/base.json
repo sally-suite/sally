@@ -108,6 +108,7 @@
   "common.prompt_placeholder": "أدخل الموجه الخاص بك",
   "common.inside_tool_tip": "حدد النص في المستند واستخدم الأدوات التالية.",
   "common.prompt_tip": "هذه هي مطالباتك المحفوظة. انقر لإرسالها بسرعة إلى سالي.",
+  "common.sign_out": "تسجيل الخروج",
   "doc.translate": "ترجمة",
   "doc.summarize": "تلخيص",
   "doc.rephrase": "إعادة الصياغة",

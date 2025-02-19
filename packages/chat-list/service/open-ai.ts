@@ -1,5 +1,5 @@
 import { IEmbeddingsBody } from 'chat-list/types/chat';
-import { getApiConfig } from 'chat-list/local/local';
+import { getCurrentModelConfig } from 'chat-list/local/local';
 import { fail } from 'chat-list/components/ui/use-toast';
 
 async function* makeTextSteamLineIterator(reader: ReadableStreamDefaultReader) {
@@ -66,9 +66,9 @@ export function mergeToolCalls(toToolCalls: any[], fromToolCalls: any[]) {
 
 export const chat = async (body: any) => {
 
-    const { apiKey, apiHost } = await getApiConfig();
+    const { apiKey, baseUrl } = await getCurrentModelConfig();
     const key = apiKey;
-    const response = await fetch(`${apiHost}/chat/completions`, {
+    const response = await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -87,9 +87,9 @@ export const chat = async (body: any) => {
     return result;
 };
 
-export const models = async (apiHost: string, apiKey: string) => {
+export const models = async (baseUrl: string, apiKey: string) => {
     const key = apiKey;
-    const response = await fetch(`${apiHost}/models`, {
+    const response = await fetch(`${baseUrl}/models`, {
         method: 'GET',
         headers: {
             'Content-Type': 'application/json',
@@ -110,11 +110,11 @@ export const models = async (apiHost: string, apiKey: string) => {
 };
 
 export const chatStream = async (body: any, callback: any) => {
-    const { apiKey, apiHost } = await getApiConfig();
+    const { apiKey, baseUrl } = await getCurrentModelConfig();
     const key = apiKey;
 
     const controller = new AbortController();
-    const response = await fetch(`${apiHost}/chat/completions`, {
+    const response = await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -191,9 +191,9 @@ export const chatStream = async (body: any, callback: any) => {
     return res;
 };
 export const embeddings = async (body: IEmbeddingsBody) => {
-    const { apiKey, apiHost } = await getApiConfig();
+    const { apiKey, baseUrl } = await getCurrentModelConfig();
     const key = apiKey;
-    const response = await fetch(`${apiHost}/embeddings`, {
+    const response = await fetch(`${baseUrl}/embeddings`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -213,9 +213,9 @@ export const embeddings = async (body: IEmbeddingsBody) => {
 
 export const generateImages = async (body: any) => {
 
-    const { apiKey, apiHost } = await getApiConfig();
+    const { apiKey, baseUrl } = await getCurrentModelConfig();
     const key = apiKey;
-    const response = await fetch(`${apiHost}/images/generations`, {
+    const response = await fetch(`${baseUrl}/images/generations`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',

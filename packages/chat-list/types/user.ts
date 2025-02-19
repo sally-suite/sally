@@ -18,6 +18,8 @@ export interface IUserContextState {
   openLogin: boolean;
   setOpenLogin: (open: boolean) => void;
   checkUserState: () => void;
+  signOut?: () => void;
+
 }
 
 export interface IUserState {

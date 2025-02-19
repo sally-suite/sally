@@ -99,6 +99,7 @@
     "common.prompt_placeholder": "Entrez votre invite",
     "common.inside_tool_tip": "Sélectionnez le texte dans le document et utilisez les outils suivants.",
     "common.prompt_tip": "Voici vos invites enregistrées. Cliquez pour les envoyer rapidement à Sally.",
+    "common.sign_out": "Se déconnecter",
     "doc.translate": "Traduire",
     "doc.summarize": "Résumer",
     "doc.rephrase": "Optimiser",

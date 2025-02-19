@@ -108,6 +108,7 @@
   "common.update": "Update",
   "common.short_name": "Short name",
   "common.prompt_placeholder": "Input your prompt",
+  "common.sign_out": "Sign out",
   "doc.translate": "Translate",
   "doc.summarize": "Summarize",
   "doc.rephrase": "Rephrase",
