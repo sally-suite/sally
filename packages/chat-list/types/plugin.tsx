@@ -832,7 +832,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     tools: tarTools,
                     stream: stream
                 }, async (done: boolean, res: IChatResult, abort) => {
-                    console.log(res)
                     this.abort = abort;
                     isStream = true;
                     if (!res.content && !res.reasoning_content) {

@@ -3,7 +3,7 @@ import Modal from 'chat-list/components/modal';
 import { ChevronsUpDown, Loader2 } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
 import { useTranslation } from 'react-i18next';
-import { getApiConfig, getModelConfig, setModelConfig } from 'chat-list/local/local';
+import { getModelConfig, setModelConfig } from 'chat-list/local/local';
 import {
     Select,
     SelectContent,
@@ -28,7 +28,6 @@ import { IApiSeting } from 'chat-list/types/openai';
 
 
 interface IModelSettingProps {
-    isEdit: boolean;
     open: boolean;
     onOpen: (open: boolean) => void;
     value: IApiSeting
@@ -54,15 +53,15 @@ interface Model {
 
 
 export default function ModelSetting(props: IModelSettingProps) {
-    const { open, value = { id: '', provider: '', model: '', custom: false, baseUrl: '' }, onSave, onOpen, onRemove } = props;
+    const { open, value, onSave, onOpen, onRemove } = props;
     const { t } = useTranslation();
     const { setApiKey, getApiKey, setBaseUrl } = useChatState();
 
     const [setting, setSetting] = useState<IApiSeting>({
-        id: value.id,
+        id: value?.id,
         provider: '',
-        model: value.model,
-        baseUrl: value.baseUrl,
+        model: value?.model,
+        baseUrl: value?.baseUrl,
         apiKey: ''
     });
     const [provider, setProvider] = useState(null);
@@ -75,10 +74,6 @@ export default function ModelSetting(props: IModelSettingProps) {
             return;
         }
 
-        if (setting.id) {
-            await setModelConfig(setting.id, setting);
-        }
-
         if (setting.apiKey) {
             setApiKey(setting.provider, setting.apiKey);
         }
@@ -87,17 +82,13 @@ export default function ModelSetting(props: IModelSettingProps) {
         }
 
         const m = setting.model.trim();
-        let id = setting.id;
-        // models in sally, set id null
-        if (MODEL_LIST.some(p => p.value == setting.id)) {
-            id = null;
-        }
         const result = await gptApi.addModel({
-            id,
+            id: setting.custom ? null : setting.id,
             provider: setting.provider,
             baseUrl: setting.baseUrl,
             model: m
         });
+
         await setModelConfig(result.id, setting);
 
         await onSave({
@@ -172,6 +163,16 @@ export default function ModelSetting(props: IModelSettingProps) {
     };
 
     const initSetting = async () => {
+        if (!value) {
+            setSetting({
+                id: '',
+                model: '',
+                baseUrl: '',
+                apiKey: '',
+                provider: ''
+            });
+            return;
+        }
         const { model, custom, provider, baseUrl, id, apiKey } = value;
         // console.log(value)
         if (id) {
@@ -186,6 +187,7 @@ export default function ModelSetting(props: IModelSettingProps) {
                     custom,
                     provider: provider || modelConfig.provider
                 });
+                setProvider(provider || modelConfig.provider);
                 return;
             }
         }

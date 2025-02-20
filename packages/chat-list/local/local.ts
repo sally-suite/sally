@@ -295,7 +295,6 @@ export const getCurrentModelConfig = async (): Promise<IApiSeting> => {
   const id = await getLocalStore(USER_SET_AI_MODEL_CONFIG);
   if (id) {
     const config = await getModelConfig(id);
-    console.log('config', config)
     if (config) {
       return config;
     }
@@ -307,7 +306,6 @@ export const getCurrentModelConfig = async (): Promise<IApiSeting> => {
 
   const baseUrl = getLocalStore(apiBaseUrlKey)
   const apiKey = getLocalStore(apiLocalKey);
-  console.log('apiKey', apiKey)
   if (apiKey) {
     return {
       id: '',

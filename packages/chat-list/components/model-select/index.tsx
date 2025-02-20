@@ -12,9 +12,7 @@ import gptApi from '@api/gpt';
 import { cn } from "chat-list/lib/utils";
 import ModelSetting from 'chat-list/components/model-setting';
 import { Plus, Settings } from "lucide-react";
-
 import { getApiConfig, getModelConfig, setProvider } from "chat-list/local/local";
-// import useUserState from "chat-list/hook/useUserState";
 import Modal from "../modal";
 import useChatState from "chat-list/hook/useChatState";
 import { memoize } from "chat-list/utils";
@@ -60,7 +58,6 @@ export const ModelSelect = (props: IModelSelectProps) => {
 
     const [custom, setCustom] = useState(false);
     const [loading, setLoading] = useState(true);
-
     const { value: currentConfig, setValue: setCurrentConfig } = useLocalStore<string>(USER_SET_AI_MODEL_CONFIG, 'gpt-4o-mini')
     const { value: currentConfigValue, setValue: setCurrentConfigValue } = useLocalStore<IModel>(USER_SET_AI_MODEL_CONFIG_VALUE, {})
 
@@ -69,9 +66,8 @@ export const ModelSelect = (props: IModelSelectProps) => {
     };
 
     const onValueChange = async (value: string) => {
-
         if (value === 'new-model') {
-            setCurrentConfigValue({} as any);
+            setCurrentConfigValue(null);
             setOpen(true);
             return;
         }
@@ -79,6 +75,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
         const config = models.find(p => p.id == value);
         setModel(config.model as any);
         setProvider(config.provider);
+
         setCurrentConfig(value)
         setCurrentConfigValue(config);
 
@@ -332,14 +329,14 @@ export const ModelSelect = (props: IModelSelectProps) => {
                     <Plus
                         className="h-4 w-4 ml-1 cursor-pointer shrink-0"
                         onClick={() => {
-
+                            setCurrentConfigValue(null);
                             setOpen(true);
                         }}
                     />
                 )
             }
             <ModelSetting
-                value={currentConfigValue}
+                value={currentConfigValue as any}
                 onOpen={onOpen}
                 open={open}
                 onSave={onSave}
