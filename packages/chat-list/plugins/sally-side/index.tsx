@@ -55,7 +55,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // const { appendMsg } = this.context;
     // appendMsg(this.buildChatMessage(mark, 'text'))
   };
-  tools: any[] = ['search', 'create_images', 'get_page_content'];
+  tools: any[] = ['search', 'get_page_content'];
   agents: any[] = [];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

@@ -87,8 +87,13 @@ export default function ModelSetting(props: IModelSettingProps) {
         }
 
         const m = setting.model.trim();
+        let id = setting.id;
+        // models in sally, set id null
+        if (MODEL_LIST.some(p => p.value == setting.id)) {
+            id = null;
+        }
         const result = await gptApi.addModel({
-            id: setting.id,
+            id,
             provider: setting.provider,
             baseUrl: setting.baseUrl,
             model: m
@@ -146,7 +151,7 @@ export default function ModelSetting(props: IModelSettingProps) {
         setLoading(true);
 
         const list = await getModels(setting.baseUrl, setting.apiKey);
-        console.log(list);
+        // console.log(list);
         const options = list.data.map((item: any) => {
             return {
                 value: item.id,
@@ -168,11 +173,11 @@ export default function ModelSetting(props: IModelSettingProps) {
 
     const initSetting = async () => {
         const { model, custom, provider, baseUrl, id, apiKey } = value;
-        console.log(value)
+        // console.log(value)
         if (id) {
             const modelConfig = await getModelConfig(id);
             if (modelConfig) {
-                console.log(modelConfig)
+                // console.log(modelConfig)
                 setSetting({
                     id,
                     model,

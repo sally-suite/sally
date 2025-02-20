@@ -103,7 +103,7 @@ export default function Toolbar(props: IToolbarProps) {
                                     onActive={onToolItemClick.bind(null, plg.id)}
                                     selectedText={selectedText}
                                     selectedRange={selectedRange}
-                                    className={cn(styles.textGray)}
+                                    className="text-gray-700"
                                 />
                             </div>
                         )
@@ -121,7 +121,7 @@ export default function Toolbar(props: IToolbarProps) {
                                     height={15} width={15}
                                     selectedText={selectedText}
                                     selectedRange={selectedRange}
-                                    className={cn(styles.textGray)}
+                                    className="text-gray-700"
                                 />
                             </div>
                         )
@@ -138,19 +138,7 @@ export default function Toolbar(props: IToolbarProps) {
                     }
                 })
             }
-            {/* <div className={styles.barItem} onClick={openSidePanel}>
-                <Icon
-                    name="logo"
-                    style={{
-                        display: 'flex',
-                        height: 24,
-                        width: 24,
-                        flexShrink: 0,
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                    }}
-                />
-            </div> */}
+
             <DropdownMenu
                 options={settingOptions}
                 renderOption={(item) => {

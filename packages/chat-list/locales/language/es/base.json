@@ -29,6 +29,7 @@
   "common.openai_setting_notes": "Puedes usar Sally Chat de forma gratuita con tu clave de OpenAI. Puedes obtener una en este enlace <a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>.",
   "common.openai_setting_placeholder": "Ingresa tu clave de OpenAI",
   "common.confirm": "Confirmar",
+  "common.remove": "Eliminar",
   "common.reslect_and_confirm": "Volver a seleccionar y confirmar",
   "common.gemini_setting_placeholder": "Ingresa tu clave de API de Gemini",
   "common.gemini_setting_notes": "Puedes obtener la clave de API de Gemini en este enlace <a class='text-blue-700' target='_blank' href='https://makersuite.google.com/' rel='noreferrer'>Gemini AI</a>.",

@@ -47,7 +47,7 @@ export const NotSupportToolCallModel: { [x: string]: boolean } = {
 
 export const IsSupportToolCallModel = (model = '') => {
     const name = model.toLowerCase();
-    if (name.includes('gpt') || name.includes('o1') || name.includes('claude')) {
+    if (name.includes('gpt') || name.includes('o1') || name.includes('o3') || name.includes('claude')) {
         return true;
     }
     return false;
@@ -76,7 +76,7 @@ export const Providers = [
     },
     {
         id: 'openrouter',
-        name: 'OpenRouter',
+        name: 'OpenRouter🔥',
         baseUrl: 'https://openrouter.ai/api/v1',
         siteUrl: 'https://openrouter.ai/'
     },

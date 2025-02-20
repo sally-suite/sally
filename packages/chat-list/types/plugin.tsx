@@ -832,6 +832,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     tools: tarTools,
                     stream: stream
                 }, async (done: boolean, res: IChatResult, abort) => {
+                    console.log(res)
                     this.abort = abort;
                     isStream = true;
                     if (!res.content && !res.reasoning_content) {
@@ -849,6 +850,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
                             resMsg.content = content
                             updateMsg(resMsg._id, resMsg);
                         }
+                    }
+                    if (res.tool_calls && res.tool_calls.length > 0) {
+                        setTyping(true);
+                        setStatus('typing');
                     }
                     if (done) {
                         setStatus('done');

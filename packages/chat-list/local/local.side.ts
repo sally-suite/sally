@@ -290,6 +290,14 @@ export const setApiKey = async (provider: string, apiKey: string) => {
   return await setChromeStore(`${USER_SET_MODEL_API_KEY}_${provider}`, apiKey);
 };
 
+export const getBaseUrl = async (provider: string) => {
+  return await getChromeStore(`${USER_SET_MODEL_API_BASE_URL}_${provider}`);
+};
+
+export const setBaseUrl = async (provider: string, apiKey: string) => {
+  return await setChromeStore(`${USER_SET_MODEL_API_BASE_URL}_${provider}`, apiKey);
+};
+
 export async function getApiConfig(model?: string, provider?: string) {
 
   const tarModel = model || (await getChromeStore(USER_SET_AI_MODEL)) || DEFAULT_MODEL;

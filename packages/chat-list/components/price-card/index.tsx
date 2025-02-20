@@ -8,6 +8,7 @@ import {
 } from "chat-list/components/ui/hover-card";
 import { cn } from 'chat-list/lib/utils';
 import { formatNumber, formatNumberWithCommas } from 'chat-list/utils';
+import useChatState from 'chat-list/hook/useChatState';
 // import { PointConfig } from 'chat-list/config/price';
 
 const versions: any = {
@@ -25,7 +26,8 @@ const versions: any = {
 
 export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
     const { t } = useTranslation('base');
-    const { user, loading: userInfoLoading, points, checkUserState, setOpenLogin, setUserState } = useUserState();
+    const { user, loading: userInfoLoading, points, checkUserState, } = useUserState();
+    const { platform } = useChatState();
     function renderPoint(realPoints: number) {
         // const points = realPoints > 0 ? realPoints : 5000 + realPoints;
         if (realPoints < 0) {
@@ -46,7 +48,7 @@ export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
         return (
             <HoverCard >
                 <HoverCardTrigger asChild>
-                    <div className='text-xs rounded-full border py-[2px] px-2 cursor-pointer' onClick={refresh}>
+                    <div className='text-xs rounded-full border py-[2px] px-2 cursor-pointer'>
                         {user.version.toUpperCase()}
                     </div>
                 </HoverCardTrigger>
@@ -62,11 +64,15 @@ export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
                                 t('common.refresh_version', 'Refresh Version')
                             }
                         </div>
-                        <div className='link cursor-pointer' onClick={signOut} >
-                            {
-                                t('common.sign_out', 'Sign out')
-                            }
-                        </div>
+                        {
+                            (platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
+                                <div className='link cursor-pointer' onClick={signOut} >
+                                    {
+                                        t('common.sign_out', 'Sign out')
+                                    }
+                                </div>
+                            )
+                        }
                     </div>
                 </HoverCardContent>
             </HoverCard>
@@ -89,12 +95,15 @@ export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
                                     t('common.remaining_calls', 'Remaining:{num} credits', { 'num': formatNumberWithCommas(points) })
                                 }
                             </div>
-
-                            <div className='link cursor-pointer' onClick={signOut} >
-                                {
-                                    t('common.sign_out', 'Sign out')
-                                }
-                            </div>
+                            {
+                                (platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
+                                    <div className='link cursor-pointer' onClick={signOut} >
+                                        {
+                                            t('common.sign_out', 'Sign out')
+                                        }
+                                    </div>
+                                )
+                            }
                         </p>
                     )
                 }
@@ -117,11 +126,15 @@ export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
                                         t('common.refresh_version', 'Refresh Version')
                                     }
                                 </div>
-                                <div className='link cursor-pointer' onClick={signOut} >
-                                    {
-                                        t('common.sign_out', 'Sign out')
-                                    }
-                                </div>
+                                {
+                                    (platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
+                                        <div className='link cursor-pointer' onClick={signOut} >
+                                            {
+                                                t('common.sign_out', 'Sign out')
+                                            }
+                                        </div>
+                                    )
+                                }
                             </div>
                         </>
                     )

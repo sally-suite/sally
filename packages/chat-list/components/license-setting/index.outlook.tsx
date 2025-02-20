@@ -104,7 +104,6 @@ export default function LicenseSetting() {
     return (
         <>
             <Tooltip tip={t('common.login')}>
-                {/* <KeyRound name='openai' className="ml-1" width={16} height={16} onClick={showSignIn} /> */}
                 <div className='block text-xs rounded-full border px-2 cursor-pointer whitespace-nowrap' onClick={showSignIn}>
                     {t('common.login')}
                 </div>

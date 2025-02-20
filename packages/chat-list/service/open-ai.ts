@@ -2,6 +2,14 @@ import { IEmbeddingsBody } from 'chat-list/types/chat';
 import { getCurrentModelConfig } from 'chat-list/local/local';
 import { fail } from 'chat-list/components/ui/use-toast';
 
+export class ErrorWithCode extends Error {
+    code: number;
+    constructor(message: string, code: number) {
+        super(message);
+        this.code = code;
+    }
+}
+
 async function* makeTextSteamLineIterator(reader: ReadableStreamDefaultReader) {
     const utf8Decoder = new TextDecoder("utf-8");
     // let response = await fetch(fileURL);
@@ -79,8 +87,8 @@ export const chat = async (body: any) => {
         body: JSON.stringify(body)
     });
     if (!response.ok) {
-        fail(`Request failed with status ${response.status}`);
-        throw new Error(`Request failed with status ${response.status}`);
+        fail(`Request failed with status ${response.status} ${response.statusText}`);
+        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText}`, response.status);
     }
     const result = await response.json();
     // console.log(result)
@@ -101,8 +109,8 @@ export const models = async (baseUrl: string, apiKey: string) => {
     console.log(response);
     // check status
     if (!response.ok) {
-        fail(`Request failed with status ${response.status}`);
-        throw new Error(`Request failed with status ${response.status}`);
+        fail(`Request failed with status ${response.status} ${response.statusText}`);
+        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText}`, response.status);
     }
     const result = await response.json();
     // console.log(result)
@@ -126,8 +134,8 @@ export const chatStream = async (body: any, callback: any) => {
     });
     // const result = await response.json();
     if (!response.ok) {
-        fail(`Request failed with status ${response.status}`);
-        throw new Error(`Request failed with status ${response.status}`);
+        fail(`Request failed with status ${response.status} ${response.statusText}`);
+        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText}`, response.status);
     }
 
     const data = response.body;
@@ -204,7 +212,7 @@ export const embeddings = async (body: IEmbeddingsBody) => {
         body: JSON.stringify(body)
     });
     if (!response.ok) {
-        throw new Error(`Request failed with status ${response.status}`);
+        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText}`, response.status);
     } else {
         const result = await response.json();
         return result.data[0].embedding;

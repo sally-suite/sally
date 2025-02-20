@@ -49,8 +49,6 @@ interface IModel {
     id?: string, model: string, name?: string, custom?: boolean, provider?: string, apiKey?: string, baseUrl?: string,
 }
 
-
-
 export const ModelSelect = (props: IModelSelectProps) => {
     const { type = 'chat', className } = props;
     const [open, setOpen] = useState(false);
@@ -150,7 +148,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
         } else {
             tarModel = list[0];
         }
-        console.log('default model', tarModel);
+        // console.log('default model', tarModel);
         setModel(tarModel.model as GptModel);
         setProvider(tarModel.provider);
         setCurrentConfig(tarModel.id);
@@ -199,7 +197,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
                         name: item.model,
                         provider: item.provider,
                         apiKey,
-                        baseUrl
+                        baseUrl: item.baseUrl || baseUrl
                     })
                 }
                 modelList = modelList.concat(ms);
@@ -266,7 +264,6 @@ export const ModelSelect = (props: IModelSelectProps) => {
     const initModelList = async () => {
         setLoading(true);
         const list = await loadModels();
-        console.log(list)
         setModels(list);
         setDefaultModel(list);
         setLoading(false);
@@ -335,6 +332,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
                     <Plus
                         className="h-4 w-4 ml-1 cursor-pointer shrink-0"
                         onClick={() => {
+
                             setOpen(true);
                         }}
                     />

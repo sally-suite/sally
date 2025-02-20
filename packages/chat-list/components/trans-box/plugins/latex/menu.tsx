@@ -6,7 +6,7 @@ import { tools } from 'chat-list/service/latex'
 import { IIconButtonProps } from '../types'
 
 export default function menu(props: IIconButtonProps) {
-    const { onActive, children } = props;
+    const { onActive, children, className = '' } = props;
     const { t } = useTranslation(['latex'])
     const [options, setOptions] = useState([])
 
@@ -45,7 +45,7 @@ export default function menu(props: IIconButtonProps) {
     }, [])
 
     return (
-        <DropdownMenu options={options} onChange={onMenuSelect}>
+        <DropdownMenu options={options} onChange={onMenuSelect} className={className}>
             {children ? children : <Braces height={16} width={16} />}
         </DropdownMenu>
     )

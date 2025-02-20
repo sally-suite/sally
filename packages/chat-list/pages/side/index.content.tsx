@@ -515,12 +515,24 @@ const App = () => {
             }
             setBarVisible(false);
         }
+        const handleKeyDown = (e: any) => {
+            if (e.key === 'Escape') {
+                setBarVisible(false);
+            }
+            const selection = window.getSelection();
+            const selectedText = selection.toString().trim();
+            if (!selectedText) {
+                setBarVisible(false);
+            }
+        }
         document.addEventListener('mousedown', handleMouseDown);
         document.addEventListener('mouseup', handleMouseUp);
+        document.addEventListener('keyup', handleKeyDown);
 
         return () => {
             document.removeEventListener('mousedown', handleMouseDown);
             document.removeEventListener('mouseup', handleMouseUp);
+            document.removeEventListener('keyup', handleKeyDown);
         };
     }, [barVisible, localDisable, globalDisable, isPined]);
 
@@ -607,7 +619,6 @@ const App = () => {
                 })
             }
 
-
             <div ref={editorRef}
                 onMouseDown={handleMouseDown}
                 className={cn(styles.sidebar)}
@@ -617,72 +628,10 @@ const App = () => {
                     overflow: "hidden",
                 }}
             >
-                {/* <div
-                    className={cn(styles.group, {
-                        [styles.groupGreen]: pageChatEnable,
-                        [styles.groupGray]: !pageChatEnable,
-                    })}
-                    onClick={() => setPageChatEnable(!pageChatEnable)}
-                >
-                    <MessagesSquare
-                        height={28}
-                        width={18}
-                        className={cn({
-                            [styles.textGreen]: pageChatEnable,
-                            [styles.textGray]: !pageChatEnable,
-                        })}
-                    />
-                </div> */}
-
-                {/* <div
-                    className={cn(styles.group, styles.groupGray)}
-                >
-                    <ScreenShot onScreenshot={onScreenshot} />
-                </div> */}
-
-
-                {/* {
-                    plugins.map((plg) => {
-                        const Icon = plg.icon;
-                        return (
-                            <div
-                                key={plg.id}
-                                className={cn(styles.barItem, {
-                                    [styles.active]: boxVisible[plg.id],
-                                })}
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setBoxPosition({
-                                        top: position.top - 180,
-                                        left: window.innerWidth - 400,
-                                    })
-                                    setBoxVisible({ [plg.id]: true })
-                                }}
-                            >
-                                <Icon
-                                    height={16}
-                                    width={16}
-
-                                    className={cn(styles.textGray)}
-                                />
-                            </div>
-                        )
-                    })
-                } */}
-
-                {/* <div className={styles.barItem} onClick={showDisableSetting} >
-                    <Ban height={16}
-                        width={16} className={styles.textGray} />
-                </div> */}
                 <div className={styles.barItem} onClick={showSetting} >
                     <Settings height={16}
                         width={16} className={styles.textGray} />
                 </div>
-                {/* <div className={styles.barItem} onClick={showToolbar} >
-                    <Wrench height={16}
-                        width={16} className={styles.textGray} />
-                </div> */}
                 <div className={styles.barItem} onClick={showChat} >
                     <MessagesSquare height={16}
                         width={16} className={styles.textGray} />
@@ -706,28 +655,7 @@ const App = () => {
                 </div>
 
             </div>
-            {/* {
-                settingVisible && (
-                    <Container isVisible={settingVisible} title={t('setting')} position={boxPosition} onClose={() => {
-                        setSettingVisible(false);
-                    }}  >
-                        <Setting
-                            list={list}
-                            onChange={(value) => {
-                                setList(value);
-                            }}
-                            onClose={() => {
-                                setSettingVisible(false);
-                            }}
-                            disableSetting={{ localDisable, globalDisable }}
-                            onDisableSetting={(value) => {
-                                setLocalDisable(value.localDisable);
-                                setGlobalDisable(value.globalDisable);
-                            }}
-                        />
-                    </Container>
-                )
-            } */}
+
             <Container
                 isVisible={isShowAuth()}
                 title={t('base:common.login')}
@@ -737,21 +665,7 @@ const App = () => {
                 }}
             >
                 <div className='pb-2 flex flex-col items-center'>
-                    {/* <Button
-                        className="mb-1 h-10 pr-4 rounded-full"
-                        onClick={onGoogleLogin}
-                    >
-                        <img
-                            className='h-6 w-6'
-                            src={chromePng}
-                            height={28}
-                            width={28}
-                            alt="google"
-                        />
-                        <span className="ml-2">Sign in with Google</span>
-                    </Button>
 
-                    <hr className='my-2 bg-gray-500 w-[80%]' /> */}
                     <div className='flex flex-row space-x-1 py-2 w-full'>
                         <Input className='h-8 flex-1' placeholder={t('base:common.license.input_placeholder')}
                             value={licenseKey}
@@ -794,21 +708,6 @@ const App = () => {
                     }}
                 />
             </Container>
-
-            {/* {
-                disableVisible && (
-                    <Container title={t('disable_setting')} position={boxPosition} onClose={() => {
-                        setDisableVisible(false);
-                    }} >
-                        <DisableSetting value={{ temporaryDisable, localDisable, globalDisable }} onChange={(value) => {
-                            setTemporaryDisable(value.temporaryDisable);
-                            setLocalDisable(value.localDisable);
-                            setGlobalDisable(value.globalDisable);
-                        }}>
-                        </DisableSetting>
-                    </Container>
-                )
-            } */}
 
         </div>
     );

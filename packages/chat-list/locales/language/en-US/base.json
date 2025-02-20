@@ -34,6 +34,7 @@
   "common.openai_setting_notes": " You can use Sally Chat by free using your OpenAI Key,you can get one at this link <a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>.",
   "common.openai_setting_placeholder": "Input your OpenAI Key",
   "common.confirm": "Confirm",
+  "common.remove": "Remove",
   "common.reslect_and_confirm": "Reselect and Confirm",
   "common.gemini_setting_placeholder": "Input your Gemini API Key",
   "common.gemini_setting_notes": "You can get the Gemini API Key at this link <a class='text-blue-700' target='_blank' href='https://makersuite.google.com/' rel='noreferrer'>Gemini AI</a>.",

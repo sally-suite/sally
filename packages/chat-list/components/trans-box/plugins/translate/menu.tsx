@@ -8,7 +8,7 @@ import { Input } from 'chat-list/components/ui/input'
 import useLanguages from './useLanguages';
 
 export default function menu(props: IIconButtonProps) {
-    const { onActive, children } = props;
+    const { onActive, children, className } = props;
     const { t } = useTranslation(['latex']);
     const { dir } = useDir()
     // const [options, setOptions] = useState([]);
@@ -53,6 +53,7 @@ export default function menu(props: IIconButtonProps) {
 
     return (
         <DropdownMenu
+            className={className}
             options={langs}
             onChange={onMenuSelect}
             renderOption={(item, i) => {

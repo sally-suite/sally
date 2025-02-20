@@ -13,6 +13,8 @@ import { chatByPrompt } from 'chat-list/service/message';
 import { ImageSearchResult } from 'chat-list/types/search';
 import { ImageGenerations } from 'chat-list/types/image';
 import { getApiConfig } from 'chat-list/local/local';
+import Tooltip from '../tooltip';
+import { HelpCircle } from 'lucide-react';
 
 
 export default function ToolList() {
@@ -172,7 +174,7 @@ export default function ToolList() {
 
     return (
         <div className='flex flex-col text-sm'>
-            <p className='markdown py-1'>
+            {/* <p className='markdown py-1'>
                 {t('sheet.agent.sally.choose_tool')}
             </p>
             <div className='grid grid-cols-2 gap-2 mt-1'>
@@ -192,7 +194,16 @@ export default function ToolList() {
             </div>
             <p className=' py-1 mt-4'>
                 {t('doc.agent.sally.choose_tool')}
+            </p> */}
+            <p className=' font-semibold text-lg py-1 mb-4'>
+                Hi, I&apos;m Sally, Welcome. 👋
             </p>
+            <h3 className='py-1 text-base flex flex-row items-center'>
+                {t('common.tools')}
+                <Tooltip className='' tip={t('common.inside_tool_tip', 'Select the text in the document and use the following tools.')}>
+                    <HelpCircle className='text-gray-500 ml-1' height={16} width={16} />
+                </Tooltip>
+            </h3>
             <div className='grid grid-cols-1 gap-2 mt-1'>
                 <div className='grid grid-cols-2 sm:grid-cols-4 gap-1 mt-2 '>
                     {

@@ -7,7 +7,7 @@ import { tools } from 'chat-list/service/writing'
 
 
 export default function menu(props: IIconButtonProps) {
-    const { onActive, children } = props;
+    const { onActive, children, className } = props;
     const { t } = useTranslation(['side', 'translate'])
     const [options, setOptions] = useState([])
 
@@ -50,7 +50,7 @@ export default function menu(props: IIconButtonProps) {
     }, [])
 
     return (
-        <DropdownMenu options={options} onChange={onMenuSelect}>
+        <DropdownMenu options={options} onChange={onMenuSelect} className={className}>
             {children ? children : <PencilLine height={16} width={16} />}
         </DropdownMenu>
 

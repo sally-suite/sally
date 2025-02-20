@@ -52,7 +52,7 @@ export default function index() {
                     )
                 }
                 {
-                    !userInfoLoading && (platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
+                    !userInfoLoading && (
                         <LicenseSetting />
                     )
                 }

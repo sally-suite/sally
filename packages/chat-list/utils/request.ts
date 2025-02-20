@@ -101,7 +101,7 @@ export class Request {
       const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, config);
       const response = await fetch(fullUrl, mergedConfig);
       if (!response.ok) {
-        throw new ErrorWithCode(`Request failed with status ${response.status}`, response.status);
+        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText}`, response.status);
       }
 
       const res = await response.json();
