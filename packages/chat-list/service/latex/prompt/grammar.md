@@ -7,3 +7,9 @@ Check for:
 4. Common academic writing mistakes.
 
 Provide specific suggestions for improvements.
+
+INPUT:
+{{input}}
+
+OUTPUT:
+[Response in the language INPUT text ]

@@ -8,3 +8,9 @@ Include:
 4. Main conclusions.
 
 Keep within 250 words and maintain academic tone.
+
+INPUT:
+{{input}}
+
+OUTPUT:
+[Response in the language INPUT text ]

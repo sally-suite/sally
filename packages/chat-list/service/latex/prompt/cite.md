@@ -7,3 +7,9 @@ For each suggestion, provide:
 3. Suggested citation placement.
 
 Focus on seminal works and recent research (past 5 years).
+
+INPUT:
+{{input}}
+
+OUTPUT:
+[Response in the language INPUT text ]

@@ -27,3 +27,9 @@ OUTPUT SAMPLE:
     \label{tab:2x2_table}
 \end{table}
 ```
+
+INPUT:
+{{input}}
+
+OUTPUT:
+[Response in the language INPUT text ]

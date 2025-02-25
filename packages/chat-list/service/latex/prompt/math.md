@@ -15,3 +15,9 @@ inline mode:
 ```latex
 \(\frac{1}{2} \times \pi \times r^2\)
 ```
+
+INPUT:
+{{input}}
+
+OUTPUT:
+[Response in the language INPUT text ]

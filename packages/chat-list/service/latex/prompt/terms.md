@@ -6,3 +6,9 @@ Provide:
 3. Consistent terminology throughout.
 
 Ensure terms are widely accepted in the field.
+
+INPUT:
+{{input}}
+
+OUTPUT:
+[Response in the language INPUT text ]

@@ -8,3 +8,9 @@ Check for:
 5. Layout consistency.
 
 Suggest specific improvements for better maintainability and output quality.
+
+INPUT:
+{{input}}
+
+OUTPUT:
+[Response in the language INPUT text ]

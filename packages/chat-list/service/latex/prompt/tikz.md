@@ -7,3 +7,9 @@ Include:
 4. Comments explaining key parts.
 
 Consider both readability and maintainability in the code.
+
+INPUT:
+{{input}}
+
+OUTPUT:
+[Response in the language INPUT text ]

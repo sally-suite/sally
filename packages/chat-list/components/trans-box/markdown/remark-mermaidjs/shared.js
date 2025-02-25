@@ -7,6 +7,8 @@ import { visit } from 'unist-util-visit';
  */
 export function extractCodeBlocks(ast) {
   const instances = [];
+
+  console.log(visit);
   visit(ast, { type: 'code', lang: 'mermaid' }, (node, index, parent) => {
     instances.push([node, index, parent]);
   });

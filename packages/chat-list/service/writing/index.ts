@@ -3,9 +3,10 @@ import { IChatResult } from 'chat-list/types/chat';
 import api from "@api/index";
 import gpt from '@api/gpt';
 
-import { Heading, ImagePlus, ListEnd, Maximize2, Minimize2, Pen, SmilePlus, SpellCheck2, Wand2, Table, Sparkles, Star } from 'lucide-react';
+import { Heading, ImagePlus, ListEnd, Maximize2, Minimize2, Pen, SmilePlus, SpellCheck2, Wand2, Table, Sparkles, Star, List } from 'lucide-react';
 import { ImageSearchResult } from 'chat-list/types/search';
 import { ImageGenerations } from 'chat-list/types/image';
+import { template } from 'chat-list/utils';
 
 export const tones = [
     {
@@ -45,7 +46,7 @@ export const tones = [
 
 export const tools = [
     {
-        code: 'optimize',
+        code: 'rephrase',
         name: 'Improve writing',
         tip: 'Optimize selected text',
         icon: Wand2
@@ -94,19 +95,25 @@ export const tools = [
         icon: Pen
     },
     {
-        code: 'grammar',
+        code: 'grammar_check',
         name: 'Fix spelling and grammar',
         tip: 'Fix spelling and grammar',
         icon: SpellCheck2
     },
     {
-        code: 'visualize_as_table',
+        code: 'convert_to_table',
         name: 'Visualize as Table',
         tip: 'Visualize as Table',
         icon: Table
     },
     {
-        code: 'emoji',
+        code: 'convert_to_list',
+        name: 'Visualize as List',
+        tip: 'Visualize as List',
+        icon: List
+    },
+    {
+        code: 'add_emoji',
         name: "Emoji",
         tip: 'Add emoji to selected text',
         icon: SmilePlus
@@ -214,7 +221,10 @@ export const writing = async (text: string, prompt: string, callback?: (done: bo
     if (!text) {
         return;
     }
-    const input = `${prompt}\n\nUSER INPUT:\n${text}\n\nOUTPUT:`;
+
+    const input = template(prompt, {
+        input: text
+    })
 
     const result = await chatByPrompt("", input, {
         temperature: 0.7,

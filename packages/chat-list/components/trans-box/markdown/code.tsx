@@ -13,13 +13,12 @@ export const Code = (props: any) => {
     const { children, selectedRange } = props;
     const codeProps = children[0].props;
     const script: string = codeProps.children[0];
-
     const lng = useMemo(() => {
         const codeClass = codeProps.className;
-        const match = /language-(\w+)/.exec(codeClass || '')
+        const match = /language-(\w+)/.exec(codeClass || '');
         const lng = match ? match[1] : '';
         return lng;
-    }, [])
+    }, [codeProps.className]);
     const [copyOk, setCopyOk] = React.useState(false);
 
     const [expand, setExpand] = useState(false);

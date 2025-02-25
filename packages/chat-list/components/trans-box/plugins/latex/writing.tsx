@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, StopCircle } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
 import { SendButton } from 'chat-list/components/composer/Composer/SendButton';
-import writing, { } from 'chat-list/service/writing'
 import Markdown from '../../markdown';
 import ReplaceAction from '../../actions/Replace';
 import CopyAction from '../../actions/Copy';
@@ -15,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { insertImage } from 'chat-list/utils/writing';
 import { throttle } from 'chat-list/utils';
 import prompts from 'chat-list/service/latex/prompt';
+import writing, { } from 'chat-list/service/latex'
 import Container from '../../container';
 import Button from '../../button';
 import commonPrompt from './common.md';
@@ -144,7 +144,7 @@ const App = (props: IPluginComponentProps) => {
   }, [selectedText])
 
   const Icon = params.icon;
-
+  console.log(outputText)
   return (
     <Container
       title={`${t('latex')}`}

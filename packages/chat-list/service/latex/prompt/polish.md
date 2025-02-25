@@ -5,3 +5,9 @@ Focus on:
 2. Clear logical flow
 3. Concise expression
 4. Proper transitions.
+
+INPUT:
+{{input}}
+
+OUTPUT:
+[Response in the language INPUT text ]

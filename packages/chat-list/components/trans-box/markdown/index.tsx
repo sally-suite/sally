@@ -66,7 +66,9 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   useEffect(() => {
     setRoot(container.current)
   }, []);
+
   const content = replaceImageLinks(children);
+
   return (
     <div className={cn(styles.container, className)}>
       <div ref={container}>
@@ -94,7 +96,6 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
             rehypePlugins={[rehypeMathjax]}
           />
         </ErrorBoundary>
-
       </div>
       {copyContentBtn && (
         <BubbleMenu

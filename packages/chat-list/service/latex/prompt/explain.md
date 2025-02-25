@@ -6,3 +6,9 @@ Provide:
 3. Common customization options
 4. Potential issues to watch for
 5. Best practices for this usage.
+
+INPUT:
+{{input}}
+
+OUTPUT:
+[Response in the language INPUT text ]

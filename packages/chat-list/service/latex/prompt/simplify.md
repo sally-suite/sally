@@ -7,3 +7,9 @@ Focus on:
 4. Removal of unnecessary jargon.
 
 Keep the academic validity but enhance understanding.
+
+INPUT:
+{{input}}
+
+OUTPUT:
+[Response in the language INPUT text ]

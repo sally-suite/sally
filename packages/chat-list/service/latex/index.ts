@@ -100,7 +100,7 @@ export const writing = async (text: string, prompt: string, callback?: (done: bo
     }
 
     const input = template(prompt, {
-        selection: text
+        input: text
     });
 
     const result = await chatByPrompt("", input, {
@@ -110,3 +110,5 @@ export const writing = async (text: string, prompt: string, callback?: (done: bo
 
     return result;
 };
+
+export default writing;

@@ -7,3 +7,9 @@ Include:
 4. Connection to broader context.
 
 Maintain academic rigor and add appropriate transition sentences.
+
+INPUT:
+{{input}}
+
+OUTPUT:
+[Response in the language INPUT text ]

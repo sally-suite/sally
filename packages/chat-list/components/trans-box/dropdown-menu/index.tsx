@@ -105,7 +105,7 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ className, align, onOpen, o
                     style={{ top: menuPosition.top, left: menuPosition.left }}
                 >
                     <div
-                        className=" rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 border  max-h-96 overflow-auto"
+                        className=" rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 border  max-h-96 "
                     >
                         <div className="py-1" onClick={(e) => {
                             e.stopPropagation();
