@@ -62,6 +62,7 @@ export default function ModelSetting(props: IModelSettingProps) {
         provider: '',
         model: value?.model,
         baseUrl: value?.baseUrl,
+        custom: value?.custom,
         apiKey: ''
     });
     const [provider, setProvider] = useState(null);
@@ -83,7 +84,7 @@ export default function ModelSetting(props: IModelSettingProps) {
 
         const m = setting.model.trim();
         const result = await gptApi.addModel({
-            id: setting.custom ? null : setting.id,
+            id: setting.custom ? setting.id : null,
             provider: setting.provider,
             baseUrl: setting.baseUrl,
             model: m
@@ -92,7 +93,7 @@ export default function ModelSetting(props: IModelSettingProps) {
         await setModelConfig(result.id, setting);
 
         await onSave({
-            ...result,
+            ...result
         });
     };
     const handleRemove = async () => {
@@ -142,7 +143,6 @@ export default function ModelSetting(props: IModelSettingProps) {
         setLoading(true);
 
         const list = await getModels(setting.baseUrl, setting.apiKey);
-        // console.log(list);
         const options = list.data.map((item: any) => {
             return {
                 value: item.id,
@@ -174,11 +174,9 @@ export default function ModelSetting(props: IModelSettingProps) {
             return;
         }
         const { model, custom, provider, baseUrl, id, apiKey } = value;
-        // console.log(value)
         if (id) {
             const modelConfig = await getModelConfig(id);
             if (modelConfig) {
-                // console.log(modelConfig)
                 setSetting({
                     id,
                     model,
@@ -211,12 +209,10 @@ export default function ModelSetting(props: IModelSettingProps) {
     }
 
     useEffect(() => {
-        if (!open) {
-            return;
-        }
+
         initSetting();
 
-    }, [open, value]);
+    }, [value]);
 
     return (
         <Modal

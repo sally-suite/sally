@@ -87,7 +87,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
         }
 
     };
-    const onSave = async ({ id, model, apiKey, baseUrl, provider }: IModel) => {
+    const onSave = async ({ id, model, provider }: IModel) => {
 
         setHasKey(true);
         const list = await loadModels();
@@ -95,7 +95,8 @@ export const ModelSelect = (props: IModelSelectProps) => {
         setModel(model as GptModel);
         setProvider(provider);
         setCurrentConfig(id)
-        setCurrentConfigValue({ id, model, apiKey, baseUrl, provider });
+        const val = list.find(p => p.id == id);
+        setCurrentConfigValue(val);
         setCustom(true);
         setOpen(false);
 
@@ -145,7 +146,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
         } else {
             tarModel = list[0];
         }
-        // console.log('default model', tarModel);
+        console.log('default model', tarModel);
         setModel(tarModel.model as GptModel);
         setProvider(tarModel.provider);
         setCurrentConfig(tarModel.id);
