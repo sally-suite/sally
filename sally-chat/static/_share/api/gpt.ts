@@ -161,8 +161,8 @@ class GptService implements IGptService {
         }
         return openai.generateImages(body);
     }
-    addModel = (model: string, provider?: string) => {
-        return api.addModel({ model, provider });
+    addModel = (value: { id?: string, model: string, provider?: string, baseUrl?: string }) => {
+        return api.addModel(value);
     };
     getModels: () => Promise<{ model: string, provider?: string, baseUrl: string }[]> = () => {
         return api.getModels({});
