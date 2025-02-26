@@ -25,7 +25,7 @@ import Markdown from 'chat-list/components/markdown';
 import { Info, XCircle } from 'lucide-react';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { Alert, AlertDescription } from '../ui/alert';
-import { getApiConfig } from 'chat-list/local/local';
+import { getApiConfig, getCurrentModelConfig } from 'chat-list/local/local';
 
 
 interface ICardPrompByRowProps {
@@ -137,7 +137,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
         setProgress(Math.floor((m + 1) / prompts.length * 100));
         continue;
       }
-      const { apiKey } = await getApiConfig();
+      const { apiKey } = await getCurrentModelConfig();
       const { content } = await chat({
         messages,
         model: apiKey ? undefined : 'gpt-4o-mini'
@@ -169,7 +169,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
       role: 'user',
       content: prompt,
     }];
-    const { apiKey } = await getApiConfig();
+    const { apiKey } = await getCurrentModelConfig();
     const { content } = await chat({
       messages,
       stream: false,

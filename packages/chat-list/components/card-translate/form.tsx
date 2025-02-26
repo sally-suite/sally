@@ -5,7 +5,6 @@ import toast from "chat-list/components/ui/use-toast";
 import useLocalStore from "chat-list/hook/useLocalStore";
 import {
   SHEET_CHAT_LANGUAGE_HISTORY,
-  SHEET_CHAT_TO_LANG,
   SHEET_CHAT_TRANSLATE_MODE,
 } from "chat-list/config/translate";
 import TransStyleList from "../trans-style-list";
@@ -18,7 +17,7 @@ import { extractJsonDataFromMd, isTwoDimensionalArray, template } from "chat-lis
 import useChatState from "chat-list/hook/useChatState";
 import Progress from "../progress";
 import transDataPrompt from './promps/translate.md';
-import { getApiConfig } from "chat-list/local/local";
+import { getCurrentModelConfig } from "chat-list/local/local";
 import { X } from "lucide-react";
 
 export function buildTransLateMessages(data: string[][], sourceLanguage: string, targetLanguage: string, style: string) {
@@ -105,7 +104,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         targetLanguage,
         style || 'Formal'
       );
-      const { apiKey } = await getApiConfig();
+      const { apiKey } = await getCurrentModelConfig();
       const result = await context.chat({
         model: apiKey ? undefined : 'gpt-4o-mini',
         messages,

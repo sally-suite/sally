@@ -12,7 +12,7 @@ import VisionRender from 'chat-list/components/render-vision';
 import React from 'react';
 import i18n from 'chat-list/locales/i18n';
 import imagePng from 'chat-list/assets/img/image.png';
-import { getApiConfig } from 'chat-list/local/local';
+import { getCurrentModelConfig } from 'chat-list/local/local';
 
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.vision', 'Vision');
@@ -73,7 +73,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
       msg = await this.convertMessage({ text, files, type: 'parts' } as any);
     }
 
-    const apiKey = await getApiConfig();
+    const { apiKey } = await getCurrentModelConfig();
     if (apiKey) {
       try {
         return await super.onReceive({ _id: message._id, role: message.role, content: msg.content }, {

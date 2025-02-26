@@ -2,20 +2,14 @@ import React, { useEffect, useState } from 'react';
 import styles from './index.module.css';
 import plugins from '../plugins'
 // import useChromeStore from 'chat-list/hook/useChromeStore';
-import Toolbar from '../toolbar';
 import Checkbox from '../checkbox';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitch from '../language-switch'
 import useDir from '../store/useDir';
 import { Input } from 'chat-list/components/ui/input';
 import { getApiConfig, getModel, getProvider, setApiConfig, setModel, setProvider } from 'chat-list/local/local';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'chat-list/components/ui/select';
-import { cn } from 'chat-list/lib/utils';
-import { MODEL_LIST } from 'chat-list/config/llm';
 import DropdownMenu from '../dropdown-menu';
-import { ChevronUp, X } from 'lucide-react';
 import { Button } from 'chat-list/components/ui/button';
-import { ModelIcon, ModelTip, Providers } from 'chat-list/config/model';
 import { Badge } from 'chat-list/components/ui/badge';
 
 import gptApi from '@api/gpt'
@@ -78,7 +72,11 @@ export default function Setting(props: ISettingProps) {
         setApiConfig(setting.model, setting.apiKey, setting.baseUrl, setting.provider);
         setModel(setting.model);
         setProvider(setting.provider);
-        await gptApi.addModel(setting.model, setting.provider)
+        await gptApi.addModel({
+            model: setting.model,
+            baseUrl: setting.baseUrl,
+            provider: setting.provider
+        })
         onClose?.();
     }
 

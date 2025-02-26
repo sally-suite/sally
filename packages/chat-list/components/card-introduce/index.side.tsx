@@ -12,7 +12,7 @@ import gpt from '@api/gpt';
 import { chatByPrompt } from 'chat-list/service/message';
 import { ImageSearchResult } from 'chat-list/types/search';
 import { ImageGenerations } from 'chat-list/types/image';
-import { getApiConfig } from 'chat-list/local/local';
+import { getApiConfig, getCurrentModelConfig } from 'chat-list/local/local';
 import Tooltip from '../tooltip';
 import { HelpCircle } from 'lucide-react';
 
@@ -148,7 +148,7 @@ export default function ToolList() {
                 role: 'user',
                 content: prompt
             });
-            const { apiKey } = await getApiConfig();
+            const { apiKey } = await getCurrentModelConfig();
             await chat({
                 stream: true,
                 model: apiKey ? undefined : 'gpt-4o-mini',

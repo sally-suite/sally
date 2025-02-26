@@ -4,7 +4,7 @@ import { PromptType, callPrompt } from './writing/util'
 import { insertMarkdown, insertFootnoteToDoc } from '../_share/add-on/mark-katex';
 import { extractJsonDataFromMd, sleep, StreamingMarkdownProcessor } from 'chat-list/utils';
 import api from '@api/index';
-import { getApiConfig } from 'chat-list/local/local';
+import { getCurrentModelConfig } from 'chat-list/local/local';
 
 Office.onReady(async () => {
 
@@ -41,7 +41,7 @@ async function generate(name: PromptType, event: any, position: string = Word.In
 
       // 创建Markdown处理器实例
       const markdownProcessor = new StreamingMarkdownProcessor();
-      const { apiKey } = await getApiConfig();
+      const { apiKey } = await getCurrentModelConfig();
       await callPrompt(name, text, {
         model: apiKey ? undefined : 'gpt-4o-mini',
         stream: true,
@@ -132,7 +132,7 @@ async function spellCheck(event: any) {
       const messageRange = selection.insertText('Checking...\n', Word.InsertLocation.after);
 
       await context.sync();
-      const { apiKey } = await getApiConfig();
+      const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt('spell_check', text, {
         model: apiKey ? undefined : 'gpt-4o-mini',
         stream: false,
@@ -192,7 +192,7 @@ async function grammarCheck(event: any) {
       const messageRange = selection.insertText('Checking...\n', Word.InsertLocation.after);
 
       await context.sync();
-      const { apiKey } = await getApiConfig();
+      const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt('spell_grammar', text, {
         model: apiKey ? undefined : 'gpt-4o-mini',
         stream: false,
@@ -254,7 +254,7 @@ async function addCitation(event: any) {
       const text = selection.text;
       let range = selection.insertText('Searching...\n', Word.InsertLocation.after);
       await context.sync();
-      const { apiKey } = await getApiConfig();
+      const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt(name, text, {
         model: apiKey ? undefined : 'gpt-4o-mini',
         stream: false,
@@ -305,7 +305,7 @@ async function reviewComment(event: any) {
       const messageRange = selection.insertText('Reviewing...\n', Word.InsertLocation.after);
 
       await context.sync();
-      const { apiKey } = await getApiConfig();
+      const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt('review_comment', text, {
         model: apiKey ? undefined : 'gpt-4o-mini',
         stream: false,
@@ -358,7 +358,7 @@ async function correctComment(event: any) {
       const messageRange = selection.insertText('Correcting...\n', Word.InsertLocation.after);
 
       await context.sync();
-      const { apiKey } = await getApiConfig();
+      const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt('correct_comment', text, {
         model: apiKey ? undefined : 'gpt-4o-mini',
         stream: false,
@@ -413,7 +413,7 @@ async function detecAIComment(event: any) {
       const messageRange = selection.insertText('Detecting...\n', Word.InsertLocation.after);
 
       await context.sync();
-      const { apiKey } = await getApiConfig();
+      const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt('detect', text, {
         model: apiKey ? undefined : 'gpt-4o-mini',
         stream: false,
