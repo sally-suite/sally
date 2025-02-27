@@ -30,23 +30,19 @@ OUTPUT SAMPLE:
   "table_of_contents": ["Introduction", "Goals", "Summary"],
   "slides": [
     {
-      "title": "Introduction",
-      "description": "How the project started."
+      "title": "Introduction"
     },
     {
       "title": "Goals",
-      "type": "list",
-      "description": "Content about the project goals."
+      "type": "list"
     },
     {
       "title": "Summary",
-      "type": "table",
-      "description": "Summary of slids."
+      "type": "table"
     },
     {
       "title": "Sale",
-      "type": "chart",
-      "description": "Summary of slids."
+      "type": "chart"
     }
   ],
   "theme": "sleek"

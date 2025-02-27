@@ -61,7 +61,7 @@ export default function EricPromote() {
             <Modal
                 closeText=""
                 confirmText='Chat with Eric'
-                showClose={false}
+                showClose={true}
                 showConfirm={false}
                 title={"Version Expired"}
                 open={showAlert}

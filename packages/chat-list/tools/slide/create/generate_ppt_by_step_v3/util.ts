@@ -54,11 +54,12 @@ export const generateCatalog = async (outline: string, reference: string, pageNu
 };
 
 export const generateOutline = async (input: string, pageNum: string, language: string, callback?: (done: boolean, result: any, stop: () => void) => void): Promise<string> => {
-    const result = await await chatByTemplate(outlinePrompt, {
+    const result = await chatByTemplate(outlinePrompt, {
         user_powerpoint_requirements: input,
         page_num: pageNum + '',
         language,
     }, {
+        stream: true,
         temperature: 0.8,
         max_tokens: 3000,
     }, callback);

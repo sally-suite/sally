@@ -144,7 +144,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         title: string;
         images: string[];
     }[], title: string, subTitle: string, status: 'generating' | 'done' = 'generating') => {
-        console.log(slideElements, slideImages, title, subTitle, status);
+        // console.log(slideElements, slideImages, title, subTitle, status);
         if (docType === 'chat') {
             setPreview({
                 title: title,
@@ -252,7 +252,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                 //     refer = result.join('\n');
                 // }
                 const page = await generatePage(item.title, item.description, catalog.table_of_contents, allRefer, language, item.type);
-                console.log(page);
+                // console.log(page);
                 let images: string[] = [];
                 if (isAddImage && page.type == 'list') {
                     images = await searchImage(page.image_search_keywords + ' png jpeg', 4);
@@ -286,7 +286,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                         })
                     }
                 ]);
-                console.log(slideElements);
+                // console.log(slideElements);
                 setSlides(slideElements);
                 setImages(slideImages);
                 // renderSlide(slideElements, slideImages, title, subTitle, 'generating')
