@@ -11,7 +11,7 @@ export default function EricPromote() {
 
     const { points, user, loading } = useUserState();
     const navigate = useNavigate();
-    const [isPromoteAlert, setIsPromoteAlert] = useState(false);
+    // const [isPromoteAlert, setIsPromoteAlert] = useState(false);
     // const { value: isPromoteAlert, setValue: setIsPromoteAlert, } = useLocalStore<boolean>('sally-promote-alert', false);
     const [showAlert, setShowAlert] = useState(false);
     const setAgent = (agent: string) => {
@@ -27,10 +27,10 @@ export default function EricPromote() {
         }
         navigate(`/${agent}`);
     };
-    const contact = () => {
-        setIsPromoteAlert(false);
-        setAgent('eric');
-    };
+    // const contact = () => {
+    //     // setIsPromoteAlert(false);
+    //     setAgent('eric');
+    // };
     useEffect(() => {
         if (loading) {
             return;
@@ -41,13 +41,11 @@ export default function EricPromote() {
         if (user.version !== 'trial') {
             return;
         }
-        if (isPromoteAlert) {
-            return;
-        }
+
         if (points <= 0 && Date.now() > user.exp) {
             setShowAlert(true);
         }
-    }, [loading, points, user, isPromoteAlert]);
+    }, [loading, points, user]);
 
     if (loading) {
         return null;
@@ -66,8 +64,7 @@ export default function EricPromote() {
                 title={"Version Expired"}
                 open={showAlert}
                 onClose={() => {
-                    // setShowAlert(false);
-                    // setIsPromoteAlert(true);
+                    setShowAlert(false);
                 }}
             >
                 <div className='markdown text-base '>
