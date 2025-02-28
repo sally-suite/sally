@@ -937,8 +937,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     break;
                 }
             }
-        }
-        finally {
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                console.log('Fetch aborted:')
+                return;
+            }
+            throw error;
+        } finally {
             setTyping(false);
             setStatus('done');
         }
@@ -1222,10 +1227,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     break;
                 }
             }
-        } catch (e) {
-            console.error(e);
-            setTyping(false);
-            setStatus('done');
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                console.log('Fetch aborted:')
+                return;
+            }
+            throw error;
         } finally {
             setTyping(false);
             setStatus('done');

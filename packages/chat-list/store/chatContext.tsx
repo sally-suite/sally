@@ -360,18 +360,6 @@ const ChatProvider = ({
           message.content = removeMentions(message.content);
           message.text = message.content;
         }
-
-        if (message.content == 'hello' || message.content == 'hi') {
-          await sleep(1000);
-          appendMsg(buildChatMessage('Hello! How can I assist you today?', 'text'));
-          return;
-        }
-
-        if (message.content == '你好' || message.content == '你好呀') {
-          await sleep(1000);
-          appendMsg(buildChatMessage('你好！有什么我可以帮助你的吗？', 'text',));
-          return;
-        }
         await plugin.onReceive(message);
         // check points, if points < 0, show message to user
       } catch (e) {

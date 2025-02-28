@@ -199,10 +199,6 @@ export const chatStream = async (body: any, callback: any) => {
         }
         return res;
     } catch (error) {
-        if (error.name === 'AbortError') {
-            console.log('Fetch aborted:')
-            return;
-        }
         // 可以在这里处理异常，例如上报错误，显示错误提示等
         console.error('Request failed:', error);
         console.log(error.stack);
