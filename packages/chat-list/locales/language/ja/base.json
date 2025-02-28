@@ -107,6 +107,7 @@
     "common.inside_tool_tip": "ドキュメント内のテキストを選択し、以下のツールを使用してください。",
     "common.prompt_tip": "保存されたプロンプトです。クリックすると素早くSallyに送信できます。",
     "common.sign_out": "サインアウト",
+    "common.stop_output": "停止",
     "doc.selected_text": "選択したテキスト:",
     "doc.translate": "翻訳",
     "doc.summarize": "要約",

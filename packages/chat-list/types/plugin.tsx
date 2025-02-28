@@ -898,7 +898,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     }
                     break;
                 }
-
                 if (result.content && (result.tool_calls && result.tool_calls.length > 0)) {
                     setTyping(true);
                     // this.push({ role: 'assistant', content: result.content })

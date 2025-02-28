@@ -110,6 +110,7 @@
   "common.inside_tool_tip": "حدد النص في المستند واستخدم الأدوات التالية.",
   "common.prompt_tip": "هذه هي مطالباتك المحفوظة. انقر لإرسالها بسرعة إلى سالي.",
   "common.sign_out": "تسجيل الخروج",
+  "common.stop_output": "إيقاف الإخراج",
   "doc.translate": "ترجمة",
   "doc.summarize": "تلخيص",
   "doc.rephrase": "إعادة الصياغة",

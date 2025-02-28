@@ -6,6 +6,7 @@ import { cn } from 'chat-list/lib/utils';
 import { ChevronsDown } from 'lucide-react';
 import { throttle } from 'chat-list/utils/common';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
+import Button from '../button';
 
 interface MessageListProps {
     className?: string;
@@ -99,6 +100,10 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
         onClear?.();
         setShowBackBottom(false);
     };
+
+    const onAbort = () => {
+        plugin
+    }
 
     useEffect(() => {
         // if (!wrapper.current) {

@@ -110,6 +110,7 @@
   "common.inside_tool_tip": "選擇文檔中的文本，並使用以下工具。",
   "common.prompt_tip": "這裡是您保存的提示。點擊即可快速發送給 Sally。",
   "common.sign_out": "登出",
+  "common.stop_output": "停止輸出",
   "doc.translate": "翻譯",
   "doc.summarize": "總結",
   "doc.rephrase": "改寫",

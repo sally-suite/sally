@@ -107,6 +107,7 @@
     "common.inside_tool_tip": "Wählen Sie den Text im Dokument aus und verwenden Sie die folgenden Werkzeuge.",
     "common.prompt_tip": "Hier sind Ihre gespeicherten Eingabeaufforderungen. Klicken Sie, um sie schnell an Sally zu senden.",
     "common.sign_out": "Abmelden",
+    "common.stop_output": "Ausgabe stoppen",
     "doc.translate": "Übersetzen",
     "doc.summarize": "Zusammenfassen",
     "doc.rephrase": "Optimieren",

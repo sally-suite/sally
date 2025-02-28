@@ -28,6 +28,8 @@ import Message from '../message';
 import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
 
 import EricPromote from '../eric-promo';
+import Button from '../button';
+import { StopCircle } from 'lucide-react';
 interface IChatListProps {
   className?: string;
 }
@@ -159,6 +161,12 @@ const App = (props: IChatListProps) => {
     return null;
   }
 
+  function onAbort() {
+    if (plugin) {
+      plugin.stop();
+    }
+  }
+
   useEffect(() => {
     if (!loading) {
       const loading = document.getElementById('loading');
@@ -245,6 +253,16 @@ const App = (props: IChatListProps) => {
             messages={messages}
             renderMessageContent={renderMessageContent}
           />
+        )
+      }
+      {
+        (typing || status == 'processing') && (
+          <div className='flex flex-row-reverse items-center justify-center mt-4 mb-10'>
+            <Button onClick={onAbort} className='w-auto rounded-full pl-0 pr-2' variant='outline'>
+              <StopCircle className='text-primary h-5 cursor-pointer pulse mr-1' />
+              {t('common.stop_output')}
+            </Button>
+          </div>
         )
       }
       <div className=' w-full flex flex-row items-center z-20 relative'>
