@@ -1,15 +1,16 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "chat-list/components/ui/dialog";
-import { Button } from "chat-list/components/ui/button";
+import { Button } from "chat-list/components/button";
 import api from '@api/index';
 import { Input } from '../ui/input';
-import { Loader2, Quote, Search } from 'lucide-react';
+import { Loader2, Quote } from 'lucide-react';
 import docApi from '@api/doc';
 import { Footnote, PublicationInfo } from 'chat-list/types/api/doc';
 import placeholder from './placeholder.json';
 import { useTranslation } from 'react-i18next';
-import { chatByPrompt, chatByTemplate } from 'chat-list/service/message';
+import { chatByTemplate } from 'chat-list/service/message';
 import addCitationPrompt from './add_citation.md';
+import extractCitationPrompt from './extract_citation.md';
 import { extractJsonDataFromMd } from 'chat-list/utils';
 import { cn } from 'chat-list/lib/utils';
 
@@ -35,10 +36,13 @@ interface SearchPaperResult {
     position: number;
     title: string;
     result_id: string;
+    data_cid: string;
     link: string;
     snippet: string;
     publication_info: PublicationInfo;
     inline_links: InlineLinks;
+    authors: any[];
+    publication: string;
 }
 
 interface Citation {
@@ -60,51 +64,62 @@ interface CitationModalProps {
     links: CitationLink[];
 }
 
-function extractFootnoteInfo(data: SearchPaperResult): Footnote {
-    console.log(data);
-    // 提取作者信息
-    const authors = data?.publication_info?.authors ?
-        data.publication_info?.authors?.map(author => {
-            const [lastName, initials] = author.name.split(' ').reduce((acc, name) => {
-                acc[0] = name; // lastName
-                acc[1] = acc[1] ? acc[1] + name.charAt(0) + '.' : name.charAt(0) + '.'; // initials
-                return acc;
-            }, ['', '']);
-            return { lastName, initials: initials.trim() };
-        }) :
-        data?.publication_info?.summary?.match(/(.*?)，|(.+?),/g)?.map(author => {
-            const name = author.replace('，', '').replace(',', '').trim();
-            const [lastName, ...initialsArr] = name.split(' ');
-            const initials = initialsArr.map(n => n.charAt(0) + '.').join('');
-            return { lastName, initials };
-        });
+async function extractFootnoteInfo(data: SearchPaperResult): Promise<Footnote> {
+    // console.log(data);
+    // // 提取作者信息
+    // const authors = data?.authors ?
+    //     data?.authors?.map(author => {
+    //         const [lastName, initials] = author.name.split(' ').reduce((acc: string[], name: string) => {
+    //             acc[0] = name; // lastName
+    //             acc[1] = acc[1] ? acc[1] + name.charAt(0) + '.' : name.charAt(0) + '.'; // initials
+    //             return acc;
+    //         }, ['', '']);
+    //         return { lastName, initials: initials.trim() };
+    //     }) :
+    //     data?.publication?.match(/(.*?)，|(.+?),/g)?.map(author => {
+    //         const name = author.replace('，', '').replace(',', '').trim();
+    //         const [lastName, ...initialsArr] = name.split(' ');
+    //         const initials = initialsArr.map(n => n.charAt(0) + '.').join('');
+    //         return { lastName, initials };
+    //     });
 
-    // 提取年份
-    const yearMatch = data?.publication_info?.summary?.match(/(\d{4})/);
-    const year = yearMatch ? parseInt(yearMatch[0]) : undefined;
+    // // 提取年份
+    // const yearMatch = data?.publication?.match(/(\d{4})/);
+    // const year = yearMatch ? parseInt(yearMatch[0]) : undefined;
 
-    // 提取期刊信息
-    const journalName = data?.publication_info?.summary?.replace(/…/g, '').match(/-\s*(.+?)\s*,/)?.[1] || "arXiv preprint"; // 从summary中提取期刊名称并去除省略号
+    // // 提取期刊信息
+    // const journalName = (data?.publication?.replace(/…/g, '').match(/-\s*(.+?)\s*,/)?.[1] || ""); // 从summary中提取期刊名称并去除省略号
+
+    const result = await chatByTemplate(extractCitationPrompt, {
+        input: data.publication,
+    }, {
+        stream: false
+    });
+
+    const foot = extractJsonDataFromMd(result.content) as any;
 
     return {
-        authors: authors || [],
-        year: year,
-        title: data.title.replace(/…/g, ''), // 去除标题中的省略号
+        authors: foot.authors || [],
+        year: foot.year,
+        title: data.title, // 去除标题中的省略号
         url: data.link,
         journal: {
-            name: journalName,
+            name: foot?.journal_or_book?.name,
             volume: undefined, // 如果有卷号，可以填入
             pages: undefined    // 如果有页码，可以填入
         }
-    };
+    } as Footnote
 }
 
 const CitationModal: React.FC<CitationModalProps> = ({ type, isOpen, onClose, onCitationSelect, citations, links }) => {
+    const { t } = useTranslation(['paper']);
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className='px-2 pt-4 h-3/4 w-5/6 overflow-hidden rounded-sm' >
                 <DialogHeader>
-                    <DialogTitle className='px-2'>选择引用格式</DialogTitle>
+                    <DialogTitle className='px-2'>
+                        {t('select_citation_format')}
+                    </DialogTitle>
                 </DialogHeader>
                 <div className="py-2 w-full overflow-auto">
                     {citations.map((citation, index) => (
@@ -140,7 +155,6 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
     const [currentCitation, setCurrentCitation] = useState(0);
     const [loadingPaper, setLoadingPaper] = useState(false);
     const [loadingCitation, setLoadingCitation] = useState(false);
-    const [message, setMessage] = useState('');
     const lastText = useRef({ text: '' });
     const [text, setText] = useState('');
     const { t } = useTranslation();
@@ -151,22 +165,22 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
     }, []);
 
     const addCite = async (paper: SearchPaperResult) => {
-        if (!citaMap[paper.result_id]) {
+        if (!citaMap[paper.data_cid]) {
             const result = await api.getCitation({
-                cites_id: paper.result_id
+                cites_id: paper.data_cid
             });
             setCitations(result.citations);
             setLinks(result.links);
             setCitaMap({
                 ...citaMap,
-                [paper.result_id]: {
+                [paper.data_cid]: {
                     citations: result.citations,
                     links: result.links
                 }
             });
         } else {
-            setCitations(citaMap[paper.result_id].citations);
-            setLinks(citaMap[paper.result_id].links);
+            setCitations(citaMap[paper.data_cid].citations);
+            setLinks(citaMap[paper.data_cid].links);
         }
         setType('cite');
         openModal(paper);
@@ -190,8 +204,8 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
         //     setCitations(citaMap[paper.result_id].citations);
         //     setLinks(citaMap[paper.result_id].links)
         // }
-        const footnote = extractFootnoteInfo(paper);
-        console.log(footnote);
+        const footnote = await extractFootnoteInfo(paper);
+        // console.log(footnote);
         await docApi.insertFootnote(footnote);
         // setType('footnote')
         // openModal(paper)
@@ -260,11 +274,8 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
                 <a href={paper.link} target="_blank" rel="noopener noreferrer" className="flex hover:underline text-base font-semibold mb-2 overflow-hidden text-ellipsis ">
                     {paper.title}
                 </a>
-                {/* <h2 className="text-base font-semibold mb-2">
-                            {paper.title}
-                        </h2> */}
                 <p className='px-0 text-sm text-green-700 whitespace-nowrap overflow-hidden text-ellipsis'>
-                    {paper.publication_info.summary}
+                    {paper.publication}
                 </p>
                 <p className="text-gray-600 mb-2">{paper.snippet}</p>
                 <div className='flex flex-row mb-2'>
@@ -278,7 +289,7 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
                         })}
                     </a>
                     <span className="mx-2">|</span>
-                    <a target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-blue-500" href={paper?.inline_links?.related_pages_link}>
+                    <a target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-blue-500" href={paper?.inline_links?.related_articles_link}>
                         {t('paper:related_articles', 'Related articles')}
                     </a>
                 </div>
@@ -365,11 +376,11 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
                         className="absolute right-0 top-0 h-full px-3 rounded-l-none w-10 sm:w-10 md:w-10"
                         onClick={handleSearch}
                     >
-                        {
+                        {/*{
                             (loadingPaper || loadingCitation) && (
                                 <Loader2 height={16} width={16} className={'rotate shrink-0'} />
                             )
-                        }
+                        }*/}
                         {
                             (!loadingPaper && !loadingCitation) && (
                                 <Quote className="h-4 w-4" />
@@ -402,7 +413,7 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
                                             searchPapers(citation.title);
                                         }}
                                     >
-                                        {citation.title}
+                                        {index + 1}. {citation.title}
                                     </div>
                                 ))
                             }

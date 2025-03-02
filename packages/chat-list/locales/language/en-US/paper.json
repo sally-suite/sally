@@ -14,5 +14,6 @@
     "latex_to_word": "Convert Latex to Word",
     "convert": "Convert",
     "try_insert_manually": "The following conversion failed, please try inserting the document manually.",
-    "latext_to_word_tip": "Supports math formulas, tables, and text formatting"
+    "latext_to_word_tip": "Supports math formulas, tables, and text formatting",
+    "select_citation_format": "Select citation format"
 }

@@ -14,5 +14,6 @@
     "latex_to_word": "Chuyển đổi LaTeX sang Word",
     "convert": "Chuyển đổi",
     "try_insert_manually": "Chuyển đổi sau không thành công, vui lòng thử chèn tài liệu thủ công.",
-    "latext_to_word_tip": "Hỗ trợ công thức toán học, bảng và định dạng văn bản"
+    "latext_to_word_tip": "Hỗ trợ công thức toán học, bảng và định dạng văn bản",
+    "select_citation_format": "Chọn định dạng trích dẫn"
 }

@@ -14,5 +14,6 @@
     "latex_to_word": "Convertir LaTeX en Word",
     "convert": "Convertir",
     "try_insert_manually": "La conversion suivante a échoué. Veuillez essayer d'insérer le document manuellement.",
-    "latext_to_word_tip": "Prend en charge les formules mathématiques, les tableaux et la mise en forme du texte"
+    "latext_to_word_tip": "Prend en charge les formules mathématiques, les tableaux et la mise en forme du texte",
+    "select_citation_format": "Sélectionnez le format de citation"
 }
