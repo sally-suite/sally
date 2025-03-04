@@ -9,6 +9,7 @@ import {
 import { cn } from 'chat-list/lib/utils';
 import { formatNumber, formatNumberWithCommas } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
+import { getLastAccount, setLastAccount } from 'chat-list/local/local';
 // import { PointConfig } from 'chat-list/config/price';
 
 const versions: any = {
@@ -39,6 +40,9 @@ export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
         checkUserState();
     }
     const signOut = () => {
+        if (!getLastAccount()) {
+            setLastAccount(user.email);
+        }
         onSignOut();
     }
     if (userInfoLoading || !user.isAuthenticated) {

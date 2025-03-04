@@ -70,9 +70,9 @@ OTHER FEATURES:
 | ------------- | --------------- | -------------- | ------------------------------------------------------------ |
 | Free Plan     | Free            | Free           | 7 days free trial                                            |
 | Flex Plan     | $10/year        | $2/month       | User config their own model,we only supply software          |
-| Basic Plan    | $60/year        | $8/month       | Use gpt-4o in Word/Excel/Powerpoint                          |
-| Standard Plan | $72/year        | $10/month      | Use gpt-4o in Word/Excel/Powerpoint/Outlook/Chrome Extension |
-| Pro Plan      | $1120/year      | $20/month      | Use gpt-4o and DALL-E in all platform                        |
+| Basic Plan    | $72/year        | $8/month       | Use gpt-4o in Word/Excel/Powerpoint                          |
+| Standard Plan | $96/year        | $10/month      | Use gpt-4o in Word/Excel/Powerpoint/Outlook/Chrome Extension |
+| Pro Plan      | $180/year       | $20/month      | Use gpt-4o and DALL-E in all platform                        |
 
 For a more detailed description of prices, refer to the link: https://www.sally.bot/pricing
 
@@ -106,7 +106,7 @@ Error Codes:
 - 400: Bad Request (invalid or missing params, CORS)
 - 401: Invalid credentials (OAuth session expired, disabled/invalid API key)
 - 402: Your account or API key has insufficient credits. Add more credits and retry the request.
-- 403: Your chosen model requires moderation and your input was flagged
+- 403: Your chosen model requires moderation and your input was flagged or your token limit has been reached.
 - 408: Your request timed out
 - 429: You are being rate limited
 - 502: Your chosen model is down or we received an invalid response from it

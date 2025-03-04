@@ -9,6 +9,7 @@ const PRIVACY_STATE_KEY = 'privacy-state';
 const SHEET_CHAT_CHART_ENGINE = 'sheet-chat-chart-engine';
 const GPT_LIMIT_NUMBER = 'git-limit-number';
 const USER_LICENSE_KEY = 'user-license-key';
+const USER_SET_LAST_ACCOUNT = 'request-id';
 export const USER_TOKEN = 'user-token';
 export const USER_TOKEN_EXPIRE = 'user-token-expire';
 const AGENT_MODEL = 'agent-model';
@@ -332,4 +333,12 @@ export const setModelConfig = async (key: string, value: IApiSeting) => {
 }
 export const getModelConfig = async (key: string): Promise<IApiSeting> => {
   return getLocalStore(`${USER_SET_AI_MODEL_CONFIG}_${key}`);
+}
+
+export const setLastAccount = (email: string) => {
+  return setLocalStore(USER_SET_LAST_ACCOUNT, btoa(email));
+}
+
+export const getLastAccount = () => {
+  return getLocalStore(USER_SET_LAST_ACCOUNT);
 }

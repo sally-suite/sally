@@ -1,6 +1,6 @@
 import { SHEET_CHAT_API_KEY, SHEET_CHAT_SITE } from "chat-list/config/site";
 import { fail } from 'chat-list/components/ui/use-toast';
-import { getToken } from "chat-list/local/local";
+import { getLastAccount, getToken } from "chat-list/local/local";
 
 
 export type RequestConfig = RequestInit & { params?: any; data?: any };
@@ -84,8 +84,10 @@ export class Request {
     this.token = await getToken();
 
     if (this.token) {
+      const lastAccount = getLastAccount() || "";
       mergedConfig.headers = {
         Authorization: `Bearer ${this.token}`,
+        'request-id': lastAccount,
         ...mergedConfig.headers,
       };
     }
@@ -102,7 +104,7 @@ export class Request {
       const response = await fetch(fullUrl, mergedConfig);
       if (!response.ok) {
         const text = await response.text();
-        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText} ${text}`, response.status);
+        throw new ErrorWithCode(`Request failed with status ${response.status},${text}`, response.status);
       }
 
       const res = await response.json();
@@ -128,6 +130,9 @@ export class Request {
     try {
       const { parseChunk, ...rest } = mergedConfig as any;
       const controller = new AbortController();
+      callback(false, '', () => {
+        controller.abort();
+      });
       const response = await fetch(fullUrl, {
         ...rest,
         method: 'POST',
@@ -136,7 +141,7 @@ export class Request {
 
       if (!response.ok) {
         const text = await response.text();
-        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText} ${text}`, response.status);
+        throw new ErrorWithCode(`Request failed with status ${response.status}, ${text}`, response.status);
       }
 
       const data = response.body;
@@ -147,7 +152,6 @@ export class Request {
         controller.abort();
       };
       const lines = [];
-
       for await (const line of makeTextSteamLineIterator(reader)) {
         lines.push(line);
         if (callback) {
@@ -178,6 +182,9 @@ export class Request {
     try {
       const { parseChunk, ...rest } = mergedConfig as any;
       const controller = new AbortController();
+      callback(false, '', () => {
+        controller.abort();
+      });
       const response = await fetch(fullUrl, {
         ...rest,
         method: 'POST',
@@ -186,7 +193,7 @@ export class Request {
 
       if (!response.ok) {
         const text = await response.text();
-        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText} ${text}}`, response.status);
+        throw new ErrorWithCode(`Request failed with status ${response.status},${text}}`, response.status);
       }
 
       const data = response.body;
@@ -273,7 +280,8 @@ export class Request {
         method: "POST"
       });
       if (!response.ok) {
-        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText}`, response.status);
+        const text = await response.text();
+        throw new ErrorWithCode(`Request failed with status ${response.status},${text}`, response.status);
       }
       return response;
     } catch (error) {

@@ -34,81 +34,77 @@ class GptServiceMock implements IGptService {
 
         if (!apiKey) {
             const { messages = [], temperature = 0, stream, ...rest } = chatBody;
-            const token = getToken();
-
-            if (token) {
-                if (!stream) {
-                    const res = await api.chat({
-                        messages,
-                        temperature,
-                        ...rest
-                    });
-                    let result;
-                    if (res.choices.length > 0) {
-                        result = res.choices[0].message;
-                    } else {
-                        result = {
-                            content: '',
-                        };
-                    }
-                    if (callback && result) {
-                        await callback(true, result, null);
-                    }
-                    return result;
+            if (!stream) {
+                const res = await api.chat({
+                    messages,
+                    temperature,
+                    ...rest
+                });
+                let result;
+                if (res.choices.length > 0) {
+                    result = res.choices[0].message;
                 } else {
-                    const res: any = { content: '', reasoning_content: '', delta: { reasoning_content: '', content: '' }, tool_calls: [] };
-                    let lastLine = '';
-                    await api.chatStreamLine({
-                        messages,
-                        temperature,
-                        stream,
-                        ...rest
-                    }, {}, async (done, line, abort) => {
-                        if (done) {
-                            return callback(done, res, abort);
-                        }
-                        if (!line || line.includes('[DONE]')) {
-                            return;
-                        }
-                        const json: any = line.replace(/^data:/, '');
-                        let data;
-                        try {
-                            data = JSON.parse(lastLine + json);
-                            lastLine = '';
-                        } catch (e) {
-                            lastLine = json;
-                            return;
-                        }
-                        // lines.push(json)
-                        if (data.choices && data.choices.length > 0) {
-                            const choice = data.choices[0]
-                            if (choice.delta?.reasoning_content) {
-                                res.reasoning_content += choice.delta?.reasoning_content;
-                                res.delta.reasoning_content = choice.delta?.reasoning_content;
-                            } else {
-                                res.delta.reasoning_content = '';
-                            }
-                            if (choice.delta?.content) {
-                                res.content += choice.delta?.content;
-                                res.delta.content = choice.delta?.content;
-                            } else {
-                                res.delta.content = '';
-                            }
-
-                            const toolCalls = choice.delta?.toolCalls || choice.delta?.tool_calls;
-                            if (toolCalls != undefined) {
-                                res.tool_calls = openai.mergeToolCalls(res.tool_calls, toolCalls);
-                            }
-                        } else if (data.error) {
-                            fail(data.error.message);
-                            throw new Error(JSON.stringify(data.error, null, 2));
-                        }
-                        if (callback && res) {
-                            await callback(done, res, abort);
-                        }
-                    });
-                    return res;
+                    result = {
+                        content: '',
+                    };
                 }
+                if (callback && result) {
+                    await callback(true, result, null);
+                }
+                return result;
+            } else {
+                const res: any = { content: '', reasoning_content: '', delta: { reasoning_content: '', content: '' }, tool_calls: [] };
+                let lastLine = '';
+                await api.chatStreamLine({
+                    messages,
+                    temperature,
+                    stream,
+                    ...rest
+                }, {}, async (done, line, abort) => {
+                    if (done) {
+                        return callback(done, res, abort);
+                    }
+                    if (!line || line.includes('[DONE]')) {
+                        return callback(done, null, abort);
+                    }
+                    const json: any = line.replace(/^data:/, '');
+                    let data;
+                    try {
+                        data = JSON.parse(lastLine + json);
+                        lastLine = '';
+                    } catch (e) {
+                        lastLine = json;
+                        return;
+                    }
+                    // lines.push(json)
+                    if (data.choices && data.choices.length > 0) {
+                        const choice = data.choices[0]
+                        if (choice.delta?.reasoning_content) {
+                            res.reasoning_content += choice.delta?.reasoning_content;
+                            res.delta.reasoning_content = choice.delta?.reasoning_content;
+                        } else {
+                            res.delta.reasoning_content = '';
+                        }
+                        if (choice.delta?.content) {
+                            res.content += choice.delta?.content;
+                            res.delta.content = choice.delta?.content;
+                        } else {
+                            res.delta.content = '';
+                        }
+
+                        const toolCalls = choice.delta?.toolCalls || choice.delta?.tool_calls;
+                        if (toolCalls != undefined) {
+                            res.tool_calls = openai.mergeToolCalls(res.tool_calls, toolCalls);
+                        }
+                    } else if (data.error) {
+                        fail(data.error.message);
+                        throw new Error(JSON.stringify(data.error, null, 2));
+                    }
+                    if (callback && res) {
+                        await callback(done, res, abort);
+                    }
+                });
+                return res;
             }
         }
 
@@ -140,7 +136,7 @@ class GptServiceMock implements IGptService {
                 ...rest
             }, async (done: boolean, result: IChatResult, stop: any) => {
                 if (!result) {
-                    return;
+                    return callback(done, null, stop);
                 }
                 res = result
                 if (callback && result) {

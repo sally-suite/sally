@@ -834,7 +834,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }, async (done: boolean, res: IChatResult, abort) => {
                     this.abort = abort;
                     isStream = true;
-                    if (!res.content && !res.reasoning_content) {
+                    if (!res || (!res.content && !res.reasoning_content)) {
                         return;
                     }
 
@@ -1162,10 +1162,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     model: tarModel,
                     stream: true
                 }, async (done: boolean, res: IChatResult, abort) => {
+                    console.log('set abort')
                     this.abort = abort;
-                    if (!res.content && !res.reasoning_content) {
+
+                    if (!res || (!res.content && !res.reasoning_content)) {
                         return;
                     }
+
                     const content = res.reasoning_content ? `${res.reasoning_content}\n\n----\n\n${res.content}` : res.content;
 
                     if (res.content || res.reasoning_content) {
