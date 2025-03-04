@@ -2,12 +2,12 @@ import React, { useEffect, useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
 
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Wrench } from 'lucide-react';
+import { Wrench } from 'lucide-react';
 import sheetApi from '@api/sheet';
 import Avatar from '../avatars';
 import { useNavigate } from 'react-router-dom';
 import { IChatPlugin } from 'chat-list/types/plugin';
-import Tooltip from 'chat-list/components/tooltip';
+// import Tooltip from 'chat-list/components/tooltip';
 interface IToolListProps {
     className?: string;
 }
@@ -137,7 +137,7 @@ export default React.memo(function ToolList(props: IToolListProps) {
                     })
                 }
             </div>
-            {
+            {/* {
                 platform == 'google' && formula && (
                     <>
                         <p className='text-base mt-3 mb-1'>
@@ -163,7 +163,7 @@ export default React.memo(function ToolList(props: IToolListProps) {
                         </div>
                     </>
                 )
-            }
+            } */}
         </div>
 
     );

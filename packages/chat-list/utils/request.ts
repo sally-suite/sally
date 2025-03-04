@@ -101,7 +101,8 @@ export class Request {
       const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, config);
       const response = await fetch(fullUrl, mergedConfig);
       if (!response.ok) {
-        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText}`, response.status);
+        const text = await response.text();
+        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText} ${text}`, response.status);
       }
 
       const res = await response.json();
@@ -134,7 +135,8 @@ export class Request {
       });
 
       if (!response.ok) {
-        throw new ErrorWithCode(`Request failed with status ${response.status}`, response.status);
+        const text = await response.text();
+        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText} ${text}`, response.status);
       }
 
       const data = response.body;
@@ -183,7 +185,8 @@ export class Request {
       });
 
       if (!response.ok) {
-        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText}`, response.status);
+        const text = await response.text();
+        throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText} ${text}}`, response.status);
       }
 
       const data = response.body;
