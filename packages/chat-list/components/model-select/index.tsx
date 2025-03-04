@@ -139,9 +139,13 @@ export const ModelSelect = (props: IModelSelectProps) => {
 
         let tarModel: IModel;
         if (currentConfig) {
-            tarModel = list.find(p => p.id == currentConfig) as IModel;
-            if (!tarModel) {
+            if (MODEL_LIST.some(p => p.value == currentConfig)) {
                 tarModel = list[0];
+            } else {
+                tarModel = list.find(p => p.id == currentConfig) as IModel;
+                if (!tarModel) {
+                    tarModel = list[0];
+                }
             }
         } else {
             tarModel = list[0];

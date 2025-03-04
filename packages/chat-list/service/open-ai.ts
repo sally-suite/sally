@@ -106,7 +106,6 @@ export const models = async (baseUrl: string, apiKey: string) => {
             "X-Title": "Sally",
         }
     });
-    console.log(response);
     // check status
     if (!response.ok) {
         fail(`Request failed with status ${response.status} ${response.statusText}`);
