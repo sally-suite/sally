@@ -58,14 +58,12 @@ export default function EricPromote() {
         return (
             <Modal
                 closeText=""
-                confirmText='Chat with Eric'
+                confirmText=''
                 showClose={false}
+                hideHeaderClose={true}
                 showConfirm={false}
                 title={"Version Expired"}
                 open={showAlert}
-                onClose={() => {
-                    setShowAlert(false);
-                }}
             >
                 <div className='markdown text-base '>
                     <p>

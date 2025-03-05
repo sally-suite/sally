@@ -15,6 +15,7 @@ interface IModalProps {
     title: string;
     description?: string;
     showClose?: boolean;
+    hideHeaderClose?: boolean;
     onClose?: () => void;
     onConfirm?: () => void;
     closeText?: string;
@@ -26,6 +27,7 @@ interface IModalProps {
 export default function index(props: IModalProps) {
     const { open, title, description, children,
         showClose = true,
+        hideHeaderClose = false,
         closeText = 'Close',
         showConfirm = true,
         confirmText = 'Confirm',
@@ -40,7 +42,7 @@ export default function index(props: IModalProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             {/* <DialogTrigger>{title}</DialogTrigger> */}
-            <DialogContent className="p-4 w-11/12 md:w-1/2  rounded-md">
+            <DialogContent className="p-4 w-11/12 md:w-1/2  rounded-md" hideHeaderClose={hideHeaderClose}>
                 {
                     title && (
                         <DialogHeader>

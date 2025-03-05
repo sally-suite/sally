@@ -65,7 +65,7 @@ class GptServiceMock implements IGptService {
                         return callback(done, res, abort);
                     }
                     if (!line || line.includes('[DONE]')) {
-                        return callback(done, null, abort);
+                        return callback(done, res, abort);
                     }
                     const json: any = line.replace(/^data:/, '');
                     let data;
@@ -136,7 +136,7 @@ class GptServiceMock implements IGptService {
                 ...rest
             }, async (done: boolean, result: IChatResult, stop: any) => {
                 if (!result) {
-                    return callback(done, null, stop);
+                    return callback(done, res, stop);
                 }
                 res = result
                 if (callback && result) {
