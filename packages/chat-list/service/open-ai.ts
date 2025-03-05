@@ -121,9 +121,9 @@ export const chatStream = async (body: any, callback: any) => {
     const key = apiKey;
     try {
         const controller = new AbortController();
-        callback(false, null, () => {
+        window.abort = () => {
             controller.abort();
-        });
+        }
         const response = await fetch(`${baseUrl}/chat/completions`, {
             method: 'POST',
             headers: {

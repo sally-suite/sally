@@ -133,9 +133,9 @@ export class Request {
     try {
       const { parseChunk, ...rest } = mergedConfig as any;
       const controller = new AbortController();
-      callback(false, '', () => {
+      window.abort = () => {
         controller.abort();
-      });
+      }
       const response = await fetch(fullUrl, {
         ...rest,
         method: 'POST',
@@ -188,9 +188,9 @@ export class Request {
     try {
       const { parseChunk, ...rest } = mergedConfig as any;
       const controller = new AbortController();
-      callback(false, '', () => {
+      window.abort = () => {
         controller.abort();
-      });
+      }
       const response = await fetch(fullUrl, {
         ...rest,
         method: 'POST',
