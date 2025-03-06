@@ -199,8 +199,8 @@ function fail(description: string, duration = 20000) {
     toast({
         title: '',
         description: (
-            <div className="flex flex-row items-center" >
-                <AlertCircle className="text-red-400" />
+            <div className="flex flex-row items-start" >
+                <AlertCircle className="text-red-400 shrink-0" />
                 <span className="ml-1">
                     {description}
                 </span>
@@ -214,8 +214,8 @@ function show(description: string, duration = 20000) {
     toast({
         title: '',
         description: (
-            <div className="flex flex-row items-center" >
-                <Info className="text-gray-500" />
+            <div className="flex flex-row items-start" >
+                <Info className="text-gray-500 shrink-0" />
                 <span className="ml-1">
                     {description}
                 </span>

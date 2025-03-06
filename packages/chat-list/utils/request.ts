@@ -125,6 +125,9 @@ export class Request {
       console.log(url, error);
       console.error('Request failed:', error.message);
       // fail(error.message)
+      if (error.code == 403) {
+        fail(error.message)
+      }
       throw error;
     }
   }
@@ -178,6 +181,9 @@ export class Request {
       // 可以在这里处理异常，例如上报错误，显示错误提示等
       console.error('Request failed:', error);
       console.log(error.stack);
+      if (error.code == 403) {
+        fail(error.message)
+      }
       throw error;
     }
   }
@@ -245,6 +251,9 @@ export class Request {
       // 可以在这里处理异常，例如上报错误，显示错误提示等
       console.error('Request failed:', error);
       console.log(error.stack);
+      if (error.code == 403) {
+        fail(error.message)
+      }
       throw error;
     }
   }

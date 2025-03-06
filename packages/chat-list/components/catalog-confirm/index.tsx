@@ -18,6 +18,7 @@ import { parseDocuments } from 'chat-list/utils/file';
 // import slidesData from 'chat-list/plugins/presentation/slides.json';
 // import imagesData from 'chat-list/plugins/presentation/images.json';
 import { cn } from 'chat-list/lib/utils';
+import { fail } from '../ui/use-toast';
 
 interface Chapter {
     id: string;
