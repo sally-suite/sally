@@ -7,6 +7,8 @@ import prompt from './prompt.md';
 import docApi from '@api/doc';
 import Markdown from 'chat-list/components/markdown';
 import { useTranslation } from 'react-i18next';
+import { getCurrentModelConfig } from 'chat-list/local/local';
+import LicenseSetting from '../license-setting';
 
 const LatexToWordConverter = () => {
     const [input, setInput] = useState('');
@@ -19,9 +21,14 @@ const LatexToWordConverter = () => {
         setMarks([]);
         const markdownProcessor = new StreamingMarkdownProcessor();
         try {
+            const { apiKey } = await getCurrentModelConfig();
             await chatByTemplate(prompt, {
                 input: input
-            }, { model: 'gpt-4o-mini', stream: true, temperature: 0.8 },
+            }, {
+                model: apiKey ? undefined : 'gpt-4o-mini',
+                stream: true,
+                temperature: 0.8
+            },
                 async (done, result) => {
                     // console.log(result.delta?.content)
                     if (done) {
@@ -44,7 +51,7 @@ const LatexToWordConverter = () => {
                         return;
                     }
 
-                    if (result.delta?.content) {
+                    if (result?.delta?.content) {
                         // 处理流式内容
                         const { newParagraphs, remainingBuffer } =
                             await markdownProcessor.processStream(result.delta.content);
@@ -72,6 +79,9 @@ const LatexToWordConverter = () => {
 
     return (
         <div className="w-full flex-1 flex flex-col  mx-auto p-2 space-y-2 overflow-hidden">
+            <div className='flex flex-row items-center justify-start pt-2 px-2'>
+                <LicenseSetting className="text-sm rounded-sm" />
+            </div>
             <Textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
