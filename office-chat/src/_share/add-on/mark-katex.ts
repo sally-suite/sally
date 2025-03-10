@@ -216,7 +216,7 @@ function isTableCellCurrency(text: string): boolean {
 function processHeading(node: HTMLElement) {
     const level = parseInt(node.tagName[1]);
     const fontSize = 20 - (level - 1) * 2; // H1: 20pt, H2: 18pt, H3: 16pt, etc.
-    const color = level <= 2 ? "2F5496" : "1F3763"; // Darker blue for H1 and H2, lighter for others
+    const color = level <= 2 ? "000000" : "000000"; // Darker blue for H1 and H2, lighter for others
     const spacing = 240 + (6 - level) * 60; // More spacing for higher level headings
     const escapedText = escapeXmlSpecialChars(node.textContent);
     return `

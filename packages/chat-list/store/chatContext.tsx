@@ -372,7 +372,7 @@ const ChatProvider = ({
           setUserState({
             isAuthenticated: false
           });
-        } else {
+        } else if (e.message) {
           appendMsg(buildChatMessage(`${e.message}`, 'text'));
         }
 

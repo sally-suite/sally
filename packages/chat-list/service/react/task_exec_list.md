@@ -55,6 +55,7 @@ Please refer to your role definition and chat history to reply to me. Please mak
 - Only **output one JSON code block including all tools**
 - Never hide key charts or images in tool responses
 - Always respond in user's input language
+- The info string of the tools JSON code block must be `tools`
 
 ## Response Format
 

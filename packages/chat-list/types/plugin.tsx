@@ -1,6 +1,6 @@
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, QuickReplyItem, Sender } from "chat-list/types/message";
 import { ReactNode } from "react";
-import { adaptToolArguments, extractJsonDataFromMd, memoize, removeMentions, sleep, snakeToWords, template, uuid } from "chat-list/utils";
+import { adaptToolArguments, extractJsonDataFromMd, extractToolJsonDataFromMd, memoize, removeMentions, sleep, snakeToWords, template, uuid } from "chat-list/utils";
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
 import React from "react";
 import { IUserState } from "./user";
@@ -1196,13 +1196,21 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 });
                 setTyping(true);
                 const content = result.content;
-                // console.log(content)
-                let res = extractJsonDataFromMd(content);
-                if ((content.includes('```tools') || content.includes('```json')) && !res.tools) {
+                let res = extractToolJsonDataFromMd(content);
+                if (content.includes('```tools') && !res.tools) {
                     const json = await this.fixJsonFormat(content);
-                    // console.log('fix json')
-                    // console.log(json)
-                    res = extractJsonDataFromMd(json);
+                    res = extractToolJsonDataFromMd(json);
+                    if (!res.tools) {
+                        this.push({
+                            role: 'assistant',
+                            content: content
+                        })
+                        this.push({
+                            role: 'user',
+                            content: 'Parse tools json failed, please check the format and output right json.'
+                        })
+                        continue;
+                    }
                 }
                 // console.log(res)
                 if ((res.tools && res.tools.length > 0)) {
