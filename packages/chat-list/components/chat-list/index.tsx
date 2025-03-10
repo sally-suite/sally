@@ -29,7 +29,7 @@ import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
 
 import EricPromote from '../eric-promo';
 import Button from '../button';
-import { StopCircle } from 'lucide-react';
+import { PauseCircle } from 'lucide-react';
 interface IChatListProps {
   className?: string;
 }
@@ -259,7 +259,7 @@ const App = (props: IChatListProps) => {
         (typing || status == 'processing') && (
           <div className='flex flex-row-reverse items-center justify-center mt-4 mb-10'>
             <Button onClick={onAbort} className='w-auto rounded-full pl-0 pr-2' variant='outline'>
-              <StopCircle className='text-primary h-5 cursor-pointer pulse mr-1' />
+              <PauseCircle className='text-primary h-5 cursor-pointer pulse mr-1' />
               {t('common.stop_output')}
             </Button>
           </div>

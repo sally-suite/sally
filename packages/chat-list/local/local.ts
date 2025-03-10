@@ -297,6 +297,9 @@ export const getCurrentModelConfig = async (): Promise<IApiSeting> => {
   if (id) {
     const config = await getModelConfig(id);
     if (config) {
+      if (config.provider && !config.apiKey) {
+        throw new Error('No API key has been set for the current model. Please verify and set it up.')
+      }
       return config;
     }
   }
@@ -307,6 +310,11 @@ export const getCurrentModelConfig = async (): Promise<IApiSeting> => {
 
   const baseUrl = getLocalStore(apiBaseUrlKey)
   const apiKey = getLocalStore(apiLocalKey);
+
+  if (tarProvider && !apiKey) {
+    throw new Error('No API key has been set for the current model. Please verify and set it up.')
+  }
+
   if (apiKey) {
     return {
       id: '',

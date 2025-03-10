@@ -799,7 +799,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             content: instruction
         }];
 
-        if (this.memory.length > 30) {
+        if (this.memory.length > 20) {
             this.memory = await this.summaryHistory(this.memory);
         }
 

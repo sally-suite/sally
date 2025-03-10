@@ -8,6 +8,7 @@ import remarkMath from 'remark-math';
 // import rehypeKatex from 'rehype-katex'
 import rehypeMathjax from './rehype-mathjax/svg';
 import remarkMermaid from './remark-mermaidjs/browser';
+import rehypeRaw from "rehype-raw";
 import BubbleMenu from '../bubble-menu';
 import Table from './table';
 import image from 'chat-list/utils/image';
@@ -81,10 +82,10 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
 
   const content = replaceImageLinks(children);
   let remarkPlugins = [remarkGfm];
-  let rehypePlugins = [];
+  let rehypePlugins = [rehypeRaw];
   if (supportMath) {
     remarkPlugins = [remarkGfm, remarkMath];
-    rehypePlugins = (platform == 'google' || docType == 'slide') ? [rehypeMathjax] : [rehypeKatex];
+    rehypePlugins = (platform == 'google' || docType == 'slide') ? [rehypeMathjax, rehypeRaw] : [rehypeKatex, rehypeRaw];
   }
 
   return (

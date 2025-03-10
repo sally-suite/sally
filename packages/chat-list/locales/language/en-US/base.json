@@ -111,6 +111,7 @@
   "common.prompt_placeholder": "Input your prompt",
   "common.sign_out": "Sign out",
   "common.stop_output": "Stop output",
+  "common.not_set_api_key": "No API key has been set for the current model. Please verify and set it up.",
   "doc.translate": "Translate",
   "doc.summarize": "Summarize",
   "doc.rephrase": "Rephrase",

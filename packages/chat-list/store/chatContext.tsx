@@ -373,7 +373,7 @@ const ChatProvider = ({
             isAuthenticated: false
           });
         } else {
-          appendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
+          appendMsg(buildChatMessage(`${e.message}`, 'text'));
         }
 
       } finally {

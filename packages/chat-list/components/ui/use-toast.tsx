@@ -196,13 +196,15 @@ function useToast() {
 }
 
 function fail(description: string, duration = 20000) {
+    console.log(description)
     toast({
         title: '',
         description: (
             <div className="flex flex-row items-start" >
                 <AlertCircle className="text-red-400 shrink-0" />
-                <span className="ml-1">
-                    {description}
+                <span className="ml-1" dangerouslySetInnerHTML={{
+                    __html: description
+                }}>
                 </span>
             </div>
         ),
@@ -216,8 +218,10 @@ function show(description: string, duration = 20000) {
         description: (
             <div className="flex flex-row items-start" >
                 <Info className="text-gray-500 shrink-0" />
-                <span className="ml-1">
-                    {description}
+                <span className="ml-1" dangerouslySetInnerHTML={{
+                    __html: description
+                }}>
+
                 </span>
             </div>
         ),
