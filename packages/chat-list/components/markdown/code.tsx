@@ -16,6 +16,7 @@ import sheetApi from '@api/sheet';
 import slideApi from '@api/slide';
 import docApi from '@api/doc';
 import mermaid from 'mermaid';
+import EChartRenderer from '../echart-render';
 
 const MermaidTheme = [
     { name: 'neutral', color: '#808080' },  // 中性灰
@@ -39,7 +40,7 @@ export const Code = (props: any) => {
     const { docType, appendMsg, status, setPreview } = useChatState();
     const [copyOk, setCopyOk] = React.useState(false);
     const [running, setRunning] = useState(false);
-    const [isGenerating, setIsGenerating] = useState(false);
+    const [isGenerating, setIsGenerating] = useState(true);
     const [prevContent, setPrevContent] = useState(script);
     // const [language, setLanguage] = useState(lng);
     const [expand, setExpand] = useState(false);
@@ -49,6 +50,7 @@ export const Code = (props: any) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const isMermaid = language === 'mermaid';
+    const isChart = language === 'echart';
     const isFunction = language === 'javascript' || language === 'python';
     const onRun = async () => {
         try {
@@ -179,17 +181,6 @@ export const Code = (props: any) => {
         }
         return tip;
     }, []);
-    // const init = () => {
-    //     const { children, } = props;
-    //     const codeProps = children[0].props;
-    //     const codeClass = codeProps.className;
-    //     const match = /language-(\w+)/.exec(codeClass || '');
-    //     const language = match ? match[1] : '';
-    //     setLanguage(language);
-    //     if (language && language == 'bash') {
-    //         setExpand(true);
-    //     }
-    // };
 
     const renderTopbar = () => {
         return (
@@ -354,6 +345,23 @@ export const Code = (props: any) => {
         );
     };
 
+    const renderChart = () => {
+        try {
+            if (!script) {
+                return;
+            }
+            const chartConfig = eval(`(${script})`)
+            return (
+                <EChartRenderer
+                    config={chartConfig}
+                />
+            )
+        } catch (error) {
+            console.error('Error parsing chart config:', error);
+            return null;
+        }
+    }
+
     useEffect(() => {
         if (isMermaid && script) {
             const renderMermaid = async () => {
@@ -381,14 +389,10 @@ export const Code = (props: any) => {
         } else {
             const timer = setTimeout(() => {
                 setIsGenerating(false);
-            }, 1000);
+            }, 3000);
             return () => clearTimeout(timer);
         }
     }, [script, prevContent]);
-
-    // useEffect(() => {
-    //     init();
-    // }, []);
 
     return (
         <div
@@ -447,6 +451,13 @@ export const Code = (props: any) => {
                     {renderMermaidToolbar()}
                 </div>
             )}
+            {
+                (!isGenerating && isChart) && (
+                    <div className='mt-4'>
+                        {renderChart()}
+                    </div>
+                )
+            }
         </div>
     );
 };

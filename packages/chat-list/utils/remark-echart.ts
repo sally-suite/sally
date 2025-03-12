@@ -1,0 +1,134 @@
+import { visit } from 'unist-util-visit';
+import { Node } from 'unist';
+import { VFile } from 'vfile';
+
+/**
+ * ECharts 配置对象类型
+ */
+export type EChartConfig = Record<string, any>;
+
+/**
+ * ECharts 主题类型
+ */
+export type EChartTheme = string;
+
+/**
+ * 渲染 ECharts 的函数类型
+ * @param config - ECharts 配置对象
+ * @param theme - ECharts 主题
+ * @returns 返回 base64 编码的图片数据
+ */
+export type RenderEchartFn = (config: EChartConfig, theme: EChartTheme) => Promise<string>;
+
+/**
+ * 代码节点类型
+ */
+interface CodeNode extends Node {
+    type: 'code';
+    lang?: string;
+    value: string;
+    meta?: string;
+}
+
+/**
+ * 图片节点类型
+ */
+interface ImageNode extends Node {
+    type: 'image';
+    url: string;
+    alt?: string;
+    title?: string;
+}
+
+/**
+ * 插件配置选项
+ */
+export interface RemarkEchartOptions {
+    /**
+     * 渲染 ECharts 的函数，接收 (config, theme) 返回 base64 图片数据
+     */
+    renderEchart: RenderEchartFn;
+
+    /**
+     * 使用的 ECharts 主题
+     * @default 'default'
+     */
+    theme?: EChartTheme;
+
+    /**
+     * 代码块语言标识符
+     * @default 'echart'
+     */
+    language?: string;
+}
+
+/**
+ * 将 ECharts 代码块转换为图片的 remark 插件
+ * 浏览器版本 - 不依赖文件系统
+ * 
+ * @param options - 插件配置选项
+ * @returns remark 插件函数
+ */
+export default function remarkEchart(options: RemarkEchartOptions) {
+    if (!options.renderEchart) {
+        throw new Error('renderEchart 函数是必需的');
+    }
+
+    const renderEchart = options.renderEchart;
+    const theme = options.theme || 'default';
+    const language = options.language || 'echart';
+
+    return async function transformer(tree: Node, file: VFile) {
+        // 收集所有 ECharts 代码块
+        const echartNodes: CodeNode[] = [];
+        visit(tree, 'code', (node: CodeNode) => {
+            console.log(node)
+            if (node.lang === language) {
+                echartNodes.push(node);
+            }
+        });
+
+        // 如果没有 ECharts 代码块，直接返回
+        if (echartNodes.length === 0) {
+            return;
+        }
+
+        // 为每个 ECharts 代码块生成图片
+        for (const node of echartNodes) {
+            try {
+                // 获取并解析 ECharts 配置
+                const echartCode = node.value.trim();
+                let config: EChartConfig;
+
+                try {
+                    // 尝试将代码作为 JSON 解析
+                    config = JSON.parse(echartCode);
+                } catch (e) {
+                    // 如果不是有效的 JSON，尝试将代码作为 JS 对象解析
+                    // 使用 Function 构造函数代替 eval，更安全
+                    config = new Function(`return ${echartCode}`)();
+                }
+
+                // 使用提供的 renderEchart 函数生成图片
+                const base64Image = await renderEchart(config, theme);
+
+                // 转换为图片节点
+                const imageNode: ImageNode = {
+                    type: 'image',
+                    url: base64Image.startsWith('data:') ? base64Image : `data:image/png;base64,${base64Image}`,
+                    alt: 'ECharts Visualization',
+                    position: node.position
+                };
+
+                // 替换原始节点
+                Object.assign(node, imageNode);
+            } catch (error) {
+                if (error instanceof Error) {
+                    file.message(`渲染 ECharts 图表失败: ${error.message}`, node);
+                } else {
+                    file.message(`渲染 ECharts 图表失败: 未知错误`, node);
+                }
+            }
+        }
+    };
+}

@@ -88,8 +88,12 @@ export const insertImage = async (base64: string, width?: number, height?: numbe
         const picture = range.insertInlinePictureFromBase64(img, insertLocation);
         picture.load(['altTextTitle', 'altTextDescription', 'width', 'height']);
         await context.sync();
-        picture.altTextTitle = altTitle;
-        picture.altTextDescription = altDescription;
+        if (altTitle) {
+            picture.altTextTitle = altTitle;
+        }
+        if (altDescription) {
+            picture.altTextDescription = altDescription;
+        }
         if (width && height) {
             picture.width = Math.round(pixelsToPoints(width));
             picture.height = Math.round(pixelsToPoints(height));

@@ -19,7 +19,7 @@ interface Options {
     labelColor?: string;
 }
 
-export function renderEChart(chartConfig: ChartConfig): string {
+export function renderEChart(chartConfig: ChartConfig, theme: string): string {
     // console.log('chart config', chartConfig);
     const { width, height, ...config } = chartConfig;
     // 判断渲染节点是否存在，如果不存在则创建
@@ -37,7 +37,7 @@ export function renderEChart(chartConfig: ChartConfig): string {
     }
 
     // 使用 ECharts 渲染图表
-    const chart = echarts.init(chartContainer);
+    const chart = echarts.init(chartContainer, theme);
 
     // 设置图表配置信息
     const option = {

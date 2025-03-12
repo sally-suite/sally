@@ -6,10 +6,10 @@ import rehypeMathjax from 'rehype-mathjax';
 import remarkMermaid from 'remark-mermaidjs';
 import rehypeKatex from 'rehype-katex';
 import remarkStringify from 'remark-stringify';
-
+import remarkEchart from './remark-echart';
 import remarkGfm from 'remark-gfm';
 import { unified } from 'unified';
-
+import { renderEChart } from './chart'
 import { visit } from 'unist-util-visit';
 import { toHtml } from 'hast-util-to-html';
 import type { Plugin } from 'unified';
@@ -111,6 +111,11 @@ const buildHtmlWithKatex = async (text: string): Promise<string> => {
         .use(remarkGfm)
         .use(remarkMath)
         .use(remarkMermaid)
+        .use(remarkEchart, {
+            renderEchart: renderEChart,
+            inlineImages: true,
+            theme: window.echartTheme
+        })
         .use(preserveHtmlPlugin)
         .use(remarkRehype, {
             allowDangerousHtml: true,
@@ -133,6 +138,11 @@ const buildHtmlWithMathjax = async (text: string) => {
         .use(remarkGfm)
         .use(remarkMath)
         .use(remarkMermaid)
+        .use(remarkEchart, {
+            renderEchart: renderEChart,
+            inlineImages: true,
+            theme: window.echartTheme
+        })
         .use(remarkRehype, {
             allowDangerousHtml: true,
         })

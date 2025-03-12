@@ -597,10 +597,16 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
             html: child.outerHTML,
             ooxml: processNode(child, false)
         }
-    }).filter(p => !!p.ooxml).map(({ ooxml, html }) => {
+    }).filter(p => !!p.ooxml || !!p.html).map(({ ooxml, html }) => {
         // if (!ooxml) {
         //     return buildOOXML(`<w:br/>`)
         // }
+        if (!ooxml) {
+            return {
+                ooxml: '',
+                html
+            }
+        }
         return {
             ooxml: buildOOXML(ooxml, hyperlinks),
             html
@@ -688,10 +694,10 @@ export async function markdownToWordOOXML(markdown: string) {
     // console.log('text', text)
     // 转换Markdown为HTML
     let html = await buildHtml(text) as string;
-    // console.log('html', html)
+    // console.log(html)
     // 转换HTML为OOXML
     let ooxmls = htmlToOOXML(html, equations)
-
+    // console.log(ooxmls)
     return ooxmls;
 }
 
@@ -729,8 +735,8 @@ export async function insertMarkdown2(markdown: string) {
             const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
             for (let i = 0; i < ooxmls.length; i++) {
                 const { ooxml, html } = ooxmls[i];
-
-                if (html && html.indexOf('<img/>') > 0) {
+                // console.log(html)
+                if (html && html.indexOf('<img') > 0) {
                     selectRange = await insertOoxmlBlock(ooxml, selectRange)
                 }
                 selectRange = await insertOoxmlBlock(ooxml, selectRange)
@@ -765,11 +771,14 @@ export async function insertMarkdown(markdown: string) {
             const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
             for (let i = 0; i < ooxmls.length; i++) {
                 const { ooxml, html } = ooxmls[i];
-                // console.log('html', html);
-                // console.log('ooxml');
-                // console.log(ooxml)
-                if (html && html.indexOf('<img') > 0) {
+
+                if (!ooxml && !html)
+                    continue;
+
+                if (html && html.indexOf('<img') >= 0) {
                     range = range.insertHtml(html, Word.InsertLocation.after);
+                    //插入一个换行
+                    range = range.insertText("\n", Word.InsertLocation.after);
                 } else {
                     range = range.insertOoxml(ooxml, Word.InsertLocation.after);
                 }

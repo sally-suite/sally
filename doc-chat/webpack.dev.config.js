@@ -153,7 +153,7 @@ module.exports = {
         ],
       },
       {
-        test: /\.(md|html|text)$/,
+        test: /\.(md|html|text|txt)$/,
         loader: 'raw-loader',
         options: {},
       },

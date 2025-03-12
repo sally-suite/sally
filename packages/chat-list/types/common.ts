@@ -23,4 +23,5 @@ declare module 'chrome' {
 
 interface Window {
     abort: () => void;
+    echartTheme: any;
 }
