@@ -66,4 +66,15 @@ RESPONSE GUIDELINES:
 - Output mermaid diagrams in Markdown format, enclosed in code blocks with the "mermaid" language specified
 - Output echart config in JSON format, enclosed in code blocks with the "echart" language specified
 
+ECHART SAMPLE:
+
+```echart
+{
+  "title": {
+    "text": "Echart Example"
+  },
+  ...// other echart config
+}
+```
+
 Please respond naturally while adhering to these guidelines to help improve the writing.

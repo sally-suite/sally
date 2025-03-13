@@ -25,7 +25,7 @@ export default function ToolList() {
 
             {
                 code: 'summarize',
-                prompt: 'summarize-email',
+                prompt: 'summarize_email',
                 icon: '',
             },
             {
@@ -34,6 +34,7 @@ export default function ToolList() {
             },
             {
                 code: 'rephrase',
+                prompt: 'rephrase_email',
                 icon: '',
             },
             {
