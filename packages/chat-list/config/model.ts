@@ -10,7 +10,7 @@ export const VersionModelMapping: { [x: string]: string[] } = {
     'word': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
     'trial': ['gpt-4o-mini', 'deepseek-chat'],
     'free': ['gpt-4o-mini', 'deepseek-chat'],
-    'basic': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
+    'basic': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku'],
     'standard': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku'],
     'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'claude-3.5-sonnet', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku'],
     'flex': []
