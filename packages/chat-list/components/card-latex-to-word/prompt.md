@@ -50,6 +50,7 @@ Output Requirements:
 - Ensure proper spacing between elements
 - Maintain document readability
 - Preserve original formatting intent
+- **Use $ wrap inline math and $$ wrap display math**
 
 Please format your output so it renders directly in the Markdown viewer without showing any markup syntax. Treat this as a visual conversion rather than a code transformation.
 
