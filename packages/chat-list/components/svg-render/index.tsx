@@ -45,7 +45,7 @@ const SvgRenderer = React.memo(({ svg, className = '', style = {} }: { svg: stri
                 dangerouslySetInnerHTML={{
                     __html: svg
                 }}
-                className={`w-full${className}`}
+                className={`w-full overflow-auto ${className}`}
                 style={style}
             />
 

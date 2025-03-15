@@ -377,7 +377,11 @@ export const Code = (props: any) => {
             return null;
         }
     }
+
     useEffect(() => {
+        if (isGenerating) {
+            return;
+        }
         if (isMermaid && script) {
             const renderMermaid = async () => {
                 try {
@@ -395,7 +399,7 @@ export const Code = (props: any) => {
 
             renderMermaid();
         }
-    }, [script, theme, isMermaid]);
+    }, [script, theme, isMermaid, isGenerating]);
 
     useEffect(() => {
         if (script !== prevContent) {
