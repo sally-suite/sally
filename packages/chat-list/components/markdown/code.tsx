@@ -17,6 +17,7 @@ import slideApi from '@api/slide';
 import docApi from '@api/doc';
 import mermaid from 'mermaid';
 import EChartRenderer from '../echart-render';
+import SvgRender from '../svg-render';
 
 const MermaidTheme = [
     { name: 'neutral', color: '#808080' },  // 中性灰
@@ -51,6 +52,7 @@ export const Code = (props: any) => {
     const navigate = useNavigate();
     const isMermaid = language === 'mermaid';
     const isChart = language === 'echart';
+    const isSvg = language === 'svg';
     const isFunction = language === 'javascript' || language === 'python';
     const onRun = async () => {
         try {
@@ -361,7 +363,20 @@ export const Code = (props: any) => {
             return null;
         }
     }
-
+    const renderSvg = () => {
+        try {
+            if (!script) {
+                return;
+            }
+            return (
+                <SvgRender svg={script}>
+                </SvgRender>
+            )
+        } catch (error) {
+            console.error('Error render svg:', error);
+            return null;
+        }
+    }
     useEffect(() => {
         if (isMermaid && script) {
             const renderMermaid = async () => {
@@ -455,6 +470,13 @@ export const Code = (props: any) => {
                 (!isGenerating && isChart) && (
                     <div className='mt-4'>
                         {renderChart()}
+                    </div>
+                )
+            }
+            {
+                (!isGenerating && isSvg) && (
+                    <div className='mt-4'>
+                        {renderSvg()}
                     </div>
                 )
             }

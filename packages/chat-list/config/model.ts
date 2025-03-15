@@ -12,7 +12,7 @@ export const VersionModelMapping: { [x: string]: string[] } = {
     'free': ['gpt-4o-mini', 'deepseek-chat'],
     'basic': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'deepseek-reasoner'],
     'standard': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku'],
-    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'claude-3.5-sonnet', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku'],
+    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'claude-3.5-sonnet', 'claude-3.7-sonnet', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku'],
     'flex': []
 }
 
@@ -25,6 +25,7 @@ export const ModelTip: any = {
     'o1-mini': ['STANDARD+', 'Slow'],
     'o3-mini': ['STANDARD+', 'Slow'],
     'claude-3.5-sonnet': ['PRO', 'Slow'],
+    'claude-3.7-sonnet': ['PRO', 'Slow'],
     'claude-3.5-haiku': ['STANDARD+', 'Slow'],
 }
 
@@ -35,6 +36,7 @@ export const ModelIcon: any = {
     'o1-mini': openaiLogo,
     'o3-mini': openaiLogo,
     'claude-3.5-sonnet': claudeLogo,
+    'claude-3.7-sonnet': claudeLogo,
     'claude-3.5-haiku': claudeLogo,
     'deepseek-reasoner': deepseekLogo,
 }

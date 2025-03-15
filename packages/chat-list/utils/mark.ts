@@ -7,6 +7,7 @@ import remarkMermaid from 'remark-mermaidjs';
 import rehypeKatex from 'rehype-katex';
 import remarkStringify from 'remark-stringify';
 import remarkEchart from './remark-echart';
+import remarkSvgInline from './remark-svg';
 import remarkGfm from 'remark-gfm';
 import { unified } from 'unified';
 import { renderEChart } from './chart'
@@ -27,15 +28,16 @@ const svgToImagePlugin: Plugin<[], Root> = function () {
     return async function transformer(tree) {
         const promises: Promise<void>[] = [];
 
-        visit(tree, 'element', (node: any) => {
+        visit(tree, ['element', 'raw'], (node: any) => {
+
             if (node.tagName === 'svg') {
                 promises.push(
                     (async () => {
                         try {
-                            console.log('node', node);
+                            // console.log('node', node);
                             // 获取 SVG 字符串
                             const svgString = toHtml(node);
-                            console.log('svgString', svgString);
+                            // console.log('svgString', svgString);
                             const div = document.createElement('div');
                             div.style.position = 'fixed';
                             div.style.left = '-2000px';
@@ -44,7 +46,7 @@ const svgToImagePlugin: Plugin<[], Root> = function () {
                             div.innerHTML = svgString;
                             document.body.appendChild(div);
                             const { width, height, data } = await svgAsPng(div.childNodes[0] as SVGElement);
-                            console.log(width, height, data);
+                            // console.log(width, height, data);
                             document.body.removeChild(div);
                             // 修改节点为 img
                             node.tagName = 'img';
@@ -54,6 +56,41 @@ const svgToImagePlugin: Plugin<[], Root> = function () {
                                 width: `${width}px`,
                                 height: `${height}px`,
                                 alt: 'Mermaid diagram'
+                            };
+                            node.children = [];
+                        } catch (error) {
+                            console.error('Error converting SVG to PNG:', error);
+                        }
+                    })()
+                );
+            } else if (node.type === 'raw' && node.value?.startsWith('<svg')) {
+                promises.push(
+                    (async () => {
+                        try {
+                            // console.log('node', node);
+                            // 获取 SVG 字符串
+                            const svgString = node.value
+                            // console.log('svgString', svgString);
+                            const div = document.createElement('div');
+                            div.style.position = 'fixed';
+                            div.style.left = '-2000px';
+                            div.style.top = '-2000px';
+                            div.style.width = '600px';
+                            div.style.height = '400px';
+                            div.innerHTML = svgString;
+                            document.body.appendChild(div);
+                            const { width, height, data } = await svgAsPng(div.childNodes[0] as SVGElement);
+                            // console.log(width, height, data);
+                            document.body.removeChild(div);
+                            // 修改节点为 img
+                            node.type = 'element'
+                            node.tagName = 'img';
+                            node.properties = {
+                                ...node.properties,
+                                src: data,
+                                width: `${width}px`,
+                                height: `${height}px`,
+                                alt: 'Svg'
                             };
                             node.children = [];
                         } catch (error) {
@@ -115,12 +152,18 @@ const buildHtmlWithKatex = async (text: string): Promise<string> => {
             renderEchart: renderEChart,
             inlineImages: true,
             theme: window.echartTheme
-        })
+        } as any)
+        .use(remarkSvgInline, {
+            // renderSvg: renderSvg,
+            language: 'svg',
+            // height: 600,
+            // width: 800,
+        } as any)
         .use(preserveHtmlPlugin)
         .use(remarkRehype, {
             allowDangerousHtml: true,
             allowDangerousCharacters: true
-        })
+        } as any)
         .use(rehypeKatex)
         .use(svgToImagePlugin)
         .use(rehypeStringify, {
@@ -142,7 +185,14 @@ const buildHtmlWithMathjax = async (text: string) => {
             renderEchart: renderEChart,
             inlineImages: true,
             theme: window.echartTheme
-        })
+        } as any)
+        .use(remarkSvgInline, {
+            // renderSvg: renderSvg,
+            language: 'svg',
+            // height: 600,
+            // width: 800,
+        } as any)
+        .use(preserveHtmlPlugin)
         .use(remarkRehype, {
             allowDangerousHtml: true,
         })

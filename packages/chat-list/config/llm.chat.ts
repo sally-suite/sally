@@ -34,6 +34,10 @@ export const MODEL_LIST = [
     {
         value: 'claude-3.5-sonnet',
         name: 'CLAUDE-3.5-sonnet'
+    },
+    {
+        value: 'claude-3.7-sonnet',
+        name: 'CLAUDE-3.7-sonnet'
     }
     // {
     //     value: 'claude-3.5-sonnet',

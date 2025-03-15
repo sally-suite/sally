@@ -100,6 +100,82 @@ export function svgAsPng(svgElement: SVGElement, superScaling = 1): Promise<{ wi
     });
 }
 
+/**
+ * 将 SVG 字符串渲染为指定尺寸的图像
+ * @param svg SVG 字符串
+ * @param height 指定高度
+ * @param width 指定宽度
+ * @returns Promise 返回渲染后的图像信息
+ */
+export function renderSvg(svg: string, height: number, width: number): Promise<string> {
+    return new Promise((resolve, reject) => {
+        try {
+            // 创建一个 DOM 解析器
+            const parser = new DOMParser();
+
+            // 解析 SVG 字符串为 DOM 文档
+            const doc = parser.parseFromString(svg, "image/svg+xml");
+
+            // 获取 SVG 元素
+            const svgElement = doc.documentElement as unknown as SVGElement;
+            console.log(svgElement)
+            // 设置指定的宽度和高度
+            svgElement.setAttribute('width', width.toString());
+            svgElement.setAttribute('height', height.toString());
+
+            // 创建 canvas 和上下文
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            // 设置 canvas 的尺寸
+            canvas.width = width;
+            canvas.height = height;
+
+            // 创建图像加载器
+            const loader = new Image();
+
+            // 当图像加载完成时
+            loader.onload = function () {
+                // 绘制图像到 canvas
+                ctx.drawImage(loader, 0, 0, width, height);
+
+                // 解析 Promise，返回结果
+                resolve(canvas.toDataURL());
+            };
+
+            // 图像加载错误处理
+            loader.onerror = function (error) {
+                reject(new Error('Failed to load SVG: ' + error));
+            };
+
+            // 将 SVG 元素序列化为 XML 字符串
+            const svgAsXML = new XMLSerializer().serializeToString(svgElement);
+
+            // 设置图像源为 SVG XML 数据
+            loader.src = 'data:image/svg+xml,' + encodeURIComponent(svgAsXML);
+        } catch (error) {
+            reject(error);
+        }
+    });
+}
+
+// 用法示例
+/*
+const svgString = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke="black" stroke-width="2" fill="red"/></svg>';
+
+renderSvg(svgString, 400, 400)
+    .then(result => {
+        console.log('渲染成功:', result);
+        // 可以将 result.data 赋值给一个 img 元素的 src 属性来显示
+        const img = document.createElement('img');
+        img.src = result.data;
+        document.body.appendChild(img);
+    })
+    .catch(error => {
+        console.error('渲染失败:', error);
+    });
+*/
+
 export const isImageLink = (link: string) => {
     try {
         if (link.startsWith('http')) {
