@@ -296,6 +296,8 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                 continue;
             }
         }
+        // console.log(slideElements)
+        // console.log(slideImages)
         setSlides(slideElements);
         setImages(slideImages);
         setStatus('done');

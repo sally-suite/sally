@@ -771,7 +771,7 @@ export async function insertMarkdown(markdown: string) {
             const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
             for (let i = 0; i < ooxmls.length; i++) {
                 const { ooxml, html } = ooxmls[i];
-
+                // console.log(ooxml, html)
                 if (!ooxml && !html)
                     continue;
 
@@ -779,8 +779,10 @@ export async function insertMarkdown(markdown: string) {
                     range = range.insertHtml(html, Word.InsertLocation.after);
                     //插入一个换行
                     range = range.insertText("\n", Word.InsertLocation.after);
-                } else {
+                } else if (ooxml) {
                     range = range.insertOoxml(ooxml, Word.InsertLocation.after);
+                } else if (html) {
+                    range = range.insertHtml(html, Word.InsertLocation.after);
                 }
                 await context.sync();
             }
