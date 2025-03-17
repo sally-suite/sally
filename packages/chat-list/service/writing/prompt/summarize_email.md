@@ -30,4 +30,4 @@ EMAIL HISTORY:
 {{input}}
 
 OUTPUT:
-[Response in the language INPUT text]
+[Response in the language {{language}}]

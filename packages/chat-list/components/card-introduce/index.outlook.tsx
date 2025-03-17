@@ -18,7 +18,7 @@ import { getApiConfig, getCurrentModelConfig } from 'chat-list/local/local';
 
 
 export default function ToolList() {
-    const { t } = useTranslation(['base', 'tool']);
+    const { t, i18n } = useTranslation(['base', 'tool']);
     const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage, setDataContext } = useChatState();
     const tooList = useMemo(() => {
         return [
@@ -138,7 +138,8 @@ export default function ToolList() {
             const msg = showMessage('', 'assistant');
             const promptTpl = promptSetting[item.prompt || item.code];
             const prompt = template(promptTpl, {
-                input: text
+                input: text,
+                language: i18n.resolvedLanguage || 'en',
             })
             plugin.memory.push({
                 role: 'user',
