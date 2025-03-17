@@ -34,7 +34,7 @@ const App = () => {
                         }}
                     />
                     <span className='ml-2'>
-                        Sheet Chat
+                        Sally
                     </span>
                 </div>
                 <div className=' border shadow rounded-lg p-2'>

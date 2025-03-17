@@ -64,8 +64,8 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                 </div>
             </div> */}
             <div className="px-4 flex-1 flex flex-col justify-center">
-                <div className='flex flex-col p-0 w-16 pt-0 shadow-md items-center border rounded-md overflow-hidden '>
-                    <div className={cn(
+                <div className='grid grid-cols-2 p-0  pt-0 shadow-md items-center border rounded-md overflow-hidden '>
+                    {/* <div className={cn(
                         'flex flex-row items-center h-16 w-16 justify-center hover:bg-gray-100 cursor-pointer '
                     )}
                         onClick={back}
@@ -78,7 +78,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                                 width: 32,
                             }}
                         />
-                    </div>
+                    </div> */}
                     {plugins.map((item) => {
                         return (
                             <Tooltip key={item.conversationId} tip={item.name} side="right" align='center'>
@@ -96,7 +96,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                             </Tooltip>
                         );
                     })}
-                    <div className={cn(
+                    {/* <div className={cn(
                         'flex flex-row items-center h-16 w-16 justify-center hover:bg-gray-100 cursor-pointer '
                     )}
                         onClick={profile}
@@ -113,7 +113,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                                 </div>
                             )
                         }
-                    </div>
+                    </div> */}
                 </div>
 
             </div>
