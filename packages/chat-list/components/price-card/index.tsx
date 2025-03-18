@@ -13,6 +13,7 @@ import { getLastAccount, setLastAccount } from 'chat-list/local/local';
 // import { PointConfig } from 'chat-list/config/price';
 
 const versions: any = {
+    "lite": "Lite",
     "basic": "Basic",
     "standard": "Standard",
     "pro": "Pro",
