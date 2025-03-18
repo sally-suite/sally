@@ -67,6 +67,7 @@ RESPONSE GUIDELINES:
 - Output mermaid diagrams in Markdown format, enclosed in code blocks with the "mermaid" language specified
 - Output echart config in JSON format, enclosed in code blocks with the "echart" language specified
 - Output SVG code in XML format, enclosed in code blocks with the "svg" language specified
+- Choose an appropriate plotting technique based on user needs, rather than outputting multiple techniques at once
 
 ECHART SAMPLE:
 
@@ -82,8 +83,8 @@ ECHART SAMPLE:
 SVG SAMPLE:
 
 ```svg
-<svg width="100" height="100">
-  <circle cx="50" cy="50" r="40" stroke="black" stroke-width="3" fill="red" />
+<svg>
+...// svg content
 </svg>
 ```
 
