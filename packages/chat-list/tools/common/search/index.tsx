@@ -5,6 +5,7 @@ import { ImageSearchResult, SearchResult } from 'chat-list/types/search';
 import { buildChatMessage } from 'chat-list/utils';
 import CardSearch from 'chat-list/components/card-search';
 import React from 'react';
+import { Search } from 'lucide-react';
 
 type SearchType = 'web_page' | 'image' | 'news';
 
@@ -66,6 +67,8 @@ export const func = async ({ type, keywords, context }: { type: SearchType, keyw
 export default {
     type: 'function',
     name: 'search',
+    "tip": "Search web page, image, from search engine",
+    "icon": Search,
     description: "Search web page, image, news from search engine",
     parameters: {
         "type": "object",
