@@ -1468,13 +1468,13 @@
         <bt:String id="Writing.Summarize.Tooltip" DefaultValue="Summarize selected text">
           <bt:Override Locale="zh-cn" Value="总结所选文本"/>
         </bt:String>
-        <bt:String id="Writing.ContinueWriting.Tooltip" DefaultValue="Contine writing selected text">
+        <bt:String id="Writing.ContinueWriting.Tooltip" DefaultValue="Continue writing selected text">
           <bt:Override Locale="zh-cn" Value="续写所选文本"/>
         </bt:String>
         <bt:String id="Writing.MakeTitles.Tooltip" DefaultValue="Make Titles">
           <bt:Override Locale="zh-cn" Value="生成标题"/>
         </bt:String>
-        <bt:String id="Writing.Paraphrase.Tooltip" DefaultValue="Raphrase selected text">
+        <bt:String id="Writing.Paraphrase.Tooltip" DefaultValue="Paraphrase selected text">
           <bt:Override Locale="zh-cn" Value="改写所选文本"/>
         </bt:String>
         <bt:String id="Writing.Spell.Tooltip" DefaultValue="Check spelling of selected text">

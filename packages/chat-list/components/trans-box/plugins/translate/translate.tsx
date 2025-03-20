@@ -13,7 +13,7 @@ import ReplayAction from '../../actions/Replay';
 import { IPluginComponentProps } from '../types';
 import { SendButton } from 'chat-list/components/composer/Composer/SendButton';
 import { Textarea } from 'chat-list/components/ui/textarea';
-import { ArrowRightLeft, ChevronDown, StopCircle } from 'lucide-react';
+import { ChevronDown, StopCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Container from '../../container';
 import LanguageList from './menu';

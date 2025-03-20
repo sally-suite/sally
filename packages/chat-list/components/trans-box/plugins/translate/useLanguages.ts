@@ -1,10 +1,11 @@
 import useChromeStore from 'chat-list/hook/useChromeStore'
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { languages } from 'chat-list/locales/i18n'
+import { getLanguage } from 'chat-list/data/translate/languages'
 
 export default function useLanguages() {
     const [options, setOptions] = useState([]);
-    const { value: langs, setValue: setLangs, loading } = useChromeStore<{ value: string, text: string }[]>('sally-top-languages', [])
+    const { value: langs, setValue: setLangs, loading } = useChromeStore<{ value: string, text: string }[]>('sally-top-langs', [])
 
     const addLang = (lang: string) => {
         if (lang) {
@@ -20,11 +21,13 @@ export default function useLanguages() {
         setLangs(langs.filter(p => p.value != lang))
     }
     const initOptions = () => {
+
         if (langs.length == 0) {
             const opts = Object.keys(languages).map((key) => {
                 return {
                     value: key,
-                    text: (languages as any)[key].base.name || ''
+                    text: (languages as any)[key].base.name || '',
+                    name: getLanguage(key)
                 }
             })
             // 排除topLangs中的语言

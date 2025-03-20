@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { IIconButtonProps } from '../types'
 import useDir from '../../store/useDir'
 import { Input } from 'chat-list/components/ui/input'
-import useLanguages from './useLanguages';
+import useLanguages from './useLanguages'
 
 export default function menu(props: IIconButtonProps) {
     const { onActive, children, className } = props;
@@ -50,13 +50,14 @@ export default function menu(props: IIconButtonProps) {
             removeLang(value);
         }
     }
-
+    console.log(langs)
     return (
         <DropdownMenu
             className={className}
             options={langs}
             onChange={onMenuSelect}
             renderOption={(item, i) => {
+                console.log(item)
                 if (item.value == 'add') {
                     return (
                         <div
@@ -69,10 +70,12 @@ export default function menu(props: IIconButtonProps) {
                                 value={lang} onChange={(e) => {
                                     setLang(e.target.value)
                                 }}
+                                onKeyUp={(e) => {
+                                    e.stopPropagation();
+                                }}
                                 onKeyDown={(e) => {
                                     if (e.key == 'Enter') {
                                         onAdd(e)
-
                                     }
                                 }}
                                 placeholder={'Input Language'}
@@ -90,7 +93,7 @@ export default function menu(props: IIconButtonProps) {
 
                     >
                         <span className='flex-1 flex flex-row min-w-[100px] items-center pr-2' onClick={onMenuSelect.bind(null, item.value)}>
-                            {item.text}
+                            {item.text} {item.name && `(${item.name})`}
                         </span >
                         {
                             i > 0 && (

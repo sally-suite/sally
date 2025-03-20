@@ -13,7 +13,7 @@ import ReplayAction from '../../actions/Replay';
 import { IPluginComponentProps } from '../../plugins/types';
 import { useTranslation } from 'react-i18next';
 import { getDocumentContent, insertImage } from 'chat-list/utils/writing';
-import { throttle } from 'chat-list/utils';
+import { template, throttle } from 'chat-list/utils';
 import { chatByPrompt } from 'chat-list/service/message';
 // import { TRANSLATE_STYLE } from 'chat-list/data/translate/languages';
 // import { cn } from 'chat-list/lib/utils';
@@ -169,7 +169,10 @@ const App = (props: IPluginComponentProps) => {
   const onChangeTone = async (tone: any) => {
     setOutputText('');
     setStatus('processing');
-    const prompt = 'help me change the tone of the following text to ' + tone;
+    const prompt = template((prompts as any)?.['change_tone'], {
+      tone: tone,
+      input: selectedText
+    })
     await writing(selectedText, prompt, (done, result, stop) => {
       stopRef.current = stop;
       if (!result.content) {
