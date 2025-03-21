@@ -12,7 +12,7 @@ import gptApi from '@api/gpt';
 import { cn } from "chat-list/lib/utils";
 import ModelSetting from 'chat-list/components/model-setting';
 import { Plus, Settings } from "lucide-react";
-import { getApiConfig, getModelConfig, setProvider } from "chat-list/local/local";
+import { getApiConfig, getCurrentModelConfigId, getModelConfig, setCurrentModelConfigId, setProvider } from "chat-list/local/local";
 import Modal from "../modal";
 import useChatState from "chat-list/hook/useChatState";
 import { memoize } from "chat-list/utils";
@@ -58,7 +58,8 @@ export const ModelSelect = (props: IModelSelectProps) => {
 
     const [custom, setCustom] = useState(false);
     const [loading, setLoading] = useState(true);
-    const { value: currentConfig, setValue: setCurrentConfig } = useLocalStore<string>(USER_SET_AI_MODEL_CONFIG, 'gpt-4o-mini')
+    const [currentConfig, setCurrentConfig] = useState('gpt-4o-mini');
+    // const { value: currentConfig, setValue: setCurrentConfig } = useLocalStore<string>(USER_SET_AI_MODEL_CONFIG, 'gpt-4o-mini')
     const { value: currentConfigValue, setValue: setCurrentConfigValue } = useLocalStore<IModel>(USER_SET_AI_MODEL_CONFIG_VALUE, {})
 
     const onOpen = (open: boolean) => {
@@ -76,7 +77,8 @@ export const ModelSelect = (props: IModelSelectProps) => {
         setModel(config.model as any);
         setProvider(config.provider);
 
-        setCurrentConfig(value)
+        setCurrentConfig(value);
+        setCurrentModelConfigId(value);
         setCurrentConfigValue(config);
 
         const custom = !MODEL_LIST.some(p => p.value == value);
@@ -95,6 +97,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
         setModel(model as GptModel);
         setProvider(provider);
         setCurrentConfig(id)
+        setCurrentModelConfigId(id);
         const val = list.find(p => p.id == id);
         setCurrentConfigValue(val);
         setCustom(true);
@@ -115,17 +118,20 @@ export const ModelSelect = (props: IModelSelectProps) => {
             setProvider(m.provider);
             setCurrentConfigValue(m);
             setCurrentConfig(m.id);
+            setCurrentModelConfigId(m.id);
         } else {
             setModel(list[0].model as GptModel);
             setProvider('');
             setCurrentConfigValue(list[0]);
             setCurrentConfig(list[0].id);
+            setCurrentModelConfigId(list[0].id);
         }
 
     };
-    const setDefaultModel = async (list: IModel[]) => {
+    const setDefaultModel = async (list: IModel[], currentConfig: string) => {
         if (list.length == 0) {
             setCurrentConfig(DEFAULT_MODEL)
+            setCurrentModelConfigId(DEFAULT_MODEL);
             setModel(DEFAULT_MODEL);
             setProvider('');
             setCurrentConfigValue({
@@ -154,6 +160,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
         setModel(tarModel.model as GptModel);
         setProvider(tarModel.provider);
         setCurrentConfig(tarModel.id);
+        setCurrentModelConfigId(tarModel.id);
         setCurrentConfigValue(tarModel);
         const custom = !MODEL_LIST.some(p => p.value == tarModel.id);
         setCustom(custom);
@@ -265,9 +272,11 @@ export const ModelSelect = (props: IModelSelectProps) => {
 
     const initModelList = async () => {
         setLoading(true);
+        const id = await getCurrentModelConfigId();
+        setCurrentConfig(id);
         const list = await loadModels();
         setModels(list);
-        setDefaultModel(list);
+        setDefaultModel(list, id);
         setLoading(false);
     };
     const currentModel = useMemo(() => {

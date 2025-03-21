@@ -27,11 +27,12 @@ You can create diagrams using Mermaid syntax and data visualizations using EChar
 - **Graphics**: Shapes, paths, gradients
 - **Charts**: Simple, static, for quick insights
 
-## Priority
+## CHART CREATION GUIDELINES:
 
-- **Mermaid Diagrams**: 1
-- **ECharts Visualizations**: 2
-- **SVG Visualizations**: 3
+- Use appropriate plotting techniques for different charts.
+- Use mermaid to create flowcharts, sequence diagrams, gantt charts, state diagrams, and class diagrams,etc.
+- Use echart to create line charts, bar charts, pie charts, scatter plots, mindmap, sankey, etc.
+- Use SVG to create custom graphics and illustrations.
 
 ## How to Use Me
 

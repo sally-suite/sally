@@ -7,15 +7,21 @@ import { useTranslation } from 'react-i18next';
 import LanguageSwitch from '../language-switch'
 import useDir from '../store/useDir';
 import { Input } from 'chat-list/components/ui/input';
-import { getApiConfig, getModel, getProvider, setApiConfig, setModel, setProvider } from 'chat-list/local/local';
+import { getApiConfig, getCurrentModelConfig, getCurrentModelConfigId, getModel, getProvider, setApiConfig, setCurrentModelConfigId, setLocalStore, setModel, setModelConfig, setProvider } from 'chat-list/local/local';
 import DropdownMenu from '../dropdown-menu';
 import { Button } from 'chat-list/components/ui/button';
 import { Badge } from 'chat-list/components/ui/badge';
+import { models as getModels } from 'chat-list/service/open-ai';
 
 import gptApi from '@api/gpt'
 import api from '@api/index'
 import { formatCurrency, formatNumber } from 'chat-list/utils';
 import Loading from 'chat-list/components/loading';
+import { USER_SET_AI_MODEL_CONFIG } from 'chat-list/config/openai';
+import { DEFAULT_MODEL } from 'chat-list/config/llm';
+import { Providers } from 'chat-list/config/model';
+import { ChevronDown } from 'lucide-react';
+import { cn } from 'chat-list/lib/utils';
 
 export interface ISettingProps {
     disableSetting: { localDisable: boolean, globalDisable: boolean },
@@ -31,10 +37,13 @@ export default function Setting(props: ISettingProps) {
     const { dir } = useDir();
     const [open, setOpen] = useState(false)
     const [models, setModels] = useState<{ value: string, text: string }[]>([])
+    const [providers, setProviders] = useState<{ value: string, text: string }[]>([])
     const [allModels, setAllModels] = useState<{ value: string, text: string }[]>([])
     const [loading, setLoading] = useState(false);
-
-    const [setting, setSetting] = useState<{ model: string, provider: string, apiKey: string, baseUrl: string, custom?: boolean }>({
+    const [providerOpen, setProviderOpen] = useState(false);
+    const [currentProvider, setCurrentProvider] = useState(null);
+    const [setting, setSetting] = useState<{ id: string, model: string, provider: string, apiKey: string, baseUrl: string, custom?: boolean }>({
+        id: '',
         provider: 'openrouter',
         model: '',
         baseUrl: 'https://openrouter.ai/api/v1',
@@ -62,32 +71,44 @@ export default function Setting(props: ISettingProps) {
     }
 
     const onConfirm = async () => {
+        setLocalStore(USER_SET_AI_MODEL_CONFIG, '')
+
         if (!setting.apiKey || !setting.model) {
-            setApiConfig('gpt-4o-mini', '', '', '');
-            setModel('gpt-4o-mini');
+            setModel(DEFAULT_MODEL);
             setProvider('');
+            setCurrentModelConfigId(DEFAULT_MODEL)
             onClose?.();
             return;
         }
-        setApiConfig(setting.model, setting.apiKey, setting.baseUrl, setting.provider);
-        setModel(setting.model);
-        setProvider(setting.provider);
-        await gptApi.addModel({
+
+        // setApiConfig(setting.model, setting.apiKey, setting.baseUrl, setting.provider);
+
+
+        const result = await gptApi.addModel({
+            id: setting.id,
             model: setting.model,
             baseUrl: setting.baseUrl,
             provider: setting.provider
         })
+        setModel(setting.model);
+        setProvider(setting.provider);
+        setCurrentModelConfigId(result.id);
+        setModelConfig(result.id, setting)
         onClose?.();
     }
 
     const onModelChange = (value: string) => {
         setSetting({ ...setting, model: value });
     }
+    const onProviderChange = (value: string) => {
+        const item = Providers.find(item => item.id === value)
+        setSetting({ ...setting, provider: value, baseUrl: item.baseUrl });
+        setCurrentProvider(item);
+    }
     const loadModel = async () => {
+        setModels([]);
         setLoading(true);
-        const list = await api.getProviderModels({
-            provider: setting.provider
-        })
+        const list = await getModels(setting.baseUrl, setting.apiKey);
         const options = list.data.map((item: any) => {
             return {
                 value: item.id,
@@ -101,6 +122,15 @@ export default function Setting(props: ISettingProps) {
         setAllModels(options)
         setLoading(false);
     }
+    const loadProvider = async () => {
+        const provs = Providers.map((item) => {
+            return {
+                value: item.id,
+                text: item.name
+            }
+        });
+        setProviders(provs);
+    }
     const onModelInput = (e: any) => {
         const value = e.target.value;
         setSetting({ ...setting, model: value });
@@ -110,18 +140,21 @@ export default function Setting(props: ISettingProps) {
     }
 
     const initKey = async () => {
-        const provider = await getProvider();
-        if (!provider) {
-            return;
-        }
-        const model = await getModel();
-        const config = await getApiConfig(model, provider);
+
+        const config = await getCurrentModelConfig();
+        const id = await getCurrentModelConfigId();
+        currentProvider
         setSetting({
             ...setting,
+            id: id || "",
             model: config.model,
+            provider: config.provider,
             apiKey: config.apiKey,
+            baseUrl: config.baseUrl
             // baseUrl: config.apiHost || 'https://openrouter.ai/api/v1'
         });
+        const item = Providers.find(item => item.id === config.provider)
+        setCurrentProvider(item);
     }
     useEffect(() => {
         const ps = list.map(item => {
@@ -134,7 +167,8 @@ export default function Setting(props: ISettingProps) {
 
     useEffect(() => {
         initKey();
-        loadModel();
+        // loadModel();
+        loadProvider();
     }, [])
 
     return (
@@ -200,65 +234,33 @@ export default function Setting(props: ISettingProps) {
                     <div className="p-1 w-full flex flex-row items-center">
                         <h3 className="input-label w-24 shrink-0 mr-2">AI Provider</h3>
                         <div className='flex flex-row justify-start'>
-                            OpenRouter
-                        </div>
-                    </div>
-                    <div className="p-1 w-full flex flex-row items-center">
-                        <h3 className="input-label w-24 shrink-0 mr-2">MODEL:</h3>
-                        <div className='flex flex-row justify-start'>
-                            {/* <Input placeholder={'MODEL NAME'} value={setting.model} onChange={onValueChange.bind(null, 'model')} /> */}
                             <DropdownMenu
+                                trigger='click'
                                 align="left"
                                 className='w-full py-2 cursor-pointer'
-                                options={models}
+                                options={providers}
                                 onClose={() => {
-                                    setOpen(false)
+                                    setProviderOpen(false)
                                 }}
                                 onOpen={() => {
-                                    setOpen(true)
+                                    setProviderOpen(true)
                                 }}
-                                onChange={onModelChange}
-                                renderOption={(option) => {
-                                    return (
-                                        <div className='flex flex-col w-[250px] bg-white items-start justify-center px-1 py-1 hover:bg-gray-100 rounded m-1 overflow-hidden' onClick={() => {
-                                            onModelChange(option.value)
-                                        }}>
-                                            <div className="flex flex-row items-center p-1 font-bold text-sm shrink-0">
-                                                {option.text}
-                                            </div>
-                                            {
-                                                option.context_length && option.pricing && (
-                                                    <div className='flex flex-row items-center space-x-2  font-normal'>
-                                                        <Badge variant='outline' >
-                                                            {formatNumber(option.context_length)}
-                                                        </Badge>
-                                                        <Badge variant='outline' >
-                                                            {formatCurrency(option.pricing.prompt * 1000000)}-{formatCurrency(option.pricing.completion * 1000000)}/M
-                                                        </Badge>
-                                                    </div>
-                                                )
-                                            }
-                                        </div>
-                                    )
-                                }}
+                                onChange={onProviderChange}
                             >
-                                <span className='flex flex-row items-center font-semibold group h-4'>
-                                    {
-                                        loading && (
-                                            <Loading className='h-4 w-4 mr-2' />
-                                        )
-                                    }
-                                    {
-                                        !loading && (
-                                            <>
-                                                <Input value={setting.model} className='w-[280px]' onChange={onModelInput} />
-                                                {/* <ChevronUp className={(cn(
-                                                    'h-4 w-4 group-hover:rotate-180 transition-all duration-300 ease-in-out ml-2',
-                                                    open ? "rotate-180" : ""))
-                                                } /> */}
-                                            </>
-                                        )
-                                    }
+                                <span
+                                    className='flex flex-row items-center font-semibold justify-between group h-4 rounded-md  border w-40 py-4 px-2'
+                                    onClick={() => {
+                                        setProviderOpen(!providerOpen)
+                                    }}
+                                >
+                                    <span>
+                                        {setting.provider}
+                                    </span>
+                                    {/* <Input value={setting.provider} className='w-[280px]' onFocus={() => setProviderOpen(true)} /> */}
+                                    <ChevronDown className={cn(
+                                        'h-5 w-5 animate-transform transition-transform',
+                                        providerOpen ? 'rotate-180' : 'rotate-0',
+                                    )} />
                                 </span>
                             </DropdownMenu>
                         </div>
@@ -267,13 +269,78 @@ export default function Setting(props: ISettingProps) {
                         <h3 className="input-label mr-2 whitespace-nowrap w-24 shrink-0 ">API KEY:</h3>
                         <Input placeholder={'API KEY'} value={setting.apiKey} className='w-[280px]' onChange={onValueChange.bind(null, 'apiKey')} />
                     </div>
+                    {
+                        currentProvider && currentProvider.id != 'custom' && (
+                            <div className='pl-14 mb-2'>
+                                Get API KEY at <a target="_blank" rel="noreferrer" className='link' href={currentProvider.siteUrl}>{currentProvider.name}</a>.
+                            </div>
+                        )
+                    }
+                    {
+                        setting.apiKey && (
+                            <div className="p-1 w-full flex flex-row items-center">
+                                <h3 className="input-label w-24 shrink-0 mr-2">MODEL:</h3>
+                                <div className='flex flex-row justify-start'>
+                                    {/* <Input placeholder={'MODEL NAME'} value={setting.model} onChange={onValueChange.bind(null, 'model')} /> */}
+                                    <DropdownMenu
+                                        trigger='click'
+                                        align="left"
+                                        className='w-full py-2 cursor-pointer'
+                                        options={models}
+                                        onClose={() => {
+                                            setOpen(false)
+                                        }}
+                                        onOpen={() => {
+                                            setOpen(true)
+                                        }}
+                                        onChange={onModelChange}
+                                        renderOption={(option) => {
+                                            return (
+                                                <div className='flex flex-col w-[250px] bg-white items-start justify-center px-1 py-1 hover:bg-gray-100 rounded m-1 overflow-hidden' onClick={() => {
+                                                    onModelChange(option.value)
+                                                }}>
+                                                    <div className="flex flex-row items-center p-1 font-bold text-sm shrink-0">
+                                                        {option.text}
+                                                    </div>
+                                                    {
+                                                        option.context_length && option.pricing && (
+                                                            <div className='flex flex-row items-center space-x-2  font-normal'>
+                                                                <Badge variant='outline' >
+                                                                    {formatNumber(option.context_length)}
+                                                                </Badge>
+                                                                <Badge variant='outline' >
+                                                                    {formatCurrency(option.pricing.prompt * 1000000)}-{formatCurrency(option.pricing.completion * 1000000)}/M
+                                                                </Badge>
+                                                            </div>
+                                                        )
+                                                    }
+                                                </div>
+                                            )
+                                        }}
+                                    >
+                                        <span className='flex flex-row items-center font-semibold group h-4 relative'>
+                                            {
+                                                loading && (
+                                                    <Loading className='h-4 w-4 mr-2 absolute top-1/2 -translate-y-1/2 right-1' />
+                                                )
+                                            }
+                                            <Input value={setting.model} className='w-[280px] pr-5' onClick={loadModel} onChange={onModelInput} />
+                                        </span>
+                                    </DropdownMenu>
+                                </div>
+                            </div>
+                        )
+                    }
+
+
                     {/* <div className="p-1 w-full flex flex-row items-center">
                         <h3 className="input-label whitespace-nowrap mr-2 w-24 shrink-0 ">BASE URL:</h3>
                         <Input placeholder={'https://openrouter.ai/api/v1'} value={setting.baseUrl} onChange={onValueChange.bind(null, 'baseUrl')} />
                     </div> */}
-                    <div className='p-1'>
+                    {/* <div className='p-1'>
                         You can get MODEL and API KEY at: <a className='link' target='_blank' rel="noreferrer" href="https://openrouter.ai/" >OpenRouter</a>.
-                    </div>
+                    </div> */}
+
                 </div>
             </div>
             <div className='p-1 flex flex-row space-x-1 items-center justify-end'>

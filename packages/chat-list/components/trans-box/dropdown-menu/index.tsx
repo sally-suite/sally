@@ -25,9 +25,10 @@ interface DropdownMenuProps {
     onOpen?: () => void;
     onClose?: () => void;
     align?: 'left' | 'right';
+    trigger?: 'hover' | 'click';
 }
 
-const DropdownMenu: React.FC<DropdownMenuProps> = ({ className, align, onOpen, onClose, valueField = 'value', textField = 'text', options, onChange, renderOption, children }) => {
+const DropdownMenu: React.FC<DropdownMenuProps> = ({ trigger = 'hover', className, align, onOpen, onClose, valueField = 'value', textField = 'text', options, onChange, renderOption, children }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [menuPosition, setMenuPosition] = useState({ top: '100%', left: 0, reverse: false });
     const buttonRef = useRef<HTMLDivElement | null>(null);
@@ -62,10 +63,14 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ className, align, onOpen, o
     }, [isOpen, options.length]);
 
     const toggleMenu = () => {
-        console.log(isOpen)
-        setIsOpen(!isOpen)
+        if (trigger == 'click') {
+            setIsOpen(true)
+        }
     };
     const handleMouseEnter = () => {
+        if (trigger == 'click') {
+            return
+        }
         setIsOpen(true)
         if (onOpen)
             onOpen()
@@ -95,17 +100,18 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ className, align, onOpen, o
             className={cn("relative w-full h-full flex items-center justify-center select-none", className)}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
+
         >
-            <div ref={buttonRef} >
+            <div ref={buttonRef} onClick={toggleMenu}>
                 {children} {/* 允许传入任意元素 */}
             </div >
-            {isOpen && (
+            {(isOpen && opts.length > 0) && (
                 <div ref={menuRef}
-                    className=" absolute z-10 min-w-56 py-1 origin-top-right bg-transparent  animate-slide-down"
+                    className=" absolute z-10 min-w-[200px] py-1 origin-top-right bg-transparent  animate-slide-down"
                     style={{ top: menuPosition.top, left: menuPosition.left }}
                 >
                     <div
-                        className=" rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 border  max-h-96 "
+                        className="rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 border w-full max-h-96 overflow-auto"
                     >
                         <div className="py-1" onClick={(e) => {
                             e.stopPropagation();
@@ -121,7 +127,7 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ className, align, onOpen, o
                                 }
                                 if (item.icon) {
                                     const ListItem = (
-                                        <div key={item[valueField]} className=' relative group'>
+                                        <div key={item[valueField]} className=' relative group w-full'>
                                             <div
                                                 key={item[valueField]}
                                                 onClick={(e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
@@ -138,7 +144,7 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ className, align, onOpen, o
                                             </div>
                                             {
                                                 item.options && item.options.length > 0 && (
-                                                    <div className='hidden flex-col absolute right-full top-0  rounded-md shadow-lg bg-white group-hover:flex ring-1 ring-black ring-opacity-5 focus:outline-none animate-slide-down'>
+                                                    <div className='hidden flex-col absolute right-0 top-0  rounded-md shadow-lg bg-white group-hover:flex ring-1 ring-black ring-opacity-5 focus:outline-none animate-slide-down z-10'>
                                                         {
                                                             item.options && item.options.map((subItem) => {
                                                                 return (
@@ -178,7 +184,7 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ className, align, onOpen, o
                                             e.stopPropagation();
                                             handleItemClick(item[valueField])
                                         }}
-                                        className="block min-w-[100px] pl-4 pr-4 py-1 cursor-pointer select-none text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
+                                        className="block min-w-[100px] w-full pl-4 pr-4 py-1 cursor-pointer select-none text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
                                     >
                                         {item[textField]}
                                     </div>

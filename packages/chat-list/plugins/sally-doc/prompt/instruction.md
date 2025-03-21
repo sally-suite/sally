@@ -69,6 +69,13 @@ RESPONSE GUIDELINES:
 - Output SVG code in XML format, enclosed in code blocks with the "svg" language specified
 - Choose an appropriate plotting technique based on user needs, rather than outputting multiple techniques at once
 
+CHART CREATION GUIDELINES:
+
+- Use appropriate plotting techniques for different charts.
+- Use mermaid to create flowcharts, sequence diagrams, gantt charts, state diagrams, and class diagrams,etc.
+- Use echart to create line charts, bar charts, pie charts, scatter plots, mindmap, sankey, etc.
+- Use SVG to create custom graphics and illustrations.
+
 ECHART SAMPLE:
 
 ```echart
