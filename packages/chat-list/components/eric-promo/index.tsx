@@ -1,32 +1,30 @@
 import React, { useState } from 'react';
 import { useEffect } from 'react';
-import useUserState from 'chat-list/hook/useUserState';
 // import useLocalStore from 'chat-list/hook/useLocalStore';
 import Modal from "chat-list/components/modal";
-import { useNavigate } from 'react-router-dom';
-import useChatState from 'chat-list/hook/useChatState';
+// import { useNavigate } from 'react-router-dom';
+// import useChatState from 'chat-list/hook/useChatState';
 
-export default function EricPromote() {
-    const { resetList, messages, plugin, plugins } = useChatState();
+export default function EricPromote({ points, user, loading }: { points: number, user: any, loading: boolean }) {
+    // const { resetList, messages, plugin, plugins } = useChatState();
 
-    const { points, user, loading } = useUserState();
-    const navigate = useNavigate();
+    // const navigate = useNavigate();
     // const [isPromoteAlert, setIsPromoteAlert] = useState(false);
     // const { value: isPromoteAlert, setValue: setIsPromoteAlert, } = useLocalStore<boolean>('sally-promote-alert', false);
     const [showAlert, setShowAlert] = useState(false);
-    const setAgent = (agent: string) => {
-        const plg = plugins.find((p) => p.action === agent);
-        if (plugin) {
-            (plugin as any)['messages'] = messages;
-        }
-        const msgs = (plg as any)['messages'];
-        if (msgs) {
-            resetList(msgs);
-        } else {
-            resetList([]);
-        }
-        navigate(`/${agent}`);
-    };
+    // const setAgent = (agent: string) => {
+    //     const plg = plugins.find((p) => p.action === agent);
+    //     if (plugin) {
+    //         (plugin as any)['messages'] = messages;
+    //     }
+    //     const msgs = (plg as any)['messages'];
+    //     if (msgs) {
+    //         resetList(msgs);
+    //     } else {
+    //         resetList([]);
+    //     }
+    //     navigate(`/${agent}`);
+    // };
     // const contact = () => {
     //     // setIsPromoteAlert(false);
     //     setAgent('eric');
@@ -67,7 +65,7 @@ export default function EricPromote() {
             >
                 <div className='markdown text-base '>
                     <p>
-                        Dear {user.username},
+                        Dear <b>{user.username},</b>
                     </p>
                     <p>
                         Your current version has expired.

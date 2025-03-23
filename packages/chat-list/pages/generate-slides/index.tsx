@@ -3,7 +3,6 @@ import CatalogConfirm, { IStatus } from 'chat-list/components/catalog-confirm';
 import LicenseSetting from 'chat-list/components/license-setting';
 import pptPng from 'chat-list/assets/img/ppt-80.png';
 import { cn } from 'chat-list/lib/utils';
-import EricPromo from 'chat-list/components/eric-promo';
 
 export default function RenderSlide() {
     const [status, setStatus] = useState<IStatus>('input');
@@ -27,7 +26,6 @@ export default function RenderSlide() {
                     setStatus(value);
                 }} />
             </div>
-            <EricPromo />
         </div>
 
     );

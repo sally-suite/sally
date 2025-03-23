@@ -4,6 +4,8 @@ import React, { createContext, useCallback, useLayoutEffect, useState } from 're
 import { IUserContextState, IUserState } from 'chat-list/types/user';
 import { getLicenseConfig, setLicenseConfig, getToken, setToken } from 'chat-list/local/local';
 import { login } from 'chat-list/service/auth';
+import EricPromo from 'chat-list/components/eric-promo';
+
 const UserContext = createContext<IUserContextState>(null);
 
 const UserProvider = ({ children }: any) => {
@@ -152,6 +154,7 @@ const UserProvider = ({ children }: any) => {
       checkUserState
     }}>
       {children}
+      <EricPromo loading={loading} user={user} points={points} />
     </UserContext.Provider>
   );
 };
