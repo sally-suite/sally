@@ -14,7 +14,7 @@ export default function index() {
         )}>
             {
                 messages.length > 0 && (
-                    <Button className='w-20 h-6' variant='secondary' onClick={newChat} >
+                    <Button className='w-auto sm:w-auto h-6' variant='secondary' onClick={newChat} >
                         {t('base:common.new_chat')}
                     </Button>
                 )

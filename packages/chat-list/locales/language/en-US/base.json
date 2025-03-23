@@ -225,5 +225,12 @@
   "agent.jupyter.short_description": "An AI-based data analysis notebook.",
   "agent.image": "Generate Image",
   "agent.image.short_description": " Generate image by your description.",
-  "agent.sally.choose_tool": "Hi, I'm Sally, chat with me or use the tools below:"
+  "agent.sally.choose_tool": "Hi, I'm Sally, chat with me or use the tools below:",
+  "slide.generate_completed": "Slide generation completed",
+  "sheet.context.sample_data": "Sample data",
+  "sheet.context.sample_data_tip": "Only table headers and first 2 rows will be sent to Sally.",
+  "sheet.context.sample_data_suggestion": "When generating pivot tables or using the code interpreter to edit and summarize data, it is recommended to use the Sample Data option.",
+  "sheet.context.full_data": "Full data",
+  "sheet.context.full_data_tip": " All data rows selected will be sent to Sally.",
+  "sheet.context.full_data_suggestion": "When you want Sally to process the table data directly, it&apos;s recommended to use the Full Data, but be mindful of the data size."
 }

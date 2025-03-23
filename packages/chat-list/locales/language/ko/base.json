@@ -222,5 +222,12 @@
   "agent.jupyter": "분석 노트",
   "agent.jupyter.short_description": "AI 기반 데이터 분석 노트북입니다.",
   "agent.image": "이미지 생성",
-  "agent.image.short_description": "당신의 설명에 따라 이미지를 생성합니다."
+  "agent.image.short_description": "당신의 설명에 따라 이미지를 생성합니다.",
+  "slide.generate_completed": "슬라이드 생성이 완료되었습니다",
+  "sheet.context.sample_data": "샘플 데이터",
+  "sheet.context.sample_data_tip": "테이블 헤더와 첫 2개 행만 Sally에게 전송됩니다.",
+  "sheet.context.sample_data_suggestion": "피벗 테이블을 생성하거나 코드 해석기를 사용하여 데이터를 편집하고 요약할 때 샘플 데이터 옵션을 사용하는 것이 좋습니다.",
+  "sheet.context.full_data": "전체 데이터",
+  "sheet.context.full_data_tip": "선택한 모든 데이터 행이 Sally에게 전송됩니다.",
+  "sheet.context.full_data_suggestion": "Sally가 테이블 데이터를 직접 처리하도록 하려면 전체 데이터를 사용하는 것이 좋습니다. 그러나 데이터 크기를 유의하세요."
 }

@@ -22,6 +22,9 @@ function main() {
   return Excel.run(async (context) => {
     // read data from sheet,do not change the code below
     var sheet = context.workbook.worksheets.getActiveWorksheet();
+    // get range by adress sample:
+    // var range = sheet.getRange("B2:B7");
+    // get used range
     var range = sheet.getUsedRange();
     range.load('values');
     await context.sync();
@@ -155,6 +158,27 @@ function main() {
     // other rules...
 
     await context.sync();
+  });
+}
+```
+
+MATHMATICAL CALCULATION CODE TEMPLATE:
+
+```javascript
+function main() {
+  return Excel.run(async (context) => {
+    var sheet = context.workbook.worksheets.getActiveWorksheet();
+    var range = sheet.getUsedRange();
+    range.load('values');
+    await context.sync();
+    var result = [];
+    var data = range.values;
+    const result;
+    // generate code for mathematical calculation
+    // assign calculation result to variable result
+
+    // return  result
+    return result;
   });
 }
 ```

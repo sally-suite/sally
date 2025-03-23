@@ -223,5 +223,12 @@
   "agent.jupyter": "Ghi chú phân tích",
   "agent.jupyter.short_description": "Một sổ tay phân tích dữ liệu dựa trên AI.",
   "agent.image": "Tạo Hình ảnh",
-  "agent.image.short_description": "Tạo hình ảnh theo mô tả của bạn."
+  "agent.image.short_description": "Tạo hình ảnh theo mô tả của bạn.",
+  "slide.generate_completed": "Tạo trang chiếu hoàn tất",
+  "sheet.context.sample_data": "Dữ liệu mẫu",
+  "sheet.context.sample_data_tip": "Chỉ có tiêu đề bảng và 2 dòng đầu tiên sẽ được gửi đến Sally.",
+  "sheet.context.sample_data_suggestion": "Khi tạo bảng chéo hoặc sử dụng trình thông dịch mã để chỉnh sửa và tóm tắt dữ liệu, nên sử dụng tùy chọn Dữ liệu mẫu.",
+  "sheet.context.full_data": "Dữ liệu đầy đủ",
+  "sheet.context.full_data_tip": "Tất cả các dòng dữ liệu đã chọn sẽ được gửi đến Sally.",
+  "sheet.context.full_data_suggestion": "Khi bạn muốn Sally xử lý trực tiếp dữ liệu bảng, nên sử dụng Dữ liệu đầy đủ, nhưng cần lưu ý kích thước dữ liệu."
 }

@@ -223,5 +223,12 @@
   "agent.jupyter": "分析筆記",
   "agent.jupyter.short_description": "基於 AI 的數據分析筆記本。",
   "agent.image": "生成圖像",
-  "agent.image.short_description": "根據您的描述生成圖像。"
+  "agent.image.short_description": "根據您的描述生成圖像。",
+  "slide.generate_completed": "生成完成",
+  "sheet.context.sample_data": "範例數據",
+  "sheet.context.sample_data_tip": "僅表頭和前兩行將發送給Sally。",
+  "sheet.context.sample_data_suggestion": "在生成透視表或使用代碼解釋器編輯和總結數據時，建議使用範例數據選項。",
+  "sheet.context.full_data": "完整數據",
+  "sheet.context.full_data_tip": "所有選定的數據行將發送給Sally。",
+  "sheet.context.full_data_suggestion": "當您希望Sally直接處理表格數據時，建議使用完整數據，但請注意數據大小。"
 }

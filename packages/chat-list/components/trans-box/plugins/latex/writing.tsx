@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, StopCircle } from 'lucide-react';
+import { ChevronDown, PauseCircle } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
 import { SendButton } from 'chat-list/components/composer/Composer/SendButton';
 import Markdown from '../../markdown';
@@ -109,6 +109,9 @@ const App = (props: IPluginComponentProps) => {
   }
 
   const stopGen = () => {
+    if (window.abort) {
+      window.abort();
+    }
     if (stopRef.current) {
       stopRef.current();
     }
@@ -165,7 +168,7 @@ const App = (props: IPluginComponentProps) => {
               {
                 status == 'processing' && (
                   <div className='flex flex-row justify-center'>
-                    <StopCircle className='text-primary h-8 cursor-pointer pulse' onClick={stopGen} />
+                    <PauseCircle className='text-primary h-8 cursor-pointer pulse' onClick={stopGen} />
                   </div>
                 )
               }
@@ -195,7 +198,7 @@ const App = (props: IPluginComponentProps) => {
         {
           (status == 'completed' || status == 'inputing') && (
             <div className=" relative flex flex-row items-center justify-center space-x-1 mt-1">
-              <Button onClick={regenerate} className='flex flex-row items-center h-8 py-0 px-2'>
+              <Button onClick={regenerate} className='flex flex-row items-center h-8 py-0 px-2 user-select-none border-primary'>
                 <Icon width={16} height={16} />
                 <Menu
                   onActive={(params) => {

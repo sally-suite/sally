@@ -1,6 +1,6 @@
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage, QuickReplyItem } from "chat-list/types/message";
-import instruction from './promps/instruction.md';
+import instruction from './promps/instruction.excel.md';
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
@@ -36,7 +36,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       text: true,
       image: true
     },
-    maxSize: 2 * 1014 * 1024,
+    maxSize: 20 * 1014 * 1024,
     maxFiles: 3,
     multiple: true,
   };
@@ -223,7 +223,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = ['complete_table', 'generate_pivot_table', 'code_interpreter', 'search'];
+  tools = ['generate_table', 'generate_pivot_table', 'code_interpreter', 'complete_table', 'search'];
   agents = ['intelligent', 'translate', 'vision', 'python', 'vba'];
   // injectContext = async () => {
   //   return await getSheetInfo()

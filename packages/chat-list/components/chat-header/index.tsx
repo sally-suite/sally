@@ -1,6 +1,6 @@
 import React from 'react';
 import useChatState from 'chat-list/hook/useChatState';
-import { Bookmark, Twitter, Youtube } from 'lucide-react';
+import { Bookmark, MessageSquarePlus, Twitter, Youtube } from 'lucide-react';
 import AgentPanel from 'chat-list/components/agent-panel';
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
@@ -43,7 +43,7 @@ export default function index() {
                 <div className='flex-1'></div>
                 {
                     messages.length > 0 && (
-                        <Button className='w-20 h-6' variant='secondary' onClick={newChat} >
+                        <Button icon={MessageSquarePlus} className='w-auto sm:w-auto h-6' variant='secondary' onClick={newChat} >
                             {t('base:common.new_chat')}
                         </Button>
                     )

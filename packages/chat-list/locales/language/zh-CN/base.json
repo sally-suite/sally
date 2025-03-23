@@ -205,5 +205,12 @@
   "agent.jupyter": "分析笔记",
   "agent.jupyter.short_description": "基于 AI 的数据分析笔记本",
   "agent.image": "生成图片",
-  "agent.image.short_description": "根据你的描述生成图片"
+  "agent.image.short_description": "根据你的描述生成图片",
+  "slide.generate_completed": "生成完成",
+  "sheet.context.sample_data": "示例数据",
+  "sheet.context.sample_data_tip": "仅表头和前两行数据将发送给Sally。",
+  "sheet.context.sample_data_suggestion": "生成透视表或使用代码解释器编辑和汇总数据时，建议使用示例数据选项。",
+  "sheet.context.full_data": "全量数据",
+  "sheet.context.full_data_tip": "所有选定范围的数据全部发送给Sally。",
+  "sheet.context.full_data_suggestion": "当您希望Sally直接处理表格数据时，建议使用全量数据，但请注意数据量大小。"
 }

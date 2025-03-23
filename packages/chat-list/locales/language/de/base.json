@@ -203,5 +203,12 @@
     "agent.jupyter": "Analyse Notiz",
     "agent.jupyter.short_description": "Ein KI-basiertes Datenanalyse-Notizbuch.",
     "agent.image": "Bild generieren",
-    "agent.image.short_description": "Bild anhand Ihrer Beschreibung generieren."
+    "agent.image.short_description": "Bild anhand Ihrer Beschreibung generieren.",
+    "slide.generate_completed": "Folienerstellung abgeschlossen",
+    "sheet.context.sample_data": "Beispieldaten",
+    "sheet.context.sample_data_tip": "Nur Tabellenüberschriften und die ersten 2 Zeilen werden an Sally gesendet.",
+    "sheet.context.sample_data_suggestion": "Bei der Erstellung von Pivot-Tabellen oder der Verwendung des Code-Interpreters zum Bearbeiten und Zusammenfassen von Daten wird empfohlen, die Option Beispielfdaten zu verwenden.",
+    "sheet.context.full_data": "Vollständige Daten",
+    "sheet.context.full_data_tip": "Alle ausgewählten Datenzeilen werden an Sally gesendet.",
+    "sheet.context.full_data_suggestion": "Wenn Sie möchten, dass Sally die Tabellendaten direkt verarbeitet, wird empfohlen, die vollständigen Daten zu verwenden, achten Sie jedoch auf die Datenmenge."
 }

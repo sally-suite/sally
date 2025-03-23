@@ -1,9 +1,1 @@
-Complete table data based on user's requiremnts or table heads.
-
-CAN ONLY DO FOLLOW TASKs:
-
-- analyze sentiment
-- translition
-- sumarize text
-- generate content
-- extract information
+Complete table data based on user's selected data range, don't call this tool when only one cell is selected.

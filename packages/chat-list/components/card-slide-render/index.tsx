@@ -418,6 +418,13 @@ const SlideRender = (props: SlideRenderProps) => {
                             <Loading className='h-8' />
                         </div>
                     )}
+                    {
+                        status == 'done' && (
+                            <div className=' h-20 flex justify-center items-center text-gray-700 '>
+                                {t('slide.generate_success')}
+                            </div>
+                        )
+                    }
                 </div>
                 {/* <ThemeSelector onChange={onThemeChange} /> */}
                 <div className='w-full'>

@@ -203,5 +203,12 @@
     "agent.jupyter": "分析ノート",
     "agent.jupyter.short_description": "AIベースのデータ分析ノートです。",
     "agent.image": "画像を生成",
-    "agent.image.short_description": "あなたの説明に基づいて画像を生成します。"
+    "agent.image.short_description": "あなたの説明に基づいて画像を生成します。",
+    "slide.generate_completed": "スライドの生成が完了しました",
+    "sheet.context.sample_data": "サンプルデータ",
+    "sheet.context.sample_data_tip": "テーブルヘッダーと最初の2行のみがSallyに送信されます。",
+    "sheet.context.sample_data_suggestion": "ピボットテーブルを作成したり、コードインタプリタを使用してデータを編集・要約する際は、サンプルデータオプションを使用することをお勧めします。",
+    "sheet.context.full_data": "完全なデータ",
+    "sheet.context.full_data_tip": "選択したすべてのデータ行がSallyに送信されます。",
+    "sheet.context.full_data_suggestion": "Sallyにテーブルデータを直接処理させたい場合は、完全なデータを使用することをお勧めします。ただし、データのサイズには注意してください。"
 }

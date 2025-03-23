@@ -223,5 +223,12 @@
   "agent.jupyter": "Аналитический блокнот",
   "agent.jupyter.short_description": "AI-основанный аналитический блокнот.",
   "agent.image": "Генерация изображения",
-  "agent.image.short_description": "Генерация изображения по вашему описанию."
+  "agent.image.short_description": "Генерация изображения по вашему описанию.",
+  "slide.generate_completed": "Генерация слайда завершена",
+  "sheet.context.sample_data": "Пример данных",
+  "sheet.context.sample_data_tip": "Только заголовки таблиц и первые 2 строки будут отправлены в Sally.",
+  "sheet.context.sample_data_suggestion": "При создании сводных таблиц или использовании интерпретатора кода для редактирования и обобщения данных рекомендуется использовать опцию Пример данных.",
+  "sheet.context.full_data": "Полные данные",
+  "sheet.context.full_data_tip": "Все выбранные строки данных будут отправлены в Sally.",
+  "sheet.context.full_data_suggestion": "Если вы хотите, чтобы Sally обрабатывала данные таблицы напрямую, рекомендуется использовать Полные данные, но учитывайте размер данных."
 }

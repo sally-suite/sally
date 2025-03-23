@@ -221,5 +221,12 @@
   "agent.stock.short_description": "تحليل الأسهم باستخدام تقنيات الذكاء الاصطناعي.",
   "agent.crypto.short_description": "تحليل العملات المشفرة باستخدام تقنيات الذكاء الاصطناعي.",
   "agent.jupyter": "ملاحظة التحليل",
-  "agent.jupyter.short_description": "دفتر ملاحظات لتحليل البيانات يعتمد على الذكاء الاصطناعي."
+  "agent.jupyter.short_description": "دفتر ملاحظات لتحليل البيانات يعتمد على الذكاء الاصطناعي.",
+  "slide.generate_completed": "اكتملت عملية إنشاء الشريحة",
+  "sheet.context.sample_data": "بيانات عينة",
+  "sheet.context.sample_data_tip": "سيتم إرسال رؤوس الجداول وأول سطرين فقط إلى Sally.",
+  "sheet.context.sample_data_suggestion": "عند إنشاء الجداول المحورية أو استخدام مفسر الشيفرة لتحرير البيانات وتلخيصها، يوصى باستخدام خيار بيانات العينة.",
+  "sheet.context.full_data": "البيانات الكاملة",
+  "sheet.context.full_data_tip": "سيتم إرسال جميع صفوف البيانات المحددة إلى Sally.",
+  "sheet.context.full_data_suggestion": "عندما ترغب في أن تقوم Sally بمعالجة بيانات الجدول مباشرة، يُوصى باستخدام البيانات الكاملة، ولكن كن حذرًا من حجم البيانات."
 }

@@ -7,10 +7,9 @@ import { IUserState } from "./user";
 import { AGENT_AGENT, getLocalStore } from "chat-list/local/local";
 import i18n from 'chat-list/locales/i18n';
 import ContextText from 'chat-list/components/context-text';
-import { IsSupportToolCallModel } from "chat-list/config/model";
+import { IsSupportSystemRoleModel, IsSupportToolCallModel } from "chat-list/config/model";
 import taskExecListPrompt from 'chat-list/service/react/task_exec_list.md';
 import userApi from '@api/user';
-
 
 export interface IModelConfig {
     model?: GptModel;
@@ -794,10 +793,17 @@ export abstract class ChatPluginBase implements IChatPlugin {
             dataContext = additionalContext;
         }
 
-        const context: IMessageBody[] = [{
-            role: 'system',
-            content: instruction
-        }];
+        if (i18n.resolvedLanguage) {
+            instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
+        }
+
+        const context: IMessageBody[] = []
+        if (IsSupportSystemRoleModel(tarModel)) {
+            context.push({
+                role: 'system',
+                content: instruction
+            })
+        }
 
         if (this.memory.length > 20) {
             this.memory = await this.summaryHistory(this.memory);
@@ -1084,11 +1090,20 @@ export abstract class ChatPluginBase implements IChatPlugin {
             instruction = `${this.instruction}\n\n${additionalContext}`;
             dataContext = additionalContext;
         }
-        const context: IMessageBody[] = [{
-            role: 'system',
-            content: instruction
-        }];
+
         const tarModel = options.model || model;
+
+        if (i18n.resolvedLanguage) {
+            instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
+        }
+
+        const context: IMessageBody[] = []
+        if (IsSupportSystemRoleModel(tarModel)) {
+            context.push({
+                role: 'system',
+                content: instruction
+            })
+        }
 
         this.push({
             role: 'user',

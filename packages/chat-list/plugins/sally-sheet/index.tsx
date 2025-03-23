@@ -35,7 +35,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       text: true,
       image: true
     },
-    maxSize: 2 * 1014 * 1024,
+    maxSize: 20 * 1014 * 1024,
     maxFiles: 3,
     multiple: true,
   };
@@ -107,7 +107,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         }} />, 'card'));
     });
   };
-  tools = ['complete_table', 'generate_pivot_table', 'code_interpreter', 'search'];
+  tools = ['generate_table', 'generate_pivot_table', 'code_interpreter', 'complete_table', 'search'];
   agents = ['intelligent', 'translate', 'vision', 'coder', 'python'];
   // injectContext = async () => {
   //   return await getSheetInfo()

@@ -193,5 +193,12 @@
     "agent.stock.short_description": "Analyser des actions avec des techniques par IA.",
     "agent.crypto.short_description": "Analyser les crypto-monnaies avec des techniques par IA.",
     "agent.jupyter": "Note d'analyse",
-    "agent.jupyter.short_description": "Un carnet d'analyse de données basé sur l'IA."
+    "agent.jupyter.short_description": "Un carnet d'analyse de données basé sur l'IA.",
+    "slide.generate_completed": "Génération de la diapositive terminée",
+    "sheet.context.sample_data": "Données d'exemple",
+    "sheet.context.sample_data_tip": "Seuls les en-têtes de table et les 2 premières lignes seront envoyés à Sally.",
+    "sheet.context.sample_data_suggestion": "Lors de la génération de tableaux croisés dynamiques ou de l'utilisation de l'interpréteur de code pour modifier et résumer des données, il est recommandé d'utiliser l'option Données d'exemple.",
+    "sheet.context.full_data": "Données complètes",
+    "sheet.context.full_data_tip": "Toutes les lignes de données sélectionnées seront envoyées à Sally.",
+    "sheet.context.full_data_suggestion": "Lorsque vous souhaitez que Sally traite directement les données du tableau, il est recommandé d'utiliser les données complètes, mais soyez attentif à la taille des données."
 }

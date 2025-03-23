@@ -13,7 +13,7 @@ import ReplayAction from '../../actions/Replay';
 import { IPluginComponentProps } from '../types';
 import { SendButton } from 'chat-list/components/composer/Composer/SendButton';
 import { Textarea } from 'chat-list/components/ui/textarea';
-import { ChevronDown, StopCircle } from 'lucide-react';
+import { ChevronDown, PauseCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Container from '../../container';
 import LanguageList from './menu';
@@ -64,6 +64,9 @@ const App = (props: IPluginComponentProps) => {
   }
 
   const stopGen = () => {
+    if (window.abort) {
+      window.abort();
+    }
     if (stopRef.current) {
       stopRef.current();
     }
@@ -110,11 +113,11 @@ const App = (props: IPluginComponentProps) => {
       return;
     }
     setInputText(selectedText);
-    if (params.code) {
+    if (!pin && params.code) {
       setLang(params.code);
       translateToLang(params.code || i18n.resolvedLanguage, selectedText, tone);
     }
-  }, [params, selectedText, langLoading, toneLoading])
+  }, [params, selectedText, langLoading, toneLoading, pin])
 
   useEffect(() => {
     setParams(defaultParams);
@@ -202,7 +205,7 @@ const App = (props: IPluginComponentProps) => {
           {
             status == 'translating' && (
               <div className='flex flex-row justify-center'>
-                <StopCircle className='text-primary h-8 cursor-pointer pulse' onClick={stopGen} />
+                <PauseCircle className='text-primary h-8 cursor-pointer pulse' onClick={stopGen} />
               </div>
             )
           }

@@ -202,5 +202,12 @@
   "agent.jupyter": "Nota de análisis",
   "agent.jupyter.short_description": "Un cuaderno de análisis de datos basado en IA.",
   "agent.image": "Generar imagen",
-  "agent.image.short_description": "Generar imagen según tu descripción."
+  "agent.image.short_description": "Generar imagen según tu descripción.",
+  "slide.generate_completed": "Generación de diapositivas completada",
+  "sheet.context.sample_data": "Datos de muestra",
+  "sheet.context.sample_data_tip": "Solo se enviarán los encabezados de la tabla y las primeras 2 filas a Sally.",
+  "sheet.context.sample_data_suggestion": "Al generar tablas dinámicas o usar el intérprete de código para editar y resumir datos, se recomienda usar la opción Datos de muestra.",
+  "sheet.context.full_data": "Datos completos",
+  "sheet.context.full_data_tip": "Se enviarán todas las filas de datos seleccionadas a Sally.",
+  "sheet.context.full_data_suggestion": "Cuando desee que Sally procese directamente los datos de la tabla, se recomienda usar los Datos completos, pero tenga en cuenta el tamaño de los datos."
 }

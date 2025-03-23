@@ -21,7 +21,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     accept: {
       image: true
     },
-    maxSize: 2 * 1014 * 1024,
+    maxSize: 20 * 1014 * 1024,
     maxFiles: 5,
     multiple: false,
   };

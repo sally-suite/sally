@@ -42,11 +42,15 @@ export const ModelIcon: any = {
     'deepseek-reasoner': deepseekLogo,
 }
 
-export const NotSupportToolCallModel: { [x: string]: boolean } = {
-    'claude-3.5-sonnet': true,
-    'claude-3.5-haiku': true,
-    // 'deepseek-chat': true,
+
+export const IsSupportSystemRoleModel = (model = '') => {
+    const name = model.toLowerCase();
+    if (name.includes('o1') || name.includes('o3') || name.includes('deepseek-reasoner')) {
+        return false;
+    }
+    return true;
 }
+
 
 export const IsSupportToolCallModel = (model = '') => {
     const name = model.toLowerCase();

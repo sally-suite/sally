@@ -1,4 +1,4 @@
-Generate Office add-in javascript code to fulfill user's sheet data editing needs and data queries needs.
+Generate Office add-in javascript code to fulfill user's sheet data editing,creating and queries needs.
 
 User input like this:
 

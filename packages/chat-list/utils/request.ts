@@ -3,7 +3,7 @@ import { fail } from 'chat-list/components/ui/use-toast';
 import { getLastAccount, getToken } from "chat-list/local/local";
 
 
-export type RequestConfig = RequestInit & { params?: any; data?: any };
+export type RequestConfig = RequestInit & { params?: any; data?: any, hideErrorAlert?: boolean };
 
 export type StreamRequestConfig = RequestInit & { params?: any; data?: any, parseChunk?: (chunkValue: string) => string };
 
@@ -100,7 +100,7 @@ export class Request {
   // 拦截请求，统一处理异常
   async interceptFetch(url: string, config: RequestConfig) {
     try {
-      const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, config);
+      const { url: fullUrl, config: mergedConfig, } = await this.prepareConfig(url, config);
       const response = await fetch(fullUrl, mergedConfig);
       if (!response.ok) {
         const text = await response.text();
@@ -306,7 +306,10 @@ export class Request {
       // 可以在这里处理异常，例如上报错误，显示错误提示等
       console.log(url, error);
       console.error('Request failed:', error.message);
-      fail(error.message);
+      if (!config.hideErrorAlert) {
+        fail(error.message);
+      }
+      // fail(error.message);
       throw error;
     }
   }

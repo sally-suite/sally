@@ -1,6 +1,6 @@
 
 // import chart from './chart';
-// import create from './create';
+import create from './create';
 // import filter from './filter';
 // import func from './function';
 // import translate from './translate';
@@ -18,7 +18,7 @@ import intelligent from './intelligent';
 // import { snakeToWords } from 'chat-list/utils';
 
 export const toolList: ITool[][] = [
-    common, pivot, intelligent, codeInterpreter, pythonInterpreter
+    common, create, pivot, intelligent, codeInterpreter, pythonInterpreter
 ];
 
 export default toolList;
