@@ -80,9 +80,7 @@ export const chat = async (body: any) => {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${key}`,
-            "HTTP-Referer": "https://www.sally.bot",
-            "X-Title": "Sally",
+            Authorization: `Bearer ${key}`
         },
         body: JSON.stringify(body)
     });
@@ -101,9 +99,7 @@ export const models = async (baseUrl: string, apiKey: string) => {
         method: 'GET',
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${key}`,
-            "HTTP-Referer": "https://www.sally.bot",
-            "X-Title": "Sally",
+            Authorization: `Bearer ${key}`
         }
     });
     // check status
@@ -128,9 +124,7 @@ export const chatStream = async (body: any, callback: any) => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                Authorization: `Bearer ${key}`,
-                "HTTP-Referer": "https://www.sally.bot",
-                "X-Title": "Sally",
+                Authorization: `Bearer ${key}`
             },
             body: JSON.stringify(body),
             signal: controller.signal,
@@ -214,9 +208,7 @@ export const embeddings = async (body: IEmbeddingsBody) => {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${key}`,
-            "HTTP-Referer": "https://www.sally.bot",
-            "X-Title": "Sally",
+            Authorization: `Bearer ${key}`
         },
         body: JSON.stringify(body)
     });
@@ -236,9 +228,7 @@ export const generateImages = async (body: any) => {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${key}`,
-            "HTTP-Referer": "https://www.sally.bot",
-            "X-Title": "Sally",
+            Authorization: `Bearer ${key}`
         },
         body: JSON.stringify(body)
     });
