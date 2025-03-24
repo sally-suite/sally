@@ -35,7 +35,7 @@ export class UML extends ChatPluginBase implements IChatPlugin {
     // GPT发送的消息，拦截，自定义一些操作
     return input;
   };
-  // tools: any[] = ['insert_text'];
+  tools: any[] = ['search', 'get_page_content', 'search_papers'];
   // onReceive = async (message: IChatMessage) => {
   //   return super.onReceive(message, { stream: false });
   // };

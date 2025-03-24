@@ -50,14 +50,12 @@ export default function menu(props: IIconButtonProps) {
             removeLang(value);
         }
     }
-    console.log(langs)
     return (
         <DropdownMenu
             className={className}
             options={langs}
             onChange={onMenuSelect}
             renderOption={(item, i) => {
-                console.log(item)
                 if (item.value == 'add') {
                     return (
                         <div

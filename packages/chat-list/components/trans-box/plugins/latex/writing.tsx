@@ -147,7 +147,6 @@ const App = (props: IPluginComponentProps) => {
   }, [selectedText])
 
   const Icon = params.icon;
-  console.log(outputText)
   return (
     <Container
       title={`${t('latex')}`}

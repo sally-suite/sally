@@ -120,7 +120,6 @@ const App = (props: IPluginComponentProps) => {
     if (code == 'summarize' || code === 'make_titles') {
       if (!content) {
         content = await getDocumentContent(selectedRange);
-        console.log(content)
       }
     }
 

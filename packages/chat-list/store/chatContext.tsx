@@ -593,7 +593,7 @@ const ChatProvider = ({
     // if (plugin.action != plugins[0].action) {
     if (plugin.tools && plugin.tools.length > 0) {
       plugin.tools = plugin.tools.filter(name => tools.some(tool => tool.name == name));
-      const agentTools = plugin.tools.map((id) => {
+      const list = plugin.tools.map((id) => {
         return {
           id,
           name: id,
@@ -601,10 +601,11 @@ const ChatProvider = ({
         };
       });
 
-      setAgentTools(agentTools);
+      setAgentTools(list);
     } else {
       setAgentTools([]);
     }
+
 
     // } else {
     //   setAgentTools([]);

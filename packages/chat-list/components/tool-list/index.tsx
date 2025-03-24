@@ -23,6 +23,7 @@ import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import Tooltip from '../tooltip';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
+import useLocalStore from 'chat-list/hook/useLocalStore';
 interface IToolListProps {
     className?: string;
 }
@@ -33,7 +34,7 @@ export default function ToolList(props: IToolListProps) {
     const { agentTools, plugin, model, docType, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
 
     const [open, setOpen] = useState(false);
-    const [canUseTool, setCanUseTool] = useState(true);
+    const { value: canUseTool, setValue: setCanUseTool } = useLocalStore('agent_can_use_tool', true);
     const navigate = useNavigate();
 
     const onToggle = () => {
@@ -41,6 +42,7 @@ export default function ToolList(props: IToolListProps) {
     };
     const onToolCheckChange = (checked: boolean) => {
         if (checked) {
+            setCanUseTool(true);
             setAgentTools(plugin.tools.map(id => {
                 return {
                     id,
@@ -49,12 +51,14 @@ export default function ToolList(props: IToolListProps) {
                 };
             }));
         } else {
+            setCanUseTool(false);
             setAgentTools([]);
         }
 
     };
     const onToolItemCheckChange = (id: string, checked: boolean) => {
         // setAgentTool(id, checked);
+        setCanUseTool(true);
         if (checked) {
             // setAgentTools([{ id, name: id, enable: true }])
             setAgentTools(agentTools.concat({ id, name: id, enable: true }));
@@ -86,6 +90,7 @@ export default function ToolList(props: IToolListProps) {
     };
     const onClear: MouseEventHandler<HTMLSpanElement> = (e) => {
         e.stopPropagation();
+        setCanUseTool(false);
         setAgentTools([]);
     };
     const gotoSetting = () => {
@@ -95,15 +100,12 @@ export default function ToolList(props: IToolListProps) {
     //     return null;
     // }
     useEffect(() => {
-        if (model === 'ERNIE-Speed-128K') {
-            setCanUseTool(false);
-            if (agentTools.length > 0) {
+        setTimeout(() => {
+            if (!canUseTool) {
                 setAgentTools([]);
             }
-        } else {
-            setCanUseTool(true);
-        }
-    }, [model, agentTools]);
+        }, 0)
+    }, [canUseTool, plugin]);
 
     if (plugin?.tools?.length == 0) {
         return null;
@@ -156,15 +158,15 @@ export default function ToolList(props: IToolListProps) {
 
                 <DropdownMenuContent className="ml-1 mr-1" side='top' align='start'>
                     {/* <div className='flex flex-col sm:flow-row'> */}
-                    {
+                    {/* {
                         !canUseTool && (
                             <p className='w-64 p-1 text-sm'>
                                 {t(`common.not_support_tools`)}
                             </p>
                         )
-                    }
+                    } */}
                     {
-                        canUseTool && plugin.tools && plugin.tools.length > 0 && (
+                        plugin.tools && plugin.tools.length > 0 && (
                             <div>
                                 <DropdownMenuLabel className="flex flex-row justify-between">
                                     <div className='flex flex-row items-center'>
@@ -173,14 +175,14 @@ export default function ToolList(props: IToolListProps) {
                                             <HelpCircle className='text-gray-500 ml-1' onClick={showTools} height={16} width={16} />
                                         </Tooltip>
                                     </div>
-                                    <Switch checked={plugin.tools.length == agentTools.length} onCheckedChange={onToolCheckChange} />
+                                    <Switch checked={plugin.tools.length == (agentTools?.length || 0)} onCheckedChange={onToolCheckChange} />
 
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuGroup className='grid grid-cols-2 gap-1'>
 
                                     {
-                                        plugin.tools?.map((id, index) => {
+                                        agentTools && plugin.tools?.map((id, index) => {
                                             return (
                                                 <DropdownMenuCheckboxItem
                                                     className=' max-w-[140px] overflow-hidden sm:max-w-none'

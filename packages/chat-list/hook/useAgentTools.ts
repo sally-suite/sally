@@ -8,7 +8,7 @@ import { snakeToWords } from 'chat-list/utils';
 export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[], docType: DocType): IAgentTools {
     const agentToolKey = `${docType}_${AGENT_TOOL}_${plugin.action}`;
     const colAgentKey = `${docType}_${AGENT_AGENT}_${plugin.action}`;
-    // const { value: agentTools, setValue: setAgentTools } = useLocalStore(agentToolKey, null);
+    // const { value: agentTools, setValue: setAgentTools } = useLocalStore<any[]>(agentToolKey, null);
     // const { value: colAgents, setValue: setColAgents } = useLocalStore(colAgentKey, null);
     const [colAgents, setColAgents] = useState([]);
     const [agentTools, setAgentTools] = useState([]);

@@ -12,12 +12,12 @@ import slideTool from 'chat-list/tools/side/slide';
 // import stockIndicatorTool from 'chat-list/tools/stock/indicators';
 // import cryptoIndicatorTool from 'chat-list/tools/crypto/indicators';
 import { ITool } from 'chat-list/types/plugin';
-import docTool from 'chat-list/tools/side/doc';
+// import docTool from 'chat-list/tools/side/doc';
 import webPageTool from './web-page';
 
 
 export const toolList: ITool[][] = [
-    common, webPageTool, docTool, slideTool
+    common, webPageTool, slideTool
 ];
 
 export default toolList;

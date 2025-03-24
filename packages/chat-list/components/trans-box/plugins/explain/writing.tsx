@@ -84,7 +84,6 @@ const App = (props: WriteProps) => {
     if (code == 'summarize' || code === 'make_titles') {
       if (!content) {
         content = await getDocumentContent(selectedRange);
-        console.log(content)
       }
     }
 

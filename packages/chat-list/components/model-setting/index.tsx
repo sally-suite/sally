@@ -122,7 +122,7 @@ export default function ModelSetting(props: IModelSettingProps) {
         setSetting({
             ...setting,
             'provider': value,
-            apiKey: apiKey || '',
+            apiKey: apiKey || provider.apiKey || '',
             baseUrl: provider.baseUrl,
             'model': ''
         });
@@ -369,7 +369,7 @@ export default function ModelSetting(props: IModelSettingProps) {
                             <b>Notes:  </b>
                             <ol className='ml-4 list-decimal'>
                                 {
-                                    provider && provider.id != 'custom' && (
+                                    provider && provider.id != 'custom' && provider.siteUrl && (
                                         <li>
                                             Get API KEY at <a target="_blank" rel="noreferrer" className='link' href={provider.siteUrl}>{provider.name}</a>.
                                         </li>

@@ -73,6 +73,7 @@ export const Providers = [
         id: 'custom',
         name: 'Custom',
         baseUrl: '',
+        apiKey: '',
     },
     {
         id: 'openai',
