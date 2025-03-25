@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { useEffect } from 'react';
 // import useLocalStore from 'chat-list/hook/useLocalStore';
 import Modal from "chat-list/components/modal";
+import { IUserState } from 'chat-list/types/user';
 // import { useNavigate } from 'react-router-dom';
 // import useChatState from 'chat-list/hook/useChatState';
 
-export default function EricPromote({ points, user, loading }: { points: number, user: any, loading: boolean }) {
+export default function EricPromote({ points, user, loading }: { points: number, user: IUserState, loading: boolean }) {
     // const { resetList, messages, plugin, plugins } = useChatState();
 
     // const navigate = useNavigate();
@@ -62,10 +63,11 @@ export default function EricPromote({ points, user, loading }: { points: number,
                 showConfirm={false}
                 title={"Version Expired"}
                 open={showAlert}
+                onClose={() => setShowAlert(false)}
             >
                 <div className='markdown text-base '>
                     <p>
-                        Dear <b>{user.username},</b>
+                        Dear <b>{user.email},</b>
                     </p>
                     <p>
                         Your current version has expired.
