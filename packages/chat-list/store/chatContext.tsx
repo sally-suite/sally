@@ -40,6 +40,8 @@ import { IAgent } from 'chat-list/types/agent';
 import ToolMessage from 'chat-list/components/tool-message';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import usePrompts from 'chat-list/hook/usePrompts';
+import imageStore from 'chat-list/utils/image';
+import { saveSession } from 'chat-list/service/history';
 
 const PLATFORM = platform();
 const memStore = {
@@ -97,7 +99,6 @@ const ChatProvider = ({
   const [mute, setMute] = useState(false);
   const { model, setModel, provider, setProvider, setApiKey, setBaseUrl, getApiKey, getBaseUrl } = useModel();
   const { prompts, loadPrompts } = usePrompts(docType);
-  const [conversationId, setConversationId] = useState(uuid());
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore<boolean>('sheet-chat-data-context', true);
   const [dataContext, setDataContext] = useState('');
   const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins, docType);
@@ -179,10 +180,11 @@ const ChatProvider = ({
 
   const newChat = () => {
     resetList([]);
+    imageStore.clear();
     try {
       plugins.forEach((plg) => {
-        plg.shortTermMemory = [];
         plg.memory = [];
+        plg.conversationId = uuid();
         plugin.stop();
       });
       plugin.stop();
@@ -327,7 +329,7 @@ const ChatProvider = ({
       publish(message);
     }, 0);
 
-  }, [conversationId, model, plugins, dataContext, user]);
+  }, [model, plugins, dataContext, user]);
 
 
   const subscribeMessage = useCallback(() => {
@@ -361,6 +363,7 @@ const ChatProvider = ({
           message.text = message.content;
         }
         await plugin.onReceive(message);
+
         // check points, if points < 0, show message to user
       } catch (e) {
         console.error(e);
@@ -415,7 +418,7 @@ const ChatProvider = ({
     //       mentions: [plg.action]
     //     })
     //   })
-  }, [plugin, conversationId, model]);
+  }, [plugin, model]);
 
   const chatByModel = useCallback(async (args: IChatBody, callback: any) => {
 
@@ -423,9 +426,6 @@ const ChatProvider = ({
     args.agent = plugin.action;
     args.temperature = typeof args.temperature === 'undefined' ? 0.7 : args.temperature;
     const result = await chat(args, callback);
-    if (user.version !== 'pro' && user.version !== 'standard' && user.version !== 'basic' && user.version !== 'trial') {
-      updatePoints();
-    }
     return result;
   }, [model, plugin]);
 
@@ -635,9 +635,6 @@ const ChatProvider = ({
     };
   }, [subscribeMessage]);
 
-  useEffect(() => {
-    setConversationId(uuid());
-  }, [plugin, model]);
 
   useEffect(() => {
     if (!user.isAuthenticated) {
@@ -653,6 +650,23 @@ const ChatProvider = ({
     memStore.privateState = true;
     checkState();
   }, [plugin]);
+
+  useEffect(() => {
+    if (messages.length > 0) {
+      // store session to index db
+      const session = {
+        id: plugin.conversationId,
+        model,
+        input: messages[0].content,
+        messages: messages.filter(msg => msg.type !== 'card'),
+        memory: plugin.memory,
+        images: imageStore.values(),
+        agent: plugin.action,
+        createdAt: new Date().toISOString(),
+      }
+      saveSession(session);
+    }
+  }, [messages, plugin, model]);
 
   // console.log('agent_tools', agentTools)
 

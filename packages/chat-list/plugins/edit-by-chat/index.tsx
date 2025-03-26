@@ -45,7 +45,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
         onModeChange={(mode) => {
           this.mode = mode;
           this.modeCache = '';
-          this.shortTermMemory = [];
+          this.memory = [];
           this.currentCode = '';
           setLocalStore('sheet-chat-edit-mode', mode);
         }}
@@ -58,7 +58,7 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   };
   reset = () => {
     this.selectedRange = '';
-    this.shortTermMemory = [];
+    this.memory = [];
     this.modeCache = '';
     this.currentCode = '';
     this.sendMsg(
@@ -209,22 +209,22 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   onSend = (input: IChatMessage) => {
     return input;
   };
-  shortTermMemory: IMessageBody[] = [];
+  memory: IMessageBody[] = [];
   modeCache: ModeType | '';
   handleData = async (message: IChatMessage) => {
     this.context.setTyping(true);
-    if (this.shortTermMemory.length == 0) {
+    if (this.memory.length == 0) {
       const context = await buildDataModeSystemMessage();
-      this.shortTermMemory.push(context);
+      this.memory.push(context);
     }
-    this.shortTermMemory.push({
+    this.memory.push({
       role: message.role,
       content: `Refer to the most recent update result to complete this requirement:${message.content}`,
     });
 
-    const { content } = await this.context.chat({ messages: this.shortTermMemory, temperature: 0 });
+    const { content } = await this.context.chat({ messages: this.memory, temperature: 0 });
 
-    this.shortTermMemory.push({
+    this.memory.push({
       role: 'assistant',
       content
     });
@@ -235,22 +235,22 @@ export class EditSheet extends ChatPluginBase implements IChatPlugin {
   currentCode = '';
   handleFunction = async (message: any) => {
     this.context.setTyping(true);
-    if (this.shortTermMemory.length == 0) {
+    if (this.memory.length == 0) {
       const context = await buildFunctionModeSystemMessage();
-      this.shortTermMemory.push(context);
+      this.memory.push(context);
     }
     if (!this.currentCode) {
-      this.shortTermMemory.push({
+      this.memory.push({
         role: message.role,
         content: `Requirements:${message.content}`,
       });
     } else {
-      this.shortTermMemory.push(buildFunctionUpdateMessage(this.currentCode, message.content));
+      this.memory.push(buildFunctionUpdateMessage(this.currentCode, message.content));
     }
 
-    const { content } = await this.context.chat({ messages: this.shortTermMemory, temperature: 0 });
+    const { content } = await this.context.chat({ messages: this.memory, temperature: 0 });
     this.currentCode = extractCodeFromMd(content as string);
-    this.shortTermMemory.pop();
+    this.memory.pop();
     const newMsg = await this.transferForFunction(this.buildChatMessage(content));
     this.sendMsg(newMsg);
     this.context.setTyping(false);

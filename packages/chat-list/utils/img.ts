@@ -77,7 +77,6 @@ export function svgAsPng(svgElement: SVGElement, superScaling = 1): Promise<{ wi
         let height: any = 600;
         if (svgElement.getBoundingClientRect) {
             const bound = svgElement.getBoundingClientRect();
-            console.log(bound);
             width = bound.width;
             height = bound.height;
         }
@@ -118,7 +117,6 @@ export function renderSvg(svg: string, height: number, width: number): Promise<s
 
             // 获取 SVG 元素
             const svgElement = doc.documentElement as unknown as SVGElement;
-            console.log(svgElement)
             // 设置指定的宽度和高度
             svgElement.setAttribute('width', width.toString());
             svgElement.setAttribute('height', height.toString());

@@ -25,7 +25,6 @@ export class FormSheet extends ChatPluginBase implements IChatPlugin {
   introduce = introduce;
   reset = () => {
     this.selectedRange = '';
-    this.shortTermMemory = [];
     this.modeCache = '';
     this.currentCode = '';
     this.sendMsg(
@@ -51,7 +50,6 @@ export class FormSheet extends ChatPluginBase implements IChatPlugin {
   onSend = (input: IChatMessage) => {
     return input;
   };
-  shortTermMemory: IMessageBody[] = [];
   modeCache: ModeType | '';
   currentCode = '';
   tools: any = [];

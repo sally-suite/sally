@@ -62,6 +62,10 @@ export interface IChatPlugin {
      */
     id?: string;
     /**
+     * conversation id
+     *  */
+    conversationId?: string;
+    /**
      * chat context
      */
     context: ChatState;
@@ -151,7 +155,6 @@ export interface IChatPlugin {
      * @returns 
      */
     onLoad?: () => void;
-    shortTermMemory: IMessageBody[];
     memory: IMessageBody[];
     sendTaskSuccessMsg: (result: string, from: IChatMessage['from']) => void;
     /**
@@ -221,7 +224,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
     onSend?: (input: IChatMessage) => void;
     onLoad?: () => void;
     transfer?: (message: IChatMessage) => Promise<IChatMessage>;
-    shortTermMemory: IMessageBody[] = [];
     memory: IMessageBody[] = [];
     push = (message: IMessageBody) => {
         this.memory.push(message);

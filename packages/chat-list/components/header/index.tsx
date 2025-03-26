@@ -29,7 +29,7 @@ const Header: React.FC<HeaderProps> = ({ title, onBack, className, children }) =
             }
             {
                 children && (
-                    <div className='flex-1 flex flex-row' >
+                    <div className='flex flex-row' >
                         {children}
                     </div>
                 )
