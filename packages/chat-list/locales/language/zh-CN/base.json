@@ -115,6 +115,8 @@
   "common.clear_history_tip": "您确定要清除聊天记录吗？此操作无法撤销。",
   "common.no_history": "无历史记录",
   "common.history_alert": "所有聊天记录都存储在本地存储中，清除后将无法恢复。",
+  "common.clear_all_history": "清除所有聊天记录",
+  "common.search": "搜索",
   "doc.summarize": "总结",
   "doc.translate": "翻译",
   "doc.rephrase": "润色",

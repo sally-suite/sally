@@ -41,7 +41,7 @@ import ToolMessage from 'chat-list/components/tool-message';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import usePrompts from 'chat-list/hook/usePrompts';
 import imageStore from 'chat-list/utils/image';
-import { saveSession } from 'chat-list/service/history';
+import { initDB, saveSession } from 'chat-list/service/history';
 
 const PLATFORM = platform();
 const memStore = {
@@ -513,6 +513,24 @@ const ChatProvider = ({
     });
   };
 
+  const saveChatHistory = async () => {
+    await initDB(docType)
+    if (messages.length > 0) {
+      // store session to index db
+      const session = {
+        id: plugin.conversationId,
+        model,
+        input: messages[0].content,
+        messages: messages.filter(msg => msg.type !== 'card'),
+        memory: plugin.memory,
+        images: imageStore.values(),
+        agent: plugin.action,
+        createdAt: new Date().toISOString(),
+      }
+      saveSession(session);
+    }
+  }
+
   context.current = {
     platform: PLATFORM,
     plugins,
@@ -652,20 +670,9 @@ const ChatProvider = ({
   }, [plugin]);
 
   useEffect(() => {
-    if (messages.length > 0) {
-      // store session to index db
-      const session = {
-        id: plugin.conversationId,
-        model,
-        input: messages[0].content,
-        messages: messages.filter(msg => msg.type !== 'card'),
-        memory: plugin.memory,
-        images: imageStore.values(),
-        agent: plugin.action,
-        createdAt: new Date().toISOString(),
-      }
-      saveSession(session);
-    }
+
+    saveChatHistory();
+
   }, [messages, plugin, model]);
 
   // console.log('agent_tools', agentTools)

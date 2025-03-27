@@ -19,34 +19,36 @@ export interface Session {
 }
 
 interface ChatHistorySchema extends DBSchema {
-    sessions: {
+    [x: string]: {
         key: string;
         value: Session;
     };
 }
 
 const DB_NAME = 'chat_history';
-const STORE_NAME = 'sessions';
+const STORE_NAME: never = 'sessions' as never;
 const DB_VERSION = 1;
 
 class SessionDB {
     private dbPromise: Promise<IDBPDatabase<ChatHistorySchema>>;
-
+    private dbName: string;
     constructor() {
-        this.dbPromise = this.initDB();
+        // this.dbPromise = this.initDB();
     }
 
-    private initDB(): Promise<IDBPDatabase<ChatHistorySchema>> {
+    async initDB(docType: string): Promise<IDBPDatabase<ChatHistorySchema>> {
+        this.dbName = `${DB_NAME}_${docType}`;
         if (typeof window === 'undefined' || !window.indexedDB) {
             throw new Error('IndexedDB is not supported in this environment');
         }
 
-        return openDB<ChatHistorySchema>(DB_NAME, DB_VERSION, {
+        this.dbPromise = openDB<ChatHistorySchema>(this.dbName, DB_VERSION, {
             upgrade(db) {
                 const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
                 store.createIndex('createdAt' as never, 'createdAt', { unique: false }); // 创建索引
             }
         });
+        return this.dbPromise;
     }
 
     async saveSession(session: Session): Promise<void> {
@@ -140,7 +142,7 @@ class SessionDB {
 
 // Export singleton instance
 export const sessionDB = new SessionDB();
-
+export const initDB = (docType: string) => sessionDB.initDB(docType);
 // Export convenience methods
 export const saveSession = debounce((session: Session) => sessionDB.saveSession(session), 500);
 export const getSession = (id: string) => sessionDB.getSession(id);

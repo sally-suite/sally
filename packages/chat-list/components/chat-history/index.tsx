@@ -14,6 +14,8 @@ import Tooltip from '../tooltip';
 import { useAlert } from '../ui/use-alert';
 import { Input } from '../ui/input';
 import { debounce } from 'chat-list/utils'
+import { IChatPlugin } from 'chat-list/types/plugin';
+import Avatar from '../avatars';
 
 
 export default function ChatHistory() {
@@ -27,6 +29,7 @@ export default function ChatHistory() {
     const [hasMore, setHasMore] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
     const { plugins, resetList } = useChatState();
+    const [agentMap, setAgentMap] = useState<{ [key: string]: IChatPlugin }>({})
     const { value: tipVisible, setValue: setTipVisible } = useLocalStore('sally-chat-history-tip', "1");
     const { showAlert } = useAlert();
 
@@ -133,7 +136,17 @@ export default function ChatHistory() {
         const list = await searchSessions(value, 'input');
         setSessions(list);
     }, 1000), []);
+
+    const initAgentMap = () => {
+        const map: { [key: string]: IChatPlugin } = {};
+        plugins.forEach(p => {
+            map[p.action] = p;
+        })
+        console.log(plugins)
+        setAgentMap(map);
+    }
     useEffect(() => {
+        initAgentMap();
         loadSessions(current);
     }, [current])
 
@@ -143,12 +156,14 @@ export default function ChatHistory() {
         return (
             <div
                 key={session.id}
-                className="bubble text group p-4 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+                className="bubble text group p-4 rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer"
                 onClick={restore.bind(null, session)}
             >
                 <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm font-medium text-primary">
-                        {plugins.find(p => p.action === session.agent)?.name || session.agent}
+                    <span className="text-sm font-medium">
+                        {/* {plugins.find(p => p.action === session.agent)?.name || session.agent} */}
+                        {/* {agentMap[session.agent]?.icon &&} */}
+                        <Avatar icon={agentMap[session.agent]?.icon} name={agentMap[session.agent]?.name} />
                     </span>
                     <span className="text-xs text-gray-500">
                         {session.model}
@@ -197,7 +212,7 @@ export default function ChatHistory() {
                 </div> */}
                 <div className='p-2 relative'>
                     <Search height={18} width={18} className=' absolute left-0 top-1/2 transform -translate-y-1/2' />
-                    <Input className='h-8 pl-8' placeholder='Search' onChange={onInputChange}></Input>
+                    <Input className='h-8 pl-8' placeholder={t('common.search', "Search")} onChange={onInputChange}></Input>
                 </div>
                 <Loading className='h-40' />
             </div>
@@ -207,13 +222,13 @@ export default function ChatHistory() {
     return (
         <div className='flex flex-col flex-1 overflow-y-auto bg-white h-screen'>
             <ChatHeader onBack={onBack} title={t('common.chat_history')} >
-                <Tooltip tip={"Clear all chat history"} className='mr-2'>
+                <Tooltip tip={t('common.clear_all_history', "Clear all chat history")} className='mr-2'>
                     <Eraser onClick={clearHistory} width={18} height={18} className=' text-gray-500 hover:text-gray-700 cursor-pointer' />
                 </Tooltip>
             </ChatHeader>
             <div className='p-2 relative'>
                 <Search height={18} width={18} className=' absolute left-4 top-1/2 transform -translate-y-1/2' />
-                <Input className='w-full h-8 pl-8' placeholder='Search' onChange={onInputChange}></Input>
+                <Input className='w-full h-8 pl-8' placeholder={t('common.search', "Search")} onChange={onInputChange}></Input>
             </div>
             {/* <div className='flex flex-row text-sm px-2 py-1 flex-wrap w-full'>
                 <div className={cn(

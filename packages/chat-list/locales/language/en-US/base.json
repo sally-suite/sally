@@ -118,6 +118,8 @@
   "common.clear_history_tip": "Are you sure you want to clear the chat history? This action cannot be undone.",
   "common.no_history": "No history",
   "common.history_alert": "All chat history are stored in local storage, once you clear history, all chat history will be lost.",
+  "common.clear_all_history": "Clear all chat history",
+  "common.search": "Search",
   "doc.translate": "Translate",
   "doc.summarize": "Summarize",
   "doc.rephrase": "Rephrase",

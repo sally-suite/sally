@@ -108,6 +108,8 @@
     "common.clear_history_tip": "Voulez-vous vraiment effacer l'historique du chat ? Cette action est irréversible.",
     "common.no_history": "Aucun historique",
     "common.history_alert": "Tout l'historique du chat est stocké en local. Une fois supprimé, il sera définitivement perdu.",
+    "common.clear_all_history": "Effacer tout l'historique des discussions",
+    "common.search": "Rechercher",
     "doc.translate": "Traduire",
     "doc.summarize": "Résumer",
     "doc.rephrase": "Optimiser",

@@ -117,6 +117,8 @@
   "common.clear_history_tip": "هل أنت متأكد أنك تريد مسح سجل الدردشة؟ لا يمكن التراجع عن هذا الإجراء.",
   "common.no_history": "لا يوجد سجل",
   "common.history_alert": "يتم تخزين جميع سجلات الدردشة في التخزين المحلي. بمجرد مسح السجل، ستفقد جميع البيانات.",
+  "common.clear_all_history": "مسح كل سجل الدردشة",
+  "common.search": "بحث",
   "doc.translate": "ترجمة",
   "doc.summarize": "تلخيص",
   "doc.rephrase": "إعادة الصياغة",

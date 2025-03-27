@@ -104,7 +104,7 @@ export default function BookMarks() {
 
         if (type === 'text') {
             contentNode = (
-                <div className="relative bubble text group pb-4">
+                <div key={id} className="relative bubble text group pb-4">
                     <div id={`msg_${msg.id}`}>
                         <ReactMarkdown copyContentBtn={false} >{(content || text) + ''}</ReactMarkdown>
                     </div>
@@ -217,19 +217,13 @@ export default function BookMarks() {
                 messages={list}
                 renderMessageContent={renderMessageContent}
             /> */}
-            <div className='message-list pb-14 flex-1 flex flex-col space-y-2 p-2 overflow-auto'>
+            <div className='message-list pb-14 flex flex-col space-y-2 p-2 overflow-auto'>
                 {
-                    list.map((item) => {
-                        return (
-                            <div key={item.id}>
-                                {renderMessageContent(item)}
-                            </div>
-                        );
-                    })
+                    list.map((item) => renderMessageContent(item))
                 }
             </div>
             {
-                list.length === 0 && <div className='flex justify-center items-center h-full'>No Bookmarks</div>
+                list.length === 0 && <div className='flex justify-center items-center text-sm'>{t('common.no_bookmarks', 'No Bookmarks')}</div>
             }
         </div>
     );

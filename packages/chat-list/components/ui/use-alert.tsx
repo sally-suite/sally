@@ -69,10 +69,10 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel onClick={handleCancel}>
+                        <AlertDialogCancel className="h-8" onClick={handleCancel}>
                             {options.cancelText || 'Cancel'}
                         </AlertDialogCancel>
-                        <AlertDialogAction onClick={handleConfirm}>
+                        <AlertDialogAction className="h-8" onClick={handleConfirm}>
                             {options.confirmText || 'Confirm'}
                         </AlertDialogAction>
                     </AlertDialogFooter>

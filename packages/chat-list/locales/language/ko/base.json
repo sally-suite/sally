@@ -116,6 +116,8 @@
   "common.clear_history_tip": "정말로 채팅 기록을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
   "common.no_history": "기록 없음",
   "common.history_alert": "모든 채팅 기록은 로컬 저장소에 저장됩니다. 기록을 삭제하면 복구할 수 없습니다.",
+  "common.clear_all_history": "모든 채팅 기록 삭제",
+  "common.search": "검색",
   "doc.translate": "번역",
   "doc.summarize": "요약",
   "doc.rephrase": "다시 표현",

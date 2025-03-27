@@ -114,6 +114,8 @@
     "common.clear_history_tip": "本当にチャット履歴を消去しますか？この操作は元に戻せません。",
     "common.no_history": "履歴なし",
     "common.history_alert": "すべてのチャット履歴はローカルストレージに保存されます。履歴を消去すると、すべてのチャット履歴が失われます。",
+    "common.clear_all_history": "すべてのチャット履歴を消去",
+    "common.search": "検索",
     "doc.selected_text": "選択したテキスト:",
     "doc.translate": "翻訳",
     "doc.summarize": "要約",

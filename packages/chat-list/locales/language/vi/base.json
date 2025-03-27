@@ -117,6 +117,8 @@
   "common.clear_history_tip": "Bạn có chắc chắn muốn xóa lịch sử trò chuyện không? Hành động này không thể hoàn tác.",
   "common.no_history": "Không có lịch sử",
   "common.history_alert": "Tất cả lịch sử trò chuyện được lưu trữ trong bộ nhớ cục bộ. Khi bạn xóa lịch sử, toàn bộ dữ liệu sẽ bị mất.",
+  "common.clear_all_history": "Xóa tất cả lịch sử trò chuyện",
+  "common.search": "Tìm kiếm",
   "doc.translate": "Dịch",
   "doc.summarize": "Tóm tắt",
   "doc.rephrase": "Diễn đạt lại",

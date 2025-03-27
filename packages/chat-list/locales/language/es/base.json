@@ -113,6 +113,8 @@
   "common.clear_history_tip": "¿Está seguro de que desea borrar el historial de chat? Esta acción no se puede deshacer.",
   "common.no_history": "Sin historial",
   "common.history_alert": "Todo el historial de chat se almacena en el almacenamiento local. Una vez borrado, se perderá para siempre.",
+  "common.clear_all_history": "Borrar todo el historial de chat",
+  "common.search": "Buscar",
   "doc.translate": "Traducir",
   "doc.summarize": "Resumir",
   "doc.rephrase": "Optimizar",
