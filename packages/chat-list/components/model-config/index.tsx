@@ -53,7 +53,7 @@ export function LLMConfigModal() {
                 <div>
                     <div className="flex items-center justify-between">
                         <Label htmlFor="temperature" className="text-sm">
-                            {t('common.temperature_label')} (Temperature)
+                            Temperature
                         </Label>
                         <span className="text-sm font-medium">{temperature}</span>
                     </div>
@@ -73,7 +73,7 @@ export function LLMConfigModal() {
                 <div>
                     <div className="flex items-center justify-between">
                         <Label htmlFor="max-tokens" className="text-sm">
-                            {t('common.maxtokens_label')} (Max Tokens)
+                            Max Tokens
                         </Label>
                         <span className="text-sm font-medium">{maxTokens}</span>
                     </div>
