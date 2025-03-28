@@ -36,6 +36,7 @@
         "clipboardRead",
         "contextMenus",
         "storage",
-        "tabs"
+        "tabs",
+        "declarativeNetRequest"
     ]
 }

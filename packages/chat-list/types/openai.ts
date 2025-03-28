@@ -1,3 +1,4 @@
+import { GptModel } from "./chat";
 
 export interface OpenAIModel {
   id: string;
@@ -87,8 +88,10 @@ export const OpenAIModels: Record<OpenAIModelID, OpenAIModel> = {
 export interface IApiSeting {
   id?: string;
   provider: string;
-  model: string;
+  model: GptModel;
   apiKey?: string;
   baseUrl?: string;
   custom?: boolean;
+  temperature?: number;
+  max_tokens?: number;
 }

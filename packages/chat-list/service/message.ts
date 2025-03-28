@@ -1,7 +1,7 @@
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody } from "chat-list/types/chat";
 import gptApi from '@api/gpt';
 
-import { getModel } from 'chat-list/local/local';
+import { getCurrentModelConfig, getModel } from 'chat-list/local/local';
 import { blobToBase64Image, resizeImg, template } from "chat-list/utils";
 import { IChatMessage } from "chat-list/types/message";
 // import { isProd } from "chat-list/utils";
@@ -24,12 +24,32 @@ import { IChatMessage } from "chat-list/types/message";
 // }
 
 
-export const chat = async (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void): Promise<IChatResult> => {
+export const chat = async (params: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void): Promise<IChatResult> => {
     // if (!isProd()) {
     // console.log('chat input', chatBody.messages, chatBody.tools);
     // }
 
-    const { stream } = chatBody;
+    const { stream, model, temperature, max_tokens } = params;
+
+    const modelConfig = await getCurrentModelConfig();
+    let tarModel = model;;
+    if (!tarModel) {
+        tarModel = modelConfig.model || 'gpt-4o-mini';
+    }
+    let tarTemperature = temperature;
+    if (typeof tarTemperature == 'undefined') {
+        tarTemperature = modelConfig.temperature || 0.7;
+    }
+    let tarMaxTokens = max_tokens;
+    if (typeof tarMaxTokens == 'undefined') {
+        tarMaxTokens = modelConfig.max_tokens || 1024;
+    }
+    const chatBody: IChatBody = {
+        ...params,
+        model: tarModel,
+        temperature: tarTemperature,
+        max_tokens: tarMaxTokens
+    }
     if (!stream) {
         return chatJson(chatBody);
     } else {
@@ -58,18 +78,26 @@ export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
     // }
 
 
-    const { model: initModel, messages = [], tools, temperature = 0.5, ...rest } = chatBody;
-    let model = initModel; //await getModel();
-    if (!model) {
-        model = await getModel();
-    }
+    const { model, messages = [], tools, temperature = 0.7, max_tokens = 1000, ...rest } = chatBody;
+    // let model = initModel; //await getModel();
+    // if (!model) {
+    //     model = await getModel();
+    // }
+    // if (typeof temperature == 'undefined') {
+    //     temperature = 0.5;
+    // }
+    // if (typeof max_tokens == 'undefined') {
+    //     max_tokens = 1024;
+    // }
     const result: any = await gptApi.chat({
         model,
         messages,
         temperature,
+        max_tokens,
         tools: tools && tools.length > 0 ? tools : undefined,
         ...rest
     });
+
     // if (!isProd()) {
     // console.log('chat output', result);
     // }
@@ -94,15 +122,16 @@ export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
 
 export const chatStream = async (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void): Promise<IChatResult> => {
 
-    const { model: initModel, messages = [], temperature = 0.5, tools, ...rest } = chatBody;
-    let model = initModel; //await getModel();
-    if (!model) {
-        model = await getModel();
-    }
+    const { model, messages = [], temperature = 0.5, max_tokens = 1000, tools, ...rest } = chatBody;
+    // let model = initModel; //await getModel();
+    // if (!model) {
+    //     model = await getModel();
+    // }
     const result: any = await gptApi.chat({
         model,
         messages,
         temperature,
+        max_tokens,
         tools: tools && tools.length > 0 ? tools : undefined,
         ...rest
     }, callback);

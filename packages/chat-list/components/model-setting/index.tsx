@@ -386,7 +386,7 @@ export default function ModelSetting(props: IModelSettingProps) {
                     )
                 }
 
-                <div className='p-1 flex flex-row space-x-1 items-center mt-2'>
+                <div className='p-1 flex flex-row sm:justify-end  space-x-1 items-center mt-2'>
                     <Button size='sm' onClick={onConfirm}>
                         {t('common.confirm', 'Confirm')}
                     </Button>

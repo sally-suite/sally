@@ -837,7 +837,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 const result = await chat({
                     agent: this.action,
                     messages,
-                    temperature: 0.7,
                     model: tarModel,
                     // functions,
                     tools: tarTools,
@@ -1178,7 +1177,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 // console.log(messages)
                 const result = await chat({
                     messages,
-                    temperature: 0.7,
                     model: tarModel,
                     stream: true
                 }, async (done: boolean, res: IChatResult, abort) => {

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import promptSetting from 'chat-list/service/writing/prompt';
 import CardTranslate from 'chat-list/components/card-translate-doc';
 import { buildChatMessage, template } from 'chat-list/utils';
-import api from '@api/doc';
+import api from '@api/email';
 import commonApi from "@api/index";
 import gpt from '@api/gpt';
 
@@ -119,9 +119,6 @@ export default function ToolList() {
             } else {
                 appendMsg(buildChatMessage('Failed to generate image', 'text', 'assistant'));
             }
-        } else if (item.code === 'remove_line_breaks') {
-            await api.removeLineBreaks();
-
         } else {
 
             setTyping(true);

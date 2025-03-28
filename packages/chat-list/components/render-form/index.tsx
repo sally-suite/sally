@@ -1,9 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { ApplyPromptByRowForm } from 'chat-list/components/card-prompt-by-row';
+import React, { useState } from 'react';
 import sheetApi from '@api/sheet';
 import Button from '../button';
-import data from './data.json';
-import { extractCodeFromMd, extractJsonDataFromMd, letter2columnNum, numberToLetter, template } from 'chat-list/utils';
+import { extractJsonDataFromMd, numberToLetter, template } from 'chat-list/utils';
 import {
     Select,
     SelectContent,
@@ -15,8 +13,6 @@ import { getHeaderList, getValues } from 'chat-list/service/sheet';
 import useChatState from 'chat-list/hook/useChatState';
 import row2FormTemplete from './prompts/v1.md';
 import temp from './temp.json';
-import { Table } from './table';
-import { cn } from 'chat-list/lib/utils';
 
 export default function IntelligentRender() {
     const { chat } = useChatState();

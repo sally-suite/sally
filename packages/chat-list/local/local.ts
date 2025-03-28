@@ -336,6 +336,15 @@ export const getCurrentModelConfig = async (): Promise<IApiSeting> => {
   }
 }
 
+export const setCurrentModelConfig = async (config: Partial<IApiSeting>) => {
+  const id = await getCurrentModelConfigId();
+  const cfx = await getCurrentModelConfig();;
+  await setModelConfig(id, {
+    ...cfx,
+    ...config
+  });
+}
+
 export const getCurrentModelConfigId = async () => {
   const id = await getLocalStore(USER_SET_AI_MODEL_CONFIG);
   return id;

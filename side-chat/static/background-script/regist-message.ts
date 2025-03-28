@@ -1,4 +1,4 @@
-
+import { updateOrigin } from './updage-origin'
 export const registMessage = () => {
     chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (message.action === "openSidePanel") {
@@ -37,6 +37,16 @@ export const registMessage = () => {
             );
             // 必须返回 true 以使异步响应生效
             return true;
+        }
+    });
+
+    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+        if (message.action === "updateOrigin" && message.domain) {
+            const domain = message.domain;
+            updateOrigin(domain);
+            sendResponse({ data: "success" });
+        } else {
+            sendResponse({ error: "Missing domain parameter" });
         }
     });
 

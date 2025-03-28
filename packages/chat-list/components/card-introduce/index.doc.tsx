@@ -140,11 +140,9 @@ export default function ToolList() {
         } else {
 
             setTyping(true);
-            let text;
-            if (item.code == 'summarize' || item.code == 'make_titles') {
+            let text = await api.getSelectedText();
+            if (!text) {
                 text = await api.getDocumentContent();
-            } else {
-                text = await api.getSelectedText();
             }
             if (!text) {
                 appendMsg(buildChatMessage(t('doc.no_text_selected'), 'text', 'assistant'));

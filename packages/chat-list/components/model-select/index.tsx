@@ -331,7 +331,9 @@ export const ModelSelect = (props: IModelSelectProps) => {
             {
                 custom && (
                     <Settings
-                        className="h-4 w-4 ml-1 cursor-pointer shrink-0"
+                        height={18}
+                        width={18}
+                        className=" ml-1 cursor-pointer shrink-0"
                         onClick={() => {
                             onOpen(true);
                         }}
@@ -341,7 +343,9 @@ export const ModelSelect = (props: IModelSelectProps) => {
             {
                 !custom && (
                     <Plus
-                        className="h-4 w-4 ml-1 cursor-pointer shrink-0"
+                        height={18}
+                        width={18}
+                        className=" ml-1 cursor-pointer shrink-0"
                         onClick={() => {
                             setCurrentConfigValue(null);
                             setOpen(true);

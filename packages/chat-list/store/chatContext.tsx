@@ -424,7 +424,9 @@ const ChatProvider = ({
 
     args.model = args.model || model;
     args.agent = plugin.action;
-    args.temperature = typeof args.temperature === 'undefined' ? 0.7 : args.temperature;
+    // args.temperature = typeof args.temperature === 'undefined' ? 0.7 : args.temperature;
+    // args.top_p = typeof args.top_p === 'undefined' ? 0.9 : args.top_p;
+    // args.max_tokens = typeof args.max_tokens === 'undefined' ? 1024 : args.max_tokens;
     const result = await chat(args, callback);
     return result;
   }, [model, plugin]);

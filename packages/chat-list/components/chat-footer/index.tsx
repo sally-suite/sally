@@ -16,6 +16,7 @@ import PriceCard from 'chat-list/components/price-card';
 import Loading from '../loading';
 import { Headphones } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import ModelConfig from 'chat-list/components/model-config';
 
 export default function index() {
     const { t } = useTranslation('base');
@@ -42,8 +43,9 @@ export default function index() {
     };
     return (
         <div className='flex flex-row px-1 pb-1 justify-between items-center text-gray-500'>
-            <div className='flex flex-row items-center'>
+            <div className='flex flex-row items-center space-x-1'>
                 <ModelSelect />
+                <ModelConfig />
             </div>
             <div className='flex flex-row items-center'>
                 {
@@ -57,11 +59,11 @@ export default function index() {
                     )
                 }
 
-                <Tooltip tip={t('common.technical_support', 'Technical Support')}>
+                {/* <Tooltip tip={t('common.technical_support', 'Technical Support')}>
                     <div onClick={onFeedback}>
                         <Headphones width={16} height={16} className="ml-2" />
                     </div>
-                </Tooltip>
+                </Tooltip> */}
                 <Tooltip tip={t('common.change_language', 'Change Language')}>
                     <LanguageSwitch />
                 </Tooltip>

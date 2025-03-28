@@ -372,6 +372,11 @@ export const getCurrentModelConfig = async (): Promise<IApiSeting> => {
   }
 }
 
+export const setCurrentModelConfig = async (config: IApiSeting) => {
+  const id = await getCurrentModelConfigId();
+  await setModelConfig(id, config);
+}
+
 export const getCurrentModelConfigId = async () => {
   const id = await getChromeStore(USER_SET_AI_MODEL_CONFIG);
   return id as string;

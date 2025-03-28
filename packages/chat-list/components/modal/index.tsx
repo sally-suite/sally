@@ -7,21 +7,24 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
+    DialogTrigger,
 } from "chat-list/components/ui/dialog";
 import Button from '../button';
 
 interface IModalProps {
-    open: boolean;
+    open?: boolean;
     title: string;
     description?: string;
     showClose?: boolean;
     hideHeaderClose?: boolean;
+    onOpen?: () => void;
     onClose?: () => void;
     onConfirm?: () => void;
     closeText?: string;
     confirmText?: string;
     showConfirm?: boolean;
     children?: React.ReactNode;
+    trigger?: React.ReactNode;
 }
 
 export default function index(props: IModalProps) {
@@ -32,16 +35,25 @@ export default function index(props: IModalProps) {
         showConfirm = true,
         confirmText = 'Confirm',
         onClose,
-        onConfirm
+        onOpen,
+        onConfirm,
+        trigger
     } = props;
     const onOpenChange = (open: boolean) => {
         if (!open) {
             onClose?.();
+        } else {
+            onOpen?.();
         }
     };
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             {/* <DialogTrigger>{title}</DialogTrigger> */}
+            {
+                trigger && (
+                    <DialogTrigger>{trigger}</DialogTrigger>
+                )
+            }
             <DialogContent className="p-4 w-11/12 md:w-1/2  rounded-md" hideHeaderClose={hideHeaderClose}>
                 {
                     title && (
