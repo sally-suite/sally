@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { SlidersHorizontal } from "lucide-react"
 // import { Button } from "chat-list/components/button"
 import Modal from "chat-list/components/modal"
@@ -8,7 +8,7 @@ import Modal from "chat-list/components/modal"
 import { Label } from "chat-list/components/ui/label"
 import { Slider } from "chat-list/components/ui/slider"
 import React from "react"
-import { setCurrentModelConfig } from "chat-list/local/local"
+import { getCurrentModelConfig, setCurrentModelConfig } from "chat-list/local/local"
 import { useTranslation } from "react-i18next"
 
 export function LLMConfigModal() {
@@ -23,6 +23,16 @@ export function LLMConfigModal() {
         })
         setOpen(false)
     }
+    const init = async () => {
+        const config = await getCurrentModelConfig();
+        if (config) {
+            setTemperature(config.temperature)
+            setMaxTokens(config.max_tokens)
+        }
+    }
+    useEffect(() => {
+        init();
+    }, [])
     return (
         <Modal
             title={t('common.model_configuration')}

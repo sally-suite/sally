@@ -42,7 +42,7 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
     }
     let tarMaxTokens = max_tokens;
     if (typeof tarMaxTokens == 'undefined') {
-        tarMaxTokens = modelConfig.max_tokens || 1024;
+        tarMaxTokens = modelConfig.max_tokens || 500;
     }
     const chatBody: IChatBody = {
         ...params,
