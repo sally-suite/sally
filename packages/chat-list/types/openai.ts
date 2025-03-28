@@ -92,6 +92,10 @@ export interface IApiSeting {
   apiKey?: string;
   baseUrl?: string;
   custom?: boolean;
+
+}
+
+export interface IModelParams {
   temperature?: number;
   max_tokens?: number;
 }

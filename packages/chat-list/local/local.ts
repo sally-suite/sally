@@ -10,13 +10,16 @@ const SHEET_CHAT_CHART_ENGINE = 'sheet-chat-chart-engine';
 const GPT_LIMIT_NUMBER = 'git-limit-number';
 const USER_LICENSE_KEY = 'user-license-key';
 const USER_SET_LAST_ACCOUNT = 'request-id';
+const USER_SET_MODEL_PARAMS = 'user-set-model-params';
 export const USER_TOKEN = 'user-token';
 export const USER_TOKEN_EXPIRE = 'user-token-expire';
 const AGENT_MODEL = 'agent-model';
 export const AGENT_TOOL = 'agent-tool';
 export const AGENT_AGENT = 'agent-agent';
+
 import userApi from '@api/user';
-import { IApiSeting } from "chat-list/types/openai";
+import { IApiSeting, IModelParams } from "chat-list/types/openai";
+import { MAX_TOKENS, TEMPERATURE } from "chat-list/config/model";
 
 const memoryStore = {
   cache: new Map(),
@@ -365,4 +368,19 @@ export const setLastAccount = (email: string) => {
 
 export const getLastAccount = () => {
   return getLocalStore(USER_SET_LAST_ACCOUNT);
+}
+
+export const getModelParams = async (): Promise<IModelParams> => {
+  const result = await getLocalStore(USER_SET_MODEL_PARAMS);
+  if (result) {
+    return result as IModelParams;
+  }
+  return {
+    temperature: TEMPERATURE,
+    max_tokens: MAX_TOKENS,
+  }
+}
+
+export const setModelParams = async (params: IModelParams) => {
+  return setLocalStore(USER_SET_MODEL_PARAMS, params);
 }

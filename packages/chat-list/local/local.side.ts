@@ -3,7 +3,7 @@ import { DEFAULT_MODEL } from "chat-list/config/llm";
 import { USER_SET_AI_MODEL, USER_SET_AI_MODEL_CONFIG, USER_SET_AI_PROVIDER, USER_SET_MODEL_API_BASE_URL, USER_SET_MODEL_API_KEY } from "chat-list/config/openai";
 import { SHEET_CHAT_FROM_LANG, SHEET_CHAT_TO_LANG, SHEET_CHAT_TRANSLATE_ENGINE } from "chat-list/config/translate";
 import { GptModel } from "chat-list/types/chat";
-import { IApiSeting } from "chat-list/types/openai";
+import { IApiSeting, IModelParams } from "chat-list/types/openai";
 import { ILangItem } from "chat-list/types/translate";
 
 const PREFIX = 'sheet-chat-state';
@@ -12,6 +12,7 @@ const SHEET_CHAT_CHART_ENGINE = 'sheet-chat-chart-engine';
 const GPT_LIMIT_NUMBER = 'git-limit-number';
 const USER_LICENSE_KEY = 'user-license-key';
 const USER_SET_LAST_ACCOUNT = 'request-id';
+const USER_SET_MODEL_PARAMS = 'user-set-model-params';
 
 export const USER_TOKEN = 'user-token';
 export const USER_TOKEN_EXPIRE = 'user-token-expire';
@@ -399,4 +400,12 @@ export const setLastAccount = (email: string) => {
 
 export const getLastAccount = () => {
   return getLocalStore(USER_SET_LAST_ACCOUNT);
+}
+
+export const getModelParams = async (): Promise<IModelParams> => {
+  return getChromeStore(USER_SET_MODEL_PARAMS);
+}
+
+export const setModelParams = async (params: IModelParams) => {
+  return setChromeStore(USER_SET_MODEL_PARAMS, params);
 }

@@ -1,9 +1,10 @@
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody } from "chat-list/types/chat";
 import gptApi from '@api/gpt';
 
-import { getCurrentModelConfig, getModel } from 'chat-list/local/local';
+import { getModel, getModelParams } from 'chat-list/local/local';
 import { blobToBase64Image, resizeImg, template } from "chat-list/utils";
 import { IChatMessage } from "chat-list/types/message";
+import { MAX_TOKENS, TEMPERATURE } from "chat-list/config/model";
 // import { isProd } from "chat-list/utils";
 
 // export const getMessages = async (
@@ -31,18 +32,18 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
 
     const { stream, model, temperature, max_tokens } = params;
 
-    const modelConfig = await getCurrentModelConfig();
     let tarModel = model;;
     if (!tarModel) {
-        tarModel = modelConfig.model || 'gpt-4o-mini';
+        tarModel = (await getModel()) || 'gpt-4o-mini';
     }
+    const modelParams = await getModelParams();
     let tarTemperature = temperature;
     if (typeof tarTemperature == 'undefined') {
-        tarTemperature = modelConfig.temperature || 0.7;
+        tarTemperature = modelParams.temperature || TEMPERATURE;
     }
     let tarMaxTokens = max_tokens;
     if (typeof tarMaxTokens == 'undefined') {
-        tarMaxTokens = modelConfig.max_tokens || 500;
+        tarMaxTokens = modelParams.max_tokens || MAX_TOKENS;
     }
     const chatBody: IChatBody = {
         ...params,
@@ -78,7 +79,7 @@ export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
     // }
 
 
-    const { model, messages = [], tools, temperature = 0.7, max_tokens = 1000, ...rest } = chatBody;
+    const { model, messages = [], tools, temperature = TEMPERATURE, max_tokens = MAX_TOKENS, ...rest } = chatBody;
     // let model = initModel; //await getModel();
     // if (!model) {
     //     model = await getModel();
@@ -122,7 +123,7 @@ export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
 
 export const chatStream = async (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void): Promise<IChatResult> => {
 
-    const { model, messages = [], temperature = 0.5, max_tokens = 1000, tools, ...rest } = chatBody;
+    const { model, messages = [], temperature = TEMPERATURE, max_tokens = MAX_TOKENS, tools, ...rest } = chatBody;
     // let model = initModel; //await getModel();
     // if (!model) {
     //     model = await getModel();

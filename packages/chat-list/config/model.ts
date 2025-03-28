@@ -108,3 +108,6 @@ export const ProvidersMap = Providers.reduce((acc: any, cur: any) => {
         [cur.id]: cur
     }
 }, {})
+
+export const TEMPERATURE = 0.7;
+export const MAX_TOKENS = 1000;

@@ -8,31 +8,36 @@ import Modal from "chat-list/components/modal"
 import { Label } from "chat-list/components/ui/label"
 import { Slider } from "chat-list/components/ui/slider"
 import React from "react"
-import { getCurrentModelConfig, setCurrentModelConfig } from "chat-list/local/local"
+import { getModelParams, setModelParams } from "chat-list/local/local"
 import { useTranslation } from "react-i18next"
+import { MAX_TOKENS, TEMPERATURE } from "chat-list/config/model"
 
 export function LLMConfigModal() {
-    const [temperature, setTemperature] = useState(0.7);
-    const [maxTokens, setMaxTokens] = useState(500);
+    const [temperature, setTemperature] = useState(TEMPERATURE);
+    const [maxTokens, setMaxTokens] = useState(MAX_TOKENS);
     const [open, setOpen] = useState(false)
     const { t } = useTranslation(['base']);
     const onOnfirm = () => {
-        setCurrentModelConfig({
+        setModelParams({
             temperature,
             max_tokens: maxTokens,
         })
         setOpen(false)
     }
     const init = async () => {
-        const config = await getCurrentModelConfig();
+        const config = await getModelParams();
         if (config) {
-            setTemperature(config.temperature)
-            setMaxTokens(config.max_tokens)
+            console.log(config)
+            setTemperature(config.temperature || TEMPERATURE);
+            setMaxTokens(config.max_tokens || MAX_TOKENS);
         }
     }
     useEffect(() => {
+        if (!open) {
+            return;
+        }
         init();
-    }, [])
+    }, [open])
     return (
         <Modal
             title={t('common.model_configuration')}
