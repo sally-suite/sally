@@ -123,6 +123,7 @@
   "common.temperature_description": "출력의 무작위성을 제어합니다. 값이 낮을수록 출력이 더 예측 가능하고 결정론적으로 변하며, 값이 높을수록 더 다양하고 창의적이 됩니다.",
   "common.maxtokens_label": "최대 토큰 수",
   "common.maxtokens_description": "생성되는 텍스트의 최대 길이를 제한합니다. 값이 높을수록 더 긴 응답이 가능하지만 응답 시간과 비용이 증가할 수 있습니다.",
+  "common.apikey_tip": "보안 사이다르면, 사용자의 API 키는 보건 가지에 저장됩니다. OpenRouter의 모델(가득 <b>GPT-4o-mini</b>, <b>GPT-4o</b>, <b>Claude 3.5 Haiku</b>, <b>Claude 3.5 Sonnet</b>, <b>DeepSeek V3</b>) 사용을 권장합니다.",
   "doc.translate": "번역",
   "doc.summarize": "요약",
   "doc.rephrase": "다시 표현",

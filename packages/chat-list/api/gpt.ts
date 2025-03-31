@@ -164,7 +164,7 @@ class GptServiceMock implements IGptService {
     addModel = (value: { id?: string, model: string, provider?: string, baseUrl?: string }) => {
         return api.addModel(value);
     };
-    getModels: () => Promise<{ id: string, model: string, provider?: string, baseUrl: string }[]> = () => {
+    getModels: () => Promise<{ id: string, model: string, provider?: string, baseUrl: string, apiKey?: string }[]> = () => {
         return api.getModels({});
     };
     removeModel = (id: string) => {

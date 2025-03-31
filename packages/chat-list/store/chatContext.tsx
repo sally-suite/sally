@@ -101,7 +101,7 @@ const ChatProvider = ({
   const { prompts, loadPrompts } = usePrompts(docType);
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore<boolean>('sheet-chat-data-context', true);
   const [dataContext, setDataContext] = useState('');
-  const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins, docType);
+  const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins, docType, tools);
   const [replies, setReplies] = useState([]);
   const [fileList, setFileList] = useState<File[]>([]);
   const [status, setStatus] = useState<IChatStatus>('done');
@@ -610,23 +610,17 @@ const ChatProvider = ({
       setPlaceholder(placeholder);
     }
 
-    // if (plugin.action != plugins[0].action) {
-    if (plugin.tools && plugin.tools.length > 0) {
-      plugin.tools = plugin.tools.filter(name => tools.some(tool => tool.name == name));
-      const list = plugin.tools.map((id) => {
-        return {
-          id,
-          name: id,
-          enable: true
-        };
-      });
+    // if (plugin.tools && plugin.tools.length > 0) {
+    //   plugin.tools = plugin.tools.filter(name => tools.some(tool => tool.name == name));
+    //   const list = plugin.tools.map((id) => {
+    //     return {
+    //       id,
+    //       name: id,
+    //       enable: true
+    //     };
+    //   });
 
-      setAgentTools(list);
-    } else {
-      setAgentTools([]);
-    }
-
-
+    //   setAgentTools(list);
     // } else {
     //   setAgentTools([]);
     // }

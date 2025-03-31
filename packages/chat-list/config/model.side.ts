@@ -68,7 +68,12 @@ export const Providers = [
     //     logo: claudeLogo,
     //     baseUrl: 'https://api.anthropic.com',
     // },
-
+    {
+        id: 'sally',
+        name: 'Sally',
+        baseUrl: '',
+        apiKey: '',
+    },
     {
         id: 'custom',
         name: 'Custom',
@@ -98,6 +103,12 @@ export const Providers = [
         name: 'DeepSeek',
         baseUrl: 'https://api.deepseek.com',
         siteUrl: 'https://platform.deepseek.com/',
+    },
+    {
+        id: 'mistral',
+        name: 'Mistral',
+        baseUrl: 'https://api.mistral.ai/v1',
+        siteUrl: 'https://mistral.ai//',
     },
     {
         id: 'ollama',

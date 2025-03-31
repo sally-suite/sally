@@ -23,7 +23,6 @@ import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import Tooltip from '../tooltip';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
-import useLocalStore from 'chat-list/hook/useLocalStore';
 interface IToolListProps {
     className?: string;
 }
@@ -34,7 +33,6 @@ export default function ToolList(props: IToolListProps) {
     const { agentTools, plugin, model, docType, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
 
     const [open, setOpen] = useState(false);
-    const { value: canUseTool, setValue: setCanUseTool } = useLocalStore('agent_can_use_tool', true);
     const navigate = useNavigate();
 
     const onToggle = () => {
@@ -42,7 +40,6 @@ export default function ToolList(props: IToolListProps) {
     };
     const onToolCheckChange = (checked: boolean) => {
         if (checked) {
-            setCanUseTool(true);
             setAgentTools(plugin.tools.map(id => {
                 return {
                     id,
@@ -51,14 +48,12 @@ export default function ToolList(props: IToolListProps) {
                 };
             }));
         } else {
-            setCanUseTool(false);
             setAgentTools([]);
         }
 
     };
     const onToolItemCheckChange = (id: string, checked: boolean) => {
         // setAgentTool(id, checked);
-        setCanUseTool(true);
         if (checked) {
             // setAgentTools([{ id, name: id, enable: true }])
             setAgentTools(agentTools.concat({ id, name: id, enable: true }));
@@ -90,7 +85,6 @@ export default function ToolList(props: IToolListProps) {
     };
     const onClear: MouseEventHandler<HTMLSpanElement> = (e) => {
         e.stopPropagation();
-        setCanUseTool(false);
         setAgentTools([]);
     };
     const gotoSetting = () => {
@@ -99,13 +93,13 @@ export default function ToolList(props: IToolListProps) {
     // if (!plugin.tools || plugin.tools.length == 0) {
     //     return null;
     // }
-    useEffect(() => {
-        setTimeout(() => {
-            if (!canUseTool) {
-                setAgentTools([]);
-            }
-        }, 0)
-    }, [canUseTool, plugin]);
+    // useEffect(() => {
+    //     setTimeout(() => {
+    //         if (!canUseTool) {
+    //             setAgentTools([]);
+    //         }
+    //     }, 0)
+    // }, [canUseTool, plugin]);
 
     if (plugin?.tools?.length == 0) {
         return null;

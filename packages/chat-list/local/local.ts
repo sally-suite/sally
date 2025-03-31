@@ -90,7 +90,7 @@ export const setLocalStore = (key: string, value: any = {}) => {
   if (!localStore) {
     localStore = memoryStore;
   }
-  if (value == null || typeof value === 'undefined' || value == '') {
+  if (value === null || typeof value === 'undefined' || value === '') {
     localStore?.removeItem(key);
   } else {
     localStore?.setItem(key, JSON.stringify(value));

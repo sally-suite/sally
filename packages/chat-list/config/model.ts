@@ -21,7 +21,7 @@ export const VersionModelMapping: { [x: string]: string[] } = {
 export const ModelTip: any = {
     'gpt-4o-mini': ['TRIAL', 'Fast+'],
     'deepseek-chat': ['TRIAL', 'Fast+'],
-    'claude-3.5-haiku': ['LITE+', 'Slow'],
+    'claude-3.5-haiku': ['LITE+', 'Fast'],
     'deepseek-reasoner': ['LITE+', 'Slow'],
     'gpt-4o': ['STANDARD+', ' Fast'],
     'o1-mini': ['STANDARD+', 'Slow'],
@@ -68,7 +68,12 @@ export const Providers = [
     //     logo: claudeLogo,
     //     baseUrl: 'https://api.anthropic.com',
     // },
-
+    {
+        id: 'sally',
+        name: 'Sally',
+        baseUrl: '',
+        apiKey: '',
+    },
     {
         id: 'custom',
         name: 'Custom',
@@ -84,7 +89,7 @@ export const Providers = [
     },
     {
         id: 'openrouter',
-        name: 'OpenRouter🔥',
+        name: 'OpenRouter',
         baseUrl: 'https://openrouter.ai/api/v1',
         siteUrl: 'https://openrouter.ai/'
     },
@@ -99,6 +104,12 @@ export const Providers = [
         name: 'DeepSeek',
         baseUrl: 'https://api.deepseek.com',
         siteUrl: 'https://platform.deepseek.com/',
+    },
+    {
+        id: 'mistral',
+        name: 'Mistral',
+        baseUrl: 'https://api.mistral.ai/v1',
+        siteUrl: 'https://mistral.ai//',
     }
 ]
 

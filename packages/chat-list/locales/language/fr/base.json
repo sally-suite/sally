@@ -115,6 +115,7 @@
     "common.temperature_description": "Contrôle l'aléatoire de la sortie. Des valeurs plus basses rendent la sortie plus déterministe et prévisible, tandis que des valeurs plus élevées la rendent plus variée et créative.",
     "common.maxtokens_label": "Nombre maximal de tokens",
     "common.maxtokens_description": "Limite la longueur maximale du texte généré. Des valeurs plus élevées permettent des réponses plus longues mais peuvent augmenter le temps de réponse et le coût.",
+    "common.apikey_tip": "Pour des raisons de sécurité, votre clé API est stockée dans le stockage local. Nous recommandons d'utiliser les modèles d'OpenRouter, y compris <b>GPT-4o-mini</b>, <b>GPT-4o</b>, <b>Claude 3.5 Haiku</b>, <b>Claude 3.5 Sonnet</b> et <b>DeepSeek V3</b>.",
     "doc.translate": "Traduire",
     "doc.summarize": "Résumer",
     "doc.rephrase": "Optimiser",

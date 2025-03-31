@@ -125,6 +125,7 @@
   "common.temperature_description": "Controls the randomness of the output. Lower values make the output more deterministic and predictable, higher values make it more diverse and creative.",
   "common.maxtokens_label": "Max Tokens",
   "common.maxtokens_description": "Limits the maximum length of text generated. Higher values allow for longer responses but may increase response time and cost.",
+  "common.apikey_tip": "For security reasons, your API Key is stored in local storage. We recommend using models from OpenRouter, including <b>GPT-4o-mini</b>, <b>GPT-4o</b>, <b>Claude 3.5 Haiku</b>, <b>Claude 3.5 Sonnet</b>, and <b>DeepSeek V3</b>.",
   "doc.translate": "Translate",
   "doc.summarize": "Summarize",
   "doc.rephrase": "Rephrase",
