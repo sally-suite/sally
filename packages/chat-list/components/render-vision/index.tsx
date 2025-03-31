@@ -12,7 +12,7 @@ import useLocalStore from 'chat-list/hook/useLocalStore';
 import { Alert, AlertDescription, AlertTitle } from "chat-list/components/ui/alert";
 import toast from 'chat-list/components/ui/use-toast';
 import { useTranslation } from 'react-i18next';
-import ModelSelect from 'chat-list/components/model-select';
+import ModelSelect from 'chat-list/components/model-select/selector';
 import { Input } from '../ui/input';
 import useChatState from 'chat-list/hook/useChatState';
 export interface IVisionRenderProps {
@@ -179,7 +179,7 @@ export default function VisionRender(props: IVisionRenderProps) {
             <h3 className='input-label'>
                 {t('vision_model', 'Vision Model')}
             </h3>
-            <ModelSelect className='h-8' type='vision' />
+            <ModelSelect type='vision' className='h-8 px-3 w-full max-w-full' />
             <h3 className='input-label'>
                 MAX TOKENS:
             </h3>

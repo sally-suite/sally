@@ -4,8 +4,8 @@ import { Input } from 'chat-list/components/ui/input';
 import { Button } from 'chat-list/components/ui/button';
 import { ChevronDown, Edit3, Search, Settings, Trash2 } from 'lucide-react';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from 'chat-list/components/ui/select';
-import { MODEL_LIST } from 'chat-list/config/llm';
-import { ModelIcon, ModelTip, Providers } from 'chat-list/config/model';
+import VISION_MODEL_LIST, { MODEL_LIST } from 'chat-list/config/llm';
+import { IProvider, ModelIcon, ModelTip, Providers } from 'chat-list/config/model';
 import { Badge } from '../ui/badge';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
@@ -46,7 +46,7 @@ const getModelWithCache = memoize(async (baseUrl: string, apiKey: string) => {
     return getModels(baseUrl, apiKey);
 });
 
-const ModelSelector = () => {
+const ModelSelector = ({ type = 'chat', className = '' }: { type: 'chat' | 'vision', className?: string }) => {
     const { t } = useTranslation('base');
 
     const [open, setOpen] = useState(false);
@@ -56,7 +56,7 @@ const ModelSelector = () => {
     const [baseUrl, setBaseUrl] = useState('');
     const [modelName, setModelName] = useState('');
     const [showSetting, setShowSetting] = useState(true);
-    const [currentProvider, setCurrentProvider] = useState<any>(null);
+    const [currentProvider, setCurrentProvider] = useState<IProvider>(null);
     const [loading, setLoading] = useState(false);
     const [models, setModels] = useState<Model[]>([]);
     const [modelList, setModelList] = useState([]);
@@ -64,31 +64,22 @@ const ModelSelector = () => {
 
     const { model, provider, setModel, setProvider } = useChatState();
 
-
-    const loadModel = async (provider: string) => {
-        if (provider === 'sally') {
-            const list = MODEL_LIST.map((item) => {
+    const getModelsByProvider = async (provider: string) => {
+        if (!provider || provider == 'sally') {
+            const list = (type == 'chat' ? MODEL_LIST : VISION_MODEL_LIST).map((item) => {
                 return {
                     id: item.value,
                     name: item.value
                 }
             });
-            setModels(list);
-            setModelList(list);
-            return;
+            return list;
         } else if (provider == 'custom') {
-            await loadCustomModel();
-            return;
-        }
-        try {
-            setLoading(true);
+            return await getCustomModels();
+        } else {
             const baseUrl = await getProviderBaseUrl(provider);
             const apiKey = await getProviderApiKey(provider);
             if (!apiKey) {
-                setLoading(false);
-                setModelList([]);
-                setModels([]);
-                return;
+                return [];
             }
             const list = await getModelWithCache(baseUrl, apiKey);
             const options = list.data.map((item: any) => {
@@ -100,13 +91,9 @@ const ModelSelector = () => {
 
                 };
             });
-            setModelList(options);
-            setModels(options);
-            setLoading(false);
-        } catch (e) {
-            setLoading(false);
+            return options;
         }
-    };
+    }
 
     const handleProviderChange = async (providerId: string) => {
         setSelectedProvider(providerId);
@@ -121,7 +108,9 @@ const ModelSelector = () => {
         } else {
             setShowSetting(true);
         }
-        await loadModel(providerId);
+        const list = await getModelsByProvider(providerId);
+        setModelList(list);
+        setModels(list);
     };
 
     const handleModelSelect = async (model: any) => {
@@ -148,10 +137,10 @@ const ModelSelector = () => {
 
         await setProviderApiKey(selectedProvider, apiKey);
         await setProviderBaseUrl(selectedProvider, baseUrl);
-        await loadModel(selectedProvider);
-        //todo
+        const list = await getModelsByProvider(selectedProvider);
+        setModelList(list);
+        setModels(list);
         setShowSetting(false);
-
     }
 
     const renderModelList = (item: any) => {
@@ -256,9 +245,8 @@ const ModelSelector = () => {
         return list;
     };
 
-    const loadCustomModel = async () => {
+    const getCustomModels = async () => {
         try {
-            setLoading(true);
             const list = await getUserModels();
             const options = list.filter(p => p.provider == 'custom');
             const mods = [];
@@ -273,8 +261,18 @@ const ModelSelector = () => {
                     apiKey
                 });
             }
-            setModelList(mods);
-            setModels(mods);
+            return mods;
+        } catch (e) {
+            return [];
+        }
+
+    }
+    const loadCustomModel = async () => {
+        try {
+            setLoading(true);
+            const list = await getModelsByProvider('custom');
+            setModelList(list);
+            setModels(list);
             setLoading(false);
         } catch (e) {
             setLoading(false);
@@ -291,7 +289,6 @@ const ModelSelector = () => {
     const onEditModel = async (id: string, e: React.MouseEvent<HTMLSpanElement>) => {
         e.stopPropagation();
         const model = modelList.find(p => p.id == id);
-        console.log(model)
         if (model) {
             setShowSetting(true);
             setModelName(model.name);
@@ -356,21 +353,36 @@ const ModelSelector = () => {
     }
 
     const init = async () => {
+        const list = await getModelsByProvider(provider);
+        setModels(list);
+        setModelList(list);
 
-        const currentProvider = Providers.find(p => p.id === provider);
-        setSelectedProvider(currentProvider?.id || 'sally');
-        setCurrentProvider(currentProvider);
-        loadModel(currentProvider?.id || 'sally');
-        const model = await getModel();
-        setSelectedModel(model);
+        if (!provider || provider == 'sally') {
+            setModel(list[0].name);
+            setSelectedModel(list[0].name);
+            setSelectedProvider('sally');
+            setCurrentProvider(null);
+        } else {
+            const model = await getModel();
+            if (model) {
+                setModel(model);
+                setSelectedModel(model);
+            } else {
+                setModel(list[0].name);
+                setSelectedModel(list[0].name);
+            }
 
-        const apiKey = await getProviderApiKey(currentProvider?.id || 'sally');
-        if (apiKey) {
-            setShowSetting(false);
-            setApiKey(apiKey);
-            setBaseUrl(currentProvider?.baseUrl || '');
+            setSelectedProvider(provider);
+            const currentProvider = Providers.find(p => p.id === provider);
+            setCurrentProvider(currentProvider);
+
+            const apiKey = await getProviderApiKey(currentProvider?.id);
+            if (apiKey) {
+                setShowSetting(false);
+                setApiKey(apiKey);
+                setBaseUrl(currentProvider?.baseUrl || '');
+            }
         }
-
     }
 
     useEffect(() => {
@@ -381,13 +393,17 @@ const ModelSelector = () => {
         <div className="w-full max-w-md">
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild >
-                    <Button variant="outline" className="h-6 px-2 min-w-[90px] max-w-[130px] rounded-full">
-                        <Tooltip tip={model}>
-                            <span className="truncate">
+                    <Button variant="outline" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[140px] rounded-full", className)}>
+                        <Tooltip tip={model} className='flex-1'>
+                            <span className="truncate text-left">
                                 {selectedModel ? `${selectedModel}` : "Select a model"}
                             </span>
                         </Tooltip>
-                        <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        <ChevronDown
+                            className={cn(
+                                "ml-2 h-4 w-4 shrink-0 opacity-50 transition-transform duration-200 ease-in-out ",
+                                open ? "rotate-180" : ""
+                            )} />
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-full p-2" align="start">

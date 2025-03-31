@@ -314,7 +314,7 @@ const ChatProvider = ({
         });
         // const fileNames = message.files.map(p => `1. ${p.name}`).join('\n');
         if (fileContent) {
-          message.content = text + '\n\nReply to me using the attached files below:\n\n' + fileContent;
+          message.content = 'Reply to me using the attached files below directly:\n\n<files>\n\n' + fileContent + '\n\n</files>\n\n' + text;
           // message.type = 'text';
           // message.content = `Here are files:\n${fileNames}\n\n${text}\nlet knowledge handle it.`
         } else {

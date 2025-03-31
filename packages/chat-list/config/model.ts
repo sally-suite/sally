@@ -60,7 +60,16 @@ export const IsSupportToolCallModel = (model = '') => {
     return false;
 }
 
-export const Providers = [
+export interface IProvider {
+    id: string;
+    name: string;
+    logo?: string;
+    baseUrl: string;
+    siteUrl?: string;
+    apiKey?: string;
+}
+
+export const Providers: IProvider[] = [
 
     // {
     //     id: 'anthropic',
