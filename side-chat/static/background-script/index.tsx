@@ -6,6 +6,6 @@ function main() {
     registMenu();
     registMessage();
 
-    // updateOrigin('http://127.0.0.1:11434');
+    updateOrigin('http://127.0.0.1:11434');
 }
 main();

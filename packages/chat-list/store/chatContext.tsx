@@ -516,20 +516,24 @@ const ChatProvider = ({
   };
 
   const saveChatHistory = async () => {
-    await initDB(docType)
-    if (messages.length > 0) {
-      // store session to index db
-      const session = {
-        id: plugin.conversationId,
-        model,
-        input: messages[0].content,
-        messages: messages.filter(msg => msg.type !== 'card'),
-        memory: plugin.memory,
-        images: imageStore.values(),
-        agent: plugin.action,
-        createdAt: new Date().toISOString(),
+    try {
+      await initDB(docType)
+      if (messages.length > 0) {
+        // store session to index db
+        const session = {
+          id: plugin.conversationId,
+          model,
+          input: messages[0].content,
+          messages: messages.filter(msg => msg.type !== 'card'),
+          memory: plugin.memory,
+          images: imageStore.values(),
+          agent: plugin.action,
+          createdAt: new Date().toISOString(),
+        }
+        saveSession(session);
       }
-      saveSession(session);
+    } catch (e) {
+      console.log(e);
     }
   }
 

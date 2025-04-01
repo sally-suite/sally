@@ -32,6 +32,7 @@ const DB_VERSION = 1;
 class SessionDB {
     private dbPromise: Promise<IDBPDatabase<ChatHistorySchema>>;
     private dbName: string;
+    private enabled = true;
     constructor() {
         // this.dbPromise = this.initDB();
     }
@@ -39,7 +40,8 @@ class SessionDB {
     async initDB(docType: string): Promise<IDBPDatabase<ChatHistorySchema>> {
         this.dbName = `${DB_NAME}_${docType}`;
         if (typeof window === 'undefined' || !window.indexedDB) {
-            throw new Error('IndexedDB is not supported in this environment');
+            this.enabled = false;
+            return Promise.resolve(null);
         }
 
         this.dbPromise = openDB<ChatHistorySchema>(this.dbName, DB_VERSION, {
@@ -52,6 +54,7 @@ class SessionDB {
     }
 
     async saveSession(session: Session): Promise<void> {
+        if (!this.enabled) return;
         const db = await this.dbPromise;
         const tx = db.transaction(STORE_NAME, 'readwrite');
         const store = tx.objectStore(STORE_NAME);
@@ -65,11 +68,13 @@ class SessionDB {
     }
 
     async getSession(id: string): Promise<Session | undefined> {
+        if (!this.enabled) return;
         const db = await this.dbPromise;
         return db.get(STORE_NAME, id);
     }
 
     async getAllSessions(): Promise<Session[]> {
+        if (!this.enabled) return;
         const db = await this.dbPromise;
         const tx = db.transaction(STORE_NAME, 'readonly');
         const store = tx.objectStore(STORE_NAME);
@@ -87,6 +92,7 @@ class SessionDB {
     }
 
     async deleteSession(id: string): Promise<void> {
+        if (!this.enabled) return;
         const db = await this.dbPromise;
         const tx = db.transaction(STORE_NAME, 'readwrite');
         await tx.objectStore(STORE_NAME).delete(id);
@@ -94,12 +100,14 @@ class SessionDB {
     }
 
     async clearAllSessions(): Promise<void> {
+        if (!this.enabled) return;
         const db = await this.dbPromise;
         const tx = db.transaction(STORE_NAME, 'readwrite');
         await tx.objectStore(STORE_NAME).clear();
         await tx.done;
     }
     async getSessionsPaginated(offset: number, limit: number): Promise<Session[]> {
+        if (!this.enabled) return;
         const db = await this.dbPromise;
         const tx = db.transaction(STORE_NAME, 'readonly');
         const store = tx.objectStore(STORE_NAME);
@@ -120,6 +128,7 @@ class SessionDB {
         return result;
     }
     async searchSessions(keyword: string, field: keyof Session): Promise<Session[]> {
+        if (!this.enabled) return;
         const db = await this.dbPromise;
         const tx = db.transaction(STORE_NAME, 'readonly');
         const store = tx.objectStore(STORE_NAME);
