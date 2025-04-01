@@ -421,7 +421,7 @@ const SlideRender = (props: SlideRenderProps) => {
                     {
                         status == 'done' && (
                             <div className=' h-20 flex justify-center items-center text-gray-700 '>
-                                {t('slide.generate_success')}
+                                {t('slide.generate_completed')}
                             </div>
                         )
                     }

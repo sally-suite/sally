@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import { DEFAULT_MODEL } from "chat-list/config/llm";
+import { MAX_TOKENS, TEMPERATURE } from "chat-list/config/model";
 import { USER_SET_AI_MODEL, USER_SET_AI_MODEL_CONFIG, USER_SET_AI_PROVIDER, USER_SET_MODEL_API_BASE_URL, USER_SET_MODEL_API_KEY } from "chat-list/config/openai";
 import { SHEET_CHAT_FROM_LANG, SHEET_CHAT_TO_LANG, SHEET_CHAT_TRANSLATE_ENGINE } from "chat-list/config/translate";
 import { GptModel } from "chat-list/types/chat";
@@ -403,7 +404,14 @@ export const getLastAccount = () => {
 }
 
 export const getModelParams = async (): Promise<IModelParams> => {
-  return getChromeStore(USER_SET_MODEL_PARAMS);
+  const result = await getChromeStore(USER_SET_MODEL_PARAMS);
+  if (result) {
+    return result as IModelParams;
+  }
+  return {
+    temperature: TEMPERATURE,
+    max_tokens: MAX_TOKENS,
+  }
 }
 
 export const setModelParams = async (params: IModelParams) => {

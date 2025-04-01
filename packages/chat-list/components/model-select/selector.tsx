@@ -96,21 +96,37 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type: 'chat' | 'visi
     }
 
     const handleProviderChange = async (providerId: string) => {
-        setSelectedProvider(providerId);
-        const provider = Providers.find(p => p.id === providerId);
-        setBaseUrl(provider.baseUrl || '');
-        const apiKey = await getProviderApiKey(providerId);
-        setApiKey(apiKey);
-        setCurrentProvider(provider);
+        setLoading(true);
+        try {
+            setModelList([]);
+            setModels([]);
+            setSelectedProvider(providerId);
+            const provider = Providers.find(p => p.id === providerId);
+            setCurrentProvider(provider);
 
-        if (apiKey) {
-            setShowSetting(false);
-        } else {
-            setShowSetting(true);
+            if (provider.baseUrl) {
+                setBaseUrl(provider.baseUrl || '');
+                setProviderBaseUrl(providerId, provider.baseUrl || "");
+            }
+
+            const localApiKey = await getProviderApiKey(providerId);
+            const apiKey = localApiKey || provider.apiKey;
+            if (apiKey) {
+                setApiKey(apiKey);
+                setProviderApiKey(providerId, apiKey);
+                setShowSetting(false);
+            } else {
+                setApiKey("");
+                setShowSetting(true);
+            }
+            const list = await getModelsByProvider(providerId);
+            setModelList(list);
+            setModels(list);
+            setLoading(false);
+        } catch (error) {
+            setLoading(false);
         }
-        const list = await getModelsByProvider(providerId);
-        setModelList(list);
-        setModels(list);
+
     };
 
     const handleModelSelect = async (model: any) => {
@@ -407,7 +423,7 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type: 'chat' | 'visi
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-full p-2" align="start">
-                    <div className="flex flex-col space-y-2 min-h-[400px] max-h-[440px] w-[280px]">
+                    <div className="flex flex-col space-y-2 min-h-[450px] max-h-[450px] w-[280px]">
                         <div className=" flex flex-row items-center space-x-1">
                             <Select
                                 value={selectedProvider}

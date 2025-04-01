@@ -24,8 +24,7 @@ export const updateOrigin = async (domain: string) => {
             }
         }
     ]
-    // @ts-ignore
-    await browser.declarativeNetRequest.updateDynamicRules({
+    chrome.declarativeNetRequest.updateDynamicRules({
         removeRuleIds: rules.map((r) => r.id),
         addRules: rules
     })

@@ -119,7 +119,14 @@ export const Providers: IProvider[] = [
         name: 'Mistral',
         baseUrl: 'https://api.mistral.ai/v1',
         siteUrl: 'https://mistral.ai//',
-    }
+    },
+    // {
+    //     id: 'ollama',
+    //     name: 'Ollama',
+    //     apiKey: 'ollama',
+    //     baseUrl: 'http://127.0.0.1:11434/v1',
+    //     siteUrl: '',
+    // }
 ]
 
 export const ProvidersMap = Providers.reduce((acc: any, cur: any) => {

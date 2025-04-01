@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { UserProvider } from 'chat-list/store/userContext';
 import { ChatProvider } from 'chat-list/store/chatContext';
@@ -26,12 +26,12 @@ export default function Main({ router, docType, plugins }: IMainProps) {
         lng: 'en-US',
     });
 
-    // useEffect(() => {
-    //   const loading = document.getElementById('loading');
-    //   if (loading) {
-    //     loading.remove();
-    //   }
-    // }, []);
+    useEffect(() => {
+        const loading = document.getElementById('loading');
+        if (loading) {
+            loading.remove();
+        }
+    }, []);
     return (
         <React.StrictMode>
             <TooltipProvider>
