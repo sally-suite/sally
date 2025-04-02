@@ -37,7 +37,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       image: true
     },
     maxSize: 20 * 1014 * 1024,
-    maxFiles: 3,
+    maxFiles: 5,
     multiple: true,
   };
   quickReplies = () => {

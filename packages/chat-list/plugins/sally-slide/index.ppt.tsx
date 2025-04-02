@@ -40,7 +40,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       image: true
     },
     maxSize: 20 * 1014 * 1024,
-    maxFiles: 1,
+    maxFiles: 5,
     multiple: false,
   };
   quickReplies = () => {

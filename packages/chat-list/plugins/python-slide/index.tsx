@@ -31,7 +31,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
       xlsx: true
     },
     maxSize: 99999999,
-    maxFiles: 1,
+    maxFiles: 5,
     multiple: false
   };
   quickReplies = () => {
