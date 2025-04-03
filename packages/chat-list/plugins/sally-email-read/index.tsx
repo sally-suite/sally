@@ -13,7 +13,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
   // model = null;
-  action = "sally";
+  action = "email-read";
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
   description = "Your AI Assistant, powered by GPT or Gemini.";
   // introduce = i18n.t('doc.wellcome_message', `Hi! I'm Sally,How can I assist you today?`);
@@ -33,7 +33,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
       image: false
     },
     maxSize: 20 * 1014 * 1024,
-    maxFiles: 1,
+    maxFiles: 5,
     multiple: false,
   };
   // quickReplies = () => {
