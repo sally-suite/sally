@@ -27,8 +27,13 @@ export const Code = ({ children }: any) => {
     //     return <pre className='bg-slate-700 p-1'>{children}</pre>;
     // }
 
-    const isInline = script.indexOf('\n') <= -1 && script.startsWith('=');
-
+    // const isInline = useMemo(() => {
+    //     return script.indexOf('\n') <= -1;
+    // }, [script]);
+    // console.log(isInline)
+    const isFormula = useMemo(() => {
+        return script.indexOf('\n') <= -1 && script.startsWith('=');
+    }, [script]);
     const insertTitle = useMemo(() => {
         let tip = '';
         if (docType === 'doc') {
@@ -40,7 +45,7 @@ export const Code = ({ children }: any) => {
     }, []);
     return (
         <div
-            className="inline-flex flex-row items-start relative py-2 rounded"
+            className="inline-flex flex-row items-start relative py-2 rounded "
             style={{
                 width: 'auto'
             }}
@@ -48,32 +53,34 @@ export const Code = ({ children }: any) => {
             <code className='bg-slate-700 p-1 rounded'>
                 {children}
             </code>
-            <div className='flex flex-row items-center'>
+            <div className='flex flex-row items-center '>
+                {/* <IconButton'>
 
-                {
+                {/* {
                     isInline && (
-                        <>
-                            {/* <IconButton
-                                title="Copy"
-                                onClick={handleClick}
-                                className=' w-auto px-1 py-2 '
-                                icon={(
-                                    copyOk ? Check : Copy
-                                )}
-                            >
-                            </IconButton> */}
-                            <IconButton
-                                title={insertTitle}
-                                onClick={onInsertCell}
-                                className=' w-auto px-1 py-2 ml-1 '
-                                icon={FileOutput}
-                            >
+                        <IconButton
+                            title="Copy"
+                            onClick={handleClick}
+                            className=' w-auto px-1 py-2 '
+                            icon={(
+                                copyOk ? Check : Copy
+                            )}
+                        >
+                        </IconButton>
+                    )
+                } */}
+                {
+                    isFormula && (
+                        <IconButton
+                            title={insertTitle}
+                            onClick={onInsertCell}
+                            className=' w-auto px-1 py-2 ml-1 '
+                            icon={FileOutput}
+                        >
 
-                            </IconButton>
-                        </>
+                        </IconButton>
                     )
                 }
-
             </div>
         </div>
     );

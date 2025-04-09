@@ -5,6 +5,7 @@ import sheetApi from '@api/sheet';
 import { getValues } from 'chat-list/service/sheet';
 import image from 'chat-list/utils/image';
 import { getLocalStore, setLocalStore } from "chat-list/local/local";
+import { PYODIDE_URL } from "chat-list/config/urls";
 
 export const createXlsxFile = async (sheetName?: string) => {
     const sheetInfo = await sheetApi.getSheetInfo();
@@ -158,7 +159,7 @@ export const addPackages = (packages: string[] = []) => {
 
 export const initEnv = memoize<(packages?: string[]) => Promise<PyodideInterface>>(async (packages: string[] = []): Promise<PyodideInterface> => {
     console.log('Initializing Python environment, please wait for a moment...');
-    await loadScript('https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js');
+    await loadScript(PYODIDE_URL);
     const pyodide = await loadPyodide();
     await pyodide.loadPackage("micropip");
     const micropip = pyodide.pyimport("micropip");

@@ -408,10 +408,25 @@ export const Code = (props: any) => {
         } else {
             const timer = setTimeout(() => {
                 setIsGenerating(false);
-            }, 3000);
+            }, 2000);
             return () => clearTimeout(timer);
         }
     }, [script, prevContent]);
+
+    if (language == 'bash' || language == 'shell' || language == 'sh') {
+        return (
+            <div className='bg-slate-700 p-2 rounded relative  group'>
+                <code>
+                    {children[0].props.children}
+                </code>
+                <div className=' absolute top-1 right-1  group-hover:opacity-100 opacity-0 transition-all'>
+                    {
+                        renderTopbar()
+                    }
+                </div>
+            </div>
+        )
+    }
 
     return (
         <div

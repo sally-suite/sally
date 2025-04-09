@@ -375,8 +375,8 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                                 <div className='flex flex-row items-center justify-start mt-2'>
                                     <FileSelector
                                         icon={Paperclip} config={{
-                                            maxSize: 2000000,
-                                            maxFiles: 1,
+                                            maxSize: 20 * 1014 * 1024,
+                                            maxFiles: 5,
                                             multiple: false,
                                             accept: {
                                                 image: false,
