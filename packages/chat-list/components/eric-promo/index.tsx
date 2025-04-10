@@ -77,7 +77,7 @@ export default function EricPromote({ points, user, loading }: { points: number,
                     </p>
                     <ul>
                         <li>
-                            <a target='_blank' rel="noreferrer" href="https://www.sally.bot/pricing">Upgrade now at a special discount</a>
+                            <a target='_blank' rel="noreferrer" href="https://www.sally.bot/pricing">Upgrade now at a special discount</a>, Get the Flex version for only <b>$10/year</b> and enjoy full access.
                         </li>
                         <li>
                             <a target='_blank' rel="noreferrer" href="https://www.sally.bot/earn-free-trial">Share your review and email me to get an extra 7-day trial.</a>
