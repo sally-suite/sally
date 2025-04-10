@@ -45,7 +45,7 @@ const Tags = [
     'Free',
     'GPT',
     'Claude',
-    'Gimini',
+    'Gemini',
     'Deepseek',
 ]
 
@@ -552,7 +552,10 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vis
                                     {
                                         Tags.map((tag) => {
                                             return (
-                                                <Badge variant='outline' key={tag} className="cursor-pointer" onClick={() => onTagClick(tag)}>
+                                                <Badge variant='outline'
+                                                    key={tag}
+                                                    className="cursor-pointer hover:bg-gray-100 active:bg-gray-200"
+                                                    onClick={() => onTagClick(tag)}>
                                                     {tag}
                                                 </Badge>
                                             )
