@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from 'chat-list/components/ui/popover';
 import { Input } from 'chat-list/components/ui/input';
 import { Button } from 'chat-list/components/ui/button';
-import { ChevronDown, Edit3, Search, Settings, Trash2 } from 'lucide-react';
+import { ChevronDown, Edit3, Search, Settings, Trash2, X } from 'lucide-react';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from 'chat-list/components/ui/select';
 import VISION_MODEL_LIST, { MODEL_LIST } from 'chat-list/config/llm';
 import { IProvider, ModelIcon, ModelTip, Providers } from 'chat-list/config/model';
@@ -41,12 +41,19 @@ interface Model {
     pricing?: Pricing;
 }
 
+const Tags = [
+    'Free',
+    'GPT',
+    'Claude',
+    'Gimini',
+    'Deepseek',
+]
 
 const getModelWithCache = memoize(async (baseUrl: string, apiKey: string) => {
     return getModels(baseUrl, apiKey);
 });
 
-const ModelSelector = ({ type = 'chat', className = '' }: { type: 'chat' | 'vision', className?: string }) => {
+const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vision', className?: string }) => {
     const { t } = useTranslation('base');
 
     const [open, setOpen] = useState(false);
@@ -255,6 +262,10 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type: 'chat' | 'visi
         setInput(e.target.value);
         search(e);
     }
+    const onClearInput = () => {
+        setInput('');
+        setModels(modelList);
+    }
 
     const getUserModels = async () => {
         const list = await gptApi.getModels();
@@ -338,7 +349,13 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type: 'chat' | 'visi
         await loadCustomModel();
         setShowSetting(false);
     }
-
+    const onTagClick = (value: any) => {
+        setInput(value);
+        const list = modelList.filter((item: any) => {
+            return item.name.toLowerCase().includes(value.toLowerCase());
+        })
+        setModels(list);
+    }
     const renderAlert = () => {
         if (selectedProvider && selectedProvider !== 'sally') {
             return (
@@ -422,8 +439,8 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type: 'chat' | 'visi
                             )} />
                     </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-full p-2" align="start">
-                    <div className="flex flex-col space-y-2 min-h-[450px] max-h-[450px] w-[280px]">
+                <PopoverContent className="w-full p-2 relative" align="start">
+                    <div className="flex flex-col space-y-2 min-h-[500px] max-h-[500px] w-[280px]">
                         <div className=" flex flex-row items-center space-x-1">
                             <Select
                                 value={selectedProvider}
@@ -446,7 +463,8 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type: 'chat' | 'visi
                             </Select>
                             <div className='p-0 relative'>
                                 <Search height={18} width={18} className=' absolute left-2 top-1/2 transform -translate-y-1/2' />
-                                <Input className='w-full h-8 pl-8' value={input} placeholder={t('common.search', "Search")} onChange={onInputChange}></Input>
+                                <Input className='w-full h-8 pl-8' autoComplete='off' value={input} placeholder={t('common.search', "Search")} onChange={onInputChange}></Input>
+                                <X className='absolute w-4 h-4 text-gray-500 right-2 top-1/2 transform -translate-y-1/2 cursor-pointer' onClick={onClearInput}></X>
                             </div>
                             {
                                 selectedProvider !== 'sally' && (
@@ -528,6 +546,23 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type: 'chat' | 'visi
                                 </div>
                             )
                         }
+                        {
+                            !loading && (
+                                <div className='px-0 flex flex-row flex-wrap gap-1 mt-0'>
+                                    {
+                                        Tags.map((tag) => {
+                                            return (
+                                                <Badge variant='outline' key={tag} className="cursor-pointer" onClick={() => onTagClick(tag)}>
+                                                    {tag}
+                                                </Badge>
+                                            )
+                                        })
+                                    }
+                                </div>
+
+                            )
+                        }
+
                         {
                             (!loading && models.length === 0) && (
                                 <div className='flex justify-center items-center'>

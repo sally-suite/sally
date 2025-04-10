@@ -84,7 +84,7 @@ export default {
             },
             "table_rows": {
                 "type": "array",
-                "description": `Table rows,if no data rows then return at least five rows of sample data`,
+                "description": `Table rows`,
                 "items": {
                     "type": "array",
                     "items": {
