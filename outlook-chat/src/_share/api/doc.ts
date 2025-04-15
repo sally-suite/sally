@@ -4,7 +4,7 @@ import {
   insertText, insertTable, getSelectedText, registSelectEvent,
   runScript, insertImage, getDocumentContent, getSelectedImageInfo,
   insertTitle, insertParagraph, openDialog, deselect
-} from '../add-on/doc'
+} from '../add-on/outlook'
 
 class SheetServiceMock implements IDocService {
   insertTable = insertTable;

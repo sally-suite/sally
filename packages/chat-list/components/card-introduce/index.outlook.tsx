@@ -14,7 +14,7 @@ import { ImageSearchResult } from 'chat-list/types/search';
 import { ImageGenerations } from 'chat-list/types/image';
 import Tooltip from '../tooltip';
 import { HelpCircle } from 'lucide-react';
-import { getApiConfig, getCurrentModelConfig } from 'chat-list/local/local';
+import { getCurrentModelConfig } from 'chat-list/local/local';
 
 
 export default function ToolList() {
