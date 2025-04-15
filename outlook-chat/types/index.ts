@@ -35,5 +35,6 @@ declare module 'xlsx' {
 }
 
 interface Window {
+    chrome: any;
     INPUT_EXCEL_FILE: File
 }

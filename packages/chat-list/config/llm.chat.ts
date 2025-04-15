@@ -12,17 +12,30 @@ export const MODEL_LIST = [
         name: 'GPT-4o-mini'
     },
     {
-        value: 'gpt-4o',
-        name: 'GPT-4o'
-    },
-    {
-        value: 'o3-mini',
-        name: 'o3-mini'
+        value: 'gpt-4.1-nano',
+        name: 'GPT-4.1-nano'
     },
     {
         value: 'deepseek-chat',
         name: 'DEEPSEAK-V3'
     },
+    {
+        value: 'gpt-4.1-mini',
+        name: 'GPT-4.1-mini',
+    },
+    {
+        value: 'gpt-4o',
+        name: 'GPT-4o'
+    },
+    {
+        value: 'gpt-4.1',
+        name: 'GPT-4.1'
+    },
+    {
+        value: 'o3-mini',
+        name: 'o3-mini'
+    },
+
     {
         value: 'deepseek-reasoner',
         name: 'DEEPSEAK-R1'

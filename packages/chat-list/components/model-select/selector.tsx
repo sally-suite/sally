@@ -175,7 +175,7 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vis
                 )}
                 onClick={() => handleModelSelect(item)}
             >
-                <div className="flex flex-row items-center px-2 font-bold text-sm select-none">
+                <div className="flex flex-row items-center px-2 font-bold text-sm select-none  justify-start">
                     <span className='flex-1 flex flex-row items-center'>
                         {
                             selectedProvider == 'sally' && ModelIcon[item.id] && (
@@ -211,23 +211,23 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vis
 
                         )
                     }
-                </div>
-                {
-                    selectedProvider == 'sally' && ModelTip?.[item.id] && ModelTip?.[item.id].length > 0 && (
-                        <div className="flex flex-row items-center space-x-1 px-1 mt-1 pl-7">
-                            {
-                                (ModelTip?.[item.id] || []).map((label: string) => {
-                                    return (
-                                        <Badge key={label} variant="outline">
-                                            {label}
-                                        </Badge>
+                    {
+                        selectedProvider == 'sally' && ModelTip?.[item.id] && ModelTip?.[item.id].length > 0 && (
+                            <div className="flex flex-row items-center space-x-1 px-1 mt-1 pl-7">
+                                {
+                                    (ModelTip?.[item.id] || []).map((label: string) => {
+                                        return (
+                                            <Badge key={label} variant="outline">
+                                                {label}
+                                            </Badge>
 
-                                    );
-                                })
-                            }
-                        </div>
-                    )
-                }
+                                        );
+                                    })
+                                }
+                            </div>
+                        )
+                    }
+                </div>
                 {
                     item.context_length && item.pricing && (
                         <div className='flex flex-row items-center space-x-2  font-normal'>
