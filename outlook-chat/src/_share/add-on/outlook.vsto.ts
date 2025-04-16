@@ -17,12 +17,12 @@ export const insertText = async (text: string, options: {
     position?: string
 } = {
         type: 'html',
-        position: ''
+        position: 'After'
     }): Promise<void> => {
     const { type = 'html', position } = options;
     const outlook = getOutlookHost();
     console.log('insetText', text, position);
-    const result = outlook.insertText(text, type, position);
+    const result = outlook.insertText(text, type, position || 'After');
     console.log(result);
 }
 

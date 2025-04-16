@@ -13,8 +13,10 @@ interface ICardTranslateDocProps {
 export default React.memo(function CardTranslate({ onTranslate }: ICardTranslateDocProps) {
   const { chat, platform, showMessage, setTyping, resetList, plugin } = useChatState();
   async function translateDocByGpt(sourceLanguage: string, targetLanguage: string, mode: string, style: string) {
-    const text = await docApi.getSelectedText();
-
+    let text = await docApi.getSelectedText();
+    if (!text) {
+      text = await docApi.getDocumentContent();
+    }
     const messages = buildTransLateDocMessages(
       text,
       sourceLanguage,

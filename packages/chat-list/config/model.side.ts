@@ -8,32 +8,38 @@ export const VersionModelMapping: { [x: string]: string[] } = {
     'powerpoint': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
     'outlook': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
     'word': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
-    'trial': ['gpt-4o-mini', 'deepseek-chat'],
+    'trial': ['gpt-4o-mini', 'deepseek-chat', 'gpt-4.1-nano'],
     'free': ['gpt-4o-mini', 'deepseek-chat'],
-    'lite': ['gpt-4o-mini', 'claude-3.5-haiku', 'deepseek-chat', 'deepseek-reasoner'],
-    'basic': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku'],
-    'standard': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku'],
-    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'claude-3.5-sonnet', 'claude-3.7-sonnet', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku'],
+    'lite': ['gpt-4o-mini', 'claude-3.5-haiku', 'deepseek-chat', 'deepseek-reasoner', 'gpt-4.1-nano', 'gpt-4.1-mini'],
+    'basic': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
+    'standard': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
+    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'claude-3.5-sonnet', 'claude-3.7-sonnet', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
     'flex': []
 }
 
 
 export const ModelTip: any = {
-    'gpt-4o-mini': ['TRIAL', 'Fast+'],
-    'deepseek-chat': ['TRIAL', 'Fast+'],
-    'claude-3.5-haiku': ['LITE+', 'Slow'],
-    'deepseek-reasoner': ['LITE+', 'Slow'],
-    'gpt-4o': ['STANDARD+', ' Fast'],
-    'o1-mini': ['STANDARD+', 'Slow'],
-    'o3-mini': ['STANDARD+', 'Slow'],
-    'claude-3.5-sonnet': ['PRO', 'Slow'],
-    'claude-3.7-sonnet': ['PRO', 'Slow'],
+    'gpt-4o-mini': ['TRIAL'],
+    'deepseek-chat': ['TRIAL'],
+    'claude-3.5-haiku': ['LITE+'],
+    'deepseek-reasoner': ['LITE+'],
+    'gpt-4.1': ['STANDARD+'],
+    'gpt-4.1-mini': ['LITE+'],
+    'gpt-4.1-nano': ['TRIAL'],
+    'gpt-4o': ['STANDARD+'],
+    'o1-mini': ['STANDARD+'],
+    'o3-mini': ['STANDARD+'],
+    'claude-3.5-sonnet': ['PRO'],
+    'claude-3.7-sonnet': ['PRO'],
 }
 
 export const ModelIcon: any = {
     'gpt-4o-mini': openaiLogo,
     'deepseek-chat': deepseekLogo,
     'gpt-4o': openaiLogo,
+    'gpt-4.1': openaiLogo,
+    'gpt-4.1-mini': openaiLogo,
+    'gpt-4.1-nano': openaiLogo,
     'o1-mini': openaiLogo,
     'o3-mini': openaiLogo,
     'claude-3.5-sonnet': claudeLogo,
@@ -41,6 +47,7 @@ export const ModelIcon: any = {
     'claude-3.5-haiku': claudeLogo,
     'deepseek-reasoner': deepseekLogo,
 }
+
 
 
 export const IsSupportSystemRoleModel = (model = '') => {

@@ -33,21 +33,6 @@ export const ModelTip: any = {
     'claude-3.7-sonnet': ['PRO'],
 }
 
-// export const ModelTip: any = {
-//     'gpt-4o-mini': ['TRIAL', 'Fast+'],
-//     'deepseek-chat': ['TRIAL', 'Fast+'],
-//     'claude-3.5-haiku': ['LITE+', 'Fast'],
-//     'deepseek-reasoner': ['LITE+', 'Slow'],
-//     'gpt-4.1': ['STANDARD+', ' Fast'],
-//     'gpt-4.1-mini': ['LITE+', 'Fast+'],
-//     'gpt-4.1-nano': ['TRIAL', 'Fast+'],
-//     'gpt-4o': ['STANDARD+', ' Fast'],
-//     'o1-mini': ['STANDARD+', 'Slow'],
-//     'o3-mini': ['STANDARD+', 'Slow'],
-//     'claude-3.5-sonnet': ['PRO', 'Slow'],
-//     'claude-3.7-sonnet': ['PRO', 'Slow'],
-// }
-
 export const ModelIcon: any = {
     'gpt-4o-mini': openaiLogo,
     'deepseek-chat': deepseekLogo,
