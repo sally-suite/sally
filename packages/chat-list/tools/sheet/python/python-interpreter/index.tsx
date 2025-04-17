@@ -14,9 +14,9 @@ import i18n from 'chat-list/locales/i18n';
 /**
  * Code generation and run it in Python
  */
-export const func = async ({ active_sheet, script, output_files, explain, context }: { active_sheet: string, script: string, output_files: string[], explain: string, context: ChatState }) => {
+export const func = async ({ active_sheet, script, file_names_in_script, explain, context }: { active_sheet: string, script: string, file_names_in_script: string[], explain: string, context: ChatState }) => {
     // const code = extractCodeFromMd(script);
-    console.log('output_files', output_files);
+    console.log('output_files', file_names_in_script);
     if (!script) {
         return `Sorry! I can't generate the script code`;
     }
@@ -56,7 +56,7 @@ export const func = async ({ active_sheet, script, output_files, explain, contex
         // if (!output_files.includes(`${name}.${type}`)) {
         //     continue;
         // }
-        const exist = output_files.some((fileName) => {
+        const exist = file_names_in_script?.some((fileName) => {
             if (fileName.startsWith('/output')) {
                 if (fileName == path) {
                     return true;
@@ -133,20 +133,20 @@ export default {
                 "type": "string",
                 "description": instruction
             },
-            'explain': {
-                "type": "string",
-                "description": `Explain the python code using user's language`
-            },
-            'output_files': {
+            'file_names_in_script': {
                 "type": "array",
-                "description": "Output files of the script",
+                "description": "Files created by Python scripts",
                 "items": {
                     "type": "string",
                     "description": "Output only file name, not include path"
                 }
-            }
+            },
+            'explain': {
+                "type": "string",
+                "description": `Explain the python code using user's language`
+            },
         },
-        "required": ["active_sheet", 'script', 'explain', 'output_files']
+        "required": ["active_sheet", 'script', 'explain', 'file_names_in_script']
     },
     func
 } as unknown as ITool;

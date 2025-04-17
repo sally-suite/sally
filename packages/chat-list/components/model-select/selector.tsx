@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from 'chat-list/components/ui/popover';
 import { Input } from 'chat-list/components/ui/input';
 import { Button } from 'chat-list/components/ui/button';
-import { ChevronDown, Edit3, Search, Settings, Trash2, X } from 'lucide-react';
+import { ChevronDown, Edit3, Search, Settings, Trash2, X, XCircle } from 'lucide-react';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from 'chat-list/components/ui/select';
 import VISION_MODEL_LIST, { MODEL_LIST } from 'chat-list/config/llm';
 import { IProvider, ModelIcon, ModelTip, Providers } from 'chat-list/config/model';
@@ -349,6 +349,9 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vis
         await loadCustomModel();
         setShowSetting(false);
     }
+    const onClose = () => {
+        setShowSetting(false);
+    }
     const onTagClick = (value: any) => {
         setInput(value);
         const list = modelList.filter((item: any) => {
@@ -439,8 +442,12 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vis
                             )} />
                     </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-full p-2 relative" align="start">
+                <PopoverContent className="w-full p-2 relative shadow-xl" align="start">
                     <div className="flex flex-col space-y-2 min-h-[500px] max-h-[500px] w-[280px]">
+                        <h3 className='relative px-1 font-semibold'>
+                            Model
+                            <XCircle className='absolute w-4 h-4 text-gray-500 right-2 top-2 transform -translate-y-1/2 cursor-pointer' onClick={onClose}></XCircle>
+                        </h3>
                         <div className=" flex flex-row items-center space-x-1">
                             <Select
                                 value={selectedProvider}
@@ -464,7 +471,11 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vis
                             <div className='p-0 relative'>
                                 <Search height={18} width={18} className=' absolute left-2 top-1/2 transform -translate-y-1/2' />
                                 <Input className='w-full h-8 pl-8' autoComplete='off' value={input} placeholder={t('common.search', "Search")} onChange={onInputChange}></Input>
-                                <X className='absolute w-4 h-4 text-gray-500 right-2 top-1/2 transform -translate-y-1/2 cursor-pointer' onClick={onClearInput}></X>
+                                {
+                                    input && (
+                                        <XCircle className='absolute w-4 h-4 text-gray-500 right-2 top-1/2 transform -translate-y-1/2 cursor-pointer' onClick={onClearInput}></XCircle>
+                                    )
+                                }
                             </div>
                             {
                                 selectedProvider !== 'sally' && (
