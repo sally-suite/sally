@@ -2,15 +2,15 @@
 import { DEFAULT_MODEL } from "chat-list/config/llm";
 import { USER_SET_AI_MODEL, USER_SET_AI_MODEL_CONFIG, USER_SET_AI_PROVIDER, USER_SET_MODEL_API_BASE_URL, USER_SET_MODEL_API_KEY } from "chat-list/config/openai";
 import { SHEET_CHAT_FROM_LANG, SHEET_CHAT_TO_LANG, SHEET_CHAT_TRANSLATE_ENGINE } from "chat-list/config/translate";
-import { GptModel } from "chat-list/types/chat";
+// import { GptModel } from "chat-list/types/chat";
 import { ILangItem } from "chat-list/types/translate";
 const PREFIX = 'sheet-chat-state';
 const PRIVACY_STATE_KEY = 'privacy-state';
 const SHEET_CHAT_CHART_ENGINE = 'sheet-chat-chart-engine';
-const GPT_LIMIT_NUMBER = 'git-limit-number';
+// const GPT_LIMIT_NUMBER = 'git-limit-number';
 const USER_LICENSE_KEY = 'user-license-key';
 const USER_SET_LAST_ACCOUNT = 'request-id';
-const USER_SET_MODEL_PARAMS = 'user-set-model-params';
+const USER_SET_MODEL_PARAMS = 'user-model-params';
 export const USER_TOKEN = 'user-token';
 export const USER_TOKEN_EXPIRE = 'user-token-expire';
 const AGENT_MODEL = 'agent-model';

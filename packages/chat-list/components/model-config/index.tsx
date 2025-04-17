@@ -27,7 +27,6 @@ export function LLMConfigModal() {
     const init = async () => {
         const config = await getModelParams();
         if (config) {
-            console.log(config)
             setTemperature(config.temperature || TEMPERATURE);
             setMaxTokens(config.max_tokens || MAX_TOKENS);
         }
@@ -90,7 +89,7 @@ export function LLMConfigModal() {
                     <Slider
                         id="max-tokens"
                         min={300}
-                        max={4000}
+                        max={8000}
                         step={100}
                         value={[maxTokens]}
                         onValueChange={(value) => setMaxTokens(value[0])}
