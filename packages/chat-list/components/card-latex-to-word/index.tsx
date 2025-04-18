@@ -328,12 +328,9 @@ const LatexToWordConverter = () => {
                     })
                 }
             </div>
-
-
             {
                 error && (
                     <div className='w-full p-2 overflow-auto text-sm'>
-
                         {error}
                     </div>
                 )
@@ -343,7 +340,7 @@ const LatexToWordConverter = () => {
                 {
                     marks.map((mark, index) => {
                         return (
-                            <Markdown key={index} className='bubble text mb-8'>
+                            <Markdown key={index} className='bubble text mb-8 px-0'>
                                 {mark}
                             </Markdown>
                         )
