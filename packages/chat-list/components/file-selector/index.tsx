@@ -29,7 +29,7 @@ function buildFileAccept(accept: any) {
     if (accept?.text) {
         config = Object.assign(config, {
             'text/pdf': ['.pdf'],
-            'text/plain': ['.txt', '.csv', '.md'],
+            'text/plain': ['.txt', '.csv', '.md', '.tex'],
             'application/msword': ['.doc', '.docx'],
         });
     }
