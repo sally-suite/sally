@@ -444,7 +444,7 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vis
                 </PopoverTrigger>
                 <PopoverContent className="w-full p-2 relative shadow-xl" align="start">
                     <div className="flex flex-col space-y-2 min-h-[500px] max-h-[500px] w-[280px]">
-                        <h3 className='relative px-0 font-semibold'>
+                        <h3 className='relative px-0 font-semibold text-lg'>
                             Model
                             <X className='absolute w-4 h-4 text-gray-500 right-1 top-2 transform -translate-y-1/2 cursor-pointer' onClick={onClose}></X>
                         </h3>

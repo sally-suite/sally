@@ -14,12 +14,12 @@ export const func = async ({ from_page, to_page, language, context }: { from_pag
     const slides = await slideApi.getSlides(false);
     let start = 0, end = slides.length - 1;
 
-    if (from_page && Number(from_page) > 0) {
-        start = Number(from_page) - 1;
+    if (from_page && Number(from_page) >= 0) {
+        start = Number(from_page);
         end = start;
     }
-    if (to_page && Number(to_page) > 0) {
-        end = Number(to_page) - 1;
+    if (to_page && Number(to_page) >= 0) {
+        end = Number(to_page);
     }
 
     const slideImages: any[] = [];

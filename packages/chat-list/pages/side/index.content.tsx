@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import React, { useEffect, useRef, useState } from 'react';
 import cn from 'classnames';
-import { Ban, MessagesSquare, MoveVertical, PanelRightClose, Wrench, X } from 'lucide-react'
+import { MessagesSquare, PanelRightClose } from 'lucide-react'
 import Icon from 'chat-list/components/icon';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import styles from './content.module.css';
@@ -11,10 +11,9 @@ import plugins from 'chat-list/components/trans-box/plugins'
 import { Settings } from 'lucide-react'
 import Toolbar, { CloseType } from 'chat-list/components/trans-box/toolbar';
 import Setting from 'chat-list/components/trans-box/setting';
-import DisableSetting from 'chat-list/components/trans-box/disable';
 import useChromeStore from 'chat-list/hook/useChromeStore';
-import { IPagePlugin, SelectedRange } from 'chat-list/components/trans-box/plugins/types';
-import { SALLY_ROOT_ID, SALLY_ROOT_TAG } from 'chat-list/config/side';
+import { IPagePlugin } from 'chat-list/components/trans-box/plugins/types';
+import { SALLY_ROOT_TAG } from 'chat-list/config/side';
 import i18n from 'chat-list/locales/i18n';
 import { getChromeStore, getToken, setLicenseConfig, setToken } from 'chat-list/local/local';
 import { useTranslation } from 'react-i18next';

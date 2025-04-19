@@ -22,7 +22,7 @@ const LatexToWordConverter = () => {
     const [error, setError] = useState('');
     const [status, setStatus] = useState<{ [x: string]: Status }>({});
     const [fileList, setFileList] = useState<File[]>([]);
-    const [tasks, setTasks] = useState([]);
+    const [tasks, setTasks] = useState<{ name: string, content: string }[]>([]);
     const [running, setRunning] = useState(false);
     const { t } = useTranslation(['paper', 'base']);
     const setTaskStatus = (key: string, status: Status) => {
@@ -129,7 +129,7 @@ const LatexToWordConverter = () => {
         const texts = [];
         if (input) {
             texts.push({
-                name: 'input',
+                name: '',
                 content: input
             })
         }
@@ -294,30 +294,14 @@ const LatexToWordConverter = () => {
                 }
 
             </div>
-            {/* <div className='w-full p-2 overflow-auto space-y-1'>
-                {
-                    (input && status['input']) && (
-                        <div className=' whitespace-nowrap overflow-hidden text-sm text-ellipsis'>
-                            {status['input']}, {input}
-                        </div>
-                    )
-                }
-                {
-                    fileList.filter(p => status[p.name]).map((file, index) => {
-                        return (
-                            <div key={index} className=' whitespace-nowrap overflow-hidden text-sm text-ellipsis'>
-                                {status?.[file?.name]}, {file?.name}
-                            </div>
-                        )
-                    })
-                }
-            </div> */}
             <div className='w-full px-0 py-2 overflow-auto space-y-1'>
                 {
                     tasks.filter(p => status[p.name]).map((file, index) => {
                         return (
                             <div key={index} className="flex items-center justify-between p-2 border rounded-md">
-                                <span className='flex-1 whitespace-nowrap overflow-hidden text-sm text-ellipsis'>{file.name}</span>
+                                <span className='flex-1 whitespace-nowrap overflow-hidden text-sm text-ellipsis'>
+                                    {file.name || file.content}
+                                </span>
                                 <span className={cn("px-2 py-1 text-xs font-medium  bg-gray-100 rounded",
                                     status?.[file?.name] === 'Success' ? 'text-green-700' : 'text-red-700'
                                 )}>

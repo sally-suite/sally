@@ -561,7 +561,7 @@ export const getSelectedSlides = async (): Promise<{ id: string, num: number, te
 
             }
 
-            const num = ids.indexOf(id) + 1;
+            const num = ids.indexOf(id);
             allTexts.push({
                 num,
                 id,
