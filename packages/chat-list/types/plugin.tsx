@@ -17,7 +17,7 @@ export interface IModelConfig {
     prompt?: string;
 }
 
-export type DocType = 'sheet' | 'doc' | 'slide' | 'chat' | 'side' | 'email';
+export type DocType = 'sheet' | 'doc' | 'slide' | 'chat' | 'side' | 'email' | 'note';
 
 /**
  * Render mode

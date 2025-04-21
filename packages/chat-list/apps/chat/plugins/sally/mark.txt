@@ -1,0 +1,22 @@
+
+余弦相似度的公式如下：
+
+$$
+\text{Cosine Similarity} = \frac{A \cdot B}{\|A\| \|B\|}
+$$
+
+这是一个复杂的公式示例：$$\\int_0^{\\infty} e^{-x^2} dx = \\frac{\\sqrt{\\pi}}{2}$$，表示高斯积分的结果。
+
+
+下面是一个心形图案的SVG代码`=SUM(A,B)`：
+
+```bash
+docker run -it --rm -p 8080:8080 -v $(pwd):/app -w /app node:14.17.0-alpine node index.js
+```
+
+你好
+
+```sh
+docker run -it --rm -p 8080:8080 -v $(pwd):/app -w /app node:14.17.0-alpine node index.js
+```
+哈哈
