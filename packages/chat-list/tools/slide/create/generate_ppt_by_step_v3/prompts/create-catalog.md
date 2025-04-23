@@ -17,6 +17,7 @@ RULE:
 - If the slide count is specified in the OUTLINE REQUIREMENTS, the page count of the OUTLINE takes precedence
 - Slide type include `list`,`table`,`chart`
 - At least one slide should be a `table` or `chart`
+- The description of `list` type slide must be a list of bullet points, at least 3 items
 
 Ouput format refer to the sample below.
 
@@ -34,14 +35,17 @@ OUTPUT SAMPLE:
     },
     {
       "title": "Goals",
+      "description": "1. Goal 1\n2. Goal 2\n3. Goal 3",
       "type": "list"
     },
     {
       "title": "Summary",
+      "description": "A summary of the table.",
       "type": "table"
     },
     {
       "title": "Sale",
+      "description": "A summary of the chart.",
       "type": "chart"
     }
   ],

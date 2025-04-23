@@ -5,9 +5,11 @@ import { Input } from "chat-list/components/ui/input";
 import { Button } from "chat-list/components/ui/button";
 import { Trash2, GripVertical, List, Text, Grid3X3, LineChart } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Textarea } from '../ui/textarea';
 
 interface DraggableItem {
   id: string;
+  title: string;
   content: string;
   type?: string;
 }
@@ -21,7 +23,7 @@ interface DraggableItemProps {
   item: DraggableItem;
   index: number;
   moveItem: (dragIndex: number, hoverIndex: number) => void;
-  updateItem: (id: string, newContent: string) => void;
+  updateItem: (id: string, name: string, newContent: string) => void;
   removeItem: (id: string) => void;
   updateType: (id: string, newType: string) => void;
 }
@@ -75,69 +77,76 @@ const DraggableListItem: React.FC<DraggableItemProps> = ({
 
   return (
     <div ref={ref} style={{ opacity }} className="flex items-center space-x-2 mb-1">
-      <div className="cursor-move">
+      <div className="cursor-move pt-2">
         <GripVertical className="h-5 w-5 text-gray-400" />
       </div>
-      <Input
-        value={item.content}
-        onChange={(e) => updateItem(item.id, e.target.value)}
-        className="flex-grow"
-      />
-      <div>
-        <Select value={item.type}
-          onValueChange={(value) => {
-            updateType(item.id, value);
-          }}>
-          <SelectTrigger>
-            <SelectValue >
-              {SlideType[item.type] || <List className="h-4 w-4" />}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem
-              hideIndicator={true}
+      <div className="flex flex-col space-y-2 w-full">
+        <div className="flex flex-row space-x-2 items-center">
+          <Input
+            value={item.title}
+            onChange={(e) => updateItem(item.id, 'title', e.target.value)}
+            className="flex-grow"
+          />
+          <div>
+            <Select value={item.type}
+              onValueChange={(value) => {
+                updateType(item.id, value);
+              }}>
+              <SelectTrigger>
+                <SelectValue >
+                  {SlideType[item.type] || <List className="h-4 w-4" />}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  hideIndicator={true}
 
-              value="list">
-              <div
-                className='flex flex-row space-x-1 px-2'
-              >
-                <List className="h-4 w-4" />
-                <span>List</span>
-              </div>
-            </SelectItem>
-            <SelectItem
-              hideIndicator={true}
-              className='flex flex-row space-x-1'
-              value="table">
-              <div
-                className='flex flex-row space-x-1 px-2'
-              >
-                <Grid3X3 className="h-4 w-4" />
-                <span>Table</span>
-              </div>
-            </SelectItem>
-            <SelectItem
-              hideIndicator={true}
-              className='flex flex-row space-x-1'
-              value="chart">
-              <div
-                className='flex flex-row space-x-1 px-2'
-              >
-                <LineChart className="h-4 w-4" />
-                <span>Chart</span>
-              </div>
-            </SelectItem>
-          </SelectContent>
-        </Select>
+                  value="list">
+                  <div
+                    className='flex flex-row space-x-1 px-2'
+                  >
+                    <List className="h-4 w-4" />
+                    <span>List</span>
+                  </div>
+                </SelectItem>
+                <SelectItem
+                  hideIndicator={true}
+                  className='flex flex-row space-x-1'
+                  value="table">
+                  <div
+                    className='flex flex-row space-x-1 px-2'
+                  >
+                    <Grid3X3 className="h-4 w-4" />
+                    <span>Table</span>
+                  </div>
+                </SelectItem>
+                <SelectItem
+                  hideIndicator={true}
+                  className='flex flex-row space-x-1'
+                  value="chart">
+                  <div
+                    className='flex flex-row space-x-1 px-2'
+                  >
+                    <LineChart className="h-4 w-4" />
+                    <span>Chart</span>
+                  </div>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => removeItem(item.id)}
+            className="text-red-500 hover:text-red-700"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+        <div>
+          <Textarea value={item.content} onChange={(e) => updateItem(item.id, 'content', e.target.value)} />
+        </div>
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => removeItem(item.id)}
-        className="text-red-500 hover:text-red-700"
-      >
-        <Trash2 className="h-4 w-4" />
-      </Button>
     </div >
   );
 };
@@ -155,9 +164,9 @@ const DraggableList: React.FC<DraggableListProps> = ({ items, onChange }) => {
     onChange(newItems);
   }, [items, onChange]);
 
-  const updateItem = useCallback((id: string, newContent: string) => {
+  const updateItem = useCallback((id: string, name: string, newContent: string) => {
     const newItems = items.map(item =>
-      item.id === id ? { ...item, content: newContent } : item
+      item.id === id ? { ...item, [name]: newContent } : item
     );
     onChange(newItems);
   }, [items, onChange]);

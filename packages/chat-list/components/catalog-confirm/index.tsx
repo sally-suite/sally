@@ -22,6 +22,7 @@ import { fail } from '../ui/use-toast';
 
 interface Chapter {
     id: string;
+    title: string;
     content: string;
     type?: 'list' | 'table' | 'chart';
 }
@@ -132,7 +133,8 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         const chapters = catalog.slides.map((item) => {
             return {
                 id: Date.now().toString() + Math.random(),
-                content: item.title,
+                title: item.title,
+                content: item.description,
                 type: item.type || 'list'
             };
         });
@@ -195,8 +197,8 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         const subTitle = catalog.subtitle;
         const slides = chapters.map((chapter) => {
             return {
-                title: chapter.content,
-                description: '',
+                title: chapter.title,
+                description: chapter.content,
                 type: chapter.type
             };
         });
@@ -341,7 +343,8 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         const chapters = catalog.slides.map((item) => {
             return {
                 id: Date.now().toString() + Math.random(),
-                content: item.title,
+                title: item.title,
+                content: item.description,
                 type: item.type || 'list'
             };
         });
@@ -359,51 +362,43 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
 
     return (
         <div className={cn('w-full h-full p-2 overflow-auto', className)}>
+            <div className='text-sm font-bold '>
+                {t('common.prompt', ' Prompt:')}
+            </div>
+            <Textarea ref={referenceRef} className='min-w-64' placeholder={t('tool:generate_presentation.tip')} rows={2} value={reference} onChange={(e) => setReference(e.target.value)} ></Textarea>
+            <FileList
+                fileList={fileList}
+                onFileRemove={onFileRemove}
+            />
             {
-                status == 'input' && (
-                    <>
-                        <div className='text-sm font-bold '>
-                            {t('common.prompt', ' Prompt:')}
-                        </div>
-                        <Textarea ref={referenceRef} className='min-w-64' placeholder={t('tool:generate_presentation.tip')} rows={2} value={reference} onChange={(e) => setReference(e.target.value)} ></Textarea>
-                        <FileList
-                            fileList={fileList}
-                            onFileRemove={onFileRemove}
-                        />
-                        {
-                            fileList.length == 0 && (
-                                <div className='flex flex-row items-center justify-start mt-2'>
-                                    <FileSelector
-                                        icon={Paperclip} config={{
-                                            maxSize: 20 * 1014 * 1024,
-                                            maxFiles: 5,
-                                            multiple: false,
-                                            accept: {
-                                                image: false,
-                                                text: true,
-                                                xlsx: false
-                                            }
-                                        }} onSelect={onFileSelect} >
-                                        {t('common.attach_file', 'Attach File')}
-                                    </FileSelector>
-                                </div>
-                            )
-                        }
-                        <Button icon={List} size='sm' variant='default' className='mt-2 sm:w-auto' onClick={generateOutline} >
-                            {t('common.generate_outline', 'Generate Outline')}
-                        </Button>
-                    </>
+                fileList.length == 0 && (
+                    <div className='flex flex-row items-center justify-start mt-2'>
+                        <FileSelector
+                            icon={Paperclip} config={{
+                                maxSize: 20 * 1014 * 1024,
+                                maxFiles: 5,
+                                multiple: false,
+                                accept: {
+                                    image: false,
+                                    text: true,
+                                    xlsx: false
+                                }
+                            }} onSelect={onFileSelect} >
+                            {t('common.attach_file', 'Attach File')}
+                        </FileSelector>
+                    </div>
                 )
             }
-
-
+            <Button icon={List} size='sm' variant='default' className='mt-2 sm:w-auto' onClick={generateOutline} >
+                {t('common.generate_outline', 'Generate Outline')}
+            </Button>
             {
                 status == 'confirm' && (
                     <>
-                        <div className='text-sm font-bold'>
+                        {/* <div className='text-sm font-bold'>
                             {t('common.reference', 'Reference')}:
                         </div>
-                        <Textarea className='min-w-64' rows={2} value={reference} onChange={(e) => setReference(e.target.value)} ></Textarea>
+                        <Textarea className='min-w-64' rows={2} value={reference} onChange={(e) => setReference(e.target.value)} ></Textarea> */}
                         <div className='text-sm font-bold mt-4'>
                             {t('common.outline', 'Outline')}:
                         </div>

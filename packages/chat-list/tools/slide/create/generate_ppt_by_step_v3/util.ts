@@ -46,8 +46,8 @@ export const generateCatalog = async (outline: string, reference: string, pageNu
         language,
         themes: themeList.map(item => item.name).join(','),
     }, {
-        temperature: 0.8,
-        max_tokens: 3000,
+        temperature: 0.7,
+        max_tokens: 4000,
         // response_format: { "type": "json_object" },
     });
     return extractJsonDataFromMd(result.content);
