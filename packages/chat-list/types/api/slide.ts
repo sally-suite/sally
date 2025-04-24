@@ -172,7 +172,7 @@ export interface SlideElement {
 
 export interface Slide {
     id: string;
-    type: string;
+    type?: string;
     layout: LayoutType;
     background: Background;
     elements: SlideElement[];

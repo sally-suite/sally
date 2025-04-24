@@ -31,7 +31,8 @@ OUTPUT SAMPLE:
   "table_of_contents": ["Introduction", "Goals", "Summary"],
   "slides": [
     {
-      "title": "Introduction"
+      "title": "Introduction",
+      "description": "A brief introduction to the project."
     },
     {
       "title": "Goals",
