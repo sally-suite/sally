@@ -6,7 +6,7 @@ import Button from 'chat-list/components/button';
 import { generatePPT } from 'chat-list/service/slide';
 import { getSlideTemplate, ITemplate } from './templates';
 // import sample from './data/sample.json';
-import { ISlideItem, Metadata, Slide, SlideElement, Theme } from 'chat-list/types/api/slide';
+import { ISlideItem, Metadata, Outline, Slide, SlideElement, Theme } from 'chat-list/types/api/slide';
 import slideApi from '@api/slide';
 import ThemeSelect from 'chat-list/components/theme-selector';
 // import { SlideContext, SlideProvider } from './context'
@@ -24,11 +24,14 @@ import Loading from '../loading';
 import ImageSelector from './image-selector-v2';
 import { Download, FileOutput, Palette, Undo2 } from 'lucide-react';
 import ChartSelector from './chart-selector';
+import SlideUpdate from './slide-update';
+import { generateSlide } from 'chat-list/tools/slide/create/generate_ppt_by_step_v3/util';
 
 // const width = 1276.8;
 // const height = 720;
 
 interface SlideRenderProps {
+    reference?: string;
     theme?: string;
     slideData: ISlideItem[];
     slideImages: { title: string, images: string[] }[];
@@ -38,7 +41,7 @@ interface SlideRenderProps {
 }
 
 const SlideRender = (props: SlideRenderProps) => {
-    const { slideData: defaultSlideData, metadata, theme: defaultTheme, slideImages = [], status, onRegenerate } = props;// useContext(SlideContext);
+    const { reference, slideData: defaultSlideData, metadata, theme: defaultTheme, slideImages = [], status, onRegenerate } = props;// useContext(SlideContext);
     const { docType, platform, setPreview } = useChatState();
     const [slideData, setSlideData] = useState(defaultSlideData);
 
@@ -79,6 +82,8 @@ const SlideRender = (props: SlideRenderProps) => {
     const [openChartWin, setOpenChartWin] = useState(false);
     const [openThemeSelector, setOpenThemeSelector] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [currentSlideOutline, setCurrentSlideOutline] = useState(null);
+    const [openOutlineWin, setOpenOutlineWin] = useState(false);
     const slidesRef = useRef(null);
     const isAddImage = !!slideImages.length;
     const { t } = useTranslation();
@@ -252,6 +257,31 @@ const SlideRender = (props: SlideRenderProps) => {
 
         onSelectSlide(slide, index);
     };
+    const onUpdateSlide = async (slide: Slide, index: number) => {
+        console.log(slide, index)
+        // update prompt to regenderate
+        const outline = slideData[index].outline;
+        console.log(outline)
+        setSelectedSlideIndex(index);
+        setCurrentSlideOutline(outline);
+        setOpenOutlineWin(true);
+
+    }
+    const onRegenderateSlide = async (outline: Outline) => {
+        // const selectedSlide = slideData[selectedSlideIndex];
+        // selectedSlide.outline = outline;
+        // setSlideData([...slideData]);
+        // renderSlide(slideData, temps, colors, fonts);
+        const slide = await generateSlide(outline, reference, '', isAddImage);
+        slideData[selectedSlideIndex] = slide.slide;
+        console.log(slide)
+        setSlideData([...slideData]);
+        const temp = randomTemp(outline.type);
+        temps[selectedSlideIndex] = temp;
+        setTemps([...temps]);
+        renderSlide(slideData, temps, colors, fonts);
+        setOpenOutlineWin(false);
+    }
     const onSelectImage = async (image: string,) => {
         let tarImage = slideData[selectedSlideIndex].image[imageIndex];
         if (!tarImage) {
@@ -312,7 +342,10 @@ const SlideRender = (props: SlideRenderProps) => {
                     fonts: fonts.web,
                     ...option
                 });
-                return result;
+                return {
+                    type: slideData[index].type,
+                    ...result
+                };
             } catch (error) {
                 return null;
             }
@@ -330,7 +363,10 @@ const SlideRender = (props: SlideRenderProps) => {
                     fonts: fonts,
                     ...option
                 });
-                return result;
+                return {
+                    type: slideData[index].type,
+                    ...result
+                };
             } catch (error) {
                 return null;
             }
@@ -347,7 +383,10 @@ const SlideRender = (props: SlideRenderProps) => {
             fonts: fonts,
             ...option
         });
-        return result;
+        return {
+            type: data.type,
+            ...result
+        };
     };
 
     const init = async (slideData: ISlideItem[]) => {
@@ -375,7 +414,10 @@ const SlideRender = (props: SlideRenderProps) => {
                     fonts: fonts.web,
                     ...option
                 });
-                return result;
+                return {
+                    type: slideData[index].type,
+                    ...result
+                };
             } catch (error) {
                 return null;
             }
@@ -410,6 +452,7 @@ const SlideRender = (props: SlideRenderProps) => {
                         onInsert={onInsertSlide}
                         onSelectElement={onSelectElement}
                         onChangeTemplate={onChangeTemplate}
+                        onUpdateSlide={onUpdateSlide}
                         slides={pages}
                     />
 
@@ -420,7 +463,7 @@ const SlideRender = (props: SlideRenderProps) => {
                     )}
                     {
                         status == 'done' && (
-                            <div className=' h-20 flex justify-center items-center text-gray-700 '>
+                            <div className=' h-20 flex justify-center items-center text-gray-700 text-sm '>
                                 {t('slide.generate_completed')}
                             </div>
                         )
@@ -536,7 +579,16 @@ const SlideRender = (props: SlideRenderProps) => {
                     setOpenChartWin(false);
                 }}
             />
-
+            {
+                currentSlideOutline && (
+                    <SlideUpdate
+                        open={openOutlineWin}
+                        onOpenChange={setOpenOutlineWin}
+                        item={currentSlideOutline}
+                        onConfirm={onRegenderateSlide}
+                    />
+                )
+            }
         </div>
     );
 };

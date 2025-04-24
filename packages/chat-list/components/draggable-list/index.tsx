@@ -10,7 +10,7 @@ import { Textarea } from '../ui/textarea';
 interface DraggableItem {
   id: string;
   title: string;
-  content: string;
+  description: string;
   type?: string;
 }
 
@@ -73,11 +73,16 @@ const DraggableListItem: React.FC<DraggableItemProps> = ({
   });
 
   const opacity = isDragging ? 0.4 : 1;
-  drag(drop(ref));
+  const dragRef = useRef<HTMLDivElement>(null);
+
+  // Apply drop ref to main container
+  drop(ref);
+  // Apply drag ref only to handle
+  drag(dragRef);
 
   return (
-    <div ref={ref} style={{ opacity }} className="flex items-center space-x-2 mb-1">
-      <div className="cursor-move pt-2">
+    <div ref={ref} style={{ opacity }} className="flex items-start space-x-2 mb-1">
+      <div ref={dragRef} className="cursor-move pt-2">
         <GripVertical className="h-5 w-5 text-gray-400" />
       </div>
       <div className="flex flex-col space-y-2 w-full">
@@ -144,7 +149,7 @@ const DraggableListItem: React.FC<DraggableItemProps> = ({
           </Button>
         </div>
         <div>
-          <Textarea value={item.content} onChange={(e) => updateItem(item.id, 'content', e.target.value)} />
+          <Textarea value={item.description} onChange={(e) => updateItem(item.id, 'description', e.target.value)} />
         </div>
       </div>
     </div >

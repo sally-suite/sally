@@ -68,18 +68,19 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         const list: TextBlock[] = [];
 
         // Add description text
-        list.push({
-            text: slideItem.text,
-            style: {
-                bullet: false,
-                bold: false,
-                fontSize: 18,
-                spaceBefore: 8,
-                spaceAfter: 8,
-                color: theme.colors.body,
-                fontFamily: theme.fonts.body,
-            }
-        });
+        // list.push({
+        //     text: slideItem.text,
+        //     style: {
+        //         bullet: false,
+        //         bold: false,
+        //         fontSize: 18,
+        //         lineSpacing: 22,
+        //         spaceBefore: 8,
+        //         spaceAfter: 8,
+        //         color: theme.colors.body,
+        //         fontFamily: theme.fonts.body,
+        //     }
+        // });
 
         // Add numbered list items
         slideItem.list.forEach((item, index) => {
@@ -89,7 +90,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
                     bullet: true,
                     bold: false,
                     fontSize: 18,
-                    lineSpacing: 18,
+                    lineSpacing: 22,
                     spaceBefore: 8,
                     spaceAfter: 8,
                     color: theme.colors.body,
@@ -103,6 +104,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
             content: list,
             style: {
                 fontSize: 18,
+                lineSpacing: 22,
                 color: theme.colors.body,
                 fontFamily: theme.fonts.body,
                 valign: 'top'

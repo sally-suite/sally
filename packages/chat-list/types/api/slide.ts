@@ -7,6 +7,12 @@ export interface IChatWithPromptOptions {
 // 'bubble','radar', 'scatter', 'doughnut','bar3d',
 export const ChartTypes = ['bar', 'line', 'pie', 'area', 'scatter'];
 
+export interface Outline {
+    title: string;
+    description: string;
+    type: "list" | "table" | "chart" | 'cover' | 'catalog';
+}
+
 export interface ISlideItem {
     type?: 'cover' | 'catalog' | 'overview' | 'slide' | 'section' | 'end' | 'list' | 'table' | 'chart',
     background?: {
@@ -29,6 +35,7 @@ export interface ISlideItem {
     table?: string[][];
     data?: { chart_type?: string, name: string, labels: string[], values: number[] }[];
     notes?: string;
+    outline?: Outline;
 }
 
 export interface ISlideService {
@@ -165,6 +172,7 @@ export interface SlideElement {
 
 export interface Slide {
     id: string;
+    type: string;
     layout: LayoutType;
     background: Background;
     elements: SlideElement[];
