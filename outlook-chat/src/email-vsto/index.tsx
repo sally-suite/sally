@@ -2,6 +2,9 @@ import { getMailWindowState } from '../_share/add-on/outlook'
 import { render as renderEmailRead } from "chat-list/apps/email-read";
 import { render as renderEmailChat } from "chat-list/apps/email";
 
+// used by platform checking
+(window as any).Office = {}
+
 /* Render application after Office initializes */
 
 const state = getMailWindowState();

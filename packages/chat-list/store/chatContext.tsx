@@ -43,12 +43,11 @@ import usePrompts from 'chat-list/hook/usePrompts';
 import imageStore from 'chat-list/utils/image';
 import { initDB, saveSession } from 'chat-list/service/history';
 
-const PLATFORM = platform();
 const memStore = {
   privateState: false
 };
 const ChatContext = createContext<Partial<ChatState>>({
-  platform: PLATFORM,
+  platform: 'office',
   text: '',
   placeholder: '',
   loading: false,
@@ -76,6 +75,7 @@ const ChatProvider = ({
   plugins: IChatPlugin[];
   children: React.ReactNode;
 }) => {
+  const PLATFORM = platform();
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
   const { user, setUserState, updatePoints, setOpenLogin } = useContext(UserContext);
