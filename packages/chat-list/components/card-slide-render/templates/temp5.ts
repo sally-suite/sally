@@ -111,6 +111,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
             content: list,
             style: {
                 fontSize: 18,
+                lineSpacing: 22,
                 color: theme.colors.body,
                 fontFamily: theme.fonts.body,
                 valign: 'top'

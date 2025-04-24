@@ -105,6 +105,7 @@ export async function render(data: ISlideItem, theme: Theme): Promise<Slide> {
             style: {
                 fontSize: 14,
                 spaceBefore: 6,
+                lineSpacing: 20,
                 color: theme.colors.body,
                 fontFamily: theme.fonts.body,
             },

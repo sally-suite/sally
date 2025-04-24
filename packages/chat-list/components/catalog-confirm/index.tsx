@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import DraggableList from '../draggable-list';
 import Button from "chat-list/components/button";
-import { Check, List, Paperclip, Undo2 } from "lucide-react";
+import { Check, List, Paperclip, Plus, Undo2 } from "lucide-react";
 
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Label } from '../ui/label';
@@ -18,11 +18,12 @@ import { parseDocuments } from 'chat-list/utils/file';
 // import slidesData from 'chat-list/plugins/presentation/slides.json';
 // import imagesData from 'chat-list/plugins/presentation/images.json';
 import { cn } from 'chat-list/lib/utils';
-import { fail } from '../ui/use-toast';
+// import { fail } from '../ui/use-toast';
 
 interface Chapter {
     id: string;
-    content: string;
+    title: string;
+    description: string;
     type?: 'list' | 'table' | 'chart';
 }
 
@@ -77,10 +78,12 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
     ]);
     const [catalog, setCatalog] = useState<Presentation>(defautlCatalog);
     const [reference, setReference] = useState(referContent);
+    const [allReference, setAllReference] = useState('');
     const [pageNum, setPageNum] = useState(5);
     const [language, setLanguage] = useState('');
     const [isAddImage, setIsAddImage] = useState<boolean>(addImages);
     const [fileList, setFileList] = useState<File[]>([]);
+
     const msgRef = useRef(null);
     const referenceRef = useRef(null);
     const { t, i18n } = useTranslation(['base', 'tool']);
@@ -92,15 +95,14 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
     const addNewChapter = () => {
         const newChapter: Chapter = {
             id: Date.now().toString(),
-            content: ``,
+            title: '',
+            description: ``,
             type: 'list'
         };
         setChapters([...chapters, newChapter]);
     };
 
     const handleConfirm = async () => {
-        // 这里可以添加确认逻辑，比如保存到后端
-
         try {
             await generateSlide();
         } catch (error) {
@@ -109,6 +111,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
             setTyping(false);
         }
 
+        // test
         // setSlides(slidesData);
         // setImages(imagesData);
         // setStatus('done');
@@ -132,7 +135,8 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         const chapters = catalog.slides.map((item) => {
             return {
                 id: Date.now().toString() + Math.random(),
-                content: item.title,
+                title: item.title,
+                description: item.description,
                 type: item.type || 'list'
             };
         });
@@ -195,8 +199,8 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         const subTitle = catalog.subtitle;
         const slides = chapters.map((chapter) => {
             return {
-                title: chapter.content,
-                description: '',
+                title: chapter.title,
+                description: chapter.description,
                 type: chapter.type
             };
         });
@@ -220,7 +224,12 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
             title: title,
             text: catalog.overview,
             subtitle: subTitle,
-            image: coverImags.slice(0, 2)
+            image: coverImags.slice(0, 2),
+            outline: {
+                title: catalog.title,
+                description: catalog.overview,
+                type: 'cover'
+            }
         }, {
             type: 'catalog',
             title: title,
@@ -231,7 +240,12 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                     description: ''
                 };
             }),
-            image: coverImags.slice(2, 4)
+            image: coverImags.slice(2, 4),
+            outline: {
+                title: catalog.title,
+                description: catalog.overview,
+                type: 'catalog'
+            }
         });
         setStatus('generating');
         setSlides(slideElements);
@@ -242,7 +256,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
             fileContent = await parseDocuments(fileList);
         }
         const allRefer = reference + '\n\n' + fileContent;
-
+        setAllReference(allRefer);
         for (let i = 0; i < slides.length; i++) {
             // setTyping(true)
             const item = slides[i];
@@ -284,7 +298,8 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                                 width: item.width,
                                 height: item.height
                             };
-                        })
+                        }),
+                        outline: item
                     }
                 ]);
                 // console.log(slideElements);
@@ -341,7 +356,8 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         const chapters = catalog.slides.map((item) => {
             return {
                 id: Date.now().toString() + Math.random(),
-                content: item.title,
+                title: item.title,
+                description: item.description,
                 type: item.type || 'list'
             };
         });
@@ -360,7 +376,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
     return (
         <div className={cn('w-full h-full p-2 overflow-auto', className)}>
             {
-                status == 'input' && (
+                (status == 'confirm' || status == 'input') && (
                     <>
                         <div className='text-sm font-bold '>
                             {t('common.prompt', ' Prompt:')}
@@ -396,19 +412,18 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
                 )
             }
 
-
             {
                 status == 'confirm' && (
                     <>
-                        <div className='text-sm font-bold'>
+                        {/* <div className='text-sm font-bold'>
                             {t('common.reference', 'Reference')}:
                         </div>
-                        <Textarea className='min-w-64' rows={2} value={reference} onChange={(e) => setReference(e.target.value)} ></Textarea>
+                        <Textarea className='min-w-64' rows={2} value={reference} onChange={(e) => setReference(e.target.value)} ></Textarea> */}
                         <div className='text-sm font-bold mt-4'>
                             {t('common.outline', 'Outline')}:
                         </div>
                         <DraggableList items={chapters} onChange={handleChange} />
-                        <Button size='sm' variant='secondary' onClick={addNewChapter} >
+                        <Button icon={Plus} size='sm' variant='secondary' className='sm:w-auto my-2' onClick={addNewChapter} >
                             {t('common.add_slide', 'Add Slide')}
                         </Button>
                         <div className='text-sm font-bold mt-4'>
@@ -440,6 +455,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
             {
                 (status == 'generating' || status == 'done') && (
                     <CardSlideRender
+                        reference={allReference}
                         status={status}
                         slideData={slides}
                         slideImages={images}

@@ -112,6 +112,7 @@ export function render(data: ISlideItem, theme?: Theme): Slide {
                 content: item.description,
                 style: {
                     fontSize: 14,
+                    lineSpacing: 20,
                     color: theme.colors.body,
                     fontFamily: theme.fonts.body,
                     margin: [margin, margin, margin, margin]

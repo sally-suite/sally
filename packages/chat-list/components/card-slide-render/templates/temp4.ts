@@ -81,6 +81,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
                     style: {
                         bold: true,
                         fontSize: 18,
+                        lineSpacing: 22,
                         spaceBefore: 6,
                         spaceAfter: 4,
                         color: theme.colors.body,
@@ -95,6 +96,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
                         fontSize: 14,
                         spaceBefore: 6,
                         spaceAfter: 4,
+                        lineSpacing: 22,
                         color: theme.colors.body,
                         fontFamily: theme.fonts.body,
                     }
@@ -107,6 +109,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
             content: list,
             style: {
                 fontSize: 18,
+                lineSpacing: 22,
                 color: theme.colors.body,
                 fontFamily: theme.fonts.body,
                 valign: 'top'

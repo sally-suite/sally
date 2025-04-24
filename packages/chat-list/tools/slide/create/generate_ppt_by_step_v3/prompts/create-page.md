@@ -37,8 +37,12 @@ OUTPUT SAMPLE:
 
 USER REQUIRMENTS:
 
-- Title: {{title}}
-- Description: {{description}}
+Title:{{title}}
+
+Description:
+"""
+{{description}}
+"""
 
 PRESENTATION CATALOG:
 

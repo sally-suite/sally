@@ -16,9 +16,7 @@ import table4 from './table4';
 
 
 import chart1 from './chart1';
-import { buildChartTpls as buildChartTplsForChart1 } from './chart1';
 import chart2 from './chart2';
-import { buildChartTpls as buildChartTplsForChart2 } from './chart2';
 import chart3 from './chart3';
 
 
@@ -35,7 +33,7 @@ export const templates = [cover1, catelog1, temp1, temp2, temp3, end];
 
 export const covers = [cover1, cover2, cover3];
 
-export const catalogs = [catelog1, catelog2];
+export const catalogs = [catelog1, catelog2, temp4, temp6, temp7];
 
 export const ends = [end, end];
 
@@ -57,7 +55,7 @@ export const getSlideTemplate = (type: string, addImage: boolean): ITemplate[] =
         case 'cover':
             return covers.filter(p => addImage ? true : p.image == addImage);
         case 'catalog':
-            return catalogs.filter(p => addImage ? true : p.image == addImage);
+            return catalogs;//.filter(p => addImage ? true : p.image == addImage);
         case 'end':
             return ends.filter(p => addImage ? true : p.image == addImage);
         case 'list':

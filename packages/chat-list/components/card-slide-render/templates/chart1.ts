@@ -139,6 +139,7 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
                 style: {
                     bold: false,
                     fontSize: 16,
+                    lineSpacing: 20,
                     spaceBefore: 6,
                     spaceAfter: 4,
                     color: theme.colors.body,

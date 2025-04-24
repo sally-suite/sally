@@ -167,7 +167,8 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
                 type: 'paragraph',
                 style: {
                     bold: false,
-                    fontSize: 14,
+                    fontSize: 16,
+                    lineSpacing: 20,
                     spaceBefore: 4,
                     spaceAfter: 2,
                     color: theme.colors.body,

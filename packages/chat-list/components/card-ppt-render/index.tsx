@@ -1,7 +1,7 @@
 import { SlideElement, Slide } from 'chat-list/types/api/slide';
 import React, { useEffect, useRef, useState } from 'react';
 // import { LineChart, BarChart, XAxis, YAxis, Tooltip, Legend, Line, Bar } from 'recharts';
-import { BookTemplate, FileOutput, LayoutDashboard, Loader2 } from 'lucide-react';
+import { BookTemplate, Brush, FileOutput, LayoutDashboard, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import IconButton from '../icon-button';
 import { generateEChartsOption, renderEChart } from 'chat-list/utils/chart';
@@ -31,7 +31,8 @@ interface SlideProps {
     onSelect?: (slide: Slide) => void;
     onSelectElement?: (element: SlideElement, index: number) => void;
     onInsert?: (slide: Slide) => void;
-    onChangeTemplate: (slide: Slide) => void;
+    onChangeTemplate?: (slide: Slide) => void;
+    onUpdateSlide?: (slide: Slide) => void;
 }
 
 
@@ -41,6 +42,7 @@ interface PPTRendererProps {
     onSelectElement?: (element: SlideElement, slideIndex: number, elementIndex: number) => void;
     onInsert?: (slide: Slide, index: number) => void;
     onChangeTemplate?: (slide: Slide, index: number) => void;
+    onUpdateSlide?: (slide: Slide, index: number) => void;
 }
 
 const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => {
@@ -276,7 +278,7 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
     }
 };
 
-const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement, onInsert, onChangeTemplate }) => {
+const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement, onInsert, onChangeTemplate, onUpdateSlide }) => {
     const contianerRef = useRef(null);
     const { t } = useTranslation();
     const slideRef = useRef(null);
@@ -341,6 +343,12 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement, onI
         onChangeTemplate?.(slide);
     };
 
+    const onUpdate = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+        e.stopPropagation();
+        console.log(slide)
+        onUpdateSlide?.(slide);
+    }
+
     useEffect(() => {
         const handleResize = () => {
             resizeSlide();
@@ -399,12 +407,19 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement, onI
                 <IconButton icon={LayoutDashboard} className='w-auto sm:w-auto px-1 h-6 shadow-sm text-sm' onClick={onUpdateTemp} >
                     {t('common.change_template')}
                 </IconButton>
+                {
+                    slide.type !== 'cover' && slide.type !== 'catalog' && (
+                        <IconButton icon={Brush} className='w-auto sm:w-auto px-1 h-6 shadow-sm text-sm' onClick={onUpdate} >
+                            {t('common.regenerate')}
+                        </IconButton>
+                    )
+                }
             </div>
         </div>
     );
 };
 
-const PPTRenderer: React.FC<PPTRendererProps> = ({ slides, onSelectSlide, onSelectElement, onChangeTemplate, onInsert }) => {
+const PPTRenderer: React.FC<PPTRendererProps> = ({ slides, onSelectSlide, onSelectElement, onChangeTemplate, onUpdateSlide, onInsert }) => {
     return (
         <div className='grid grid-cols-1 gap-2'>
             {slides.map((slide, index) => (
@@ -422,6 +437,9 @@ const PPTRenderer: React.FC<PPTRendererProps> = ({ slides, onSelectSlide, onSele
                     }}
                     onSelectElement={(element, i) => {
                         onSelectElement?.(element, index, i);
+                    }}
+                    onUpdateSlide={() => {
+                        onUpdateSlide?.(slide, index);
                     }}
                 />
             ))}
