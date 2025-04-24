@@ -1,14 +1,13 @@
 
 import description from './description.md';
 import { ChatState, ITool } from 'chat-list/types/plugin';
-import { generatePage } from './util';
-import { getImageSizeByBatch, searchImage } from 'chat-list/utils';
 import slideApi from '@api/slide';
 import React from 'react';
 import CardSlideRender from 'chat-list/components/card-slide-render';
+import { generateSlide } from '../generate_ppt_by_step_v3/util';
 
 
-export const func = async ({ from_page, to_page, language, context }: { from_page: string, to_page: string, language: string, context: ChatState }) => {
+export const func = async ({ slide_type = 'list', from_page, to_page, language, context }: { slide_type: string, from_page: string, to_page: string, language: string, context: ChatState }) => {
 
     const { setTyping, showMessage } = context;
     const slides = await slideApi.getSlides(false);
@@ -30,34 +29,15 @@ export const func = async ({ from_page, to_page, language, context }: { from_pag
         setTyping(true);
         const result = await slideApi.getSlidesText(item.id);
         for (let j = 0; j < result.length; j++) {
-            const { id, texts } = result[j];
+            const { texts } = result[j];
             const description = texts.join('\n');
-            const page = await generatePage(description, language);
+            const { slide, images } = await generateSlide({ title: '', description, type: slide_type as any }, '', language, slide_type === 'list');
+            slideElements = slideElements.concat([slide]);
 
-            const images = await searchImage(page.image_search_keywords + ' png jpeg', 4);
-            slideImages.push({ title: page.title, images });
-            setTyping(true);
-            let imageList = await getImageSizeByBatch(images.slice(0, 5));
-            if (imageList.length < 4) {
-                const others = await getImageSizeByBatch(images.slice(5, 10));
-                imageList = imageList.concat(others);
+            if (images && images.length > 0) {
+                slideImages.push({ title: slide.title, images });
             }
-            slideElements = slideElements.concat([
-                {
-                    type: 'list',
-                    title: page.title,
-                    text: page.content,
-                    list: page.list,
-                    notes: page.speaker_notes,
-                    image: imageList.map((item) => {
-                        return {
-                            src: item.src,
-                            width: item.width,
-                            height: item.height
-                        };
-                    })
-                }
-            ]);
+
             if (!msg) {
                 msg = showMessage(
                     <CardSlideRender
@@ -106,6 +86,10 @@ export default {
             "to_page": {
                 "type": "string",
                 "description": `Generate to page,default is empty`
+            },
+            "slide_type": {
+                "type": "string",
+                "description": `Inculde types: list,chart,table,default is list`
             },
             "language": {
                 "type": "string",
