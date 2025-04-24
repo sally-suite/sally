@@ -14,7 +14,7 @@ import { renderEChart } from './chart'
 import { visit } from 'unist-util-visit';
 import { toHtml } from 'hast-util-to-html';
 import type { Plugin } from 'unified';
-import type { Root } from 'hast';
+
 import { svgAsPng } from './img';
 import mermaid from 'mermaid';
 
@@ -24,7 +24,7 @@ mermaid.initialize({
 });
 
 // SVG 转 PNG 插件
-const svgToImagePlugin: Plugin<[], Root> = function () {
+const svgToImagePlugin: Plugin<[], any> = function () {
     return async function transformer(tree) {
         const promises: Promise<void>[] = [];
 
@@ -106,7 +106,7 @@ const svgToImagePlugin: Plugin<[], Root> = function () {
 };
 
 // 保留 HTML 插件
-const preserveHtmlPlugin: Plugin<[], Root> = function () {
+const preserveHtmlPlugin: Plugin<[], any> = function () {
     return function transformer(tree) {
         visit(tree, 'raw', (node: any) => {
             node.type = 'html';

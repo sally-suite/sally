@@ -116,7 +116,7 @@
 
 
 import { visit } from 'unist-util-visit';
-import { Node } from 'unist';
+import type { Node } from 'unist';
 import { VFile } from 'vfile';
 
 /**

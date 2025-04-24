@@ -1,9 +1,8 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment */
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { Platform } from 'chat-list/types/plugin';
 import { marked } from 'marked';
 
-export function template(template: string, data: any) {
+export const template = (template: string, data: any) => {
     return template.replace(/\{\{(.*?)\}\}/g, (_, key) => data[key.trim()] || '');
 }
 
@@ -26,28 +25,6 @@ export const extractCodeFromMd = (inputText: string) => {
     return '';
 };
 
-// export const extractJsonDataFromMd = (inputText: string) => {
-//     try {
-//         const result = JSON.parse(inputText);
-//         return result;
-//     } catch (err) {
-//         // Regular expression to extract JSON data
-//         const regex = /```.*\n([\s\S]+?)```/;
-//         const match = regex.exec(inputText);
-
-//         if (match && match[1]) {
-//             const jsonData = match[1];
-//             try {
-//                 const jsonObject = JSON.parse(jsonData);
-//                 return jsonObject;
-//             } catch (error) {
-//                 console.error('Error parsing JSON:', error);
-//                 return {};
-//             }
-//         }
-//         return {};
-//     }
-// }
 
 export const extractJsonDataFromMd = (inputText: string) => {
     try {

@@ -22,8 +22,14 @@ export const insertText = async (text: string, options: {
     const { type = 'html', position } = options;
     const outlook = getOutlookHost();
     console.log('insetText', text, position);
-    const result = outlook.insertText(text, type, position || 'After');
-    console.log(result);
+    if (type == 'html') {
+        outlook.insertText(text, type, position || 'After');
+
+    } else {
+        const html = await buildHtml(text, true);
+        outlook.insertText(html, 'html', position || 'After');
+    }
+
 }
 
 export const insertImage = async (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string) => {

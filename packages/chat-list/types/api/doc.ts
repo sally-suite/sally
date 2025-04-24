@@ -1,4 +1,3 @@
-import { IChatBody, IChatResult, ICompletionsBody } from "chat-list/types/chat";
 import { ITableOption } from "./sheet";
 
 export interface IChatWithPromptOptions {

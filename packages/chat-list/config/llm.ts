@@ -1,4 +1,3 @@
-import value from "pdfjsLib";
 
 export const MODEL_LIST = [
 
