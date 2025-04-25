@@ -1,16 +1,8 @@
 import { ITableOption } from "chat-list/types/api/sheet";
-import { arrayToMarkdownTable, buildHtml } from "chat-list/utils";
+import { buildHtml } from "chat-list/utils";
+import { getOutlookHost } from './utils';
+import { insertHtml, insertMarkdown } from "./mark-katex";
 
-const getOutlookHost = () => {
-    if (!(window as any)?.chrome?.webview) {
-        throw new Error('No webview2 found, please install webview2 runtime')
-    }
-    if (!(window as any).chrome.webview?.hostObjects?.sync?.outlook) {
-        throw new Error('Outlook host not found')
-    }
-
-    return (window as any).chrome.webview.hostObjects.sync.outlook;
-}
 
 export const insertText = async (text: string, options: {
     type?: 'text' | 'html' | 'title' | 'paragraph',
@@ -20,16 +12,12 @@ export const insertText = async (text: string, options: {
         position: 'After'
     }): Promise<void> => {
     const { type = 'html', position } = options;
-    const outlook = getOutlookHost();
     console.log('insetText', text, position);
     if (type == 'html') {
-        outlook.insertText(text, type, position || 'After');
-
+        await insertHtml(text);
     } else {
-        const html = await buildHtml(text, true);
-        outlook.insertText(html, 'html', position || 'After');
+        await insertMarkdown(text)
     }
-
 }
 
 export const insertImage = async (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string) => {
@@ -37,13 +25,8 @@ export const insertImage = async (base64: string, width?: number, height?: numbe
 }
 
 export const insertTable = async (values: string[][], options: ITableOption) => {
-
-    const mark = arrayToMarkdownTable(values, true)
-    const html = await buildHtml(mark, false);
-    insertText(html, {
-        type: 'html',
-        position: 'After'
-    })
+    const outlook = getOutlookHost();
+    outlook.insertTable(values);
 };
 
 
@@ -143,8 +126,12 @@ export const setSubject = async (title: string): Promise<void> => {
  * @param type 内容类型：'text' 为纯文本，'html' 为 HTML 格式
  */
 export const setBody = async (text?: string, type: 'text' | 'html' = 'text'): Promise<void> => {
+    if (!text) {
+        return;
+    }
     const outlook = getOutlookHost();
-    outlook.setBody(text, type);
+    const html = await buildHtml(text);
+    outlook.setBody(html, 'html');
 };
 
 /**

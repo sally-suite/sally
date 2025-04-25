@@ -32,3 +32,14 @@ export function pixelsToPoints(pixels: number) {
     const dpi = 96
     return pixels / (dpi / 72);
 }
+
+export const getOutlookHost = () => {
+    if (!(window as any)?.chrome?.webview) {
+        throw new Error('No webview2 found, please install webview2 runtime')
+    }
+    if (!(window as any).chrome.webview?.hostObjects?.sync?.outlook) {
+        throw new Error('Outlook host not found')
+    }
+
+    return (window as any).chrome.webview.hostObjects.sync.outlook;
+}
