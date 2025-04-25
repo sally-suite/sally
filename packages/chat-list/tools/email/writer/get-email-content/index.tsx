@@ -11,7 +11,9 @@ import { IChatMessage } from 'chat-list/types/message';
 export const main: ITool['func'] = async ({ message, context }: { message: IChatMessage, context: ChatState }): Promise<any> => {
     // const { showMessage } = context;
     const text = await docApi.getSelectedText();
+    console.log('selected text', text);
     const email = await docApi.getDocumentContent();
+    console.log('email content', email);
     const history = text || email;
     if (!history) {
         return `No email content is selected, tell user to  select email content.`;

@@ -1,6 +1,5 @@
 
 import katex from 'katex';
-import { marked } from 'marked'
 import { mml2omml } from "./mathml2omml";
 import { Footnote } from 'chat-list/types/api/doc';
 import { buildHtml } from 'chat-list/utils/mark';
@@ -771,7 +770,7 @@ export async function insertMarkdown(markdown: string) {
             const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
             for (let i = 0; i < ooxmls.length; i++) {
                 const { ooxml, html } = ooxmls[i];
-                // console.log(ooxml, html)
+                console.log(ooxml, html)
                 if (!ooxml && !html)
                     continue;
 
@@ -780,6 +779,7 @@ export async function insertMarkdown(markdown: string) {
                     //插入一个换行
                     range = range.insertText("\n", Word.InsertLocation.after);
                 } else if (ooxml) {
+                    console.log(ooxml)
                     range = range.insertOoxml(ooxml, Word.InsertLocation.after);
                 } else if (html) {
                     range = range.insertHtml(html, Word.InsertLocation.after);
