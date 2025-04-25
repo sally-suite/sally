@@ -2,7 +2,7 @@
 // import {}= from "wps-jsapi-declare"
 import { ITableOption } from "chat-list/types/api/sheet";
 import { pixelsToPoints } from './utils';
-// import { insertMarkdown, insertFootnoteToDoc } from './mark-katex';
+import { insertMarkdown, insertFootnoteToDoc } from './mark-katex';
 import { Footnote } from "chat-list/types/api/doc";
 import { buildHtml } from "chat-list/utils/mark";
 
@@ -26,12 +26,13 @@ export const insertText = async (text: string, options: {
         type: 'text',
         position: 'After'
     }): Promise<void> => {
-    const { type = 'html', position = wps.WdInsertLocation.wdInsertAfter } = options;
+    const { type = 'html', position = 'After' } = options;
     if (type === 'html') {
         window.Application.ActiveDocument.Application.Selection.Range.InsertXML(text);
     } else {
-        const html = await buildHtml(text, true);
-        window.Application.ActiveDocument.Application.Selection.Range.InsertXML(html);
+        // const html = await buildHtml(text, true);
+        // window.Application.ActiveDocument.Application.Selection.Range.InsertXML(html);
+        await insertMarkdown(text);
     }
 };
 
@@ -512,7 +513,7 @@ export const openDialog = async (
     options: any = {},
     callback?: (result: any) => void
 ): Promise<void> => {
-    const { height = 60, width = 30 } = options;
+    const { height = 600, width = 300 } = options;
     const app = window.Application;//.ShowDialog(Util.GetUrlPath() + "dialog", "这是一个对话框网页", 400 * window.devicePixelRatio, 400 * window.devicePixelRatio, false)
 
     try {
@@ -523,6 +524,7 @@ export const openDialog = async (
         //     width: width,
         //     height: height
         // });
+
         const result = app.ShowDialog(fullUrl, "", width, height, false);
         console.log(result);
     } catch (error) {

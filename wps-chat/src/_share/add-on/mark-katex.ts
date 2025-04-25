@@ -302,47 +302,6 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
         `;
     }
 
-    // function processTableCell(cell: HTMLElement, isHeader: boolean): string {
-    //     const escapedText = escapeXmlSpecialChars((cell.textContent || ''));
-    //     const cellStyle = isHeader
-    //         ? `<w:tcPr>
-    //            <w:shd w:val="clear" w:fill="EEEEEE"/>
-    //            <w:vAlign w:val="center"/>
-    //            <w:tcMar>
-    //                <w:top w:w="100" w:type="dxa"/>
-    //                <w:left w:w="100" w:type="dxa"/>
-    //                <w:bottom w:w="100" w:type="dxa"/>
-    //                <w:right w:w="100" w:type="dxa"/>
-    //            </w:tcMar>
-    //            <w:tcW w:w="1000" w:type="dxa"/>
-    //        </w:tcPr>` // Header cell with center vertical alignment and padding
-    //         : `<w:tcPr>
-    //            <w:shd w:val="clear" w:fill="FFFFFF"/>
-    //            <w:tcMar>
-    //                <w:top w:w="100" w:type="dxa"/>
-    //                <w:left w:w="100" w:type="dxa"/>
-    //                <w:bottom w:w="100" w:type="dxa"/>
-    //                <w:right w:w="100" w:type="dxa"/>
-    //            </w:tcMar>
-    //            <w:tcW w:w="1000" w:type="dxa"/>
-    //        </w:tcPr>`; // Body cell background color with padding
-
-    //     return `
-    //     <w:tc>
-    //         ${cellStyle}
-    //         <w:p>
-    //             <w:pPr>
-    //                 <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
-    //             </w:pPr>
-    //             <w:r>
-    //                 <w:rPr>${isHeader ? "<w:b/>" : ""}</w:rPr>
-    //                 <w:t>${escapedText}</w:t>
-    //             </w:r>
-    //         </w:p>
-    //     </w:tc>
-    //     `;
-    // }
-
     function processTableCell(cell: HTMLElement, isHeader: boolean): string {
         // Instead of directly using textContent, we need to process the cell content
         // to handle potential equations and other formatting
@@ -592,27 +551,31 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
         }
     }
 
-    return Array.from(div.childNodes).map((child: HTMLElement) => {
-        return {
-            html: child.outerHTML,
-            ooxml: processNode(child, false)
-        }
-    }).filter(p => !!p.ooxml || !!p.html).map(({ ooxml, html }) => {
-        // if (!ooxml) {
-        //     return buildOOXML(`<w:br/>`)
-        // }
-        if (!ooxml) {
-            return {
-                ooxml: '',
-                html
-            }
-        }
-        return {
-            ooxml: buildOOXML(ooxml, hyperlinks),
-            html
-        }
-    })
-
+    // return Array.from(div.childNodes).map((child: HTMLElement) => {
+    //     return {
+    //         html: child.outerHTML,
+    //         ooxml: processNode(child, false)
+    //     }
+    // }).filter(p => !!p.ooxml || !!p.html).map(({ ooxml, html }) => {
+    //     // if (!ooxml) {
+    //     //     return buildOOXML(`<w:br/>`)
+    //     // }
+    //     if (!ooxml) {
+    //         return {
+    //             ooxml: '',
+    //             html
+    //         }
+    //     }
+    //     return {
+    //         ooxml: buildOOXML(ooxml, hyperlinks),
+    //         html
+    //     }
+    // })
+    const xml = processNode(div, false);
+    return [{
+        ooxml: buildOOXML(xml, hyperlinks),
+        html
+    }]
 }
 
 function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }> = []) {
@@ -701,55 +664,12 @@ export async function markdownToWordOOXML(markdown: string) {
     return ooxmls;
 }
 
-export const insertOoxmlBlock = async (ooxml: string, range: Word.Range) => {
-    try {
-        // 插入到Word
-        return await Word.run(async (context) => {
-            let selectRange = range || context.document.getSelection();
-            selectRange = selectRange.insertOoxml(ooxml, Word.InsertLocation.after);
-            await context.sync();
-            return selectRange;
-        });
-    } catch (error) {
-        console.error('Error inserting markdown:', error);
-        throw error;
-    }
+function insertHtml(text: string) {
+    window.Application.ActiveDocument.Application.Selection.Range.InsertXML(text);
 }
-
-/**
- * 将Markdown插入到Word文档中
- * @param {string} markdown Markdown文本
- */
-export async function insertMarkdown2(markdown: string) {
-    try {
-        const sanitizedMarkdown = markdown
-            .replace(/\\\$[\n\r\s]*/g, "$$")
-            .replace(/<latex>[\n\r\s]*|[\n\r\s]*<\/latex>/g, "$$")
-            .replace(/\\\[[\n\r\s]*|[\n\r\s]*\\\]/g, "$$")
-            .replace(/\\\([\n\r\s]*|[\n\r\s]*\\\)/g, "$$");
-
-        await Word.run(async (context) => {
-            let selectRange = context.document.getSelection();
-
-            // 转换Markdown为OOXML
-            const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
-            for (let i = 0; i < ooxmls.length; i++) {
-                const { ooxml, html } = ooxmls[i];
-                // console.log(html)
-                if (html && html.indexOf('<img') > 0) {
-                    selectRange = await insertOoxmlBlock(ooxml, selectRange)
-                }
-                selectRange = await insertOoxmlBlock(ooxml, selectRange)
-            }
-        });
-
-
-    } catch (error) {
-        console.error('Error inserting markdown:', error);
-        throw error;
-    }
+function insertOoxml(text: string) {
+    window.Application.ActiveDocument.Application.Selection.Range.InsertXML(text);
 }
-
 
 /**
  * 将Markdown插入到Word文档中
@@ -765,34 +685,23 @@ export async function insertMarkdown(markdown: string) {
 
         // console.log(sanitizedMarkdown);
         // 插入到Word
-        await Word.run(async (context) => {
-            let range = context.document.getSelection();
-            // 转换Markdown为OOXML
-            const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
-            for (let i = 0; i < ooxmls.length; i++) {
-                const { ooxml, html } = ooxmls[i];
-                // console.log(ooxml, html)
-                if (!ooxml && !html)
-                    continue;
+        // 转换Markdown为OOXML
+        const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
+        for (let i = 0; i < ooxmls.length; i++) {
+            const { ooxml, html } = ooxmls[i];
+            // console.log(ooxml, html)
+            if (!ooxml && !html)
+                continue;
 
-                if (html && html.indexOf('<img') >= 0) {
-                    range = range.insertHtml(html, Word.InsertLocation.after);
-                    //插入一个换行
-                    range = range.insertText("\n", Word.InsertLocation.after);
-                } else if (ooxml) {
-                    range = range.insertOoxml(ooxml, Word.InsertLocation.after);
-                } else if (html) {
-                    range = range.insertHtml(html, Word.InsertLocation.after);
-                }
-                await context.sync();
+            if (html && html.indexOf('<img') >= 0) {
+                insertHtml(html);
+            } else if (ooxml) {
+                insertOoxml(ooxml);
+            } else if (html) {
+                insertHtml(html);
             }
-            // 把鼠标焦点移动到range后，不选择文本
-            // 插入一个空文本范围并选中它
-            const emptyRange = range.insertText("", Word.InsertLocation.after);
-            emptyRange.select();
-            await context.sync();
+        }
 
-        });
     } catch (error) {
         console.error('Error inserting markdown:', error);
         throw error;
@@ -800,28 +709,6 @@ export async function insertMarkdown(markdown: string) {
 }
 
 
-export async function insertFootnoteToDoc(footnote: Footnote, range: Word.Range) {
-    const context = range.context;
-    const footnoteElement = range.insertFootnote("");
-    context.trackedObjects.add(footnoteElement);
-    const footnoteBody = footnoteElement.body.paragraphs.getFirst();
-
-    await context.sync();
-
-    const authors = footnote.authors.map((author) => `${author.lastName}, ${author.initials}`).join(", ");
-    footnoteBody.insertText(`${authors} (${footnote.year})`, "End").font.italic = false;
-    const title = footnoteBody.insertText(` ${footnote.title}`, "End");
-    title.font.italic = false;
-    title.hyperlink = footnote.url;
-
-    if (footnote.journal) {
-        const journalInfo = [footnote.journal.name, footnote.journal.volume].filter(Boolean).join(" ");
-        footnoteBody.insertText(` ${journalInfo}`, "End").font.italic = true;
-
-        if (footnote.journal.pages) {
-            footnoteBody.insertText(`, ${footnote.journal.pages}`, "End").font.italic = false;
-        }
-    }
-
-    await context.sync();
+export async function insertFootnoteToDoc(footnote: Footnote, range: any) {
+    return;
 }
