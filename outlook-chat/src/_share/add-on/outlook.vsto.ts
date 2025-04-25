@@ -26,7 +26,7 @@ export const insertImage = async (base64: string, width?: number, height?: numbe
 
 export const insertTable = async (values: string[][], options: ITableOption) => {
     const outlook = getOutlookHost();
-    outlook.insertTable(values);
+    outlook.insertTable(JSON.stringify(values));
 };
 
 

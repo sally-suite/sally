@@ -592,27 +592,34 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
         }
     }
 
-    return Array.from(div.childNodes).map((child: HTMLElement) => {
-        return {
-            html: child.outerHTML,
-            ooxml: processNode(child, false)
-        }
-    }).filter(p => !!p.ooxml || !!p.html).map(({ ooxml, html }) => {
-        // if (!ooxml) {
-        //     return buildOOXML(`<w:br/>`)
-        // }
-        if (!ooxml) {
-            return {
-                ooxml: '',
-                html
-            }
-        }
-        return {
-            ooxml: buildOOXML(ooxml, hyperlinks),
+    // return Array.from(div.childNodes).map((child: HTMLElement) => {
+    //     return {
+    //         html: child.outerHTML,
+    //         ooxml: processNode(child, false)
+    //     }
+    // }).filter(p => !!p.ooxml || !!p.html).map(({ ooxml, html }) => {
+    //     // if (!ooxml) {
+    //     //     return buildOOXML(`<w:br/>`)
+    //     // }
+    //     if (!ooxml) {
+    //         return {
+    //             ooxml: '',
+    //             html
+    //         }
+    //     }
+    //     return {
+    //         ooxml: buildOOXML(ooxml, hyperlinks),
+    //         html
+    //     }
+    // })
+    const xml = processNode(div, false);
+    const result = buildOOXML(xml, hyperlinks);
+    return [
+        {
+            ooxml: result,
             html
         }
-    })
-
+    ]
 }
 
 function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }> = []) {
