@@ -458,10 +458,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
     });
     buildAllTools = () => {
         const agentTools: IAgentToolItem[] = this.getTools();
-        // console.log(agentTools)
-        // const colAgents: IAgentToolItem[] = this.getAgents();
-        // const { agentTools, colAgents } = this.context;
-        // debugger;
         const { toolMap = {}, tools = [] } = this.buildTools(agentTools);
         // const { agentMap = {}, agents = [] } = this.buildAgentTools(colAgents);
         return {
@@ -517,7 +513,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const name = tool_call.function.name;
         const content = text; //JSON.parse(tool_call.function.arguments)?.content || text;
 
-        // const agent = plugins.find(p => p.action == name);
         const agent: IChatPlugin = agentMap[name];
 
         appendMsg(this.buildChatMessage(content, 'text', agent.action, 'assistant',));
@@ -527,10 +522,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             nextMessage = this.buildChatMessage({ text: content, fileList: message.files } as any, 'parts', agent.action, 'assistant',);
         }
         const agentReply: any = await agent.onReceive(nextMessage);
-        // debugger;
-        // console.log(agent.action, agentReply)
         if (agentReply) {
-            // appendMsg(agentReply);
             return agentReply;
         }
         return null;
@@ -778,6 +770,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }
         }
         const { tools, toolMap } = this.buildAllTools();
+
         const tarModel = options.model || model;
 
         if (!IsSupportToolCallModel(tarModel, provider) && tools.length > 0) {

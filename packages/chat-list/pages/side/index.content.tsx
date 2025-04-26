@@ -48,6 +48,7 @@ const App = () => {
     const [initialTop, setInitialTop] = useState(0);
     const editorRef = useRef(null);
     const containerRef = useRef(null);
+    const mousePosition = useRef(null);
     const [barVisible, setBarVisible] = useState(false);
     const [enable, setEnable] = useState(true)
     const pathname = window.location.pathname;
@@ -481,6 +482,14 @@ const App = () => {
 
                     setSelectedRange(range);
                     if (!isPined) {
+
+                        const mouseFrom = mousePosition.current;
+                        if (mouseFrom) {
+                            const { clientX, clientY } = e;
+                            if (clientX === mouseFrom.x && clientY === mouseFrom.y) {
+                                return;
+                            }
+                        }
                         setBarVisible(true);
                         const toolWidth = (activePlugins.length + 2) * 32;
                         const left = window.innerWidth - toolWidth;
@@ -512,6 +521,10 @@ const App = () => {
             if (isContainer) {
                 return;
             }
+            mousePosition.current = {
+                x: e.clientX,
+                y: e.clientY
+            };
             setBarVisible(false);
         }
         const handleKeyDown = (e: any) => {
@@ -524,14 +537,22 @@ const App = () => {
                 setBarVisible(false);
             }
         }
+        const handleScroll = (e: any) => {
+            if (barVisible) {
+                setBarVisible(false);
+            }
+        }
         document.addEventListener('mousedown', handleMouseDown);
         document.addEventListener('mouseup', handleMouseUp);
         document.addEventListener('keyup', handleKeyDown);
+        document.addEventListener('scroll', handleScroll);
 
         return () => {
             document.removeEventListener('mousedown', handleMouseDown);
             document.removeEventListener('mouseup', handleMouseUp);
             document.removeEventListener('keyup', handleKeyDown);
+            document.removeEventListener('scroll', handleScroll);
+
         };
     }, [barVisible, localDisable, globalDisable, isPined]);
 

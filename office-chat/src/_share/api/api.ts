@@ -48,7 +48,6 @@ const api = {
   getUserPrompts: 'POST /prompts/get_prompts',
   addUserPrompt: 'POST /prompts/add_prompt',
   removeUserPrompt: 'POST /prompts/remove_prompt',
-
 };
 
 export default api;
