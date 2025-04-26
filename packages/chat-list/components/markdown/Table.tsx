@@ -167,7 +167,8 @@ export default React.memo(function Table({
 
   if (!showMenu) {
     return (
-      <div className={cn("w-full", showScroll ? "overflow-auto max-h-52" : "")}>
+      <div className={cn("w-full", showScroll ? "overflow-auto" : "")}
+      >
         <table ref={table} className={className} {...props}>
           {children}
         </table>
@@ -176,7 +177,9 @@ export default React.memo(function Table({
   }
   return (
     <>
-      <div className={cn("w-full", showScroll ? "overflow-auto max-h-52" : "")}>
+      <div
+        className={cn("w-full", showScroll ? "overflow-auto" : "")}
+      >
         <table ref={table} className={className} {...props}>
           {children}
         </table>

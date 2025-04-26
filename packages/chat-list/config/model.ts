@@ -63,11 +63,11 @@ export const IsSupportToolCallModel = (model = '', provider = '') => {
     if (name.includes('gpt') || name.includes('claude')) {
         return true;
     }
-    // if (!provider || provider == 'sally' || provider == 'deepseek') {
-    if (name.includes('deepseek')) {
-        return true;
+    if (!provider || provider == 'sally' || provider == 'deepseek') {
+        if (name.includes('deepseek')) {
+            return true;
+        }
     }
-    // }
 
     return false;
 }

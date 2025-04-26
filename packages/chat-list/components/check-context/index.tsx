@@ -1,6 +1,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
-import { LucideMousePointerSquareDashed, RefreshCw } from 'lucide-react';
+import { HelpCircle, LucideMousePointerSquareDashed, RefreshCw } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
@@ -174,44 +174,46 @@ export default function CheckContext({ className = '' }: { className?: string })
                     )} />
                 </span>
             </div>
-            <Tooltip
-                align='end'
-                className='shrink-0'
-                tip={(
-                    <div className='w-60 text-sm'>
-                        <h3 className=' font-semibold mb-1'>
-                            {t('sheet.context.sample_data')}
-                        </h3>
-                        <p className='text-gray-600 mb-2'>
-                            {t('sheet.context.sample_data_tip')}
-                        </p>
-                        <p className='text-gray-600 mb-3'>
-                            {t('sheet.context.sample_data_suggestion')}
-                        </p>
-                        <h3 className=' font-semibold mb-1'>
-                            {t('sheet.context.full_data')}
-                        </h3>
-                        <p className='text-gray-600 mb-2'>
-                            {t('sheet.context.full_data_tip')}
-                        </p>
-                        <p className='text-gray-600 mb-2'>
-                            {t('sheet.context.full_data_suggestion')}
-                        </p>
-                    </div>
-                )}>
-                <div className='flex flex-row items-center space-x-1 pr-1 '>
-                    <span className=' cursor-pointer shrink-0 whitespace-nowrap' onClick={conContextTypeChange}>{contextType == 'sample' ? t('sheet.context.sample_data') : t('sheet.context.full_data')}</span>
-                    <div
-                        className={cn('flex flex-row items-center justify-center h-4 w-4 shrink-0 rounded-full border border-primary cursor-pointer')}
-                        onClick={conContextTypeChange}
-                    >
-                        <div className={cn(
-                            'rounded-full bg-primary transition-all duration-300 ease-in-out',
-                            contextType == 'sample' ? 'h-1 w-1' : 'h-4 w-4'
-                        )}></div>
-                    </div>
+
+
+            <div className='flex flex-row items-center space-x-1 pr-1 ' onClick={conContextTypeChange}>
+                <span className=' cursor-pointer shrink-0 whitespace-nowrap' >{contextType == 'sample' ? t('sheet.context.sample_data') : t('sheet.context.full_data')}</span>
+                <Tooltip
+                    align='end'
+                    className='shrink-0'
+                    tip={(
+                        <div className='w-60 text-sm'>
+                            <h3 className=' font-semibold mb-1'>
+                                {t('sheet.context.sample_data')}
+                            </h3>
+                            <p className='text-gray-600 mb-2'>
+                                {t('sheet.context.sample_data_tip')}
+                            </p>
+                            <p className='text-gray-600 mb-3'>
+                                {t('sheet.context.sample_data_suggestion')}
+                            </p>
+                            <h3 className=' font-semibold mb-1'>
+                                {t('sheet.context.full_data')}
+                            </h3>
+                            <p className='text-gray-600 mb-2'>
+                                {t('sheet.context.full_data_tip')}
+                            </p>
+                            <p className='text-gray-600 mb-2'>
+                                {t('sheet.context.full_data_suggestion')}
+                            </p>
+                        </div>
+                    )}>
+                    <HelpCircle className='text-gray-500 ml-1' height={16} width={16} />
+                </Tooltip>
+                <div
+                    className={cn('flex flex-row items-center justify-center h-4 w-4 shrink-0 rounded-full border border-primary cursor-pointer')}
+                >
+                    <div className={cn(
+                        'rounded-full bg-primary transition-all duration-300 ease-in-out',
+                        contextType == 'sample' ? 'h-1 w-1' : 'h-4 w-4'
+                    )}></div>
                 </div>
-            </Tooltip>
+            </div>
         </div >
     );
 }

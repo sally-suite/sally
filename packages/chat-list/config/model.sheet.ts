@@ -57,11 +57,17 @@ export const IsSupportSystemRoleModel = (model = '') => {
 }
 
 
-export const IsSupportToolCallModel = (model = '') => {
+export const IsSupportToolCallModel = (model = '', provider = '') => {
     const name = model.toLowerCase();
     if (name.includes('gpt') || name.includes('claude')) {
         return true;
     }
+    if (!provider || provider == 'sally' || provider == 'deepseek') {
+        if (name.includes('deepseek')) {
+            return true;
+        }
+    }
+
     return false;
 }
 
