@@ -5,8 +5,8 @@ render();
 // import React from 'react';
 
 // import { createRoot } from 'react-dom/client';
-// import Main from '../_api-test/components/Main';
-// import ribbon from '../_api-test/components/ribbon';
+// import Main from './api-test/components/Main';
+// import ribbon from './api-test/components/ribbon';
 
 // interface Window{
 //     ribbon: any;

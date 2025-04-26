@@ -22,7 +22,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import { cn } from 'chat-list/lib/utils';
 import Loading from '../loading';
 import ImageSelector from './image-selector-v2';
-import { Download, FileOutput, Palette, Undo2 } from 'lucide-react';
+import { Download, FileOutput, Palette, Undo2, Image } from 'lucide-react';
 import ChartSelector from './chart-selector';
 import SlideUpdate from './slide-update';
 import { generateSlide } from 'chat-list/tools/slide/create/generate_ppt_by_step_v3/util';
@@ -81,6 +81,7 @@ const SlideRender = (props: SlideRenderProps) => {
     const [chartIndex, setChartIndex] = useState(0);
     const [openChartWin, setOpenChartWin] = useState(false);
     const [openThemeSelector, setOpenThemeSelector] = useState(false);
+    // const [openBgSelector, setOpenBgSelector] = useState(false);
     const [loading, setLoading] = useState(false);
     const [currentSlideOutline, setCurrentSlideOutline] = useState(null);
     const [openOutlineWin, setOpenOutlineWin] = useState(false);
@@ -491,6 +492,11 @@ const SlideRender = (props: SlideRenderProps) => {
                         }}>
                             {t('common.theme')}
                         </Button>
+                        {/* <Button size='sm' icon={Image} variant='outline' onClick={() => {
+                            setOpenBgSelector(true);
+                        }}>
+                            {t('common.background')}
+                        </Button> */}
                         {
                             onRegenerate && (
                                 <Button icon={Undo2} variant='secondary' size='sm' onClick={() => {

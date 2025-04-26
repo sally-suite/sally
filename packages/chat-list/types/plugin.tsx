@@ -26,7 +26,7 @@ export type DocType = 'sheet' | 'doc' | 'slide' | 'chat' | 'side' | 'email' | 'n
  */
 export type ModeType = 'chat' | 'custom' | 'mixed' | string;
 
-export type Platform = 'google' | 'office' | 'only' | 'chrome' | 'other';
+export type Platform = 'google' | 'office' | 'only' | 'chrome' | 'wps' | 'other';
 
 export interface FileAccept {
     image?: boolean;
@@ -694,7 +694,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     // }
     async onReceive(message: IChatMessage, options: IChatOptions = { stream: true }) {
 
-        const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
+        const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg, provider } = this.context;
         setTyping(true);
         setStatus('typing');
 
@@ -780,7 +780,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { tools, toolMap } = this.buildAllTools();
         const tarModel = options.model || model;
 
-        if (!IsSupportToolCallModel(tarModel) && tools.length > 0) {
+        if (!IsSupportToolCallModel(tarModel, provider) && tools.length > 0) {
             // if (tarModel.toLowerCase().indexOf('deepseek') >= 0) {
             //     return await this.handleByReactForDeepseek(message, options);
             // }
@@ -849,7 +849,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     }
 
                     const content = res.reasoning_content ? `${res.reasoning_content}\n\n----\n\n${res.content}` : res.content;
-                    if (res.content || res.reasoning_content) {
+                    if (!done && (res.content || res.reasoning_content)) {
                         if (!isAppend) {
                             setStatus('processing');
                             resMsg.content = content
@@ -865,6 +865,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         setStatus('typing');
                     }
                     if (done) {
+
                         setStatus('done');
                         if (res.content) {
                             resMsg.content = content;
@@ -874,29 +875,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         resMsg = this.buildChatMessage('', 'text');
                     }
 
-                    // if (!res.content) {
-                    //     return;
-                    // }
-                    // if (res.content) {
-                    //     if (!isAppend) {
-                    //         setStatus('processing');
-                    //         resMsg.content = res.content;
-                    //         appendMsg(resMsg);
-                    //         isAppend = true;
-                    //     } else {
-                    //         resMsg.content = res.content;
-                    //         updateMsg(resMsg._id, resMsg);
-                    //     }
-                    // }
-                    // if (done) {
-                    //     setStatus('done');
-                    //     if (res.content) {
-                    //         resMsg.content = res.content;
-                    //         updateMsg(resMsg._id, resMsg);
-                    //     }
-                    //     isAppend = false;
-                    //     resMsg = this.buildChatMessage('', 'text');
-                    // }
                 });
                 setStatus('processing');
                 if (!result) {
@@ -1188,7 +1166,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
                     const content = res.reasoning_content ? `${res.reasoning_content}\n\n----\n\n${res.content}` : res.content;
 
-                    if (res.content || res.reasoning_content) {
+                    if (!done && (res.content || res.reasoning_content)) {
                         if (!isAppend) {
                             setStatus('processing');
                             resMsg.content = content
@@ -1241,8 +1219,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
                     });
                     const toolCalls = tool_calls.filter(p => this.tools.includes(p.function.name));
-                    // console.log('toolCalls')
-                    // console.log(toolCalls)
                     if (toolCalls && toolCalls.length > 0) {
                         await this.handleToolCall(message, { ...result, tool_calls: toolCalls }, toolMap, dataContext);
                     }

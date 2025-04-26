@@ -1,0 +1,214 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+    Sheet,
+    SheetContent,
+    SheetHeader,
+    SheetTitle,
+} from "chat-list/components/ui/sheet";
+import { cn } from 'chat-list/lib/utils';
+import { ChevronLeft, Crop as CropIcon, Replace, Search, XCircle } from 'lucide-react';
+import { debounce, proxyImage } from 'chat-list/utils';
+import Image from './image';
+import IconButton from '../icon-button';
+import ImageCropper from './image-cropper';
+import { Input } from '../ui/input';
+import Button from '../button';
+import api from '@api/index';
+import { ImageSearchResult } from 'chat-list/types/search';
+import Loading from '../loading';
+
+interface ImageSelectorProps {
+    title?: string;
+    open: boolean;
+    onClose: () => void;
+    images: { title: string, images: string[] }[];
+    onSelect: (img: string) => void
+    aspect?: number
+}
+
+export default function ImageSelector(props: ImageSelectorProps) {
+    const { title, open, onClose, images, onSelect, aspect } = props;
+    const [type, setType] = useState<'list' | 'corp'>('list');
+    const [currentImage, setCurrentImage] = useState('');
+    const [side, setSide] = useState<'bottom' | 'right'>('bottom');
+    const [input, setInput] = useState('')
+    const [imageList, setImageList] = useState<ImageSearchResult[]>([]);
+    const [loading, setLoading] = useState(false);;
+    const imageListRef = useRef<HTMLDivElement>(null);
+    const { t } = useTranslation();
+
+    const handleReplace = async (img: string) => {
+        const imgBase64 = await proxyImage(img);
+        onSelect?.(imgBase64);
+    };
+
+    const handleSelectImage = (img: string) => {
+        setCurrentImage(img);
+        setType('corp');
+    };
+
+    const handleCropComplete = (croppedImage: string) => {
+        onSelect?.(croppedImage);
+        onClose?.();
+    };
+
+    const handleBack = () => {
+        setType('list');
+        setCurrentImage('');
+    };
+
+    const onInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setInput(e.target.value);
+    }
+
+    const onClearInput = () => {
+        setInput('');
+        setImageList([]);
+    }
+
+    const onSearch = async () => {
+        // TODO: search images
+        setLoading(true);
+        const results = await api.searchImages({
+            keyword: input,
+            num: 10
+        }) as ImageSearchResult[];
+        setImageList(results);
+        setLoading(false);
+    }
+
+    useEffect(() => {
+        if (open) {
+            setType('list');
+        }
+    }, [open]);
+
+
+    const resizePanel = () => {
+        if (window.innerWidth > 500) {
+            setSide('right');
+        } else {
+            setSide('bottom');
+        }
+    };
+
+    useEffect(() => {
+        const handleResize = () => {
+            resizePanel();
+        };
+
+        const debounceResize = debounce(handleResize, 300);
+
+        window.addEventListener('resize', debounceResize);
+
+        resizePanel();
+
+        return () => {
+            window.removeEventListener('resize', debounceResize);
+        };
+    }, []);
+
+    return (
+        <Sheet open={open} onOpenChange={(open: boolean) => {
+            if (!open) {
+                onClose?.();
+            }
+        }}>
+            <SheetContent side={side} className='flex flex-col bg-opacity-0 p-2 flex-1 overflow-auto'>
+                <SheetHeader>
+                    <SheetTitle className='flex flex-row items-center'>
+                        {
+                            type == 'list' && t('common.background')
+                        }
+                        {
+                            type == 'corp' && (
+                                <>
+                                    <ChevronLeft onClick={handleBack} className='mr-2 cursor-pointer' />
+                                    {t('common.crop')}
+                                </>
+                            )
+                        }
+                    </SheetTitle>
+                </SheetHeader>
+
+                {
+                    type == 'list' && (
+                        <div className='p-0 relative flex gap-2 mb-2'>
+                            <div className='relative flex-1 flex-grow'>
+                                <Search height={18} width={18} className=' absolute left-2 top-1/2 transform -translate-y-1/2' />
+                                <Input className='w-full h-8 pl-8'
+                                    autoComplete='off' value={input}
+                                    placeholder={t('common.search', "Search")}
+                                    onKeyUp={(e: React.KeyboardEvent<HTMLInputElement>) => {
+                                        if (e.key == 'Enter') {
+                                            onSearch()
+                                        }
+                                    }}
+                                    onChange={onInputChange}></Input>
+                                {
+                                    input && (
+                                        <XCircle className='absolute w-4 h-4 text-gray-500 right-2 top-1/2 transform -translate-y-1/2 cursor-pointer' onClick={onClearInput}></XCircle>
+                                    )
+                                }
+                            </div>
+                            <Button className='w-auto sm:w-auto h-8' loading={loading} variant='outline' onClick={onSearch}>
+                                {t('common.search', "Search")}
+                            </Button>
+                        </div>
+                    )
+                }
+                {
+                    loading && (
+                        <div className='w-full h-20 flex justify-center items-center'>
+                            <Loading />
+                        </div>
+                    )
+                }
+                {
+                    type == 'list' && imageList.length > 0 && (
+                        <div
+                            className={cn(
+                                'flex flex-col overflow-auto',
+                                side == 'right' ? 'h-full' : 'h-[350px]'
+                            )}
+                            ref={imageListRef}
+                        >
+                            {
+                                imageList?.map((item, index) => {
+                                    return (
+                                        <div key={index} className='flex flex-col' >
+                                            <div key={index} className=' relative group'>
+                                                <Image alt='' src={item.imageUrl}
+                                                    className='w-full object-contain rounded-[4px]  hover:shadow-md scale-[98%] hover:scale-100 transition-all duration-300'
+                                                />
+                                                <div className='flex flex-row items-center text-sm opacity-0 group-hover:opacity-90 absolute left-1/2 top-1/2  translate-y-[-50%] translate-x-[-50%]'>
+                                                    <IconButton icon={Replace} className='ml-1 w-auto sm:w-auto px-1 h-6' onClick={() => handleReplace(item.imageUrl)} >
+                                                        {t('common.replace')}
+                                                    </IconButton>
+                                                    <IconButton icon={CropIcon} className='ml-1 w-auto sm:w-auto px-1 h-6' onClick={() => handleSelectImage(item.imageUrl)}>
+                                                        {t('common.crop')}
+                                                    </IconButton>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })
+                            }
+                        </div>
+                    )
+                }
+                {
+                    type == 'corp' && (
+                        <ImageCropper
+                            image={currentImage}
+                            aspect={aspect}
+                            side={side}
+                            onConfirm={handleCropComplete}
+                        />
+                    )
+                }
+            </SheetContent>
+        </Sheet>
+    );
+}

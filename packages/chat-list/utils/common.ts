@@ -351,6 +351,11 @@ export const platform = (): Platform => {
         return 'chrome';
     }
 
+    // @ts-ignore
+    if (typeof window.wps !== 'undefined' || typeof window.Application !== 'undefined') {
+        return 'wps';
+    }
+
     return 'other';
 };
 

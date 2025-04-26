@@ -131,6 +131,11 @@ export const chatStream = async (body: any, callback: any) => {
         });
         // const result = await response.json();
         if (!response.ok) {
+            const body = await response.json();
+            if (body.error) {
+                fail(body.error.message);
+                throw new ErrorWithCode(body.error.message, response.status);
+            }
             fail(`Request failed with status ${response.status} ${response.statusText}`);
             throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText}`, response.status);
         }

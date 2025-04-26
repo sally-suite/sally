@@ -4,7 +4,7 @@ import Vision from 'chat-list/plugins/vision';
 // import Analyst from 'chat-list/plugins/analyst-v2'
 // import Planner from 'chat-list/plugins/planner'
 // import Formula from 'chat-list/plugins/formula';
-import Stock from 'chat-list/plugins/stock';
+// import Stock from 'chat-list/plugins/stock';
 // import Crypto from 'chat-list/plugins/crypto';
 
 // import Crypto from 'chat-list/plugins/crypto';
@@ -29,7 +29,7 @@ export const plugins = [
     Vision,
     Image,
     Uml,
-    Stock,
+    // Stock,
     // Crypto,
     // Claude,
     Eric

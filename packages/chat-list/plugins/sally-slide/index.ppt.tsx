@@ -44,10 +44,11 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     multiple: false,
   };
   quickReplies = () => {
-    return [{
-      code: 'generate',
-      name: i18n.t('tool:generate_presentation')
-    },
+    return [
+      // {
+      //   code: 'generate',
+      //   name: i18n.t('tool:generate_presentation')
+      // },
       // {
       //   code: 'test',
       //   name: 'test'
