@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import React from 'react';
 import docApi from '@api/doc';
@@ -96,6 +96,13 @@ export default function DocServiceTestPanel() {
   const tabStyle = "px-4 py-2 mr-2 cursor-pointer";
   const activeTabStyle = "px-4 py-2 mr-2 cursor-pointer border-b-2 border-blue-600 text-blue-600 font-medium";
 
+  useEffect(() => {
+    const loading = document.getElementById('loading');
+    if (loading) {
+      loading.remove();
+    }
+  }, []);
+
   return (
     <div className="w-full max-w-6xl mx-auto p-4">
       <div className={cardHeaderStyle}>
@@ -105,25 +112,25 @@ export default function DocServiceTestPanel() {
 
       <div>
         <div className={tabsStyle}>
-          <button 
+          <button
             className={activeTab === "insertText" ? activeTabStyle : tabStyle}
             onClick={() => setActiveTab("insertText")}
           >
             Text Operations
           </button>
-          <button 
+          <button
             className={activeTab === "tableImage" ? activeTabStyle : tabStyle}
             onClick={() => setActiveTab("tableImage")}
           >
             Tables & Images
           </button>
-          <button 
+          <button
             className={activeTab === "documentInfo" ? activeTabStyle : tabStyle}
             onClick={() => setActiveTab("documentInfo")}
           >
             Document Info
           </button>
-          <button 
+          <button
             className={activeTab === "advanced" ? activeTabStyle : tabStyle}
             onClick={() => setActiveTab("advanced")}
           >
@@ -140,7 +147,7 @@ export default function DocServiceTestPanel() {
               <div className={cardContentStyle + " space-y-4"}>
                 <div>
                   <label htmlFor="textInput" className={labelStyle}>Text Content</label>
-                  <textarea 
+                  <textarea
                     id="textInput"
                     value={textInput}
                     onChange={(e) => setTextInput(e.target.value)}
@@ -151,10 +158,10 @@ export default function DocServiceTestPanel() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className={labelStyle}>Type</label>
-                    <select 
+                    <select
                       value={textOptions.type}
                       className={selectStyle}
-                      onChange={(e) => setTextOptions({...textOptions, type: e.target.value})}
+                      onChange={(e) => setTextOptions({ ...textOptions, type: e.target.value })}
                     >
                       <option value="text">Text</option>
                       <option value="html">HTML</option>
@@ -165,10 +172,10 @@ export default function DocServiceTestPanel() {
                   </div>
                   <div>
                     <label className={labelStyle}>Position</label>
-                    <select 
+                    <select
                       value={textOptions.position}
                       className={selectStyle}
-                      onChange={(e) => setTextOptions({...textOptions, position: e.target.value})}
+                      onChange={(e) => setTextOptions({ ...textOptions, position: e.target.value })}
                     >
                       <option value="End">End</option>
                       <option value="After">After</option>
@@ -178,7 +185,7 @@ export default function DocServiceTestPanel() {
                 </div>
               </div>
               <div className={cardFooterStyle}>
-                <button 
+                <button
                   className={buttonStyle}
                   onClick={() => runApi(docService.insertText, textInput, textOptions)}
                 >
@@ -194,20 +201,20 @@ export default function DocServiceTestPanel() {
               <div className={cardContentStyle + " grid grid-cols-2 gap-4"}>
                 <div>
                   <label htmlFor="titleText" className={labelStyle}>Title Text</label>
-                  <input 
+                  <input
                     id="titleText"
                     type="text"
                     value={titleInfo.title}
                     className={inputStyle}
-                    onChange={(e) => setTitleInfo({...titleInfo, title: e.target.value})}
+                    onChange={(e) => setTitleInfo({ ...titleInfo, title: e.target.value })}
                   />
                 </div>
                 <div>
                   <label htmlFor="headingLevel" className={labelStyle}>Heading Level (1-6)</label>
-                  <select 
+                  <select
                     value={titleInfo.headingLevel.toString()}
                     className={selectStyle}
-                    onChange={(e) => setTitleInfo({...titleInfo, headingLevel: parseInt(e.target.value)})}
+                    onChange={(e) => setTitleInfo({ ...titleInfo, headingLevel: parseInt(e.target.value) })}
                   >
                     {[1, 2, 3, 4, 5, 6].map(level => (
                       <option key={level} value={level.toString()}>H{level}</option>
@@ -216,7 +223,7 @@ export default function DocServiceTestPanel() {
                 </div>
               </div>
               <div className={cardFooterStyle}>
-                <button 
+                <button
                   className={buttonStyle}
                   onClick={() => runApi(docService.insertTitle, titleInfo.title, titleInfo.headingLevel)}
                 >
@@ -231,7 +238,7 @@ export default function DocServiceTestPanel() {
               </div>
               <div className={cardContentStyle}>
                 <label htmlFor="paragraphText" className={labelStyle}>Paragraph Text</label>
-                <textarea 
+                <textarea
                   id="paragraphText"
                   value={paragraphText}
                   onChange={(e) => setParagraphText(e.target.value)}
@@ -240,7 +247,7 @@ export default function DocServiceTestPanel() {
                 />
               </div>
               <div className={cardFooterStyle}>
-                <button 
+                <button
                   className={buttonStyle}
                   onClick={() => runApi(docService.insertParagraph, paragraphText)}
                 >
@@ -254,13 +261,13 @@ export default function DocServiceTestPanel() {
                 <h2 className={cardTitleStyle}>Text Utilities</h2>
               </div>
               <div className={cardContentStyle + " grid grid-cols-2 gap-4"}>
-                <button 
+                <button
                   className={buttonStyle}
                   onClick={() => runApi(docService.removeLineBreaks)}
                 >
                   Remove Line Breaks
                 </button>
-                <button 
+                <button
                   className={buttonStyle}
                   onClick={() => runApi(docService.deselect)}
                 >
@@ -280,7 +287,7 @@ export default function DocServiceTestPanel() {
               <div className={cardContentStyle + " space-y-4"}>
                 <div>
                   <label htmlFor="tableData" className={labelStyle}>Table Data (CSV format)</label>
-                  <textarea 
+                  <textarea
                     id="tableData"
                     value={tableData}
                     onChange={(e) => setTableData(e.target.value)}
@@ -291,80 +298,80 @@ export default function DocServiceTestPanel() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="headerRowColor" className={labelStyle}>Header Row Color</label>
-                    <input 
+                    <input
                       id="headerRowColor"
                       type="color"
                       value={tableOptions.headerRowColor}
                       className={inputStyle}
-                      onChange={(e) => setTableOptions({...tableOptions, headerRowColor: e.target.value})}
+                      onChange={(e) => setTableOptions({ ...tableOptions, headerRowColor: e.target.value })}
                     />
                   </div>
                   <div>
                     <label htmlFor="headerFontColor" className={labelStyle}>Header Font Color</label>
-                    <input 
+                    <input
                       id="headerFontColor"
                       type="color"
                       value={tableOptions.headerFontColor}
                       className={inputStyle}
-                      onChange={(e) => setTableOptions({...tableOptions, headerFontColor: e.target.value})}
+                      onChange={(e) => setTableOptions({ ...tableOptions, headerFontColor: e.target.value })}
                     />
                   </div>
                   <div>
                     <label htmlFor="firstRowColor" className={labelStyle}>First Row Color</label>
-                    <input 
+                    <input
                       id="firstRowColor"
                       type="color"
                       value={tableOptions.firstRowColor}
                       className={inputStyle}
-                      onChange={(e) => setTableOptions({...tableOptions, firstRowColor: e.target.value})}
+                      onChange={(e) => setTableOptions({ ...tableOptions, firstRowColor: e.target.value })}
                     />
                   </div>
                   <div>
                     <label htmlFor="secondRowColor" className={labelStyle}>Second Row Color</label>
-                    <input 
+                    <input
                       id="secondRowColor"
                       type="color"
                       value={tableOptions.secondRowColor}
                       className={inputStyle}
-                      onChange={(e) => setTableOptions({...tableOptions, secondRowColor: e.target.value})}
+                      onChange={(e) => setTableOptions({ ...tableOptions, secondRowColor: e.target.value })}
                     />
                   </div>
                   <div>
                     <label htmlFor="footerRowColor" className={labelStyle}>Footer Row Color</label>
-                    <input 
+                    <input
                       id="footerRowColor"
                       type="color"
                       value={tableOptions.footerRowColor}
                       className={inputStyle}
-                      onChange={(e) => setTableOptions({...tableOptions, footerRowColor: e.target.value})}
+                      onChange={(e) => setTableOptions({ ...tableOptions, footerRowColor: e.target.value })}
                     />
                   </div>
                   <div>
                     <label htmlFor="borderColor" className={labelStyle}>Border Color</label>
-                    <input 
+                    <input
                       id="borderColor"
                       type="color"
                       value={tableOptions.borderColor}
                       className={inputStyle}
-                      onChange={(e) => setTableOptions({...tableOptions, borderColor: e.target.value})}
+                      onChange={(e) => setTableOptions({ ...tableOptions, borderColor: e.target.value })}
                     />
                   </div>
                   <div>
                     <label htmlFor="rowFontColor" className={labelStyle}>Row Font Color</label>
-                    <input 
+                    <input
                       id="rowFontColor"
                       type="color"
                       value={tableOptions.rowFontColor}
                       className={inputStyle}
-                      onChange={(e) => setTableOptions({...tableOptions, rowFontColor: e.target.value})}
+                      onChange={(e) => setTableOptions({ ...tableOptions, rowFontColor: e.target.value })}
                     />
                   </div>
                   <div>
                     <label htmlFor="tableTheme" className={labelStyle}>Theme</label>
-                    <select 
+                    <select
                       value={tableOptions.theme}
                       className={selectStyle}
-                      onChange={(e) => setTableOptions({...tableOptions, theme: e.target.value})}
+                      onChange={(e) => setTableOptions({ ...tableOptions, theme: e.target.value })}
                     >
                       <option value="default">Default</option>
                       <option value="light">Light</option>
@@ -375,7 +382,7 @@ export default function DocServiceTestPanel() {
                 </div>
               </div>
               <div className={cardFooterStyle}>
-                <button 
+                <button
                   className={buttonStyle}
                   onClick={() => {
                     const tableDataArray = tableData.split('\n').map(row => row.split(','));
@@ -394,10 +401,10 @@ export default function DocServiceTestPanel() {
               <div className={cardContentStyle + " space-y-4"}>
                 <div>
                   <label htmlFor="imageBase64" className={labelStyle}>Image Base64</label>
-                  <textarea 
+                  <textarea
                     id="imageBase64"
                     value={imageInfo.base64}
-                    onChange={(e) => setImageInfo({...imageInfo, base64: e.target.value})}
+                    onChange={(e) => setImageInfo({ ...imageInfo, base64: e.target.value })}
                     rows={2}
                     className={textareaStyle + " font-mono text-xs"}
                   />
@@ -405,40 +412,40 @@ export default function DocServiceTestPanel() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="imageWidth" className={labelStyle}>Width</label>
-                    <input 
+                    <input
                       id="imageWidth"
                       type="number"
                       value={imageInfo.width}
                       className={inputStyle}
-                      onChange={(e) => setImageInfo({...imageInfo, width: parseInt(e.target.value)})}
+                      onChange={(e) => setImageInfo({ ...imageInfo, width: parseInt(e.target.value) })}
                     />
                   </div>
                   <div>
                     <label htmlFor="imageHeight" className={labelStyle}>Height</label>
-                    <input 
+                    <input
                       id="imageHeight"
                       type="number"
                       value={imageInfo.height}
                       className={inputStyle}
-                      onChange={(e) => setImageInfo({...imageInfo, height: parseInt(e.target.value)})}
+                      onChange={(e) => setImageInfo({ ...imageInfo, height: parseInt(e.target.value) })}
                     />
                   </div>
                   <div>
                     <label htmlFor="imageTitle" className={labelStyle}>Alt Title</label>
-                    <input 
+                    <input
                       id="imageTitle"
                       type="text"
                       value={imageInfo.altTitle}
                       className={inputStyle}
-                      onChange={(e) => setImageInfo({...imageInfo, altTitle: e.target.value})}
+                      onChange={(e) => setImageInfo({ ...imageInfo, altTitle: e.target.value })}
                     />
                   </div>
                   <div>
                     <label htmlFor="imagePosition" className={labelStyle}>Position</label>
-                    <select 
+                    <select
                       value={imageInfo.position}
                       className={selectStyle}
-                      onChange={(e) => setImageInfo({...imageInfo, position: e.target.value})}
+                      onChange={(e) => setImageInfo({ ...imageInfo, position: e.target.value })}
                     >
                       <option value="End">End</option>
                       <option value="After">After</option>
@@ -448,24 +455,24 @@ export default function DocServiceTestPanel() {
                 </div>
                 <div>
                   <label htmlFor="imageDescription" className={labelStyle}>Alt Description</label>
-                  <textarea 
+                  <textarea
                     id="imageDescription"
                     value={imageInfo.altDescription}
-                    onChange={(e) => setImageInfo({...imageInfo, altDescription: e.target.value})}
+                    onChange={(e) => setImageInfo({ ...imageInfo, altDescription: e.target.value })}
                     rows={2}
                     className={textareaStyle}
                   />
                 </div>
               </div>
               <div className={cardFooterStyle}>
-                <button 
+                <button
                   className={buttonStyle}
                   onClick={() => runApi(
-                    docService.insertImage, 
-                    imageInfo.base64, 
-                    imageInfo.width, 
-                    imageInfo.height, 
-                    imageInfo.altTitle, 
+                    docService.insertImage,
+                    imageInfo.base64,
+                    imageInfo.width,
+                    imageInfo.height,
+                    imageInfo.altTitle,
                     imageInfo.altDescription,
                     imageInfo.position
                   )}
@@ -485,19 +492,19 @@ export default function DocServiceTestPanel() {
               </div>
               <div className={cardContentStyle + " space-y-4"}>
                 <div className="grid grid-cols-2 gap-4">
-                  <button 
+                  <button
                     className={buttonStyle}
                     onClick={() => runApi(docService.getSelectedText)}
                   >
                     Get Selected Text
                   </button>
-                  <button 
+                  <button
                     className={buttonStyle}
                     onClick={() => runApi(docService.getDocumentContent)}
                   >
                     Get Document Content
                   </button>
-                  <button 
+                  <button
                     className={buttonStyle}
                     onClick={() => runApi(docService.getSelectedImageInfo)}
                   >
@@ -515,15 +522,15 @@ export default function DocServiceTestPanel() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="footnoteName" className={labelStyle}>Author Last Name</label>
-                    <input 
+                    <input
                       id="footnoteName"
                       type="text"
                       value={footnote.authors[0].lastName}
                       className={inputStyle}
                       onChange={(e) => setFootnote({
-                        ...footnote, 
+                        ...footnote,
                         authors: [
-                          {...footnote.authors[0], lastName: e.target.value},
+                          { ...footnote.authors[0], lastName: e.target.value },
                           ...footnote.authors.slice(1)
                         ]
                       })}
@@ -531,15 +538,15 @@ export default function DocServiceTestPanel() {
                   </div>
                   <div>
                     <label htmlFor="footnoteInitials" className={labelStyle}>Author Initials</label>
-                    <input 
+                    <input
                       id="footnoteInitials"
                       type="text"
                       value={footnote.authors[0].initials}
                       className={inputStyle}
                       onChange={(e) => setFootnote({
-                        ...footnote, 
+                        ...footnote,
                         authors: [
-                          {...footnote.authors[0], initials: e.target.value},
+                          { ...footnote.authors[0], initials: e.target.value },
                           ...footnote.authors.slice(1)
                         ]
                       })}
@@ -547,79 +554,79 @@ export default function DocServiceTestPanel() {
                   </div>
                   <div>
                     <label htmlFor="footnoteYear" className={labelStyle}>Year</label>
-                    <input 
+                    <input
                       id="footnoteYear"
                       type="number"
                       value={footnote.year}
                       className={inputStyle}
-                      onChange={(e) => setFootnote({...footnote, year: parseInt(e.target.value)})}
+                      onChange={(e) => setFootnote({ ...footnote, year: parseInt(e.target.value) })}
                     />
                   </div>
                   <div>
                     <label htmlFor="footnoteUrl" className={labelStyle}>URL</label>
-                    <input 
+                    <input
                       id="footnoteUrl"
                       type="text"
                       value={footnote.url}
                       className={inputStyle}
-                      onChange={(e) => setFootnote({...footnote, url: e.target.value})}
+                      onChange={(e) => setFootnote({ ...footnote, url: e.target.value })}
                     />
                   </div>
                 </div>
                 <div>
                   <label htmlFor="footnoteTitle" className={labelStyle}>Title</label>
-                  <input 
+                  <input
                     id="footnoteTitle"
                     type="text"
                     value={footnote.title}
                     className={inputStyle}
-                    onChange={(e) => setFootnote({...footnote, title: e.target.value})}
+                    onChange={(e) => setFootnote({ ...footnote, title: e.target.value })}
                   />
                 </div>
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <label htmlFor="journalName" className={labelStyle}>Journal Name</label>
-                    <input 
+                    <input
                       id="journalName"
-                      type="text" 
+                      type="text"
                       value={footnote.journal?.name || ""}
                       className={inputStyle}
                       onChange={(e) => setFootnote({
-                        ...footnote, 
-                        journal: {...(footnote.journal || {}), name: e.target.value}
+                        ...footnote,
+                        journal: { ...(footnote.journal || {}), name: e.target.value }
                       })}
                     />
                   </div>
                   <div>
                     <label htmlFor="journalVolume" className={labelStyle}>Volume</label>
-                    <input 
+                    <input
                       id="journalVolume"
                       type="text"
                       value={footnote.journal?.volume || ""}
                       className={inputStyle}
                       onChange={(e) => setFootnote({
-                        ...footnote, 
-                        journal: {...(footnote.journal || {}), volume: e.target.value}
+                        ...footnote,
+                        journal: { ...(footnote.journal || {}), volume: e.target.value }
                       })}
                     />
                   </div>
                   <div>
                     <label htmlFor="journalPages" className={labelStyle}>Pages</label>
-                    <input 
+                    <input
                       id="journalPages"
                       type="text"
                       value={footnote.journal?.pages || ""}
                       className={inputStyle}
                       onChange={(e) => setFootnote({
-                        ...footnote, 
-                        journal: {...(footnote.journal || {}), pages: e.target.value}
+                        ...footnote,
+                        journal: { ...(footnote.journal || {}), pages: e.target.value }
                       })}
                     />
                   </div>
                 </div>
               </div>
               <div className={cardFooterStyle}>
-                <button 
+                <button
                   className={buttonStyle}
                   onClick={() => runApi(docService.insertFootnote, footnote)}
                 >
@@ -639,27 +646,27 @@ export default function DocServiceTestPanel() {
               <div className={cardContentStyle + " grid grid-cols-2 gap-4"}>
                 <div>
                   <label htmlFor="sidePanelName" className={labelStyle}>Panel Name</label>
-                  <input 
+                  <input
                     id="sidePanelName"
                     type="text"
                     value={sidePanelInfo.name}
                     className={inputStyle}
-                    onChange={(e) => setSidePanelInfo({...sidePanelInfo, name: e.target.value})}
+                    onChange={(e) => setSidePanelInfo({ ...sidePanelInfo, name: e.target.value })}
                   />
                 </div>
                 <div>
                   <label htmlFor="sidePanelType" className={labelStyle}>Panel Type</label>
-                  <input 
+                  <input
                     id="sidePanelType"
                     type="text"
                     value={sidePanelInfo.type}
                     className={inputStyle}
-                    onChange={(e) => setSidePanelInfo({...sidePanelInfo, type: e.target.value})}
+                    onChange={(e) => setSidePanelInfo({ ...sidePanelInfo, type: e.target.value })}
                   />
                 </div>
               </div>
               <div className={cardFooterStyle}>
-                <button 
+                <button
                   className={buttonStyle}
                   onClick={() => runApi(docService.showSidePanel, sidePanelInfo.name, sidePanelInfo.type)}
                 >
@@ -675,24 +682,24 @@ export default function DocServiceTestPanel() {
               <div className={cardContentStyle + " grid grid-cols-2 gap-4"}>
                 <div>
                   <label htmlFor="dialogUrl" className={labelStyle}>Dialog URL</label>
-                  <input 
+                  <input
                     id="dialogUrl"
                     type="text"
                     value={dialogInfo.url}
                     className={inputStyle}
-                    onChange={(e) => setDialogInfo({...dialogInfo, url: e.target.value})}
+                    onChange={(e) => setDialogInfo({ ...dialogInfo, url: e.target.value })}
                   />
                 </div>
                 <div>
                   <label htmlFor="dialogOptions" className={labelStyle}>Dialog Options (JSON)</label>
-                  <textarea 
+                  <textarea
                     id="dialogOptions"
                     value={JSON.stringify(dialogInfo.options, null, 2)}
                     className={textareaStyle + " font-mono text-sm"}
                     rows={3}
                     onChange={(e) => {
                       try {
-                        setDialogInfo({...dialogInfo, options: JSON.parse(e.target.value)});
+                        setDialogInfo({ ...dialogInfo, options: JSON.parse(e.target.value) });
                       } catch (err) {
                         // Handle JSON parse error
                       }
@@ -701,12 +708,12 @@ export default function DocServiceTestPanel() {
                 </div>
               </div>
               <div className={cardFooterStyle}>
-                <button 
+                <button
                   className={buttonStyle}
                   onClick={() => runApi(
-                    docService.openDialog, 
-                    dialogInfo.url, 
-                    dialogInfo.options, 
+                    docService.openDialog,
+                    dialogInfo.url,
+                    dialogInfo.options,
                     (result) => console.log("Dialog callback result:", result)
                   )}
                 >
@@ -721,7 +728,7 @@ export default function DocServiceTestPanel() {
               </div>
               <div className={cardContentStyle}>
                 <label htmlFor="scriptText" className={labelStyle}>JavaScript Code</label>
-                <textarea 
+                <textarea
                   id="scriptText"
                   value={scriptText}
                   onChange={(e) => setScriptText(e.target.value)}
@@ -730,7 +737,7 @@ export default function DocServiceTestPanel() {
                 />
               </div>
               <div className={cardFooterStyle}>
-                <button 
+                <button
                   className={buttonStyle}
                   onClick={() => runApi(docService.runScript, scriptText)}
                 >

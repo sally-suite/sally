@@ -551,31 +551,31 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
         }
     }
 
-    // return Array.from(div.childNodes).map((child: HTMLElement) => {
-    //     return {
-    //         html: child.outerHTML,
-    //         ooxml: processNode(child, false)
-    //     }
-    // }).filter(p => !!p.ooxml || !!p.html).map(({ ooxml, html }) => {
-    //     // if (!ooxml) {
-    //     //     return buildOOXML(`<w:br/>`)
-    //     // }
-    //     if (!ooxml) {
-    //         return {
-    //             ooxml: '',
-    //             html
-    //         }
-    //     }
-    //     return {
-    //         ooxml: buildOOXML(ooxml, hyperlinks),
-    //         html
-    //     }
-    // })
-    const xml = processNode(div, false);
-    return [{
-        ooxml: buildOOXML(xml, hyperlinks),
-        html
-    }]
+    return Array.from(div.childNodes).map((child: HTMLElement) => {
+        return {
+            html: child.outerHTML,
+            ooxml: processNode(child, false)
+        }
+    }).filter(p => !!p.ooxml || !!p.html).map(({ ooxml, html }) => {
+        // if (!ooxml) {
+        //     return buildOOXML(`<w:br/>`)
+        // }
+        if (!ooxml) {
+            return {
+                ooxml: '',
+                html
+            }
+        }
+        return {
+            ooxml: buildOOXML(ooxml, hyperlinks),
+            html
+        }
+    })
+    // const xml = processNode(div, false);
+    // return [{
+    //     ooxml: buildOOXML(xml, hyperlinks),
+    //     html
+    // }]
 }
 
 function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }> = []) {
@@ -668,7 +668,9 @@ function insertHtml(text: string) {
     window.Application.ActiveDocument.Application.Selection.Range.InsertXML(text);
 }
 function insertOoxml(text: string) {
+    
     window.Application.ActiveDocument.Application.Selection.Range.InsertXML(text);
+    console.log( window.Application.ActiveDocument.Application.Selection.Range.Start, window.Application.ActiveDocument.Application.Selection.Range.End)
 }
 
 /**
@@ -689,7 +691,7 @@ export async function insertMarkdown(markdown: string) {
         const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
         for (let i = 0; i < ooxmls.length; i++) {
             const { ooxml, html } = ooxmls[i];
-            // console.log(ooxml, html)
+            console.log(ooxml, html)
             if (!ooxml && !html)
                 continue;
 

@@ -22,6 +22,10 @@ export default defineConfig({
       src: 'manifest.xml',
       dest: 'manifest.xml',
     }),
+    // copyFile({
+    //   src: '/src/doc-chat/ribbon.xml',
+    //   dest: 'ribbon.xml',
+    // }),
     react()
   ],
   resolve: {

@@ -1,5 +1,6 @@
 import Util from './util.js'
 import SystemDemo from './systemdemo.js'
+import images from './images.js'
 /* global wps:false */
 var WebNotifycount = 0;
 
@@ -95,12 +96,7 @@ var ribbon = {
 
     GetImage: function (control) {
         const eleId = control.Id
-        switch (eleId) {
-            case "btnShowSally":
-                return "images/logo-80.png"
-            default:
-        }
-        return "images/logo-80.png"
+        return  images[eleId] || images["btnShowSally"]
     },
 
     OnGetEnabled: function (control) {
