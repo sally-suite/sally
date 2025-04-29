@@ -13,6 +13,7 @@ Rules:
 - Focus on holistic sentence improvement
 - Provide context for each sentence improvement
 - Explain suggested corrections at the sentence level
+- Output your suggestion using the language of the original text
 
 INPUT:
 {{input}}
