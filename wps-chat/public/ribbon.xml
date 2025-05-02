@@ -36,11 +36,11 @@
                 </group>
 
                 <group id="writingGroup" label="写作">
-                    <button id="btn_command_expand" label="扩写" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
-
+                    <button id="btn_command_makeLonger" label="扩写" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <button id="btn_command_contineWrite" label="续写" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
                     <box id="writingRow1" boxStyle="horizontal">
                         <box id="writingColumn1" boxStyle="vertical">
-                            <button id="btn_command_shorten" label="缩写" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
+                            <button id="btn_command_makeShorter" label="缩写" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
                             <button id="btn_command_paraphrase" label="改写" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
                         </box>
                         <box id="writingColumn3" boxStyle="vertical">
@@ -51,17 +51,17 @@
                 </group>
 
                 <group id="reviewGroup" label="审阅">
-                    <button id="btn_command_spell" label="拼写检查" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
-                    <button id="btn_command_grammar" label="拼写和语法" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
-                    <button id="btn_command_removeComment" label="删除评论" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <button id="btn_command_spellCheck" label="拼写检查" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <button id="btn_command_grammarCheck" label="拼写和语法" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <button id="btn_command_removeAllComments" label="删除评论" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
                     <separator id="separator6"/>
                 </group>
                 <group id="tableGroup" label="文本转换">
-                    <button id="btn_command_toTable" label="转换为表格" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
-                    <button id="btn_command_toList" label="转为列表" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <button id="btn_command_convertToTable" label="转换为表格" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <button id="btn_command_convertToList" label="转为列表" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
                     <box id="writingColumn3" boxStyle="vertical">
-                        <button id="btn_command_toFlowchart" label="转为流程图" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
-                        <button id="btn_command_toFormula" label="转为公式" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
+                        <button id="btn_command_convertToFlowchart" label="转为流程图" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
+                        <button id="btn_command_convertToEquation" label="转为公式" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
                     </box>
                     <separator id="separator7"/>
                 </group>

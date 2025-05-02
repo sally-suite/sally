@@ -1,6 +1,6 @@
 /* eslint-disable no-undef */
 
-const devCerts = require("office-addin-dev-certs");
+// const devCerts = require("office-addin-dev-certs");
 const CopyWebpackPlugin = require("copy-webpack-plugin");
 const FileManagerPlugin = require("filemanager-webpack-plugin");
 const package = require("./package.json");
@@ -19,10 +19,10 @@ const urlDev = "https://localhost:3001/";
 const urlProd = `https://www.sally.bot/${package.name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 const publicPath = `https://www.sally.bot/${package.name}/${name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
-async function getHttpsOptions() {
-  const httpsOptions = await devCerts.getHttpsServerOptions();
-  return { ca: httpsOptions.ca, key: httpsOptions.key, cert: httpsOptions.cert };
-}
+// async function getHttpsOptions() {
+//   const httpsOptions = await devCerts.getHttpsServerOptions();
+//   return { ca: httpsOptions.ca, key: httpsOptions.key, cert: httpsOptions.cert };
+// }
 
 function getCssLoaders() {
   return ["style-loader", "css-loader", "postcss-loader"];
@@ -184,10 +184,6 @@ module.exports = async (env, options) => {
       ],
     },
     plugins: [
-      new CustomFunctionsMetadataPlugin({
-        output: "functions.json",
-        input: "./src/functions/index.tsx",
-      }),
       new CopyWebpackPlugin({
         patterns: [
           {

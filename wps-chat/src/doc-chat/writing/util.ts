@@ -7,7 +7,7 @@ export type PromptType = keyof typeof promptSetting;
 
 export const callPrompt = async (code: PromptType, text: string, options: Partial<IChatBody> = { temperature: 0.8, stream: true }, callback?: (done: boolean, result: IChatResult, stop: () => void) => void): Promise<string> => {
     const promptTpl = promptSetting[code];
-
+    console.log('promptTpl', promptSetting);
     const prompt = template(promptTpl, {
         input: text
     })

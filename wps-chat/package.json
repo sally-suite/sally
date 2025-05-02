@@ -9,8 +9,8 @@
 	"license": "MIT",
 	"private": true,
 	"scripts": {
-		"build": "node ./script/build-cdn.mjs && cp -r  ./dist/assets ../web-chat/public/office-chat",
-		"dev1": "cross-env NODE_ENV=development webpack serve --mode development",
+		"build": "node ./script/build-cdn.mjs",
+		"dev1": "cross-env NODE_ENV=development webpack serve --config webpack.dev.config.js --mode development --name doc-chat",
 		"mock": "cross-env NODE_ENV=development MOCK=true webpack serve --config webpack.dev.config.js --mode development --name ",
 		"watch": "cross-env NODE_ENV=development webpack --mode development --watch",
 		"build-prod": "node ./script/build-prod.mjs",
@@ -125,6 +125,7 @@
 		"ts-node": "^10.9.1",
 		"typescript": "^4.5.4",
 		"vite": "^5.3.1",
+		"vite-plugin-externals": "^0.6.2",
 		"webpack": "^5.65.0",
 		"webpack-bundle-analyzer": "^4.5.0",
 		"webpack-cli": "^4.10.0",

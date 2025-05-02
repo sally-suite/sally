@@ -43,10 +43,9 @@ export const insertText = async (text: string, options: {
  */
 export const insertFootnote = async (footnote: Footnote) => {
     try {
-        const selection = wps.WpsApplication().ActiveDocument.Application.Selection;
+        const range = window.Application.ActiveDocument.Application.Selection.Range;
         // WPS中插入脚注的实现
-        const footnoteObj = selection.Footnotes.Add();
-        footnoteObj.Range.Text = footnote.content;
+        await insertFootnoteToDoc(footnote, range);
         return Promise.resolve();
     } catch (error) {
         console.error("插入脚注失败:", error);

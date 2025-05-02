@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import React from 'react';
 import docApi from '@api/doc';
+import ribbon from './ribbon';
+import prompts from '../../writing';
+import LicenseSetting from 'chat-list/components/license-setting';
 
 // Mock document service for demonstration
 const mockDocService = docApi;
@@ -23,6 +26,11 @@ export default function DocServiceTestPanel() {
       setError(err.message || "An error occurred");
     }
   };
+
+  const excuteCommand = async () => {
+    console.log("Running command:" + command);
+    await ribbon.executeCommand(command)
+  }
 
   // State for various API inputs
   const [tableData, setTableData] = useState("1,2,3\n4,5,6\n7,8,9");
@@ -80,6 +88,8 @@ export default function DocServiceTestPanel() {
     type: "info"
   });
 
+  const [command, setCommand] = useState("");
+
   // Styling classes for consistent look
   const cardStyle = "border border-gray-200 rounded-lg shadow-sm mb-6";
   const cardHeaderStyle = "px-6 py-4 border-b border-gray-200";
@@ -105,6 +115,7 @@ export default function DocServiceTestPanel() {
 
   return (
     <div className="w-full max-w-6xl mx-auto p-4">
+      <LicenseSetting />
       <div className={cardHeaderStyle}>
         <h1 className={cardTitleStyle}>Document Service API Tester</h1>
         <p className={cardDescriptionStyle}>Test all DocService APIs with this interface</p>
@@ -135,6 +146,12 @@ export default function DocServiceTestPanel() {
             onClick={() => setActiveTab("advanced")}
           >
             Advanced
+          </button>
+          <button
+            className={activeTab === "commands" ? activeTabStyle : tabStyle}
+            onClick={() => setActiveTab("commands")}
+          >
+            Commands
           </button>
         </div>
 
@@ -747,6 +764,38 @@ export default function DocServiceTestPanel() {
             </div>
           </div>
         )}
+        {
+          activeTab === "commands" && (
+            <div className="space-y-6">
+              <div className={cardStyle}>
+                <div className={cardHeaderStyle}>
+                  <h2 className={cardTitleStyle}>Commands</h2>
+                </div>
+                <div className={cardContentStyle + " grid grid-cols-1 gap-4"}>
+                  <div>
+                    <label htmlFor="Command" className={labelStyle}>Command</label>
+                    <select name="" id="" onChange={(e) => setCommand(e.target.value)} className={selectStyle}>
+                      <option value="">Select</option>
+                      {
+                        Object.keys(prompts).map((key) => {
+                          return <option value={key}>{key}</option>
+                        })
+                      }
+                    </select>
+                  </div>
+                </div>
+                <div className={cardFooterStyle}>
+                  <button
+                    className={buttonStyle}
+                    onClick={excuteCommand}
+                  >
+                    Execute Command
+                  </button>
+                </div>
+              </div>
+            </div>
+          )
+        }
       </div>
 
       <div className="mt-8">

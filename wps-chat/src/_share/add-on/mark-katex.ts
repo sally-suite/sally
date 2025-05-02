@@ -665,13 +665,54 @@ export async function markdownToWordOOXML(markdown: string) {
 }
 
 function insertHtml(text: string) {
-    window.Application.ActiveDocument.Application.Selection.Range.InsertXML(text);
+    insertOoxml(text);
 }
-function insertOoxml(text: string) {
-    
-    window.Application.ActiveDocument.Application.Selection.Range.InsertXML(text);
-    console.log( window.Application.ActiveDocument.Application.Selection.Range.Start, window.Application.ActiveDocument.Application.Selection.Range.End)
+async function insertOoxml(xmlContent: string) {
+    // 获取文档和选区对象
+    var doc = window.Application.ActiveDocument;
+    var selection = doc.Application.Selection;
+    var selRange = selection.Range;
+
+    // 创建两个唯一标识符作为占位符
+    var timestamp = Date.now();
+    var startPlaceholder = "###START_XML_" + timestamp + "###";
+    var endPlaceholder = "###END_XML_" + timestamp + "###";
+
+    // 在当前光标位置插入两个占位符
+    selRange.InsertAfter(startPlaceholder + endPlaceholder);
+
+    // 先找到开始占位符
+    var findRange = doc.Range(0, doc.Content.End) as any;
+    findRange.Find.Execute(startPlaceholder);
+
+    // 选中开始占位符
+    findRange.Select();
+
+    // 删除开始占位符
+    selection.Range.Delete();
+
+    // 在相同位置插入XML内容
+    selection.Range.InsertXML(xmlContent);
+
+    // 现在找到结束占位符
+    findRange = doc.Range(0, doc.Content.End);
+    findRange.Find.Execute(endPlaceholder);
+
+    // 选中结束占位符
+    findRange.Select();
+
+    // 删除结束占位符
+    selection.Range.Delete();
+
+    // 此时光标应该已经位于插入内容的末尾
+    // 如果需要，可以显式地折叠选区
+    selection.Collapse(0);
 }
+// function insertOoxml(text: string) {
+
+//     window.Application.ActiveDocument.Application.Selection.Range.InsertXML(text);
+//     console.log( window.Application.ActiveDocument.Application.Selection.Range.Start, window.Application.ActiveDocument.Application.Selection.Range.End)
+// }
 
 /**
  * 将Markdown插入到Word文档中
@@ -710,7 +751,124 @@ export async function insertMarkdown(markdown: string) {
     }
 }
 
-
+/**
+ * 在WPS文档中插入脚注
+ * @param {Object} footnote 脚注对象
+ * @param {Object} range WPS文档范围对象
+ */
 export async function insertFootnoteToDoc(footnote: Footnote, range: any) {
-    return;
+    // 获取文档对象
+    const doc = window.wps.WpsApplication().ActiveDocument;
+
+    try {
+
+        // 阻止屏幕更新，提高效率
+        doc.Application.ScreenUpdating = false;
+
+        // 插入脚注
+        const footnoteElement = doc.Footnotes.Add(range);
+        footnoteElement.Range.Delete(); // 清除默认内容
+
+        // ----- 第一部分：作者和年份 -----
+        const authors = footnote.authors.map(author => `${author.lastName}, ${author.initials}`).join(", ");
+        const authorYearText = `${authors} (${footnote.year})`;
+
+        // 插入作者和年份
+        footnoteElement.Range.Text = authorYearText;
+
+        // ----- 第二部分：标题和超链接 -----
+        // 移动插入点到脚注末尾
+        const titleRange = footnoteElement.Range.Duplicate;
+        titleRange.Collapse(0); // 折叠到末尾
+
+        // 插入空格和标题
+        titleRange.Text = ` ${footnote.title}`;
+
+        // 创建标题的精确范围用于超链接
+        if (footnote.url && footnote.url.trim() !== '') {
+            const titleLinkRange = doc.Range();
+            titleLinkRange.SetRange(
+                footnoteElement.Range.Start + authorYearText.length,
+                footnoteElement.Range.Start + authorYearText.length + footnote.title.length + 1
+            );
+
+            // 添加超链接
+            doc.Hyperlinks.Add(titleLinkRange, footnote.url);
+        }
+
+        // ----- 第三部分：期刊信息（斜体） -----
+        if (footnote.journal) {
+            // 构建期刊文本
+            const journalName = footnote.journal.name || '';
+            const journalVolume = footnote.journal.volume || '';
+            const journalText = [journalName, journalVolume].filter(Boolean).join(" ");
+
+            // 创建一个新的范围用于期刊信息
+            const journalRange = doc.Range();
+            journalRange.SetRange(footnoteElement.Range.End, footnoteElement.Range.End);
+
+            // 插入空格和期刊信息
+            journalRange.Text = ` ${journalText}`;
+
+            // 为期刊设置斜体 - 创建精确的范围
+            const journalFormatRange = doc.Range();
+            journalFormatRange.SetRange(
+                journalRange.Start,
+                journalRange.Start + journalText.length + 1 // +1 for the space
+            );
+
+            // 应用斜体
+            journalFormatRange.Italic = true;
+
+            // ----- 第四部分：页码（非斜体） -----
+            if (footnote.journal.pages) {
+                // 创建一个新的范围用于页码
+                const pagesRange = doc.Range();
+                pagesRange.SetRange(footnoteElement.Range.End, footnoteElement.Range.End);
+
+                // 插入页码
+                pagesRange.Text = `, ${footnote.journal.pages}`;
+                pagesRange.Italic = false; // 确保页码不是斜体
+            }
+        }
+
+        // 恢复屏幕更新
+        doc.Application.ScreenUpdating = true;
+
+        return true;
+    } catch (error) {
+        // 确保恢复屏幕更新
+        try {
+            doc.Application.ScreenUpdating = true;
+        } catch (e) { }
+
+        console.error("插入脚注时出错:", error);
+        return false;
+    }
+}
+
+/**
+ * 使用示例
+ */
+function example() {
+    const footnoteData = {
+        authors: [
+            { lastName: "Smith", initials: "J.R." },
+            { lastName: "Johnson", initials: "M.A." }
+        ],
+        year: "2023",
+        title: "研究论文标题",
+        url: "https://example.com/paper",
+        journal: {
+            name: "学术期刊",
+            volume: "45",
+            pages: "123-145"
+        }
+    };
+
+    // 获取当前选定的范围
+    const range = wps.WpsApplication().Selection.Range;
+
+    // 插入脚注
+    insertFootnoteToDoc(footnoteData, range);
 }

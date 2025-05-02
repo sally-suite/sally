@@ -23,6 +23,10 @@
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true
   },
-  "include": ["src/**/*", "types/**/*"],
+  "include": [
+    "src/**/*", 
+    "../packages/chat-list/**/*",
+    "types/**/*"
+  ],
   "exclude": ["node_modules"]
 }

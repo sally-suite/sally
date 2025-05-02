@@ -2,6 +2,8 @@ import Util from '../js/util.js'
 import SystemDemo from '../js/systemdemo.js'
 import { SITE } from '../config/constants'
 import images from './images.js'
+import commands from '../../writing'
+import util from '../js/util.js'
 
 /* global wps:false */
 var WebNotifycount = 0;
@@ -38,11 +40,15 @@ var ribbon = {
             tskpane.Visible = !tskpane.Visible
         }
     },
-    executeCommand: function (command) {
-        
+    executeCommand: async function (name) {
+        const command = commands[name]
+        if (command) {
+            await command()
+        } else {
+            console.error(`Command ${name} not found`)
+        }
     },
     OnAction: function (control) {
-        alert(1)
         const eleId = control.Id
         const [btn, type, name] = eleId.split("_");
         switch (type) {
@@ -53,10 +59,10 @@ var ribbon = {
                 this.openSidePanel(name, `${SITE}/${name}/index.html`)
                 break;
             case "command":
-
+                this.executeCommand(name)
                 break;
             default:
-                this.openSidePanel(name, `${SITE}/doc-chat/index.html`)
+                this.openSidePanel(name, `${util.GetUrlPath()}`)
                 break;
         }
         return true
