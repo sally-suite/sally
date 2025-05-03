@@ -9,7 +9,7 @@
 	"license": "MIT",
 	"private": true,
 	"scripts": {
-		"build": "rm -rf ../web-chat/public/wps-chat && node ./script/build-cdn.mjs && cp -r ./dist/public ../web-chat/public/wps-chat",
+		"build": "node ./script/build-cdn.mjs",
 		"dev1": "cross-env NODE_ENV=development webpack serve --config webpack.dev.config.js --mode development --name doc-chat",
 		"mock": "cross-env NODE_ENV=development MOCK=true webpack serve --config webpack.dev.config.js --mode development --name ",
 		"watch": "cross-env NODE_ENV=development webpack --mode development --watch",

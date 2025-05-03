@@ -187,8 +187,9 @@ module.exports = async (env, options) => {
       new CopyWebpackPlugin({
         patterns: [
           {
-            from: path.resolve(__dirname, "public"),
-            to: path.resolve(__dirname, "dist/public"),
+            // from: path.resolve(__dirname, "public"),
+            from: `src/${name}/public`,
+            to: path.resolve(__dirname, `dist/${name}/public`),
             noErrorOnMissing: true, // 不存在时忽略
           },
           {

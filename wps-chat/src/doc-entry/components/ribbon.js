@@ -71,10 +71,10 @@ var ribbon = {
 
   GetImage: function (control) {
     const eleId = control.Id;
-    const url=`${SITE}/public/${images[eleId]}`;
+    // const url=`${SITE}/public/${images[eleId]}`;
     // debugger;
     // console.log(util.GetUrlPath()+'/'+images[eleId]);
-    return '/wps-chat/public/'+images[eleId];
+    return "/public/" + images[eleId];
   },
 
   OnNewDocumentApiEvent: function (doc) {
