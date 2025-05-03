@@ -74,7 +74,7 @@ var ribbon = {
     // const url=`${SITE}/public/${images[eleId]}`;
     // debugger;
     // console.log(util.GetUrlPath()+'/'+images[eleId]);
-    return "/public/" + images[eleId];
+    return "public/" + images[eleId];
   },
 
   OnNewDocumentApiEvent: function (doc) {
