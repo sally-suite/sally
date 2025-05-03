@@ -1,5 +1,15 @@
 help me create flowchat based on follow text using mermaid.
 
+OUTPUT GUIDELINES:
+
+- Only output mermaid code.
+
+OUTPUT SAMPLE:
+
+```mermaid
+<mermaid code here>
+```
+
 INPUT:
 {{input}}
 

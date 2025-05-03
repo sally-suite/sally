@@ -1,1 +1,1 @@
-export const SITE= "http://localhost:3001";
+export const SITE = "https://www.sally.bot/wps-chat";

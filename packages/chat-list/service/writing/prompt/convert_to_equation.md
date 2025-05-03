@@ -15,6 +15,7 @@ Please maintain proper LaTeX syntax including:
 - Use \sum, \prod, \int for summation, product and integral symbols
 - Include proper spacing with \space or ;
 - Use \left( and \right) for dynamic parentheses sizing"
+- Only respond with the converted LaTeX formula wrapped in single or double dollar signs
 
 INPUT:
 {{input}}

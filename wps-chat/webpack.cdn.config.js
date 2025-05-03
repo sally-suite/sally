@@ -187,19 +187,19 @@ module.exports = async (env, options) => {
       new CopyWebpackPlugin({
         patterns: [
           {
-            from: path.resolve(__dirname, "assets"),
-            to: path.resolve(__dirname, "dist/assets"),
+            from: path.resolve(__dirname, "public"),
+            to: path.resolve(__dirname, "dist/public"),
+            noErrorOnMissing: true, // 不存在时忽略
           },
           {
-            from: "manifest*.xml",
-            to: path.resolve(__dirname, "dist/[name]" + "[ext]"),
-            transform(content) {
-              if (isProd) {
-                return content.toString().replace(new RegExp(urlDev, "g"), urlProd);
-              } else {
-                return content;
-              }
-            },
+            from: `src/${name}/*.xml`,
+            to: path.resolve(__dirname, `dist/${name}/[name][ext]`),
+            noErrorOnMissing: true,
+          },
+          {
+            from: `src/${name}/publish*.html`,
+            to: path.resolve(__dirname, `dist/${name}/[name][ext]`),
+            noErrorOnMissing: true,
           },
         ],
       }),
