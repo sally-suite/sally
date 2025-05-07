@@ -249,12 +249,12 @@ function processHeading(node: HTMLElement) {
     const level = parseInt(node.tagName[1]);
 
     // 字体大小数组
-    const fontSizes = [16, 14, 12, 12, 10.5]; // H1 -> 16pt, H2 -> 14pt, H3 -> 12pt, H4 -> 12pt, H5 -> 10.5pt
+    const fontSizes = [20, 16, 14, 12, 12, 10.5]; // H1: 20pt, H2: 16pt, H3: 14pt, H4: 12pt, H5: 12pt, H6: 10.5pt
     const fontSize = fontSizes[level - 1] || 10.5; // 默认字体大小为 10.5pt
     const color = level <= 2 ? "000000" : "000000"; // 暂时所有标题使用黑色
     const escapedText = escapeXmlSpecialChars(node.textContent);
     const spacing = 120; // 6pt 上下间距
-    const isBold = level <= 3;
+    const isBold = level <= 4;
     const boldTag = isBold ? "<w:b/>" : "";
 
     return `
