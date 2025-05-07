@@ -293,7 +293,7 @@ export const registSelectEvent = (callback: (text: string) => void) => {
     try {
         const app = wps.WpsApplication() as typeof window.Application;
 
-        function OnSelectionChanged(selection:any) {
+        function OnSelectionChanged() {
             // console.log(selection)
             // // 获取当前选择
             // var selection = wps.WpsApplication().ActiveDocument.Range(
@@ -301,11 +301,19 @@ export const registSelectEvent = (callback: (text: string) => void) => {
             //     wps.WpsApplication().Selection.End
             // );
             // console.log("当前选择内容:", selection.Text);
-            if(selection.Text){
-                callback(selection.Text.trim());
-            }else{
-                callback("");
-            }
+
+            setTimeout(() => {
+                var selection = wps.WpsApplication().ActiveDocument.Range(
+                    wps.WpsApplication().Selection.Start,
+                    wps.WpsApplication().Selection.End
+                );
+
+                if (selection.Text) {
+                    callback(selection.Text.trim());
+                } else {
+                    callback("");
+                }
+            }, 300);
         }
 
         // 在WPS加载项开发中
