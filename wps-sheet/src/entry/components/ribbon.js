@@ -54,7 +54,7 @@ var ribbon = {
     const [btn, type, name] = eleId.split("_");
     switch (type) {
       case "agent":
-        this.openSidePanel(name, `${SITE}/doc-chat/index.html?agent=${name}`);
+        this.openSidePanel(name, `${SITE}/sheet-chat/index.html?agent=${name}`);
         break;
       case "page":
         this.openSidePanel(name, `${SITE}/${name}/index.html`);
