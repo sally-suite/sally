@@ -724,8 +724,8 @@ export const insertImage = async (
         // 插入图片
         const picture = sheet.Shapes.AddPicture(
             tempFilePath,
-            false,  // 链接到文件
-            true,   // 保存到文档
+            0,      // 链接到文件
+            0,      // 保存到文档
             left,   // 左边位置
             top,    // 顶部位置
             width,  // 宽度
@@ -1029,20 +1029,20 @@ export async function clearHighlightRows() {
  */
 export const registSelectEvent = async (callback) => {
     // 确保WPS已经初始化
-    if ( !wps.ApiEvent) {
+    if (!wps.ApiEvent) {
         console.error("WPS API未正确加载");
-        return () => {};
+        return () => { };
     }
-    
+
     // 处理选择变化时获取选择区域的值
     const handleSelectionChanged = async () => {
         const app = wps.EtApplication();
         const activeSheet = app.ActiveSheet;
         const selection = app.Selection as any;
-        
+
         // 获取选择区域的地址
         const address = selection.Address();
-        
+
         // 获取选择区域的值
         const values = [];
         for (let i = 1; i <= selection.Rows.Count; i++) {
@@ -1053,10 +1053,10 @@ export const registSelectEvent = async (callback) => {
             }
             values.push(rowValues);
         }
-        
+
         return { values, address };
     };
-    
+
     // 注册选择变化事件
     const selectionChangedHandler = async (doc) => {
         try {
@@ -1067,10 +1067,10 @@ export const registSelectEvent = async (callback) => {
             console.error("处理选择变化事件出错:", error);
         }
     };
-    
+
     // 使用WPS的ApiEvent注册事件监听
     wps.ApiEvent.AddApiEventListener("SheetSelectionChange", selectionChangedHandler);
-    
+
     // 返回取消注册的函数
     return () => {
         wps.ApiEvent.RemoveApiEventListener("SheetSelectionChange", selectionChangedHandler);
