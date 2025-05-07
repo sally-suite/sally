@@ -212,7 +212,7 @@ function isTableCellCurrency(text: string): boolean {
 //     return text;
 // }
 
-function processHeading(node: HTMLElement) {
+function processHeading1(node: HTMLElement) {
     const level = parseInt(node.tagName[1]);
     const fontSize = 20 - (level - 1) * 2; // H1: 20pt, H2: 18pt, H3: 16pt, etc.
     const color = level <= 2 ? "000000" : "000000"; // Darker blue for H1 and H2, lighter for others
@@ -244,6 +244,48 @@ function processHeading(node: HTMLElement) {
         <w:p> </w:p>
     `;
 }
+
+function processHeading(node: HTMLElement) {
+    const level = parseInt(node.tagName[1]);
+
+    // 字体大小数组
+    const fontSizes = [16, 14, 12, 12, 10.5]; // H1 -> 16pt, H2 -> 14pt, H3 -> 12pt, H4 -> 12pt, H5 -> 10.5pt
+    const fontSize = fontSizes[level - 1] || 10.5; // 默认字体大小为 10.5pt
+    const color = level <= 2 ? "000000" : "000000"; // 暂时所有标题使用黑色
+    const escapedText = escapeXmlSpecialChars(node.textContent);
+    const spacing = 120; // 6pt 上下间距
+    const isBold = level <= 3;
+    const boldTag = isBold ? "<w:b/>" : "";
+
+    return `
+        <w:p> </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="Heading${level}"/>
+                <w:spacing w:before="${spacing}" w:after="${spacing}"/>
+                <w:rPr>
+                    <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>
+                    <w:sz w:val="${fontSize * 2}"/>
+                    <w:szCs w:val="${fontSize * 2}"/>
+                    <w:color w:val="${color}"/>
+                    ${boldTag}
+                </w:rPr>
+            </w:pPr>
+            <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>
+                    <w:sz w:val="${fontSize * 2}"/>
+                    <w:szCs w:val="${fontSize * 2}"/>
+                    <w:color w:val="${color}"/>
+                    ${boldTag}
+                </w:rPr>
+                <w:t>${escapedText}</w:t>
+            </w:r>
+        </w:p>
+        <w:p> </w:p>
+    `;
+}
+
 
 /**
  * 转换HTML为OOXML

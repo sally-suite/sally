@@ -39,9 +39,20 @@ Conversion Rules:
    - Use standard Markdown table syntax with | and -
 
 6. Special Elements:
+
    - Convert \quote{...} to > blockquotes
    - Convert \href{url}{text} to [text](url)
    - Handle figure captions and references appropriately
+
+7. Header mapping:
+
+| LaTeX Title Command | Markdown Title Level |
+| ------------------- | -------------------- |
+| `\section{}`        | `#`                  |
+| `\subsection{}`     | `##`                 |
+| `\subsubsection{}`  | `###`                |
+| `\paragraph{}`      | `####`               |
+| `\subparagraph{}`   | `#####`              |
 
 Output Requirements:
 
