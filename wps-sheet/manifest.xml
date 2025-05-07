@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<JsPlugin>
+  <ApiVersion>1.0.0</ApiVersion>
+  <Name>Sally</Name>
+  <Description>Sally Suite Office AI Tools</Description>
+  <Functions>
+    <Uri>/functions.json</Uri>
+    <Namespace>AI</Namespace>
+  </Functions>
+</JsPlugin>

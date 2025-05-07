@@ -30,16 +30,16 @@ function getCssLoaders() {
 // const isProd = process.env.NODE_ENV === "production";
 
 const ExtConfig = {
-  "sheet-chat": [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".office.ts", ".office.tsx"],
-  python: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".office.ts", ".office.tsx"],
+  "sheet-chat": [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".wps.ts", ".wps.tsx"],
+  python: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".wps.ts", ".wps.tsx"],
   "python-slide": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
-  vba: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".office.ts", ".office.tsx"],
-  "doc-chat": [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".office.ts", ".office.tsx"],
-  "slide-chat": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts", ".office.ts", ".office.tsx"],
-  "generate-slides": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts", ".office.ts", ".office.tsx"],
-  jupyter: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".office.ts", ".office.tsx"],
-  references: [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".office.ts", ".office.tsx"],
-  latex: [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".office.ts", ".office.tsx"],
+  vba: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".wps.ts", ".wps.tsx"],
+  "doc-chat": [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".wps.ts", ".wps.tsx"],
+  "slide-chat": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts", ".wps.ts", ".wps.tsx"],
+  "generate-slides": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts", ".wps.ts", ".wps.tsx"],
+  jupyter: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".wps.ts", ".wps.tsx"],
+  references: [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".wps.ts", ".wps.tsx"],
+  latex: [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".wps.ts", ".wps.tsx"],
 };
 
 const ExtArray = ExtConfig[name] || [];

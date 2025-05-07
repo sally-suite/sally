@@ -1,0 +1,74 @@
+<customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="ribbon.OnAddinLoad">
+    <ribbon startFromScratch="false">
+        <tabs>
+            <tab id="wpsAddinTab" label="Sally">
+                <group id="devGroup" label="Sally助手">
+                    <button id="btn_dev_sally" label="启动测试" onAction="ribbon.OnAction" getImage="ribbon.GetImage" getVisible="ribbon.OnGetVisible" size="large"/>
+                    <separator id="separator1"/>
+                </group>
+                <group id="sallyHelperGroup" label="Sally助手">
+                    <button id="btn_agent_sally" label="启动 Sally" onAction="ribbon.OnAction" getImage="ribbon.GetImage" getVisible="ribbon.OnGetVisible" size="large"/>
+                    <separator id="separator1"/>
+                </group>
+
+                <group id="documentGroup" label="论文">
+                    <button id="btn_agent_paper" label="论文助手" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <box id="docRow1" boxStyle="horizontal">
+                        <box id="writingColumn3" boxStyle="vertical">
+                            <button id="btn_page_references" label="参考文献" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
+                            <button id="btn_agent_formula" label="公式助手" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
+                        </box>
+                        <box id="writingColumn3" boxStyle="vertical">
+                            <button id="btn_agent_uml" label="流程图助手" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
+                            <button id="btn_page_latex" label="LaTeX转Word" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
+                        </box>
+                    </box>
+                    <separator id="separator1"/>
+                </group>
+                <group id="dataGroup" label="数据分析">
+                    <button id="btn_agent_python" label="数据分析" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <separator id="separator3"/>
+                </group>
+
+                <group id="imageGroup" label="图像扫描">
+                    <button id="btn_agent_vision" label="图像扫描器" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <separator id="separator4"/>
+                </group>
+
+                <group id="writingGroup" label="写作">
+                    <button id="btn_command_makeLonger" label="扩写" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <button id="btn_command_contineWrite" label="续写" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <box id="writingRow1" boxStyle="horizontal">
+                        <box id="writingColumn1" boxStyle="vertical">
+                            <button id="btn_command_makeShorter" label="缩写" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
+                            <button id="btn_command_paraphrase" label="改写" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
+                        </box>
+                        <box id="writingColumn3" boxStyle="vertical">
+                            <button id="btn_command_summarize" label="总结" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
+                            <button id="btn_command_addCitation" label="引用" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
+                        </box>
+                    </box>
+                </group>
+
+                <group id="reviewGroup" label="审阅">
+                    <button id="btn_command_spellCheck" label="拼写检查" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <button id="btn_command_grammarCheck" label="拼写和语法" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <button id="btn_command_removeAllComments" label="删除评论" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <separator id="separator6"/>
+                </group>
+                <group id="tableGroup" label="文本转换">
+                    <button id="btn_command_convertToTable" label="转换为表格" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <button id="btn_command_convertToList" label="转为列表" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <box id="writingColumn3" boxStyle="vertical">
+                        <button id="btn_command_convertToFlowchart" label="转为流程图" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
+                        <button id="btn_command_convertToEquation" label="转为公式" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
+                    </box>
+                    <separator id="separator7"/>
+                </group>
+                <group id="helpGroup" label="帮助">
+                    <button id="btn_agent_eric" label="帮助" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                </group>
+            </tab>
+        </tabs>
+    </ribbon>
+</customUI>

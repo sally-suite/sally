@@ -1120,7 +1120,7 @@ export const getActiveRange = async () => {
 interface IValuesParams {
     column: number;
     title: string;
-    summarize_by: Excel.AggregationFunction | "Unknown" | "Automatic" | "Sum" | "Count" | "Average" | "Max" | "Min" | "Product" | "CountNumbers" | "StandardDeviation" | "StandardDeviationP" | "Variance" | "VarianceP";
+    summarize_by:  "Unknown" | "Automatic" | "Sum" | "Count" | "Average" | "Max" | "Min" | "Product" | "CountNumbers" | "StandardDeviation" | "StandardDeviationP" | "Variance" | "VarianceP";
     show_as: string;
     chatType: string;
 }

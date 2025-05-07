@@ -58,7 +58,7 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
       "chat-list": fileURLToPath(new URL('../packages/chat-list', import.meta.url)),
     },
-    extensions: ['.vite.ts','.vite.tsx','.mjs', '.js', '.ts', '.jsx', '.tsx', '.json'], // 添加扩展名解析顺序
+    extensions: ['.vite.ts','.vite.tsx','.wps.ts','.wps.tsx','.mjs', '.js', '.ts', '.jsx', '.tsx', '.json'], // 添加扩展名解析顺序
   },
   server: {
     host: '0.0.0.0'

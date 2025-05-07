@@ -1,0 +1,26 @@
+import { IDocService } from 'chat-list/types/api/doc'
+import {
+  insertText, insertTable, getSelectedText, registSelectEvent, runScript, insertImage, getDocumentContent,
+  getSelectedImageInfo, deselect, insertParagraph, insertTitle,
+  removeLineBreaks, openDialog, insertFootnote,showSidePanel
+} from '../add-on/doc'
+
+
+class DocService implements IDocService {
+  insertTable = insertTable;
+  insertImage = insertImage;
+  insertText = insertText;
+  insertFootnote = insertFootnote;
+  getSelectedText = getSelectedText;
+  getDocumentContent = getDocumentContent;
+  getSelectedImageInfo = getSelectedImageInfo;
+  registSelectEvent?: (callback: (text: string) => void) => Promise<void> = registSelectEvent;
+  runScript = runScript;
+  deselect = deselect;
+  insertTitle = insertTitle;
+  insertParagraph = insertParagraph;
+  removeLineBreaks = removeLineBreaks;
+  openDialog = openDialog;
+  showSidePanel=showSidePanel
+}
+export default new DocService();
