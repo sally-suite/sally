@@ -62,6 +62,7 @@ Output Requirements:
 - Ensure proper spacing between elements
 - Maintain document readability
 - Preserve original formatting intent
+- Output title levels according to the provided mapping table
 - **Use $ wrap inline math and $$ wrap display math**
 
 Please format your output so it renders directly in the Markdown viewer without showing any markup syntax. Treat this as a visual conversion rather than a code transformation.
@@ -77,7 +78,7 @@ Input:
 
 Output (rendered):
 
-# Introduction
+## Introduction
 
 **Important note:** This is a _sample_ document.
 
