@@ -48,11 +48,12 @@ Conversion Rules:
 
 | LaTeX Title Command | Markdown Title Level |
 | ------------------- | -------------------- |
-| `\section{}`        | `#`                  |
-| `\subsection{}`     | `##`                 |
-| `\subsubsection{}`  | `###`                |
-| `\paragraph{}`      | `####`               |
-| `\subparagraph{}`   | `#####`              |
+| `\title{}`          | `#`                  |
+| `\section{}`        | `##`                 |
+| `\subsection{}`     | `###`                |
+| `\subsubsection{}`  | `####`               |
+| `\paragraph{}`      | `#####`              |
+| `\subparagraph{}`   | `######`             |
 
 Output Requirements:
 
