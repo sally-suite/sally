@@ -215,10 +215,16 @@ function isTableCellCurrency(text: string): boolean {
 
 function processHeading(node: HTMLElement) {
     const level = parseInt(node.tagName[1]);
-    const fontSize = 20 - (level - 1) * 2; // H1: 20pt, H2: 18pt, H3: 16pt, etc.
-    const color = level <= 2 ? "000000" : "000000"; // Darker blue for H1 and H2, lighter for others
-    const spacing = 240 + (6 - level) * 60; // More spacing for higher level headings
+
+    // 字体大小数组
+    const fontSizes = [16, 14, 12, 12, 10.5]; // H1 -> 16pt, H2 -> 14pt, H3 -> 12pt, H4 -> 12pt, H5 -> 10.5pt
+    const fontSize = fontSizes[level - 1] || 10.5; // 默认字体大小为 10.5pt
+    const color = level <= 2 ? "000000" : "000000"; // 暂时所有标题使用黑色
     const escapedText = escapeXmlSpecialChars(node.textContent);
+    const spacing = 120; // 6pt 上下间距
+    const isBold = level <= 3;
+    const boldTag = isBold ? "<w:b/>" : "";
+
     return `
         <w:p> </w:p>
         <w:p>
@@ -230,6 +236,7 @@ function processHeading(node: HTMLElement) {
                     <w:sz w:val="${fontSize * 2}"/>
                     <w:szCs w:val="${fontSize * 2}"/>
                     <w:color w:val="${color}"/>
+                    ${boldTag}
                 </w:rPr>
             </w:pPr>
             <w:r>
@@ -238,6 +245,7 @@ function processHeading(node: HTMLElement) {
                     <w:sz w:val="${fontSize * 2}"/>
                     <w:szCs w:val="${fontSize * 2}"/>
                     <w:color w:val="${color}"/>
+                    ${boldTag}
                 </w:rPr>
                 <w:t>${escapedText}</w:t>
             </w:r>

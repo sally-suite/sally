@@ -24,7 +24,7 @@
     "push:code": "git add . && git commit -m release && git push",
     "push:table": "npm run build:sheet && npm run build:office && npm run push:web && npm run push:code",
     "push:doc": "npm run build:doc && npm run push:web && npm run push:code",
-    "push:all": "npm run build:sheet && npm run build:doc && npm run build:slide && npm run build:outlook && npm run build:chat && npm run build:office && npm run push:web && npm run push:code",
+    "push:all": "npm run build:sheet && npm run build:doc && npm run build:slide && npm run build:outlook && npm run build:chat && npm run build:office && npm run build:wps && npm run push:web && npm run push:code",
     "push:office-chat": "npm run build:office && npm run build:chat && npm run push:web && npm run push:code",
     "push:wps": "npm run build:wps && npm run push:web && npm run push:code",
     "build-dev:sheet": "cd sheet-chat && npm run build:dev ",
