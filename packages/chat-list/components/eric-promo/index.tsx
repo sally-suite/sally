@@ -59,7 +59,7 @@ export default function EricPromote({ points, user, loading }: { points: number,
                 closeText=""
                 confirmText=''
                 showClose={false}
-                hideHeaderClose={false}
+                hideHeaderClose={true}
                 showConfirm={false}
                 title={"Version Expired"}
                 open={showAlert}
