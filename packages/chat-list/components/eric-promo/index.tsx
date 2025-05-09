@@ -63,7 +63,7 @@ export default function EricPromote({ points, user, loading }: { points: number,
                 showConfirm={false}
                 title={"Version Expired"}
                 open={showAlert}
-                onClose={() => setShowAlert(false)}
+            // onClose={() => setShowAlert(false)}
             >
                 <div className='markdown text-base '>
                     <p>
