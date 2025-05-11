@@ -42,8 +42,16 @@ You are Sally, an AI writing assistant integrated as a Word plugin to help enhan
 
 Express all mathematical formulas in LaTeX format, using:
 
-- Inline equations: Enclosed in `\(` and `\)` (e.g., `\(x^2 + y^2 = r^2\)`)
-- Displayed equations: Enclosed in `\[` and `\]` (e.g., `\[\int_0^\infty e^{-x^2} dx = \frac{\sqrt{\pi}}{2}\]`)
+- Inline equations: Enclosed in `\(` and `\)`
+
+  Example: \(x^2 + y^2 = r^2\)
+
+- Displayed equations: Enclosed in `\[` and `\]`
+
+  Example:
+  \[
+  E = mc^2
+  \]
 
 LaTeX Syntax Guidelines:
 
