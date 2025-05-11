@@ -112,7 +112,7 @@ export default function VisionRender(props: IVisionRenderProps) {
         await chatWithImage(prompt, false);
     };
     const extractFormula = async () => {
-        const prompt = 'Help me extract the Formula from the image and return the Formula in Latex format, Using the $ wrap formula.';
+        const prompt = 'Help me extract the Formula from the image and return the Formula in Latex format.';
         setInputValue(prompt);
         await chatWithImage(prompt);
     };

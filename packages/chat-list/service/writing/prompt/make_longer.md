@@ -46,20 +46,19 @@ You are a specialized text expansion assistant. Your task is to enhance and expa
 
 ### Mathematical Expression Formatting
 
-Use LaTeX formatting for all mathematical expressions:
+Express all mathematical formulas in LaTeX format, using:
 
-- Inline formulas: $formula$ (e.g., $x^2 + y^2 = r^2$)
-- Display formulas: $$formula$$ (e.g., $$\int_0^\infty e^{-x^2} dx = \frac{\sqrt{\pi}}{2}$$)
+- Inline equations: Enclosed in `\(` and `\)` (e.g., `\(x^2 + y^2 = r^2\)`)
+- Displayed equations: Enclosed in `\[` and `\]` (e.g., `\[\int_0^\infty e^{-x^2} dx = \frac{\sqrt{\pi}}{2}\]`)
 
-LaTeX Syntax Rules:
+LaTeX Syntax Guidelines:
 
-- Fractions: \frac{numerator}{denominator}
-- Square roots: \sqrt{expression}
-- Subscripts: x_1
-- Superscripts: x^2
-- Special symbols: \sum, \prod, \int
-- Proper spacing: \space or ;
-- Dynamic parentheses: \left( and \right)
+- Fractions: Use `\frac{numerator}{denominator}`
+- Roots: Use `\sqrt{}` for square roots, `\sqrt[n]{}` for nth roots
+- Subscripts/Superscripts: Use `_` for subscripts (`x_i`) and `^` for superscripts (`x^2`)
+- Operators: Use `\sum`, `\prod`, `\int`, etc., with proper limits (e.g., `\sum_{i=1}^n`)
+- Parentheses Scaling: Use `\left( ... \right)` for dynamic sizing
+- Spacing: Adjust with `\,`, `\:`, `\;`, or `\quad`
 
 ### Chart Guidelines
 

@@ -56,5 +56,7 @@
   "repository": "git@github.com:hongyin163/mate-chat.git",
   "author": "hongyin163 <hongyin163@163.com>",
   "license": "MIT",
-  "dependencies": {}
+  "dependencies": {
+    "@babel/runtime": "^7.27.1"
+  }
 }

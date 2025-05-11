@@ -9,7 +9,7 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
 // import docApi from '@api/doc';
-// import mark from './mark.txt';
+import mark from './mark.txt';
 // import introduction from './prompt/introduction.md'
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -62,15 +62,15 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
       //   code: 'test1',
       //   name: 'test1'
       // },
-      // {
-      //   code: 'test2',
-      //   name: 'test2'
-      // }
+      {
+        code: 'test2',
+        name: 'test2'
+      }
     ];
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    // const { appendMsg, setPlugins, plugins } = this.context;
-    // appendMsg(this.buildChatMessage(mark, 'text'))
+    const { appendMsg, setPlugins, plugins } = this.context;
+    appendMsg(this.buildChatMessage(mark, 'text'))
     // docApi.insertText(mark)
   };
   onSend = (input: IChatMessage) => {

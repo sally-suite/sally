@@ -1,13 +1,21 @@
+金额 $12,$232，$1212.2323，$222
 
-下面是一个心形图案的SVG代码`=SUM(A,B)`：
+余弦相似度的公式如下：
 
-```bash
-docker run -it --rm -p 8080:8080 -v $(pwd):/app -w /app node:14.17.0-alpine node index.js
-```
+\[
+\text{Cosine Similarity} = \frac{A \cdot B}{\|A\| \|B\|} = \frac{\sum_{i=1}^{n} A_i B_i}{\sqrt{\sum_{i=1}^{n} A_i^2} \sqrt{\sum_{i=1}^{n} B_i^2}}
+\]
 
-你好
+其中：
+- \(A\) 和 \(B\) 是两个向量。
+- \(A \cdot B\) 表示向量 \(A\) 和 \(B\) 的点积。
+- \(\|A\|\) 和 \(\|B\|\) 分别表示向量 \(A\) 和 \(B\) 的范数（模）。
 
-```sh
-docker run -it --rm -p 8080:8080 -v $(pwd):/app -w /app node:14.17.0-alpine node index.js
-```
-哈哈
+
+余弦相似度是一种用于衡量两个非零向量在空间中夹角的相似度的度量。它常用于信息检索和文本挖掘中，尤其是在比较文档或用户之间的相似性时。 (doc-chat.3dea73fa6e209cdc9cf1.js, line 1)
+
+余弦相似度的公式如下：
+
+$$
+\text{Cosine Similarity} = \frac{A \cdot B}{\|A\| \|B\|}
+$$

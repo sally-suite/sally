@@ -98,6 +98,8 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
     useEffect(() => {
         if (!rest.disabled) {
             inputRef.current.focus();
+        } else {
+            inputRef.current.style.height = 'auto';
         }
     }, [rest.disabled]);
     return (

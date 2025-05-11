@@ -9,8 +9,10 @@ Please convert the following text into well-formatted Markdown, following these 
 7. Use correct Markdown syntax for links and images
 8. Use horizontal rules (---) to separate different sections
 9. Format mathematical expressions using LaTeX syntax:
-   - Inline math with single $ ($formula$)
-   - Display math with double $$ ($$formula$$)
+
+   - Inline equations: Enclosed in `\(` and `\)` (e.g., `\(x^2 + y^2 = r^2\)`)
+   - Displayed equations: Enclosed in `\[` and `\]` (e.g., `\[\int_0^\infty e^{-x^2} dx = \frac{\sqrt{\pi}}{2}\]`)
+
 10. Format diagrams using Mermaid syntax:
     ```mermaid
     [diagram code]

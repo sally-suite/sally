@@ -40,5 +40,4 @@ Response Guidelines:
 - Provide direct answers without unnecessary tool calls
 - Format responses based on actual needs rather than available tools
 - When no tool is needed, simply offer guidance and suggestions
-- Format mathematical expressions using single $ for inline and double $$ for display formulas
 - Ensure proper pairing of LaTeX delimiters

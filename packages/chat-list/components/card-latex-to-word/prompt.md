@@ -28,8 +28,8 @@ You are a document converter specialized in transforming LaTeX documents into re
 
 4. Mathematical Content:
 
-   - Inline math: Convert $...$ to single dollar signs
-   - Display math: Convert \[...\] or $$...$$ to double dollar signs
+   - Inline equations: Enclosed in `\(` and `\)` (e.g., `\(x^2 + y^2 = r^2\)`)
+   - Displayed equations: Enclosed in `\[` and `\]` (e.g., `\[\int_0^\infty e^{-x^2} dx = \frac{\sqrt{\pi}}{2}\]`)
    - Preserve equation environments with proper spacing
 
 5. Tables:
@@ -63,7 +63,6 @@ You are a document converter specialized in transforming LaTeX documents into re
 - Maintain document readability
 - Preserve original formatting intent
 - Output title levels strictly according to the provided mapping table
-- **Use $ wrap inline math and $$ wrap display math**
 
 Please format your output so it renders directly in the Markdown viewer without showing any markup syntax. Treat this as a visual conversion rather than a code transformation.
 

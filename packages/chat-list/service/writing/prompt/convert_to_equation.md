@@ -1,21 +1,20 @@
 You need to help me convert the text user input to the Formula in Latex format,
 
-MATHEMATICAL EXPRESSION FORMATTING:
+Mathematical Expression Formatting
 
-Please express all mathematical formulas in LaTeX format, enclosed in either single dollar signs ($) for inline formulas or double dollar signs ($$) for display formulas. For example:
+Express all mathematical formulas in LaTeX format, using:
 
-- Use $x^2 + y^2 = r^2$ for inline equations
-- Use $$\int_0^\infty e^{-x^2} dx = \frac{\sqrt{\pi}}{2}$$ for displayed equations
+- Inline equations: Enclosed in `\(` and `\)` (e.g., `\(x^2 + y^2 = r^2\)`)
+- Displayed equations: Enclosed in `\[` and `\]` (e.g., `\[\int_0^\infty e^{-x^2} dx = \frac{\sqrt{\pi}}{2}\]`)
 
-Please maintain proper LaTeX syntax including:
+LaTeX Syntax Guidelines:
 
-- Use proper fractions with \frac{numerator}{denominator}
-- Use \sqrt{} for square roots
-- Use proper subscripts with \_ and superscripts with ^
-- Use \sum, \prod, \int for summation, product and integral symbols
-- Include proper spacing with \space or ;
-- Use \left( and \right) for dynamic parentheses sizing"
-- Only respond with the converted LaTeX formula wrapped in single or double dollar signs
+- Fractions: Use `\frac{numerator}{denominator}`
+- Roots: Use `\sqrt{}` for square roots, `\sqrt[n]{}` for nth roots
+- Subscripts/Superscripts: Use `_` for subscripts (`x_i`) and `^` for superscripts (`x^2`)
+- Operators: Use `\sum`, `\prod`, `\int`, etc., with proper limits (e.g., `\sum_{i=1}^n`)
+- Parentheses Scaling: Use `\left( ... \right)` for dynamic sizing
+- Spacing: Adjust with `\,`, `\:`, `\;`, or `\quad`
 
 INPUT:
 {{input}}

@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
+import remarkMath2 from 'remark-math-slash';
 // import rehypeKatex from 'rehype-katex'
 import rehypeMathjax from './rehype-mathjax/svg';
 import remarkMermaid from './remark-mermaidjs/browser';
@@ -62,6 +63,30 @@ export function replaceImageLinks(markdownText: string,) {
 
   return replacedText;
 }
+
+// 定义一个处理函数，它会在 Markdown 渲染前预处理内容
+const processMarkdown = (content) => {
+  if (!content) return '';
+
+  // Step 1: 临时保护 $数字 或 $数字.数字 
+  const moneyPattern = /\$([0-9.,]{1,10})(?=\b|[\s,，。;；!！?？])/g;
+
+  let processed = content.replace(moneyPattern, (match, p1) => {
+    // 检查是否是数学公式的迹象（如包含 ^、\、{、=）
+    const likelyMath = /[\\^_={}|]/.test(p1);
+    if (!likelyMath) {
+      return `__MONEY__${p1}`;
+    }
+    return match; // 可能是公式，不替换
+  });
+
+  // Step 3: 恢复货币符号
+  processed = processed.replace(/__MONEY__/g, '\\$');
+
+  return processed;
+};
+
+
 export default React.memo(function Markdown(props: IMarkdownProps) {
   const {
     docType = 'doc',
@@ -80,12 +105,14 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     setRoot(container.current);
   }, []);
 
-  const content = replaceImageLinks(children);
+  // const content = replaceImageLinks(children);
+  const content = (replaceImageLinks(children));
   let remarkPlugins = [remarkGfm];
   let rehypePlugins = [rehypeRaw];
   if (supportMath) {
-    remarkPlugins = [remarkGfm, remarkMath];
-    rehypePlugins = (platform == 'google' || docType == 'slide') ? [rehypeMathjax, rehypeRaw] : [rehypeKatex, rehypeRaw];
+    remarkPlugins = [remarkGfm, remarkMath2];
+    // rehypePlugins = (platform == 'google' || docType == 'slide') ? [rehypeMathjax, rehypeRaw] : [rehypeKatex, rehypeRaw];
+    rehypePlugins = [rehypeKatex, rehypeRaw];
   }
 
   return (
