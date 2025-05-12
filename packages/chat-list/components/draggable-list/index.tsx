@@ -149,7 +149,7 @@ const DraggableListItem: React.FC<DraggableItemProps> = ({
           </Button>
         </div>
         <div>
-          <Textarea value={item.description} onChange={(e) => updateItem(item.id, 'description', e.target.value)} />
+          <Textarea rows={5} value={item.description} onChange={(e) => updateItem(item.id, 'description', e.target.value)} />
         </div>
       </div>
     </div >

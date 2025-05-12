@@ -111,8 +111,8 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   let rehypePlugins = [rehypeRaw];
   if (supportMath) {
     remarkPlugins = [remarkGfm, remarkMath2];
-    // rehypePlugins = (platform == 'google' || docType == 'slide') ? [rehypeMathjax, rehypeRaw] : [rehypeKatex, rehypeRaw];
-    rehypePlugins = [rehypeKatex, rehypeRaw];
+    rehypePlugins = (platform == 'google' || docType == 'slide') ? [rehypeMathjax, rehypeRaw] : [rehypeKatex, rehypeRaw];
+    // rehypePlugins = [rehypeKatex, rehypeRaw];
   }
 
   return (
