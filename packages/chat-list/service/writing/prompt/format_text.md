@@ -14,7 +14,7 @@ Please convert the following text into well-formatted Markdown, following these 
 
      Example: \(x^2 + y^2 = r^2\)
 
-   - Displayed equations: Enclosed in `\[` and `\]`
+   - Displayed equations: Enclosed in `\[\n` and `\n\]` with line breaks
 
      Example:
      \[

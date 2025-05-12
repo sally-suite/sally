@@ -16,6 +16,5 @@
 
 余弦相似度的公式如下：
 
-$$
-\text{Cosine Similarity} = \frac{A \cdot B}{\|A\| \|B\|}
-$$
+\[ E=mc \]
+

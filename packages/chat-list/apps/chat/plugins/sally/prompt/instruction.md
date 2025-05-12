@@ -35,9 +35,9 @@ Express all mathematical formulas in LaTeX format, using:
 
 - Inline equations: Enclosed in `\(` and `\)`
 
-  Example: \(x^2 + y^2 = r^2\)
+  Example: \(E = mc^2\)
 
-- Displayed equations: Enclosed in `\[` and `\]`
+- Displayed equations: Enclosed in `\[\n` and `\n\]` with line breaks
 
   Example:
   \[
