@@ -2,6 +2,8 @@ import rehypeStringify from 'rehype-stringify';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import remarkMath from 'remark-math';
+import remarkMathSlash from 'remark-math-slash';
+
 import rehypeMathjax from 'rehype-mathjax';
 import remarkMermaid from 'remark-mermaidjs';
 import rehypeKatex from 'rehype-katex';
@@ -147,6 +149,7 @@ const buildHtmlWithKatex = async (text: string): Promise<string> => {
         .use(remarkParse)
         .use(remarkGfm)
         .use(remarkMath)
+        .use(remarkMathSlash)
         .use(remarkMermaid)
         .use(remarkEchart, {
             renderEchart: renderEChart,
@@ -180,6 +183,7 @@ const buildHtmlWithMathjax = async (text: string) => {
         .use(remarkParse)
         .use(remarkGfm)
         .use(remarkMath)
+        .use(remarkMathSlash)
         .use(remarkMermaid)
         .use(remarkEchart, {
             renderEchart: renderEChart,
