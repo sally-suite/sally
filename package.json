@@ -10,6 +10,7 @@
     "build:office": "cd office-chat && npm run build",
     "build:wps-doc": "cd wps-doc && npm run build",
     "build:wps-sheet": "cd wps-sheet && npm run build",
+    "build:wps": "npm run build:wps-doc && npm run build:wps-sheet",
     "build:outlook": "cd outlook-chat && npm run build",
     "build:chat": "cd sally-chat && npm run build",
     "release:doc": "git pull && cd doc-chat && npm run gs:push",

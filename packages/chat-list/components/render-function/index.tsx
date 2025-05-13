@@ -11,6 +11,8 @@ import { chatByPrompt } from 'chat-list/service/message';
 import writeFunctionPrompt from './prompts/function';
 import explainFunctionPrompt from './prompts/explain.md';
 import { ScanSearch, Sigma } from 'lucide-react';
+import ModelSelector from 'chat-list/components/model-select/selector'
+import LicenseSetting from 'chat-list/components/license-setting';
 
 export default function CoderRender() {
     const { t, i18n } = useTranslation(['function']);
@@ -43,7 +45,7 @@ IS HEADER IN DATA RANGE: ${formValue.headerInDataRange}
 
     const generate = async () => {
         const dataContext = await buildContext();
-        const prompt = `${writeFunctionPrompt}\n\n${dataContext}\n\nMy requirement:${inputValue}`;
+        const prompt = `${writeFunctionPrompt}\n\n${dataContext}\n\nMY REQUIREMENT:${inputValue}`;
         await chatByPrompt(null, prompt, { stream: true }, (done, result) => {
             if (done) {
                 return;
@@ -79,7 +81,11 @@ IS HEADER IN DATA RANGE: ${formValue.headerInDataRange}
     }, []);
 
     return (
-        <div className="p-2 flex flex-col mx-auto mt-2">
+        <div className="p-2 flex flex-col mx-auto">
+            <div className='flex flex-row items-center justify-between'>
+                <ModelSelector />
+                <LicenseSetting className="text-sm rounded-sm" />
+            </div>
             {
                 loading && (
                     <Loading className=' h-40' text={t('function:load_sheet_info', 'Loading Sheet Info')} />

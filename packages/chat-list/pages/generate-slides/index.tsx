@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import CatalogConfirm, { IStatus } from 'chat-list/components/catalog-confirm';
-import LicenseSetting from 'chat-list/components/license-setting';
 import pptPng from 'chat-list/assets/img/ppt-80.png';
 import { cn } from 'chat-list/lib/utils';
 import ModelSelector from 'chat-list/components/model-select/selector'
+import LicenseSetting from 'chat-list/components/license-setting';
 
 export default function RenderSlide() {
     const [status, setStatus] = useState<IStatus>('input');

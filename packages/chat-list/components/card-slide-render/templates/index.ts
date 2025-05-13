@@ -33,7 +33,7 @@ export const templates = [cover1, catelog1, temp1, temp2, temp3, end];
 
 export const covers = [cover1, cover2, cover3];
 
-export const catalogs = [catelog1, catelog2, temp4, temp6, temp7];
+export const catalogs = [catelog1, catelog2, temp4, temp7];
 
 export const ends = [end, end];
 
