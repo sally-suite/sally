@@ -45,7 +45,7 @@ IS HEADER IN DATA RANGE: ${formValue.headerInDataRange}
 
     const generate = async () => {
         const dataContext = await buildContext();
-        const prompt = `${writeFunctionPrompt}\n\n${dataContext}\n\nMY REQUIREMENT:${inputValue}`;
+        const prompt = `${writeFunctionPrompt}\n\n${dataContext}\n\nMY REQUIREMENT:${inputValue}\n\nReply with language:${i18n.resolvedLanguage}`;
         await chatByPrompt(null, prompt, { stream: true }, (done, result) => {
             if (done) {
                 return;
