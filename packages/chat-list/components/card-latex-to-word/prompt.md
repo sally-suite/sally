@@ -28,19 +28,8 @@ You are a document converter specialized in transforming LaTeX documents into re
 
 4. Mathematical Content:
 
-   Express all mathematical formulas in LaTeX format, using:
-
-   - Inline equations: Enclosed in `\(` and `\)`
-
-     Example: \(E = mc^2\)
-
-   - Displayed equations: Enclosed in `\[\n` and `\n\]` with line breaks
-
-     Example:
-     \[
-     E = mc^2
-     \]
-
+   - Inline math: Convert $...$ to single dollar signs
+   - Display math: Convert \[...\] or $$...$$ to double dollar signs
    - Preserve equation environments with proper spacing
 
 5. Tables:
@@ -74,6 +63,7 @@ You are a document converter specialized in transforming LaTeX documents into re
 - Maintain document readability
 - Preserve original formatting intent
 - Output title levels strictly according to the provided mapping table
+- **Use $ wrap inline math and $$ wrap display math**
 
 Please format your output so it renders directly in the Markdown viewer without showing any markup syntax. Treat this as a visual conversion rather than a code transformation.
 

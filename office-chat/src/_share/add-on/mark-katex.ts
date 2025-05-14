@@ -799,10 +799,10 @@ export async function insertMarkdown2(markdown: string) {
 export async function insertMarkdown(markdown: string) {
     try {
         const sanitizedMarkdown = markdown
-            .replace(/\\\$[\n\r\s]*/g, "$$")
-            .replace(/<latex>[\n\r\s]*|[\n\r\s]*<\/latex>/g, "$$")
-            .replace(/\\\[[\n\r\s]*|[\n\r\s]*\\\]/g, "$$")
-            .replace(/\\\([\n\r\s]*|[\n\r\s]*\\\)/g, "$$");
+        // .replace(/\\\$[\n\r\s]*/g, "$$")
+        // .replace(/<latex>[\n\r\s]*|[\n\r\s]*<\/latex>/g, "$$")
+        // .replace(/\\\[[\n\r\s]*|[\n\r\s]*\\\]/g, "$$")
+        // .replace(/\\\([\n\r\s]*|[\n\r\s]*\\\)/g, "$$");
 
         // console.log(sanitizedMarkdown);
         // 插入到Word
