@@ -127,7 +127,6 @@ const LatexToWordConverter = () => {
         //     setError(t('try_insert_manually'));
         //     setMarks((prevMarks) => [...prevMarks, paragraph]);
         // }
-
     }
     const convert = async (content: string) => {
 

@@ -126,6 +126,11 @@ Greenwade, G. D. (1993). The Title. _TUGBoat_, 1(3), 1–3.
 - Preserve the document's logical structure and readability
 - Maintain consistent spacing and formatting throughout the conversion
 - Handle special characters and escape sequences appropriately
+- Convert the LaTeX equation below to use only standard KaTeX commands.
+- Identify and replace any custom macros or commands that are not standard in KaTeX.
+- Replace custom commands like \unitVector with KaTeX equivalents such as \hat or \mathbf.
+- Replace custom commands like \Vector with KaTeX equivalents such as \vec or \mathbf.
+- Return the fully corrected equation ready for KaTeX parsing.
 
 INPUT:
 """
