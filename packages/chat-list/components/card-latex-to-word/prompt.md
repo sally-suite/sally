@@ -127,6 +127,7 @@ Greenwade, G. D. (1993). The Title. _TUGBoat_, 1(3), 1–3.
 - Identify and replace any custom macros or commands that are not standard in KaTeX.
 - Replace custom commands like \unitVector with KaTeX equivalents such as \hat or \mathbf.
 - Replace custom commands like \Vector with KaTeX equivalents such as \vec or \mathbf.
+- Replace \Tensor with \boldsymbol.
 - Return the fully corrected equation ready for KaTeX parsing.
 - Must use \(\) for inline math and \[ \] for display math.
 

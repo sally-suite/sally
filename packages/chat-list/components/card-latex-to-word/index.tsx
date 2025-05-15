@@ -160,19 +160,24 @@ const LatexToWordConverter = () => {
         setRunning(true);
         setError('');
         setMarks([]);
+        setMarksMap({});
+        setTasks([]);
+        setStatus({});
+        setMarksExpand({});
         const texts = [];
         if (input) {
             texts.push({
-                name: 'input',
+                name: 'Input',
                 content: input
             })
         }
 
         if (fileList.length > 0) {
-            for (const file of fileList) {
+            for (let i = 0; i < fileList.length; i++) {
+                const file = fileList[i];
                 const text = await file.text();
                 texts.push({
-                    name: file.name,
+                    name: `${i + 1}. ${file.name}`,
                     content: text
                 });
             }
@@ -200,6 +205,7 @@ const LatexToWordConverter = () => {
             }
         }
         setRunning(false);
+        setMarksExpand({});
         // const markdownProcessor = new StreamingMarkdownProcessor();
         // try {
         //     const { apiKey, } = await getCurrentModelConfig();
