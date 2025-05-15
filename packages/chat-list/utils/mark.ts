@@ -148,7 +148,7 @@ const buildHtmlWithKatex = async (text: string): Promise<string> => {
     const file = await unified()
         .use(remarkParse)
         .use(remarkGfm)
-        .use(remarkMath)
+        // .use(remarkMath)
         .use(remarkMathSlash)
         .use(remarkMermaid)
         .use(remarkEchart, {
@@ -182,7 +182,7 @@ const buildHtmlWithMathjax = async (text: string) => {
     const processor = unified()
         .use(remarkParse)
         .use(remarkGfm)
-        .use(remarkMath)
+        // .use(remarkMath)
         .use(remarkMathSlash)
         .use(remarkMermaid)
         .use(remarkEchart, {

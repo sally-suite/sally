@@ -1,6 +1,5 @@
 
 import katex from 'katex';
-import { marked } from 'marked'
 import { mml2omml } from "./mathml2omml";
 import { Footnote } from 'chat-list/types/api/doc';
 import { buildHtml } from 'chat-list/utils/mark';
@@ -105,6 +104,34 @@ function mathMLToWordOOXML(mathML: string): string {
 function processEquations(text: string) {
     const equations: any[] = [];
 
+    // 处理块级公式 (\[...\])
+    text = text.replace(/\\\[([\s\S]*?)\\\]/g, (match: any, latex: string) => {
+        const mathML = latexToMathML(latex.trim(), true);
+        const ooxml = mathMLToWordOOXML(mathML);
+
+        equations.push({
+            type: 'block',
+            ooxml,
+            placeholder: `  <p math="true">EQUATION_${equations.length}</p>`
+        });
+        return `  <p math="true">EQUATION_${equations.length - 1}</p>`;
+    });
+
+    // 处理行内公式 (\(...\))
+    text = text.replace(/\\\(([\s\S]*?)\\\)/g, (match: string, content: string) => {
+        const mathML = latexToMathML(content.trim(), false);
+        const ooxml = mathMLToWordOOXML(mathML);
+
+        equations.push({
+            type: 'inline',
+            ooxml,
+            placeholder: `<span math="true">EQUATION_${equations.length}</span>`
+        });
+        return `<span math="true">EQUATION_${equations.length - 1}</span>`;
+    });
+
+    // 为了兼容性，继续处理使用美元符号的公式，但在必要时添加更详细的检查
+
     // 处理块级公式 ($$...$$)
     text = text.replace(/\$\$([\s\S]*?)\$\$/g, (match: any, latex: string) => {
         const mathML = latexToMathML(latex.trim(), true);
@@ -151,6 +178,7 @@ function processEquations(text: string) {
 
     return { text, equations };
 }
+
 
 /**
  * 辅助函数：判断是否是表格单元格中的货币格式

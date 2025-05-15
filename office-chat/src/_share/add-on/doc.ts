@@ -1,6 +1,5 @@
 import { ITableOption } from "chat-list/types/api/sheet";
 import { pixelsToPoints } from './utils';
-// import MarkdownToWord from './mark-word'
 import { insertMarkdown, insertFootnoteToDoc } from './mark-katex'
 import { Footnote } from "chat-list/types/api/doc";
 import { runCode } from "./code";

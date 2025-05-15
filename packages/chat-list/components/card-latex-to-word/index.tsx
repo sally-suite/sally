@@ -61,12 +61,13 @@ const LatexToWordConverter = () => {
         const markdownProcessor = new StreamingMarkdownProcessor();
 
         const { apiKey, } = await getCurrentModelConfig();
+
         await chatByTemplate(prompt, {
             input: paragraph
         }, {
             model: apiKey ? undefined : 'gpt-4o-mini',
             stream: true,
-            temperature: 0.8
+            temperature: 0.1
         },
             async (done, result) => {
                 // console.log(result.delta?.content)
@@ -111,6 +112,21 @@ const LatexToWordConverter = () => {
                 }
             }
         );
+        // const result = await chatByTemplate(prompt, {
+        //     input: paragraph
+        // }, {
+        //     model: apiKey ? undefined : 'gpt-4o-mini',
+        //     stream: true,
+        //     temperature: 0.1
+        // }, () => { });
+        // try {
+        //     const paragraph = result.content;
+        //     await docApi.insertText(paragraph)
+        // } catch (e) {
+        //     console.error('Error inserting text:', e);
+        //     setError(t('try_insert_manually'));
+        //     setMarks((prevMarks) => [...prevMarks, paragraph]);
+        // }
 
     }
     const convert = async (content: string) => {
@@ -143,7 +159,7 @@ const LatexToWordConverter = () => {
                 });
             }
         }
-        console.log('texts', texts)
+
         setTasks(texts);
 
         const status = texts.reduce((acc, text) => {

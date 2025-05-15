@@ -1,10 +1,8 @@
 /// <reference types="wps-jsapi-declare" />
 // import {}= from "wps-jsapi-declare"
 import { ITableOption } from "chat-list/types/api/sheet";
-import { pixelsToPoints } from './utils';
-import { insertMarkdown, insertFootnoteToDoc } from './mark-katex';
+import { insertMarkdown, insertFootnoteToDoc } from './mark-katex'
 import { Footnote } from "chat-list/types/api/doc";
-import { buildHtml } from "chat-list/utils/mark";
 
 declare const wps: any;
 // window.wps.WpsApplication = wps.WpsApplication;

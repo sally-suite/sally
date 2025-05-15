@@ -28,8 +28,17 @@ You are a document converter specialized in transforming LaTeX documents into re
 
 4. Mathematical Content:
 
-   - Inline math: Convert $...$ to single dollar signs
-   - Display math: Convert \[...\] or $$...$$ to double dollar signs
+   - Inline equations: Enclosed in `\(` and `\)`
+
+     Example: \(E = mc^2\)
+
+   - Displayed equations: Enclosed in `\[\n` and `\n\]` with line breaks
+
+     Example:
+     \[
+     E = mc^2
+     \]
+
    - Preserve equation environments with proper spacing
 
 5. Tables:
@@ -119,7 +128,9 @@ Greenwade, G. D. (1993). The Title. _TUGBoat_, 1(3), 1–3.
 - Handle special characters and escape sequences appropriately
 
 INPUT:
+"""
 {{input}}
+"""
 
 OUTPUT:
 [Response in the language INPUT text ]

@@ -104,6 +104,34 @@ function mathMLToWordOOXML(mathML: string): string {
 function processEquations(text: string) {
     const equations: any[] = [];
 
+    // 处理块级公式 (\[...\])
+    text = text.replace(/\\\[([\s\S]*?)\\\]/g, (match: any, latex: string) => {
+        const mathML = latexToMathML(latex.trim(), true);
+        const ooxml = mathMLToWordOOXML(mathML);
+
+        equations.push({
+            type: 'block',
+            ooxml,
+            placeholder: `  <p math="true">EQUATION_${equations.length}</p>`
+        });
+        return `  <p math="true">EQUATION_${equations.length - 1}</p>`;
+    });
+
+    // 处理行内公式 (\(...\))
+    text = text.replace(/\\\(([\s\S]*?)\\\)/g, (match: string, content: string) => {
+        const mathML = latexToMathML(content.trim(), false);
+        const ooxml = mathMLToWordOOXML(mathML);
+
+        equations.push({
+            type: 'inline',
+            ooxml,
+            placeholder: `<span math="true">EQUATION_${equations.length}</span>`
+        });
+        return `<span math="true">EQUATION_${equations.length - 1}</span>`;
+    });
+
+    // 为了兼容性，继续处理使用美元符号的公式，但在必要时添加更详细的检查
+
     // 处理块级公式 ($$...$$)
     text = text.replace(/\$\$([\s\S]*?)\$\$/g, (match: any, latex: string) => {
         const mathML = latexToMathML(latex.trim(), true);
@@ -653,7 +681,11 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
             html
         }
     })
-
+    // const xml = processNode(div, false);
+    // return [{
+    //     ooxml: buildOOXML(xml, hyperlinks),
+    //     html
+    // }]
 }
 
 function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }> = []) {
@@ -738,7 +770,7 @@ export async function markdownToWordOOXML(markdown: string) {
     // console.log(html)
     // 转换HTML为OOXML
     let ooxmls = htmlToOOXML(html, equations)
-    // console.log(ooxmls)
+    console.log(ooxmls)
     return ooxmls;
 }
 
@@ -821,7 +853,6 @@ export async function insertMarkdown(markdown: string) {
                     //插入一个换行
                     range = range.insertText("\n", Word.InsertLocation.after);
                 } else if (ooxml) {
-                    console.log(ooxml)
                     range = range.insertOoxml(ooxml, Word.InsertLocation.after);
                 } else if (html) {
                     range = range.insertHtml(html, Word.InsertLocation.after);
