@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import Button from "chat-list/components/button";
 import { Textarea } from "chat-list/components/ui/textarea";
-import { StreamingMarkdownProcessor } from 'chat-list/utils';
+import { sleep, StreamingMarkdownProcessor } from 'chat-list/utils';
 import { chatByTemplate } from 'chat-list/service/message';
 import prompt from './prompt.md';
 import docApi from '@api/doc';
@@ -160,10 +160,12 @@ const LatexToWordConverter = () => {
         setRunning(true);
         setError('');
         setMarks([]);
-        setMarksMap({});
-        setTasks([]);
-        setStatus({});
-        setMarksExpand({});
+        setMarksMap(() => ({}));
+        setTasks(() => ([]));
+        setStatus(() => ({}));
+        setMarksExpand(() => ({}));
+        await sleep(300);
+
         const texts = [];
         if (input) {
             texts.push({
