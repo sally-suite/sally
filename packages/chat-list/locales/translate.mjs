@@ -68,10 +68,14 @@ async function main() {
     'vi',
     'zh-CN',
     'zh-TW',
+    'ru',
   ];
 
   // 指定要翻译的源文件
-  const sourceFiles = ['agent/eric_introduction.md'];
+  const sourceFiles = [
+    'agent/ai-formula_introduction.md',
+    'agent/ai-formula_placeholder.md',
+  ];
 
   for await (const lng of targetLangs) {
     await translate(lng, sourceFiles);

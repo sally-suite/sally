@@ -221,6 +221,17 @@ export const Code = (props: any) => {
                     )}
                 >
                 </IconButton>
+                {
+                    docType !== 'chat' && (
+                        <IconButton
+                            onClick={onInsertCell}
+                            className='h-5 w-5 ml-1 bg-transparent hover:bg-transparent text-slate-200'
+                            icon={FileOutput}
+                        >
+
+                        </IconButton>
+                    )
+                }
             </div>
         );
     };
@@ -413,7 +424,7 @@ export const Code = (props: any) => {
         }
     }, [script, prevContent]);
 
-    if (language == 'bash' || language == 'shell' || language == 'sh') {
+    if ((language == 'bash' || language == 'shell' || language == 'sh' || language == 'excel') && script.indexOf('\n') > 0) {
         return (
             <div className='bg-slate-700 p-2 rounded relative  group'>
                 <code>

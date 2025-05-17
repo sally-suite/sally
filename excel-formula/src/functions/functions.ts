@@ -1,74 +1,79 @@
-﻿import { flattenArray, Mutex } from 'chat-list/utils'
+﻿import { flattenArray, Mutex, template } from 'chat-list/utils'
 import { chat } from 'chat-list/service/message';
-
+import prompts from './prompt';
 // function call interval
 const INTERVAL = 1000;
 const mutex = new Mutex(INTERVAL);
 
 
 /**
- * Call llm model
- * @customfunction ASK
- * @param a value or cell address
- * @param b value or cell address
- * @param others value or cell address
- * @returns content from llm model
- * @helpUrl /guide/custom-functions#slask
+ * Join values into a single string, and send it to LLM.
+ * @customfunction
+ * @param {string} value1 First value (required)
+ * @param {string} [value2] Second value (optional)
+ * @param {string} [value3] Third value (optional)
+ * @param {string} [value4] Fourth value (optional)
+ * @param {string} [value5] Fifth value (optional)
+ * @param {string} [value6] Sixth value (optional)
+ * @param {string} [value7] Seventh value (optional)
+ * @param {string} [value8] Eighth value (optional)
+ * @param {string} [value9] Ninth value (optional)
+ * @param {string} [value10] Tenth value (optional)
  */
-export async function ask(...args: any[]) {
-  // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
-  console.log('ask')
+export async function ask(value1, value2, value3, value4, value5, value6, value7, value8, value9, value10,): Promise<string> {
+  const values = [value1, value2, value3, value4, value5, value6, value7, value8, value9, value10];
+  console.log(value1, value2, value3, value4, value5, value6, value7, value8, value9, value10)
   try {
-    await mutex.lock();
-    debugger;
-    let cells = flattenArray(args[0]);
+    // await mutex.lock();
+    let cells = flattenArray(values.filter((arg) => arg !== undefined && arg !== null));
     console.log('ask', cells)
     const message = cells.join('\n');
     const result = await chat({
-      stream: false,
+      stream: true,
       messages: [
         {
           role: 'user',
           content: message,
         },
       ],
+    }, (done, result) => {
+      // invocation.setResult(result.content)
     });
-    console.error('ask', result)
     return result?.content;
   } catch (e) {
     console.error('ask', e)
     return e.message;
   } finally {
-    mutex.unlock();
+    // mutex.unlock();
   }
 }
 
 /**
- * Increments a value once a second.
+ *  Extract the target value from the value.
  * @customfunction
- * @param incrementBy Amount to increment
- * @param invocation Custom function handler
+ * @param value {any} value
+ * @param target {any} the target value to extract
  */
-export function increment(incrementBy: number, invocation: CustomFunctions.StreamingInvocation<number>): void {
-  let result = 0;
-  const timer = setInterval(() => {
-    result += incrementBy;
-    invocation.setResult(result);
-  }, 1000);
-
-  invocation.onCanceled = () => {
-    clearInterval(timer);
-  };
+export async function extract(value, target,): Promise<string> {
+  const tpl = prompts['extract']
+  const content = template(tpl, {
+    input: value,
+    target,
+  })
+  return ask(content, null, null, null, null, null, null, null, null, null);
 }
-
 /**
- * Writes a message to console.log().
- * @customfunction LOG
- * @param message String to write.
- * @returns String to write.
+ * Translate the value to the target language.
+ * @customfunction
+ * @param value {any} value
+ * @param language {any} target language
  */
-export function logMessage(message: string): string {
-  console.log(message);
-
-  return message;
+export async function trans(value, language): Promise<string> {
+  const tpl = prompts['translate']
+  const content = template(tpl, {
+    input: value,
+    language,
+  })
+  return ask(content, null, null, null, null, null, null, null, null, null);
 }
+

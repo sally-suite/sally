@@ -8,7 +8,16 @@ const package = require("./package.json");
 const urlDev = "https://localhost:3001/";
 const urlProd = `https://www.sally.bot/${package.name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
-const ExtArray = [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".office.ts", ".office.tsx"];
+const ExtArray = [
+  ".formula.tsx",
+  ".formula.ts",
+  ".excel.tsx",
+  ".excel.ts",
+  ".sheet.tsx",
+  ".sheet.ts",
+  ".office.ts",
+  ".office.tsx",
+];
 /* global require, module, process, __dirname */
 
 async function getHttpsOptions() {
@@ -31,6 +40,9 @@ module.exports = async (env, options) => {
       functions: "./src/functions/functions.ts",
     },
     output: {
+      path: path.resolve(__dirname, `dist`),
+      filename: "[name].js",
+      publicPath: dev ? urlDev : urlProd,
       clean: true,
     },
     externals: {
@@ -166,8 +178,8 @@ module.exports = async (env, options) => {
       new CopyWebpackPlugin({
         patterns: [
           {
-            from: "assets/*",
-            to: "assets/[name][ext][query]",
+            from: "assets",
+            to: "assets",
           },
           {
             from: "manifest*.xml",
@@ -190,8 +202,7 @@ module.exports = async (env, options) => {
     ],
     devServer: {
       static: {
-        directory: path.join(__dirname, "dist"),
-        publicPath: "/public",
+        directory: path.join(__dirname, `dist`),
       },
       headers: {
         "Access-Control-Allow-Origin": "*",
