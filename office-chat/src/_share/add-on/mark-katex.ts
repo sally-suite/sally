@@ -328,51 +328,52 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
 
     let ooxml = '';
     // Table processing function
-    function processTable(node: HTMLElement): string {
-        const rows = Array.from(node.getElementsByTagName('tr'));
-        const columnCount = Math.max(...rows.map(row =>
-            Array.from(row.children).length
-        ));
+    // function processTable(node: HTMLElement): string {
+    //     const rows = Array.from(node.getElementsByTagName('tr'));
+    //     const columnCount = Math.max(...rows.map(row =>
+    //         Array.from(row.children).length
+    //     ));
 
-        // Calculate table width (distribute evenly)
-        const cellWidth = Math.floor(9000 / columnCount); // 9000 twips = ~15.75cm
+    //     // Calculate table width (distribute evenly)
+    //     const cellWidth = Math.floor(9000 / columnCount); // 9000 twips = ~15.75cm
 
-        return `
-        <w:p/>
-        <w:tbl>
-            <w:tblPr>
-                <w:tblStyle w:val="TableGrid"/>
-                <w:tblW w:w="5000" w:type="pct"/>
-                <w:tblBorders>
-                    <w:top w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-                    <w:left w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-                    <w:bottom w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-                    <w:right w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-                    <w:insideH w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-                    <w:insideV w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-                </w:tblBorders>
-                <w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/>
-                <w:shd w:val="clear" w:color="auto" w:fill="D9EAD3"/>
-            </w:tblPr>
-            <w:tblGrid>
-                ${Array(columnCount).fill(`<w:gridCol w:w="${cellWidth}"/>`).join('')}
-            </w:tblGrid>
-            ${rows.map((row, rowIndex) => processTableRow(row as HTMLElement, rowIndex === 0)).join('')}
-        </w:tbl>
-        `;
-    }
+    //     return `
+    //     <w:p/>
+    //     <w:tbl>
+    //         <w:tblPr>
+    //             <w:tblStyle w:val="TableGrid"/>
+    //             <w:tblW w:w="5000" w:type="pct"/>
+    //             <w:tblBorders>
+    //                 <w:top w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+    //                 <w:left w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+    //                 <w:bottom w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+    //                 <w:right w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+    //                 <w:insideH w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+    //                 <w:insideV w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
+    //             </w:tblBorders>
+    //             <w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/>
+    //             <w:shd w:val="clear" w:color="auto" w:fill="D9EAD3"/>
+    //         </w:tblPr>
+    //         <w:tblGrid>
+    //             ${Array(columnCount).fill(`<w:gridCol w:w="${cellWidth}"/>`).join('')}
+    //         </w:tblGrid>
+    //         ${rows.map((row, rowIndex) => processTableRow(row as HTMLElement, rowIndex === 0)).join('')}
+    //     </w:tbl>
+    //     `;
+    // }
 
-    function processTableRow(row: HTMLElement, isHeader: boolean): string {
-        const cells = Array.from(row.children);
-        return `
-        <w:tr>
-            ${cells.map(cell => processTableCell(cell as HTMLElement, isHeader)).join('')}
-        </w:tr>
-        `;
-    }
+    // function processTableRow(row: HTMLElement, isHeader: boolean): string {
+    //     const cells = Array.from(row.children);
+    //     return `
+    //     <w:tr>
+    //         ${cells.map(cell => processTableCell(cell as HTMLElement, isHeader)).join('')}
+    //     </w:tr>
+    //     `;
+    // }
 
     // function processTableCell(cell: HTMLElement, isHeader: boolean): string {
-    //     const escapedText = escapeXmlSpecialChars((cell.textContent || ''));
+    //     // Instead of directly using textContent, we need to process the cell content
+    //     // to handle potential equations and other formatting
     //     const cellStyle = isHeader
     //         ? `<w:tcPr>
     //            <w:shd w:val="clear" w:fill="EEEEEE"/>
@@ -384,7 +385,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
     //                <w:right w:w="100" w:type="dxa"/>
     //            </w:tcMar>
     //            <w:tcW w:w="1000" w:type="dxa"/>
-    //        </w:tcPr>` // Header cell with center vertical alignment and padding
+    //        </w:tcPr>`
     //         : `<w:tcPr>
     //            <w:shd w:val="clear" w:fill="FFFFFF"/>
     //            <w:tcMar>
@@ -394,7 +395,29 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
     //                <w:right w:w="100" w:type="dxa"/>
     //            </w:tcMar>
     //            <w:tcW w:w="1000" w:type="dxa"/>
-    //        </w:tcPr>`; // Body cell background color with padding
+    //        </w:tcPr>`;
+
+    //     // Process cell content to handle equations and other formatting
+    //     const cellContent = Array.from(cell.childNodes)
+    //         .map((node: Node) => {
+    //             if (node.nodeType === Node.TEXT_NODE) {
+    //                 const text = node.textContent || '';
+    //                 return text.trim() ? `<w:r><w:t>${escapeXmlSpecialChars(text)}</w:t></w:r>` : '';
+    //             } else if (node.nodeType === Node.ELEMENT_NODE) {
+    //                 const element = node as HTMLElement;
+    //                 if (element.tagName.toLowerCase() === 'span' && element.getAttribute('math')) {
+    //                     // Handle equation
+    //                     const index = parseInt(element.textContent?.replace('EQUATION_', '') || '0');
+    //                     if (equations[index]) {
+    //                         return `<w:r>${equations[index].ooxml}</w:r>`;
+    //                     }
+    //                 }
+    //                 // Handle other element types if needed
+    //                 return processNode(element as HTMLElement, true);
+    //             }
+    //             return '';
+    //         })
+    //         .join('');
 
     //     return `
     //     <w:tc>
@@ -402,43 +425,103 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
     //         <w:p>
     //             <w:pPr>
     //                 <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+    //                 ${isHeader ? '<w:jc w:val="center"/>' : ''}
     //             </w:pPr>
-    //             <w:r>
-    //                 <w:rPr>${isHeader ? "<w:b/>" : ""}</w:rPr>
-    //                 <w:t>${escapedText}</w:t>
-    //             </w:r>
+    //             ${cellContent}
     //         </w:p>
     //     </w:tc>
     //     `;
     // }
 
-    function processTableCell(cell: HTMLElement, isHeader: boolean): string {
-        // Instead of directly using textContent, we need to process the cell content
-        // to handle potential equations and other formatting
-        const cellStyle = isHeader
-            ? `<w:tcPr>
-               <w:shd w:val="clear" w:fill="EEEEEE"/>
-               <w:vAlign w:val="center"/>
-               <w:tcMar>
-                   <w:top w:w="100" w:type="dxa"/>
-                   <w:left w:w="100" w:type="dxa"/>
-                   <w:bottom w:w="100" w:type="dxa"/>
-                   <w:right w:w="100" w:type="dxa"/>
-               </w:tcMar>
-               <w:tcW w:w="1000" w:type="dxa"/>
-           </w:tcPr>`
-            : `<w:tcPr>
-               <w:shd w:val="clear" w:fill="FFFFFF"/>
-               <w:tcMar>
-                   <w:top w:w="100" w:type="dxa"/>
-                   <w:left w:w="100" w:type="dxa"/>
-                   <w:bottom w:w="100" w:type="dxa"/>
-                   <w:right w:w="100" w:type="dxa"/>
-               </w:tcMar>
-               <w:tcW w:w="1000" w:type="dxa"/>
-           </w:tcPr>`;
+    function processTable(node: HTMLElement): string {
+        const rows = Array.from(node.getElementsByTagName('tr'));
+        const columnCount = Math.max(...rows.map(row =>
+            Array.from(row.children).length
+        ));
 
-        // Process cell content to handle equations and other formatting
+        // Calculate table width (distribute evenly)
+        const cellWidth = Math.floor(9000 / columnCount); // 9000 twips = ~15.75cm
+
+        return `
+    <w:p/>
+    <w:tbl>
+        <w:tblPr>
+            <w:tblStyle w:val="TableGrid"/>
+            <w:tblW w:w="5000" w:type="pct"/>
+            <w:tblBorders>
+                <!-- 取消所有表格默认边框 -->
+                <w:top w:val="nil"/>
+                <w:left w:val="nil"/>
+                <w:bottom w:val="nil"/>
+                <w:right w:val="nil"/>
+                <w:insideH w:val="nil"/>
+                <w:insideV w:val="nil"/>
+            </w:tblBorders>
+            <w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/>
+        </w:tblPr>
+        <w:tblGrid>
+            ${Array(columnCount).fill(`<w:gridCol w:w="${cellWidth}"/>`).join('')}
+        </w:tblGrid>
+        ${rows.map((row, rowIndex, rowArray) => {
+            const isFirstRow = rowIndex === 0;
+            const isLastRow = rowIndex === rowArray.length - 1;
+
+            return `
+            <w:tr>
+                ${Array.from(row.children).map((cell, cellIndex) => {
+                // 处理不同位置的单元格
+                return processTableCell(
+                    cell as HTMLElement,
+                    isFirstRow,         // 是否是表头
+                    isFirstRow,         // 第一行（表头）需要顶部边框
+                    isFirstRow,         // 第一行（表头）需要底部边框 
+                    isLastRow           // 最后一行需要底部边框
+                );
+            }).join('')}
+            </w:tr>`;
+        }).join('')}
+    </w:tbl>
+    `;
+    }
+
+    function processTableCell(cell: HTMLElement, isHeader: boolean, hasTopBorder: boolean, hasBottomBorder: boolean, isLastRowCell: boolean): string {
+        // 构建单元格边框设置
+        let tcBorders = '';
+        if (hasTopBorder || hasBottomBorder || isLastRowCell) {
+            tcBorders = `<w:tcBorders>`;
+
+            if (hasTopBorder) {
+                // 表格顶部边框
+                tcBorders += `<w:top w:val="single" w:sz="8" w:space="0" w:color="000000"/>`;
+            }
+
+            if (hasBottomBorder) {
+                // 表头底部边框
+                tcBorders += `<w:bottom w:val="single" w:sz="8" w:space="0" w:color="000000"/>`;
+            } else if (isLastRowCell) {
+                // 表格底部边框
+                tcBorders += `<w:bottom w:val="single" w:sz="8" w:space="0" w:color="000000"/>`;
+            }
+
+            tcBorders += `</w:tcBorders>`;
+        }
+
+        // 单元格的样式
+        const cellStyle = `<w:tcPr>
+        ${tcBorders}
+        ${isHeader ? `<w:shd w:val="clear" w:fill="FFFFFF"/>
+         <w:vAlign w:val="center"/>` :
+                `<w:shd w:val="clear" w:fill="FFFFFF"/>`}
+        <w:tcMar>
+            <w:top w:w="100" w:type="dxa"/>
+            <w:left w:w="100" w:type="dxa"/>
+            <w:bottom w:w="100" w:type="dxa"/>
+            <w:right w:w="100" w:type="dxa"/>
+        </w:tcMar>
+        <w:tcW w:w="1000" w:type="dxa"/>
+    </w:tcPr>`;
+
+        // 处理单元格内容，处理公式和其他格式
         const cellContent = Array.from(cell.childNodes)
             .map((node: Node) => {
                 if (node.nodeType === Node.TEXT_NODE) {
@@ -447,13 +530,13 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                 } else if (node.nodeType === Node.ELEMENT_NODE) {
                     const element = node as HTMLElement;
                     if (element.tagName.toLowerCase() === 'span' && element.getAttribute('math')) {
-                        // Handle equation
+                        // 处理公式
                         const index = parseInt(element.textContent?.replace('EQUATION_', '') || '0');
                         if (equations[index]) {
                             return `<w:r>${equations[index].ooxml}</w:r>`;
                         }
                     }
-                    // Handle other element types if needed
+                    // 处理其他元素类型（如果需要）
                     return processNode(element as HTMLElement, true);
                 }
                 return '';
@@ -461,17 +544,17 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
             .join('');
 
         return `
-        <w:tc>
-            ${cellStyle}
-            <w:p>
-                <w:pPr>
-                    <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
-                    ${isHeader ? '<w:jc w:val="center"/>' : ''}
-                </w:pPr>
-                ${cellContent}
-            </w:p>
-        </w:tc>
-        `;
+    <w:tc>
+        ${cellStyle}
+        <w:p>
+            <w:pPr>
+                <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+                ${isHeader ? '<w:jc w:val="center"/>' : ''}
+            </w:pPr>
+            ${cellContent}
+        </w:p>
+    </w:tc>
+    `;
     }
 
     function processListItem(li: HTMLElement, isOrdered: boolean, level: number, listId: number): string {
