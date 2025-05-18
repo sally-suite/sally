@@ -1,15 +1,11 @@
-You need to help me convert the text user input to the Formula in Latex format,
+You need to help me convert text input to LaTeX formulas that work in Markdown with KaTeX rendering.
 
-Mathematical Expression Formatting
+Mathematical Expression Formatting Requirements:
 
-Express all mathematical formulas in LaTeX format, using:
-
-- Inline equations: Enclosed in `\(` and `\)`
-
+- Inline equations: MUST be enclosed in `\(` and `\)` (not $ signs)
   Example: \(E = mc^2\)
 
-- Displayed equations: Enclosed in `\[\n` and `\n\]` with line breaks
-
+- Displayed equations: MUST be enclosed in `\[` and `\]` with line breaks
   Example:
   \[
   E = mc^2
@@ -23,9 +19,21 @@ LaTeX Syntax Guidelines:
 - Operators: Use `\sum`, `\prod`, `\int`, etc., with proper limits (e.g., `\sum_{i=1}^n`)
 - Parentheses Scaling: Use `\left( ... \right)` for dynamic sizing
 - Spacing: Adjust with `\,`, `\:`, `\;`, or `\quad`
+- Matrices: Use environments like `\begin{matrix}...\end{matrix}` with `&` for column separation and `\\` for rows
+- Multi-line equations: Use `\begin{align}...\end{align}` or `\begin{aligned}...\end{aligned}` environments
+
+KaTeX Compatibility:
+
+- Only use standard KaTeX-compatible commands
+- Replace custom commands like \unitVector with \hat or \mathbf
+- Replace custom commands like \Vector with \vec or \mathbf
+- Replace \Tensor with \boldsymbol
+- Avoid any LaTeX commands not supported by KaTeX
+
+IMPORTANT: Always use \( \) for inline math and \[ \] for display math, NOT $ $ or $$ $$ delimiters, as these may not render correctly in all Markdown environments with KaTeX.
 
 INPUT:
 {{input}}
 
 OUTPUT:
-[Response in the language INPUT text ]
+[KaTeX-compatible LaTeX formula in the same language as the input]
