@@ -66,7 +66,7 @@ function App({
   const [cells, setCells] = useState<ICell[]>([]);
   const [currentCell, setCurrentCell] = useState('');
   const [currentCellIndex, setCurrentCellIndex] = useState(0);
-  const [actionState, setActionState] = useState<ICellState>(null);
+  const [actionState, setActionState] = useState<ICellState>({});
   const [waitting, setWaitting] = useState(false);
   const [mode, setMode] = useState<'input' | 'output' | 'code' | 'notes'>('code');
   const inputFolder = useRef(null);
@@ -248,7 +248,7 @@ function App({
     }
     removeCell(currentCell);
   };
-  const onAddCell = (type: CellType) => {
+  const onAddCell = async (type: CellType) => {
 
     const id = uuid();
     setActionState({
@@ -270,6 +270,10 @@ function App({
     }
     // setCells([...cells, { id, type }]);
     setCurrentCell(id);
+
+    await sleep();
+
+    moveCellToView(id);
 
   };
   function download(mark: string, filename = 'script.md') {
@@ -418,7 +422,70 @@ function App({
       }
     }));
   };
+  const onEnterInput = async (e: any) => {
+    const cell: ICell = {
+      id: uuid(),
+      type: 'code',
+      content: input,
+      time: new Date(),
+      status: 'generating',
+      code: editorCode
+    };
+    const cellId = cell.id;
+    const state = {
+      ...actionState,
+      [cellId]: cell
+    }
+    setCurrentCell(cell.id);
+    addCell(cell);
+    setActionState(state)
 
+    setWaitting(true);
+
+    try {
+      const content = state[cellId].content;
+      const code = state[cellId].code;
+      const result = await codeCompletion(code, content, (done: boolean, code: string) => {
+        updateCell(cellId, {
+          code: code,
+        });
+      });
+      if (result) {
+        updateCell(cellId, {
+          status: 'running'
+        });
+        const execResult = await executeCode(result);
+        if (execResult.startsWith('Script run failed')) {
+          updateCell(cellId, {
+            result: execResult,
+            type: 'code',
+            status: 'error',
+          });
+        } else {
+          updateCell(cellId, {
+            code: result,
+            content: content,
+            result: execResult,
+            type: 'code',
+            status: 'success',
+          });
+        }
+
+      } else {
+        updateCell(cellId, {
+          result: 'No response',
+          status: 'success',
+        });
+      }
+    } catch (err) {
+      updateCell(cellId, {
+        result: err.message,
+        status: 'error',
+      });
+    } finally {
+      setWaitting(false);
+    }
+  }
   const onEnter = async (cellId: string) => {
     if (waitting) {
       return;
@@ -1104,7 +1171,7 @@ function App({
                           height: 18,
                           width: 18
                         }}
-                        onClick={onEnter}
+                        onClick={onEnterInput}
                       ></IconSvg>
                     </div>
 
@@ -1164,6 +1231,7 @@ function App({
                                   <div className='absolute top-0 right-1'>
                                     <IconButton
                                       name={'Wand'}
+                                      loading={status == 'generating'}
                                       className='bg-white  w-auto ml-1 px-2 py-1 my-1 border shrink-0 rounded-sm hover:bg-gray-100 active:bg-gray-200'
                                       onClick={onEnter.bind(null, action.id)}
                                     >
