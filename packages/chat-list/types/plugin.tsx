@@ -1054,7 +1054,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
         setTyping(true);
         setStatus('typing');
-        const { tools, toolMap } = this.buildAllTools();
+        const { tools = [], toolMap } = this.buildAllTools();
         let instruction = this.instruction;
         let dataContext = '';
         if (this.injectContext) {
@@ -1076,10 +1076,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 content: instruction
             })
         }
-
+        const content = message.context ? message.context + '\n\n' + message.content : message.content;
         this.push({
             role: 'user',
-            content: `<user_input>\n\n${message.context ? message.context + '\n\n' + message.content : message.content}\n\n</user_input>`
+            content: tools.length == 0 ? content : `<user_input>\n\n${content}\n\n</user_input>`
         });
 
         // const isDeepseek = tarModel.toLowerCase().indexOf('deepseek') >= 0;

@@ -3,6 +3,13 @@ You need to help me visualize the following text in a table format or create a t
 OUTPUT GUIDELINES:
 
 - Only output the table in markdown format.
+- Do not use ``` wrapped table
+
+OUTPUT EXAMPLE:
+
+| Name | Age | Gender |
+| ---- | --- | ------ |
+| John | 25  | Male   |
 
 INPUT:
 {{input}}

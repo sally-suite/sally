@@ -22,6 +22,11 @@ import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 import LatexToWord from 'chat-list/pages/latex';
+import { plugins } from 'chat-list/plugins/doc';
+
+import { ChatProvider } from 'chat-list/store/chatContext';
+
+import { Toaster } from "chat-list/components/ui/toaster";
 
 const router = createMemoryRouter(
   [
@@ -41,7 +46,6 @@ interface IMainProps {
 }
 
 export default function Main({ docType, plugins }: IMainProps) {
-  const [wellcome, setWellcome] = useState(getLocalStore('sheet-chat-wellcome'));
   const { t, i18n } = useTranslation('base', {
     lng: 'en-US',
   });
@@ -56,23 +60,10 @@ export default function Main({ docType, plugins }: IMainProps) {
     <React.StrictMode>
       <TooltipProvider>
         <UserProvider>
-          {/* <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
-            {
-              wellcome && (
-                <RouterProvider router={router} />
-              )
-            }
-            {
-              !wellcome && (
-                <Wellcome onStart={() => {
-                  setLocalStore('sheet-chat-wellcome', '1')
-                  setWellcome('1')
-                }} />
-              )
-            }
+          <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
+            <RouterProvider router={router} />
             <Toaster />
-          </ChatProvider> */}
-          <RouterProvider router={router} />
+          </ChatProvider>
         </UserProvider>
       </TooltipProvider>
     </React.StrictMode>
@@ -83,5 +74,5 @@ export const render = () => {
   init();
   const container: any = document.getElementById('root');
   const root = createRoot(container); // createRoot(container!) if you use TypeScript
-  root.render(<Main docType="doc" plugins={[]} />);
+  root.render(<Main docType="doc" plugins={plugins} />);
 };

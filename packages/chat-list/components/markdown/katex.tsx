@@ -37,6 +37,8 @@ export default function Katex(props: any) {
         });
     };
     const onMouseEnter = () => {
+        console.log(docType)
+        console.log('onMouseEnter')
         setShowMenu(true);
     };
     const onMouseLeave = () => {

@@ -126,7 +126,7 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
             <Loading />
         );
     }
-    console.log('folderStatus', folderStatus, expand);
+    // console.log('folderStatus', folderStatus, expand);
     return (
         <div className='flex flex-col text-sm'>
             <div className='flex flex-row items-center justify-start p-1 cursor-pointer hover:bg-gray-100 border-b ' onClick={onFolderExpand}>

@@ -1,19 +1,15 @@
 import { getValuesByRange } from 'chat-list/service/sheet';
 import { ITool } from 'chat-list/types/plugin';
-import { arrayToMarkdownTable } from 'chat-list/utils';
 
-export async function main({ sheet_name, address }: { sheet_name: string, address: string }) {
-    const result = await getValuesByRange(address, 0, 0, 0, sheet_name); // 0,0,0,0 means get all rows and columns
-    if (result.length > 200) {
-        return `Sorry, your table has more than 100 rows, Please select a data range and ensure it does not exceed 200 rows.`;
-    }
+export async function main({ sheet_name, range }: { sheet_name: string, range: string }) {
+    const result = await getValuesByRange(range, 0, 0, 0, sheet_name); // 0,0,0,0 means get all rows and columns
     return JSON.stringify(result);
 }
 
 export default {
     "type": 'function',
     "name": "get_values_by_range",
-    "description": `Get the user's currently selected table data in sheet,If no sheet is specified, the default is the current sheet.`,
+    "description": `Get table data in sheet by range,If no sheet is specified, the default is the current sheet.`,
     "parameters": {
         "type": "object",
         "properties": {
@@ -21,14 +17,14 @@ export default {
                 "type": "string",
                 "description": `Sheet name`
             },
-            "address": {
+            "range": {
                 "type": "string",
-                "description": `Data range address`
-            },
+                "description": `Range, such as A1:Z100`
+            }
         },
         "required": [
             "sheet_name",
-            "address"
+            "range"
         ]
     },
     func: main
