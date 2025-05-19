@@ -1,1 +1,1 @@
-export const SITE = "https://www.sally.bot/wps-chat";
+export const SITE = "https://www.sally.bot/wps-slide";

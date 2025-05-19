@@ -41,6 +41,7 @@ const ExtConfig = {
   references: [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".wps.ts", ".wps.tsx"],
   latex: [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".wps.ts", ".wps.tsx"],
 };
+
 const ExtArray = ExtConfig[name] || [];
 
 module.exports = async (env, options) => {

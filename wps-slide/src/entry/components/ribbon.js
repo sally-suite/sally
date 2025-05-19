@@ -1,8 +1,7 @@
 import Util from "../js/util.js";
 import SystemDemo from "../js/systemdemo.js";
-import { SITE } from "../config/constants.js";
+import { SITE } from "../config/constants";
 import images from "./images.js";
-import commands from "../writing/index.js";
 import util from "../js/util.js";
 
 /* global wps:false */
@@ -54,13 +53,10 @@ var ribbon = {
     const [btn, type, name] = eleId.split("_");
     switch (type) {
       case "agent":
-        this.openSidePanel(name, `${SITE}/doc-chat/index.html?agent=${name}`);
+        this.openSidePanel(name, `${SITE}/slide-chat/index.html?agent=${name}`);
         break;
       case "page":
         this.openSidePanel(name, `${SITE}/${name}/index.html`);
-        break;
-      case "command":
-        this.executeCommand(name);
         break;
       default:
         this.openSidePanel(name, `${util.GetUrlPath()}`);

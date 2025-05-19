@@ -278,7 +278,7 @@
                 window.location.href = "ksoWPSCloudSvr://start=RelayHttpServer" + "&serverId=" + serverId //是否启动wps弹框
         }
 
-        var serverId = undefined;
+        var serverId = getServerId();
 
         /**
          * 获取serverId的接口
@@ -570,7 +570,7 @@
 
         function LoadPublishAddons() {
             var addonList = document.getElementById("addonList");
-            var curList = [{"name":"test123","addonType":"wps","online":"true","multiUser":"false","url":"http://www.test.a/"},{"name":"wps-chat","addonType":"wps","online":"true","multiUser":"false","url":"https://www.sally.bot/wps-chat/doc-entry/"}];
+            var curList = [{"name":"wps-sheet","addonType":"et","online":"true","multiUser":"true","url":"https://www.sally.bot/wps-sheet/entry/"},{"name":"wps-doc","addonType":"wps","online":"true","multiUser":"true","url":"https://www.sally.bot/wps-doc/entry/"}];
             curList.forEach(function (element) {
                 var param = JSON.stringify(element).replace("\"", "\'");
                 UpdateElement(element, 'enable')

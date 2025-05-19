@@ -15,9 +15,6 @@ class SheetServiceMock implements ISlideService {
   getSelectedText = getSelectedText;
   getDocumentContent = getDocumentContent;
   getSelectedImageInfo = getSelectedImageInfo;
-  translateDocByGoogle: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet') => Promise<string>;
-  translateDocByGpt: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) => Promise<string>;
-  chatWithPrompt: (messages: IMessageBody[], options: IChatWithPromptOptions) => Promise<string>;
   registSelectEvent?: (callback: (text: string) => void) => Promise<void> = registSelectEvent;
   createPage = createPage;
   runScript = runScript;

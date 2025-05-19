@@ -1,6 +1,6 @@
 {
-	"name": "wps-slide",
-	"addonType": "wps",
+	"name": "wps-doc",
+	"addonType": "wpp",
 	"version": "0.0.1",
 	"repository": {
 		"type": "git",

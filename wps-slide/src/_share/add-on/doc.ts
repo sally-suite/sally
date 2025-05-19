@@ -101,17 +101,30 @@ export const insertImage = async (
         // 1. 解析Base64数据
         const parts = base64Data.split(';base64,');
         const contentType = parts[0].split(':')[1];
-        const docPath = window.Application.ActiveDocument.Path;
         const extension = getExtensionFromMimeType(contentType);
-        const tempDir = docPath || 'C:/Temp';
+
+        const app = wps.WpsApplication();
+        let tempDir;
+        debugger;
+        try {
+            // 尝试使用活动工作簿的路径
+            tempDir = app.ActiveDocument.Path;
+            if (!tempDir) {
+                tempDir = await wps.FileSystem.tmpdir();
+            }
+        } catch (e) {
+            tempDir = await wps.FileSystem.tmpdir();
+        }
         const tempFilePath = `${tempDir}/wps_temp_img_${Date.now()}.${extension}`;
 
         // 3. 确保目录存在
         try {
-            await wps.FileSystem.createDirectory(tempDir);
+            await wps.FileSystem.mkdirSync(tempDir);
         } catch (e) {
+            console.log("创建目录失败:", e);
             // 目录已存在或其他非致命错误可以忽略
         }
+
 
         // 4. 将Base64转换为二进制数据
         const binaryStr = atob(parts[1]);
@@ -128,7 +141,6 @@ export const insertImage = async (
         await wps.FileSystem.writeAsBinaryString(tempFilePath, binaryString);
 
         // 5. 插入图片到Word
-        const app = wps.Application;
         app.Selection.InlineShapes.AddPicture(
             tempFilePath,
             false,
@@ -146,7 +158,7 @@ export const insertImage = async (
         }, 5000);
 
         return "图片插入成功";
-    } catch (error) {
+    } catch (error: any) {
         console.error("插入Base64图片失败:", error);
         return "插入图片失败: " + error.message;
     }
@@ -275,41 +287,53 @@ export const getDocumentContent = async (): Promise<string> => {
  * @returns 取消注册的函数
  */
 export const registSelectEvent = (callback: (text: string) => void) => {
-    // // 使用WPS的事件模型
-    // let eventHandler: any;
+    // 使用WPS的事件模型
+    let eventHandler: any;
 
-    // try {
-    //     const app = wps.WpsApplication() as typeof window.Application;
+    try {
+        const app = wps.WpsApplication() as typeof window.Application;
 
-    //     // 创建事件处理函数
-    //     const handleSelectionChange = () => {
-    //         try {
-    //             const selection = app.ActiveDocument.Application.Selection;
-    //             const selectedText = selection.Text;
-    //             doc.selectedText = selectedText;
-    //             callback(selectedText);
-    //         } catch (error) {
-    //             console.error("处理选择变化事件失败:", error);
-    //         }
-    //     };
+        function OnSelectionChanged() {
+            // console.log(selection)
+            // // 获取当前选择
+            // var selection = wps.WpsApplication().ActiveDocument.Range(
+            //     wps.WpsApplication().Selection.Start,
+            //     wps.WpsApplication().Selection.End
+            // );
+            // console.log("当前选择内容:", selection.Text);
 
-    //     // 注册事件
-    //     eventHandler = app.ActiveDocument.ch
+            setTimeout(() => {
+                var selection = wps.WpsApplication().ActiveDocument.Range(
+                    wps.WpsApplication().Selection.Start,
+                    wps.WpsApplication().Selection.End
+                );
 
-    //     // 返回清理函数
-    //     return () => {
-    //         try {
-    //             if (eventHandler) {
-    //                 app.DocumentChange.Remove(eventHandler);
-    //             }
-    //         } catch (error) {
-    //             console.error("移除选择事件处理器失败:", error);
-    //         }
-    //     };
-    // } catch (error) {
-    //     console.error("注册选择事件失败:", error);
-    //     return () => { }; // 返回空函数作为回退
-    // }
+                if (selection.Text) {
+                    callback(selection.Text.trim());
+                } else {
+                    callback("");
+                }
+            }, 300);
+        }
+
+        // 在WPS加载项开发中
+        wps.ApiEvent.AddApiEventListener("WindowSelectionChange", OnSelectionChanged);
+
+
+        // 返回清理函数
+        return () => {
+            try {
+                if (OnSelectionChanged) {
+                    wps.ApiEvent.RemoveApiEventListener("WindowSelectionChange", OnSelectionChanged);
+                }
+            } catch (error) {
+                console.error("移除选择事件处理器失败:", error);
+            }
+        };
+    } catch (error) {
+        console.error("注册选择事件失败:", error);
+        return () => { }; // 返回空函数作为回退
+    }
 };
 
 /**
