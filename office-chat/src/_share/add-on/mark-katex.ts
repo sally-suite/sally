@@ -147,35 +147,35 @@ function processEquations(text: string) {
     });
 
     // 处理行内公式 ($...$)，但排除货币格式
-    text = text.replace(/\$([^$\n]*?)\$/g, (match: string, content: string) => {
-        // 检查是否是表格中的货币格式 ($number|$number)
-        if (/\$\d+(?:\.\d+)?(?:\|\$\d+(?:\.\d+)?)+/.test(match)) {
-            return match;
-        }
+    // text = text.replace(/\$([^$\n]*?)\$/g, (match: string, content: string) => {
+    //     // 检查是否是表格中的货币格式 ($number|$number)
+    //     if (/\$\d+(?:\.\d+)?(?:\|\$\d+(?:\.\d+)?)+/.test(match)) {
+    //         return match;
+    //     }
 
-        // 检查是否是普通货币格式
-        if (/^\$\s*\d+(,\d{3})*(\.\d+)?\s*$/.test(match)) {
-            return match;
-        }
+    //     // 检查是否是普通货币格式
+    //     if (/^\$\s*\d+(,\d{3})*(\.\d+)?\s*$/.test(match)) {
+    //         return match;
+    //     }
 
-        // 检查是否确实包含数学表达式的特征
-        const hasMathFeatures = /[a-zA-Z\\×÷±∑∏∫√α-ωΑ-Ω\+\-\*\/\^_=<>≠≤≥≈\{\}]/.test(content) ||
-            /\d+[a-zA-Z]/.test(content) ||  // 数字后跟字母
-            /[a-zA-Z]\d+/.test(content);     // 字母后跟数字
+    //     // 检查是否确实包含数学表达式的特征
+    //     const hasMathFeatures = /[a-zA-Z\\×÷±∑∏∫√α-ωΑ-Ω\+\-\*\/\^_=<>≠≤≥≈\{\}]/.test(content) ||
+    //         /\d+[a-zA-Z]/.test(content) ||  // 数字后跟字母
+    //         /[a-zA-Z]\d+/.test(content);     // 字母后跟数字
 
-        if (!hasMathFeatures) {
-            return match;  // 不是数学表达式，保持原样
-        }
+    //     if (!hasMathFeatures) {
+    //         return match;  // 不是数学表达式，保持原样
+    //     }
 
-        const mathML = latexToMathML(content.trim(), false);
-        const ooxml = mathMLToWordOOXML(mathML);
-        equations.push({
-            type: 'inline',
-            ooxml,
-            placeholder: `<span math="true">EQUATION_${equations.length}</span>`
-        });
-        return `<span math="true">EQUATION_${equations.length - 1}</span>`;
-    });
+    //     const mathML = latexToMathML(content.trim(), false);
+    //     const ooxml = mathMLToWordOOXML(mathML);
+    //     equations.push({
+    //         type: 'inline',
+    //         ooxml,
+    //         placeholder: `<span math="true">EQUATION_${equations.length}</span>`
+    //     });
+    //     return `<span math="true">EQUATION_${equations.length - 1}</span>`;
+    // });
 
     return { text, equations };
 }

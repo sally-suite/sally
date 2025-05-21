@@ -1,51 +1,33 @@
-# 标题
+**Solution:**
 
-阿打发斯蒂芬
+**Step 1:**
+We will calculate the future value of an investment of $75,000 over 15 years at an interest rate of 4%. Then, we will compare this future value to the projected college education cost of $214,000 to find out how much more or less the person will have.
 
-## 水 \( H2O \)
-通过前述的对数似然函数最大化过程，\( H2O \)，我们得到了 SMoC 模型的参数估计值。表 2 展示了通过差分进化算法优化得到的模型参数估计结果：
+**Explanation:**
+We'll use the **Future Value (FV)** formula for compound interest:
 
-| Parameter    | Estimated Value | Standard Error |
-| ------------ | --------------- | -------------- |
-| $Q$ [veh/h]  | 1800            | 50             |
-| $K$ [veh/km] | 150             | 10             |
-| $\theta$     | 2.5             | 0.2            |
+\[
+FV = PV \times (1 + r)^t
+\]
 
-#### 1. Total Purchases by Category:
+This formula helps calculate how much a present investment will grow over time at a given interest rate compounded annually. After finding the future value, we compare it with the expected future expense.
 
-| Category    | Total Purchase Amount |
-| ----------- | --------------------- |
-| Books       | kg59.97                |
-| Clothing    | kg794.93               |
-| Electronics | kg4049.90              |
-| Furniture   | kg2269.98              |
-| Home Goods  | kg59.98                |
+**Step 2:**
 
-**Regional Breakdown:**
-| Region | Total Sales | Avg Order Value |
-|--------|-------------|-----------------|
-| North America | $3,044.85 | $152.24 |
-| Asia | $2,349.97 | $587.49 |
-| Europe | $1,839.94 | $229.99 |
+\[
+FV = 75{,}000 \times (1.04)^{15}
+\]
 
-| Column | Value |
-|--------|-------|
-| Price | kg123.45 |
-| Formula | $x^2 + y^2$ |
-| Mixed | $100.00 and $\sqrt{2}$ |
+\[
+FV = 75{,}000 \times 1.800944 = 135{,}070.80
+\]
 
-| 类型 | 示例 |
-|------|------|
-| 货币格式 | 123.45 |
-| 货币格式 | $1,234.56 |
-| 货币格式 | $1000 |
-| 数学公式 | $x^2$ |
-| 数学公式 | $2x$ |
-| 数学公式 | $\frac{1}{2}$ |
-| 数学公式 | $2\times 3$ |
-| 块级公式 | $$\sum_{i=1}^n i^2$$ |
-| $Q$ [veh/h]  | 1800            | 
-| $K$ [veh/km] | 150             | 
-| $\theta$     | 2.5             |
-| Mixed | $100.00 and $\sqrt{2}$ |
+\[
+135{,}070.80 - 214{,}000 = -78{,}929.20
+\]
 
+**Explanation:**
+We first calculated the future value of the investment by compounding the principal at 4% for 15 years. Then we subtracted the estimated future education cost to determine if the investment will be sufficient. The result is negative, indicating a shortfall.
+
+**Final answer:**
+The person will have \$78{,}929.20 less than the required amount in 15 years.

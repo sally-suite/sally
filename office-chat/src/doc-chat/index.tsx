@@ -4,5 +4,4 @@ import { render } from "chat-list/apps/doc";
 
 Office.onReady(() => {
     render();
-
 });
