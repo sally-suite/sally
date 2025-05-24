@@ -116,7 +116,6 @@
     "remark-gfm": "^3.0.1",
     "remark-math": "^5.1.1",
     "remark-mermaidjs": "^4.1.1",
-    "remark-parse": "^11.0.0",
     "remark-stringify": "10",
     "sort-by": "^0.0.2",
     "styled-jsx": "^5.1.2",
