@@ -65,6 +65,10 @@ export const extractJsonDataFromMd = (inputText: string) => {
 
 export const extractToolJsonDataFromMd = (inputText: string) => {
     try {
+        if (inputText.startsWith("```tools") && inputText.endsWith("```")) {
+            const json = inputText.replace(/```tools/, "").replace(/```$/, "");
+            return JSON.parse(json);
+        }
         return JSON.parse(inputText);
     } catch (err) {
         const renderer = new marked.Renderer();
