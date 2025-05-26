@@ -69,7 +69,7 @@ If tool is needed, output tool invocation in one JSON code block, don't repeat t
 - Use `action` as info string
 - Include unique task ID in JSON
 
-The "text" in field should include LaTeX formulas.
+The LaTeX or Markdown text in the JSON fields must be properly formatted.
 
 Requirements:
 
