@@ -1,33 +1,8 @@
-**Solution:**
-
-**Step 1:**
-We will calculate the future value of an investment of $75,000 over 15 years at an interest rate of 4%. Then, we will compare this future value to the projected college education cost of $214,000 to find out how much more or less the person will have.
-
-**Explanation:**
-We'll use the **Future Value (FV)** formula for compound interest:
-
-\[
-FV = PV \times (1 + r)^t
-\]
-
-This formula helps calculate how much a present investment will grow over time at a given interest rate compounded annually. After finding the future value, we compare it with the expected future expense.
-
-**Step 2:**
-
-\[
-FV = 75{,}000 \times (1.04)^{15}
-\]
-
-\[
-FV = 75{,}000 \times 1.800944 = 135{,}070.80
-\]
-
-\[
-135{,}070.80 - 214{,}000 = -78{,}929.20
-\]
-
-**Explanation:**
-We first calculated the future value of the investment by compounding the principal at 4% for 15 years. Then we subtracted the estimated future education cost to determine if the investment will be sufficient. The result is negative, indicating a shortfall.
-
-**Final answer:**
-The person will have \$78{,}929.20 less than the required amount in 15 years.
+Some text here
+```javascript
+console.log('not action');
+```
+```action
+{"type": "real_action", "value": 123}
+```
+More text

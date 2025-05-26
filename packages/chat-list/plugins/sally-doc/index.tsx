@@ -10,6 +10,7 @@ import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
 // import docApi from '@api/doc';
 // import mark from './mark.txt';
+// import { extractToolJsonDataFromMd } from 'chat-list/utils';
 // import introduction from './prompt/introduction.md'
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -72,6 +73,8 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // const { appendMsg, setPlugins, plugins } = this.context;
     // appendMsg(this.buildChatMessage(mark, 'text'))
     // docApi.insertText(mark)
+    // const result = extractToolJsonDataFromMd(mark);
+    // console.log(result)
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

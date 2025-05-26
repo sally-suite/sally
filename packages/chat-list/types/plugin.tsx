@@ -1037,7 +1037,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     async fixJsonFormat(jsonData: string) {
         const { chat } = this.context;
-        const prompt = `Extract json and Fix json format error,only return json,don't wrap it in \`\`\`.":\n\n${jsonData}`;
+        const prompt = `Extract json and Fix json,markdown or LaTeX format error,only return json,don't wrap it in \`\`\`.":\n\n${jsonData}`;
         const messages: any[] = [{
             role: 'user',
             content: prompt
@@ -1182,22 +1182,30 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 });
                 setTyping(true);
                 const content = result.content;
-                let res = extractToolJsonDataFromMd(content);
-                if (content.includes('```tools') && !res.tools) {
-                    const json = await this.fixJsonFormat(content);
-                    res = extractToolJsonDataFromMd(json);
-                    if (!res.tools) {
+                let tool = extractToolJsonDataFromMd(content);
+
+                // 如果没有解析到工具且内容包含action代码块，尝试修复JSON格式
+                if (!tool && content.includes('```action')) {
+                    try {
+                        const fixedJson = await this.fixJsonFormat(content);
+                        tool = extractToolJsonDataFromMd(fixedJson);
+                    } catch (error) {
+                        // JSON修复失败，提示用户重新输出
                         this.push({
                             role: 'assistant',
                             content: content
-                        })
+                        });
                         this.push({
                             role: 'user',
-                            content: 'Parse tools json failed, please check the format and output right json.'
-                        })
+                            content: 'Parse tools json failed, please check the format of json,code,markdown or LaTeX, and output right version.'
+                        });
                         continue;
                     }
                 }
+
+                const res = {
+                    tools: tool ? [tool] : null
+                };
                 // console.log(res)
                 if ((res.tools && res.tools.length > 0)) {
                     const tool_calls: ToolFunctinCall[] = res.tools.map((tool: any) => {
@@ -1205,8 +1213,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
                             id: tool.id,
                             type: 'function',
                             function: {
-                                name: tool.function.name,
-                                arguments: JSON.stringify(tool.function.parameters || tool.function.arguments)
+                                name: tool.name,
+                                arguments: JSON.stringify(tool.parameters || tool.arguments)
                             }
                         };
 

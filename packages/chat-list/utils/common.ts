@@ -35,15 +35,18 @@ export const extractJsonDataFromMd = (inputText: string) => {
         const renderer = new marked.Renderer();
         const codeBlocks: any[] = [];
         //@ts-ignore
-        renderer.code = (code, infostring, escaped) => {
-            codeBlocks.push({ code, infostring });
+        renderer.code = ({ text, lang }) => {
+            if (lang?.trim() === "json") {
+                codeBlocks.push(text);
+            }
             return "";
         };
+
         marked(inputText, { renderer });
 
         let jsonData;
         if (codeBlocks.length > 0) {
-            jsonData = codeBlocks[0].code.text;
+            jsonData = codeBlocks[0];
         } else {
             const regex = /```(?:json)?\s*([\s\S]+?)\s*```/;
             const match = regex.exec(inputText);
@@ -65,42 +68,52 @@ export const extractJsonDataFromMd = (inputText: string) => {
 
 export const extractToolJsonDataFromMd = (inputText: string) => {
     try {
-        if (inputText.startsWith("```tools") && inputText.endsWith("```")) {
-            const json = inputText.replace(/```tools/, "").replace(/```$/, "");
-            return JSON.parse(json);
-        }
-        return JSON.parse(inputText);
-    } catch (err) {
+        // 方法1：优先使用marked解析器，它能正确处理嵌套的```
         const renderer = new marked.Renderer();
         const codeBlocks: string[] = [];
         //@ts-ignore
-        renderer.code = (code, infostring) => {
-            if (infostring?.trim() === "tools") {
-                codeBlocks.push(code);
+        renderer.code = ({ text, lang }) => {
+            if (lang?.trim() === "action") {
+                codeBlocks.push(text);
             }
             return "";
         };
 
         marked(inputText, { renderer });
-
-        let jsonData = codeBlocks.length > 0 ? codeBlocks[0] : null;
-
-        if (!jsonData) {
-            const regex = /```tools\s*([\s\S]+?)\s*```/;
-            const match = regex.exec(inputText);
-            if (match && match[1]) {
-                jsonData = match[1];
-            }
+        console.log("Code blocks found via marked:", codeBlocks);
+        if (codeBlocks.length > 0) {
+            const jsonData = codeBlocks[0];
+            console.log("Found action block via marked:", jsonData);
+            return JSON.parse(jsonData);
         }
 
-        if (jsonData) {
-            try {
+        // 方法3：如果没有action块，尝试解析整个文本为JSON
+        return JSON.parse(inputText);
+
+    } catch (err) {
+        // 方法4：最后的备用方案 - 使用更复杂的正则表达式
+        try {
+            // 查找所有可能的action块
+            const regex = /```action\s*\n?([\s\S]*?)\n?```(?!\s*```)/g;
+            let match;
+            const matches: string[] = [];
+
+            while ((match = regex.exec(inputText)) !== null) {
+                matches.push(match[1].trim());
+            }
+
+            if (matches.length > 0) {
+                const jsonData = matches[0]; // 取第一个匹配
+                console.log("Found action block via regex fallback:", jsonData);
                 return JSON.parse(jsonData);
-            } catch (error) {
-                console.error("Error parsing JSON from 'tools' block:", error);
             }
+
+        } catch (regexError) {
+            console.error("Regex fallback failed:", regexError);
         }
-        return {};
+
+        console.error("All parsing methods failed:", err);
+        return null;
     }
 };
 
