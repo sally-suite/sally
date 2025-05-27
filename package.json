@@ -38,18 +38,6 @@
     "packages": [
       "packages/*"
     ],
-    "sheet-chat": [
-      "sheet-chat"
-    ],
-    "doc-chat": [
-      "doc-chat"
-    ],
-    "excel-chat": [
-      "excel-chat"
-    ],
-    "word-chat": [
-      "word-chat"
-    ],
     "nohoist": [
       "**"
     ]

@@ -1,8 +1,53 @@
-Some text here
-```javascript
-console.log('not action');
+**你好**
+
+```echart
+{
+  "title": {
+    "text": "折线图示例"
+  },
+  "tooltip": {
+    "trigger": "axis"
+  },
+  "legend": {
+    "data": ["数据1", "数据2"]
+  },
+  "xAxis": {
+    "type": "category",
+    "data": ["一月", "二月", "三月", "四月", "五月", "六月"]
+  },
+  "yAxis": {
+    "type": "value"
+  },
+  "series": [
+    {
+      "name": "数据1",
+      "type": "line",
+      "data": [120, 132, 101, 134, 90, 230]
+    },
+    {
+      "name": "数据2",
+      "type": "line",
+      "data": [220, 182, 191, 234, 290, 330]
+    }
+  ]
+}
 ```
-```action
-{"type": "real_action", "value": 123}
-```
-More text
+
+我的故乡在哪里
+
+# 啊哈地方
+
+## D合法第三方
+
+### 公式组件解释：
+
+1. **$A \cdot B$**：这是向量 $A$ 和向量 $B$ 的点积（内积）。点积是通过将对应元素相乘并求和得到的，例如，如果 $A = (a_1, a_2, \ldots, a_n)$ 和 $B = (b_1, b_2, \ldots, b_n)$，则点积可以表示为：
+   $$
+   A \cdot B = a_1 b_1 + a_2 b_2 + \ldots + a_n b_n
+   $$
+
+2. **$\|A\|$** 和 **$\|B\|$**：这是向量 $A$ 和 $B$ 的范数（长度）。对于任意向量 $A$，其范数定义为：
+   $$
+   \|A\| = \sqrt{a_1^2 + a_2^2 + \ldots + a_n^2}
+   $$
+   这表示向量 $A$ 的长度或大小。

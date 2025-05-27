@@ -4,7 +4,7 @@ import { mml2omml } from "./mathml2omml";
 import { Footnote } from 'chat-list/types/api/doc';
 import { buildHtml } from 'chat-list/utils/mark';
 import i18n from 'chat-list/locales/i18n'
-
+declare const wps: any;
 /**
  * 将LaTeX公式转换为MathML
  * @param {string} latex LaTeX公式
@@ -989,6 +989,108 @@ export async function markdownToWordOOXML(markdown: string) {
 function insertHtml(text: string) {
     insertOoxml(text);
 }
+
+function getExtensionFromMimeType(mimeType: string) {
+    const extensions: any = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/gif': 'gif',
+        'image/bmp': 'bmp',
+        'image/webp': 'webp'
+    };
+    return extensions[mimeType.toLowerCase()] || 'png';
+}
+
+/**
+ * 在WPS文档中插入图片
+ * @param base64 Base64编码的图片
+ * @param width 宽度(可选)
+ * @param height 高度(可选)
+ * @param altTitle 替代文本标题(可选)
+ * @param altDescription 替代文本描述(可选)
+ * @param insertLocation 插入位置
+ * @returns Promise
+ */
+const insertImage = async (
+    base64Data: string,
+    width?: number,
+    height?: number,
+    altTitle?: string,
+    altDescription?: string,
+    // insertLocation = wps.WdInsertLocation.wdInsertAfter
+) => {
+    try {
+        // 1. 解析Base64数据
+        const parts = base64Data.split(';base64,');
+        const contentType = parts[0].split(':')[1];
+        const extension = getExtensionFromMimeType(contentType);
+
+        const app = wps.WpsApplication();
+        let tempDir;
+        debugger;
+        try {
+            // 尝试使用活动工作簿的路径
+            tempDir = app.ActiveDocument.Path;
+            if (!tempDir) {
+                tempDir = await wps.FileSystem.tmpdir();
+            }
+        } catch (e) {
+            tempDir = await wps.FileSystem.tmpdir();
+        }
+        const tempFilePath = `${tempDir}/wps_temp_img_${Date.now()}.${extension}`;
+
+        // 3. 确保目录存在
+        try {
+            await wps.FileSystem.mkdirSync(tempDir);
+        } catch (e) {
+            console.log("创建目录失败:", e);
+            // 目录已存在或其他非致命错误可以忽略
+        }
+
+
+        // 4. 将Base64转换为二进制数据
+        const binaryStr = atob(parts[1]);
+        const bytes = new Uint8Array(binaryStr.length);
+        for (let i = 0; i < binaryStr.length; i++) {
+            bytes[i] = binaryStr.charCodeAt(i);
+        }
+
+        let binaryString = '';
+        bytes.forEach(byte => {
+            binaryString += String.fromCharCode(byte);
+        });
+
+        await wps.FileSystem.writeAsBinaryString(tempFilePath, binaryString);
+
+        // 5. 插入图片到Word
+        app.Selection.InlineShapes.AddPicture(
+            tempFilePath,
+            false,
+            true,
+            null
+        );
+
+        // 6. 延迟删除临时文件
+        setTimeout(async () => {
+            try {
+                await wps.FileSystem.Remove(tempFilePath);
+            } catch (e) {
+                console.warn("删除临时文件失败:", e);
+            }
+        }, 5000);
+
+        return "图片插入成功";
+    } catch (error: any) {
+        console.error("插入Base64图片失败:", error);
+        return "插入图片失败: " + error.message;
+    }
+};
+async function insertImageHtml(text: string) {
+    // 提取图片的src属性值
+    const src = /<img[^>]+src="([^">]+)"/.exec(text);
+    const url = src && src[1]; // 提取图片URL
+    await insertImage(url);
+}
 async function insertOoxml(xmlContent: string) {
     // 获取文档和选区对象
     var doc = window.Application.ActiveDocument;
@@ -1059,7 +1161,7 @@ export async function insertMarkdown(markdown: string) {
                 continue;
 
             if (html && html.indexOf('<img') >= 0) {
-                insertHtml(html);
+                await insertImageHtml(html);
             } else if (ooxml) {
                 insertOoxml(ooxml);
             } else if (html) {
