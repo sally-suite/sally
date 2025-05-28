@@ -32,6 +32,12 @@ KaTeX Compatibility:
 
 IMPORTANT: Always use \( \) for inline math and \[ \] for display math, NOT $ $ or $$ $$ delimiters, as these may not render correctly in all Markdown environments with KaTeX.
 
+OUTPUT SAMPLE:
+
+\[
+E = mc^2
+\]
+
 INPUT:
 {{input}}
 
