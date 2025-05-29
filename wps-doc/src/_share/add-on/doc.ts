@@ -238,11 +238,42 @@ export const getSelectedText = async (): Promise<string> => {
 
         const app = wps.WpsApplication() as typeof window.Application;
         const selection = app.ActiveDocument.Application.Selection;
-        //  Wps.WpsWdSelectionType
-        if (selection.Type === 2) {
-            return selection.Text;
-        } else {
-            return "";
+        console.log("当前选择类型:",selection.Type);
+        // 判断选择类型
+        switch (selection.Type) {
+            case 2: // 常规文本选择
+                return selection.Text;
+            case 4:    // 整行选择
+            case 5: // 整列选择
+            case 6:  // 表格块选择
+                return getTableSelectionText(selection);
+            default:
+                return "";
+        }
+
+        function getTableSelectionText(sel: any): string {
+            try {
+                // 尝试获取表格对象
+                const table = sel.Tables.Item(1);
+                let content = "";
+
+                // 获取选择范围内的行和列
+                const rows = sel.Rows.Count > 0 ? sel.Rows : table.Rows;
+                const cols = sel.Columns.Count > 0 ? sel.Columns : table.Columns;
+
+                for (let i = 1; i <= rows.Count; i++) {
+                    const row = rows.Item(i);
+                    for (let j = 1; j <= cols.Count; j++) {
+                        const cell = row.Cells.Item(j);
+                        content += cell.Range.Text.replace(/\r\a/g, "") + "\t"; // 移除单元格结束标记
+                    }
+                    content = content.trimEnd() + "\n"; // 移除行末多余制表符
+                }
+                return content.trimEnd(); // 移除最后多余换行
+            } catch (error) {
+                console.error("获取表格内容失败:", error);
+                return "";
+            }
         }
     } catch (error) {
         console.error("获取选中文本失败:", error);
@@ -291,7 +322,8 @@ export const registSelectEvent = (callback: (text: string) => void) => {
     try {
         const app = wps.WpsApplication() as typeof window.Application;
 
-        function OnSelectionChanged() {
+        async function OnSelectionChanged(doc: any) {
+            // console.log("选择发生变化", doc);
             // console.log(selection)
             // // 获取当前选择
             // var selection = wps.WpsApplication().ActiveDocument.Range(
@@ -305,10 +337,13 @@ export const registSelectEvent = (callback: (text: string) => void) => {
                     wps.WpsApplication().Selection.Start,
                     wps.WpsApplication().Selection.End
                 );
-
+                console.log(selection);
                 if (selection.Text) {
+                    console.log("当前选择内容:", selection.Text.trim());
+                    doc.selectedText = selection.Text.trim();
                     callback(selection.Text.trim());
                 } else {
+                    doc.selectedText = "";
                     callback("");
                 }
             }, 300);

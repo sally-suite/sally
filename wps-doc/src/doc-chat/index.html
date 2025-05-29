@@ -11,6 +11,10 @@
 
   <style>
     .fadeInOut {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
       height: 60px;
       width: 60px;
       animation: fadeInOut 2s ease-in-out infinite;
@@ -36,7 +40,7 @@
 </head>
 
 <body>
-  <div id="loading" style="height: 100vh; display: flex; justify-content: center; align-items: center">
+  <div id="loading">
     <div class="fadeInOut">
       <svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 264 242" xmlns:v="https://vecta.io/nano">
         <path fill="#4be980"
