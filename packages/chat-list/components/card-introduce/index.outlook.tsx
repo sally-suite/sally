@@ -4,6 +4,8 @@ import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
 import promptSetting from 'chat-list/service/writing/prompt';
 import CardTranslate from 'chat-list/components/card-translate-doc';
+import CardPrephrase from 'chat-list/components/card-rephrase-email';
+
 import { buildChatMessage, template } from 'chat-list/utils';
 import api from '@api/email';
 import commonApi from "@api/index";
@@ -62,15 +64,11 @@ export default function ToolList() {
     };
 
     const callTool = async (item: any) => {
-        // setResult('')
         setDataContext('');
-        if (item.code == 'translate') {
-            appendMsg(buildChatMessage(
-                <CardTranslate
-                    onTranslate={(text) => {
-                        appendMsg(buildChatMessage(text, 'text', 'assistant'));
-                    }}
-                />, 'card'));
+        if (item.code === 'rephrase') {
+            appendMsg(buildChatMessage(<CardPrephrase />, 'card'));
+        } else if (item.code == 'translate') {
+            appendMsg(buildChatMessage(<CardTranslate />, 'card'));
         } else if (item.code === 'search_images') {
             setTyping(true);
             const text = await api.getSelectedText();

@@ -6,11 +6,8 @@ import { buildTransLateDocMessages } from 'chat-list/service/doc';
 import docApi from '@api/doc';
 import { IMessageBody } from 'chat-list/types/chat';
 
-interface ICardTranslateDocProps {
-  onTranslate: (text: string) => void;
-}
 
-export default React.memo(function CardTranslate({ onTranslate }: ICardTranslateDocProps) {
+export default React.memo(function CardTranslate() {
   const { chat, platform, showMessage, setTyping, resetList, plugin } = useChatState();
   async function translateDocByGpt(sourceLanguage: string, targetLanguage: string, mode: string, style: string) {
     let text = await docApi.getSelectedText();
