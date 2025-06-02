@@ -44,26 +44,6 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   quickReplies = () => {
     return [
       // {
-      //   code: 'test1',
-      //   name: 'test1'
-      // },
-      // {
-      //   code: 'test2',
-      //   name: 'test2'
-      // },
-      // {
-      //   code: 'test1',
-      //   name: 'test1'
-      // },
-      // {
-      //   code: 'test2',
-      //   name: 'test2'
-      // },
-      // {
-      //   code: 'test1',
-      //   name: 'test1'
-      // },
-      // {
       //   code: 'test2',
       //   name: 'test2'
       // }

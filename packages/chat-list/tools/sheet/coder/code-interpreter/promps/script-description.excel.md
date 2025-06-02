@@ -14,6 +14,7 @@ CODE GENERATION RULES:
 - do not set parameters for main function
 - Use latest version of Excel JavsaScript API.
 - when read values from range, use range.load('values') to load the range values first.
+- Use `async` and `await` syntax to implement the code.
 
 UPDATE DATA CODE TEMPLATE:
 
@@ -179,6 +180,26 @@ function main() {
 
     // return  result
     return result;
+  });
+}
+```
+
+DELETE ALL IMAGES CODE TEMPLATE:
+
+```javascript
+async function main() {
+  await Word.run(async function (context) {
+    var body = context.document.body;
+    var inlinePictures = body.inlinePictures;
+    inlinePictures.load('items');
+
+    await context.sync();
+
+    // reverse the order to avoid index issues
+    for (var i = inlinePictures.items.length - 1; i >= 0; i--) {
+      inlinePictures.items[i].delete();
+    }
+    await context.sync();
   });
 }
 ```

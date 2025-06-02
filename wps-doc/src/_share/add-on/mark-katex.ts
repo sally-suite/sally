@@ -602,15 +602,15 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
 
             if (hasTopBorder) {
                 // 表格顶部边框
-                tcBorders += `<w:top w:val="single" w:sz="8" w:space="0" w:color="000000"/>`;
+                tcBorders += `<w:top w:val="single" w:sz="12" w:space="0" w:color="000000"/>`;
             }
 
             if (hasBottomBorder) {
                 // 表头底部边框
-                tcBorders += `<w:bottom w:val="single" w:sz="8" w:space="0" w:color="000000"/>`;
+                tcBorders += `<w:bottom w:val="single" w:sz="6" w:space="0" w:color="000000"/>`;
             } else if (isLastRowCell) {
                 // 表格底部边框
-                tcBorders += `<w:bottom w:val="single" w:sz="8" w:space="0" w:color="000000"/>`;
+                tcBorders += `<w:bottom w:val="single" w:sz="12" w:space="0" w:color="000000"/>`;
             }
 
             tcBorders += `</w:tcBorders>`;
