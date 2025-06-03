@@ -108,9 +108,9 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     if (type == 'parts') {
       window.INPUT_EXCEL_FILE = files[0];
     }
-    if (!window.INPUT_EXCEL_FILE) {
-      window.INPUT_EXCEL_FILE = await this.uploadFile();
-    }
+    // if (!window.INPUT_EXCEL_FILE) {
+    //   window.INPUT_EXCEL_FILE = await this.uploadFile();
+    // }
 
     if (!this.initialize) {
       const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
@@ -131,8 +131,10 @@ export class Code extends ChatPluginBase implements IChatPlugin {
       // const sheetInfo = await sheetApi.getSheetInfo();
       // message.context = JSON.stringify(sheetInfo, null, 2);
       await prepareFolder(['/output'], true);
-      await (this as any).showSheetInfo(message);
-      return;
+      if (window.INPUT_EXCEL_FILE) {
+        await (this as any).showSheetInfo(message);
+        return;
+      }
     }
     return await super.onReceive(message);
   };
