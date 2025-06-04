@@ -23,6 +23,7 @@ CODE CONSTRAINT:
 
 1. Generate a function named "main as the main function.
 1. Input Excel file in the directory "/input", the file name is `data.xlsx`
+1. If user supply data in message, use the data in message, don't read from "/input/data.xlsx"
 1. Save the modified file in the "/output" directory.
 1. Output result should be saved into the "/output" directory, the output can be xlsx file, picture, text or pptx file.
 1. Set font for chart title, x label, y label, x ticks, y ticks, label
@@ -70,7 +71,7 @@ import openpyxl
 from openpyxl import Workbook
 
 def main():
-    # read data
+    # read data or use data in message
     input_file = '/input/data.xlsx'
     wb = openpyxl.load_workbook(input_file)
     sheet = wb['Sheet1']
@@ -95,6 +96,7 @@ def main():
 # import pacakages
 
 def main():
+    # read data or use data in message
     file_path = '/input/data.xlsx'
     df = pd.read_excel(file_path,sheet_name="<sheet_name>")
 
@@ -116,6 +118,7 @@ use pandas
 # import pacakages
 
 def main():
+    # read data or use data in message
     file_path = '/input/data.xlsx'
     df = pd.read_excel(file_path,sheet_name="<sheet_name>")
 
@@ -134,7 +137,7 @@ import openpyxl
 from openpyxl import Workbook
 
 def main():
-    # read data
+    # read data or use data in message
     input_file = '/input/data.xlsx'
     wb = openpyxl.load_workbook(input_file)
     sheet = wb['Sheet1']
@@ -162,7 +165,7 @@ from pptx import Presentation
 from pptx.util import Inches
 
 def main():
-    # Load the data from the Excel file
+    # read data or use data in message
     input_file = '/input/data.xlsx'
     try:
         data = pd.read_excel(input_file, sheet_name='<sheet name>')
