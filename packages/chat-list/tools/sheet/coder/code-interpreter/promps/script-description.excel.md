@@ -183,23 +183,3 @@ function main() {
   });
 }
 ```
-
-DELETE ALL IMAGES CODE TEMPLATE:
-
-```javascript
-async function main() {
-  await Word.run(async function (context) {
-    var body = context.document.body;
-    var inlinePictures = body.inlinePictures;
-    inlinePictures.load('items');
-
-    await context.sync();
-
-    // reverse the order to avoid index issues
-    for (var i = inlinePictures.items.length - 1; i >= 0; i--) {
-      inlinePictures.items[i].delete();
-    }
-    await context.sync();
-  });
-}
-```

@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import ModelSelect from 'chat-list/components/model-select/selector';
 import { Input } from '../ui/input';
 import useChatState from 'chat-list/hook/useChatState';
+import extractFormulaPrompt from './prompts/extract-formula.md';
 export interface IVisionRenderProps {
     images: string[];
 }
@@ -112,7 +113,7 @@ export default function VisionRender(props: IVisionRenderProps) {
         await chatWithImage(prompt, false);
     };
     const extractFormula = async () => {
-        const prompt = 'Help me extract the Formula from the image and return the Formula in Latex format.';
+        const prompt = extractFormulaPrompt;
         setInputValue(prompt);
         await chatWithImage(prompt);
     };
