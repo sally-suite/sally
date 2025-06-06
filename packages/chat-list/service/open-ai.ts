@@ -203,6 +203,9 @@ export const chatStream = async (body: any, callback: any) => {
         // 可以在这里处理异常，例如上报错误，显示错误提示等
         console.error('Request failed:', error);
         console.log(error.stack);
+        if (error.code == 403 || error.code == 401) {
+            fail(error.message)
+        }
         throw error;
     }
 };

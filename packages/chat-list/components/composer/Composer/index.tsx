@@ -360,7 +360,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
         return (
           <Action
             // className=" ml-1"
-            title={t('base:common.uppload_image')}
+            title={t('base:common.upload_image')}
           >
             <FileSelector icon={Image} config={config} onSelect={onFileSelect} />
           </Action>
@@ -386,7 +386,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       //   actions.push(
       //     <Action
       //     // className=" ml-1"
-      //     // title={t('base:common.uppload_file_tip')}
+      //     // title={t('base:common.upload_file_tip')}
       //     >
       //       <FileSelector icon={Upload} config={config} onSelect={onFileSelect} />
       //     </Action>
@@ -403,7 +403,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       //   actions.push(
       //     <Action
       //       // className=" ml-1"
-      //       title={t('base:common.uppload_excel_tip')}
+      //       title={t('base:common.upload_excel_tip')}
       //     >
       //       <FileSelector icon={FileSpreadsheet} config={config} onSelect={onFileSelect} />
       //     </Action>
@@ -421,7 +421,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       actions.push(
         <Action
           // className=" ml-1"
-          title={t('base:common.uppload_file_tip')}
+          title={t('base:common.upload_file_tip')}
         >
           <FileSelector icon={Paperclip} config={config} onSelect={onFileSelect} />
         </Action>
