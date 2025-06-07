@@ -268,7 +268,7 @@ export async function generateSlide(elements: Slide[]) {
         await context.sync();
 
         const items = context.presentation.slides.items;
-        let targetSlideId: string;
+        let targetSlideId: string | undefined = undefined;
 
         try {
             // 尝试获取当前选中的slide
@@ -285,10 +285,15 @@ export async function generateSlide(elements: Slide[]) {
             }
         } catch (error) {
             // 如果获取选中slide失败，使用最后一个slide作为后备
-            console.warn('无法获取选中的slide，使用最后一个slide作为目标:', error);
+            // console.warn('无法获取选中的slide，使用最后一个slide作为目标:', error);
             if (items.length > 0) {
                 targetSlideId = items[items.length - 1].id;
             }
+        }
+
+        // 如果 targetSlideId 仍未赋值，则为其赋默认值（如第一个slide的id或空字符串）
+        if (!targetSlideId && items.length > 0) {
+            targetSlideId = items[0].id;
         }
 
         // 在目标slide后插入新的slides
