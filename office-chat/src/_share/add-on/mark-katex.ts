@@ -684,7 +684,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
         // 处理当前列表项的直接内容
         const currentItemContent = Array.from(li.childNodes)
             .filter(child => child.nodeType === Node.TEXT_NODE || (child.nodeType === Node.ELEMENT_NODE && !['ul', 'ol'].includes(child.nodeName.toLowerCase())))
-            .map(child => {
+            .map((child) => {
                 if (child.nodeType === Node.TEXT_NODE) {
                     const escapedText = escapeXmlSpecialChars(child.textContent);
                     return (child.textContent || '').trim() ? `<w:r><w:t>${(escapedText || '').trim()}</w:t></w:r>` : '';
@@ -854,8 +854,19 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                         return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('');
                 }
             case Node.TEXT_NODE:
-                if (node.textContent.trim()) {
-                    const escapedText = escapeXmlSpecialChars(node.textContent);
+                if (node.textContent) {
+                    const text = node.textContent.trim();
+                    if (!text) {
+                        return '';
+                    }
+                    const escapedText = escapeXmlSpecialChars(text);
+
+                    const breakIndex = text.indexOf('\n');
+                    const hasLineBreak = breakIndex > 0 && breakIndex < text.length - 1;
+                    if (hasLineBreak) {
+                        const textParts = text.trim().split('\n').map(part => escapeXmlSpecialChars(part.trim()));
+                        return textParts.map(part => `<w:r><w:t>${part}</w:t></w:r>`).join('<w:br/>');
+                    }
                     return `<w:r><w:t>${escapedText}</w:t></w:r>`;
                     // return `<w:r><w:t>${node.textContent}</w:t></w:r>`;
                 }
@@ -1048,18 +1059,20 @@ export async function insertMarkdown(markdown: string) {
             const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
             for (let i = 0; i < ooxmls.length; i++) {
                 const { ooxml, html } = ooxmls[i];
-                console.log(ooxml, html)
+                console.log(html)
+                console.log(ooxml)
                 if (!ooxml && !html)
                     continue;
 
                 if (html && html.indexOf('<img') >= 0) {
                     range = range.insertHtml(html, Word.InsertLocation.after);
                     //插入一个换行
-                    range = range.insertText("\n", Word.InsertLocation.after);
+                    range = range.insertText("", Word.InsertLocation.after);
                 } else if (ooxml) {
                     range = range.insertOoxml(ooxml, Word.InsertLocation.after);
                 } else if (html) {
                     range = range.insertHtml(html, Word.InsertLocation.after);
+                    range = range.insertText("", Word.InsertLocation.after);
                 }
                 await context.sync();
             }
