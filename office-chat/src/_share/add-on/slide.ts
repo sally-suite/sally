@@ -1,5 +1,5 @@
 import { ITableOption } from "chat-list/types/api/sheet";
-import { ISlideItem, PptStructure, Presentation, Slide } from "chat-list/types/api/slide";
+import { ISlideItem, PptStructure, Presentation, Slide, SlideElement } from "chat-list/types/api/slide";
 import { generatePPT, generateSlides } from 'chat-list/service/slide'
 import pptxgen from "pptxgenjs";
 
@@ -232,7 +232,7 @@ export const getSelectedImageInfo = (): Promise<{ title: string, description: st
     return null;
 }
 
-export async function generateSlide(elements: Slide[]) {
+export async function generateSlide1(elements: Slide[]) {
 
     const result = await generateSlides(elements);
 
@@ -242,7 +242,7 @@ export async function generateSlide(elements: Slide[]) {
         await context.sync();
 
         const items = context.presentation.slides.items;
-        console.log(items.length)
+        // console.log(items.length)
         let targetSlideId;
         if (items.length > 0) {
             const slide = items[items.length - 1]
@@ -257,6 +257,367 @@ export async function generateSlide(elements: Slide[]) {
     })
 }
 
+export async function generateSlide(elements: Slide[]) {
+
+    const result = await generateSlides(elements);
+
+    await PowerPoint.run(async function (context) {
+
+        // 加载演示文稿的slides集合
+        context.presentation.slides.load(['items']);
+        await context.sync();
+
+        const items = context.presentation.slides.items;
+        let targetSlideId: string;
+
+        try {
+            // 尝试获取当前选中的slide
+            const selectedSlides = context.presentation.getSelectedSlides();
+            selectedSlides.load(['items']);
+            await context.sync();
+
+            if (selectedSlides.items.length > 0) {
+                // 如果有选中的slide，使用第一个选中的slide作为目标
+                targetSlideId = selectedSlides.items[0].id;
+            } else if (items.length > 0) {
+                // 如果没有选中的slide，使用最后一个slide作为后备选项
+                targetSlideId = items[items.length - 1].id;
+            }
+        } catch (error) {
+            // 如果获取选中slide失败，使用最后一个slide作为后备
+            console.warn('无法获取选中的slide，使用最后一个slide作为目标:', error);
+            if (items.length > 0) {
+                targetSlideId = items[items.length - 1].id;
+            }
+        }
+
+        // 在目标slide后插入新的slides
+        context.presentation.insertSlidesFromBase64(result, {
+            formatting: 'UseDestinationTheme',
+            targetSlideId: targetSlideId
+        });
+
+        await context.sync();
+
+        context.presentation.slides.load(['items']);
+        await context.sync();
+
+        const targetIndex = context.presentation.slides.items.findIndex((slide) => slide.id == targetSlideId);
+
+        const slide = context.presentation.slides.items[targetIndex + 1];
+
+        context.presentation.setSelectedSlides([slide.id]);
+
+        await context.sync();
+    });
+}
+
+const sleep = async (seconds: number = 1) => {
+    return new Promise((resolve) => {
+        setTimeout(() => {
+            resolve(null)
+        }, seconds * 1000)
+    })
+}
+
+export function generateSlide4(slidePages: Slide[]) {
+    return PowerPoint.run(async (context) => {
+        const presentation = context.presentation;
+        // 获取演示文稿的尺寸 (PowerPoint标准尺寸)
+        const width = 13.3; // PowerPoint标准宽度约10英寸
+        const height = 7.5; // PowerPoint标准高度约7.5英寸
+        const w = 13.3;
+        const h = 7.5;
+        const rate = width / w;
+        const fontRate = 1;
+        const slides = presentation.slides;
+        slides.load("items");
+        await context.sync();
+        const tmp = slides.items[slides.items.length - 1];
+        tmp.layout.load("id");
+        await context.sync();
+        for (const slidePage of slidePages) {
+            // 添加新幻灯片
+            presentation.slides.add({
+                layoutId: tmp.layout.id
+
+            });
+            await context.sync();
+
+            // 获取最后添加的幻灯片
+            const slides = presentation.slides;
+            slides.load("items");
+            await context.sync();
+
+            const slide = slides.items[slides.items.length - 1];
+            presentation.setSelectedSlides([slide.id]);
+
+            // 加载幻灯片的形状集合
+            slide.shapes.load("items");
+
+            await context.sync();
+
+            // 删除幻灯片中的所有形状/元素
+            slide.shapes.items.forEach(shape => {
+                shape.delete();
+            });
+            // 设置背景颜色
+            // if (slidePage.background && slidePage.background.color) {
+            //     slide.background.fill.setSolidColor(slidePage.background.color);
+            // }
+            // slide.
+            await context.sync();
+            // 添加元素
+            for (const element of slidePage.elements) {
+                switch (element.type) {
+                    case 'title':
+                    case 'text':
+                        await addTextElement(slide, element, rate, fontRate);
+                        break;
+
+                    case 'image':
+                        await addImageElement(slide, element, rate);
+                        break;
+
+                    case 'shape':
+                        await addShapeElement(slide, element, rate);
+                        break;
+
+                    // case 'table':
+                    //     await addTableElement(slide, element, rate);
+                    //     break;
+
+                    // case 'chart':
+                    //     await addChartElement(slide, element, rate);
+                    //     break;
+                }
+            }
+
+            // 添加备注
+            // if (slidePage.notes) {
+            //     slide.notes.setText(slidePage.notes);
+            // }
+        }
+
+        await context.sync();
+    });
+}
+
+async function addTextElement(slide: PowerPoint.Slide, element: SlideElement, rate: number, fontRate: number) {
+    await PowerPoint.run(async (context) => {
+        // 创建文本框
+        const textBox = slide.shapes.addTextBox("", {
+            left: element.position.x * rate * 72, // 转换为点数 (1英寸 = 72点)
+            top: element.position.y * rate * 72,
+            width: element.size.width * rate * 72,
+            height: element.size.height * rate * 72
+        });
+
+        const textFrame = textBox.textFrame;
+
+        if (Array.isArray(element.content)) {
+            // 处理多段文本内容
+            let fullText = "";
+            element.content.forEach((block, index) => {
+                fullText += block.text;
+                // if (index < element.content.length - 1 && block.type === 'paragraph') {
+                fullText += "\n";
+                // }
+            });
+
+            textFrame.textRange.text = fullText;
+
+            // 应用样式到每个文本块
+            let currentPosition = 0;
+            element.content.forEach((block) => {
+                const blockRange = textFrame.textRange.getSubstring(
+                    currentPosition,
+                    block.text.length
+                );
+
+                if (block.style) {
+                    if (block.style.fontSize) {
+                        blockRange.font.size = block.style.fontSize * fontRate;
+                    }
+                    // if (block.style.color) {
+                    //     blockRange.font.color = block.style.color;
+                    // }
+                    if (block.style.fontFamily) {
+                        blockRange.font.name = block.style.fontFamily;
+                    }
+                    if (block.style.bold) {
+                        blockRange.font.bold = true
+                    }
+                    if (block.style.italic) {
+                        blockRange.font.italic = true
+                    }
+                }
+
+                currentPosition += block.text.length;
+                // if (block.type === 'paragraph' && currentPosition < fullText.length) {
+                currentPosition += 1; // 换行符
+                // }
+            });
+        } else {
+            // 处理单一文本内容
+            textFrame.textRange.text = element.content;
+
+            if (element.style) {
+                const textRange = textFrame.textRange;
+                if (element.style.fontSize) {
+                    textRange.font.size = element.style.fontSize * fontRate;
+                }
+                // if (element.style.color) {
+                //     textRange.font.color = element.style.color;
+                // }
+                if (element.style.fontFamily) {
+                    textRange.font.name = element.style.fontFamily;
+                }
+                if (element.style.bold) {
+                    textRange.font.bold = true
+                }
+                if (element.style.italic) {
+                    textRange.font.italic = true
+                }
+            }
+        }
+
+        // 设置填充颜色
+        if (element.style && element.style.fill && element.style.fill.color) {
+            textBox.fill.setSolidColor(element.style.fill.color);
+        }
+
+        // 设置垂直对齐
+        if (element.style && element.style.valign) {
+            const valign = element.style.valign.toLowerCase();
+            if (valign === 'top') {
+                textFrame.verticalAlignment = PowerPoint.TextVerticalAlignment.top;
+            } else if (valign === 'middle') {
+                textFrame.verticalAlignment = PowerPoint.TextVerticalAlignment.middle;
+            } else if (valign === 'bottom') {
+                textFrame.verticalAlignment = PowerPoint.TextVerticalAlignment.bottom;
+            }
+        }
+
+        await context.sync();
+    });
+}
+
+async function addImageElement(slide: PowerPoint.Slide, element: SlideElement, rate: number) {
+    const base64 = element.src.split(',')[1];
+    return new Promise((resolve, reject) => {
+        Office.context.document.setSelectedDataAsync(
+            base64,
+            {
+                coercionType: Office.CoercionType.Image,
+                imageLeft: element.position.x * rate * 72,
+                imageTop: element.position.y * rate * 72,
+                imageWidth: element.size.width * rate * 72,
+                imageHeight: element.size.height * rate * 72
+            },
+            (asyncResult) => {
+                if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
+                    resolve(null);
+                } else {
+                    reject(asyncResult.error);
+                }
+            }
+        );
+    })
+    // await PowerPoint.run(async (context) => {
+    //     try {
+    //         // 注意：Office JavaScript API需要图片的base64数据或URL
+    //         const image = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.rectangle, {
+    //             base64ImageString: element.src, // 如果是base64数据
+    //             // 或者使用 imageUrl: element.src 如果是URL
+    //             left: element.position.x * rate * 72,
+    //             top: element.position.y * rate * 72,
+    //             width: element.size.width * rate * 72,
+    //             height: element.size.height * rate * 72
+    //         });
+
+    //         await context.sync();
+
+
+    //     } catch (error) {
+    //         console.error("添加图片时出错:", error);
+    //     }
+    // });
+}
+
+async function addShapeElement(slide: PowerPoint.Slide, element: SlideElement, rate: number) {
+    await PowerPoint.run(async (context) => {
+        const shape = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.roundRectangle, {
+            left: element.position.x * rate * 72,
+            top: element.position.y * rate * 72,
+            width: element.size.width * rate * 72,
+            height: element.size.height * rate * 72,
+            rectRadius: element.style && element.style.rectRadius ? element.style.rectRadius * rate * 72 : 0
+        });
+
+        // 设置形状填充
+        if (element.style && element.style.fill && element.style.fill.color) {
+            const transparency = element.style.fill.transparency || 0;
+            const opacity = (100 - transparency) / 100;
+            shape.fill.setSolidColor(element.style.fill.color);
+            shape.fill.transparency = transparency / 100;
+        }
+
+        // 设置边框透明
+        shape.lineFormat.visible = false
+
+        await context.sync();
+    });
+}
+
+async function addTableElement(slide, element, rate) {
+    await PowerPoint.run(async (context) => {
+        // PowerPoint JavaScript API的表格创建较为复杂
+        // 这里提供基本结构，具体实现需要根据element的表格数据结构调整
+        if (element.rows && element.columns) {
+            const table = slide.shapes.addTable(element.rows, element.columns, {
+                left: element.position.x * rate * 72,
+                top: element.position.y * rate * 72,
+                width: element.size.width * rate * 72,
+                height: element.size.height * rate * 72
+            });
+
+            // 填充表格数据（需要根据具体的数据结构实现）
+            if (element.data) {
+                for (let i = 0; i < element.data.length && i < element.rows; i++) {
+                    for (let j = 0; j < element.data[i].length && j < element.columns; j++) {
+                        table.rows.getItemAt(i).cells.getItemAt(j).body.text = element.data[i][j];
+                    }
+                }
+            }
+
+            await context.sync();
+        }
+    });
+}
+
+async function addChartElement(slide, element, rate) {
+    await PowerPoint.run(async (context) => {
+        // 对于图表，Office JavaScript API通常需要使用Excel数据
+        // 或者将图表作为图片插入
+        if (element.chartImage) {
+            await addImageElement(slide, {
+                ...element,
+                src: element.chartImage,
+                type: 'image'
+            }, rate);
+        }
+
+        await context.sync();
+    });
+}
+
+// 辅助函数：颜色格式转换
+function convertColor(color) {
+    // 如果需要，可以在这里添加颜色格式转换逻辑
+    // 例如从十六进制转换为RGB等
+    return color;
+}
 
 export const createNewSlide = async () => {
     await PowerPoint.run(async function (context) {
@@ -708,19 +1069,39 @@ export const generatePresentation = async (presentation: Presentation) => {
         // await context.sync();
         // console.log(context.presentation.slides.items.length)
         // context.presentation.slides.add();
-        context.presentation.slides.load(['items'])
+        context.presentation.slides.load(['items']);
         await context.sync();
-
         const items = context.presentation.slides.items;
-        let targetSlideId = '';
-        if (items.length > 0) {
-            const slide = items[items.length - 1]
-            targetSlideId = slide.id;
+        let targetSlideId;
+
+        try {
+            // 尝试获取当前选中的slide
+            const selectedSlides = context.presentation.getSelectedSlides();
+            selectedSlides.load(['items']);
+            await context.sync();
+
+            if (selectedSlides.items.length > 0) {
+                // 如果有选中的slide，使用第一个选中的slide作为目标
+                targetSlideId = selectedSlides.items[0].id;
+            } else if (items.length > 0) {
+                // 如果没有选中的slide，使用最后一个slide作为后备选项
+                targetSlideId = items[items.length - 1].id;
+            }
+        } catch (error) {
+            // 如果获取选中slide失败，使用最后一个slide作为后备
+            console.warn('无法获取选中的slide，使用最后一个slide作为目标:', error);
+            if (items.length > 0) {
+                targetSlideId = items[items.length - 1].id;
+            }
         }
+
+        // 在目标slide后插入新的slides
         context.presentation.insertSlidesFromBase64(result, {
             formatting: 'UseDestinationTheme',
             targetSlideId: targetSlideId
         });
+
         await context.sync();
     })
+
 }
