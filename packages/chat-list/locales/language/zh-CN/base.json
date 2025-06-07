@@ -43,7 +43,7 @@
   "common.login_with_license_key": "通过许可证密钥登录",
   "common.license.input_placeholder": "输入您的许可证密钥",
   "common.clear": "清除",
-  "common.license.desc": "您可以在我们的网站上注册以获取 <b>许可证密钥</b> ，<a class='text-blue-700 underline' target='_blank' href='https://www.sally.bot' rel='noreferrer'>立即注册 🚀</a>.",
+  "common.license.desc": "您可以在我们的网站上注册以获取 <b>许可证密钥</b> ，<a class='text-blue-700 underline' target='_blank' href='https://www.sally.bot' rel='noreferrer'>立即注册(https://www.sally.bot) 🚀</a>.",
   "common.table.set_style": "设置样式",
   "common.table.insert": "插入",
   "common.table.append": "添加行",
