@@ -1067,7 +1067,7 @@ export async function insertMarkdown(markdown: string) {
                 if (html && html.indexOf('<img') >= 0) {
                     range = range.insertHtml(html, Word.InsertLocation.after);
                     //插入一个换行
-                    range = range.insertText("", Word.InsertLocation.after);
+                    range = range.insertText("\n", Word.InsertLocation.after);
                 } else if (ooxml) {
                     range = range.insertOoxml(ooxml, Word.InsertLocation.after);
                 } else if (html) {
