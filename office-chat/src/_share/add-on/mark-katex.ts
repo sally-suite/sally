@@ -985,7 +985,7 @@ export async function markdownToWordOOXML(markdown: string) {
     // console.log(html)
     // 转换HTML为OOXML
     let ooxmls = htmlToOOXML(html, equations)
-    console.log(ooxmls)
+    // console.log(ooxmls)
     return ooxmls;
 }
 
@@ -1059,8 +1059,8 @@ export async function insertMarkdown(markdown: string) {
             const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
             for (let i = 0; i < ooxmls.length; i++) {
                 const { ooxml, html } = ooxmls[i];
-                console.log(html)
-                console.log(ooxml)
+                // console.log(html)
+                // console.log(ooxml)
                 if (!ooxml && !html)
                     continue;
 

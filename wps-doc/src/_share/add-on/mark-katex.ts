@@ -1156,7 +1156,7 @@ export async function insertMarkdown(markdown: string) {
         const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
         for (let i = 0; i < ooxmls.length; i++) {
             const { ooxml, html } = ooxmls[i];
-            console.log(ooxml, html)
+            // console.log(ooxml, html)
             if (!ooxml && !html)
                 continue;
 
