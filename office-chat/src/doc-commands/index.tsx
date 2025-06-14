@@ -5,6 +5,7 @@ import { insertMarkdown, insertFootnoteToDoc } from '../_share/add-on/mark-katex
 import { extractJsonDataFromMd, sleep, StreamingMarkdownProcessor } from 'chat-list/utils';
 import api from '@api/index';
 import { getCurrentModelConfig } from 'chat-list/local/local';
+import { DEFAULT_MODEL } from 'chat-list/config/llm';
 
 Office.onReady(async () => {
 
@@ -43,7 +44,7 @@ async function generate(name: PromptType, event: any, position: string = Word.In
       const markdownProcessor = new StreamingMarkdownProcessor();
       const { apiKey } = await getCurrentModelConfig();
       await callPrompt(name, text, {
-        model: apiKey ? undefined : 'gpt-4o-mini',
+        model: apiKey ? undefined : DEFAULT_MODEL,
         stream: true,
         temperature: 0.8
       },
@@ -134,7 +135,7 @@ async function spellCheck(event: any) {
       await context.sync();
       const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt('spell_check', text, {
-        model: apiKey ? undefined : 'gpt-4o-mini',
+        model: apiKey ? undefined : DEFAULT_MODEL,
         stream: false,
         temperature: 0.8
       });
@@ -194,7 +195,7 @@ async function grammarCheck(event: any) {
       await context.sync();
       const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt('spell_grammar', text, {
-        model: apiKey ? undefined : 'gpt-4o-mini',
+        model: apiKey ? undefined : DEFAULT_MODEL,
         stream: false,
         temperature: 0.8
       });
@@ -256,7 +257,7 @@ async function addCitation(event: any) {
       await context.sync();
       const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt(name, text, {
-        model: apiKey ? undefined : 'gpt-4o-mini',
+        model: apiKey ? undefined : DEFAULT_MODEL,
         stream: false,
         temperature: 0.8
       });
@@ -307,7 +308,7 @@ async function reviewComment(event: any) {
       await context.sync();
       const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt('review_comment', text, {
-        model: apiKey ? undefined : 'gpt-4o-mini',
+        model: apiKey ? undefined : DEFAULT_MODEL,
         stream: false,
         temperature: 0.8
       });
@@ -360,7 +361,7 @@ async function correctComment(event: any) {
       await context.sync();
       const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt('correct_comment', text, {
-        model: apiKey ? undefined : 'gpt-4o-mini',
+        model: apiKey ? undefined : DEFAULT_MODEL,
         stream: false,
         temperature: 0.8
       });
@@ -415,7 +416,7 @@ async function detecAIComment(event: any) {
       await context.sync();
       const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt('detect', text, {
-        model: apiKey ? undefined : 'gpt-4o-mini',
+        model: apiKey ? undefined : DEFAULT_MODEL,
         stream: false,
         temperature: 0.8
       });

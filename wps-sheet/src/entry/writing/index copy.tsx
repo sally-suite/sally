@@ -6,6 +6,7 @@ import { extractJsonDataFromMd, sleep, StreamingMarkdownProcessor } from 'chat-l
 import api from '@api/index';
 import { getCurrentModelConfig } from 'chat-list/local/local';
 import docAPi from "@api/doc";
+import { DEFAULT_MODEL } from 'chat-list/config/llm';
 
 export async function generate(name: PromptType, event: any, position: string = 'after') {
   try {
@@ -18,7 +19,7 @@ export async function generate(name: PromptType, event: any, position: string = 
     const markdownProcessor = new StreamingMarkdownProcessor();
     const { apiKey } = await getCurrentModelConfig();
     await callPrompt(name, text, {
-      model: apiKey ? undefined : 'gpt-4o-mini',
+      model: apiKey ? undefined : DEFAULT_MODEL,
       stream: true,
       temperature: 0.8
     },
@@ -105,7 +106,7 @@ export async function spellCheck() {
 
     // Call AI model to check spelling and grammar
     const result = await callPrompt('spell_check', text, {
-      model: apiKey ? undefined : 'gpt-4o-mini',
+      model: apiKey ? undefined : DEFAULT_MODEL,
       stream: false,
       temperature: 0.8
     });
@@ -195,7 +196,7 @@ export async function spellCheck() {
 // Helper function to pause execution
 
 export async function grammarCheck(event: any) {
-  
+
   try {
     // WPS uses direct API calls instead of run context pattern
     const doc = window.Application.ActiveDocument;
@@ -218,7 +219,7 @@ export async function grammarCheck(event: any) {
 
     // Call AI model to check spelling and grammar
     const result = await callPrompt('spell_grammar', text, {
-      model: apiKey ? undefined : 'gpt-4o-mini',
+      model: apiKey ? undefined : DEFAULT_MODEL,
       stream: false,
       temperature: 0.8
     });

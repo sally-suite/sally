@@ -13,6 +13,7 @@ import FileSelector from 'chat-list/components/file-selector';
 import FileList from 'chat-list/components/composer/Composer/FileList';
 import { ChevronDown, ChevronUp, Paperclip } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
+import { DEFAULT_MODEL } from 'chat-list/config/llm';
 
 type Status = 'Pending' | 'Processing' | 'Success' | 'Failed';
 
@@ -67,7 +68,7 @@ const LatexToWordConverter = () => {
         await chatByTemplate(prompt, {
             input: paragraph
         }, {
-            model: apiKey ? undefined : 'gpt-4o-mini',
+            model: apiKey ? undefined : DEFAULT_MODEL,
             stream: true,
             temperature: 0.1
         },

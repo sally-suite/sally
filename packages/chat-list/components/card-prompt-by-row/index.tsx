@@ -26,6 +26,7 @@ import { Info, XCircle } from 'lucide-react';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { Alert, AlertDescription } from '../ui/alert';
 import { getApiConfig, getCurrentModelConfig } from 'chat-list/local/local';
+import { DEFAULT_MODEL } from 'chat-list/config/llm';
 
 
 interface ICardPrompByRowProps {
@@ -140,7 +141,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
       const { apiKey } = await getCurrentModelConfig();
       const { content } = await chat({
         messages,
-        model: apiKey ? undefined : 'gpt-4o-mini'
+        model: apiKey ? undefined : DEFAULT_MODEL
       });
       // console.log('setValuesByRange', [[content]], startRow + m, columnNum, 1, 1)
       await sheetApi.setValuesByRange([[content]], startRow + m, columnNum, 1, 1);
@@ -173,7 +174,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
     const { content } = await chat({
       messages,
       stream: false,
-      model: apiKey ? undefined : 'gpt-4o-mini'
+      model: apiKey ? undefined : DEFAULT_MODEL
     });
     setTestResult(content);
   };

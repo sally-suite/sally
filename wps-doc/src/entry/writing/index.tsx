@@ -6,29 +6,30 @@ import { extractJsonDataFromMd, sleep, StreamingMarkdownProcessor } from 'chat-l
 import api from '@api/index';
 import { getCurrentModelConfig } from 'chat-list/local/local';
 import docAPi from "@api/doc";
+import { DEFAULT_MODEL } from 'chat-list/config/llm';
 
 export async function generate(name: PromptType, event: any, position: string = 'after') {
   // Variable to store the notification UI element reference
   let writingNotification = null;
-  
+
   try {
     const text = await docAPi.getSelectedText();
     if (!text.trim()) {
       return "";
     }
-    
+
     // Create and insert "writing" notification
     // First get the document and selection objects
     const doc = window.Application.ActiveDocument;
     const selection = doc.Application.Selection;
     const selectionEndPos = selection.End;
-    
+
     // Create a range at the end of the selection
     const notificationRange = doc.Range(selectionEndPos, selectionEndPos) as any;
-    
+
     // Insert a paragraph break first to move to a new line
     notificationRange.InsertParagraph();
-    
+
     // Now add our notification text in a new paragraph
     writingNotification = doc.Paragraphs.Add(notificationRange) as any;
     writingNotification.Range.Text = "Writing...";
@@ -38,7 +39,7 @@ export async function generate(name: PromptType, event: any, position: string = 
     const markdownProcessor = new StreamingMarkdownProcessor();
     const { apiKey } = await getCurrentModelConfig();
     await callPrompt(name, text, {
-      model: apiKey ? undefined : 'gpt-4o-mini',
+      model: apiKey ? undefined : DEFAULT_MODEL,
       stream: true,
       temperature: 0.8
     },
@@ -111,7 +112,7 @@ async function refine(event: any) {
 export async function spellCheck() {
   // Variable to store the notification UI element reference
   let checkingNotification = null;
-  
+
   try {
     // WPS uses direct API calls instead of run context pattern
     const doc = window.Application.ActiveDocument;
@@ -127,13 +128,13 @@ export async function spellCheck() {
     // Create and insert "checking" notification
     // Insert notification on a new line after the selected content
     const selectionEndPos = selection.End;
-    
+
     // Create a range at the end of the selection
     const notificationRange = doc.Range(selectionEndPos, selectionEndPos) as any;
-    
+
     // Insert a paragraph break first to move to a new line
     notificationRange.InsertParagraph();
-    
+
     // Now add our notification text in a new paragraph
     checkingNotification = doc.Paragraphs.Add(notificationRange) as any;
     checkingNotification.Range.Text = "Checking spelling ...";
@@ -149,7 +150,7 @@ export async function spellCheck() {
 
     // Call AI model to check spelling and grammar
     const result = await callPrompt('spell_check', text, {
-      model: apiKey ? undefined : 'gpt-4o-mini',
+      model: apiKey ? undefined : DEFAULT_MODEL,
       stream: false,
       temperature: 0.8
     });
@@ -244,7 +245,7 @@ export async function spellCheck() {
 export async function grammarCheck(event: any) {
   // Variable to store the notification UI element reference
   let checkingNotification = null;
-  
+
   try {
     // WPS uses direct API calls instead of run context pattern
     const doc = window.Application.ActiveDocument;
@@ -260,13 +261,13 @@ export async function grammarCheck(event: any) {
     // Create and insert "checking" notification
     // Insert notification on a new line after the selected content
     const selectionEndPos = selection.End;
-    
+
     // Create a range at the end of the selection
     const notificationRange = doc.Range(selectionEndPos, selectionEndPos) as any;
-    
+
     // Insert a paragraph break first to move to a new line
     notificationRange.InsertParagraph();
-    
+
     // Now add our notification text in a new paragraph
     checkingNotification = doc.Paragraphs.Add(notificationRange) as any;
     checkingNotification.Range.Text = "Checking grammar...";
@@ -283,7 +284,7 @@ export async function grammarCheck(event: any) {
 
     // Call AI model to check spelling and grammar
     const result = await callPrompt('spell_grammar', text, {
-      model: apiKey ? undefined : 'gpt-4o-mini',
+      model: apiKey ? undefined : DEFAULT_MODEL,
       stream: false,
       temperature: 0.8
     });

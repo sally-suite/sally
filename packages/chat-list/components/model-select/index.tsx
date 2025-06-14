@@ -58,7 +58,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
 
     const [custom, setCustom] = useState(false);
     const [loading, setLoading] = useState(true);
-    const [currentConfig, setCurrentConfig] = useState('gpt-4o-mini');
+    const [currentConfig, setCurrentConfig] = useState(DEFAULT_MODEL);
     // const { value: currentConfig, setValue: setCurrentConfig } = useLocalStore<string>(USER_SET_AI_MODEL_CONFIG, 'gpt-4o-mini')
     const { value: currentConfigValue, setValue: setCurrentConfigValue } = useLocalStore<IModel>(USER_SET_AI_MODEL_CONFIG_VALUE, {})
 

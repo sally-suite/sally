@@ -17,6 +17,7 @@ import { ImageGenerations } from 'chat-list/types/image';
 import Tooltip from '../tooltip';
 import { HelpCircle } from 'lucide-react';
 import { getCurrentModelConfig } from 'chat-list/local/local';
+import { DEFAULT_MODEL } from 'chat-list/config/llm';
 
 
 export default function ToolList() {
@@ -143,7 +144,7 @@ export default function ToolList() {
             const { apiKey } = await getCurrentModelConfig();
             await chat({
                 stream: true,
-                model: apiKey ? undefined : 'gpt-4o-mini',
+                model: apiKey ? undefined : DEFAULT_MODEL,
                 temperature: 0.8,
                 messages: [{
                     role: 'user',

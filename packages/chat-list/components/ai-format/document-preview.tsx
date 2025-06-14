@@ -2,8 +2,9 @@
 
 import { ScrollArea } from "chat-list/components/ui/scroll-area"
 import type { PresetConfig } from "./lib/types"
-import React from "react"
+import React, { useMemo } from "react"
 import { useTranslation } from "react-i18next"
+import { useLocalizedFonts } from "./lib/i18n-fonts"
 
 interface Heading {
   level: number
@@ -19,6 +20,16 @@ interface DocumentPreviewProps {
 
 export function DocumentPreview({ title = '', headings, presetConfig }: DocumentPreviewProps) {
   const { t } = useTranslation(['format']);
+  const fonts = useLocalizedFonts();
+
+  const fontMap: any = useMemo(() => {
+    return fonts.reduce((acc, font) => {
+      return {
+        ...acc,
+        [font.value]: font.family,
+      }
+    })
+  }, [fonts]);
 
   const getTitleStyle = () => {
 
@@ -27,12 +38,12 @@ export function DocumentPreview({ title = '', headings, presetConfig }: Document
     if (!style || (typeof style === "object" && "alignment" in style)) {
       style = presetConfig.elements.H1;
     }
-
+    const fontFamily = fontMap[style.fontFamily] || style.fontFamily;
     // 构建CSS样式 - 字号单位改为pt
     const cssStyle = {
       fontSize: `${style.fontSize}pt`, // 改为pt单位
       lineHeight: style.lineHeight,
-      fontFamily: style.fontFamily,
+      fontFamily: fontFamily,
       fontWeight: style.fontWeight || "normal",
       color: style.color || "#000000",
       marginTop: `${style.spacingBefore}pt`, // 改为pt单位
@@ -55,11 +66,12 @@ export function DocumentPreview({ title = '', headings, presetConfig }: Document
       return "text-sm text-gray-500"
     }
 
+    const fontFamily = fontMap[style.fontFamily] || style.fontFamily;
     // 构建CSS样式 - 字号单位改为pt
     const cssStyle = {
       fontSize: `${style.fontSize}pt`, // 改为pt单位
       lineHeight: style.lineHeight,
-      fontFamily: style.fontFamily,
+      fontFamily: fontFamily,
       fontWeight: style.fontWeight || "normal",
       color: style.color || "#000000",
       marginTop: `${style.spacingBefore}pt`, // 改为pt单位

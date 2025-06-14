@@ -19,6 +19,7 @@ import Progress from "../progress";
 import transDataPrompt from './promps/translate.md';
 import { getCurrentModelConfig } from "chat-list/local/local";
 import { X } from "lucide-react";
+import { DEFAULT_MODEL } from "chat-list/config/llm";
 
 export function buildTransLateMessages(data: string[][], sourceLanguage: string, targetLanguage: string, style: string) {
   const tableData = JSON.stringify(data, null, 2);
@@ -106,7 +107,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
       );
       const { apiKey } = await getCurrentModelConfig();
       const result = await context.chat({
-        model: apiKey ? undefined : 'gpt-4o-mini',
+        model: apiKey ? undefined : DEFAULT_MODEL,
         messages,
         temperature: 0.5,
       });
