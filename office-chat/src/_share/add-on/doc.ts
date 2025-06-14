@@ -341,11 +341,9 @@ export async function setTitle(headerText: string, {
                         const paragraph = paragraphs.items[j];
 
                         // 设置为标题样式
-                        if (level > 0) {
-                            const builtInStyle = getBuiltInHeadingStyle(level);
-                            if (builtInStyle) {
-                                paragraph.styleBuiltIn = builtInStyle;
-                            }
+                        const builtInStyle = getBuiltInHeadingStyle(level);
+                        if (builtInStyle) {
+                            paragraph.styleBuiltIn = builtInStyle;
                         }
 
                         // 先设置文本范围的字体格式
@@ -644,6 +642,7 @@ export async function setParagraphs2(options: {
 }
 function isHeadingParagraph(paragraph: Word.Paragraph): boolean {
     const headingStyles = [
+        Word.BuiltInStyleName.title,
         Word.BuiltInStyleName.heading1,
         Word.BuiltInStyleName.heading2,
         Word.BuiltInStyleName.heading3,
@@ -675,6 +674,8 @@ function getWordAlignment(alignment: string): Word.Alignment {
 // 辅助函数：根据级别获取内置标题样式
 function getBuiltInHeadingStyle(level: number): Word.BuiltInStyleName | null {
     switch (level) {
+        case 0:
+            return Word.BuiltInStyleName.title;
         case 1:
             return Word.BuiltInStyleName.heading1;
         case 2:
