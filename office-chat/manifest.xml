@@ -330,6 +330,7 @@
                   </Action>
                 </Control>
               </Group>
+
               <Group id="WordDataGroup">
                 <Label resid="WordDataGroup" />
                 <Icon>
@@ -375,6 +376,30 @@
                   <Action xsi:type="ShowTaskpane">
                     <TaskpaneId>WordImagePanel</TaskpaneId>
                     <SourceLocation resid="Image.Url" />
+                  </Action>
+                </Control>
+              </Group>
+              <Group id="WordFormatGroup">
+                <Label resid="Format.Label" />
+                <Icon>
+                  <bt:Image size="16" resid="format-16" />
+                  <bt:Image size="32" resid="format-32" />
+                  <bt:Image size="80" resid="format-80" />
+                </Icon>
+                <Control xsi:type="Button" id="FormatPanelButton">
+                  <Label resid="Format.Label" />
+                  <Supertip>
+                    <Title resid="Format.Label" />
+                    <Description resid="Format.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="format-16" />
+                    <bt:Image size="32" resid="format-32" />
+                    <bt:Image size="80" resid="format-80" />
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>FormatPanel</TaskpaneId>
+                    <SourceLocation resid="Format.Url" />
                   </Action>
                 </Control>
               </Group>
@@ -888,6 +913,9 @@
         <bt:Image id="image-16" DefaultValue="https://localhost:3001/assets/icons/image-16.png"/>
         <bt:Image id="image-32" DefaultValue="https://localhost:3001/assets/icons/image-32.png"/>
         <bt:Image id="image-80" DefaultValue="https://localhost:3001/assets/icons/image-80.png"/>
+        <bt:Image id="format-16" DefaultValue="https://localhost:3001/assets/icons/format-16.png"/>
+        <bt:Image id="format-32" DefaultValue="https://localhost:3001/assets/icons/format-32.png"/>
+        <bt:Image id="format-80" DefaultValue="https://localhost:3001/assets/icons/format-80.png"/>
         <bt:Image id="ppt-16" DefaultValue="https://localhost:3001/assets/icons/ppt-16.png"/>
         <bt:Image id="ppt-32" DefaultValue="https://localhost:3001/assets/icons/ppt-32.png"/>
         <bt:Image id="ppt-80" DefaultValue="https://localhost:3001/assets/icons/ppt-80.png"/>
@@ -925,6 +953,7 @@
         <bt:Url id="Formula.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=formula"/>
         <bt:Url id="Paper.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=paper"/>
         <bt:Url id="Image.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=vision"/>
+        <bt:Url id="Format.Url" DefaultValue="https://localhost:3001/ai-format/index.html"/>
         <bt:Url id="Flow.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=uml"/>
         <bt:Url id="Data.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=python"/>
         <bt:Url id="Latex.Url" DefaultValue="https://localhost:3001/latex/index.html/"/>
@@ -1412,6 +1441,18 @@
           <bt:Override Locale="ar-sa" Value="ماسح الصور"/>
         </bt:String>
 
+        <bt:String id="Format.Label" DefaultValue="Smart Formatting">
+          <bt:Override Locale="zh-cn" Value="智能排版"/>
+          <bt:Override Locale="ja-jp" Value="スマート書式設定"/>
+          <bt:Override Locale="es-es" Value="Formato inteligente"/>
+          <bt:Override Locale="fr-fr" Value="Mise en forme intelligente"/>
+          <bt:Override Locale="ru-ru" Value="Умное форматирование"/>
+          <bt:Override Locale="ko-kr" Value="스마트 서식 지정"/>
+          <bt:Override Locale="vi-vn" Value="Định dạng thông minh"/>
+          <bt:Override Locale="de-de" Value="Intelligente Formatierung"/>
+          <bt:Override Locale="ar-sa" Value="تنسيق ذكي"/>
+        </bt:String>
+
         <bt:String id="Word.Latex.Label" DefaultValue="LaTeX to Word">
           <bt:Override Locale="zh-cn" Value="LaTeX 转 Word"/>
           <bt:Override Locale="ja-jp" Value="LaTeX から Word へ変換"/>
@@ -1515,6 +1556,9 @@
         </bt:String>
         <bt:String id="Image.Tooltip" DefaultValue="Extact information from image">
           <bt:Override Locale="zh-cn" Value="从图像中提取信息"/>
+        </bt:String>
+        <bt:String id="Format.Tooltip" DefaultValue="Format your document smartly">
+          <bt:Override Locale="zh-cn" Value="智能排版文档"/>
         </bt:String>
         <bt:String id="SheetFormula.Tooltip" DefaultValue="Generate Formula for you">
           <bt:Override Locale="zh-cn" Value="为您生成公式"/>

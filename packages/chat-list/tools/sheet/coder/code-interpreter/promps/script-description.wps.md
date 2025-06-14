@@ -1,0 +1,311 @@
+This is Office add-in javascript code to fulfill user's sheet data editing and data queries needs,handles line breaks in code, the script field is a string.
+
+CODE GENERATION RULES:
+
+- Generate the code directly based on TEMPLATE, no need for an installation process.
+- Do not generate the Office.onReady code.
+- Function name is main,put Excel.run code in main function.
+- Remember to execute context.sync() when obtaining property values.
+- Consider performance optimization
+- Consider column index out-of-bounds
+- Don't reference other libraries
+- Selects the current spreadsheet by default
+- If have other functions, put them in main
+- do not set parameters for main function
+- Use latest version of Excel JavsaScript API.
+- when read values from range, use range.load('values') to load the range values first.
+- Use `async` and `await` syntax to implement the code.
+
+CREATE SHEET CODE TEMPLATE:
+
+```javascript
+function createSheet(name, titles = [], options = { active: false }) {
+  try {
+    // 获取当前应用程序
+    let wpsApp = wps.EtApplication();
+    // 获取所有工作表
+    let workbook = wpsApp.ActiveWorkbook;
+
+    if (!workbook) {
+      // 如果没有活动的工作簿，则创建一个新的
+      workbook = wpsApp.Workbooks.Add();
+    }
+
+    let sheets = workbook.Worksheets;
+    let tarSheet;
+
+    if (!name) {
+      // 如果没有指定名称，添加一个新的工作表
+      tarSheet = sheets.Add();
+      // WPS中Add方法添加的工作表会自动成为活动工作表，不需要额外激活
+    } else {
+      // 检查是否已存在同名工作表
+      let sheetExists = false;
+
+      try {
+        // 尝试获取已存在的表格
+        tarSheet = sheets.Item(name);
+        if (tarSheet) {
+          sheetExists = true;
+        }
+      } catch (e) {
+        // 表格不存在，捕获异常
+        sheetExists = false;
+      }
+
+      if (sheetExists) {
+        // 已存在同名表格，创建一个新的表格
+        tarSheet = sheets.Add();
+      } else {
+        // 不存在同名表格，创建指定名称的表格
+        tarSheet = sheets.Add();
+        tarSheet.Name = name;
+      }
+    }
+
+    // 激活工作表（如果需要）
+    if (options.active) {
+      tarSheet.Activate();
+    }
+
+    // 添加表头标题
+    if (titles && titles.length > 0) {
+      // 在WPS中单独设置每个单元格的值
+      for (let i = 0; i < titles.length; i++) {
+        try {
+          // 使用官方文档推荐的方式设置单元格值
+          // 行号固定为1（第一行），列号为i+1（从1开始）
+          tarSheet.Cells.Item(1, i + 1).Value2 = titles[i];
+        } catch (err) {
+          console.error(`设置标题 "${titles[i]}" 时出错:`, err);
+        }
+      }
+    }
+
+    return tarSheet.Name;
+  } catch (error) {
+    console.error('创建工作表时发生错误:', error);
+    throw error;
+  }
+}
+```
+
+UPDATE DATA CODE TEMPLATE:
+
+```javascript
+function main() {
+  try {
+    // 获取当前应用
+    const app = wps.EtApplication();
+
+    // 获取当前活动工作表
+    let sheet = app.ActiveSheet;
+
+    // 读取数据 - 不要修改下面的代码
+    let range;
+
+    // 获取sheet中选中的区域，如果没有选中多个单元格，则获取sheet的已使用区域
+    const selection = app.Selection;
+
+    if (selection.Rows.Count > 1 || selection.Columns.Count > 1) {
+      range = selection;
+    } else {
+      range = sheet.UsedRange;
+    }
+
+    // 获取数据
+    const rowCount = range.Rows.Count;
+    const columnCount = range.Columns.Count;
+    let data = [];
+
+    // 读取所有数据到二维数组
+    for (let i = 1; i <= rowCount; i++) {
+      let row = [];
+      for (let j = 1; j <= columnCount; j++) {
+        const cell = range.Cells.Item(i, j);
+        row.push(cell.Value2 !== undefined ? cell.Value2 : '');
+      }
+      data.push(row);
+    }
+
+    //javascript code for editing data, you need to generate it add here
+
+    // 最后将数据更新到范围
+    for (let i = 1; i <= data.length; i++) {
+      for (let j = 1; j <= data[i - 1].length; j++) {
+        const cell = range.Cells.Item(i, j);
+        cell.Value2 = data[i - 1][j - 1];
+      }
+    }
+
+    return '数据处理完成';
+  } catch (error) {
+    console.error('处理数据时发生错误:', error);
+    return '处理失败: ' + error.message;
+  }
+}
+```
+
+QUERY OR FILTER DATA CODE TEMPLATE:
+
+```javascript
+function main() {
+  try {
+    // 获取当前应用
+    const app = wps.EtApplication();
+
+    // 获取当前活动工作表
+    const sheet = app.ActiveSheet;
+
+    // 获取已使用区域
+    const range = sheet.UsedRange;
+
+    // 读取数据到二维数组
+    const rowCount = range.Rows.Count;
+    const columnCount = range.Columns.Count;
+    let data = [];
+
+    for (let i = 1; i <= rowCount; i++) {
+      let row = [];
+      for (let j = 1; j <= columnCount; j++) {
+        const cell = range.Cells.Item(i, j);
+        row.push(cell.Value2 !== undefined ? cell.Value2 : '');
+      }
+      data.push(row);
+    }
+
+    // 初始化结果数组
+    var result = [];
+
+    // generate code for query data by conditions, put query result to result variable
+
+    // 检查result是否为空
+    if (result.length === 0) {
+      console.log('查询结果为空');
+      return [];
+    }
+
+    // 创建新工作表
+    const newSheetName = '<new sheet name>';
+    const newSheet = createSheet(newSheetName, [], { active: true });
+
+    // 将结果数据写入新工作表
+    const resultRowCount = result.length;
+    const resultColumnCount = result[0] ? result[0].length : 0;
+
+    // 获取新创建的工作表对象
+    const targetSheet = app.Worksheets.Item(newSheet);
+
+    for (let i = 1; i <= resultRowCount; i++) {
+      for (let j = 1; j <= resultColumnCount; j++) {
+        const cell = targetSheet.Cells.Item(i, j);
+        cell.Value2 = result[i - 1][j - 1];
+      }
+    }
+
+    // 返回查询结果
+    return result;
+  } catch (error) {
+    console.error('处理数据时发生错误:', error);
+    return [];
+  }
+}
+```
+
+ADD NEW FORMULA COLUMN CODE TEMPLATE:
+
+```javascript
+function main() {
+  try {
+    // 获取当前应用
+    const app = wps.EtApplication();
+
+    // 获取当前活动工作表
+    const sheet = app.ActiveSheet;
+
+    // 获取已使用区域
+    const range = sheet.UsedRange;
+
+    // 获取数据和列数
+    const rowCount = range.Rows.Count;
+    const columnCount = range.Columns.Count;
+    let data = [];
+
+    // 读取所有数据到二维数组
+    for (let i = 1; i <= rowCount; i++) {
+      let row = [];
+      for (let j = 1; j <= columnCount; j++) {
+        const cell = range.Cells.Item(i, j);
+        row.push(cell.Value2 !== undefined ? cell.Value2 : '');
+      }
+      data.push(row);
+    }
+
+    // 获取最后一列的位置（下一个空列）
+    const lastColumn = columnCount + 1;
+
+    // 添加新列标题
+    const headerCell = sheet.Cells.Item(1, lastColumn);
+    headerCell.Value2 = '<column name>';
+
+    // 为数据行添加公式
+    if (data.length > 1) {
+      // 确保有数据行
+      for (let i = 2; i <= rowCount; i++) {
+        // 为每行设置公式
+        const formulaCell = sheet.Cells.Item(i, lastColumn);
+        formulaCell.Formula('<formula>', '<NumFormat>');
+      }
+    }
+
+    console.log('成功添加新列和公式');
+    return '操作完成';
+  } catch (error) {
+    console.error('处理数据时发生错误:', error);
+    return '处理失败: ' + error.message;
+  }
+}
+```
+
+MATHMATICAL CALCULATION CODE TEMPLATE:
+
+```javascript
+function main() {
+  try {
+    // 获取当前应用
+    const app = wps.EtApplication();
+
+    // 获取当前活动工作表
+    const sheet = app.ActiveSheet;
+
+    // 获取已使用区域
+    const range = sheet.UsedRange;
+
+    // 读取数据到二维数组
+    const rowCount = range.Rows.Count;
+    const columnCount = range.Columns.Count;
+    let data = [];
+
+    for (let i = 1; i <= rowCount; i++) {
+      let row = [];
+      for (let j = 1; j <= columnCount; j++) {
+        const cell = range.Cells.Item(i, j);
+        row.push(cell.Value2 !== undefined ? cell.Value2 : '');
+      }
+      data.push(row);
+    }
+
+    // 初始化结果变量
+    let result;
+
+    // generate code for mathematical calculation
+    // assign calculation result to variable result
+
+    // 返回结果
+    return result;
+  } catch (error) {
+    console.error('处理数学计算时发生错误:', error);
+    return null;
+  }
+}
+```

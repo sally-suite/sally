@@ -13,7 +13,7 @@
   },
   "private": true,
   "scripts": {
-    "build": "NODE_ENV=production node ./script/build-cdn.mjs",
+    "build": "rm -rf ../web-chat/public/outlook-chat && NODE_ENV=production node ./script/build-cdn.mjs",
     "dev": "NODE_ENV=development webpack serve --mode development",
     "mock": "NODE_ENV=development MOCK=true webpack serve --config webpack.dev.config.js --mode development --name ",
     "lint": "office-addin-lint check",
@@ -42,6 +42,7 @@
     "file-loader": "^6.2.0",
     "fs-extra": "^11.1.1",
     "jwt-decode": "^3.1.2",
+    "katex": "^0.16.22",
     "localforage": "^1.10.0",
     "lucide-react": "^0.274.0",
     "match-sorter": "^6.3.1",

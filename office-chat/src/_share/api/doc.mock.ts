@@ -1,16 +1,15 @@
-import { IChatBody, IChatResult, ICompletionsBody, IMessageBody } from 'chat-list/types/chat';
-import { IUserOrderState } from 'chat-list/types/license';
+import { IMessageBody } from 'chat-list/types/chat';
 import { IChatWithPromptOptions, IDocService } from 'chat-list/types/api/doc'
 import {
   insertText, insertTable, getSelectedText, registSelectEvent, runScript,
   insertImage, getDocumentContent, getSelectedImageInfo, deselect, insertParagraph, insertTitle,
-  removeLineBreaks, openDialog, insertFootnote
+  removeLineBreaks, openDialog, insertFootnote, setTitle, setParagraphs, setImageStyle
 } from '../add-on/doc'
 
 import { generateDocumentReferences } from '../add-on/doc-references';
 
 
-class SheetServiceMock implements IDocService {
+class DocServiceMock implements IDocService {
   insertTable = insertTable;
   insertImage = insertImage;
   insertText = insertText;
@@ -28,6 +27,9 @@ class SheetServiceMock implements IDocService {
   insertTitle = insertTitle;
   insertParagraph = insertParagraph;
   removeLineBreaks = removeLineBreaks;
-  openDialog = openDialog
+  openDialog = openDialog;
+  setTitle = setTitle;
+  setParagraphs = setParagraphs;
+  setImageStyle = setImageStyle;
 }
-export default new SheetServiceMock();
+export default new DocServiceMock();

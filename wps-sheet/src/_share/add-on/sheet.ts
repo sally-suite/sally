@@ -368,7 +368,7 @@ export const getValues = async (limit?: number, sheetName = '', options = { rang
             sheet = app.Worksheets.Item(sheetName);
         }
 
-        let range;
+        let range: any = null;
 
         if (options.range === 'default') {
             // 获取sheet中选中的区域，如果没有选中多个单元格，则获取sheet的已使用区域

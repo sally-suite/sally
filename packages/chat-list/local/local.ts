@@ -14,7 +14,7 @@ const USER_SET_MODEL_PARAMS = 'user-model-params';
 export const USER_TOKEN = 'user-token';
 export const USER_TOKEN_EXPIRE = 'user-token-expire';
 const AGENT_MODEL = 'agent-model';
-export const AGENT_TOOL = 'agent-tool';
+export const AGENT_TOOL = 'agent-tools';
 export const AGENT_AGENT = 'agent-agent';
 
 import userApi from '@api/user';

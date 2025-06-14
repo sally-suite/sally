@@ -223,7 +223,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = ['generate_pivot_table', 'complete_table', 'search'];
+  tools = ['generate_pivot_table', 'complete_table', 'search', 'code_interpreter'];
   agents = ['intelligent', 'translate', 'vision', 'python', 'vba'];
   // injectContext = async () => {
   //   return await getSheetInfo()

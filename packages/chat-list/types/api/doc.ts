@@ -29,6 +29,41 @@ export interface IDocService {
     removeLineBreaks: () => Promise<void>;
     openDialog: (url: string, options?: any, callback?: (result: any) => void) => Promise<void>;
     runScript: (script: string) => Promise<any>;
+    setTitle: (headerText: string, options: {
+        level: number,
+        fontSize: number, // pt
+        lineSpacing: number, // 行距，根据lineSpacingUnit决定单位
+        lineSpacingUnit?: 'lines' | 'points', // 行距单位，默认为points
+        fontFamily: string,
+        spacingBefore: number, // 段前间距
+        spacingAfter: number, // 段后间距
+        spacingUnit?: 'lines' | 'points', // 间距单位，默认为points
+        fontWeight: string,
+        color: string,
+        textAlignment?: 'left' | 'center' | 'right' | 'justify',
+    }) => Promise<void>;
+    setParagraphs: (options: {
+        fontSize: number,
+        lineSpacing: number,
+        lineSpacingUnit?: 'lines' | 'points',
+        fontFamily: string,
+        spacingBefore: number,
+        spacingAfter: number,
+        spacingUnit?: 'lines' | 'points',
+        fontWeight: string,
+        color: string,
+        firstLineIndent: number,
+        firstLineIndentUnit?: 'characters' | 'points',
+        textAlignment?: 'left' | 'center' | 'right' | 'justify',
+        skipEmptyParagraphs?: boolean, // 是否跳过空段落
+        skipTables: true, // 是否跳过表格
+    }) => Promise<void>;
+    setImageStyle: (option: {
+        alignment: "left" | "center" | "right"
+        width?: number
+        height?: number
+        caption?: boolean
+    }) => Promise<void>;
 }
 
 

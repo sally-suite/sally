@@ -282,6 +282,498 @@ export async function insertTitle(titleText: string, headingLevel: number) {
     });
 }
 
+export async function setTitle(headerText: string, {
+    level,
+    fontSize, // pt
+    lineSpacing, // 行距，根据lineSpacingUnit决定单位
+    lineSpacingUnit = 'lines', // 'lines' | 'points' - 指定行距单位
+    fontFamily,
+    spacingBefore, // 可以是行数或磅数
+    spacingAfter, // 可以是行数或磅数
+    spacingUnit = 'points', // 'lines' | 'points' - 指定间距单位
+    fontWeight,
+    color,
+    textAlignment = 'left',
+}: {
+    level: number,
+    fontSize: number, // pt
+    lineSpacing: number, // 行距，根据lineSpacingUnit决定单位
+    lineSpacingUnit?: 'lines' | 'points', // 行距单位，默认为points
+    fontFamily: string,
+    spacingBefore: number, // 段前间距
+    spacingAfter: number, // 段后间距
+    spacingUnit?: 'lines' | 'points', // 间距单位，默认为points
+    fontWeight: string,
+    color: string,
+    textAlignment?: 'left' | 'center' | 'right'
+}) {
+    return await Word.run(async (context) => {
+        try {
+            // 搜索指定的文本
+            const searchResults = context.document.body.search(headerText, {
+                ignorePunct: false,
+                ignoreSpace: false,
+                matchCase: false,
+                matchPrefix: false,
+                matchSuffix: false,
+                matchWholeWord: false,
+                matchWildcards: false
+            });
+
+            // 加载搜索结果
+            searchResults.load(['items']);
+            await context.sync();
+
+            // 如果找到匹配的文本
+            if (searchResults.items.length > 0) {
+                // 遍历所有匹配的文本（可以选择只处理第一个或全部）
+                for (let i = 0; i < searchResults.items.length; i++) {
+                    const foundRange = searchResults.items[i];
+
+
+                    // 获取包含该范围的段落集合
+                    const paragraphs = foundRange.paragraphs;
+                    paragraphs.load(['items']);
+                    await context.sync();
+
+                    // 处理所有相关段落（通常只有一个）
+                    for (let j = 0; j < paragraphs.items.length; j++) {
+                        const paragraph = paragraphs.items[j];
+
+                        // 设置为标题样式
+                        if (level > 0) {
+                            const builtInStyle = getBuiltInHeadingStyle(level);
+                            if (builtInStyle) {
+                                paragraph.styleBuiltIn = builtInStyle;
+                            }
+                        }
+
+                        // 先设置文本范围的字体格式
+                        foundRange.font.name = fontFamily;
+                        foundRange.font.size = fontSize;
+                        foundRange.font.bold = fontWeight === 'bold' || fontWeight === '700';
+                        foundRange.font.color = color;
+                        foundRange.font.italic = false;
+
+
+                        // 计算段前段后间距（转换单位）
+                        const spacingUnitValue = spacingUnit || 'points';
+                        const spaceBeforePoints = spacingUnitValue === 'lines' ? spacingBefore * fontSize * 1.2 : spacingBefore;
+                        const spaceAfterPoints = spacingUnitValue === 'lines' ? spacingAfter * fontSize * 1.2 : spacingAfter;
+
+                        // 计算行距（转换单位）
+                        const lineSpacingUnitValue = lineSpacingUnit || 'points';
+                        const lineSpacingPoints = lineSpacingUnitValue === 'lines' ? lineSpacing * 12 : lineSpacing;
+
+                        // 设置段落格式
+                        paragraph.spaceAfter = spaceAfterPoints;
+                        paragraph.spaceBefore = spaceBeforePoints;
+                        paragraph.lineSpacing = lineSpacingPoints; // 使用转换后的行距值
+                        paragraph.lineUnitAfter = 0; // 确保使用点数而不是行数
+                        paragraph.lineUnitBefore = 0;
+
+                        if (textAlignment) {
+                            paragraph.alignment = getWordAlignment(textAlignment);
+                        }
+                    }
+                    break;
+                }
+
+                await context.sync();
+
+                return {
+                    success: true,
+                    message: `成功设置 ${searchResults.items.length} 个匹配的文本为 ${level} 级标题`,
+                    matchCount: searchResults.items.length
+                };
+            } else {
+                return {
+                    success: false,
+                    message: `未找到文本："${headerText}"`,
+                    matchCount: 0
+                };
+            }
+
+        } catch (error) {
+            console.error('设置标题时出错:', error);
+            return {
+                success: false,
+                message: `设置标题时出错: ${error.message}`,
+                matchCount: 0
+            };
+        }
+    });
+}
+
+export async function setParagraphs(options: {
+    fontSize: number,
+    lineSpacing: number,
+    lineSpacingUnit?: 'lines' | 'points',
+    fontFamily: string,
+    spacingBefore: number,
+    spacingAfter: number,
+    spacingUnit?: 'lines' | 'points',
+    fontWeight: string,
+    color: string,
+    firstLineIndent: number,
+    firstLineIndentUnit?: 'characters' | 'points',
+    textAlignment?: 'left' | 'center' | 'right' | 'justify',
+    skipEmptyParagraphs?: boolean, // 是否跳过空段落
+    skipTables?: boolean, // 是否跳过表格中的段落
+}) {
+    return await Word.run(async (context) => {
+        try {
+            const paragraphs = context.document.body.paragraphs;
+            paragraphs.load(['items']);
+            await context.sync();
+
+            let processedCount = 0;
+            let skippedHeadings = 0;
+            let skippedEmpty = 0;
+            let skippedTables = 0; // 新增：跳过的表格段落计数
+
+            for (let i = 0; i < paragraphs.items.length; i++) {
+                const paragraph = paragraphs.items[i];
+
+                // 加载段落信息，包括 parentTableCell
+                paragraph.load(['styleBuiltIn', 'text', 'parentTableCellOrNullObject']);
+                await context.sync();
+
+                const text = paragraph.text;
+                if (text.includes('\u000B')) {
+                    // 替换成换行符或空格，根据需要调整
+                    const newText = text.replace(/\u000B/g, '\n'); // 或使用 ' ' 空格
+
+                    // 替换段落内容（注意：样式会保留）
+                    paragraph.insertText(newText, Word.InsertLocation.replace);
+                    await context.sync();
+                }
+
+                // 检查是否为标题段落
+                if (isHeadingParagraph(paragraph)) {
+                    skippedHeadings++;
+                    continue;
+                }
+                // 检查是否在表格中
+                if (options.skipTables !== false) {
+                    // 尝试访问 parentTableCell，如果段落在表格中则不会抛出错误
+                    const tableCell = paragraph.parentTableCellOrNullObject;
+                    if (!tableCell.isNullObject) {
+                        // 如果到达这里，说明段落在表格中
+                        skippedTables++;
+                        continue;
+                    }
+                }
+
+                // 检查是否为空段落
+                if (options.skipEmptyParagraphs && paragraph.text.trim().length === 0) {
+                    skippedEmpty++;
+                    continue;
+                }
+
+                // 直接设置字体格式（不检查ContentControl）
+                paragraph.font.name = options.fontFamily;
+                paragraph.font.size = options.fontSize;
+                paragraph.font.bold = options.fontWeight === 'bold' || options.fontWeight === '700';
+                paragraph.font.color = options.color;
+                paragraph.font.italic = false;
+
+                // 计算各种间距
+                const spacingUnitValue = options.spacingUnit || 'points';
+                const spaceBeforePoints = spacingUnitValue === 'lines' ? options.spacingBefore * 12 : options.spacingBefore;
+                const spaceAfterPoints = spacingUnitValue === 'lines' ? options.spacingAfter * 12 : options.spacingAfter;
+
+                const lineSpacingUnitValue = options.lineSpacingUnit || 'points';
+                const lineSpacingPoints = lineSpacingUnitValue === 'lines' ? options.lineSpacing * 12 : options.lineSpacing;
+
+                const indentUnitValue = options.firstLineIndentUnit || 'characters';
+                const firstLineIndentPoints = indentUnitValue === 'characters' ? options.firstLineIndent * options.fontSize : options.firstLineIndent;
+
+                // 设置段落格式
+                paragraph.spaceAfter = spaceAfterPoints;
+                paragraph.spaceBefore = spaceBeforePoints;
+                paragraph.lineSpacing = lineSpacingPoints;
+                paragraph.firstLineIndent = firstLineIndentPoints;
+
+                if (options.textAlignment) {
+                    paragraph.alignment = getWordAlignment(options.textAlignment);
+                }
+
+                paragraph.lineUnitAfter = 0;
+                paragraph.lineUnitBefore = 0;
+
+                processedCount++;
+            }
+
+            await context.sync();
+
+            return {
+                success: true,
+                message: `成功设置 ${processedCount} 个段落的格式`,
+                processedCount: processedCount,
+                skippedHeadings: skippedHeadings,
+                skippedEmpty: skippedEmpty,
+                skippedTables: skippedTables, // 新增：返回跳过的表格段落数
+                totalParagraphs: paragraphs.items.length
+            };
+
+        } catch (error) {
+            console.error('设置段落格式时出错:', error);
+            return {
+                success: false,
+                message: `设置段落格式时出错: ${error.message}`,
+                processedCount: 0,
+                skippedHeadings: 0,
+                skippedEmpty: 0,
+                skippedTables: 0, // 新增
+                totalParagraphs: 0
+            };
+        }
+    });
+}
+
+export async function setParagraphs2(options: {
+    fontSize: number,
+    lineSpacing: number,
+    lineSpacingUnit?: 'lines' | 'points',
+    fontFamily: string,
+    spacingBefore: number,
+    spacingAfter: number,
+    spacingUnit?: 'lines' | 'points',
+    fontWeight: string,
+    color: string,
+    firstLineIndent: number,
+    firstLineIndentUnit?: 'characters' | 'points',
+    textAlignment?: 'left' | 'center' | 'right' | 'justify',
+    skipEmptyParagraphs?: boolean, // 是否跳过空段落
+}) {
+    return await Word.run(async (context) => {
+        try {
+            const paragraphs = context.document.body.paragraphs;
+            paragraphs.load(['items']);
+            await context.sync();
+
+            let processedCount = 0;
+            let skippedHeadings = 0;
+            let skippedEmpty = 0;
+
+            for (let i = 0; i < paragraphs.items.length; i++) {
+                const paragraph = paragraphs.items[i];
+
+                // 加载段落信息
+                paragraph.load(['styleBuiltIn', 'text']);
+                await context.sync();
+                const text = paragraph.text;
+                if (text.includes('\u000B')) {
+                    // 替换成换行符或空格，根据需要调整
+                    const newText = text.replace(/\u000B/g, '\n'); // 或使用 ' ' 空格
+
+                    // 替换段落内容（注意：样式会保留）
+                    paragraph.insertText(newText, Word.InsertLocation.replace);
+                    await context.sync();
+                }
+
+                // 检查是否为标题段落
+                if (isHeadingParagraph(paragraph)) {
+                    skippedHeadings++;
+                    continue;
+                }
+
+                // 检查是否为空段落
+                if (options.skipEmptyParagraphs && paragraph.text.trim().length === 0) {
+                    skippedEmpty++;
+                    continue;
+                }
+
+                // 直接设置字体格式（不检查ContentControl）
+                paragraph.font.name = options.fontFamily;
+                paragraph.font.size = options.fontSize;
+                paragraph.font.bold = options.fontWeight === 'bold' || options.fontWeight === '700';
+                paragraph.font.color = options.color;
+                paragraph.font.italic = false;
+                // 计算各种间距
+                const spacingUnitValue = options.spacingUnit || 'points';
+                const spaceBeforePoints = spacingUnitValue === 'lines' ? options.spacingBefore * 12 : options.spacingBefore;
+                const spaceAfterPoints = spacingUnitValue === 'lines' ? options.spacingAfter * 12 : options.spacingAfter;
+
+                const lineSpacingUnitValue = options.lineSpacingUnit || 'points';
+                const lineSpacingPoints = lineSpacingUnitValue === 'lines' ? options.lineSpacing * 12 : options.lineSpacing;
+
+                const indentUnitValue = options.firstLineIndentUnit || 'characters';
+                const firstLineIndentPoints = indentUnitValue === 'characters' ? options.firstLineIndent * options.fontSize : options.firstLineIndent;
+
+                // 设置段落格式
+                paragraph.spaceAfter = spaceAfterPoints;
+                paragraph.spaceBefore = spaceBeforePoints;
+                paragraph.lineSpacing = lineSpacingPoints;
+                paragraph.firstLineIndent = firstLineIndentPoints;
+
+                if (options.textAlignment) {
+                    paragraph.alignment = getWordAlignment(options.textAlignment);
+                }
+
+                paragraph.lineUnitAfter = 0;
+                paragraph.lineUnitBefore = 0;
+
+                processedCount++;
+            }
+
+            await context.sync();
+
+            return {
+                success: true,
+                message: `成功设置 ${processedCount} 个段落的格式`,
+                processedCount: processedCount,
+                skippedHeadings: skippedHeadings,
+                skippedEmpty: skippedEmpty,
+                totalParagraphs: paragraphs.items.length
+            };
+
+        } catch (error) {
+            console.error('设置段落格式时出错:', error);
+            return {
+                success: false,
+                message: `设置段落格式时出错: ${error.message}`,
+                processedCount: 0,
+                skippedHeadings: 0,
+                skippedEmpty: 0,
+                totalParagraphs: 0
+            };
+        }
+    });
+}
+function isHeadingParagraph(paragraph: Word.Paragraph): boolean {
+    const headingStyles = [
+        Word.BuiltInStyleName.heading1,
+        Word.BuiltInStyleName.heading2,
+        Word.BuiltInStyleName.heading3,
+        Word.BuiltInStyleName.heading4,
+        Word.BuiltInStyleName.heading5,
+        Word.BuiltInStyleName.heading6,
+        Word.BuiltInStyleName.heading7,
+        Word.BuiltInStyleName.heading8,
+        Word.BuiltInStyleName.heading9,
+    ];
+
+    return headingStyles.includes(paragraph.styleBuiltIn as any);
+}
+function getWordAlignment(alignment: string): Word.Alignment {
+    switch (alignment) {
+        case 'left':
+            return Word.Alignment.left;
+        case 'center':
+            return Word.Alignment.centered;
+        case 'right':
+            return Word.Alignment.right;
+        case 'justify':
+            return Word.Alignment.justified;
+        default:
+            return Word.Alignment.left;
+    }
+}
+
+// 辅助函数：根据级别获取内置标题样式
+function getBuiltInHeadingStyle(level: number): Word.BuiltInStyleName | null {
+    switch (level) {
+        case 1:
+            return Word.BuiltInStyleName.heading1;
+        case 2:
+            return Word.BuiltInStyleName.heading2;
+        case 3:
+            return Word.BuiltInStyleName.heading3;
+        case 4:
+            return Word.BuiltInStyleName.heading4;
+        case 5:
+            return Word.BuiltInStyleName.heading5;
+        case 6:
+            return Word.BuiltInStyleName.heading6;
+        case 7:
+            return Word.BuiltInStyleName.heading7;
+        case 8:
+            return Word.BuiltInStyleName.heading8;
+        case 9:
+            return Word.BuiltInStyleName.heading9;
+        default:
+            return Word.BuiltInStyleName.heading1; // 默认使用1级标题
+    }
+}
+
+export async function setImageStyle(style: {
+    alignment: "left" | "center" | "right"
+    width?: number
+    height?: number
+    caption?: boolean
+}): Promise<boolean> {
+    try {
+        // 获取Word应用程序上下文
+        await Word.run(async (context) => {
+            console.log("context", context)
+            // 获取文档中的所有图片
+            const pictures = context.document.body.inlinePictures
+            context.load(pictures)
+            await context.sync()
+
+            // 遍历所有图片并应用样式
+            for (let i = 0; i < pictures.items.length; i++) {
+                const picture = pictures.items[i]
+
+                // 应用对齐方式
+                switch (style.alignment) {
+                    case "left":
+                        picture.paragraph.alignment = Word.Alignment.left
+                        break
+                    case "center":
+                        picture.paragraph.alignment = Word.Alignment.centered
+                        break
+                    case "right":
+                        picture.paragraph.alignment = Word.Alignment.right
+                        break
+                }
+
+                // 如果有宽度和高度设置，也可以应用
+                if (style.width) {
+                    picture.width = style.width
+                }
+                if (style.height) {
+                    picture.height = style.height
+                }
+            }
+
+            // 同步更改到文档
+            await context.sync()
+        })
+
+        return true
+    } catch (error) {
+        console.error("Error applying image style:", error)
+        return false
+    }
+}
+
+
+async function removeVerticalTabsInPlace() {
+    await Word.run(async (context) => {
+        const paragraphs = context.document.body.paragraphs;
+        paragraphs.load("items");
+        await context.sync();
+
+        for (const para of paragraphs.items) {
+            const text = para.text;
+
+            // 检查是否包含垂直制表符
+            if (text.includes('\u000B')) {
+                // 替换成换行符或空格，根据需要调整
+                const newText = text.replace(/\u000B/g, '\n'); // 或使用 ' ' 空格
+
+                // 替换段落内容（注意：样式会保留）
+                para.insertText(newText, Word.InsertLocation.replace);
+            }
+        }
+
+        await context.sync();
+    });
+}
+
 export async function insertParagraph(paragraphText: string | string[]) {
     return await Word.run(async (context) => {
         const doc = context.document;

@@ -1,0 +1,164 @@
+import type { PresetConfig, TextElementStyle, ImageElementStyle, DocumentData } from "./types"
+import docApi from '@api/doc'
+import { analyzeDocumentTitles, parseTitle, parseXmlToTitles } from "./util";
+import { extractCodeFromMd } from "chat-list/utils";
+
+export class WordApiService {
+  // 检查Word API是否可用
+  public static isWordApiAvailable(): boolean {
+    return (
+      typeof window !== "undefined" &&
+      window.Office !== undefined &&
+      window.Office.context !== undefined &&
+      window.Office.context.document !== undefined
+    )
+  }
+
+  // 应用文本样式到Word文档
+  public static async applyTextStyle(elementType: string, style: TextElementStyle): Promise<boolean> {
+    if (!this.isWordApiAvailable()) {
+      console.error("Word API is not available")
+      return false
+    }
+
+    try {
+      // 获取Word应用程序上下文
+      await Word.run(async (context) => {
+        let selection
+
+        // 根据元素类型选择不同的内容
+        switch (elementType) {
+          case "H1":
+          case "H2":
+          case "H3":
+          case "H4":
+            // 查找所有指定级别的标题
+            const level = Number.parseInt(elementType.substring(1))
+            selection = context.document.body.paragraphs.getByHeadingLevel(level)
+            break
+          case "paragraph":
+            // 获取所有非标题段落
+            selection = context.document.body.paragraphs
+            // 这里需要过滤掉标题段落，实际实现可能更复杂
+            break
+          default:
+            console.error(`Unknown element type: ${elementType}`)
+            return
+        }
+
+        // 应用字体样式
+        selection.font.size = style.fontSize
+        selection.font.name = style.fontFamily
+        if (style.color) {
+          selection.font.color = style.color
+        }
+        if (style.fontWeight) {
+          selection.font.bold = style.fontWeight === "bold" || style.fontWeight === "600" || style.fontWeight === "700"
+        }
+
+        // 应用段落样式
+        selection.lineSpacing = style.lineHeight * 100 // Word API使用百分比表示行距
+        selection.beforeParagraphSpacing = style.spacingBefore
+        selection.afterParagraphSpacing = style.spacingAfter
+
+        // 应用首行缩进（仅段落）
+        if (elementType === "paragraph" && style.textIndent !== undefined) {
+          selection.firstLineIndent = style.textIndent
+        }
+
+        // 同步更改到文档
+        await context.sync()
+      })
+
+      return true
+    } catch (error) {
+      console.error("Error applying text style:", error)
+      return false
+    }
+  }
+
+  // 应用整个预设配置到Word文档
+  public static async applyPresetConfig(documentData: DocumentData, preset: PresetConfig): Promise<boolean> {
+    if (!this.isWordApiAvailable()) {
+      console.error("Word API is not available")
+      return false
+    }
+
+    try {
+      // 应用文本样式
+      // await this.applyTextStyle("H1", preset.elements.H1)
+      // await this.applyTextStyle("H2", preset.elements.H2)
+      // await this.applyTextStyle("H3", preset.elements.H3)
+      // await this.applyTextStyle("H4", preset.elements.H4)
+      // await this.applyTextStyle("paragraph", preset.elements.paragraph)
+      const style = preset.elements.title as TextElementStyle
+      await docApi.setTitle(documentData.title, {
+        level: 0,
+        fontSize: style.fontSize,
+        lineSpacing: style.lineHeight,
+        fontFamily: style.fontFamily,
+        spacingBefore: style.spacingBefore,
+        spacingAfter: style.spacingAfter,
+        fontWeight: style.fontWeight,
+        color: style.color,
+        textAlignment: 'center',
+      })
+
+      for (const header of documentData.headings) {
+        const style = (preset.elements as any)[`H${header.level}`] as TextElementStyle
+        await docApi.setTitle(header.text, {
+          level: header.level,
+          fontSize: style.fontSize,
+          lineSpacing: style.lineHeight,
+          fontFamily: style.fontFamily,
+          spacingBefore: style.spacingBefore,
+          spacingAfter: style.spacingAfter,
+          fontWeight: style.fontWeight,
+          color: style.color
+        })
+      }
+      const paragraph = preset.elements.paragraph;
+      await docApi.setParagraphs({
+        fontSize: paragraph.fontSize,
+        lineSpacing: paragraph.lineHeight,
+        lineSpacingUnit: 'lines',
+        fontFamily: paragraph.fontFamily,
+        spacingBefore: paragraph.spacingBefore,
+        spacingAfter: paragraph.spacingAfter,
+        spacingUnit: 'points',
+        fontWeight: paragraph.fontWeight,
+        color: paragraph.color,
+        firstLineIndent: paragraph.textIndent,
+        firstLineIndentUnit: paragraph.textIndentUnit == 'pt' ? "points" : 'characters',
+        textAlignment: 'left',
+        skipEmptyParagraphs: true, // 是否跳过空段落
+        skipTables: true, // 是否跳过表格
+      })
+      // 应用图片样式
+      await docApi.setImageStyle(preset.elements.image)
+
+      return true
+    } catch (error) {
+      console.error("Error applying preset config:", error)
+      return false
+    }
+  }
+  public static async analyzeDocument(headLevel: number, callback: any): Promise<any> {
+    let selectedText = await docApi.getSelectedText();
+    if (!selectedText) {
+      selectedText = await docApi.getDocumentContent();
+    }
+    await analyzeDocumentTitles(selectedText, headLevel, (done, result) => {
+      const content = extractCodeFromMd(result.content);
+      const title = parseTitle(content);
+      console.log("title", title);
+      const titles = parseXmlToTitles(content);
+      if (callback) {
+        callback({
+          title,
+          headings: titles,
+        });
+      }
+    })
+  }
+}
