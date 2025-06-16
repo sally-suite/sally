@@ -1,7 +1,9 @@
+/// <reference types="office-js" />
+
 import { ITableOption } from "chat-list/types/api/sheet";
 import { pixelsToPoints } from './utils';
 import { insertMarkdown, insertFootnoteToDoc } from './mark-katex'
-import { Footnote } from "chat-list/types/api/doc";
+import { Footnote, ParagraphStyle } from "chat-list/types/api/doc";
 import { runCode } from "./code";
 
 const doc = {
@@ -282,7 +284,7 @@ export async function insertTitle(titleText: string, headingLevel: number) {
     });
 }
 
-export async function setTitle(headerText: string, {
+export async function setTitleStyle(headerText: string, {
     level,
     fontSize, // pt
     lineSpacing, // 行距，根据lineSpacingUnit决定单位
@@ -294,6 +296,7 @@ export async function setTitle(headerText: string, {
     fontWeight,
     color,
     textAlignment = 'left',
+    matchMode = 'exact' // 新增：匹配模式 'exact' | 'contain' | 'start'
 }: {
     level: number,
     fontSize: number, // pt
@@ -305,90 +308,134 @@ export async function setTitle(headerText: string, {
     spacingUnit?: 'lines' | 'points', // 间距单位，默认为points
     fontWeight: string,
     color: string,
-    textAlignment?: 'left' | 'center' | 'right'
+    textAlignment?: 'left' | 'center' | 'right',
+    matchMode?: 'exact' | 'contain' | 'start' // 匹配模式
 }) {
     return await Word.run(async (context) => {
         try {
-            // 搜索指定的文本
+            // 方案一：使用更精确的搜索条件
             const searchResults = context.document.body.search(headerText, {
                 ignorePunct: false,
                 ignoreSpace: false,
                 matchCase: false,
                 matchPrefix: false,
                 matchSuffix: false,
-                matchWholeWord: false,
+                matchWholeWord: true, // 改为true，确保完整词匹配
                 matchWildcards: false
             });
 
-            // 加载搜索结果
             searchResults.load(['items']);
             await context.sync();
 
-            // 如果找到匹配的文本
-            if (searchResults.items.length > 0) {
-                // 遍历所有匹配的文本（可以选择只处理第一个或全部）
-                for (let i = 0; i < searchResults.items.length; i++) {
-                    const foundRange = searchResults.items[i];
+            let processedCount = 0;
+            const validMatches: { paragraph: Word.Paragraph, foundRange: Word.Range }[] = [];
 
+            // 验证每个匹配结果
+            for (let i = 0; i < searchResults.items.length; i++) {
+                const foundRange = searchResults.items[i];
 
-                    // 获取包含该范围的段落集合
-                    const paragraphs = foundRange.paragraphs;
-                    paragraphs.load(['items']);
-                    await context.sync();
-
-                    // 处理所有相关段落（通常只有一个）
-                    for (let j = 0; j < paragraphs.items.length; j++) {
-                        const paragraph = paragraphs.items[j];
-
-                        // 设置为标题样式
-                        const builtInStyle = getBuiltInHeadingStyle(level);
-                        if (builtInStyle) {
-                            paragraph.styleBuiltIn = builtInStyle;
-                        }
-
-                        // 先设置文本范围的字体格式
-                        foundRange.font.name = fontFamily;
-                        foundRange.font.size = fontSize;
-                        foundRange.font.bold = fontWeight === 'bold' || fontWeight === '700';
-                        foundRange.font.color = color;
-                        foundRange.font.italic = false;
-
-
-                        // 计算段前段后间距（转换单位）
-                        const spacingUnitValue = spacingUnit || 'points';
-                        const spaceBeforePoints = spacingUnitValue === 'lines' ? spacingBefore * fontSize * 1.2 : spacingBefore;
-                        const spaceAfterPoints = spacingUnitValue === 'lines' ? spacingAfter * fontSize * 1.2 : spacingAfter;
-
-                        // 计算行距（转换单位）
-                        const lineSpacingUnitValue = lineSpacingUnit || 'points';
-                        const lineSpacingPoints = lineSpacingUnitValue === 'lines' ? lineSpacing * 12 : lineSpacing;
-
-                        // 设置段落格式
-                        paragraph.spaceAfter = spaceAfterPoints;
-                        paragraph.spaceBefore = spaceBeforePoints;
-                        paragraph.lineSpacing = lineSpacingPoints; // 使用转换后的行距值
-                        paragraph.lineUnitAfter = 0; // 确保使用点数而不是行数
-                        paragraph.lineUnitBefore = 0;
-
-                        if (textAlignment) {
-                            paragraph.alignment = getWordAlignment(textAlignment);
-                        }
-                    }
-                    break;
-                }
-
+                // 获取包含该范围的段落
+                const paragraphs = foundRange.paragraphs;
+                paragraphs.load(['items', 'text']);
                 await context.sync();
 
+                for (let j = 0; j < paragraphs.items.length; j++) {
+                    const paragraph = paragraphs.items[j];
+                    const paragraphText = paragraph.text.trim();
+                    console.log(paragraphText);
+                    // 验证段落是否符合标题条件
+                    let isValidTitle = false;
+
+                    switch (matchMode) {
+                        case 'exact':
+                            // 精确匹配：段落文本完全等于标题文本
+                            isValidTitle = paragraphText === headerText.trim();
+                            break;
+                        case 'start':
+                            // 开头匹配：段落以标题文本开头
+                            isValidTitle = paragraphText.startsWith(headerText.trim());
+                            break;
+                        case 'contain':
+                        default:
+                            // 包含匹配：段落包含标题文本（原始行为）
+                            isValidTitle = paragraphText.includes(headerText.trim());
+                            break;
+                    }
+
+                    // 额外验证：检查段落长度是否合理（标题通常不会太长）
+                    const isReasonableLength = paragraphText.length <= 200; // 可调整
+
+                    // 额外验证：检查是否在表格中（表格中的文本通常不是标题）
+                    let isInTable = false;
+                    try {
+                        const parentTable = paragraph.parentTable;
+                        parentTable.load();
+                        await context.sync();
+                        isInTable = true;
+                    } catch (e) {
+                        // 如果获取parentTable失败，说明不在表格中
+                        isInTable = false;
+                    }
+
+                    if (isValidTitle && isReasonableLength && !isInTable) {
+                        validMatches.push({ paragraph, foundRange });
+                    }
+                }
+            }
+
+            // 处理验证通过的匹配项
+            for (const { paragraph, foundRange } of validMatches) {
+                // 设置为标题样式
+                const builtInStyle = getBuiltInHeadingStyle(level);
+                if (builtInStyle) {
+                    paragraph.styleBuiltIn = builtInStyle;
+                }
+
+                // 设置文本范围的字体格式
+                foundRange.font.name = fontFamily;
+                foundRange.font.size = fontSize;
+                foundRange.font.bold = fontWeight === 'bold' || fontWeight === '700';
+                foundRange.font.color = color;
+                foundRange.font.italic = false;
+
+                // 计算段前段后间距（转换单位）
+                const spacingUnitValue = spacingUnit || 'points';
+                const spaceBeforePoints = spacingUnitValue === 'lines' ? spacingBefore * fontSize * 1.2 : spacingBefore;
+                const spaceAfterPoints = spacingUnitValue === 'lines' ? spacingAfter * fontSize * 1.2 : spacingAfter;
+
+                // 计算行距（转换单位）
+                const lineSpacingUnitValue = lineSpacingUnit || 'points';
+                const lineSpacingPoints = lineSpacingUnitValue === 'lines' ? lineSpacing * 12 : lineSpacing;
+
+                // 设置段落格式
+                paragraph.spaceAfter = spaceAfterPoints;
+                paragraph.spaceBefore = spaceBeforePoints;
+                paragraph.lineSpacing = lineSpacingPoints;
+                paragraph.lineUnitAfter = 0;
+                paragraph.lineUnitBefore = 0;
+
+                if (textAlignment) {
+                    paragraph.alignment = getWordAlignment(textAlignment);
+                }
+
+                processedCount++;
+            }
+
+            await context.sync();
+
+            if (processedCount > 0) {
                 return {
                     success: true,
-                    message: `成功设置 ${searchResults.items.length} 个匹配的文本为 ${level} 级标题`,
-                    matchCount: searchResults.items.length
+                    message: `成功设置 ${processedCount} 个匹配的标题段落为 ${level} 级标题`,
+                    matchCount: processedCount,
+                    totalFound: searchResults.items.length
                 };
             } else {
                 return {
                     success: false,
-                    message: `未找到文本："${headerText}"`,
-                    matchCount: 0
+                    message: `未找到符合条件的标题段落："${headerText}"（共找到 ${searchResults.items.length} 个文本匹配，但均不符合标题条件）`,
+                    matchCount: 0,
+                    totalFound: searchResults.items.length
                 };
             }
 
@@ -403,22 +450,8 @@ export async function setTitle(headerText: string, {
     });
 }
 
-export async function setParagraphs(options: {
-    fontSize: number,
-    lineSpacing: number,
-    lineSpacingUnit?: 'lines' | 'points',
-    fontFamily: string,
-    spacingBefore: number,
-    spacingAfter: number,
-    spacingUnit?: 'lines' | 'points',
-    fontWeight: string,
-    color: string,
-    firstLineIndent: number,
-    firstLineIndentUnit?: 'characters' | 'points',
-    textAlignment?: 'left' | 'center' | 'right' | 'justify',
-    skipEmptyParagraphs?: boolean, // 是否跳过空段落
-    skipTables?: boolean, // 是否跳过表格中的段落
-}) {
+
+export async function setParagraphStyle(options: ParagraphStyle) {
     return await Word.run(async (context) => {
         try {
             const paragraphs = context.document.body.paragraphs;
@@ -428,13 +461,14 @@ export async function setParagraphs(options: {
             let processedCount = 0;
             let skippedHeadings = 0;
             let skippedEmpty = 0;
-            let skippedTables = 0; // 新增：跳过的表格段落计数
+            let skippedTables = 0;
+            let skippedLists = 0; // 新增：跳过的列表段落计数
 
             for (let i = 0; i < paragraphs.items.length; i++) {
                 const paragraph = paragraphs.items[i];
 
-                // 加载段落信息，包括 parentTableCell
-                paragraph.load(['styleBuiltIn', 'text', 'parentTableCellOrNullObject']);
+                // 加载段落信息，包括 parentTableCell 和 isListItem
+                paragraph.load(['styleBuiltIn', 'text', 'parentTableCellOrNullObject', 'isListItem']);
                 await context.sync();
 
                 const text = paragraph.text;
@@ -452,6 +486,7 @@ export async function setParagraphs(options: {
                     skippedHeadings++;
                     continue;
                 }
+
                 // 检查是否在表格中
                 if (options.skipTables !== false) {
                     // 尝试访问 parentTableCell，如果段落在表格中则不会抛出错误
@@ -461,6 +496,14 @@ export async function setParagraphs(options: {
                         skippedTables++;
                         continue;
                     }
+                }
+
+
+                // 检查是否为列表段落
+                if (options.skipLists !== false && paragraph.isListItem) {
+
+                    skippedLists++;
+                    continue;
                 }
 
                 // 检查是否为空段落
@@ -487,6 +530,7 @@ export async function setParagraphs(options: {
                 const indentUnitValue = options.firstLineIndentUnit || 'characters';
                 const firstLineIndentPoints = indentUnitValue === 'characters' ? options.firstLineIndent * options.fontSize : options.firstLineIndent;
 
+
                 // 设置段落格式
                 paragraph.spaceAfter = spaceAfterPoints;
                 paragraph.spaceBefore = spaceBeforePoints;
@@ -511,7 +555,8 @@ export async function setParagraphs(options: {
                 processedCount: processedCount,
                 skippedHeadings: skippedHeadings,
                 skippedEmpty: skippedEmpty,
-                skippedTables: skippedTables, // 新增：返回跳过的表格段落数
+                skippedTables: skippedTables,
+                skippedLists: skippedLists, // 新增：返回跳过的列表段落数
                 totalParagraphs: paragraphs.items.length
             };
 
@@ -523,11 +568,16 @@ export async function setParagraphs(options: {
                 processedCount: 0,
                 skippedHeadings: 0,
                 skippedEmpty: 0,
-                skippedTables: 0, // 新增
+                skippedTables: 0,
+                skippedLists: 0, // 新增
                 totalParagraphs: 0
             };
         }
     });
+}
+
+export async function setTableStyle(options: {}) {
+
 }
 
 export async function setParagraphs2(options: {

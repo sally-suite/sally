@@ -1,5 +1,5 @@
 // 定义元素类型
-export type ElementType = "title" | "H1" | "H2" | "H3" | "H4" | "paragraph" | "image"
+export type ElementType = "title" | "H1" | "H2" | "H3" | "H4" | "paragraph" | "image" | 'list'
 
 // 更新TextElementStyle接口，将fontSize的注释改为pt单位
 export interface TextElementStyle {
@@ -12,6 +12,20 @@ export interface TextElementStyle {
   textIndentUnit?: "char" | "pt" // 首行缩进单位，默认为pt
   color?: string
   fontWeight?: string
+}
+
+export interface ListElementStyle extends TextElementStyle {
+  leftIndent?: number,
+  levelFormat: {
+    [x: number]: {
+      numberFormat: {
+        format: string,
+        suffix: string
+      }
+    } | {
+      bulletFormat: string
+    }
+  }
 }
 
 // 定义图片元素样式
@@ -34,7 +48,9 @@ export interface PresetConfig {
     H3: TextElementStyle
     H4: TextElementStyle
     paragraph: TextElementStyle
-    image: ImageElementStyle
+    image: ImageElementStyle,
+    list: ListElementStyle,
+    table: TextElementStyle,
   }
 }
 

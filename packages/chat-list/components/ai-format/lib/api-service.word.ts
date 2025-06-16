@@ -92,7 +92,7 @@ export class WordApiService {
       // await this.applyTextStyle("H4", preset.elements.H4)
       // await this.applyTextStyle("paragraph", preset.elements.paragraph)
       const style = preset.elements.title as TextElementStyle
-      await docApi.setTitle(documentData.title, {
+      await docApi.setTitleStyle(documentData.title, {
         level: 0,
         fontSize: style.fontSize,
         lineSpacing: style.lineHeight,
@@ -106,7 +106,7 @@ export class WordApiService {
 
       for (const header of documentData.headings) {
         const style = (preset.elements as any)[`H${header.level}`] as TextElementStyle
-        await docApi.setTitle(header.text, {
+        await docApi.setTitleStyle(header.text, {
           level: header.level,
           fontSize: style.fontSize,
           lineSpacing: style.lineHeight,
@@ -118,7 +118,7 @@ export class WordApiService {
         })
       }
       const paragraph = preset.elements.paragraph;
-      await docApi.setParagraphs({
+      await docApi.setParagraphStyle({
         fontSize: paragraph.fontSize,
         lineSpacing: paragraph.lineHeight,
         lineSpacingUnit: 'lines',
@@ -136,6 +136,41 @@ export class WordApiService {
       })
       // 应用图片样式
       await docApi.setImageStyle(preset.elements.image)
+
+      // const listStyle: any = preset.elements.list || {
+      //   levelFormat: {
+      //     0: {
+      //       numberFormat: {
+      //         format: 'arabic',
+      //         // template: "%1.",
+      //         suffix: '.'
+      //       }
+      //     },      // 第一级：1, 2, 3...
+      //     1: {
+      //       numberFormat: {
+      //         format: 'lowerLetter',
+      //         suffix: '.'
+      //       }
+      //     }, // 第二级：a, b, c...
+      //     2: { bulletFormat: 'bullet' }       // 第三级：项目符号
+      //   }
+      // }
+      // await docApi.setListStyle({
+      //   fontSize: paragraph.fontSize,
+      //   lineSpacing: paragraph.lineHeight,
+      //   lineSpacingUnit: 'lines',
+      //   fontFamily: paragraph.fontFamily,
+      //   spacingBefore: paragraph.spacingBefore,
+      //   spacingAfter: paragraph.spacingAfter,
+      //   spacingUnit: 'points',
+      //   fontWeight: paragraph.fontWeight,
+      //   color: paragraph.color,
+      //   textAlignment: 'left',
+      //   skipEmptyParagraphs: true, // 是否跳过空段落
+      //   leftIndent: paragraph.textIndent,
+      //   leftIndentUnit: paragraph.textIndentUnit == 'pt' ? "points" : 'characters',
+      //   ...listStyle
+      // })
 
       return true
     } catch (error) {

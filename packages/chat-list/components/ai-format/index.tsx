@@ -28,7 +28,7 @@ export default function WordTypographyPlugin() {
     const [isAnalyzing, setIsAnalyzing] = useState(false)
     const [isApplying, setIsApplying] = useState(false)
     const [activePreset, setActivePreset] = useState("academic")
-    const [step, setStep] = useState(1)
+    const [step, setStep] = useState(2)
     const [presets, setPresets] = useState<PresetConfig[]>([])
 
     // 设置面板相关状态

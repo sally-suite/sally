@@ -12,6 +12,77 @@ export interface IInsertTextOption {
     position?: 'End' | 'After' | 'Replace';
 }
 
+interface BaseStyle {
+    fontSize: number;
+    lineSpacing: number;
+    lineSpacingUnit?: 'lines' | 'points';
+    fontFamily: string;
+    spacingBefore: number;
+    spacingAfter: number;
+    spacingUnit?: 'lines' | 'points';
+    fontWeight: string;
+    color: string;
+    textAlignment?: 'left' | 'center' | 'right' | 'justify';
+    skipEmptyParagraphs?: boolean;
+}
+
+// 普通段落样式接口
+export interface ParagraphStyle extends BaseStyle {
+    skipTables?: boolean;
+    skipLists?: boolean;
+    firstLineIndent: number;
+    firstLineIndentUnit?: 'characters' | 'points';
+}
+
+// 表格样式接口（无首行缩进）
+export interface TableStyle extends BaseStyle {
+    // 表格样式不需要首行缩进
+}
+
+
+// 列表编号格式类型
+export type ListNumberFormat =
+    | 'arabic'          // 阿拉伯数字：1, 2, 3...
+    | 'upperRoman'      // 大写罗马数字：I, II, III...
+    | 'lowerRoman'      // 小写罗马数字：i, ii, iii...
+    | 'upperLetter'     // 大写字母：A, B, C...
+    | 'lowerLetter'     // 小写字母：a, b, c...、
+
+// 项目符号格式类型  
+export type ListBulletFormat =
+    | 'bullet'          // 实心圆点 •
+    | 'none'            // 无符号
+    | 'square'          // 方形 ■
+    | 'diamond'         // 菱形 ♦
+    | 'arrow'           // 箭头 →
+    | 'checkmark'       // 复选标记 ✓
+
+// 列表类型
+export type ListType = 'numbered' | 'bulleted';
+
+type CustomNumberFormat = {
+    format: ListNumberFormat;
+    prefix?: string;
+    suffix?: string;
+    // template?: string;
+}
+
+// 列表样式接口（使用左缩进）
+interface ListStyle extends BaseStyle {
+    leftIndent?: number;
+    leftIndentUnit?: 'characters' | 'points';
+    listType?: ListType;                    // 列表类型：编号列表或项目符号列表
+    numberFormat?: ListNumberFormat | CustomNumberFormat;        // 编号格式（仅用于编号列表）
+    bulletFormat?: ListBulletFormat;        // 项目符号格式（仅用于项目符号列表）
+    startNumber?: number;                   // 起始编号（仅用于编号列表）
+    levelFormat?: {                         // 多级列表格式配置
+        [level: number]: {
+            numberFormat?: ListNumberFormat | CustomNumberFormat;
+            bulletFormat?: ListBulletFormat;
+        };
+    };
+}
+
 export interface IDocService {
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
     insertText: (value: string, opitions?: IInsertTextOption) => Promise<void>;
@@ -29,7 +100,7 @@ export interface IDocService {
     removeLineBreaks: () => Promise<void>;
     openDialog: (url: string, options?: any, callback?: (result: any) => void) => Promise<void>;
     runScript: (script: string) => Promise<any>;
-    setTitle: (headerText: string, options: {
+    setTitleStyle: (headerText: string, options: {
         level: number,
         fontSize: number, // pt
         lineSpacing: number, // 行距，根据lineSpacingUnit决定单位
@@ -42,22 +113,9 @@ export interface IDocService {
         color: string,
         textAlignment?: 'left' | 'center' | 'right' | 'justify',
     }) => Promise<void>;
-    setParagraphs: (options: {
-        fontSize: number,
-        lineSpacing: number,
-        lineSpacingUnit?: 'lines' | 'points',
-        fontFamily: string,
-        spacingBefore: number,
-        spacingAfter: number,
-        spacingUnit?: 'lines' | 'points',
-        fontWeight: string,
-        color: string,
-        firstLineIndent: number,
-        firstLineIndentUnit?: 'characters' | 'points',
-        textAlignment?: 'left' | 'center' | 'right' | 'justify',
-        skipEmptyParagraphs?: boolean, // 是否跳过空段落
-        skipTables: true, // 是否跳过表格
-    }) => Promise<void>;
+    setParagraphStyle: (options: ParagraphStyle) => Promise<void>;
+    setTableStyle: (options: TableStyle) => Promise<void>;
+    setListStyle: (options: ListStyle) => Promise<void>;
     setImageStyle: (option: {
         alignment: "left" | "center" | "right"
         width?: number
