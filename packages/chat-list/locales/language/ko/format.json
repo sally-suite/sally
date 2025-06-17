@@ -46,5 +46,7 @@
     "pargraphSample1": "이 문단은 현재 스타일 설정을 보여주는 샘플로, 글꼴, 크기, 줄 간격, 첫 줄 들여쓰기를 포함합니다.",
     "pargraphSample2": "이 문단은 문단 간 간격 효과를 보여주는 두 번째 샘플입니다. 앞뒤 간격과 들여쓰기를 확인할 수 있습니다.",
     "pleaseChooseStyle": "스타일 프리셋을 선택해 주세요",
-    "showPreviewAfterSelection": "선택 후 미리보기가 표시됩니다"
+    "showPreviewAfterSelection": "선택 후 미리보기가 표시됩니다",
+    "applyStyleRemind": "이 작업은 제목, 단락, 목록 및 표의 스타일을 업데이트합니다. 계속하시겠습니까?",
+    "applyStyleConfirm": "스타일 적용 확인"
 }

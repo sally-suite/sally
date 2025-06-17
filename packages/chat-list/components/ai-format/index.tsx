@@ -18,6 +18,9 @@ import { useAlert } from "../ui/use-alert"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs"
 // import ListStyle from './list-style'
 import ImageStyle from './image-style'
+import { Checkbox } from "../ui/checkbox"
+import { Label } from "../ui/label"
+import useLocalStore from "chat-list/hook/useLocalStore"
 
 // 模拟从Word获取的文档数据
 const mockDocumentData: any = {
@@ -87,19 +90,18 @@ export default function WordTypographyPlugin() {
             setIsAnalyzing(false)
         }
     }
-
     // 应用样式到文档
     const applyStyles = async () => {
 
         alert.showAlert({
-            title: "确认应用样式",
+            title: t('applyStyleConfirm'),
             description: (
                 <p>
-                    应用样式之前，请确保您已经<b>备份</b>了文档，避免样式设置导致原有样式丢失。您确定要应用样式吗？
+                    {t('applyStyleRemind')}
                 </p>
             ),
-            confirmText: "已经备份，应用样式",
-            cancelText: "取消",
+            confirmText: t('applyStyle'),
+            cancelText: t('cancel'),
             onCancel: () => {
                 setIsApplying(false)
             },

@@ -46,5 +46,7 @@
     "pargraphSample1": "Đây là đoạn văn mẫu để hiển thị các cài đặt định dạng hiện tại như phông chữ, cỡ chữ, dòng cách và thụt dòng đầu tiên.",
     "pargraphSample2": "Đây là đoạn văn mẫu thứ hai để minh họa hiệu ứng khoảng cách giữa các đoạn. Bạn có thể thấy khoảng cách trước và sau, cũng như thụt dòng đầu tiên.",
     "pleaseChooseStyle": "Vui lòng chọn một mẫu định dạng",
-    "showPreviewAfterSelection": "Xem trước sẽ hiển thị sau khi chọn"
+    "showPreviewAfterSelection": "Xem trước sẽ hiển thị sau khi chọn",
+    "applyStyleRemind": "Hành động này sẽ cập nhật kiểu dáng của tiêu đề, đoạn văn, danh sách và bảng. Bạn có muốn tiếp tục không?",
+    "applyStyleConfirm": "Xác nhận áp dụng kiểu dáng"
 }

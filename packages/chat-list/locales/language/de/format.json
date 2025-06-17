@@ -46,5 +46,7 @@
     "pargraphSample1": "Dies ist ein Beispielabsatz, der die aktuellen Einstellungen zeigt, einschließlich Schriftart, -größe, Zeilenabstand und Einzug.",
     "pargraphSample2": "Dies ist ein zweiter Beispielabsatz, um den Effekt der Absatzabstände zu zeigen. Sie sehen den Abstand davor und danach sowie den Einzug.",
     "pleaseChooseStyle": "Bitte wählen Sie einen Stil aus",
-    "showPreviewAfterSelection": "Eine Vorschau wird nach der Auswahl angezeigt"
+    "showPreviewAfterSelection": "Eine Vorschau wird nach der Auswahl angezeigt",
+    "applyStyleRemind": "Diese Aktion aktualisiert die Stile von Überschriften, Absätzen, Listen und Tabellen. Möchten Sie fortfahren?",
+    "applyStyleConfirm": "Bestätigung der Stil-Anwendung"
 }

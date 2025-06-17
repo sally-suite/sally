@@ -46,5 +46,7 @@
     "pargraphSample1": "これは、フォント、サイズ、行間、先頭行インデントなどの現在の段落スタイル設定を示すサンプル段落です。",
     "pargraphSample2": "これは段落の間隔効果を示す2番目のサンプル段落です。段落の前後の間隔やインデントが確認できます。",
     "pleaseChooseStyle": "スタイルプリセットを選択してください",
-    "showPreviewAfterSelection": "選択後にプレビューが表示されます"
+    "showPreviewAfterSelection": "選択後にプレビューが表示されます",
+    "applyStyleRemind": "この操作により見出し、段落、リスト、表のスタイルが更新されます。続行しますか？",
+    "applyStyleConfirm": "スタイル適用の確認"
 }

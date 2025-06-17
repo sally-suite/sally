@@ -46,5 +46,7 @@
     "pargraphSample1": "Ceci est un paragraphe d’exemple démontrant les paramètres actuels, y compris la police, la taille, l’interligne et le retrait.",
     "pargraphSample2": "Voici un deuxième paragraphe pour montrer l’effet de l’espacement. Vous pouvez voir l’espace avant/après et le retrait.",
     "pleaseChooseStyle": "Veuillez sélectionner un style prédéfini",
-    "showPreviewAfterSelection": "Un aperçu s’affichera après la sélection"
+    "showPreviewAfterSelection": "Un aperçu s’affichera après la sélection",
+    "applyStyleRemind": "Cette action mettra à jour les styles des titres, paragraphes, listes et tableaux. Voulez-vous continuer ?",
+    "applyStyleConfirm": "Confirmation de l'application du style"
 }

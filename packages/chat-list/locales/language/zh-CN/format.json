@@ -46,5 +46,7 @@
     "pargraphSample1": "这是一个示例段落，展示了当前段落样式设置，包括字体、字号、行距和首行缩进。",
     "pargraphSample2": "这是第二个示例段落，用于展示段落间距的效果。您可以看到段前段后的间距以及首行缩进的效果。",
     "pleaseChooseStyle": "请选择一个样式预设",
-    "showPreviewAfterSelection": "选择后将显示预览"
+    "showPreviewAfterSelection": "选择后将显示预览",
+    "applyStyleRemind": "此操作将更新标题、段落、列表和表格的样式，是否继续？",
+    "applyStyleConfirm": "确认应用样式"
 }

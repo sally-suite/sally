@@ -46,5 +46,7 @@
     "pargraphSample1": "Este es un párrafo de ejemplo que muestra los ajustes actuales, incluyendo fuente, tamaño, interlineado y sangría de primera línea.",
     "pargraphSample2": "Este es un segundo párrafo de ejemplo que muestra el efecto del espaciado. Puedes ver el espacio antes y después, así como la sangría inicial.",
     "pleaseChooseStyle": "Por favor, selecciona un estilo predefinido",
-    "showPreviewAfterSelection": "Se mostrará una vista previa tras la selección"
+    "showPreviewAfterSelection": "Se mostrará una vista previa tras la selección",
+    "applyStyleRemind": "Esta acción actualizará los estilos de encabezados, párrafos, listas y tablas. ¿Desea continuar?",
+    "applyStyleConfirm": "Confirmación de aplicación de estilo"
 }
