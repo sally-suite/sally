@@ -14,6 +14,10 @@ import React from "react"
 import { WordApiService } from "./lib/api-service";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { useTranslation } from "react-i18next";
+import { useAlert } from "../ui/use-alert"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs"
+// import ListStyle from './list-style'
+import ImageStyle from './image-style'
 
 // 模拟从Word获取的文档数据
 const mockDocumentData: any = {
@@ -28,9 +32,9 @@ export default function WordTypographyPlugin() {
     const [isAnalyzing, setIsAnalyzing] = useState(false)
     const [isApplying, setIsApplying] = useState(false)
     const [activePreset, setActivePreset] = useState("academic")
-    const [step, setStep] = useState(2)
+    const [step, setStep] = useState(1)
     const [presets, setPresets] = useState<PresetConfig[]>([])
-
+    const alert = useAlert();
     // 设置面板相关状态
     const [settingsPanelOpen, setSettingsPanelOpen] = useState(false)
     const [selectedPresetForSettings, setSelectedPresetForSettings] = useState("")
@@ -86,34 +90,51 @@ export default function WordTypographyPlugin() {
 
     // 应用样式到文档
     const applyStyles = async () => {
-        setIsApplying(true)
 
-        try {
-            const configService = ConfigService.getInstance()
-            const selectedPreset = configService.getPreset(activePreset)
+        alert.showAlert({
+            title: "确认应用样式",
+            description: (
+                <p>
+                    应用样式之前，请确保您已经<b>备份</b>了文档，避免样式设置导致原有样式丢失。您确定要应用样式吗？
+                </p>
+            ),
+            confirmText: "已经备份，应用样式",
+            cancelText: "取消",
+            onCancel: () => {
+                setIsApplying(false)
+            },
+            onConfirm: async () => {
+                setIsApplying(true)
+                try {
+                    const configService = ConfigService.getInstance()
+                    const selectedPreset = configService.getPreset(activePreset)
 
-            if (!selectedPreset) {
-                throw new Error("Selected preset not found")
+                    if (!selectedPreset) {
+                        throw new Error("Selected preset not found")
+                    }
+
+                    // 在实际应用中，这里会调用Word API应用样式
+                    await WordApiService.applyPresetConfig(documentData, selectedPreset)
+
+                    setStep(3)
+                    toast({
+                        title: t('styleApplied'),
+                        description: `${selectedPreset.name}${t('styleAppliedDesc')}`,
+                    })
+                } catch (error) {
+                    console.error("Failed to apply styles:", error)
+                    toast({
+                        title: t('applyFailed'),
+                        description: t('applyFailedDesc'),
+                        variant: "destructive",
+                    })
+                } finally {
+                    setIsApplying(false)
+                }
             }
+        })
 
-            // 在实际应用中，这里会调用Word API应用样式
-            await WordApiService.applyPresetConfig(documentData, selectedPreset)
 
-            setStep(3)
-            toast({
-                title: t('styleApplied'),
-                description: `${selectedPreset.name}${t('styleAppliedDesc')}`,
-            })
-        } catch (error) {
-            console.error("Failed to apply styles:", error)
-            toast({
-                title: t('applyFailed'),
-                description: t('applyFailedDesc'),
-                variant: "destructive",
-            })
-        } finally {
-            setIsApplying(false)
-        }
     }
 
     // 处理设置按钮点击
@@ -160,101 +181,118 @@ export default function WordTypographyPlugin() {
     }
 
     return (
-        <div className="flex flex-col max-w-full bg-white relative">
-            <div className="flex-1 p-3 space-y-4">
-                <div>
-                    <div className="flex items-center mb-2">
-                        <div className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-xs mr-2">
-                            1
-                        </div>
-                        <h2 className="font-medium">{t('documentAnalysis')}</h2>
-                        {step > 1 && <Check className="w-4 h-4 ml-auto text-green-500" />}
-                    </div>
+        <div className="flex flex-col max-w-full bg-white relative p-2">
+            <Tabs defaultValue="0" className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="0">标题和段落</TabsTrigger>
+                    {/* <TabsTrigger value="1">列表</TabsTrigger> */}
+                    <TabsTrigger value="2">图片</TabsTrigger>
+                </TabsList>
+                <TabsContent value="0" className="space-y-2">
+                    <div className="flex-1 p-3 space-y-4">
+                        <div>
+                            <div className="flex items-center mb-2">
+                                <div className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-xs mr-2">
+                                    1
+                                </div>
+                                <h2 className="font-medium">{t('documentAnalysis')}</h2>
+                                {step > 1 && <Check className="w-4 h-4 ml-auto text-green-500" />}
+                            </div>
 
-                    <div className="p-0">
-                        {step === 1 && (
-                            <div className="space-y-3 text-sm">
-                                <p className="text-sm">{t('clickToAnalyze')}</p>
-                                <Button onClick={analyzeDocument} disabled={isAnalyzing || !isWordApiAvailable} className="w-full">
-                                    {isAnalyzing ? t('analyzing') : t('startAnalyze')}
-                                </Button>
+                            <div className="p-0">
+                                {step === 1 && (
+                                    <div className="space-y-3 text-sm">
+                                        <p className="text-sm">{t('clickToAnalyze')}</p>
+                                        <Button onClick={analyzeDocument} disabled={isAnalyzing || !isWordApiAvailable} className="w-full">
+                                            {isAnalyzing ? t('analyzing') : t('startAnalyze')}
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+                            {
+                                documentData.headings && documentData.headings.length > 0 && (
+                                    <div className="mt-4">
+                                        <DocumentPreview title={documentData.title} headings={documentData.headings} presetConfig={getCurrentPresetConfig()} />
+                                    </div>
+                                )
+                            }
+                            {
+                                step >= 2 && (
+                                    <div className="flex flex-row items-center mt-4 text-sm">
+                                        <label className="mr-4 whitespace-nowrap" htmlFor="">{t('headingLevel')}</label>
+                                        <Select value={headLevel + ''} onValueChange={(value) => setHeadLevel(Number(value))}>
+                                            <SelectTrigger className="w-[100px]">
+                                                <SelectValue placeholder="标题层级" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem key={1} value={'1'}>
+                                                    1
+                                                </SelectItem>
+                                                <SelectItem key={2} value={'2'}>
+                                                    2
+                                                </SelectItem>
+                                                <SelectItem key={3} value={'3'}>
+                                                    3
+                                                </SelectItem>
+                                                <SelectItem key={4} value={'4'}>
+                                                    4
+                                                </SelectItem>
+                                                <SelectItem key={5} value={'5'}>
+                                                    5
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        <Button onClick={analyzeDocument} size="sm" disabled={isAnalyzing || !isWordApiAvailable} className="w-full ml-4">
+                                            {isAnalyzing ? t('analyzing') : t('reAnalyze')}
+                                        </Button>
+                                    </div>
+                                )
+                            }
+
+                        </div>
+
+                        {/* 步骤2：选择样式 */}
+                        {step >= 2 && (
+                            <div>
+                                <div className="flex items-center mb-2">
+                                    <div className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-xs mr-2">
+                                        2
+                                    </div>
+                                    <h2 className="font-medium">{t('chooseStyle')}</h2>
+                                    {step > 2 && <Check className="w-4 h-4 ml-auto text-green-500" />}
+                                </div>
+
+                                <Card className="p-3">
+                                    <StylePresets
+                                        activePreset={activePreset}
+                                        setActivePreset={handlePresetChange}
+                                        onSettingsClick={handleSettingsClick}
+                                        presets={presets}
+                                    />
+
+                                    <div className="mt-3 flex justify-between">
+                                        <Button variant="outline" size="sm" onClick={reset}>
+                                            {t('return')}
+                                        </Button>
+                                        <Button size="sm" onClick={applyStyles} disabled={isApplying || !isWordApiAvailable}>
+                                            {isApplying ? t('applying') : t('applyStyle')}
+                                        </Button>
+                                    </div>
+                                </Card>
                             </div>
                         )}
+
                     </div>
-                    {
-                        documentData.headings && documentData.headings.length > 0 && (
-                            <div className="mt-4">
-                                <DocumentPreview title={documentData.title} headings={documentData.headings} presetConfig={getCurrentPresetConfig()} />
-                            </div>
-                        )
-                    }
-                    {
-                        step >= 2 && (
-                            <div className="flex flex-row items-center mt-4 text-sm">
-                                <label className="mr-4 whitespace-nowrap" htmlFor="">{t('headingLevel')}</label>
-                                <Select value={headLevel + ''} onValueChange={(value) => setHeadLevel(Number(value))}>
-                                    <SelectTrigger className="w-[100px]">
-                                        <SelectValue placeholder="标题层级" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem key={1} value={'1'}>
-                                            1
-                                        </SelectItem>
-                                        <SelectItem key={2} value={'2'}>
-                                            2
-                                        </SelectItem>
-                                        <SelectItem key={3} value={'3'}>
-                                            3
-                                        </SelectItem>
-                                        <SelectItem key={4} value={'4'}>
-                                            4
-                                        </SelectItem>
-                                        <SelectItem key={5} value={'5'}>
-                                            5
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <Button onClick={analyzeDocument} size="sm" disabled={isAnalyzing || !isWordApiAvailable} className="w-full ml-4">
-                                    {isAnalyzing ? t('analyzing') : t('reAnalyze')}
-                                </Button>
-                            </div>
-                        )
-                    }
 
-                </div>
+                </TabsContent>
+                {/* <TabsContent value="1" className="space-y-2">
+                    <ListStyle />
+                </TabsContent> */}
+                <TabsContent value="2" className="space-y-2">
+                    <ImageStyle />
+                </TabsContent>
+            </Tabs>
 
-                {/* 步骤2：选择样式 */}
-                {step >= 2 && (
-                    <div>
-                        <div className="flex items-center mb-2">
-                            <div className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-xs mr-2">
-                                2
-                            </div>
-                            <h2 className="font-medium">{t('chooseStyle')}</h2>
-                            {step > 2 && <Check className="w-4 h-4 ml-auto text-green-500" />}
-                        </div>
-
-                        <Card className="p-3">
-                            <StylePresets
-                                activePreset={activePreset}
-                                setActivePreset={handlePresetChange}
-                                onSettingsClick={handleSettingsClick}
-                                presets={presets}
-                            />
-
-                            <div className="mt-3 flex justify-between">
-                                <Button variant="outline" size="sm" onClick={reset}>
-                                    {t('return')}
-                                </Button>
-                                <Button size="sm" onClick={applyStyles} disabled={isApplying || !isWordApiAvailable}>
-                                    {isApplying ? t('applying') : t('applyStyle')}
-                                </Button>
-                            </div>
-                        </Card>
-                    </div>
-                )}
-
-            </div>
             <SettingsPanel
                 isOpen={settingsPanelOpen}
                 onClose={closeSettingsPanel}

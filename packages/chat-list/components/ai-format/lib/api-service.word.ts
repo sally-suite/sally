@@ -134,8 +134,7 @@ export class WordApiService {
         skipEmptyParagraphs: true, // 是否跳过空段落
         skipTables: true, // 是否跳过表格
       })
-      // 应用图片样式
-      await docApi.setImageStyle(preset.elements.image)
+
 
       // const listStyle: any = preset.elements.list || {
       //   levelFormat: {
@@ -172,6 +171,60 @@ export class WordApiService {
       //   ...listStyle
       // })
 
+      return true
+    } catch (error) {
+      console.error("Error applying preset config:", error)
+      return false
+    }
+  }
+  public static async applyListStyle(documentData: DocumentData, preset: PresetConfig): Promise<boolean> {
+    try {
+      const paragraph = preset.elements.paragraph;
+      const listStyle: any = preset.elements.list || {
+        levelFormat: {
+          0: {
+            numberFormat: {
+              format: 'arabic',
+              // template: "%1.",
+              suffix: '.'
+            }
+          },      // 第一级：1, 2, 3...
+          1: {
+            numberFormat: {
+              format: 'lowerLetter',
+              suffix: '.'
+            }
+          }, // 第二级：a, b, c...
+          2: { bulletFormat: 'bullet' }       // 第三级：项目符号
+        }
+      }
+      await docApi.setListStyle({
+        fontSize: paragraph.fontSize,
+        lineSpacing: paragraph.lineHeight,
+        lineSpacingUnit: 'lines',
+        fontFamily: paragraph.fontFamily,
+        spacingBefore: paragraph.spacingBefore,
+        spacingAfter: paragraph.spacingAfter,
+        spacingUnit: 'points',
+        fontWeight: paragraph.fontWeight,
+        color: paragraph.color,
+        textAlignment: 'left',
+        skipEmptyParagraphs: true, // 是否跳过空段落
+        leftIndent: paragraph.textIndent,
+        leftIndentUnit: paragraph.textIndentUnit == 'pt' ? "points" : 'characters',
+        ...listStyle
+      })
+
+      return true
+    } catch (error) {
+      console.error("Error applying preset config:", error)
+      return false
+    }
+  }
+  public static async applyImageStyle(itemStyle: ImageElementStyle): Promise<boolean> {
+    try {
+      // 应用图片样式
+      await docApi.setImageStyle(itemStyle)
       return true
     } catch (error) {
       console.error("Error applying preset config:", error)

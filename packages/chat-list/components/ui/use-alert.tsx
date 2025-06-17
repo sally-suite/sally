@@ -13,7 +13,7 @@ import {
 
 interface AlertOptions {
     title: string
-    description: string
+    description: string | React.ReactNode
     confirmText?: string
     cancelText?: string
     onConfirm?: () => void
@@ -64,7 +64,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{options.title}</AlertDialogTitle>
-                        <AlertDialogDescription>
+                        <AlertDialogDescription className="text-left">
                             {options.description}
                         </AlertDialogDescription>
                     </AlertDialogHeader>

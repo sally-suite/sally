@@ -14,7 +14,6 @@ import { toast } from "chat-list/components/ui/use-toast"
 import IndentUnitToggle from "./indent-toggle"
 import React from "react"
 import { useTranslation } from "react-i18next";
-import ListStyle from './list-style';
 
 interface SettingsPanelProps {
   isOpen: boolean
@@ -163,7 +162,7 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
           <div className="px-2 max-h-[70vh] overflow-auto">
             {/* 标题和段落部分 */}
             <div className="mb-6">
-              <h3 className="text-base font-medium mb-4 border-b-2 border-gray-200 pb-2">{t('titleAndParagraph')}</h3>
+              <h3 className="text-base font-medium mb-4 ">{t('titleAndParagraph')}</h3>
 
               {/* 元素类型选择 */}
               <div className="mb-6">
@@ -313,13 +312,13 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
                 </div>
               </div>
             </div>
-            <div className="mb-6">
+            {/* <div className="mb-6">
               <h3 className="text-base font-medium mb-4 border-b-2 border-gray-200 pb-2">列表</h3>
               <ListStyle value={currentPreset.elements.list} onChange={onListStyleChange} />
-            </div>
+            </div> */}
 
             {/* 图片部分 */}
-            <div className="mb-6">
+            {/* <div className="mb-6">
               <h3 className="text-base font-medium mb-4 border-b-2 border-gray-200 pb-2">{t('image')}</h3>
               <div className="space-y-3">
                 <Label className="text-sm font-medium">{t('alignment')}</Label>
@@ -346,7 +345,7 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
                   })}
                 </div>
               </div>
-            </div>
+            </div> */}
           </div>
 
           {/* 底部按钮 */}

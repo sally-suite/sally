@@ -3,6 +3,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'c
 import { Input } from 'chat-list/components/ui/input';
 import { Label } from 'chat-list/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from 'chat-list/components/ui/tabs';
+import { Button } from "chat-list/components/ui/button"
+import { useTranslation } from 'react-i18next';
+import useLocalStore from 'chat-list/hook/useLocalStore';
+import { ConfigService } from './lib/config-service';
+import { useLocalizedFonts, useLocalizedFontSizes } from './lib/i18n-fonts';
+import { Slider } from '../ui/slider';
+import { ListElementStyle, TextElementStyle } from './lib/types';
 
 // 类型定义
 export type ListNumberFormat =
@@ -28,23 +35,20 @@ type CustomNumberFormat = {
     suffix?: string;
 };
 
-interface ListStyle {
 
-    levelFormat?: {
-        [level: number]: {
-            numberFormat?: CustomNumberFormat;
-            bulletFormat?: ListBulletFormat;
-        };
-    };
-}
+const ListStyleConfigComponent = () => {
+    const { t } = useTranslation(['format']);
+    const [isApplying, setIsApplying] = useState(false)
 
-interface ListStyleConfigProps {
-    value?: ListStyle;
-    onChange?: (value: ListStyle) => void;
-}
-
-const ListStyleConfigComponent = ({ value, onChange }: ListStyleConfigProps) => {
-    const [listStyle, setListStyle] = useState<ListStyle>(value || {
+    const { value: listStyle, setValue: setListStyle } = useLocalStore<ListElementStyle>('sally-doc-list-style', {
+        fontSize: 12,
+        lineHeight: 1.5,
+        fontFamily: "Microsoft YaHei",
+        spacingBefore: 0,
+        spacingAfter: 12,
+        textIndent: 0,
+        textIndentUnit: 'pt',
+        color: "#2d3748",
         levelFormat: {
             0: {
                 numberFormat: {
@@ -63,7 +67,9 @@ const ListStyleConfigComponent = ({ value, onChange }: ListStyleConfigProps) => 
             }
         }
     });
-
+    // 获取本地化的字体和字号选项
+    const localizedFonts = useLocalizedFonts();
+    const localizedFontSizes = useLocalizedFontSizes();
     const [listTypes, setListTypes] = useState<any>({
         0: 'numbered' as ListType,
         1: 'numbered' as ListType,
@@ -96,113 +102,88 @@ const ListStyleConfigComponent = ({ value, onChange }: ListStyleConfigProps) => 
             [level]: type
         }));
 
-        setListStyle(prev => ({
-            ...prev,
+        setListStyle({
+            ...listStyle,
             levelFormat: {
-                ...prev.levelFormat,
+                ...listStyle.levelFormat,
                 [level]: type === 'numbered' ?
                     { numberFormat: { format: 'arabic', suffix: '.' } } :
                     { bulletFormat: 'bullet' }
             }
-        }));
-        if (onChange) {
-            onChange({
-                ...listStyle,
-                levelFormat: {
-                    ...listStyle.levelFormat,
-                    [level]: type === 'numbered' ?
-                        { numberFormat: { format: 'arabic', suffix: '.' } } :
-                        { bulletFormat: 'bullet' }
-                }
-            })
-        }
+        })
     };
 
     // 更新数字格式
     const updateNumberFormat = (level: number, format: ListNumberFormat) => {
-        setListStyle(prev => ({
-            ...prev,
+        setListStyle({
+            ...listStyle,
             levelFormat: {
-                ...prev.levelFormat,
+                ...listStyle.levelFormat,
                 [level]: {
                     numberFormat: {
-                        ...prev.levelFormat?.[level]?.numberFormat,
+                        ...listStyle.levelFormat?.[level]?.numberFormat,
                         format: format
                     }
                 }
             }
-        }));
-        if (onChange) {
-            onChange({
-                ...listStyle,
-                levelFormat: {
-                    ...listStyle.levelFormat,
-                    [level]: {
-                        numberFormat: {
-                            ...listStyle.levelFormat?.[level]?.numberFormat,
-                            format: format
-                        }
-                    }
-                }
-            })
-        }
+        })
     };
 
     // 更新符号格式
     const updateBulletFormat = (level: number, format: ListBulletFormat) => {
-        setListStyle(prev => ({
-            ...prev,
+        setListStyle({
+            ...listStyle,
             levelFormat: {
-                ...prev.levelFormat,
+                ...listStyle.levelFormat,
                 [level]: {
                     bulletFormat: format
                 }
             }
-        }));
-        if (onChange) {
-            onChange({
-                ...listStyle,
-                levelFormat: {
-                    ...listStyle.levelFormat,
-                    [level]: {
-                        bulletFormat: format
-                    }
-                }
-            })
-        }
+        })
     };
 
     // 更新前缀后缀
     const updateFormatFix = (level: number, field: 'prefix' | 'suffix', value: string) => {
-        setListStyle(prev => ({
-            ...prev,
+        setListStyle({
+            ...listStyle,
             levelFormat: {
-                ...prev.levelFormat,
+                ...listStyle.levelFormat,
                 [level]: {
                     numberFormat: {
-                        ...prev.levelFormat?.[level]?.numberFormat,
-                        format: prev.levelFormat?.[level]?.numberFormat?.format || 'arabic',
+                        ...listStyle.levelFormat?.[level]?.numberFormat,
+                        format: listStyle.levelFormat?.[level]?.numberFormat?.format || 'arabic',
                         [field]: value || undefined
                     }
                 }
             }
-        }));
-        if (onChange) {
-            onChange({
-                ...listStyle,
-                levelFormat: {
-                    ...listStyle.levelFormat,
-                    [level]: {
-                        numberFormat: {
-                            ...listStyle.levelFormat?.[level]?.numberFormat,
-                            format: listStyle.levelFormat?.[level]?.numberFormat?.format || 'arabic',
-                            [field]: value || undefined
-                        }
-                    }
-                }
-            })
-        }
+        })
     };
+    // 更新当前元素的样式
+    const updateElementStyle = (property: keyof TextElementStyle, value: any) => {
+        // if (!currentPreset) return
+
+        // const updatedPreset = { ...currentPreset }
+        // if (activeElement === "image") {
+        //     // 处理图片样式
+        //     updatedPreset.elements.image = {
+        //         ...updatedPreset.elements.image,
+        //         [property]: value,
+        //     }
+        // } else {
+        //     // 处理文本样式
+        //     updatedPreset.elements[activeElement] = {
+        //         ...updatedPreset.elements[activeElement],
+        //         [property]: value,
+        //     }
+        // }
+
+        // setCurrentPreset(updatedPreset)
+    }
+
+    const applyStyles = () => {
+        // TODO
+
+    }
 
     // 生成预览文本
     const generatePreview = (level: number) => {
@@ -233,9 +214,27 @@ const ListStyleConfigComponent = ({ value, onChange }: ListStyleConfigProps) => 
 
     return (
         <div>
+            {/* 预览区域 */}
+            <div className='p-2'>
+                <Label>预览</Label>
+                <div className="space-y-2 font-mono text-sm p-4">
+                    <div className="flex items-center">
+                        <span className="w-8">{generatePreview(0)}</span>
+                        <span>第一级列表项</span>
+                    </div>
+                    <div className="flex items-center ml-6">
+                        <span className="w-8">{generatePreview(1)}</span>
+                        <span>第二级列表项</span>
+                    </div>
+                    <div className="flex items-center ml-12">
+                        <span className="w-8">{generatePreview(2)}</span>
+                        <span>第三级列表项</span>
+                    </div>
+                </div>
+            </div>
             <Tabs defaultValue="0" className="w-full">
-                <TabsList className="grid w-full grid-cols-3">
-                    <TabsTrigger value="0">一级列表</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-3 ">
+                    <TabsTrigger value="0" >一级列表</TabsTrigger>
                     <TabsTrigger value="1">二级列表</TabsTrigger>
                     <TabsTrigger value="2">三级列表</TabsTrigger>
                 </TabsList>
@@ -337,23 +336,11 @@ const ListStyleConfigComponent = ({ value, onChange }: ListStyleConfigProps) => 
                 ))}
             </Tabs>
 
-            {/* 预览区域 */}
-            <div className='p-2'>
-                <Label>预览</Label>
-                <div className="space-y-2 font-mono text-sm p-4">
-                    <div className="flex items-center">
-                        <span className="w-8">{generatePreview(0)}</span>
-                        <span>第一级列表项</span>
-                    </div>
-                    <div className="flex items-center ml-6">
-                        <span className="w-8">{generatePreview(1)}</span>
-                        <span>第二级列表项</span>
-                    </div>
-                    <div className="flex items-center ml-12">
-                        <span className="w-8">{generatePreview(2)}</span>
-                        <span>第三级列表项</span>
-                    </div>
-                </div>
+
+            <div className="mt-3 flex justify-between">
+                <Button size="sm" onClick={applyStyles} disabled={isApplying}>
+                    {isApplying ? t('applying') : t('applyStyle')}
+                </Button>
             </div>
 
 

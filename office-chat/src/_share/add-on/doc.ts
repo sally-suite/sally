@@ -193,10 +193,31 @@ export const getDocumentContent = async () => {
 
 export const registSelectEvent = (callback: (text: string) => void) => {
     const handler = () => {
+        // 获取当前选定的图片
+        // Word.run(async (context) => {
+        //     const range = context.document.getSelection();
+        //     await context.sync();
+        //     // 获取图片
+        //     const images = range.inlinePictures;
+        //     await context.load(images);
+        //     await context.sync();
+        //     console.log(images.items.length)
+        //     if (images.items.length > 0) {
+        //         const image = images.items[0];
+        //         image.load(['altTextTitle', 'altTextDescription', 'width', 'height']);
+        //         await context.sync();
+        //         console.log("Selected image: " + image.altTextTitle);
+        //         const result = image.getBase64ImageSrc();
+        //         await context.sync();
+        //         console.log(result)
+        //         console.log(('data' + result.value))
+        //     }
+        //     callback('');
+        // })
+
         // 处理文档选择文本事件
         Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
             if (result.status === Office.AsyncResultStatus.Succeeded) {
-                // console.log("Selected text: " + result.value);
                 doc.selectedText = result.value;
                 callback(result.value);
             } else {
@@ -472,6 +493,7 @@ export async function setParagraphStyle(options: ParagraphStyle) {
                 await context.sync();
 
                 const text = paragraph.text;
+                console.log(text)
                 if (text.includes('\u000B')) {
                     // 替换成换行符或空格，根据需要调整
                     const newText = text.replace(/\u000B/g, '\n'); // 或使用 ' ' 空格
@@ -487,12 +509,29 @@ export async function setParagraphStyle(options: ParagraphStyle) {
                     continue;
                 }
 
+                // 计算各种间距
+                const spacingUnitValue = options.spacingUnit || 'points';
+                const spaceBeforePoints = spacingUnitValue === 'lines' ? options.spacingBefore * 12 : options.spacingBefore;
+                const spaceAfterPoints = spacingUnitValue === 'lines' ? options.spacingAfter * 12 : options.spacingAfter;
+
+                const lineSpacingUnitValue = options.lineSpacingUnit || 'points';
+                const lineSpacingPoints = lineSpacingUnitValue === 'lines' ? options.lineSpacing * 12 : options.lineSpacing;
+
+                const indentUnitValue = options.firstLineIndentUnit || 'characters';
+                const firstLineIndentPoints = indentUnitValue === 'characters' ? options.firstLineIndent * options.fontSize : options.firstLineIndent;
+
+
                 // 检查是否在表格中
                 if (options.skipTables !== false) {
                     // 尝试访问 parentTableCell，如果段落在表格中则不会抛出错误
                     const tableCell = paragraph.parentTableCellOrNullObject;
                     if (!tableCell.isNullObject) {
                         // 如果到达这里，说明段落在表格中
+                        paragraph.font.name = options.fontFamily;
+                        paragraph.font.size = options.fontSize;
+                        paragraph.spaceAfter = 0;
+                        paragraph.spaceBefore = 0;
+                        paragraph.lineSpacing = lineSpacingPoints;
                         skippedTables++;
                         continue;
                     }
@@ -501,7 +540,11 @@ export async function setParagraphStyle(options: ParagraphStyle) {
 
                 // 检查是否为列表段落
                 if (options.skipLists !== false && paragraph.isListItem) {
-
+                    paragraph.font.name = options.fontFamily;
+                    paragraph.font.size = options.fontSize;
+                    paragraph.spaceAfter = 0;
+                    paragraph.spaceBefore = 0;
+                    paragraph.lineSpacing = lineSpacingPoints;
                     skippedLists++;
                     continue;
                 }
@@ -518,18 +561,6 @@ export async function setParagraphStyle(options: ParagraphStyle) {
                 paragraph.font.bold = options.fontWeight === 'bold' || options.fontWeight === '700';
                 paragraph.font.color = options.color;
                 paragraph.font.italic = false;
-
-                // 计算各种间距
-                const spacingUnitValue = options.spacingUnit || 'points';
-                const spaceBeforePoints = spacingUnitValue === 'lines' ? options.spacingBefore * 12 : options.spacingBefore;
-                const spaceAfterPoints = spacingUnitValue === 'lines' ? options.spacingAfter * 12 : options.spacingAfter;
-
-                const lineSpacingUnitValue = options.lineSpacingUnit || 'points';
-                const lineSpacingPoints = lineSpacingUnitValue === 'lines' ? options.lineSpacing * 12 : options.lineSpacing;
-
-                const indentUnitValue = options.firstLineIndentUnit || 'characters';
-                const firstLineIndentPoints = indentUnitValue === 'characters' ? options.firstLineIndent * options.fontSize : options.firstLineIndent;
-
 
                 // 设置段落格式
                 paragraph.spaceAfter = spaceAfterPoints;
@@ -748,7 +779,6 @@ function getBuiltInHeadingStyle(level: number): Word.BuiltInStyleName | null {
             return Word.BuiltInStyleName.heading1; // 默认使用1级标题
     }
 }
-
 export async function setImageStyle(style: {
     alignment: "left" | "center" | "right"
     width?: number
@@ -759,14 +789,26 @@ export async function setImageStyle(style: {
         // 获取Word应用程序上下文
         await Word.run(async (context) => {
             console.log("context", context)
+
             // 获取文档中的所有图片
             const pictures = context.document.body.inlinePictures
             context.load(pictures)
-            await context.sync()
 
+            // 使用默认的页面可用宽度
+            // A4页面宽度约595点，减去左右边距各72点，可用宽度约451点
+            const availableWidth = 451 // 约6.25英寸，适用于大多数标准文档
+            console.log("Using default available page width:", availableWidth)
+            pictures.load("items")
+            await context.sync()
             // 遍历所有图片并应用样式
             for (let i = 0; i < pictures.items.length; i++) {
                 const picture = pictures.items[i]
+
+                // 加载图片的当前尺寸信息
+                context.load(picture, ["width", "height"])
+                await context.sync()
+
+                console.log(`Picture ${i + 1} - Original width: ${picture.width}, Available width: ${availableWidth}`)
 
                 // 应用对齐方式
                 switch (style.alignment) {
@@ -781,13 +823,38 @@ export async function setImageStyle(style: {
                         break
                 }
 
-                // 如果有宽度和高度设置，也可以应用
-                if (style.width) {
-                    picture.width = style.width
+                // 处理宽度设置
+                let targetWidth = style.width
+
+                // 如果设置了具体宽度，检查是否超过页面宽度
+                if (targetWidth && targetWidth > availableWidth) {
+                    console.log(`Specified width (${targetWidth}) exceeds page width, setting to 100%`)
+                    targetWidth = availableWidth
                 }
+                // 如果没有设置宽度，但图片当前宽度超过页面宽度
+                else if (!targetWidth && picture.width > availableWidth) {
+                    console.log(`Picture width (${picture.width}) exceeds page width, setting to 100%`)
+                    targetWidth = availableWidth * 0.9;
+                }
+
+                // 应用宽度
+                if (targetWidth) {
+                    // 如果需要保持宽高比，计算对应的高度
+                    if (!style.height && picture.width > 0 && picture.height > 0) {
+                        const aspectRatio = picture.height / picture.width
+                        const newHeight = targetWidth * aspectRatio
+                        picture.height = newHeight
+                        console.log(`Maintaining aspect ratio - New height: ${newHeight}`)
+                    }
+                    picture.width = targetWidth
+                }
+
+                // 如果有高度设置，应用高度
                 if (style.height) {
                     picture.height = style.height
                 }
+
+                console.log(`Picture ${i + 1} - Final width: ${targetWidth || picture.width}`)
             }
 
             // 同步更改到文档
@@ -800,7 +867,6 @@ export async function setImageStyle(style: {
         return false
     }
 }
-
 
 async function removeVerticalTabsInPlace() {
     await Word.run(async (context) => {
