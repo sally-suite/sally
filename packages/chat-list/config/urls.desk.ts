@@ -1,0 +1,1 @@
+export const PYODIDE_URL = '/lib/pyodide/pyodide.js'

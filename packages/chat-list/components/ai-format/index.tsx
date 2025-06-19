@@ -186,9 +186,13 @@ export default function WordTypographyPlugin() {
         <div className="flex flex-col max-w-full bg-white relative p-2">
             <Tabs defaultValue="0" className="w-full">
                 <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="0">标题和段落</TabsTrigger>
+                    <TabsTrigger value="0">
+                        {t('titleAndParagraph')}
+                    </TabsTrigger>
                     {/* <TabsTrigger value="1">列表</TabsTrigger> */}
-                    <TabsTrigger value="2">图片</TabsTrigger>
+                    <TabsTrigger value="2">
+                        {t('image')}
+                    </TabsTrigger>
                 </TabsList>
                 <TabsContent value="0" className="space-y-2">
                     <div className="flex-1 p-3 space-y-4">
