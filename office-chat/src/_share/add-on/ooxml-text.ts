@@ -1,4 +1,5 @@
 /// <reference types="office-js" />
+// @ts-ignore
 
 // 改进的完整内容获取函数
 async function getCompleteContent() {
@@ -10,8 +11,7 @@ async function getCompleteContent() {
         selection.load("text");
 
         await context.sync();
-        console.log(selection.text)
-        console.log(ooxml.value)
+
         const plainText = selection.text;
         const xmlContent = ooxml.value;
 
