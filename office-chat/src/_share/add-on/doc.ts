@@ -1,10 +1,11 @@
 /// <reference types="office-js" />
-
+// @ts-ignore
 import { ITableOption } from "chat-list/types/api/sheet";
 import { pixelsToPoints } from './utils';
 import { insertMarkdown, insertFootnoteToDoc } from './mark-katex'
 import { Footnote, ParagraphStyle } from "chat-list/types/api/doc";
 import { runCode } from "./code";
+import { getDocumentSelectedText } from './ooxml-text';
 
 const doc = {
     selectedText: ''
@@ -18,7 +19,6 @@ export const insertText = async (text: string, options: {
         position: Word.InsertLocation.after
     }): Promise<void> => {
     const { type = 'html', position = Word.InsertLocation.after } = options;
-    console.log(text)
     if (type == 'html') {
         return new Promise((resolve, reject) => {
             Office.context.document.setSelectedDataAsync(
@@ -166,11 +166,6 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
 }
 
 export const getSelectedText = async (): Promise<string> => {
-
-    if (doc.selectedText) {
-        return doc.selectedText;
-    }
-
     const context = await Word.run(async (context) => context)
     var selection = context.document.getSelection();
     selection.load(['isEmpty', 'text'])
@@ -178,6 +173,10 @@ export const getSelectedText = async (): Promise<string> => {
     if (selection.isEmpty) {
         return "";
     } else {
+        const selected = await getDocumentSelectedText();
+        if (selected) {
+            return selected.plainVersion
+        }
         return selection.text;
     }
 }
@@ -192,7 +191,7 @@ export const getDocumentContent = async () => {
 }
 
 export const registSelectEvent = (callback: (text: string) => void) => {
-    const handler = () => {
+    const handler = async () => {
         // 获取当前选定的图片
         // Word.run(async (context) => {
         //     const range = context.document.getSelection();
@@ -216,14 +215,18 @@ export const registSelectEvent = (callback: (text: string) => void) => {
         // })
 
         // 处理文档选择文本事件
-        Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
-            if (result.status === Office.AsyncResultStatus.Succeeded) {
-                doc.selectedText = result.value;
-                callback(result.value);
-            } else {
-                console.error("Error getting selected text: " + result.error.message);
-            }
-        });
+        // Office.context.document.getSelectedDataAsync(Office.CoercionType.Html, function (result: any) {
+        //     if (result.status === Office.AsyncResultStatus.Succeeded) {
+        //         doc.selectedText = result.value;
+        //         console.log(result.value)
+        //         callback(result.value);
+        //     } else {
+        //         console.error("Error getting selected text: " + result.error.message);
+        //     }
+        // });
+        doc.selectedText = await getSelectedText();
+
+        callback(doc.selectedText);
     }
     Office.context?.document?.addHandlerAsync(Office.EventType.DocumentSelectionChanged, handler);
     return () => {

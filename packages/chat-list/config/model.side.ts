@@ -8,12 +8,12 @@ export const VersionModelMapping: { [x: string]: string[] } = {
     'powerpoint': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
     'outlook': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
     'word': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
-    'trial': ['gpt-4o-mini', 'deepseek-chat', 'gpt-4.1-nano'],
+    'trial': ['gpt-4o-mini', 'deepseek-chat', 'gpt-4.1-nano', 'moonshot-v1'],
     'free': ['gpt-4o-mini', 'deepseek-chat'],
-    'lite': ['gpt-4o-mini', 'claude-3.5-haiku', 'deepseek-chat', 'deepseek-reasoner', 'gpt-4.1-nano', 'gpt-4.1-mini'],
-    'basic': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
-    'standard': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
-    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'claude-3.5-sonnet', 'claude-3.7-sonnet', 'deepseek-chat', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
+    'lite': ['gpt-4o-mini', 'claude-3.5-haiku', 'deepseek-chat', 'moonshot-v1', 'deepseek-reasoner', 'gpt-4.1-nano', 'gpt-4.1-mini',],
+    'basic': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'moonshot-v1', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
+    'standard': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'deepseek-chat', 'moonshot-v1', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
+    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'claude-3.5-sonnet', 'claude-3.7-sonnet', 'deepseek-chat', 'moonshot-v1', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
     'flex': []
 }
 

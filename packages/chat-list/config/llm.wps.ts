@@ -19,6 +19,10 @@ export const MODEL_LIST = [
         value: 'deepseek-chat',
         name: 'DEEPSEAK-V3'
     },
+    {
+        value: 'moonshot-v1',
+        name: 'Moonshot-V1'
+    },
     // {
     //     value: 'gpt-4.1-mini',
     //     name: 'GPT-4.1-mini',
