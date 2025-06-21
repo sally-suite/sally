@@ -6,6 +6,7 @@ import { extractJsonDataFromMd, sleep, StreamingMarkdownProcessor } from 'chat-l
 import api from '@api/index';
 import { getCurrentModelConfig } from 'chat-list/local/local';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
+import docApi from '@api/doc';
 
 // Storage keys for localStorage
 const STORAGE_KEYS = {
@@ -173,7 +174,7 @@ async function generate(name: PromptType, event: any, position: string = Word.In
   try {
     await Word.run(async (context) => {
       const selection = context.document.getSelection();
-      selection.load(['isEmpty', 'text']);
+      selection.load(['isEmpty']);
       await context.sync();
 
       if (selection.isEmpty) {
@@ -181,7 +182,7 @@ async function generate(name: PromptType, event: any, position: string = Word.In
         return "";
       }
 
-      const text = selection.text;
+      const text = await docApi.getSelectedText();
       let range = selection.insertText('Writing...', Word.InsertLocation.after);
       range.insertText('\n', Word.InsertLocation.before);
       await context.sync();
@@ -265,7 +266,7 @@ async function spellCheck(event: any) {
   try {
     await Word.run(async (context) => {
       const selection = context.document.getSelection();
-      selection.load(['isEmpty', 'text']);
+      selection.load(['isEmpty']);
       await context.sync();
 
       if (selection.isEmpty) {
@@ -273,7 +274,7 @@ async function spellCheck(event: any) {
         return "";
       }
 
-      const text = selection.text;
+      const text = await docApi.getSelectedText();
       const messageRange = selection.insertText('Checking...\n', Word.InsertLocation.after);
 
       await context.sync();
@@ -323,7 +324,7 @@ async function grammarCheck(event: any) {
   try {
     await Word.run(async (context) => {
       const selection = context.document.getSelection();
-      selection.load(['isEmpty', 'text']);
+      selection.load(['isEmpty']);
       await context.sync();
 
       if (selection.isEmpty) {
@@ -331,7 +332,7 @@ async function grammarCheck(event: any) {
         return "";
       }
 
-      const text = selection.text;
+      const text = await docApi.getSelectedText();
       const messageRange = selection.insertText('Checking...\n', Word.InsertLocation.after);
 
       await context.sync();
@@ -390,7 +391,7 @@ async function addCitation(event: any) {
         return "";
       }
 
-      const text = selection.text;
+      const text = await docApi.getSelectedText();
       let range = selection.insertText('Searching...\n', Word.InsertLocation.after);
       await context.sync();
 
@@ -442,7 +443,7 @@ async function reviewComment(event: any) {
         return "";
       }
 
-      const text = selection.text;
+      const text = await docApi.getSelectedText();
       const messageRange = selection.insertText('Reviewing...\n', Word.InsertLocation.after);
 
       await context.sync();
@@ -496,7 +497,7 @@ async function correctComment(event: any) {
         return "";
       }
 
-      const text = selection.text;
+      const text = await docApi.getSelectedText();
       const messageRange = selection.insertText('Correcting...\n', Word.InsertLocation.after);
 
       await context.sync();
@@ -551,7 +552,7 @@ async function detecAIComment(event: any) {
         return "";
       }
 
-      const text = selection.text;
+      const text = await docApi.getSelectedText();
       const messageRange = selection.insertText('Detecting...\n', Word.InsertLocation.after);
 
       await context.sync();
