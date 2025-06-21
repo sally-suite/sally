@@ -20,7 +20,7 @@ import Code from './code';
 import { isImageLink } from 'chat-list/utils';
 import CodeInline from './code-inline';
 import ErrorBoundary from 'chat-list/components/error-boundary';
-import Svg from './svg';
+// import Svg from './svg';
 import rehypeKatex from 'rehype-katex';
 import Katex from './katex';
 import MathMark from './math';
@@ -129,10 +129,10 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
             //   return <MathMark {...props} />
             // },
             code: CodeInline,
-            svg: ({ node, ...props }: any) => {
-              // console.log(node)
-              return <Svg {...props}></Svg>;
-            },
+            // svg: ({ node, ...props }: any) => {
+            //   // console.log(node)
+            //   return <Svg {...props}></Svg>;
+            // },
             a: ({ node, ...props }: any) => {
               const url = props.href as string;
               if (isImageLink(url)) {
