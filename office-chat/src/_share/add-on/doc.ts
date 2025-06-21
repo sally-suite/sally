@@ -166,17 +166,20 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
 }
 
 export const getSelectedText = async (): Promise<string> => {
+
+    const selected = await getDocumentSelectedText();
+    if (selected && selected.latexVersion) {
+        return selected.latexVersion;
+    }
+    // return selection.text;
     const context = await Word.run(async (context) => context)
     var selection = context.document.getSelection();
     selection.load(['isEmpty', 'text'])
+
     await context.sync()
     if (selection.isEmpty) {
         return "";
     } else {
-        const selected = await getDocumentSelectedText();
-        if (selected) {
-            return selected.plainVersion
-        }
         return selection.text;
     }
 }
@@ -224,7 +227,10 @@ export const registSelectEvent = (callback: (text: string) => void) => {
         //         console.error("Error getting selected text: " + result.error.message);
         //     }
         // });
+        // const start = new Date().getTime();
         doc.selectedText = await getSelectedText();
+        // const end = new Date().getTime();
+        // console.log("getSelectedText time: " + (end - start) + "ms");
 
         callback(doc.selectedText);
     }
