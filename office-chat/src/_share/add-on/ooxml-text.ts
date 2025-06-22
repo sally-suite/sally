@@ -1,3 +1,5 @@
+/// <reference types="office-js" />
+// @ts-ignore
 // 改进的完整内容获取函数
 async function getCompleteContent() {
     return await Word.run(async (context) => {
@@ -39,20 +41,21 @@ async function getCompleteContent() {
 function parseOOXMLMathToLaTeX(ooxmlMath) {
     let content = ooxmlMath;
 
-    // 重新调整解析顺序 - 优化括号处理
-    content = parseText(content);             // 首先解析文本
-    content = parseFraction(content);         // 早期解析分数，避免被其他结构干扰
-    content = parseRadical(content);          // 解析根号
-    content = parseMatrix(content);           // 解析矩阵
-    content = parseIntegral(content);         // 解析积分
-    content = parseSum(content);              // 解析求和
-    content = parseFunction(content);         // 解析函数
-    content = parseLimitFunction(content);    // 解析极限函数
-    content = parseAccent(content);           // 解析重音符号
-    content = parseSubSuperscript(content);   // 解析上下标组合
-    content = parseSuperscript(content);      // 解析上标
-    content = parseSubscript(content);        // 解析下标
-    content = parseDelimiter(content);        // 最后解析分隔符，避免干扰其他结构
+    // 调整解析顺序 - 关键是要先处理复杂的嵌套结构
+    content = parseSubSuperscript(content);   // 优先处理上下标组合
+    content = parseSuperscript(content);      // 处理上标
+    content = parseSubscript(content);        // 处理下标
+    content = parseRadical(content);          // 处理根号
+    content = parseFraction(content);         // 处理分数
+    content = parseMatrix(content);           // 处理矩阵
+    content = parseIntegral(content);         // 处理积分
+    content = parseSum(content);              // 处理求和
+    content = parseFunction(content);         // 处理函数
+    content = parseLimitFunction(content);    // 处理极限函数
+    content = parseAccent(content);           // 处理重音符号
+    content = parseDelimiter(content);        // 处理分隔符
+    content = parseText(content);             // 最后处理文本
+    content = parseMathOperators(content);    // 处理数学符号
 
     // 清理剩余的XML标签和多余空格
     content = content.replace(/<[^>]*>/g, '');
@@ -61,7 +64,7 @@ function parseOOXMLMathToLaTeX(ooxmlMath) {
     return content;
 }
 
-// 改进的分数解析函数 - 优先处理，避免被其他结构干扰
+// 保持原有的其他解析函数（分数、积分、求和等）
 function parseFraction(content) {
     const fracRegex = /<m:f[^>]*>(.*?)<\/m:f>/gs;
     return content.replace(fracRegex, (match, inner) => {
@@ -72,15 +75,13 @@ function parseFraction(content) {
         const denMatch = inner.match(denRegex);
 
         if (numMatch && denMatch) {
-            // 递归解析分子分母，但避免再次解析分数
-            const num = parseNestedMathForFraction(numMatch[1]);
-            const den = parseNestedMathForFraction(denMatch[1]);
+            const num = extractTextContent(numMatch[1]);
+            const den = extractTextContent(denMatch[1]);
             return `\\frac{${num}}{${den}}`;
         }
         return match;
     });
 }
-
 // 专门为分数内容设计的嵌套解析函数
 function parseNestedMathForFraction(content) {
     let result = content;
@@ -101,40 +102,26 @@ function parseNestedMathForFraction(content) {
     return result;
 }
 
-// 改进的上标解析函数 - 更好地处理分数作为底数的情况，避免重复括号
+// 改进的上标解析函数
 function parseSuperscript(content) {
     const supRegex = /<m:sSup[^>]*>(.*?)<\/m:sSup>/gs;
     return content.replace(supRegex, (match, inner) => {
-        const baseRegex = /<m:e[^>]*>(.*?)<\/m:e>/s;
+        const eRegex = /<m:e[^>]*>(.*?)<\/m:e>/s;
         const supRegex = /<m:sup[^>]*>(.*?)<\/m:sup>/s;
 
-        const baseMatch = inner.match(baseRegex);
+        const baseMatch = inner.match(eRegex);
         const supMatch = inner.match(supRegex);
 
         if (baseMatch && supMatch) {
-            let base = baseMatch[1];
-            let sup = supMatch[1];
+            const base = extractTextContent(baseMatch[1]);
+            const sup = extractTextContent(supMatch[1]);
 
-            const parsedBase = parseNestedMathForSuperscript(base);
-            const parsedSup = parseNestedMathForSuperscript(sup);
-
-            // 检查底数是否已经有 \left( \right) 括号
-            const hasExistingParens = parsedBase.includes('\\left(') && parsedBase.includes('\\right)');
-
-            // 检查是否需要添加括号（分数、加减法等复合表达式）
-            const needsParens = (parsedBase.includes('\\frac') ||
-                parsedBase.includes('+') ||
-                parsedBase.includes('-')) && !hasExistingParens;
-
-            if (needsParens) {
-                return `\\left(${parsedBase}\\right)^{${parsedSup}}`;
-            } else {
-                return `${parsedBase}^{${parsedSup}}`;
-            }
+            return `${base}^{${sup}}`;
         }
         return match;
     });
 }
+
 
 // 专门为上标设计的嵌套解析函数
 function parseNestedMathForSuperscript(content) {
@@ -158,19 +145,15 @@ function parseNestedMathForSuperscript(content) {
 function parseDelimiter(content) {
     const delimRegex = /<m:d[^>]*>(.*?)<\/m:d>/gs;
     return content.replace(delimRegex, (match, inner) => {
-        // 提取分隔符属性
         const begChrMatch = inner.match(/<m:begChr[^>]*m:val="([^"]*)"[^>]*>/s);
         const endChrMatch = inner.match(/<m:endChr[^>]*m:val="([^"]*)"[^>]*>/s);
         const eMatch = inner.match(/<m:e[^>]*>(.*?)<\/m:e>/s);
 
         if (eMatch) {
-            const innerContent = parseNestedMathForDelimiter(eMatch[1]);
-
-            // 获取分隔符字符
+            const innerContent = extractTextContent(eMatch[1]);
             const leftDelim = begChrMatch ? begChrMatch[1] : '(';
             const rightDelim = endChrMatch ? endChrMatch[1] : ')';
 
-            // 映射特殊分隔符
             const delimMap = {
                 '(': '(',
                 ')': ')',
@@ -183,11 +166,6 @@ function parseDelimiter(content) {
 
             const leftLatex = delimMap[leftDelim] || leftDelim;
             const rightLatex = delimMap[rightDelim] || rightDelim;
-
-            // 对于简单的分数，使用普通括号而不是 \left \right
-            if (innerContent.match(/^\\frac\{[^}]+\}\{[^}]+\}$/)) {
-                return `\\left(${innerContent}\\right)`;
-            }
 
             return `\\left${leftLatex} ${innerContent} \\right${rightLatex}`;
         }
@@ -310,54 +288,39 @@ function getPlainTextVersion(parsedContent) {
 
 // 修复的积分解析函数 - 正确区分积分和求和
 function parseIntegral(content) {
-    // 匹配积分的完整结构，包括上下限和被积函数
     const intRegex = /<m:nary[^>]*>([\s\S]*?)<\/m:nary>/gs;
-
     return content.replace(intRegex, (match, inner) => {
-        // 检查是否包含求和符号 - 如果有求和符号，跳过此处理
         if (inner.includes('<m:chr m:val="∑"/>') || inner.includes('∑')) {
-            return match; // 这是求和，不是积分，保持原样让parseSum处理
+            return match;
         }
 
-        // 检查是否有上下限结构来判断是否为积分
         const hasSubSup = inner.includes('<m:sub>') || inner.includes('<m:sup>');
-
         if (!hasSubSup) {
-            return match; // 不是积分，保持原样
+            return match;
         }
 
-        // 更精确的正则表达式，确保正确提取上下限
         const subRegex = /<m:sub[^>]*>([\s\S]*?)<\/m:sub>/s;
         const supRegex = /<m:sup[^>]*>([\s\S]*?)<\/m:sup>/s;
-        const eRegex = /<m:e[^>]*>([\s\S]*?)<\/m:e>/s;
 
         const subMatch = inner.match(subRegex);
         const supMatch = inner.match(supRegex);
-        const eMatch = inner.match(eRegex);
 
         let result = '\\int';
 
-        // 处理下限
         if (subMatch) {
-            let lower = subMatch[1];
-            lower = lower.replace(/<m:t[^>]*>(.*?)<\/m:t>/gs, '$1');
-            lower = lower.replace(/<[^>]*>/g, '').trim();
+            const lower = extractTextContent(subMatch[1]);
             if (lower) {
                 result += `_{${lower}}`;
             }
         }
 
-        // 处理上限
         if (supMatch) {
-            let upper = supMatch[1];
-            upper = upper.replace(/<m:t[^>]*>(.*?)<\/m:t>/gs, '$1');
-            upper = upper.replace(/<[^>]*>/g, '').trim();
+            const upper = extractTextContent(supMatch[1]);
             if (upper) {
                 result += `^{${upper}}`;
             }
         }
 
-        // 对于积分，e元素通常为空，积分内容在后续元素中
         return result;
     });
 }
@@ -365,47 +328,33 @@ function parseIntegral(content) {
 // 改进的求和解析函数 - 明确识别求和符号
 function parseSum(content) {
     const sumRegex = /<m:nary[^>]*>([\s\S]*?)<\/m:nary>/gs;
-
     return content.replace(sumRegex, (match, inner) => {
-        // 明确检查是否包含求和符号
         if (!inner.includes('<m:chr m:val="∑"/>') && !inner.includes('∑')) {
-            return match; // 不是求和，保持原样
+            return match;
         }
 
-        // 更精确的正则表达式，确保正确提取上下限
         const subRegex = /<m:sub[^>]*>([\s\S]*?)<\/m:sub>/s;
         const supRegex = /<m:sup[^>]*>([\s\S]*?)<\/m:sup>/s;
-        const eRegex = /<m:e[^>]*>([\s\S]*?)<\/m:e>/s;
 
         const subMatch = inner.match(subRegex);
         const supMatch = inner.match(supRegex);
-        const eMatch = inner.match(eRegex);
 
         let result = '\\sum';
 
-        // 处理下限，确保不与其他内容混淆
         if (subMatch) {
-            let lower = subMatch[1];
-            // 清理可能的嵌套标签
-            lower = lower.replace(/<m:t[^>]*>(.*?)<\/m:t>/gs, '$1');
-            lower = lower.replace(/<[^>]*>/g, '').trim();
+            const lower = extractTextContent(subMatch[1]);
             if (lower) {
                 result += `_{${lower}}`;
             }
         }
 
-        // 处理上限，确保不与其他内容混淆
         if (supMatch) {
-            let upper = supMatch[1];
-            // 清理可能的嵌套标签
-            upper = upper.replace(/<m:t[^>]*>(.*?)<\/m:t>/gs, '$1');
-            upper = upper.replace(/<[^>]*>/g, '').trim();
+            const upper = extractTextContent(supMatch[1]);
             if (upper) {
                 result += `^{${upper}}`;
             }
         }
 
-        // 对于求和，e元素通常为空，求和内容在后续元素中
         return result;
     });
 }
@@ -529,10 +478,13 @@ function parseNestedMathComplex(content) {
 }
 
 // 新增：解析数学运算符
+// 改进的数学运算符解析函数
 function parseMathOperators(content) {
-    // 处理常见的数学运算符
     const operatorMap = {
+        '∥': '\\|',           // 双竖线（范数符号）
+        '‖': '\\|',           // 另一种双竖线
         '×': '\\times',
+        '⋅': '\\cdot',
         '÷': '\\div',
         '±': '\\pm',
         '∓': '\\mp',
@@ -541,6 +493,12 @@ function parseMathOperators(content) {
         '≠': '\\neq',
         '≈': '\\approx',
         '∞': '\\infty',
+        '∑': '\\sum',
+        '∫': '\\int',
+        '∂': '\\partial',
+        '∇': '\\nabla',
+        '…': '\\ldots',       // 水平省略号
+        '⋯': '\\cdots',       // 居中省略号
         'α': '\\alpha',
         'β': '\\beta',
         'γ': '\\gamma',
@@ -558,57 +516,81 @@ function parseMathOperators(content) {
 
     let result = content;
     for (const [symbol, latex] of Object.entries(operatorMap)) {
-        result = result.replace(new RegExp(symbol, 'g'), latex);
+        // 使用全局替换，确保所有符号都被替换
+        result = result.replace(new RegExp(symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), latex);
     }
 
     return result;
 }
 
 
-
-// 解析下标 - 改进版本，支持递归解析
+// 改进的下标解析函数
 function parseSubscript(content) {
     const subRegex = /<m:sSub[^>]*>(.*?)<\/m:sSub>/gs;
     return content.replace(subRegex, (match, inner) => {
-        const baseRegex = /<m:e[^>]*>(.*?)<\/m:e>/s;
+        const eRegex = /<m:e[^>]*>(.*?)<\/m:e>/s;
         const subRegex = /<m:sub[^>]*>(.*?)<\/m:sub>/s;
 
-        const baseMatch = inner.match(baseRegex);
+        const baseMatch = inner.match(eRegex);
         const subMatch = inner.match(subRegex);
 
         if (baseMatch && subMatch) {
-            // 递归解析base和sub内容，处理嵌套情况
-            const base = parseNestedMath(baseMatch[1]);
-            const sub = parseNestedMath(subMatch[1]);
+            const base = extractTextContent(baseMatch[1]);
+            const sub = extractTextContent(subMatch[1]);
+
             return `${base}_{${sub}}`;
         }
         return match;
     });
 }
 
-// 解析上下标组合 - 改进版本，支持递归解析
+// 改进的上下标组合解析函数 - 正确处理 a₁²、a₂²、aₙ² 这样的结构
 function parseSubSuperscript(content) {
     const subSupRegex = /<m:sSubSup[^>]*>(.*?)<\/m:sSubSup>/gs;
     return content.replace(subSupRegex, (match, inner) => {
-        const baseRegex = /<m:e[^>]*>(.*?)<\/m:e>/s;
+        // 更精确地提取base、sub、sup
+        const eRegex = /<m:e[^>]*>(.*?)<\/m:e>/s;
         const subRegex = /<m:sub[^>]*>(.*?)<\/m:sub>/s;
         const supRegex = /<m:sup[^>]*>(.*?)<\/m:sup>/s;
 
-        const baseMatch = inner.match(baseRegex);
+        const baseMatch = inner.match(eRegex);
         const subMatch = inner.match(subRegex);
         const supMatch = inner.match(supRegex);
 
         if (baseMatch && subMatch && supMatch) {
-            // 递归解析所有内容
-            const base = parseNestedMath(baseMatch[1]);
-            const sub = parseNestedMath(subMatch[1]);
-            const sup = parseNestedMath(supMatch[1]);
+            // 提取并清理内容
+            const base = extractTextContent(baseMatch[1]);
+            const sub = extractTextContent(subMatch[1]);
+            const sup = extractTextContent(supMatch[1]);
+
             return `${base}_{${sub}}^{${sup}}`;
         }
         return match;
     });
 }
 
+// 提取文本内容的辅助函数
+function extractTextContent(xmlContent) {
+    let result = xmlContent;
+
+    // 提取所有 m:t 标签中的文本
+    const textMatches = result.match(/<m:t[^>]*>(.*?)<\/m:t>/gs) || [];
+    let extractedText = '';
+
+    textMatches.forEach(match => {
+        const text = match.replace(/<m:t[^>]*>(.*?)<\/m:t>/s, '$1');
+        extractedText += text;
+    });
+
+    // 如果提取到文本，返回提取的文本；否则清理标签后返回
+    if (extractedText.trim()) {
+        return extractedText.trim();
+    }
+
+    // 清理所有XML标签
+    result = result.replace(/<[^>]*>/g, '');
+    return result.trim();
+}
 
 
 
@@ -632,7 +614,7 @@ function parseNestedMath(content) {
     return result;
 }
 
-// 解析根号
+// 改进的根号解析函数 - 正确处理根号内的完整表达式
 function parseRadical(content) {
     const radRegex = /<m:rad[^>]*>(.*?)<\/m:rad>/gs;
     return content.replace(radRegex, (match, inner) => {
@@ -643,9 +625,11 @@ function parseRadical(content) {
         const eMatch = inner.match(eRegex);
 
         if (eMatch) {
-            const base = parseNestedMath(eMatch[1]);
-            if (degMatch) {
-                const degree = parseNestedMath(degMatch[1]);
+            // 递归解析根号内的内容，保持完整的表达式结构
+            const base = parseRadicalContent(eMatch[1]);
+
+            if (degMatch && degMatch[1].trim()) {
+                const degree = extractTextContent(degMatch[1]);
                 return `\\sqrt[${degree}]{${base}}`;
             } else {
                 return `\\sqrt{${base}}`;
@@ -653,6 +637,29 @@ function parseRadical(content) {
         }
         return match;
     });
+}
+
+
+// 专门处理根号内容的函数
+function parseRadicalContent(content) {
+    let result = content;
+
+    // 先处理上下标组合
+    result = parseSubSuperscript(result);
+    result = parseSuperscript(result);
+    result = parseSubscript(result);
+
+    // 然后提取所有文本内容
+    result = parseText(result);
+
+    // 处理数学符号
+    result = parseMathOperators(result);
+
+    // 清理XML标签
+    result = result.replace(/<[^>]*>/g, '');
+    result = result.replace(/\s+/g, ' ').trim();
+
+    return result;
 }
 
 // 解析函数
@@ -666,44 +673,35 @@ function parseFunction(content) {
         const eMatch = inner.match(eRegex);
 
         if (fnameMatch && eMatch) {
-            const fname = fnameMatch[1].replace(/<[^>]*>/g, '').trim();
-            const arg = parseNestedMath(eMatch[1]);
+            const fname = extractTextContent(fnameMatch[1]);
+            const arg = extractTextContent(eMatch[1]);
 
-            // 常见函数名映射
             const funcMap = {
                 'sin': '\\sin',
                 'cos': '\\cos',
                 'tan': '\\tan',
                 'log': '\\log',
                 'ln': '\\ln',
-                'exp': '\\exp',
-                'e': 'e' // 处理自然常数e
+                'exp': '\\exp'
             };
 
             const latexFunc = funcMap[fname] || fname;
-
-            // 对于 e^x 这样的情况，不需要括号
-            if (fname === 'e' || fname === 'exp') {
-                return `${latexFunc}^{${arg}}`;
-            } else {
-                return `${latexFunc}(${arg})`;
-            }
+            return `${latexFunc}(${arg})`;
         }
         return match;
     });
 }
 
+
 // 解析极限函数
 function parseLimitFunction(content) {
-    // 处理 lim 函数
     const limRegex = /<m:func[^>]*>.*?<m:fName[^>]*>.*?lim.*?<\/m:fName>.*?<m:e[^>]*>(.*?)<\/m:e>.*?<\/m:func>/gs;
-    content = content.replace(limRegex, (match, limExpr) => {
-        const expr = parseNestedMath(limExpr);
+    return content.replace(limRegex, (match, limExpr) => {
+        const expr = extractTextContent(limExpr);
         return `\\lim ${expr}`;
     });
-
-    return content;
 }
+
 
 // 解析矩阵
 function parseMatrix(content) {
@@ -715,7 +713,7 @@ function parseMatrix(content) {
                 const cells = row.match(/<m:e[^>]*>(.*?)<\/m:e>/gs);
                 if (cells) {
                     return cells.map(cell => {
-                        return parseNestedMath(cell.replace(/<m:e[^>]*>(.*?)<\/m:e>/s, '$1'));
+                        return extractTextContent(cell.replace(/<m:e[^>]*>(.*?)<\/m:e>/s, '$1'));
                     }).join(' & ');
                 }
                 return '';
@@ -737,7 +735,7 @@ function parseAccent(content) {
         const eMatch = inner.match(/<m:e[^>]*>(.*?)<\/m:e>/s);
 
         if (eMatch) {
-            const base = parseNestedMath(eMatch[1]);
+            const base = extractTextContent(eMatch[1]);
             if (chrMatch) {
                 const accent = chrMatch[1];
                 const accentMap = {
@@ -756,12 +754,30 @@ function parseAccent(content) {
     });
 }
 
-// 解析普通文本
+
+// 改进的文本解析函数
 function parseText(content) {
+    // 按顺序处理所有 m:r 和 m:t 标签
+    let result = content;
+
+    // 处理 m:r 标签包含的内容
+    const rRegex = /<m:r[^>]*>(.*?)<\/m:r>/gs;
+    result = result.replace(rRegex, (match, inner) => {
+        // 提取 m:t 标签中的文本
+        const textMatch = inner.match(/<m:t[^>]*>(.*?)<\/m:t>/s);
+        if (textMatch) {
+            return textMatch[1];
+        }
+        return '';
+    });
+
+    // 直接处理 m:t 标签
     const textRegex = /<m:t[^>]*>(.*?)<\/m:t>/gs;
-    return content.replace(textRegex, (match, text) => {
+    result = result.replace(textRegex, (match, text) => {
         return text;
     });
+
+    return result;
 }
 
 // 主处理函数
