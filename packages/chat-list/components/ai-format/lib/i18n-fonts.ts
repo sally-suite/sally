@@ -105,6 +105,90 @@ export const koreanFonts: FontOption[] = [
   { value: "Nanum Myeongjo", label: "나눔명조", family: "Nanum Myeongjo, serif" },
 ]
 
+// 俄语字体选项
+export const russianFonts: FontOption[] = [
+  { value: "Times New Roman", label: "Times New Roman", family: "Times New Roman, serif" },
+  { value: "Arial", label: "Arial", family: "Arial, sans-serif" },
+  { value: "Calibri", label: "Calibri", family: "Calibri, sans-serif" },
+  { value: "Verdana", label: "Verdana", family: "Verdana, sans-serif" },
+  { value: "Tahoma", label: "Tahoma", family: "Tahoma, sans-serif" },
+  { value: "Georgia", label: "Georgia", family: "Georgia, serif" },
+  { value: "Book Antiqua", label: "Book Antiqua", family: "Book Antiqua, serif" },
+  { value: "PT Serif", label: "PT Serif", family: "PT Serif, serif" },
+  { value: "PT Sans", label: "PT Sans", family: "PT Sans, sans-serif" },
+  { value: "Open Sans", label: "Open Sans", family: "Open Sans, sans-serif" },
+]
+
+// 阿拉伯语字体选项
+export const arabicFonts: FontOption[] = [
+  { value: "Tahoma", label: "Tahoma", family: "Tahoma, sans-serif" },
+  { value: "Arial", label: "Arial", family: "Arial, sans-serif" },
+  { value: "Times New Roman", label: "Times New Roman", family: "Times New Roman, serif" },
+  { value: "Simplified Arabic", label: "Simplified Arabic", family: "Simplified Arabic, sans-serif" },
+  { value: "Traditional Arabic", label: "Traditional Arabic", family: "Traditional Arabic, serif" },
+  { value: "Arabic Typesetting", label: "Arabic Typesetting", family: "Arabic Typesetting, serif" },
+  { value: "Microsoft Sans Serif", label: "Microsoft Sans Serif", family: "Microsoft Sans Serif, sans-serif" },
+  { value: "Segoe UI", label: "Segoe UI", family: "Segoe UI, sans-serif" },
+  { value: "Amiri", label: "Amiri", family: "Amiri, serif" },
+  { value: "Cairo", label: "Cairo", family: "Cairo, sans-serif" },
+]
+
+// 法语字体选项
+export const frenchFonts: FontOption[] = [
+  { value: "Times New Roman", label: "Times New Roman", family: "Times New Roman, serif" },
+  { value: "Arial", label: "Arial", family: "Arial, sans-serif" },
+  { value: "Calibri", label: "Calibri", family: "Calibri, sans-serif" },
+  { value: "Georgia", label: "Georgia", family: "Georgia, serif" },
+  { value: "Verdana", label: "Verdana", family: "Verdana, sans-serif" },
+  { value: "Garamond", label: "Garamond", family: "Garamond, serif" },
+  { value: "Palatino", label: "Palatino", family: "Palatino, serif" },
+  { value: "Minion Pro", label: "Minion Pro", family: "Minion Pro, serif" },
+  { value: "Myriad Pro", label: "Myriad Pro", family: "Myriad Pro, sans-serif" },
+  { value: "Optima", label: "Optima", family: "Optima, sans-serif" },
+]
+
+// 德语字体选项
+export const germanFonts: FontOption[] = [
+  { value: "Times New Roman", label: "Times New Roman", family: "Times New Roman, serif" },
+  { value: "Arial", label: "Arial", family: "Arial, sans-serif" },
+  { value: "Calibri", label: "Calibri", family: "Calibri, sans-serif" },
+  { value: "Georgia", label: "Georgia", family: "Georgia, serif" },
+  { value: "Verdana", label: "Verdana", family: "Verdana, sans-serif" },
+  { value: "Tahoma", label: "Tahoma", family: "Tahoma, sans-serif" },
+  { value: "Book Antiqua", label: "Book Antiqua", family: "Book Antiqua, serif" },
+  { value: "Palatino", label: "Palatino", family: "Palatino, serif" },
+  { value: "Franklin Gothic Medium", label: "Franklin Gothic Medium", family: "Franklin Gothic Medium, sans-serif" },
+  { value: "Cambria", label: "Cambria", family: "Cambria, serif" },
+]
+
+// 西班牙语字体选项
+export const spanishFonts: FontOption[] = [
+  { value: "Times New Roman", label: "Times New Roman", family: "Times New Roman, serif" },
+  { value: "Arial", label: "Arial", family: "Arial, sans-serif" },
+  { value: "Calibri", label: "Calibri", family: "Calibri, sans-serif" },
+  { value: "Georgia", label: "Georgia", family: "Georgia, serif" },
+  { value: "Verdana", label: "Verdana", family: "Verdana, sans-serif" },
+  { value: "Garamond", label: "Garamond", family: "Garamond, serif" },
+  { value: "Palatino", label: "Palatino", family: "Palatino, serif" },
+  { value: "Book Antiqua", label: "Book Antiqua", family: "Book Antiqua, serif" },
+  { value: "Trebuchet MS", label: "Trebuchet MS", family: "Trebuchet MS, sans-serif" },
+  { value: "Cambria", label: "Cambria", family: "Cambria, serif" },
+]
+
+// 越南语字体选项
+export const vietnameseFonts: FontOption[] = [
+  { value: "Times New Roman", label: "Times New Roman", family: "Times New Roman, serif" },
+  { value: "Arial", label: "Arial", family: "Arial, sans-serif" },
+  { value: "Calibri", label: "Calibri", family: "Calibri, sans-serif" },
+  { value: "Tahoma", label: "Tahoma", family: "Tahoma, sans-serif" },
+  { value: "Verdana", label: "Verdana", family: "Verdana, sans-serif" },
+  { value: "Georgia", label: "Georgia", family: "Georgia, serif" },
+  { value: "VNI-Times", label: "VNI-Times", family: "VNI-Times, serif" },
+  { value: "Arial Unicode MS", label: "Arial Unicode MS", family: "Arial Unicode MS, sans-serif" },
+  { value: "Be Vietnam Pro", label: "Be Vietnam Pro", family: "Be Vietnam Pro, sans-serif" },
+  { value: "Inter", label: "Inter", family: "Inter, sans-serif" },
+]
+
 // Hook for getting localized font options
 export function useLocalizedFonts(): FontOption[] {
   const { i18n } = useTranslation()
@@ -119,6 +203,18 @@ export function useLocalizedFonts(): FontOption[] {
       return japaneseFonts
     case "ko":
       return koreanFonts
+    case "ru":
+      return russianFonts
+    case "ar":
+      return arabicFonts
+    case "fr":
+      return frenchFonts
+    case "de":
+      return germanFonts
+    case "es":
+      return spanishFonts
+    case "vi":
+      return vietnameseFonts
     case "en":
     default:
       return englishFonts
@@ -138,6 +234,12 @@ export function useLocalizedFontSizes(): FontSizeOption[] {
     case "en":
     case "ja":
     case "ko":
+    case "ru":
+    case "ar":
+    case "fr":
+    case "de":
+    case "es":
+    case "vi":
     default:
       return englishFontSizes
   }
@@ -154,6 +256,10 @@ export function getIndentSetting(): { unit: "char" | "pt"; value: number } {
     case "ja":
     case "ko":
       return { unit: "char", value: 2 } // 中文、日文、韩文：2 字符
+    case "ar":
+      return { unit: "pt", value: 16 } // 阿拉伯语：16pt 缩进（从右到左书写需要更大缩进）
+    case "vi":
+      return { unit: "pt", value: 12 } // 越南语：12pt 缩进
     case "ru":
     case "fr":
     case "de":
