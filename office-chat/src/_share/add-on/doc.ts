@@ -372,7 +372,7 @@ export async function setTitleStyle(headerText: string, {
                 for (let j = 0; j < paragraphs.items.length; j++) {
                     const paragraph = paragraphs.items[j];
                     const paragraphText = paragraph.text.trim();
-                    console.log(paragraphText);
+
                     // 验证段落是否符合标题条件
                     let isValidTitle = false;
 
