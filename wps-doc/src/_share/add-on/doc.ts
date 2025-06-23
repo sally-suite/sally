@@ -3,6 +3,7 @@
 import { ITableOption } from "chat-list/types/api/sheet";
 import { insertMarkdown, insertFootnoteToDoc } from './mark-katex'
 import { Footnote } from "chat-list/types/api/doc";
+import { getDocumentSelectedText } from './ooxml-text'
 
 declare const wps: any;
 // window.wps.WpsApplication = wps.WpsApplication;
@@ -230,19 +231,20 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
  * @returns Promise<string>
  */
 export const getSelectedText = async (): Promise<string> => {
-    if (doc.selectedText) {
-        return doc.selectedText;
-    }
 
     try {
 
         const app = wps.WpsApplication() as typeof window.Application;
         const selection = app.ActiveDocument.Application.Selection;
-        console.log("当前选择类型:",selection.Type);
+        console.log("当前选择类型:", selection.Type);
         // 判断选择类型
         switch (selection.Type) {
             case 2: // 常规文本选择
-                return selection.Text;
+                const result = await getDocumentSelectedText();;
+                if(result){
+                    return result.latexVersion;
+                }
+                return selection.Text.trim();
             case 4:    // 整行选择
             case 5: // 整列选择
             case 6:  // 表格块选择
@@ -332,20 +334,31 @@ export const registSelectEvent = (callback: (text: string) => void) => {
             // );
             // console.log("当前选择内容:", selection.Text);
 
-            setTimeout(() => {
-                var selection = wps.WpsApplication().ActiveDocument.Range(
-                    wps.WpsApplication().Selection.Start,
-                    wps.WpsApplication().Selection.End
-                );
-                console.log(selection);
-                if (selection.Text) {
-                    console.log("当前选择内容:", selection.Text.trim());
-                    doc.selectedText = selection.Text.trim();
-                    callback(selection.Text.trim());
+            setTimeout(async () => {
+                // var selection = wps.WpsApplication().ActiveDocument.Range(
+                //     wps.WpsApplication().Selection.Start,
+                //     wps.WpsApplication().Selection.End
+                // ) as Wps.Range;
+
+                // console.log(selection.XML(true));
+                // console.log(selection.WordOpenXML);
+                // if (selection.Text) {
+                //     console.log("当前选择内容:", selection.Text.trim());
+                //     doc.selectedText = selection.Text.trim();
+                //     callback(selection.Text.trim());
+                // } else {
+                //     doc.selectedText = "";
+                //     callback("");
+                // }
+                const text = await getSelectedText();
+                if (text) {
+                    doc.selectedText = text.trim();
+                    callback(doc.selectedText);
                 } else {
                     doc.selectedText = "";
                     callback("");
                 }
+
             }, 300);
         }
 
