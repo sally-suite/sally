@@ -58,6 +58,7 @@ export type IToolChoice = 'auto' | {
 export interface IChatBody {
   agent?: string;
   model?: GptModel;
+  provider?: string;
   messages: IMessageBody[];
   temperature?: number;
   max_tokens?: number;

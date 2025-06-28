@@ -1,7 +1,7 @@
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody } from "chat-list/types/chat";
 import gptApi from '@api/gpt';
 
-import { getModel, getModelParams } from 'chat-list/local/local';
+import { getModel, getModelParams, getProvider } from 'chat-list/local/local';
 import { blobToBase64Image, resizeImg, template } from "chat-list/utils";
 import { IChatMessage } from "chat-list/types/message";
 import { MAX_TOKENS, TEMPERATURE } from "chat-list/config/model";
@@ -32,10 +32,11 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
 
     const { stream, model, temperature, max_tokens } = params;
 
-    let tarModel = model;;
+    let tarModel = model;
     if (!tarModel) {
         tarModel = (await getModel()) || 'gpt-4o-mini';
     }
+    const provider = await getProvider();
     const modelParams = await getModelParams();
     let tarTemperature = temperature;
     if (typeof tarTemperature == 'undefined') {
@@ -48,6 +49,7 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
     const chatBody: IChatBody = {
         ...params,
         model: tarModel,
+        provider,
         temperature: tarTemperature,
         max_tokens: tarMaxTokens
     }

@@ -10,15 +10,11 @@ const BundleAnalyzerPlugin =
   require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
 const package = require('./package.json');
 const isProd = process.env.NODE_ENV === 'production';
-const publicPath = isProd
-  ? `https://www.sheet-chat.site`
-  : `http://localhost:3000`;
+const publicPath = isProd ? `https://www.sally.bot` : `http://localhost:3000`;
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 const ExtConfig = {
-  'sheet-chat': ['.sheet.tsx', '.sheet.ts'],
-  'doc-chat': ['.doc.tsx', '.doc.ts'],
-  'sally-chat': ['.chat.tsx', '.chat.ts'],
+  'sally-chat': ['.desk.tsx', '.desk.ts', '.chat.tsx', '.chat.ts'],
 };
 
 const ExtArray = ExtConfig[name] || [];

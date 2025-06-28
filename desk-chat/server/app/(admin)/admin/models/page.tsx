@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import { Plus, Trash2, Settings, Loader2, Eye, EyeOff, Search, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -16,10 +16,10 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog"
-import { Badge } from "@/components/ui/badge"
 import { toast } from "sonner"
 import api from "@/request"
 import { Providers } from '@/constants/llm-model'
+import { debounce } from '@/lib/utils'
 
 interface Provider {
     id: string
@@ -40,6 +40,7 @@ interface Model {
 export default function Component() {
     const [providers, setProviders] = useState<Provider[]>(Providers)
     const [models, setModels] = useState<Model[]>([])
+    const [modelList, setModelList] = useState<Model[]>([]);
     const [selectedModels, setSelectedModels] = useState<Model[]>([])
     const [selectedProviderId, setSelectedProviderId] = useState<string>("")
     const [apiKey, setApiKey] = useState('')
@@ -93,12 +94,7 @@ export default function Component() {
                 name: 'All',
                 baseUrl: '',
                 apiKey: '',
-            }, {
-                id: 'custom',
-                name: 'Custom',
-                baseUrl: '',
-                apiKey: '',
-            },].concat(data.concat(unSetProvider))
+            }].concat(data.concat(unSetProvider))
             setProviders(list)
 
             // 如果有providers且没有选中的，默认选中第一个
@@ -221,10 +217,18 @@ export default function Component() {
                 baseUrl: newModel.baseUrl,
                 apiKey: newModel.apiKey,
             }
+            await api.addAdminModel({
+                apiKey: newModel.apiKey.trim(),
+                baseUrl: newModel.baseUrl.trim(),
+                model: newModel.name.trim(),
+                provider: 'custom',
+                email: 'empty',
+            });
 
-            setModels([...models, addedModel])
             setNewModel({ name: "", baseUrl: "", apiKey: "" })
             setIsAddModelDialogOpen(false)
+
+            await loadSelectedModels();
 
             toast.success(`模型 "${addedModel.name}" 已成功添加`)
         } catch (error) {
@@ -260,13 +264,32 @@ export default function Component() {
 
     }
 
+    const search = useCallback(debounce(async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value;
+        if (value) {
+            const list = modelList.filter((item: any) => {
+                return item.name.toLowerCase().includes(value.toLowerCase());
+            })
+            setModels(list);
+        } else {
+            setModels(modelList);
+        }
+
+    }, 1000), [modelList]);
+
+    const onSearchQueryChange = (e: any) => {
+        setSearchQuery(e.target.value);
+        search(e);
+    }
+
     const loadModels = async () => {
         try {
             setIsLoadingModels(true)
             setModels([])
+            setModelList([])
             const models = await api.getProviderModels({ providerId: selectedProviderId, apiKey: apiKey });
-            console.log(models)
             setModels(models)
+            setModelList(models)
         } catch (error) {
             toast.error("无法加载模型列表，请稍后重试")
         } finally {
@@ -276,6 +299,7 @@ export default function Component() {
 
     const loadSelectedModels = async () => {
         const models = await api.getAdminModels({});
+        console.log(models)
         const list = models.map((model) => {
             return {
                 id: model.model,
@@ -629,7 +653,7 @@ export default function Component() {
                                                 id="model-search"
                                                 placeholder="Search models..."
                                                 value={searchQuery}
-                                                onChange={(e) => setSearchQuery(e.target.value)}
+                                                onChange={onSearchQueryChange}
                                                 className="pl-8"
                                             />
                                             {searchQuery && (
@@ -649,7 +673,7 @@ export default function Component() {
 
                                 {/* Search Results Info */}
                                 {searchQuery && (
-                                    <div className="text-sm text-muted-foreground">
+                                    <div className="text-sm text-muted-foreground px-1">
                                         {models.length > 0
                                             ? `Found ${models.length} model${models.length === 1 ? "" : "s"} matching "${searchQuery}"`
                                             : `No models found matching "${searchQuery}"`}
@@ -719,3 +743,4 @@ export default function Component() {
         </div>
     )
 }
+

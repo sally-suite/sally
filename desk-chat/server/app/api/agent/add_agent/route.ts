@@ -7,7 +7,6 @@ import Agents from "@/models/agents";
 
 export async function POST(req: Request) {
   // const list = await user.findAll();
-  const email: string = req.headers.get('user-email') || req.headers.get('email') || ''
 
   const body = await req.json();
 
@@ -47,7 +46,7 @@ export async function POST(req: Request) {
     dataAsContext,
     tags,
     acitions,
-    owner: email,
+    owner: 'empty',
   });
 
   return NextResponse.json({ code: 0, data: agent, message: "" });

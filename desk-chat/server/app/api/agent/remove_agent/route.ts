@@ -7,7 +7,6 @@ import agents from "@/models/agents";
 
 export async function POST(req: Request) {
   // const list = await user.findAll();
-  const email: string = req.headers.get('user-email') || req.headers.get('email') || ''
   const body = await req.json();
 
   const {
@@ -17,7 +16,6 @@ export async function POST(req: Request) {
   const deletedRows = await agents.destroy({
     where: {
       id: id,
-      owner: email
     }
   })
 

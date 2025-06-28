@@ -7,13 +7,12 @@ import agents from "@/models/agents";
 
 export async function POST(req: Request) {
   // const list = await user.findAll();
-  const userEmail: string = req.headers.get('user-email') || req.headers.get('email') || ''
   const body = await req.json();
   const { type } = body;
   const list = await agents.findAll({
     where: {
       type,
-      owner: userEmail
+      owner: 'empty'
     }
   })
 

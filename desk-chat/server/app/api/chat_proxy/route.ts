@@ -8,9 +8,11 @@ export const maxDuration = 120;
 export async function POST(request: Request) {
   const body = await request.json();
 
-  const { agent, messages, model, tools, temperature, max_tokens, stream, response_format, ...rest
+  const { agent, messages, model, provider, tools, temperature, max_tokens, stream, response_format, ...rest
   } = body as IChatRequest;
-  const config = await getModelConfig('system', model);
+  console.log(provider, model)
+  const config = await getModelConfig(provider, model);
+  console.log(config)
   const openaiInstance = await getOpenaiInstance(config.apiKey, config.baseUrl);
   // tools can not be empty array []
   if (stream) {

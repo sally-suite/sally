@@ -1,11 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from 'chat-list/components/ui/popover';
-import { Input } from 'chat-list/components/ui/input';
 import { Button } from 'chat-list/components/ui/button';
-import { ChevronDown, Edit3, Search, Settings, Trash2, X, XCircle } from 'lucide-react';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from 'chat-list/components/ui/select';
-import VISION_MODEL_LIST, { MODEL_LIST } from 'chat-list/config/llm';
-import { IProvider, ModelIcon, ModelTip, Providers } from 'chat-list/config/model';
+import { ChevronDown, RefreshCw, Settings, X } from 'lucide-react';
+import { IProvider } from 'chat-list/config/model';
 import { Badge } from '../ui/badge';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
@@ -15,17 +12,11 @@ import gptApi from '@api/gpt';
 import {
     setCurrentModelConfigId,
     setModelConfig,
-    setApiKey as setProviderApiKey,
-    setBaseUrl as setProviderBaseUrl,
-    getApiKey as getProviderApiKey,
-    getBaseUrl as getProviderBaseUrl,
-    getModel,
-    getModelConfig,
+
 } from 'chat-list/local/local';
 import { useTranslation } from 'react-i18next';
-import { debounce, formatCurrency, formatNumber, memoize } from 'chat-list/utils';
+import { memoize } from 'chat-list/utils';
 import Loading from '../loading';
-import AlertLocal from 'chat-list/components/alert-local'
 import Tooltip from '../tooltip';
 interface Pricing {
     prompt: number;
@@ -41,54 +32,35 @@ interface Model {
     pricing?: Pricing;
 }
 
-const Tags = [
-    'Free',
-    'GPT',
-    'Claude',
-    'Gemini',
-    'Deepseek',
-]
 
-const getModelWithCache = memoize(async (baseUrl: string, apiKey: string) => {
-    return getModels(baseUrl, apiKey);
-});
 
-const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vision', className?: string }) => {
+const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className?: string }) => {
     const { t } = useTranslation('base');
 
     const [open, setOpen] = useState(false);
-    const [selectedProvider, setSelectedProvider] = useState('sally');
     const [selectedModel, setSelectedModel] = useState(null);
-    const [apiKey, setApiKey] = useState('');
-    const [baseUrl, setBaseUrl] = useState('');
-    const [modelName, setModelName] = useState('');
-    const [showSetting, setShowSetting] = useState(true);
-    const [currentProvider, setCurrentProvider] = useState<IProvider>(null);
     const [loading, setLoading] = useState(false);
     const [models, setModels] = useState<Model[]>([]);
-    const [modelList, setModelList] = useState([]);
 
     const { model, provider, setModel, setProvider } = useChatState();
 
-    const getModelsByProvider = async (provider: string) => {
+    const getModelsByProvider = async () => {
         return await getCustomModels();
     }
 
     const handleModelSelect = async (model: any) => {
         setSelectedModel(model.name);
         setModel(model.name);
-        setProvider(selectedProvider);
-        const id = `${selectedProvider}_${model.id}`;
+        setProvider(model.provider);
+        const id = `${model.provider}_${model.id}`;
         await setCurrentModelConfigId(id);
 
-        const apiKey = await getProviderApiKey(selectedProvider);
-        const baseUrl = await getProviderBaseUrl(selectedProvider);
         await setModelConfig(id, {
-            provider: selectedProvider == 'sally' ? '' : selectedProvider,
+            provider: model.provider,
             model: model.name,
-            apiKey: apiKey,
-            baseUrl: baseUrl,
-            custom: selectedProvider == 'sally' ? false : true
+            apiKey: '',
+            baseUrl: model.baseUrl || '',
+            custom: true
         });
 
         setOpen(false);
@@ -103,71 +75,14 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vis
                 )}
                 onClick={() => handleModelSelect(item)}
             >
-                <div className="flex flex-row items-center px-2 font-bold text-sm select-none  justify-start">
+                <div className="flex flex-row items-center px-2 font-bold text-sm select-none  justify-between">
                     <span className='flex-1 flex flex-row items-center'>
-                        {
-                            selectedProvider == 'sally' && ModelIcon[item.id] && (
-                                <img src={ModelIcon[item.id]} alt="" className="h-4 w-4 mr-1 shrink-0" />
-                            )
-                        }
-
                         {item.name || item.model}
-                        {
-                            item.provider === 'custom' && !item.apiKey && (
-                                <Badge variant="outline" className=" border-red-500 ml-2">
-                                    No API Key
-                                </Badge>
-                            )
-                        }
                     </span>
-                    {
-                        currentProvider?.id == 'custom' && (
-                            <div className='flex flex-row items-center space-x-1'>
-                                <span
-                                    className='w-5 h-5 flex flex-row items-center justify-center text-gray-400 hover:text-gray-500 cursor-pointer'
-                                    onClick={onEditModel.bind(null, item.id)}
-                                >
-                                    <Edit3 height={18} width={18} className="ml-auto" />
-                                </span>
-                                <span
-                                    className='w-5 h-5 flex flex-row items-center justify-center text-gray-400 hover:text-gray-500 cursor-pointer'
-                                    onClick={onDeleteModel.bind(null, item.id)}
-                                >
-                                    <Trash2 height={18} width={18} className="ml-auto" />
-                                </span>
-                            </div>
-
-                        )
-                    }
-                    {
-                        selectedProvider == 'sally' && ModelTip?.[item.id] && ModelTip?.[item.id].length > 0 && (
-                            <div className="flex flex-row items-center space-x-1 px-1 mt-1 pl-7">
-                                {
-                                    (ModelTip?.[item.id] || []).map((label: string) => {
-                                        return (
-                                            <Badge key={label} variant="outline">
-                                                {label}
-                                            </Badge>
-
-                                        );
-                                    })
-                                }
-                            </div>
-                        )
-                    }
+                    <Badge variant="outline" className=" ml-2">
+                        {item.provider}
+                    </Badge>
                 </div>
-                {
-                    item.context_length && item.pricing && (
-                        <div className='flex flex-row items-center space-x-2  font-normal'>
-                            <Badge variant='outline' >
-                                {formatNumber(item.context_length)}
-                            </Badge>
-                            <Badge variant='outline' >
-                                {formatCurrency(item.pricing.prompt * 1000000)}-{formatCurrency(item.pricing.completion * 1000000)}/M
-                            </Badge>
-                        </div>
-                    )
-                }
             </div>
         )
 
@@ -197,56 +112,28 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vis
         }
 
     }
-    const loadCustomModel = async () => {
-        try {
-            setLoading(true);
-            const list = await getModelsByProvider('custom');
-            setModelList(list);
-            setModels(list);
-            setLoading(false);
-        } catch (e) {
-            setLoading(false);
-        }
 
-    }
-
-    const onDeleteModel = async (id: string, e: React.MouseEvent<HTMLSpanElement>) => {
-        e.stopPropagation();
-        await gptApi.removeModel(id);
-        await loadCustomModel();
-    }
-
-    const onEditModel = async (id: string, e: React.MouseEvent<HTMLSpanElement>) => {
-        e.stopPropagation();
-        const model = modelList.find(p => p.id == id);
-        if (model) {
-            setShowSetting(true);
-            setModelName(model.name);
-            setBaseUrl(model.baseUrl);
-            // setApiKey(model.apiKey);
-            const config = await getModelConfig(`${model.provider}_${model.id}`);
-            if (config) {
-                setApiKey(config.apiKey);
-            } else {
-                setApiKey('');
-            }
-        }
-    }
 
     const onClose = () => {
         setOpen(false);
     }
-
-
-    const init = async () => {
-        const list = await getModelsByProvider(provider);
+    const setting = () => {
+        window.location.href = "/admin/models";
+    };
+    const refresh = async () => {
+        setLoading(true);
+        const list = await getModelsByProvider();
         setModels(list);
-        setModelList(list);
+        setLoading(false);
+    }
+    const init = async () => {
+        const list = await getModelsByProvider();
+        setModels(list);
+        // setModelList(list);
         if (list.length > 0) {
             setModel(list[0].name);
             setSelectedModel(list[0].name);
-            setSelectedProvider('sally');
-            setCurrentProvider(null);
+            setProvider(list[0].provider);
         }
     }
 
@@ -273,10 +160,35 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vis
                 </PopoverTrigger>
                 <PopoverContent className="w-full p-2 relative shadow-xl" align="start">
                     <div className="flex flex-col space-y-2 min-h-[500px] max-h-[500px] w-[280px]">
-                        <h3 className='relative px-0 font-semibold text-lg'>
-                            Model
-                            <X className='absolute w-4 h-4 text-gray-500 right-1 top-2 transform -translate-y-1/2 cursor-pointer' onClick={onClose}></X>
-                        </h3>
+                        <div className="flex items-center justify-between px-2 pb-2 border-b">
+                            <h2 className="text-xl font-semibold">Model</h2>
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 rounded-full"
+                                    onClick={refresh}
+                                >
+                                    <RefreshCw className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 rounded-full"
+                                    onClick={setting}
+                                >
+                                    <Settings className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 rounded-full"
+                                    onClick={onClose}
+                                >
+                                    <X className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        </div>
                         {
                             loading && (
                                 <div className='flex justify-center items-center py-20'>
