@@ -132,3 +132,4 @@ dist
 .DS_Store
 
 ./web-chat
+./desk-chat/server/database.sqlite    
