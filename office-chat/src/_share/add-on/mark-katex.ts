@@ -1032,7 +1032,7 @@ export async function insertMarkdown2(markdown: string) {
 export async function insertMarkdown(markdown: string) {
     try {
         const sanitizedMarkdown = markdown
-        console.log(sanitizedMarkdown);
+        // console.log(sanitizedMarkdown);
         // 插入到Word
         await Word.run(async (context) => {
             let range = context.document.getSelection();
@@ -1040,8 +1040,8 @@ export async function insertMarkdown(markdown: string) {
             const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
             for (let i = 0; i < ooxmls.length; i++) {
                 const { ooxml, html } = ooxmls[i];
-                console.log(html)
-                console.log(ooxml)
+                // console.log(html)
+                // console.log(ooxml)
                 if (!ooxml && !html)
                     continue;
 

@@ -34,7 +34,8 @@ const GPT_FUNCTION: { [x: string]: { name: string, functions: string[], examples
 
 const AGENTS: { [x: string]: string[] } = {
     google: ['python', 'coder', 'translate', 'intelligent'],
-    office: ['python', 'vba', 'translate', 'intelligent']
+    office: ['python', 'vba', 'translate', 'intelligent'],
+    wps: ['python', 'vba', 'translate', 'intelligent']
 };
 
 export default React.memo(function ToolList(props: IToolListProps) {

@@ -36,7 +36,6 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
     if (!tarModel) {
         tarModel = (await getModel()) || 'gpt-4o-mini';
     }
-    const provider = await getProvider();
     const modelParams = await getModelParams();
     let tarTemperature = temperature;
     if (typeof tarTemperature == 'undefined') {
@@ -49,7 +48,6 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
     const chatBody: IChatBody = {
         ...params,
         model: tarModel,
-        provider,
         temperature: tarTemperature,
         max_tokens: tarMaxTokens
     }
