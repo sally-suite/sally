@@ -38,64 +38,153 @@ function mathMLToWordOOXML(mathML: string): string {
     // return '';
 }
 
+
+
+// 全局变量用于管理列表状态
+let globalListId = Math.floor(Date.now() + Math.random() * 1000);
+const listStateMap = new Map<number, { currentNumber: number, isOrdered: boolean }>();
+
 /**
- * 处理文本中的数学公式
- * @param {string} text Markdown文本
- * @returns {string} 处理后的文本
+ * 重置全局列表状态（在每次转换开始时调用）
  */
-// function processEquations(text: string) {
-//     const equations: any[] = [];
+function resetListState() {
+    globalListId = Math.floor(Date.now() + Math.random() * 1000);
+    listStateMap.clear();
+}
 
-//     // 处理块级公式 ($$...$$)
-//     text = text.replace(/\$\$([\s\S]*?)\$\$/g, (match: any, latex: string) => {
-//         const mathML = latexToMathML(latex.trim(), true);
-//         const ooxml = mathMLToWordOOXML(mathML);
+/**
+ * 获取或创建列表状态
+ */
+function getOrCreateListState(level: number, isOrdered: boolean, startValue?: number): { listId: number, currentNumber: number } {
+    if (!listStateMap.has(level)) {
+        listStateMap.set(level, {
+            currentNumber: startValue || 1,
+            isOrdered
+        });
+    }
 
-//         equations.push({
-//             type: 'block',
-//             ooxml,
-//             placeholder: `  <p math="true">EQUATION_${equations.length}</p>`
-//         });
-//         return `  <p math="true">EQUATION_${equations.length - 1}</p>`;
-//     });
+    const state = listStateMap.get(level)!;
 
-//     // 处理行内公式 ($...$)
-//     text = text.replace(/\$([^\$\n]*?)\$/g, (match: any, content: string) => {
-//         // text = text.replace(
-//         //     /\$((?:\d+(?:[a-zA-Z\\×÷±∑∏∫√α-ωΑ-Ω\+\-\*\/\^_=<>≠≤≥≈]|\{|$$|\$$a-zA-Z]+)|[a-zA-Z\\×÷±∑∏∫√α-ωΑ-Ω\+\-\*\/\^_=<>≠≤≥≈$$$$$$$$\{\}])[^\$]*?)\$/g
-//         //     ,
-//         //     (match: any, content: string) => {
-//         // text = text.replace(/\$([^\$\n]+?)\$/g, (match, content) => {
-//         // // 检查是否是货币格式
-//         // if (/^\s*\d[\d,\.\s]*$/.test(content)) {
-//         //     // 是货币格式，直接返回原文本
-//         //     return match;
-//         // }
+    // 如果指定了start值，更新当前编号
+    if (startValue !== undefined) {
+        state.currentNumber = startValue;
+    }
 
-//         // // 检查是否包含数学符号或字母
-//         // if (!/[a-zA-Z\\{}()$$$$+\-*\/^_=<>]/.test(content)) {
-//         //     // 不包含数学相关字符，可能是货币，返回原文本
-//         //     return match;
-//         // }
+    return {
+        listId: globalListId,
+        currentNumber: state.currentNumber
+    };
+}
 
-//         if (/^\s*\d+(,\d{3})*(\.\d+)?\s*$/.test(content)) {
-//             return match;  // 是货币格式，保持原样
-//         }
+/**
+ * 更新列表项编号
+ */
+function incrementListNumber(level: number) {
+    const state = listStateMap.get(level);
+    if (state && state.isOrdered) {
+        state.currentNumber++;
+    }
+}
 
-//         const mathML = latexToMathML(content.trim(), false);
-//         const ooxml = mathMLToWordOOXML(mathML);
-//         equations.push({
-//             type: 'inline',
-//             ooxml,
-//             placeholder: `<span math="true">EQUATION_${equations.length}</span>`
-//         });
-//         return `<span math="true">EQUATION_${equations.length - 1}</span>`;
-//     });
+/**
+ * 生成编号定义XML
+ */
+function generateNumberingXml(listId: number): string {
+    const id = Math.round(Math.random() * 1000);
+    return `
+        <w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+            <w:abstractNum w:abstractNumId="${id}">
+                <!-- 第一级：1. 2. 3. -->
+                <w:lvl w:ilvl="0">
+                    <w:start w:val="1"/>
+                    <w:numFmt w:val="decimal"/>
+                    <w:lvlText w:val="%1."/>
+                    <w:lvlJc w:val="left"/>
+                    <w:pPr>
+                        <w:ind w:left="360" w:hanging="360"/>
+                    </w:pPr>
+                </w:lvl>
+                <!-- 第二级：1) 2) 3) -->
+                <w:lvl w:ilvl="1">
+                    <w:start w:val="1"/>
+                    <w:numFmt w:val="decimal"/>
+                    <w:lvlText w:val="%2)"/>
+                    <w:lvlJc w:val="left"/>
+                    <w:pPr>
+                        <w:ind w:left="720" w:hanging="360"/>
+                    </w:pPr>
+                </w:lvl>
+                <!-- 第三级：a) b) c) -->
+                <w:lvl w:ilvl="2">
+                    <w:start w:val="1"/>
+                    <w:numFmt w:val="lowerLetter"/>
+                    <w:lvlText w:val="%3)"/>
+                    <w:lvlJc w:val="left"/>
+                    <w:pPr>
+                        <w:ind w:left="1080" w:hanging="360"/>
+                    </w:pPr>
+                </w:lvl>
+            </w:abstractNum>
+            <w:num w:numId="${listId}">
+                <w:abstractNumId w:val="${id}"/>
+            </w:num>
+        </w:numbering>
+    `;
+}
 
-
-
-//     return { text, equations };
-// }
+/**
+ * 生成样式定义XML
+ */
+function generateStylesXml(listId: number): string {
+    return `
+        <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+            <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
+                <w:name w:val="Normal"/>
+                <w:pPr>
+                    <w:spacing w:after="160" w:line="259" w:lineRule="auto"/>
+                </w:pPr>
+            </w:style>
+            
+            <w:style w:type="paragraph" w:styleId="ListNumber${listId}">
+                <w:name w:val="List Number"/>
+                <w:basedOn w:val="Normal"/>
+                <w:pPr>
+                    <w:numPr>
+                        <w:ilvl w:val="0"/>
+                        <w:numId w:val="${listId}"/>
+                    </w:numPr>
+                </w:pPr>
+            </w:style>
+            
+            <w:style w:type="paragraph" w:styleId="ListNumber2${listId}">
+                <w:name w:val="List Number 2"/>
+                <w:basedOn w:val="Normal"/>
+                <w:pPr>
+                    <w:numPr>
+                        <w:ilvl w:val="1"/>
+                        <w:numId w:val="${listId}"/>
+                    </w:numPr>
+                </w:pPr>
+            </w:style>
+            
+            <w:style w:type="paragraph" w:styleId="ListNumber3${listId}">
+                <w:name w:val="List Number 3"/>
+                <w:basedOn w:val="Normal"/>
+                <w:pPr>
+                    <w:numPr>
+                        <w:ilvl w:val="2"/>
+                        <w:numId w:val="${listId}"/>
+                    </w:numPr>
+                </w:pPr>
+            </w:style>
+            
+            <w:style w:type="paragraph" w:styleId="ListBullet">
+                <w:name w:val="List Bullet"/>
+                <w:basedOn w:val="Normal"/>
+            </w:style>
+        </w:styles>
+    `;
+}
 
 /**
  * 处理文本中的数学公式，同时正确处理货币符号
@@ -189,48 +278,6 @@ function isTableCellCurrency(text: string): boolean {
     // 匹配表格单元格中的货币格式：$13 或 $13.45 或 $13,456.78
     return /^\$\s*\d+(,\d{3})*(\.\d+)?\s*(?:\||\s*$)/.test(text);
 }
-
-
-// function processHeading(node: HTMLElement) {
-//     const level = parseInt(node.tagName[1]);
-
-//     // 字体大小数组
-//     const fontSizes = [20, 16, 14, 12, 12, 10.5]; // H1: 20pt, H2: 16pt, H3: 14pt, H4: 12pt, H5: 12pt, H6: 10.5pt
-//     const fontSize = fontSizes[level - 1] || 10.5; // 默认字体大小为 10.5pt
-//     const color = level <= 2 ? "000000" : "000000"; // 暂时所有标题使用黑色
-//     const escapedText = escapeXmlSpecialChars(node.textContent);
-//     const spacing = 120; // 6pt 上下间距
-//     const isBold = level <= 4;
-//     const boldTag = isBold ? "<w:b/>" : "";
-
-//     return `
-//         <w:p> </w:p>
-//         <w:p>
-//             <w:pPr>
-//                 <w:pStyle w:val="Heading${level}"/>
-//                 <w:spacing w:before="${spacing}" w:after="${spacing}"/>
-//                 <w:rPr>
-//                     <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>
-//                     <w:sz w:val="${fontSize * 2}"/>
-//                     <w:szCs w:val="${fontSize * 2}"/>
-//                     <w:color w:val="${color}"/>
-//                     ${boldTag}
-//                 </w:rPr>
-//             </w:pPr>
-//             <w:r>
-//                 <w:rPr>
-//                     <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>
-//                     <w:sz w:val="${fontSize * 2}"/>
-//                     <w:szCs w:val="${fontSize * 2}"/>
-//                     <w:color w:val="${color}"/>
-//                     ${boldTag}
-//                 </w:rPr>
-//                 <w:t>${escapedText}</w:t>
-//             </w:r>
-//         </w:p>
-//         <w:p> </w:p>
-//     `;
-// }
 
 
 function processHeading(
@@ -338,124 +385,20 @@ function processHeading(
 }
 
 
-
 /**
  * 转换HTML为OOXML
  * @param {string} html HTML字符串
  * @returns {string} OOXML字符串
  */
 function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml: string }[] {
+
     // 创建临时DOM元素来解析HTML
     const div = document.createElement('div');
     div.innerHTML = html;
     const hyperlinks: Array<{ id: string, url: string }> = [];
 
-    let ooxml = '';
-    // Table processing function
-    // function processTable(node: HTMLElement): string {
-    //     const rows = Array.from(node.getElementsByTagName('tr'));
-    //     const columnCount = Math.max(...rows.map(row =>
-    //         Array.from(row.children).length
-    //     ));
-
-    //     // Calculate table width (distribute evenly)
-    //     const cellWidth = Math.floor(9000 / columnCount); // 9000 twips = ~15.75cm
-
-    //     return `
-    //     <w:p/>
-    //     <w:tbl>
-    //         <w:tblPr>
-    //             <w:tblStyle w:val="TableGrid"/>
-    //             <w:tblW w:w="5000" w:type="pct"/>
-    //             <w:tblBorders>
-    //                 <w:top w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-    //                 <w:left w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-    //                 <w:bottom w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-    //                 <w:right w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-    //                 <w:insideH w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-    //                 <w:insideV w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>
-    //             </w:tblBorders>
-    //             <w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/>
-    //             <w:shd w:val="clear" w:color="auto" w:fill="D9EAD3"/>
-    //         </w:tblPr>
-    //         <w:tblGrid>
-    //             ${Array(columnCount).fill(`<w:gridCol w:w="${cellWidth}"/>`).join('')}
-    //         </w:tblGrid>
-    //         ${rows.map((row, rowIndex) => processTableRow(row as HTMLElement, rowIndex === 0)).join('')}
-    //     </w:tbl>
-    //     `;
-    // }
-
-    // function processTableRow(row: HTMLElement, isHeader: boolean): string {
-    //     const cells = Array.from(row.children);
-    //     return `
-    //     <w:tr>
-    //         ${cells.map(cell => processTableCell(cell as HTMLElement, isHeader)).join('')}
-    //     </w:tr>
-    //     `;
-    // }
-
-    // function processTableCell(cell: HTMLElement, isHeader: boolean): string {
-    //     // Instead of directly using textContent, we need to process the cell content
-    //     // to handle potential equations and other formatting
-    //     const cellStyle = isHeader
-    //         ? `<w:tcPr>
-    //            <w:shd w:val="clear" w:fill="EEEEEE"/>
-    //            <w:vAlign w:val="center"/>
-    //            <w:tcMar>
-    //                <w:top w:w="100" w:type="dxa"/>
-    //                <w:left w:w="100" w:type="dxa"/>
-    //                <w:bottom w:w="100" w:type="dxa"/>
-    //                <w:right w:w="100" w:type="dxa"/>
-    //            </w:tcMar>
-    //            <w:tcW w:w="1000" w:type="dxa"/>
-    //        </w:tcPr>`
-    //         : `<w:tcPr>
-    //            <w:shd w:val="clear" w:fill="FFFFFF"/>
-    //            <w:tcMar>
-    //                <w:top w:w="100" w:type="dxa"/>
-    //                <w:left w:w="100" w:type="dxa"/>
-    //                <w:bottom w:w="100" w:type="dxa"/>
-    //                <w:right w:w="100" w:type="dxa"/>
-    //            </w:tcMar>
-    //            <w:tcW w:w="1000" w:type="dxa"/>
-    //        </w:tcPr>`;
-
-    //     // Process cell content to handle equations and other formatting
-    //     const cellContent = Array.from(cell.childNodes)
-    //         .map((node: Node) => {
-    //             if (node.nodeType === Node.TEXT_NODE) {
-    //                 const text = node.textContent || '';
-    //                 return text.trim() ? `<w:r><w:t>${escapeXmlSpecialChars(text)}</w:t></w:r>` : '';
-    //             } else if (node.nodeType === Node.ELEMENT_NODE) {
-    //                 const element = node as HTMLElement;
-    //                 if (element.tagName.toLowerCase() === 'span' && element.getAttribute('math')) {
-    //                     // Handle equation
-    //                     const index = parseInt(element.textContent?.replace('EQUATION_', '') || '0');
-    //                     if (equations[index]) {
-    //                         return `<w:r>${equations[index].ooxml}</w:r>`;
-    //                     }
-    //                 }
-    //                 // Handle other element types if needed
-    //                 return processNode(element as HTMLElement, true);
-    //             }
-    //             return '';
-    //         })
-    //         .join('');
-
-    //     return `
-    //     <w:tc>
-    //         ${cellStyle}
-    //         <w:p>
-    //             <w:pPr>
-    //                 <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
-    //                 ${isHeader ? '<w:jc w:val="center"/>' : ''}
-    //             </w:pPr>
-    //             ${cellContent}
-    //         </w:p>
-    //     </w:tc>
-    //     `;
-    // }
+    // 检查是否包含列表
+    const hasLists = div.querySelector('ul, ol') !== null;
 
     function processTable(node: HTMLElement): string {
         const rows = Array.from(node.getElementsByTagName('tr'));
@@ -677,9 +620,14 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
         }
     }
 
-
-    function processListItem(li: HTMLElement, isOrdered: boolean, level: number, listId: number): string {
+    /**
+     * 修改后的processListItem函数
+     */
+    function processListItem(li: HTMLElement, isOrdered: boolean, level: number, startValue?: number): string {
         let result = '';
+
+        // 获取或创建列表状态
+        const { listId } = getOrCreateListState(level, isOrdered, startValue);
 
         // 处理当前列表项的直接内容
         const currentItemContent = Array.from(li.childNodes)
@@ -694,31 +642,45 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
             })
             .join('');
 
-        const listStyleType = isOrdered ? 'ListNumber' : 'ListBullet';
+        // 确定样式名称
+        const getStyleName = (level: number, isOrdered: boolean) => {
+            if (!isOrdered) return 'ListNumber2';
+            switch (level) {
+                case 0: return 'ListNumber';
+                case 1: return 'ListNumber2';
+                case 2: return 'ListNumber3';
+                default: return `ListNumber${level + 1}`;
+            }
+        };
+
+        const styleName = getStyleName(level, isOrdered);
 
         // 为当前列表项创建段落
         result += `
-            <w:p>
-                <w:pPr>
-                    <w:pStyle w:val="${listStyleType}"/>
-                    <w:numPr>
-                        <w:ilvl w:val="${level}"/>
-                        <w:numId w:val="${listId}"/>
-                    </w:numPr>
-                     <w:ind w:left="${(level + 1) * 360}" w:hanging="360"/>
-                </w:pPr>
-                ${currentItemContent}
-            </w:p>
-           
-        `;
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="${styleName}${listId}"/>
+                <w:numPr>
+                    <w:ilvl w:val="${level}"/>
+                    <w:numId w:val="${listId}"/>
+                </w:numPr>
+                <w:ind w:left="${(level + 1) * 360}" w:hanging="360"/>
+            </w:pPr>
+            ${currentItemContent}
+        </w:p>
+    `;
+
+        // 更新编号
+        incrementListNumber(level);
 
         // 处理嵌套列表
         const nestedLists = Array.from(li.children).filter(child => ['ul', 'ol'].includes(child.tagName.toLowerCase()));
         for (const nestedList of nestedLists) {
             const isNestedOrdered = nestedList.tagName.toLowerCase() === 'ol';
+            const nestedStartValue = nestedList.getAttribute('start') ? parseInt(nestedList.getAttribute('start')!) : undefined;
             const nestedItems = Array.from(nestedList.children);
             for (const nestedItem of nestedItems) {
-                result += processListItem(nestedItem as HTMLElement, isNestedOrdered, level + 1, listId);
+                result += processListItem(nestedItem as HTMLElement, isNestedOrdered, level + 1, nestedStartValue);
             }
         }
 
@@ -780,21 +742,17 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                         return `<w:r><w:rPr><w:i/></w:rPr>${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('')}</w:r>`;
                     case 'ul':
                     case 'ol':
-                        const lsId = Math.floor(Date.now() + Math.random() * 1000);
                         const isOrdered = node.tagName.toLowerCase() === 'ol';
+                        const startValue = node.getAttribute('start') ? parseInt(node.getAttribute('start')!) : undefined;
+                        // console.log(node.tagName.toLowerCase(), startValue, level)
+                        // if (isOrdered && !startValue && level == 0) {
+                        //     // resetListState();
+                        //     globalListId = Math.floor(Date.now() + Math.random() * 1000);
+                        // }
                         return Array.from(node.children)
-                            .map(li => processListItem(li as HTMLElement, isOrdered, level, lsId))
-                            .join('') + " <w:p> </w:p>"
-                    // case 'li':
-                    //     return processListItem(node, false, level, listId);
-                    // case 'ul':
-                    // case 'ol':
+                            .map(li => processListItem(li as HTMLElement, isOrdered, level, startValue))
+                            .join('') + " <w:p> </w:p>";
 
-                    //     const items = Array.from(node.children).map((li, i) => {
-                    //         console.log(node.tagName)
-                    //         return `<w:r><w:t>${node.tagName.toLowerCase() === 'ol' ? `${i + 1}.` : '•'} ${processNode(li)}</w:t></w:r>`;
-                    //     }).join('</w:p><w:p>');
-                    //     return `<w:p>${items}</w:p>`;
                     case 'span':
                         const isInlineMath = node.getAttribute('math');
                         if (isInlineMath) {
@@ -877,39 +835,77 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
     }
 
     return Array.from(div.childNodes).map((child: HTMLElement) => {
-        return {
-            html: child.outerHTML,
-            ooxml: processNode(child, false)
-        }
-    }).filter(p => !!p.ooxml || !!p.html).map(({ ooxml, html }) => {
-        // if (!ooxml) {
-        //     return buildOOXML(`<w:br/>`)
-        // }
+        resetListState();
+        const ooxml = processNode(child, false);
         if (!ooxml) {
             return {
                 ooxml: '',
-                html
+                html: child.outerHTML
             }
         }
         return {
-            ooxml: buildOOXML(ooxml, hyperlinks),
-            html
-        }
-    })
-    // const xml = processNode(div, false);
-    // return [{
-    //     ooxml: buildOOXML(xml, hyperlinks),
-    //     html
-    // }]
+            html: child.outerHTML,
+            ooxml: buildOOXML(ooxml, hyperlinks, hasLists),
+        };
+    }).filter(p => !!p.ooxml || !!p.html);
+
 }
 
-function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }> = []) {
-    // `<w:p><w:r><w:t xml:space="preserve">${ooxml}</w:t></w:r></w:p>`
-    // 检查ooxml是否是以<w:r>开头，如果是，用<w:p>包裹
+/**
+ * 修改后的buildOOXML函数
+ */
+function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }> = [], hasLists: boolean = false) {
     let tarOoxml = ooxml.trim();
     if (tarOoxml.startsWith('<w:r>')) {
-        tarOoxml = `<w:p>${ooxml}</w:p>`
+        tarOoxml = `<w:p>${ooxml}</w:p>`;
     }
+
+    // 构建关系部分
+    const relationshipsPart = hasLists ? `
+        <pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml">
+            <pkg:xmlData>
+                <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+                    <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>
+                    <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+                    ${hyperlinks.map(link => `
+                        <Relationship 
+                        Id="${link.id}"
+                        Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"
+                        Target="${link.url}"
+                        TargetMode="External"
+                        />`).join('')}
+                </Relationships>
+            </pkg:xmlData>
+        </pkg:part>` : `
+        <pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml">
+            <pkg:xmlData>
+                <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+                ${hyperlinks.map(link => `
+                    <Relationship 
+                    Id="${link.id}"
+                    Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"
+                    Target="${link.url}"
+                    TargetMode="External"
+                    />`).join('')}
+                </Relationships>
+            </pkg:xmlData>
+        </pkg:part>`;
+
+    // 构建编号和样式部分
+    const numberingPart = hasLists ? `
+        <pkg:part pkg:name="/word/numbering.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml">
+            <pkg:xmlData>
+                ${generateNumberingXml(globalListId)}
+            </pkg:xmlData>
+        </pkg:part>` : '';
+
+    const stylesPart = hasLists ? `
+        <pkg:part pkg:name="/word/styles.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml">
+            <pkg:xmlData>
+                ${generateStylesXml(globalListId)}
+            </pkg:xmlData>
+        </pkg:part>` : '';
+
     return `
         <pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">
           <pkg:part pkg:name="/_rels/.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml" pkg:padding="512">
@@ -919,6 +915,9 @@ function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }
               </Relationships>
             </pkg:xmlData>
           </pkg:part>
+          ${relationshipsPart}
+          ${numberingPart}
+          ${stylesPart}
           <pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml">
             <pkg:xmlData>
              <w:document 
@@ -931,20 +930,7 @@ function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }
             </w:document>
             </pkg:xmlData>
           </pkg:part>
-          <pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml">
-            <pkg:xmlData>
-                <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-                ${hyperlinks.map(link => `
-                    <Relationship 
-                    Id="${link.id}"
-                    Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"
-                    Target="${link.url}"
-                    TargetMode="External"
-                    />`).join('')}
-                </Relationships>
-            </pkg:xmlData>
-          </pkg:part>
-        </pkg:package>`
+        </pkg:package>`;
 }
 
 function escapeXmlSpecialChars(text: string): string {
@@ -1046,12 +1032,7 @@ export async function insertMarkdown2(markdown: string) {
 export async function insertMarkdown(markdown: string) {
     try {
         const sanitizedMarkdown = markdown
-        // .replace(/\\\$[\n\r\s]*/g, "$$")
-        // .replace(/<latex>[\n\r\s]*|[\n\r\s]*<\/latex>/g, "$$")
-        // .replace(/\\\[[\n\r\s]*|[\n\r\s]*\\\]/g, "$$")
-        // .replace(/\\\([\n\r\s]*|[\n\r\s]*\\\)/g, "$$");
-
-        // console.log(sanitizedMarkdown);
+        console.log(sanitizedMarkdown);
         // 插入到Word
         await Word.run(async (context) => {
             let range = context.document.getSelection();
@@ -1059,8 +1040,8 @@ export async function insertMarkdown(markdown: string) {
             const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
             for (let i = 0; i < ooxmls.length; i++) {
                 const { ooxml, html } = ooxmls[i];
-                // console.log(html)
-                // console.log(ooxml)
+                console.log(html)
+                console.log(ooxml)
                 if (!ooxml && !html)
                     continue;
 

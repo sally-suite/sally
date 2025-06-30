@@ -2,7 +2,7 @@
 // @ts-ignore
 import { ITableOption } from "chat-list/types/api/sheet";
 import { pixelsToPoints } from './utils';
-import { insertMarkdown, insertFootnoteToDoc } from './mark-katex-uni'
+import { insertMarkdown, insertFootnoteToDoc } from './mark-katex'
 import { Footnote, ParagraphStyle } from "chat-list/types/api/doc";
 import { runCode } from "./code";
 import { getDocumentSelectedText } from './ooxml-text';

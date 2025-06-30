@@ -2,7 +2,7 @@
 import { PromptType, callPrompt } from './writing/util'
 /* global global, Office, self, window */
 import { insertMarkdown, insertFootnoteToDoc } from '../_share/add-on/mark-katex';
-import { insertMarkdown as insertMarkdownToDoc } from '../_share/add-on/mark-katex-uni';
+import { insertMarkdown as insertMarkdownToDoc } from '../_share/add-on/mark-katex';
 
 import { extractJsonDataFromMd, sleep, StreamingMarkdownProcessor } from 'chat-list/utils';
 import api from '@api/index';

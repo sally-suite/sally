@@ -44,6 +44,10 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   quickReplies = () => {
     return [
       // {
+      //   code: 'test1',
+      //   name: 'test1'
+      // },
+      // {
       //   code: 'test2',
       //   name: 'test2'
       // }
@@ -51,10 +55,20 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   };
   onQuickReply = async (item: QuickReplyItem) => {
     // const { appendMsg, setPlugins, plugins } = this.context;
-    // appendMsg(this.buildChatMessage(mark, 'text'))
-    // docApi.insertText(mark)
-    // const result = extractToolJsonDataFromMd(mark);
-    // console.log(result)
+
+    // // const result = extractToolJsonDataFromMd(mark);
+    // // console.log(result)
+    // if (item.code == 'test1') {
+    //   appendMsg(this.buildChatMessage(mark, 'text'))
+    //   await docApi.insertText(mark)
+    // } else if (item.code == 'test2') {
+    //   const parts: string[] = mark.split('\n\n');
+    //   for (let i = 0; i < parts.length; i++) {
+    //     const part = parts[i];
+    //     await docApi.insertText(part)
+    //   }
+
+    // }
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
