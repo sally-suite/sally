@@ -2,7 +2,7 @@
 // @ts-ignore
 import { ITableOption } from "chat-list/types/api/sheet";
 import { pixelsToPoints } from './utils';
-import { insertMarkdown, insertFootnoteToDoc } from './mark-katex'
+import { insertMarkdown, insertFootnoteToDoc } from './mark-katex-uni'
 import { Footnote, ParagraphStyle } from "chat-list/types/api/doc";
 import { runCode } from "./code";
 import { getDocumentSelectedText } from './ooxml-text';
@@ -10,6 +10,7 @@ import { getDocumentSelectedText } from './ooxml-text';
 const doc = {
     selectedText: ''
 }
+
 let i = 0;
 export const insertText = async (text: string, options: {
     type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown'

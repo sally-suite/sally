@@ -25,7 +25,6 @@ async function getOfficeSelectionData(): Promise<SelectionData> {
 
         const ooxml = selection.getOoxml();
         await context.sync();
-
         return {
             isEmpty: false,
             plainText: selection.text,
