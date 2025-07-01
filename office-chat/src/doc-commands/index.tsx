@@ -8,6 +8,7 @@ import { extractJsonDataFromMd, sleep, StreamingMarkdownProcessor } from 'chat-l
 import api from '@api/index';
 import { getCurrentModelConfig } from 'chat-list/local/local';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
+
 import docApi from '@api/doc';
 
 // Storage keys for localStorage
@@ -275,82 +276,103 @@ async function spellCheck(event: any) {
         return "";
       }
 
-      const text = await docApi.getSelectedText();
-      const messageRange = selection.insertText('Checking...\n', Word.InsertLocation.after);
-
+      // 获取选中文本所在的段落
+      const paragraphs = selection.paragraphs;
+      paragraphs.load(['items', 'text']);
       await context.sync();
+
+      if (paragraphs.items.length === 0) {
+        await showExecutionStatus("No paragraphs found in selection");
+        return "";
+      }
+
+      const messageRange = selection.insertText('Checking spelling...\n', Word.InsertLocation.after);
+      await context.sync();
+
       const { apiKey } = await getCurrentModelConfig();
-      const parts = text.split('\n');
-      for (let i = 0; i < parts.length; i++) {
-        const part = parts[i];
-        if (!part.trim()) {
-          continue;
+
+      // 按段落处理
+      for (let i = 0; i < paragraphs.items.length; i++) {
+        const paragraph = paragraphs.items[i];
+        const paragraphText = paragraph.text.trim();
+
+        if (!paragraphText) {
+          continue; // 跳过空段落
         }
-        const result = await callPrompt('spell_check', part, {
-          model: apiKey ? undefined : DEFAULT_MODEL,
-          stream: true,
-          temperature: 0.8
-        }, (done, result) => {
-          console.log(result)
-        });
+        console.log(paragraphText)
+        try {
+          const result = await callPrompt('spell_check', paragraphText, {
+            model: apiKey ? undefined : DEFAULT_MODEL,
+            stream: true,
+            temperature: 0.8
+          }, () => { });
 
-        if (result) {
-          const comment = extractJsonDataFromMd(result);
-          const { comments = [] } = comment;
+          if (result) {
+            const comment = extractJsonDataFromMd(result);
+            const { comments = [] } = comment;
 
-          for (let i = 0; i < comments.length; i++) {
-            const { original, suggestion, corrected, type } = comments[i];
-            const ranges = selection.search(original);
-            ranges.load('items');
-            await context.sync();
-            if (!ranges.items.length) {
-              continue;
+            // 在当前段落范围内进行搜索和替换
+            for (let j = 0; j < comments.length; j++) {
+              const { original, suggestion, corrected, type } = comments[j];
+
+              // 重要：在段落范围内搜索，而不是在整个选区内搜索
+              const ranges = paragraph.search(original, {
+                matchCase: false,
+                matchWholeWord: false,
+                matchWildcards: false
+              });
+
+              ranges.load('items');
+              await context.sync();
+
+              if (ranges.items.length === 0) {
+                console.log(`Text "${original}" not found in paragraph ${i + 1}`);
+                continue;
+              }
+
+              // 从后往前替换，避免位置偏移问题
+              for (let k = ranges.items.length - 1; k >= 0; k--) {
+                const range = ranges.items[k];
+                try {
+                  // 替换文本
+                  range.insertText(corrected, Word.InsertLocation.replace);
+
+                  // 添加批注
+                  range.insertComment(`${original} → ${corrected}`);
+
+                  await context.sync();
+                } catch (replaceError) {
+                  console.error(`Error replacing text in paragraph ${i + 1}:`, replaceError);
+                }
+              }
             }
-            for (let range of ranges.items) {
-              range.insertText(corrected, Word.InsertLocation.replace);
-              range.insertComment(`${original}->${corrected}`);
-            }
-            await context.sync();
           }
+        } catch (paragraphError) {
+          console.error(`Error processing paragraph ${i + 1}:`, paragraphError);
+          // 继续处理下一个段落
         }
       }
-      // const result = await callPrompt('spell_check', text, {
-      //   model: apiKey ? undefined : DEFAULT_MODEL,
-      //   stream: false,
-      //   temperature: 0.8
-      // });
 
-      // if (result) {
-      //   const comment = extractJsonDataFromMd(result);
-      //   const { comments = [] } = comment;
-
-      //   for (let i = 0; i < comments.length; i++) {
-      //     const { original, suggestion, corrected, type } = comments[i];
-      //     const ranges = selection.search(original);
-      //     ranges.load('items');
-      //     await context.sync();
-      //     if (!ranges.items.length) {
-      //       continue;
-      //     }
-      //     for (let range of ranges.items) {
-      //       range.insertText(corrected, Word.InsertLocation.replace);
-      //       range.insertComment(`${original}->${corrected}`);
-      //     }
-      //     await context.sync();
-      //     await sleep(500);
-      //   }
-      // }
+      // 删除状态消息
       messageRange.delete();
+      await context.sync();
+
+      await showExecutionStatus("Spell check completed!");
     });
+
     event.completed();
   } catch (error) {
-    await Word.run(async (context) => {
-      const selection = context.document.getSelection();
-      selection.insertText(`Sorry, there was an error.\n` + error.toString(), Word.InsertLocation.after);
-      await context.sync();
-    });
-    console.error(error);
-  } finally {
+    try {
+      await Word.run(async (context) => {
+        const selection = context.document.getSelection();
+        selection.insertText(`Sorry, there was an error during spell check.\n${error.toString()}`, Word.InsertLocation.after);
+        await context.sync();
+      });
+    } catch (insertError) {
+      console.error('Error inserting error message:', insertError);
+    }
+
+    console.error('Spell check error:', error);
     event.completed();
   }
 }
@@ -367,48 +389,103 @@ async function grammarCheck(event: any) {
         return "";
       }
 
-      const text = await docApi.getSelectedText();
-      const messageRange = selection.insertText('Checking...\n', Word.InsertLocation.after);
-
+      // 获取选中文本所在的段落
+      const paragraphs = selection.paragraphs;
+      paragraphs.load(['items', 'text']);
       await context.sync();
+
+      if (paragraphs.items.length === 0) {
+        await showExecutionStatus("No paragraphs found in selection");
+        return "";
+      }
+
+      const messageRange = selection.insertText('Checking grammar...\n', Word.InsertLocation.after);
+      await context.sync();
+
       const { apiKey } = await getCurrentModelConfig();
-      const result = await callPrompt('spell_grammar', text, {
-        model: apiKey ? undefined : DEFAULT_MODEL,
-        stream: false,
-        temperature: 0.8
-      });
 
-      if (result) {
-        const comment = extractJsonDataFromMd(result);
-        const { comments = [] } = comment;
+      // 按段落处理
+      for (let i = 0; i < paragraphs.items.length; i++) {
+        const paragraph = paragraphs.items[i];
+        const paragraphText = paragraph.text.trim();
 
-        for (let i = 0; i < comments.length; i++) {
-          const { original, suggestion, corrected, type } = comments[i];
-          const ranges = selection.search(original);
-          ranges.load('items');
-          await context.sync();
-          if (!ranges.items.length) {
-            continue;
+        if (!paragraphText) {
+          continue; // 跳过空段落
+        }
+
+        try {
+          const result = await callPrompt('spell_grammar', paragraphText, {
+            model: apiKey ? undefined : DEFAULT_MODEL,
+            stream: true,
+            temperature: 0.8
+          }, () => { });
+
+          if (result) {
+            const comment = extractJsonDataFromMd(result);
+            const { comments = [] } = comment;
+
+            // 在当前段落范围内进行搜索和替换
+            for (let j = 0; j < comments.length; j++) {
+              const { original, suggestion, corrected, type } = comments[j];
+
+              // 重要：在段落范围内搜索，而不是在整个选区内搜索
+              const ranges = paragraph.search(original, {
+                matchCase: false,
+                matchWholeWord: false,
+                matchWildcards: false
+              });
+
+              ranges.load('items');
+              await context.sync();
+
+              if (ranges.items.length === 0) {
+                console.log(`Text "${original}" not found in paragraph ${i + 1}`);
+                continue;
+              }
+
+              // 从后往前替换，避免位置偏移问题
+              for (let k = ranges.items.length - 1; k >= 0; k--) {
+                const range = ranges.items[k];
+                try {
+                  // 替换文本
+                  range.insertText(corrected, Word.InsertLocation.replace);
+
+                  // 添加批注
+                  range.insertComment(suggestion);
+
+                  await context.sync();
+                } catch (replaceError) {
+                  console.error(`Error replacing text in paragraph ${i + 1}:`, replaceError);
+                }
+              }
+            }
           }
-          for (let range of ranges.items) {
-            range.insertText(corrected, Word.InsertLocation.replace);
-            range.insertComment(suggestion);
-          }
-          await context.sync();
-          await sleep(500);
+        } catch (paragraphError) {
+          console.error(`Error processing paragraph ${i + 1}:`, paragraphError);
+          // 继续处理下一个段落
         }
       }
+
+      // 删除状态消息
       messageRange.delete();
+      await context.sync();
+
+      await showExecutionStatus("Grammar check completed!");
     });
 
+    event.completed();
   } catch (error) {
-    await Word.run(async (context) => {
-      const selection = context.document.getSelection();
-      selection.insertText(`Sorry, there was an error.\n` + error.toString(), Word.InsertLocation.after);
-      await context.sync();
-    });
-    console.error(error);
-  } finally {
+    try {
+      await Word.run(async (context) => {
+        const selection = context.document.getSelection();
+        selection.insertText(`Sorry, there was an error during grammar check.\n${error.toString()}`, Word.InsertLocation.after);
+        await context.sync();
+      });
+    } catch (insertError) {
+      console.error('Error inserting error message:', insertError);
+    }
+
+    console.error('Grammar check error:', error);
     event.completed();
   }
 }

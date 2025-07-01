@@ -132,7 +132,10 @@ Only output the expanded text, maintaining:
 - Appropriate formatting for charts and diagrams
 - Language consistency
 
-INPUT: {{input}}
+INPUT:
+"""
+{{input}}
+"""
 
 OUTPUT:
 [Response in the language INPUT text]

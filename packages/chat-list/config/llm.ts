@@ -1,4 +1,4 @@
-
+import i18n from 'chat-list/locales/i18n'
 export const MODEL_LIST = [
 
     // {
@@ -89,6 +89,12 @@ export const VISION_MODEL_LIST = [
     // },
 ];
 
-export const DEFAULT_MODEL = 'gpt-4o-mini';
+const lang = i18n.resolvedLanguage || 'en-US';
+const MODEL_MAP: any = {
+    'zh-CN': 'deepseek-chat',
+    'en-US': 'gpt-4o-mini'
+}
+
+export const DEFAULT_MODEL = MODEL_MAP[lang] || 'gpt-4o-mini';
 
 export default VISION_MODEL_LIST;
