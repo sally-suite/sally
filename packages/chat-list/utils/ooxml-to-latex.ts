@@ -242,9 +242,10 @@ export function generateDocumentSelectedText(content: ParsedContent): DocumentSe
             parsedContent: content.parsedContent
         };
     } else {
+        const plainTextVersion = getPlainTextVersion(content.parsedContent);
         return {
-            latexVersion: content.plainText,
-            plainVersion: content.plainText,
+            latexVersion: plainTextVersion,
+            plainVersion: plainTextVersion,
             hasFormulas: false,
             parsedContent: content.parsedContent
         };

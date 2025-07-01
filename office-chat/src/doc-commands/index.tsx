@@ -157,7 +157,7 @@ async function showExecutionStatus(message: string) {
 }
 
 Office.onReady(async () => {
-
+  clearExecutionState();
 });
 
 async function getSelectedText() {
@@ -244,7 +244,6 @@ async function generate(name: PromptType, event: any, position: string = Word.In
 
 // Wrap all functions that need debounce protection
 async function makeLonger(event: any) {
-  console.log('makeLonger called');
   return await generate('make_longer', event, 'Replace')
 }
 
@@ -281,35 +280,69 @@ async function spellCheck(event: any) {
 
       await context.sync();
       const { apiKey } = await getCurrentModelConfig();
-      const result = await callPrompt('spell_check', text, {
-        model: apiKey ? undefined : DEFAULT_MODEL,
-        stream: false,
-        temperature: 0.8
-      });
+      const parts = text.split('\n');
+      for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        if (!part.trim()) {
+          continue;
+        }
+        const result = await callPrompt('spell_check', part, {
+          model: apiKey ? undefined : DEFAULT_MODEL,
+          stream: true,
+          temperature: 0.8
+        }, (done, result) => {
+          console.log(result)
+        });
 
-      if (result) {
-        const comment = extractJsonDataFromMd(result);
-        const { comments = [] } = comment;
+        if (result) {
+          const comment = extractJsonDataFromMd(result);
+          const { comments = [] } = comment;
 
-        for (let i = 0; i < comments.length; i++) {
-          const { original, suggestion, corrected, type } = comments[i];
-          const ranges = selection.search(original);
-          ranges.load('items');
-          await context.sync();
-          if (!ranges.items.length) {
-            continue;
+          for (let i = 0; i < comments.length; i++) {
+            const { original, suggestion, corrected, type } = comments[i];
+            const ranges = selection.search(original);
+            ranges.load('items');
+            await context.sync();
+            if (!ranges.items.length) {
+              continue;
+            }
+            for (let range of ranges.items) {
+              range.insertText(corrected, Word.InsertLocation.replace);
+              range.insertComment(`${original}->${corrected}`);
+            }
+            await context.sync();
           }
-          for (let range of ranges.items) {
-            range.insertText(corrected, Word.InsertLocation.replace);
-            range.insertComment(`${original}->${corrected}`);
-          }
-          await context.sync();
-          await sleep(500);
         }
       }
+      // const result = await callPrompt('spell_check', text, {
+      //   model: apiKey ? undefined : DEFAULT_MODEL,
+      //   stream: false,
+      //   temperature: 0.8
+      // });
+
+      // if (result) {
+      //   const comment = extractJsonDataFromMd(result);
+      //   const { comments = [] } = comment;
+
+      //   for (let i = 0; i < comments.length; i++) {
+      //     const { original, suggestion, corrected, type } = comments[i];
+      //     const ranges = selection.search(original);
+      //     ranges.load('items');
+      //     await context.sync();
+      //     if (!ranges.items.length) {
+      //       continue;
+      //     }
+      //     for (let range of ranges.items) {
+      //       range.insertText(corrected, Word.InsertLocation.replace);
+      //       range.insertComment(`${original}->${corrected}`);
+      //     }
+      //     await context.sync();
+      //     await sleep(500);
+      //   }
+      // }
       messageRange.delete();
     });
-
+    event.completed();
   } catch (error) {
     await Word.run(async (context) => {
       const selection = context.document.getSelection();
