@@ -14,6 +14,7 @@
   "private": true,
   "scripts": {
     "build": "rm -rf ../web-chat/public/outlook-chat && NODE_ENV=production node ./script/build-cdn.mjs",
+    "build:desk": "rm -rf ../desk-chat/server/public/outlook-chat && NODE_ENV=production node ./script/build-desk.mjs",
     "dev": "NODE_ENV=development webpack serve --mode development",
     "mock": "NODE_ENV=development MOCK=true webpack serve --config webpack.dev.config.js --mode development --name ",
     "lint": "office-addin-lint check",
@@ -64,6 +65,7 @@
     "rehype-stringify": "^9.0.4",
     "remark-gfm": "^3.0.1",
     "remark-stringify": "^11.0.0",
+    "replace-in-file-webpack-plugin": "^1.0.6",
     "sort-by": "^0.0.2",
     "styled-jsx": "^5.1.2",
     "tailwindcss": "^3.3.3",

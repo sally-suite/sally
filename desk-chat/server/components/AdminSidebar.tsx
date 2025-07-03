@@ -1,4 +1,4 @@
-import { Bot, Calendar, Cloudy, Database, Home, Image, Inbox, Search, Settings, User, User2 } from "lucide-react"
+import { Bot, Grid2x2, Hexagon, Image, Inbox, Search, Settings } from "lucide-react"
 
 import {
     Sidebar,
@@ -10,11 +10,13 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import Button from "./Button"
-import { signOut } from "next-auth/react"
-import SignOutButton from './SignOutButton'
 // Menu items.
 const items = [
+    {
+        title: "Chat",
+        url: "/chat",
+        icon: Bot,
+    },
     {
         title: "Models",
         url: "/admin/models",
@@ -52,17 +54,17 @@ const items = [
     {
         title: "Office Add-in",
         url: "/admin/add-in/office",
-        icon: Settings,
+        icon: Grid2x2,
     },
     {
         title: "WPS Add-in",
         url: "/admin/add-in/wps",
-        icon: Settings,
+        icon: Hexagon,
     },
     {
-        title: "Database",
+        title: "Setting",
         url: "/admin/database",
-        icon: Database,
+        icon: Settings,
     },
     // {
     //     title: "Add Points",
@@ -128,7 +130,6 @@ export function AppSidebar() {
                         </SidebarGroupContent>
                     </SidebarGroup>
                 </div>
-                <SignOutButton />
             </SidebarContent>
         </Sidebar>
     )

@@ -70,13 +70,13 @@ OTHER FEATURES:
 | ------------- | --------------- | -------------- | ------------------------------------------------------------ |
 | Free Plan     | Free            | Free           | 7 days free trial                                            |
 | Flex Plan     | $10/year        | $2/month       | User config their own model,we only supply software          |
-| Lite Plan     | $48/year        | $6/month       | Use gpt-4o in Word/Excel/Powerpoint                          |
-| Standard Plan | $120/year       | $15/month      | Use gpt-4o in Word/Excel/Powerpoint/Outlook/Chrome Extension |
-| Pro Plan      | $180/year       | $20/month      | Use gpt-4o and DALL-E in all platform                        |
+| Lite Plan     | $48/year        | $6/month       | Use GPT-4o-mini,deepseek v2 in Word/Excel/Powerpoint         |
+| Standard Plan | $120/year       | $15/month      | Use GPT-4o in Word/Excel/Powerpoint/Outlook/Chrome Extension |
+| Pro Plan      | $180/year       | $20/month      | Use GPT-4o,CLAUDE-3.7-sonnet and DALL-E in all platform      |
 
 For a more detailed description of prices, refer to the link: https://www.sally.bot/pricing
 
-## EARN ONE-MONTH FREE TRIAL:
+## EARN 7-DAY FREE TRIAL:
 
 Users can get a 7-day free trial membership by the following method, refer to the link: https://www.sally.bot/earn-free-trial
 

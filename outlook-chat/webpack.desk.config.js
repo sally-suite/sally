@@ -5,6 +5,8 @@ const FileManagerPlugin = require("filemanager-webpack-plugin");
 const package = require("./package.json");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 const CustomFunctionsMetadataPlugin = require("custom-functions-metadata-plugin");
+const ReplaceInFileWebpackPlugin = require("replace-in-file-webpack-plugin");
+
 const minimist = require("minimist");
 
 const webpack = require("webpack");
@@ -256,6 +258,18 @@ module.exports = async (env, options) => {
           },
         },
       }),
+      new ReplaceInFileWebpackPlugin([
+        {
+          dir: path.resolve(__dirname, `../desk-chat/server/public/${package.name}/${name}/`),
+          files: ["index.html"],
+          rules: [
+            {
+              search: /https:\/\/cdn[0-9]*\.sally\.bot/g,
+              replace: "",
+            },
+          ],
+        },
+      ]),
     ],
   };
 

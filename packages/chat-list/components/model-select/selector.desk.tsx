@@ -58,7 +58,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         await setModelConfig(id, {
             provider: model.provider,
             model: model.name,
-            apiKey: '',
+            apiKey: 'apikey',
             baseUrl: model.baseUrl || '',
             custom: true
         });
@@ -117,9 +117,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
     const onClose = () => {
         setOpen(false);
     }
-    const setting = () => {
-        window.location.href = "/admin/models";
-    };
+
     const refresh = async () => {
         setLoading(true);
         const list = await getModelsByProvider();
@@ -131,9 +129,21 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         setModels(list);
         // setModelList(list);
         if (list.length > 0) {
-            setModel(list[0].name);
-            setSelectedModel(list[0].name);
-            setProvider(list[0].provider);
+            const model = list[0];
+            setModel(model.name);
+            setSelectedModel(model.name);
+            setProvider(model.provider);
+
+            const id = `${model.provider}_${model.id}`;
+            await setCurrentModelConfigId(id);
+
+            await setModelConfig(id, {
+                provider: model.provider,
+                model: model.name,
+                apiKey: 'apikey',
+                baseUrl: model.baseUrl || '',
+                custom: true
+            });
         }
     }
 
@@ -171,14 +181,15 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                                 >
                                     <RefreshCw className="h-4 w-4" />
                                 </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 rounded-full"
-                                    onClick={setting}
-                                >
-                                    <Settings className="h-4 w-4" />
-                                </Button>
+                                <a href="/admin/models" target='_blank'>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-8 w-8 rounded-full"
+                                    >
+                                        <Settings className="h-4 w-4" />
+                                    </Button>
+                                </a>
                                 <Button
                                     variant="ghost"
                                     size="icon"

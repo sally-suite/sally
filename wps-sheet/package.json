@@ -70,6 +70,7 @@
 		"rehype-stringify": "^9.0.4",
 		"remark-gfm": "^3.0.1",
 		"remark-stringify": "^11.0.0",
+		"replace-in-file-webpack-plugin": "^1.0.6",
 		"sort-by": "^0.0.2",
 		"styled-jsx": "^5.1.2",
 		"tailwindcss": "^3.3.3",
@@ -101,6 +102,7 @@
 		"eslint-config-prettier": "^8.8.0",
 		"eslint-plugin-office-addins": "^2.1.5",
 		"eslint-plugin-react": "^7.32.2",
+		"et-jsapi-declare": "latest",
 		"file-loader": "^6.2.0",
 		"filemanager-webpack-plugin": "^7.0.0",
 		"google-auth-library": "^8.8.0",
@@ -131,7 +133,6 @@
 		"webpack-bundle-analyzer": "^4.5.0",
 		"webpack-cli": "^4.10.0",
 		"webpack-dev-server": "^4.15.2",
-		"et-jsapi-declare": "latest",
 		"wpsjs": "latest"
 	},
 	"prettier": "office-addin-prettier-config"

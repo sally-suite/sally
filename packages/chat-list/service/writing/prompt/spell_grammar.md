@@ -13,6 +13,7 @@ Rules:
 - Preserve the original text's core meaning and intended communication
 - Focus on holistic sentence improvement for problematic sentences only
 - Provide context for each sentence improvement
+- Limit each original field to no more than 200 characters
 - Explain suggested corrections at the sentence level
 - Output your suggestion using the language of the original text
 - If no sentences need correction, return an empty comments array

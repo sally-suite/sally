@@ -44,8 +44,8 @@ async function main() {
   //   return buildProject(project);
   // });
   // await Promise.all(tasks);
-
-  for (const project of projects) {
+  const list = projects;
+  for (const project of list) {
     await buildProject(project);
   }
 

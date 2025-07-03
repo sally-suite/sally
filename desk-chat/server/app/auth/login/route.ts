@@ -3,35 +3,42 @@
  */
 
 import { NextResponse } from "next/server";
-import { checkAccesskey } from "@/service/access";
-import { getAccessToken } from "@/service/auth";
+import { insertAccessKey } from "@/service/access";
 
 export async function POST(req: Request) {
     const { licenseKey } = await req.json();
-    const { valid, data, message } = await checkAccesskey(licenseKey)
-    if (!valid) {
-        return NextResponse.json({ code: 401, data: '', message }, {
+    // 调用https://www.sally.bot/auth/login接口，获取token
+    const response = await fetch('https://www.sally.bot/auth/login', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            licenseKey
+        })
+    });
+    const result: any = await response.json();
+    // 调用https://www.sally.bot/api/check_state接口，获取用户状态
+    if (result.code === 0) {
+        console.log(result.data)
+        await insertAccessKey('empty', result.data)
+        return NextResponse.json({ code: 0, data: '', message: "" }, {
             status: 200,
             headers: {
                 'Access-Control-Allow-Origin': '*',
                 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
                 'Access-Control-Allow-Headers': 'Content-Type, Authorization',
             }
-        });
+        })
     }
-
-    const email = data.email;
-    const token = await getAccessToken(email);
-    const key = token.key
-    return NextResponse.json({ code: 0, data: key, message: "" }, {
-        status: 200,
+    return NextResponse.json({ code: 401, message: 'licenseKey is invalid' }, {
+        status: 401,
         headers: {
             'Access-Control-Allow-Origin': '*',
             'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
             'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-        },
-    });
-
+        }
+    })
 }
 
 export async function GET(req: Request) {

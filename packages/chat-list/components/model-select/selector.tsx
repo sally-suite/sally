@@ -4,7 +4,7 @@ import { Input } from 'chat-list/components/ui/input';
 import { Button } from 'chat-list/components/ui/button';
 import { ChevronDown, Edit3, Search, Settings, Trash2, X, XCircle } from 'lucide-react';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from 'chat-list/components/ui/select';
-import VISION_MODEL_LIST, { MODEL_LIST } from 'chat-list/config/llm';
+import VISION_MODEL_LIST, { DEFAULT_MODEL, MODEL_LIST } from 'chat-list/config/llm';
 import { IProvider, ModelIcon, ModelTip, Providers } from 'chat-list/config/model';
 import { Badge } from '../ui/badge';
 import { cn } from 'chat-list/lib/utils';
@@ -394,8 +394,8 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vis
         setModelList(list);
 
         if (!provider || provider == 'sally') {
-            setModel(list[0].name);
-            setSelectedModel(list[0].name);
+            setModel(DEFAULT_MODEL);
+            setSelectedModel(DEFAULT_MODEL);
             setSelectedProvider('sally');
             setCurrentProvider(null);
         } else {

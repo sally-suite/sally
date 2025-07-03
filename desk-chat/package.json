@@ -1,115 +1,150 @@
 {
-  "name": "desck-chat",
-  "version": "1.5.18",
-  "description": "",
+  "name": "sally",
+  "version": "1.0.0",
+  "description": "Sally Desktop Chat Application",
   "main": "index.js",
+  "homepage": "./",
   "files": [
-    "add-on",
-    "static"
+    "**/*"
   ],
   "private": true,
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "NODE_ENV=development electron .",
-    "dev": "MOCK=false webpack serve --config webpack.dev.config.js --name sally-chat",
-    "mock": "NODE_ENV=development MOCK=true webpack serve --config webpack.dev.config.js --name sally-chat",
-    "build": "NODE_ENV=production node ./script/build-cdn.mjs",
-    "build:dev": "NODE_ENV=development node ./script/build-cdn.mjs",
-    "cdn": "NODE_ENV=production node ./script/build-cdn.mjs",
-    "push": "NODE_ENV=production npm run build && git commit -am release && git push",
-    "push:dev": "NODE_ENV=production npm run build:dev && git commit -am 'release test' && git push",
-    "push:test": "NODE_ENV=test npm run build && git commit -am release && git push"
+    "start:prod": "NODE_ENV=production electron .",
+    "build:server": "cd server && npm run build",
+    "install:server": "cd server && npm install",
+    "prebuild": "npm run build:server",
+    "build": "electron-builder",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac",
+    "build:linux": "electron-builder --linux",
+    "dist": "npm run prebuild && electron-builder",
+    "dist:win": "npm run prebuild && electron-builder --win",
+    "dist:mac": "npm run prebuild && electron-builder --mac",
+    "dist:linux": "npm run prebuild && electron-builder --linux"
   },
   "repository": {
     "type": "git",
     "url": ""
   },
-  "author": "",
+  "author": "Sally Team",
   "license": "ISC",
-  "dependencies": {
-    "@chatui/core": "^2.4.2",
-    "@types/react": "^18.2.15",
-    "@types/react-dom": "^18.2.7",
-    "@types/react-router-dom": "^5.3.3",
-    "autoprefixer": "^10.4.14",
-    "cryptolens": "^1.0.1-4.2",
-    "date-fns": "2.28.0",
-    "default-user-agent": "^1.0.0",
-    "echarts": "^5.4.3",
-    "echarts-for-react": "^3.0.2",
-    "ejs": "^3.1.8",
-    "electron": "^32.1.0",
-    "file-loader": "^6.2.0",
-    "fs-extra": "^11.1.1",
-    "i18next": "^23.11.2",
-    "less": "^4.1.3",
-    "localforage": "^1.10.0",
-    "lucide-react": "^0.274.0",
-    "match-sorter": "^6.3.1",
-    "minimist": "^1.2.5",
-    "moment": "^2.29.1",
-    "node-fetch": "2",
-    "openai-edge": "^1.2.2",
-    "openai-streaming-hooks": "^2.0.0",
-    "ora": "^6.0.1",
-    "os-browserify": "^0.3.0",
-    "postcss": "^8.4.27",
-    "postcss-cli": "^10.1.0",
-    "react": "^18.2.0",
-    "react-audio-visualize": "^1.1.3",
-    "react-dom": "^18.2.0",
-    "react-markdown": "^8.0.7",
-    "react-router-dom": "^6.14.2",
-    "react-syntax-highlighter": "^15.5.0",
-    "recursive-readdir": "^2.2.3",
-    "rehype-stringify": "^9.0.4",
-    "remark-gfm": "^3.0.1",
-    "remark-stringify": "^11.0.0",
-    "sort-by": "^0.0.2",
-    "styled-jsx": "^5.1.2",
-    "tailwindcss": "^3.3.3",
-    "tailwindcss-animate": "^1.0.7",
-    "unified": "^10.1.2",
-    "url-loader": "^4.1.1"
-  },
   "devDependencies": {
-    "@babel/core": "^7.16.5",
-    "@babel/plugin-transform-runtime": "^7.16.5",
-    "@babel/preset-env": "^7.16.5",
-    "@babel/preset-react": "^7.16.5",
-    "@babel/preset-typescript": "^7.16.5",
-    "@google/clasp": "^2.4.1",
-    "@types/ejs": "^3.1.1",
-    "@types/node": "^18.16.3",
-    "@types/oauth": "^0.9.1",
-    "@typescript-eslint/eslint-plugin": "^5.56.0",
-    "@typescript-eslint/parser": "^5.56.0",
-    "babel-loader": "^8.2.3",
-    "css-loader": "^6.5.1",
-    "eslint": "^8.36.0",
-    "eslint-config-prettier": "^8.8.0",
-    "eslint-plugin-react": "^7.32.2",
-    "filemanager-webpack-plugin": "^7.0.0-alpha.0",
-    "html-inline-script-webpack-plugin": "^2.0.3",
-    "html-webpack-plugin": "^5.5.0",
-    "less-loader": "^10.2.0",
-    "lint-staged": "^13.2.0",
-    "minimist": "^1.2.5",
-    "postcss-loader": "^6.2.1",
-    "prettier": "2.8.7",
-    "raw-loader": "^4.0.2",
-    "sass-loader": "^12.4.0",
-    "style-loader": "^3.3.1",
-    "svg-sprite-loader": "^6.0.11",
-    "svg-transform-loader": "^2.0.13",
-    "svgo-loader": "^4.0.0",
-    "ts-loader": "^9.2.6",
-    "ts-node": "^10.9.1",
-    "typescript": "^4.5.4",
-    "webpack": "^5.65.0",
-    "webpack-bundle-analyzer": "^4.5.0",
-    "webpack-cli": "^4.10.0",
-    "webpack-dev-server": "^4.15.2"
+    "electron": "^32.1.0",
+    "electron-builder": "^24.0.0"
+  },
+  "build": {
+    "appId": "com.sally.desktop-chat",
+    "productName": "Sally Desktop Chat",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.js",
+      "server/**/*",
+      "!server/node_modules/**/*",
+      "!server/.next/cache/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "server/node_modules",
+        "to": "server/node_modules",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "assets/icon.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "assets/entitlements.mac.plist",
+      "entitlementsInherit": "assets/entitlements.mac.plist"
+    },
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "ia32"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64",
+            "ia32"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "icon": "assets/icon.png",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Office"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Sally Desktop Chat"
+    },
+    "dmg": {
+      "title": "Sally Desktop Chat",
+      "backgroundColor": "#ffffff",
+      "window": {
+        "width": 540,
+        "height": 380
+      },
+      "contents": [
+        {
+          "x": 410,
+          "y": 230,
+          "type": "link",
+          "path": "/Applications"
+        },
+        {
+          "x": 130,
+          "y": 230,
+          "type": "file"
+        }
+      ]
+    }
   },
   "lint-staged": {
     "*.{ts,tsx}": [

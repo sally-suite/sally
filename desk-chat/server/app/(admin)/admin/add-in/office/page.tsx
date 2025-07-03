@@ -1441,6 +1441,13 @@ export default function Manifest() {
     document.body.removeChild(a)
     window.URL.revokeObjectURL(url)
   }
+  useEffect(() => {
+    const hostname = window.location.hostname;
+    const port = window.location.port;
+    const protocol = window.location.protocol;
+    const url = `${protocol}//${hostname}${port ? `:${port}` : ''}`;
+    setHostname(url)
+  }, [])
 
   return (
     <div className="container mx-auto py-2">

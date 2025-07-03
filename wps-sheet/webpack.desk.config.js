@@ -6,6 +6,8 @@ const FileManagerPlugin = require("filemanager-webpack-plugin");
 const package = require("./package.json");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 const CustomFunctionsMetadataPlugin = require("custom-functions-metadata-plugin");
+const ReplaceInFileWebpackPlugin = require("replace-in-file-webpack-plugin");
+
 const minimist = require("minimist");
 
 const webpack = require("webpack");
@@ -16,7 +18,6 @@ const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 
 const urlDev = "https://localhost:3001/";
-const urlProd = `https://www.sally.bot/${package.name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 const publicPath = `/${package.name}/${name}/`;
 
 // async function getHttpsOptions() {
@@ -201,6 +202,13 @@ module.exports = async (env, options) => {
             from: `src/${name}/publish*.html`,
             to: path.resolve(__dirname, `dist/${name}/[name][ext]`),
             noErrorOnMissing: true,
+            transform(content) {
+              if (isProd) {
+                return content.toString().replace(new RegExp("https://www.sally.bot", "g"), "{hostname}");
+              } else {
+                return content;
+              }
+            },
           },
         ],
       }),
@@ -223,6 +231,18 @@ module.exports = async (env, options) => {
           },
         },
       }),
+      new ReplaceInFileWebpackPlugin([
+        {
+          dir: path.resolve(__dirname, `../desk-chat/server/public/${package.name}/${name}/`),
+          files: ["index.html"],
+          rules: [
+            {
+              search: /https:\/\/cdn[0-9]*\.sally\.bot/g,
+              replace: "",
+            },
+          ],
+        },
+      ]),
     ],
   };
 

@@ -3,8 +3,6 @@
  */
 
 import { NextResponse } from "next/server";
-import Models from "@/models/user_models";
-import { ProviderBaseUrl } from "@/constants/llm-model";
 import OpenAI from "openai";
 import UserProviders from "@/models/user_providers";
 

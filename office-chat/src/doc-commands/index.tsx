@@ -1,3 +1,5 @@
+/// <reference types="office-js" />
+
 // import docApi from '@api/doc'
 import { PromptType, callPrompt } from './writing/util'
 /* global global, Office, self, window */
@@ -291,6 +293,205 @@ async function spellCheck(event: any) {
 
       const { apiKey } = await getCurrentModelConfig();
 
+      // 按字符数合并段落处理
+      const batches = createParagraphBatches(paragraphs.items);
+
+      for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
+        const batch = batches[batchIndex];
+
+        try {
+          // 合并批次中所有段落的文本
+          const batchText = batch.paragraphs.map(p => p.text.trim()).join('\n\n');
+
+          if (!batchText) {
+            continue; // 跳过空批次
+          }
+          console.log(batchText)
+          const result = await callPrompt('spell_check', batchText, {
+            model: apiKey ? undefined : DEFAULT_MODEL,
+            stream: true,
+            temperature: 0.8
+          }, () => { });
+
+          if (result) {
+            const comment = extractJsonDataFromMd(result);
+            const { comments = [] } = comment;
+
+            // 在批次中的每个段落中搜索和替换
+            for (let j = 0; j < comments.length; j++) {
+              const { original, suggestion, corrected, type } = comments[j];
+
+              // 在批次的所有段落中搜索
+              for (let k = 0; k < batch.paragraphs.length; k++) {
+                const paragraph = batch.paragraphs[k];
+
+                const ranges = paragraph.search(original, {
+                  matchCase: false,
+                  matchWholeWord: false,
+                  matchWildcards: false
+                });
+
+                ranges.load('items');
+                await context.sync();
+
+                if (ranges.items.length === 0) {
+                  continue; // 在这个段落中没找到，继续下一个段落
+                }
+
+                // 从后往前替换，避免位置偏移问题
+                for (let l = ranges.items.length - 1; l >= 0; l--) {
+                  const range = ranges.items[l];
+                  try {
+                    // 替换文本
+                    range.insertText(corrected, Word.InsertLocation.replace);
+
+                    // 添加批注
+                    range.insertComment(`${original} → ${corrected}`);
+
+                    await context.sync();
+                  } catch (replaceError) {
+                    console.error(`Error replacing text in batch ${batchIndex + 1}, paragraph ${k + 1}:`, replaceError);
+                  }
+                }
+              }
+            }
+          }
+        } catch (batchError) {
+          console.error(`Error processing batch ${batchIndex + 1}:`, batchError);
+          // 继续处理下一个批次
+        }
+      }
+
+      // 删除状态消息
+      messageRange.delete();
+      await context.sync();
+
+      await showExecutionStatus("Spell check completed!");
+    });
+
+    event.completed();
+  } catch (error) {
+    try {
+      await Word.run(async (context) => {
+        const selection = context.document.getSelection();
+        selection.insertText(`Sorry, there was an error during spell check.\n${error.toString()}`, Word.InsertLocation.after);
+        await context.sync();
+      });
+    } catch (insertError) {
+      console.error('Error inserting error message:', insertError);
+    }
+
+    console.error('Spell check error:', error);
+    event.completed();
+  } finally {
+    event.completed();
+  }
+}
+
+// 辅助函数：按字符数创建段落批次
+function createParagraphBatches(paragraphs: Word.Paragraph[]): Array<{ paragraphs: Word.Paragraph[], totalChars: number }> {
+  const MIN_BATCH_CHARS = 1000; // 最小批次字符数
+  const MAX_BATCH_CHARS = 2000; // 最大批次字符数
+
+  const batches: any[] = [];
+  let currentBatch: any[] = [];
+  let currentChars = 0;
+
+  for (let i = 0; i < paragraphs.length; i++) {
+    const paragraph = paragraphs[i];
+    const paragraphText = paragraph.text.trim();
+
+    // 跳过空段落
+    if (!paragraphText) {
+      continue;
+    }
+
+    const paragraphChars = paragraphText.length;
+
+    // 如果单个段落就超过最大限制，单独成批
+    if (paragraphChars > MAX_BATCH_CHARS) {
+      // 先处理当前批次（如果有内容）
+      if (currentBatch.length > 0) {
+        batches.push({
+          paragraphs: [...currentBatch],
+          totalChars: currentChars
+        });
+        currentBatch = [];
+        currentChars = 0;
+      }
+
+      // 超长段落单独成批
+      batches.push({
+        paragraphs: [paragraph],
+        totalChars: paragraphChars
+      });
+      continue;
+    }
+
+    // 检查加入当前段落后是否超过最大限制
+    if (currentChars + paragraphChars > MAX_BATCH_CHARS && currentBatch.length > 0) {
+      // 当前批次已满，先提交
+      batches.push({
+        paragraphs: [...currentBatch],
+        totalChars: currentChars
+      });
+      currentBatch = [];
+      currentChars = 0;
+    }
+
+    // 将段落加入当前批次
+    currentBatch.push(paragraph);
+    currentChars += paragraphChars;
+
+    // 如果达到最小阈值且这是最后一个段落，或者已经达到合适的大小
+    if (currentChars >= MIN_BATCH_CHARS && (i === paragraphs.length - 1 || currentChars >= MAX_BATCH_CHARS * 0.8)) {
+      batches.push({
+        paragraphs: [...currentBatch],
+        totalChars: currentChars
+      });
+      currentBatch = [];
+      currentChars = 0;
+    }
+  }
+
+  // 处理剩余的段落
+  if (currentBatch.length > 0) {
+    batches.push({
+      paragraphs: [...currentBatch],
+      totalChars: currentChars
+    });
+  }
+
+  return batches;
+}
+
+async function spellCheck2(event: any) {
+  try {
+    await Word.run(async (context) => {
+      const selection = context.document.getSelection();
+      selection.load(['isEmpty']);
+      await context.sync();
+
+      if (selection.isEmpty) {
+        await showExecutionStatus("Please select text to check first");
+        return "";
+      }
+
+      // 获取选中文本所在的段落
+      const paragraphs = selection.paragraphs;
+      paragraphs.load(['items', 'text']);
+      await context.sync();
+
+      if (paragraphs.items.length === 0) {
+        await showExecutionStatus("No paragraphs found in selection");
+        return "";
+      }
+
+      const messageRange = selection.insertText('Checking spelling...\n', Word.InsertLocation.after);
+      await context.sync();
+
+      const { apiKey } = await getCurrentModelConfig();
+
       // 按段落处理
       for (let i = 0; i < paragraphs.items.length; i++) {
         const paragraph = paragraphs.items[i];
@@ -377,7 +578,133 @@ async function spellCheck(event: any) {
   }
 }
 
+// 语法检查函数 - 基础版本（使用批处理）
 async function grammarCheck(event: any) {
+  try {
+    await Word.run(async (context) => {
+      const selection = context.document.getSelection();
+      selection.load(['isEmpty']);
+      await context.sync();
+
+      if (selection.isEmpty) {
+        await showExecutionStatus("Please select text to check first");
+        return "";
+      }
+
+      // 获取选中文本所在的段落
+      const paragraphs = selection.paragraphs;
+      paragraphs.load(['items', 'text']);
+      await context.sync();
+
+      if (paragraphs.items.length === 0) {
+        await showExecutionStatus("No paragraphs found in selection");
+        return "";
+      }
+
+      const messageRange = selection.insertText('Checking grammar...\n', Word.InsertLocation.after);
+      await context.sync();
+
+      const { apiKey } = await getCurrentModelConfig();
+
+      // 按字符数合并段落处理
+      const batches = createParagraphBatches(paragraphs.items);
+
+      for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
+        const batch = batches[batchIndex];
+
+        try {
+          // 合并批次中所有段落的文本
+          const batchText = batch.paragraphs.map(p => p.text.trim()).join('\n\n');
+
+          if (!batchText) {
+            continue; // 跳过空批次
+          }
+          console.log(batchText)
+          const result = await callPrompt('spell_grammar', batchText, {
+            model: apiKey ? undefined : DEFAULT_MODEL,
+            stream: true,
+            temperature: 0.8,
+          }, () => { });
+
+          if (result) {
+            const comment = extractJsonDataFromMd(result);
+            const { comments = [] } = comment;
+
+            // 在批次中的每个段落中搜索和替换
+            for (let j = 0; j < comments.length; j++) {
+              const { original, suggestion, corrected, type } = comments[j];
+
+              // 在批次的所有段落中搜索
+              for (let k = 0; k < batch.paragraphs.length; k++) {
+                const paragraph = batch.paragraphs[k];
+
+                const ranges = paragraph.search(original, {
+                  matchCase: false,
+                  matchWholeWord: false,
+                  matchWildcards: false
+                });
+
+                ranges.load('items');
+                await context.sync();
+
+                if (ranges.items.length === 0) {
+                  continue; // 在这个段落中没找到，继续下一个段落
+                }
+
+                // 从后往前替换，避免位置偏移问题
+                for (let l = ranges.items.length - 1; l >= 0; l--) {
+                  const range = ranges.items[l];
+                  try {
+                    // 替换文本
+                    range.insertText(corrected, Word.InsertLocation.replace);
+
+                    // 添加批注
+                    range.insertComment(suggestion);
+
+                    await context.sync();
+                  } catch (replaceError) {
+                    console.error(`Error replacing text in batch ${batchIndex + 1}, paragraph ${k + 1}:`, replaceError);
+                  }
+                }
+              }
+
+              // 添加延时，避免操作过快
+              await sleep(500);
+            }
+          }
+        } catch (batchError) {
+          console.error(`Error processing batch ${batchIndex + 1}:`, batchError);
+          // 继续处理下一个批次
+        }
+      }
+
+      // 删除状态消息
+      messageRange.delete();
+      await context.sync();
+
+      await showExecutionStatus("Grammar check completed!");
+    });
+
+    event.completed();
+  } catch (error) {
+    try {
+      await Word.run(async (context) => {
+        const selection = context.document.getSelection();
+        selection.insertText(`Sorry, there was an error during grammar check.\n${error.toString()}`, Word.InsertLocation.after);
+        await context.sync();
+      });
+    } catch (insertError) {
+      console.error('Error inserting error message:', insertError);
+    }
+
+    console.error('Grammar check error:', error);
+    event.completed();
+  } finally {
+    event.completed();
+  }
+}
+
+async function grammarCheck2(event: any) {
   try {
     await Word.run(async (context) => {
       const selection = context.document.getSelection();

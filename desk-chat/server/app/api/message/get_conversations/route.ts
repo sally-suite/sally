@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
 
 export async function GET(req: NextRequest) {
   const searchParams = req.nextUrl.searchParams
-  const limit: number = Number(searchParams.get('limit') || 50);
+  const limit = Number(searchParams.get('limit') || 50);
   const offset = Number(searchParams.get('offset') || 0);
   const list = await conversations.findAll({
     order: [["createdAt", "DESC"]],

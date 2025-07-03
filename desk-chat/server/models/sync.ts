@@ -1,8 +1,8 @@
 
 
 import sequelize from './db'
-// import './agents'
-// import './access_key'
+import './agents'
+import './access_key'
 // import './agent_store'
 import './bookmarks'
 import './config'

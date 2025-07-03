@@ -21,7 +21,7 @@ export default function RootLayout({
             <SidebarProvider>
                 <AppSidebar />
                 <main className='w-full h-screen flex flex-col overflow-hidden '>
-                    <SidebarTrigger />
+                    <SidebarTrigger className=' absolute' />
                     <AlertProvider>
                         <div className='p-0 w-full flex-1 overflow-y-auto'>
                             {children}

@@ -570,7 +570,7 @@
 
         function LoadPublishAddons() {
             var addonList = document.getElementById("addonList");
-            var curList = [{"name":"wps-sheet","addonType":"et","online":"true","multiUser":"true","url":"https://www.sally.bot/wps-sheet/entry/"},{"name":"wps-doc","addonType":"wps","online":"true","multiUser":"true","url":"https://www.sally.bot/wps-doc/entry/"}];
+            var curList = [{"name":"wps-sheet","addonType":"et","online":"true","multiUser":"true","url":"{hostname}/wps-sheet/entry/"},{"name":"wps-doc","addonType":"wps","online":"true","multiUser":"true","url":"{hostname}/wps-doc/entry/"}];
             curList.forEach(function (element) {
                 var param = JSON.stringify(element).replace("\"", "\'");
                 UpdateElement(element, 'enable')

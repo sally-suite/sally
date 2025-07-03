@@ -3,6 +3,7 @@ const CopyWebpackPlugin = require("copy-webpack-plugin");
 const CustomFunctionsMetadataPlugin = require("custom-functions-metadata-plugin");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 const FileManagerPlugin = require("filemanager-webpack-plugin");
+const ReplaceInFileWebpackPlugin = require("replace-in-file-webpack-plugin");
 
 const path = require("path");
 const package = require("./package.json");
@@ -213,6 +214,18 @@ module.exports = async (env, options) => {
           },
         },
       }),
+      new ReplaceInFileWebpackPlugin([
+        {
+          dir: path.resolve(__dirname, `../desk-chat/server/public/${package.name}/`),
+          files: ["functions.html", "taskpane.html"],
+          rules: [
+            {
+              search: /https:\/\/cdn[0-9]*\.sally\.bot/g,
+              replace: "",
+            },
+          ],
+        },
+      ]),
     ],
   };
 

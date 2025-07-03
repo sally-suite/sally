@@ -6,7 +6,7 @@ import {
   removeLineBreaks, openDialog, insertFootnote, setTitleStyle, setParagraphStyle, setTableStyle, setImageStyle
 } from '../add-on/doc'
 
-import { setListStyleByLevel, setListStyle } from '../add-on/doc-style';
+// import { setListStyleByLevel, setListStyle } from '../add-on/doc-style';
 
 import { generateDocumentReferences } from '../add-on/doc-references';
 
@@ -33,7 +33,7 @@ class DocServiceMock implements IDocService {
   setTitleStyle = setTitleStyle;
   setParagraphStyle = setParagraphStyle;
   setTableStyle = setTableStyle;
-  setListStyle = setListStyle;
+  // setListStyle = setListStyle;
   setImageStyle = setImageStyle;
 }
 export default new DocServiceMock();

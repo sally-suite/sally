@@ -248,6 +248,7 @@ export default function Component() {
             apiKey: e.target.value,
         })
         selectedProvider.apiKey = e.target.value;
+        loadModels();
     }
 
     const onSelectProvider = (providerId: string) => {
@@ -337,9 +338,9 @@ export default function Component() {
     return (
         <div className="flex h-full bg-background">
             {/* Left Sidebar - Providers */}
-            <div className="w-80 border-r bg-muted/30 p-4 flex flex-col">
+            <div className="w-80 border-r bg-muted/30 p-4 pt-6 flex flex-col">
                 <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-lg font-semibold">Providers</h2>
+                    <h2 className="text-lg px-2 font-semibold">Providers</h2>
                     <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                         <DialogTrigger asChild>
                             <Button size="sm" className="h-8 w-8" variant="outline">
@@ -451,7 +452,7 @@ export default function Component() {
                     <div className="h-full flex flex-col">
                         <div className="mb-6 flex items-center justify-between">
                             <div>
-                                <h1 className="text-2xl font-bold">{selectedProvider.name} Models</h1>
+                                <h1 className="text-lg font-bold">{selectedProvider.name} Models</h1>
                             </div>
                             <Dialog open={isAddModelDialogOpen} onOpenChange={setIsAddModelDialogOpen}>
                                 <DialogTrigger asChild>
@@ -560,10 +561,8 @@ export default function Component() {
                 {selectedProvider && selectedProvider.id != 'all' && (
                     <div className="h-full flex flex-col">
                         <div className="mb-6 flex items-center justify-between">
-                            <div>
-                                <h1 className="text-2xl font-bold">{selectedProvider.name} Models</h1>
-                                <p className="text-muted-foreground">Manage models for {selectedProvider.name}</p>
-                            </div>
+                            <h1 className="text-lg font-bold">{selectedProvider.name} Models</h1>
+
                             <Dialog open={isAddModelDialogOpen} onOpenChange={setIsAddModelDialogOpen}>
                                 <DialogTrigger asChild>
                                     <Button size="sm" className="h-8 w-8" variant="outline">

@@ -30,7 +30,7 @@ class UserService implements IUserService {
         return result;
     };
     sentMessage? = async (message: IUserMessage) => {
-        await api.sentMessage(message);
+        // await api.sentMessage(message);
     };
     getAgent = async (id: string) => {
         return await api.getAgent({ id });

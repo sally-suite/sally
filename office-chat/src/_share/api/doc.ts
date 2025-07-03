@@ -3,7 +3,7 @@ import { IChatWithPromptOptions, IDocService } from 'chat-list/types/api/doc'
 import {
   insertText, insertTable, getSelectedText, registSelectEvent, runScript,
   insertImage, getDocumentContent, getSelectedImageInfo, deselect, insertParagraph, insertTitle,
-  removeLineBreaks, openDialog, insertFootnote, setTitleStyle, setParagraphStyle, setTableStyle, setListStyle, setImageStyle
+  removeLineBreaks, openDialog, insertFootnote, setTitleStyle, setParagraphStyle, setTableStyle, setImageStyle
 } from '../add-on/doc'
 
 import { generateDocumentReferences } from '../add-on/doc-references';
@@ -31,7 +31,7 @@ class DocServiceMock implements IDocService {
   setTitleStyle = setTitleStyle;
   setParagraphStyle = setParagraphStyle;
   setTableStyle = setTableStyle;
-  setListStyle = setListStyle;
+  // setListStyle = setListStyle;
   setImageStyle = setImageStyle;
 }
 export default new DocServiceMock();

@@ -15,7 +15,7 @@ export default function Database() {
                 <h1 className="text-2xl font-bold">Database</h1>
             </div>
             <Button onClick={initDatabase}>
-                Initlize database
+                Reset Database
             </Button>
         </div>
 

@@ -8,6 +8,8 @@ const FileManagerPlugin = require('filemanager-webpack-plugin');
 const HtmlInlineScriptPlugin = require('html-inline-script-webpack-plugin');
 const BundleAnalyzerPlugin =
   require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
+const ReplaceInFileWebpackPlugin = require('replace-in-file-webpack-plugin');
+
 const package = require('./package.json');
 const isProd = process.env.NODE_ENV === 'production';
 const publicPath = isProd ? `` : `http://localhost:3000`;
@@ -212,5 +214,20 @@ module.exports = {
         },
       },
     }),
+    new ReplaceInFileWebpackPlugin([
+      {
+        dir: path.resolve(
+          __dirname,
+          `../desk-chat/server/public/${package.name}/${name}/`
+        ),
+        files: ['index.html'],
+        rules: [
+          {
+            search: /https:\/\/cdn[0-9]*\.sally\.bot/g,
+            replace: '',
+          },
+        ],
+      },
+    ]),
   ],
 };

@@ -4,7 +4,6 @@ import "@/public/css/menu-button.css";
 
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import AuthProvider from "@/components/AuthProvider";
 import { AlertProvider } from "@/components/Alert";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -44,7 +43,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={inter.className}>
         <AlertProvider>
-          <AuthProvider>{children}</AuthProvider>
+          {children}
         </AlertProvider>
       </body>
     </html>
