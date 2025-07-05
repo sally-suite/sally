@@ -1,6 +1,4 @@
 
-import { OpenAIClient, AzureKeyCredential } from "@azure/openai";
-import { getEndPoint } from "@/constants/endpoint";
 import { IGetImagesOptions } from "@/types/image";
 
 

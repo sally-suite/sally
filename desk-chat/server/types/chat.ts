@@ -1,4 +1,3 @@
-import { ChatCompletionFunctions } from "openai-edge";
 
 export interface Message {
   role: Role;
@@ -26,7 +25,7 @@ export interface IChatRequest {
   top_p?: number;
   frequency_penalty?: number;
   presence_penalty?: number;
-  functions?: ChatCompletionFunctions[];
+  functions?: any[];
   tools?: ToolFunction[];
   stream?: boolean;
   response_format?: { type: string }
@@ -35,7 +34,7 @@ export interface IChatRequest {
 
 export interface ToolFunction {
   type: 'function';
-  function: ChatCompletionFunctions
+  function: any
 }
 
 export interface FunctionCall {

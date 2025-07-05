@@ -1,104 +1,169 @@
-# Electron 应用打包配置完成
+# Electron 应用 Node 环境打包解决方案
 
-## 📋 配置概览
+## 问题描述
 
-你的 Sally Desktop Chat Electron 应用已经成功配置了打包功能。以下是已完成的配置：
+打包后的 Electron 应用运行时出现错误：
 
-### ✅ 已完成的配置
-
-1. **package.json 更新**
-
-   - 添加了完整的 electron-builder 配置
-   - 配置了 Windows、macOS 和 Linux 平台的打包选项
-   - 添加了所有必要的打包脚本
-
-2. **macOS 权限配置**
-
-   - 创建了 `assets/entitlements.mac.plist` 文件
-   - 配置了必要的安全权限
-
-3. **文档和工具**
-   - `BUILD.md` - 详细的打包指南
-   - `assets/README.md` - 图标文件说明
-   - `test-build.js` - 配置验证脚本
-
-## 🚀 立即开始打包
-
-### 方法一：快速打包（推荐）
-
-```bash
-cd desk-chat
-npm install
-npm run install:server
-npm run dist
+```
+npm not found: Command failed: /Applications/Sally.app/Contents/Resources/node/node-v20.19.3-darwin-arm64/bin/pm --version env: node: No such file or directory
 ```
 
-### 方法二：特定平台打包
+## 问题分析
 
-```bash
-# Windows 平台
-npm run dist:win
+1. **路径错误**：错误信息显示的是`pm`而不是`npm`，可能是路径截断或拷贝错误
+2. **环境变量问题**：`env: node: No such file or directory`说明 node 可执行文件路径不在环境变量中
+3. **打包配置问题**：node 环境没有正确打包到应用中
 
-# macOS 平台
-npm run dist:mac
+## 解决方案
 
-# Linux 平台
-npm run dist:linux
+### 1. 修复 package.json 配置
+
+确保 node 环境作为 extraResources 正确打包：
+
+```json
+{
+  "build": {
+    "extraResources": [
+      {
+        "from": "server",
+        "to": "server",
+        "filter": ["**/*"]
+      },
+      {
+        "from": "node",
+        "to": "node",
+        "filter": ["**/*"]
+      }
+    ]
+  }
+}
 ```
 
-## 📦 打包输出
+### 2. 修复 npm-utils.js 路径处理
 
-打包完成后，安装包将在 `dist/` 目录下：
+主要修改：
 
-- **Windows**: `.exe` 安装程序和便携版
-- **macOS**: `.dmg` 安装包和 `.zip` 压缩包
-- **Linux**: `.AppImage` 和 `.deb` 包
+- 简化路径逻辑，只使用 extraResources 路径
+- 改进 npm 可用性检查，使用打包的 node 来执行 npm
+- 添加更好的错误处理和回退机制
 
-## 🎨 图标配置（可选）
+关键函数：
 
-如果你想自定义应用图标，请将以下文件放入 `assets/` 目录：
+```javascript
+function getBundledNodePath() {
+  if (app && app.isPackaged) {
+    // 打包后的应用，node目录作为extraResources直接放在Resources下
+    return path.join(
+      process.resourcesPath,
+      'node',
+      'node-v20.19.3-darwin-arm64',
+      'bin'
+    );
+  } else {
+    // 开发环境
+    return path.join(
+      __dirname,
+      '..',
+      'node',
+      'node-v20.19.3-darwin-arm64',
+      'bin'
+    );
+  }
+}
 
-- `icon.icns` (macOS, 1024x1024)
-- `icon.ico` (Windows, 256x256)
-- `icon.png` (Linux, 512x512)
+function checkNpmAvailable(logMessage) {
+  // 使用打包的node来执行npm检查
+  if (fs.existsSync(bundledNodeExecutable) && fs.existsSync(npmPath)) {
+    exec(
+      bundledNodeExecutable + ' "' + absoluteNpmPath + '" --version',
+      callback
+    );
+  }
+}
+```
 
-没有图标也可以正常打包，会使用默认的 Electron 图标。
+### 3. 修复 server-manager.js 执行逻辑
 
-## 🔧 自定义配置
+主要修改：
 
-### 修改应用信息
+- 确保 npm 路径是绝对路径
+- 使用打包的 node 来执行 npm 脚本
+- 正确设置环境变量 PATH
 
-编辑 `package.json` 中的：
+关键代码：
 
-- `name` - 应用内部名称
-- `version` - 版本号
-- `description` - 应用描述
-- `author` - 作者信息
+```javascript
+if (fs.existsSync(bundledNodeExecutable)) {
+  // 确保npm路径是绝对路径
+  var absoluteNpmPath = path.isAbsolute(npmPath)
+    ? npmPath
+    : path.resolve(npmPath);
 
-### 修改显示名称
+  // 使用打包的node来执行npm脚本
+  nextProcess = spawn(
+    bundledNodeExecutable,
+    [absoluteNpmPath, 'run', command],
+    {
+      cwd: serverPath,
+      stdio: 'pipe',
+      shell: false,
+      detached: false,
+      env: env,
+    }
+  );
+}
+```
 
-在 `package.json` 的 `build.productName` 字段修改用户看到的应用名称。
+### 4. 环境变量配置
 
-## 📝 注意事项
+确保 PATH 包含打包的 node 路径：
 
-1. **首次打包**可能需要下载一些依赖，请耐心等待
-2. **macOS 用户**可能需要在系统偏好设置中允许运行未签名应用
-3. **Windows 用户**可能会看到安全警告，选择"仍要运行"即可
-4. **跨平台打包**需要在对应的操作系统上进行
+```javascript
+if (process.platform === 'darwin') {
+  env.PATH = [
+    bundledNodePath,
+    '/usr/local/bin',
+    '/opt/homebrew/bin',
+    '/usr/bin',
+    '/bin',
+    process.env.PATH,
+  ].join(':');
+}
+```
 
-## 🆘 遇到问题？
+## 测试验证
 
-1. 运行 `node test-build.js` 检查配置
-2. 查看 `BUILD.md` 获取详细说明
-3. 确保所有依赖都已正确安装
+### 开发环境测试
 
-## 🎉 下一步
+运行测试脚本验证 node 环境：
 
-配置已完成，你现在可以：
+```bash
+cd desk-chat && node test-node-bundling.js
+```
 
-1. 立即开始打包测试
-2. 根据需要添加应用图标
-3. 自定义应用信息和配置
-4. 分发你的应用给用户
+### 打包后测试
 
-祝你打包顺利！🚀
+1. 重新打包应用：`npm run build:mac`
+2. 安装并运行应用
+3. 检查日志确认 node 和 npm 路径正确
+
+## 关键要点
+
+1. **不使用 asarUnpack**：node 环境应该作为 extraResources 打包，不需要 asarUnpack
+2. **绝对路径**：确保所有路径都是绝对路径，避免相对路径问题
+3. **环境变量**：正确设置 PATH 环境变量包含打包的 node 路径
+4. **错误处理**：添加回退机制，如果打包的 node 不可用则使用系统 node
+5. **路径验证**：在使用前验证所有路径和可执行文件是否存在
+
+## 文件修改清单
+
+- ✅ `package.json` - 修复 extraResources 配置
+- ✅ `modules/npm-utils.js` - 修复路径处理和 npm 检查逻辑
+- ✅ `modules/server-manager.js` - 修复 node 执行逻辑
+- ✅ `test-node-bundling.js` - 添加测试脚本
+
+## 下一步
+
+1. 重新打包应用
+2. 测试打包后的应用是否能正确启动 node 服务
+3. 如果仍有问题，检查具体的错误日志进行进一步调试

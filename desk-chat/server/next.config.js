@@ -1,13 +1,13 @@
-const path = require("path");
+const path = require('path');
 
 /**
  * @type {import('next-react-svg').NextReactSvgConfig}
  */
 const nextReactSvgConfig = {
-  include: path.resolve(__dirname, "public/icons"),
+  include: path.resolve(__dirname, 'public/icons'),
 };
 
-const withReactSvg = require("next-react-svg")(nextReactSvgConfig);
+const withReactSvg = require('next-react-svg')(nextReactSvgConfig);
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -20,12 +20,12 @@ const nextConfig = {
   async rewrites() {
     return [
       {
-        source: "/chat",
-        destination: "/sally-chat/sally-chat/index.html",
+        source: '/chat',
+        destination: '/sally-chat/sally-chat/index.html',
       },
       {
-        source: "/admin",
-        destination: "/admin/models",
+        source: '/admin',
+        destination: '/admin/models',
       },
     ];
   },

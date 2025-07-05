@@ -21,6 +21,13 @@ export async function POST(req: Request) {
   if (!apiKey) {
     return NextResponse.json({ code: 1, data: null, message: "api key is required" });
   }
+
+  const list = await Providers.findAll({
+    where: {
+      id
+    }
+  })
+  console.log(list)
   // 根据id查询是否存在
   const result = await Providers.findByPk(id);
   if (result) {

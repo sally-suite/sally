@@ -2,8 +2,6 @@
 import { IChatRequest } from "@/types/chat";
 import { encodingForModel } from "js-tiktoken";
 import OpenAI from "openai";
-import { waitUntil } from "@vercel/functions";
-import { sleep } from "openai/core";
 
 
 export async function chatProxy({ messages, model, ...rest }: IChatRequest, openai: OpenAI) {
@@ -113,10 +111,10 @@ export function calculateTokens(request: IChatRequest): {
 
 export async function chatStreamProxy({ messages, model, ...rest }: IChatRequest, openai: OpenAI) {
     try {
-        console.log(messages, model, rest)
+        // console.log(messages, model, rest)
         // const openai = client;
         // 计算输入token
-        const tokenCounter = calculateTokens({ messages, model, ...rest });
+        // const tokenCounter = calculateTokens({ messages, model, ...rest });
         let outputContent = '';
         const events = await openai.chat.completions.create({
             model,

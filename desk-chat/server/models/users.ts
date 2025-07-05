@@ -1,7 +1,19 @@
 import { DataTypes, Model, Optional } from "sequelize";
-import SequelizeAdapter, { models } from "@auth/sequelize-adapter"
 
 import sequelize from "./db";
+
+export const UserM = {
+  id: {
+    type: DataTypes.UUID,
+    defaultValue: DataTypes.UUIDV4,
+    primaryKey: true,
+  },
+  name: { type: DataTypes.STRING },
+  email: { type: DataTypes.STRING, unique: "email" },
+  emailVerified: { type: DataTypes.DATE },
+  image: { type: DataTypes.STRING },
+}
+
 
 // Interface representing the attributes of the User model
 interface UserAttributes {
@@ -35,7 +47,7 @@ export class User
 export default sequelize.define<User>(
   "user",
   {
-    ...models.User,
+    ...UserM,
     registrationDate: {
       type: DataTypes.DATE,
     },

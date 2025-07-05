@@ -1,9 +1,7 @@
 // components/OrderTable.tsx
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React from 'react';
-import { boolean } from 'zod';
 import Loading from './Loading';
-import { cn } from '@/lib/utils';
 
 interface DataTableProps {
 

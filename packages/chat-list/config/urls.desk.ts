@@ -1,1 +1,1 @@
-export const PYODIDE_URL = '/lib/pyodide/pyodide.js'
+export const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"

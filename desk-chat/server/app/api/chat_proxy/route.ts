@@ -10,9 +10,7 @@ export async function POST(request: Request) {
 
   const { agent, messages, model, provider, tools, temperature, max_tokens, stream, response_format, ...rest
   } = body as IChatRequest;
-  console.log(provider, model)
   const config = await getModelConfig(provider, model);
-  console.log(config)
   const openaiInstance = await getOpenaiInstance(config.apiKey, config.baseUrl);
   // tools can not be empty array []
   if (stream) {

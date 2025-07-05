@@ -1,7 +1,6 @@
 import { DOMAIN_NAME } from "@/constants/site"
 import randomstring from 'randomstring';
 import dayjs from 'dayjs'
-import { marked } from 'marked';
 
 export const absolute = (path: string) => {
     return `${DOMAIN_NAME || ""}${path}`
@@ -89,42 +88,6 @@ export const copyByClipboard = async (content: string, html: string) => {
 export function template(template: string, data: any) {
     return template.replace(/\{\{(.*?)\}\}/g, (_, key) => data[key.trim()] || '');
 }
-
-export const extractJsonDataFromMd = (inputText) => {
-    try {
-        let jsonText = inputText;
-        const result = JSON.parse(jsonText);
-        return result;
-    } catch (err) {
-        const renderer = new marked.Renderer();
-        const codeBlocks = [];
-        //@ts-ignore
-        renderer.code = (code, infostring, escaped) => {
-            codeBlocks.push({ code, infostring });
-            return "";
-        };
-        marked(inputText, { renderer });
-
-        let jsonData;
-        if (codeBlocks.length > 0) {
-            jsonData = codeBlocks[0].code.text;
-        } else {
-            const regex = /```(?:json)?\s*([\s\S]+?)\s*```/;
-            const match = regex.exec(inputText);
-            if (match && match[1]) {
-                jsonData = match[1];
-            }
-        }
-
-        try {
-            const jsonObject = JSON.parse(jsonData);
-            return jsonObject;
-        } catch (error) {
-            console.error("Error parsing JSON:", error);
-            return {};
-        }
-    }
-};
 
 export const capitalizeFirstLetter = (input: string) => {
     if (!input) return ''; // 防止传入空字符串的情况

@@ -36,21 +36,40 @@
   },
   "build": {
     "appId": "com.sally.desktop-chat",
-    "productName": "Sally Desktop Chat",
+    "productName": "Sally",
     "directories": {
       "output": "dist"
     },
     "files": [
       "index.js",
-      "server/**/*",
-      "!server/node_modules/**/*",
-      "!server/.next/cache/**/*",
+      "modules/**/*",
       "package.json"
     ],
     "extraResources": [
       {
-        "from": "server/node_modules",
-        "to": "server/node_modules",
+        "from": "server/.next",
+        "to": "server/.next",
+        "filter": [
+          "**/*",
+          "!cache/**/*"
+        ]
+      },
+      {
+        "from": "server",
+        "to": "server",
+        "filter": [
+          "package.json",
+          "next.config.js",
+          "node_modules/**/*",
+          "certificates/**/*",
+          "public/**/*",
+          "database.sqlite",
+          "server.js"
+        ]
+      },
+      {
+        "from": "node",
+        "to": "node",
         "filter": [
           "**/*"
         ]
