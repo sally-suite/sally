@@ -11,29 +11,69 @@ try {
   app = null;
 }
 
+// 默认的Node目录配置
+const DEFAULT_NODE_DIRECTORIES = {
+  darwin: 'node-v20.19.3-darwin-arm64',
+  win32: 'node-v22.17.0-win-x64',
+  linux: 'node-v20.19.3-linux-x64', // 可以根据架构进一步细分
+};
+
+// 配置变量，可以从外部设置
+let nodeDirectoryConfig = null;
+
+// 设置Node目录配置
+function setNodeDirectoryConfig(config) {
+  nodeDirectoryConfig = config;
+}
+
+// 获取当前平台的Node目录名称
+function getNodeDirectoryName() {
+  const platform = process.platform;
+  const arch = process.arch;
+  
+  // 如果有自定义配置，优先使用
+  if (nodeDirectoryConfig) {
+    if (typeof nodeDirectoryConfig === 'string') {
+      // 如果是字符串，直接使用
+      return nodeDirectoryConfig;
+    } else if (typeof nodeDirectoryConfig === 'object') {
+      // 如果是对象，根据平台选择
+      if (nodeDirectoryConfig[platform]) {
+        return nodeDirectoryConfig[platform];
+      }
+    }
+  }
+  
+  // 使用默认配置
+  if (platform === 'darwin') {
+    return DEFAULT_NODE_DIRECTORIES.darwin;
+  } else if (platform === 'win32') {
+    return DEFAULT_NODE_DIRECTORIES.win32;
+  } else if (platform === 'linux') {
+    // Linux 可以根据架构进一步细分
+    return arch === 'arm64' ? 'node-v20.19.3-linux-arm64' : DEFAULT_NODE_DIRECTORIES.linux;
+  }
+  
+  // 默认回退到macOS版本
+  return DEFAULT_NODE_DIRECTORIES.darwin;
+}
+
 // 获取打包的Node环境路径
 function getBundledNodePath() {
+  const nodeDirectoryName = getNodeDirectoryName();
   var nodePath;
+  
+  // Windows 版本的 Node.js 直接在根目录，macOS 版本在 bin 子目录
+  const subDir = process.platform === 'win32' ? '' : 'bin';
 
   if (app && app.isPackaged) {
     // 打包后的应用，node目录作为extraResources直接放在Resources下
     nodePath = path.join(
       process.resourcesPath,
       'node',
-      'node-v20.19.3-darwin-arm64',
-      'bin'
+      nodeDirectoryName,
+      subDir
     );
-
-    // 如果直接路径不存在，尝试 app.asar.unpacked 路径（备用方案）
-    // if (!fs.existsSync(nodePath)) {
-    //   nodePath = path.join(
-    //     process.resourcesPath,
-    //     'app.asar.unpacked',
-    //     'node',
-    //     'node-v20.19.3-darwin-arm64',
-    //     'bin'
-    //   );
-    // }
 
     // 如果还是找不到，尝试相对路径（开发环境回退）
     if (!fs.existsSync(nodePath)) {
@@ -41,8 +81,8 @@ function getBundledNodePath() {
         __dirname,
         '..',
         'node',
-        'node-v20.19.3-darwin-arm64',
-        'bin'
+        nodeDirectoryName,
+        subDir
       );
     }
   } else {
@@ -51,8 +91,8 @@ function getBundledNodePath() {
       __dirname,
       '..',
       'node',
-      'node-v20.19.3-darwin-arm64',
-      'bin'
+      nodeDirectoryName,
+      subDir
     );
   }
 
@@ -63,7 +103,15 @@ function getBundledNodePath() {
 function getNpmPath() {
   // 首先尝试使用打包的Node环境
   var bundledNodePath = getBundledNodePath();
-  var bundledNpmPath = path.join(bundledNodePath, 'npm');
+  var bundledNpmPath;
+  
+  if (process.platform === 'win32') {
+    // Windows 上 npm 是 .cmd 文件
+    bundledNpmPath = path.join(bundledNodePath, 'npm.cmd');
+  } else {
+    // macOS 和 Linux 上 npm 是普通文件
+    bundledNpmPath = path.join(bundledNodePath, 'npm');
+  }
 
   if (fs.existsSync(bundledNpmPath)) {
     return bundledNpmPath;
@@ -79,7 +127,7 @@ function getNpmPath() {
     'npm',
     '/usr/local/bin/npm',
     '/opt/homebrew/bin/npm',
-    path.join(process.env.HOME, '.nvm/versions/node/*/bin/npm'),
+    path.join(process.env.HOME || '', '.nvm/versions/node/*/bin/npm'),
   ];
 
   for (var i = 0; i < possiblePaths.length; i++) {
@@ -100,7 +148,14 @@ function getNpmPath() {
 // 获取打包的Node可执行文件路径
 function getBundledNodeExecutable() {
   var bundledNodePath = getBundledNodePath();
-  return path.join(bundledNodePath, 'node');
+  
+  if (process.platform === 'win32') {
+    // Windows 上 node 是 .exe 文件
+    return path.join(bundledNodePath, 'node.exe');
+  } else {
+    // macOS 和 Linux 上 node 是普通可执行文件
+    return path.join(bundledNodePath, 'node');
+  }
 }
 
 // 检查 npm 是否可用
@@ -109,6 +164,8 @@ function checkNpmAvailable(logMessage) {
     var npmPath = getNpmPath();
     var bundledNodeExecutable = getBundledNodeExecutable();
 
+    logMessage('INFO', 'Platform: ' + process.platform + ' (' + process.arch + ')');
+    logMessage('INFO', 'Node directory: ' + getNodeDirectoryName());
     logMessage('INFO', 'npm path: ' + npmPath);
     logMessage('INFO', 'bundled node path: ' + bundledNodeExecutable);
 
@@ -121,43 +178,47 @@ function checkNpmAvailable(logMessage) {
         ? npmPath
         : path.resolve(npmPath);
 
-      exec(
-        bundledNodeExecutable + ' "' + absoluteNpmPath + '" --version',
-        function (error, stdout, stderr) {
-          if (error) {
-            logMessage(
-              'ERROR',
-              'npm not found with bundled node: ' + error.message
-            );
-            // 回退到系统npm检查
-            exec(
-              'npm --version',
-              function (fallbackError, fallbackStdout, fallbackStderr) {
-                if (fallbackError) {
-                  logMessage(
-                    'ERROR',
-                    'System npm also not found: ' + fallbackError.message
-                  );
-                  resolve(false);
-                } else {
-                  logMessage(
-                    'INFO',
-                    'System npm version: ' + fallbackStdout.trim()
-                  );
-                  resolve(true);
-                }
-              }
-            );
-          } else {
-            logMessage('INFO', 'Bundled npm version: ' + stdout.trim());
-            resolve(true);
-          }
+      // Windows 需要特殊处理路径引号
+      var command;
+      if (process.platform === 'win32') {
+        command = '"' + bundledNodeExecutable + '" "' + absoluteNpmPath + '" --version';
+      } else {
+        command = bundledNodeExecutable + ' "' + absoluteNpmPath + '" --version';
+      }
+
+      exec(command, function (error, stdout, stderr) {
+        if (error) {
+          logMessage(
+            'ERROR',
+            'npm not found with bundled node: ' + error.message
+          );
+          // 回退到系统npm检查
+          var fallbackCommand = process.platform === 'win32' ? 'npm.cmd --version' : 'npm --version';
+          exec(fallbackCommand, function (fallbackError, fallbackStdout, fallbackStderr) {
+            if (fallbackError) {
+              logMessage(
+                'ERROR',
+                'System npm also not found: ' + fallbackError.message
+              );
+              resolve(false);
+            } else {
+              logMessage(
+                'INFO',
+                'System npm version: ' + fallbackStdout.trim()
+              );
+              resolve(true);
+            }
+          });
+        } else {
+          logMessage('INFO', 'Bundled npm version: ' + stdout.trim());
+          resolve(true);
         }
-      );
+      });
     } else {
       // 使用系统npm
       logMessage('INFO', 'Using system npm');
-      exec(npmPath + ' --version', function (error, stdout, stderr) {
+      var systemCommand = process.platform === 'win32' ? 'npm.cmd --version' : npmPath + ' --version';
+      exec(systemCommand, function (error, stdout, stderr) {
         if (error) {
           logMessage('ERROR', 'npm not found: ' + error.message);
           resolve(false);
@@ -175,4 +236,7 @@ module.exports = {
   checkNpmAvailable: checkNpmAvailable,
   getBundledNodePath: getBundledNodePath,
   getBundledNodeExecutable: getBundledNodeExecutable,
+  getNodeDirectoryName: getNodeDirectoryName,
+  setNodeDirectoryConfig: setNodeDirectoryConfig,
+  DEFAULT_NODE_DIRECTORIES: DEFAULT_NODE_DIRECTORIES,
 };
