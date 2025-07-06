@@ -7,16 +7,19 @@ const nextReactSvgConfig = {
   include: path.resolve(__dirname, 'public/icons'),
 };
 
-const withReactSvg = require('next-react-svg')(nextReactSvgConfig);
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
   // include: ["docs/**/*.md"],
   reactStrictMode: true,
   typescript: {
     ignoreBuildErrors: false,
   },
-  images: {},
+  outputFileTracingRoot: path.join(__dirname),
+  // 如果需要静态资源优化
+  images: {
+    unoptimized: true,
+  },
   async rewrites() {
     return [
       {
@@ -31,4 +34,4 @@ const nextConfig = {
   },
 };
 
-module.exports = withReactSvg(nextConfig);
+module.exports = nextConfig;

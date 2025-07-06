@@ -1,5 +1,5 @@
 
-import Email from "/public/icons/email.svg";
+// import Email from "/public/icons/email.svg";
 import PageHeader from "@/components/PageHeader";
 import PageFooter from "@/components/PageFooter";
 import QaList from '@/components/QaList'
@@ -77,7 +77,7 @@ export default function Home() {
               className="p-2 rounded-full border-dark border-2 mx-4 cursor-pointer"
               href="mailto:sally-suite@hotmail.com"
             >
-              <Email className=" w-6 h-6  fill-dark cursor-pointer" />
+              {/* <Email className=" w-6 h-6  fill-dark cursor-pointer" /> */}
             </a>{" "}
 
           </div>
