@@ -133,4 +133,4 @@ dist
 
 ./web-chat/
 ./desk-chat/server/database.sqlite
-./desk-chat/node/
+access_keys.json

@@ -20,6 +20,9 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  serverRuntimeConfig: {
+    appRootDir: __dirname,
+  },
   async rewrites() {
     return [
       {

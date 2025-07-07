@@ -18,9 +18,14 @@ const nodeModulesPath = path.join(serverDir, 'node_modules');
 process.env.NODE_PATH = nodeModulesPath;
 require('module').Module._initPaths();
 
+const conf = require(path.join(serverDir, 'next.config.js'));
 // 直接 require next
 const next = require('next');
-const nextApp = next({ dev, dir: serverDir });
+const nextApp = next({
+  dev,
+  dir: serverDir,
+  conf,
+});
 const handle = nextApp.getRequestHandler();
 
 let mainWindow;
@@ -85,7 +90,7 @@ async function createMainWindow() {
     },
   });
 
-  mainWindow.loadURL(`https://localhost:${port}`);
+  mainWindow.loadURL(`https://localhost:${port}/chat`);
 }
 
 app.commandLine.appendSwitch('ignore-certificate-errors');

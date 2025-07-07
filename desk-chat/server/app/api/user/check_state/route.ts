@@ -7,7 +7,6 @@ import { getAccessKey } from "@/service/access";
 
 export async function POST(req: Request) {
     const token = await getAccessKey('empty');
-    console.log('token', token)
     if (!token) {
         return NextResponse.json({ code: 401, data: "", message: "access key error" });
     }

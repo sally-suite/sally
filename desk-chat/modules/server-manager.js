@@ -40,7 +40,7 @@ function startNextServer(logMessage, npmUtils, portUtils) {
 
   return new Promise(function (resolve, reject) {
     var serverPath = getServerPath(logMessage);
-
+    console.log(serverPath);
     // 检查服务器目录是否存在
     if (!fs.existsSync(serverPath)) {
       var error = new Error('Server directory not found: ' + serverPath);
@@ -92,10 +92,11 @@ function startNextServer(logMessage, npmUtils, portUtils) {
       });
 
       function startServer() {
-        var command =
-          process.env.NODE_ENV === 'development' ? 'dev' : 'dev:https';
+        var command = process.env.NODE_ENV === 'development' ? 'dev' : 'start';
         var npmPath = npmUtils.getNpmPath();
+        var electronNodePath = npmUtils.getElectronNodePath();
 
+        logMessage('INFO', 'Using Electron Node.js: ' + electronNodePath);
         logMessage(
           'INFO',
           'Running: ' + npmPath + ' run ' + command + ' in ' + serverPath
@@ -107,53 +108,41 @@ function startNextServer(logMessage, npmUtils, portUtils) {
           PORT: NEXT_PORT.toString(),
         });
 
-        // 获取打包的Node环境路径
-        var bundledNodePath = npmUtils.getBundledNodePath();
-        var bundledNodeExecutable = npmUtils.getBundledNodeExecutable();
+        // 获取Electron Node.js的版本信息
+        var nodeVersions = npmUtils.getElectronNodeVersion();
+        logMessage('INFO', 'Electron Node.js version: ' + nodeVersions.node);
+        logMessage('INFO', 'Electron version: ' + nodeVersions.electron);
 
-        // 在 macOS 上，确保 PATH 包含打包的Node路径和常见的 node/npm 路径
-        if (process.platform === 'darwin') {
-          env.PATH = [
-            bundledNodePath,
-            '/usr/local/bin',
-            '/opt/homebrew/bin',
-            '/usr/bin',
-            '/bin',
-            process.env.PATH,
-          ].join(':');
-        }
+        // 确保npm路径是绝对路径
+        var absoluteNpmPath = path.isAbsolute(npmPath)
+          ? npmPath
+          : path.resolve(npmPath);
 
-        // 如果存在打包的Node环境，使用打包的Node来运行npm
-        if (fs.existsSync(bundledNodeExecutable)) {
-          logMessage('INFO', 'Using bundled Node.js: ' + bundledNodeExecutable);
+        // 使用Electron的Node.js来执行npm脚本
+        logMessage('INFO', 'Spawning process with Electron Node.js...');
+        console.log(absoluteNpmPath);
+        var spawnArgs = [absoluteNpmPath, 'run', command];
+        var spawnOptions = {
+          cwd: serverPath,
+          stdio: 'pipe',
+          shell: false,
+          detached: false,
+          env: env,
+        };
 
-          // 确保npm路径是绝对路径
-          var absoluteNpmPath = path.isAbsolute(npmPath)
-            ? npmPath
-            : path.resolve(npmPath);
-
-          // 使用打包的node来执行npm脚本
-          nextProcess = spawn(
-            bundledNodeExecutable,
-            [absoluteNpmPath, 'run', command],
-            {
-              cwd: serverPath,
-              stdio: 'pipe',
-              shell: false,
-              detached: false,
-              env: env,
-            }
-          );
-        } else {
-          // 回退到系统Node环境
-          logMessage('INFO', 'Using system Node.js with npm: ' + npmPath);
-          nextProcess = spawn(npmPath, ['run', command], {
+        // 在Windows上，npm.cmd需要特殊处理
+        if (process.platform === 'win32' && npmPath.endsWith('.cmd')) {
+          // 对于.cmd文件，我们需要通过cmd来执行
+          nextProcess = spawn('cmd', ['/c', absoluteNpmPath, 'run', command], {
             cwd: serverPath,
             stdio: 'pipe',
-            shell: true,
+            shell: false,
             detached: false,
             env: env,
           });
+        } else {
+          // 使用Electron的Node.js来执行npm
+          nextProcess = spawn(electronNodePath, spawnArgs, spawnOptions);
         }
 
         var resolved = false;

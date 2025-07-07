@@ -24,5 +24,5 @@ import './user_prompts'
 //     });
 
 export const sync = async (force: boolean = false) => {
-    await sequelize.sync({ alter: true, force: true }) // 使用 `alter: true` 来修改表结构而不是重新创建
+    await sequelize.sync({ alter: true, force }) // 使用 `alter: true` 来修改表结构而不是重新创建
 }

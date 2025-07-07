@@ -568,10 +568,11 @@ function loadApplication(logMessage, serverManager, logger) {
         }
 
         logMessage('INFO', 'Loading application from ' + url);
-        return mainWindow.loadURL(url).then(function () {
-          logMessage('INFO', 'Application loaded successfully!');
-          resolve();
-        });
+        // return mainWindow.loadURL(url).then(function () {
+        //   logMessage('INFO', 'Application loaded successfully!');
+        //   resolve();
+        // });
+        resolve();
       }
     } catch (error) {
       logMessage('ERROR', 'Failed to load application', error);

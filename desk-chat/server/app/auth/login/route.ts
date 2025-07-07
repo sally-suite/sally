@@ -4,8 +4,10 @@
 
 import { NextResponse } from "next/server";
 import { insertAccessKey } from "@/service/access";
+import { iniDatabase } from '@/service/database'
 
 export async function POST(req: Request) {
+    await iniDatabase()
     const { licenseKey } = await req.json();
     // 调用https://www.sally.bot/auth/login接口，获取token
     const response = await fetch('https://www.sally.bot/auth/login', {
@@ -20,7 +22,6 @@ export async function POST(req: Request) {
     const result: any = await response.json();
     // 调用https://www.sally.bot/api/check_state接口，获取用户状态
     if (result.code === 0) {
-        console.log(result.data)
         await insertAccessKey('empty', result.data)
         return NextResponse.json({ code: 0, data: '', message: "" }, {
             status: 200,

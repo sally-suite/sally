@@ -63,7 +63,7 @@ const items = [
     },
     {
         title: "Setting",
-        url: "/admin/database",
+        url: "/admin/setting",
         icon: Settings,
     },
     // {
