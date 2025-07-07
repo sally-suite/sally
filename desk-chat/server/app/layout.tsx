@@ -3,10 +3,8 @@ import "@/public/css/common.css";
 import "@/public/css/menu-button.css";
 
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import { AlertProvider } from "@/components/Alert";
 
-const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "AI-Agent based Copilot",
@@ -41,7 +39,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={inter.className}>
+      <body>
         <AlertProvider>
           {children}
         </AlertProvider>

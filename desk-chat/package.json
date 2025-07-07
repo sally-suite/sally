@@ -2,7 +2,7 @@
   "name": "sally",
   "version": "1.0.0",
   "description": "Sally Desktop Chat Application",
-  "main": "index.js",
+  "main": "electron/main.js",
   "homepage": "./",
   "files": [
     "**/*"
@@ -10,7 +10,7 @@
   "private": true,
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "NODE_ENV=development electron .",
+    "start": "cross-env NODE_ENV=development electron .",
     "start:prod": "NODE_ENV=production electron .",
     "build:server": "cd server && npm run build",
     "install:server": "cd server && npm install",
@@ -20,8 +20,8 @@
     "build:mac": "electron-builder --mac",
     "build:linux": "electron-builder --linux",
     "dist": "npm run prebuild && electron-builder",
-    "dist:win": "npm run prebuild && electron-builder --win",
-    "dist:mac": "npm run prebuild && electron-builder --mac",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
     "dist:linux": "npm run prebuild && electron-builder --linux"
   },
   "repository": {
@@ -35,59 +35,61 @@
     "electron-builder": "^24.0.0"
   },
   "build": {
-    "appId": "com.sally.desktop-chat",
+    "appId": "com.sally.desktop",
     "productName": "Sally",
-    "directories": {
-      "output": "dist"
-    },
     "files": [
-      "index.js",
-      "modules/**/*",
-      "package.json"
+      "electron/**/*"
     ],
     "extraResources": [
       {
-        "from": "server/.next",
-        "to": "server/.next",
-        "filter": [
-          "**/*",
-          "!cache/**/*"
-        ]
-      },
-      {
-        "from": "server",
+        "from": "server/.next/standalone",
         "to": "server",
-        "filter": [
-          "package.json",
-          "next.config.js",
-          "node_modules/**/*",
-          "certificates/**/*",
-          "public/**/*",
-          "database.sqlite",
-          "server.js"
-        ]
-      },
-      {
-        "from": "node",
-        "to": "node",
         "filter": [
           "**/*"
         ]
+      },
+      {
+        "from": "server/.next/static",
+        "to": "server/.next/static",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "server/public",
+        "to": "server/public",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "server/certificates",
+        "to": "server/certificates",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "server/next.config.js",
+        "to": "server/next.config.js"
+      },
+      {
+        "from": "server/database.sqlite",
+        "to": "server/database.sqlite"
       }
     ],
+    "extraMetadata": {
+      "main": "electron/main.js"
+    },
+    "directories": {
+      "buildResources": "assets"
+    },
     "mac": {
       "category": "public.app-category.productivity",
       "icon": "assets/icon.icns",
       "target": [
         {
           "target": "dmg",
-          "arch": [
-            "x64",
-            "arm64"
-          ]
-        },
-        {
-          "target": "zip",
           "arch": [
             "x64",
             "arm64"
@@ -105,15 +107,13 @@
         {
           "target": "nsis",
           "arch": [
-            "x64",
-            "ia32"
+            "x64"
           ]
         },
         {
           "target": "portable",
           "arch": [
-            "x64",
-            "ia32"
+            "x64"
           ]
         }
       ]
@@ -170,5 +170,9 @@
       "eslint --fix",
       "prettier --writer --ignore-unknown"
     ]
+  },
+  "dependencies": {
+    "cross-env": "^7.0.3",
+    "next": "^15.3.5"
   }
 }
