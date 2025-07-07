@@ -17,9 +17,6 @@ if (!fs.existsSync(appDataDir)) {
 // 数据库文件路径
 const dbPath = path.join(appDataDir, 'database.sqlite');
 
-console.log('===============')
-console.log(dbPath)
-console.log('===============')
 const db = new Sequelize({
   dialect: "sqlite",
   storage: dbPath,
@@ -30,8 +27,5 @@ const db = new Sequelize({
     // freezeTableName: true, // 防止 Sequelize 自动将表名复数化
   }
 });
-
-// 输出数据库路径信息（可选，用于调试）
-console.log(`数据库存储路径: ${dbPath}`);
 
 export default db;
