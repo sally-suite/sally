@@ -20,6 +20,7 @@
     "build:outlook-desk": "cd outlook-chat && npm run build:desk",
     "build:chat": "cd sally-chat && npm run build",
     "build:chat-desk": "cd sally-chat && npm run build:desk",
+    "build:all": "npm run build:sheet && npm run build:doc && npm run build:slide && npm run build:outlook && npm run build:chat && npm run build:office && npm run build:wps",
     "release:doc": "git pull && cd doc-chat && npm run gs:push",
     "release:sheet": "git pull && cd sheet-chat && npm run gs:push",
     "release:slide": "git pull && cd slide-chat && npm run gs:push",
