@@ -1,102 +1,85 @@
 // electron/main.js
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
-const fs = require('fs');
-const { parse } = require('url');
-const { createServer } = require('https');
+const { createWindow } = require('./window');
+const { createMenu } = require('./menu');
+const { createTray } = require('./tray');
+const { setupServer } = require('./server');
 
 const port = 3000;
-const dev = false;
+const dev = process.env.NODE_ENV === 'development';
+
+let mainWindow;
+let tray;
 
 // 使用 extraResources 的路径
 const serverDir = app.isPackaged
   ? path.join(process.resourcesPath, 'server')
   : path.join(__dirname, '../server');
 
-// 确保 node_modules 路径正确
-const nodeModulesPath = path.join(serverDir, 'node_modules');
-process.env.NODE_PATH = nodeModulesPath;
-require('module').Module._initPaths();
-
-const conf = require(path.join(serverDir, 'next.config.js'));
-// 直接 require next
-const next = require('next');
-const nextApp = next({
-  dev,
-  dir: serverDir,
-  conf,
-});
-const handle = nextApp.getRequestHandler();
-
-let mainWindow;
-
 async function createMainWindow() {
   console.log('Server directory:', serverDir);
-  console.log('Node modules path:', nodeModulesPath);
-
-  // 检查 node_modules 是否存在
-  if (!fs.existsSync(nodeModulesPath)) {
-    console.error('❌ Node modules not found at:', nodeModulesPath);
-    process.exit(1);
-  }
-
-  const keyPath = path.join(serverDir, 'certificates/localhost-key.pem');
-  const certPath = path.join(serverDir, 'certificates/localhost.pem');
-
-  if (!fs.existsSync(keyPath) || !fs.existsSync(certPath)) {
-    console.error('❌ SSL certificates not found!');
-    console.error('Key path:', keyPath);
-    console.error('Cert path:', certPath);
-    process.exit(1);
-  }
-
-  const httpsOptions = {
-    key: fs.readFileSync(keyPath),
-    cert: fs.readFileSync(certPath),
-  };
+  console.log('Development mode:', dev);
 
   try {
-    await nextApp.prepare();
-    console.log('✅ Next.js prepared successfully');
+    // 设置服务器
+    await setupServer(serverDir, port);
+    console.log('✅ Server setup completed');
+
+    // 创建窗口
+    mainWindow = await createWindow(port);
+    console.log('✅ Window created');
+
+    // 创建菜单
+    createMenu(mainWindow, dev);
+    console.log('✅ Menu created');
+
+    // 创建系统托盘
+    tray = createTray(mainWindow);
+    console.log('✅ Tray created');
+
+    return mainWindow;
   } catch (error) {
-    console.error('❌ Failed to prepare Next.js:', error);
+    console.error('❌ Failed to create main window:', error);
     process.exit(1);
   }
-
-  const server = createServer(httpsOptions, async (req, res) => {
-    try {
-      const parsedUrl = parse(req.url, true);
-      await handle(req, res, parsedUrl);
-    } catch (err) {
-      console.error('Error occurred handling', req.url, err);
-      res.statusCode = 500;
-      res.end('internal server error');
-    }
-  });
-
-  server.listen(port, () => {
-    console.log(`> Ready on https://localhost:${port}`);
-  });
-
-  mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
-    webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false,
-      webSecurity: false,
-      allowRunningInsecureContent: true,
-      experimentalFeatures: true,
-    },
-  });
-
-  mainWindow.loadURL(`https://localhost:${port}/chat`);
 }
 
+// 忽略证书错误
 app.commandLine.appendSwitch('ignore-certificate-errors');
 
 app.whenReady().then(createMainWindow);
 
+// 修改退出逻辑 - 在非 macOS 系统上，关闭所有窗口时不退出应用
 app.on('window-all-closed', () => {
-  app.quit();
+  // 不退出应用，保持在后台运行
+  console.log('All windows closed, app continues running in background');
 });
+
+// macOS 特殊处理
+app.on('activate', () => {
+  if (BrowserWindow.getAllWindows().length === 0) {
+    createMainWindow();
+  } else if (mainWindow) {
+    mainWindow.show();
+    if (process.platform === 'darwin') {
+      app.dock.show();
+    }
+  }
+});
+
+// 处理应用退出前的清理
+app.on('before-quit', () => {
+  // 移除关闭事件监听器，允许真正退出
+  if (mainWindow) {
+    mainWindow.removeAllListeners('close');
+  }
+
+  // 销毁托盘
+  if (tray) {
+    tray.destroy();
+  }
+});
+
+// 导出变量供其他模块使用
+module.exports = { mainWindow, tray, dev };

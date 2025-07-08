@@ -23,7 +23,8 @@ const versions: any = {
     "excel": "Excel",
     "chrome": "Chrome",
     "outook": "Outook",
-    "flex": "Flex"
+    "flex": "Flex",
+    'forever': 'Forever',
 };
 
 export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {

@@ -31,8 +31,8 @@ export const main: ITool['func'] = async ({
         text = cotent;
     }
 
-    if (text.length > 30000) {
-        return "# Alert:\n\nThe document is too long,tell user select a part of the document to process, limit to 30000 characters.";
+    if (text.length > 50000) {
+        return "# Alert:\n\nThe document is too long,tell user select a part of the document to process, limit to 50000 characters.";
     }
 
     // if (is_make_titles || is_summarize || is_translate) {

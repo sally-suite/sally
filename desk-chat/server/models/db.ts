@@ -17,9 +17,6 @@ if (!fs.existsSync(appDataDir)) {
 // 数据库文件路径
 const dbPath = path.join(appDataDir, 'database.sqlite');
 
-console.log('===============')
-console.log(dbPath)
-console.log('===============')
 const db = new Sequelize({
   dialect: "sqlite",
   storage: dbPath,
