@@ -28,7 +28,4 @@ const db = new Sequelize({
   }
 });
 
-// 输出数据库路径信息（可选，用于调试）
-console.log(`数据库存储路径: ${dbPath}`);
-
 export default db;
