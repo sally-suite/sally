@@ -1024,6 +1024,16 @@ export async function insertMarkdown2(markdown: string) {
     }
 }
 
+async function insertImageHtml(text: string, range: Word.Range): Promise<Word.Range> {
+    // 提取图片的src属性值
+    const src = /<img[^>]+src="([^">]+)"/.exec(text);
+    const url = src && src[1]; // 提取图片URL
+    const img = url.split(',')[1];
+    const picture = range.insertInlinePictureFromBase64(img, Word.InsertLocation.after);
+    picture.load(['altTextTitle', 'altTextDescription', 'width', 'height']);
+
+    return picture.getRange(Word.RangeLocation.end)
+}
 
 /**
  * 将Markdown插入到Word文档中
@@ -1046,7 +1056,8 @@ export async function insertMarkdown(markdown: string) {
                     continue;
 
                 if (html && html.indexOf('<img') >= 0) {
-                    range = range.insertHtml(html, Word.InsertLocation.after);
+                    // range = range.insertHtml(html, Word.InsertLocation.after);
+                    range = await insertImageHtml(html, range)
                     //插入一个换行
                     range = range.insertText("\n", Word.InsertLocation.after);
                 } else if (ooxml) {

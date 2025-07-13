@@ -42,7 +42,7 @@ const ExtConfig = {
   "ai-format": [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".office.ts", ".office.tsx"],
 };
 
-const mockExts = isProd ? [] : [".desk.tsx", ".desk.ts"];
+const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];
 const ExtArray = ExtConfig[name] || [];
 
 module.exports = async (env, options) => {

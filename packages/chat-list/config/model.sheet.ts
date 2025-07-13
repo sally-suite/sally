@@ -9,12 +9,12 @@ export const VersionModelMapping: { [x: string]: string[] } = {
     'powerpoint': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
     'outlook': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
     'word': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
-    'trial': ['gpt-4o-mini', 'deepseek-chat', 'gpt-4.1-nano', 'moonshot-v1'],
+    'trial': ['gpt-4o-mini', 'deepseek-chat', 'gpt-4.1-nano', 'kimi-k2'],
     'free': ['gpt-4o-mini', 'deepseek-chat'],
-    'lite': ['gpt-4o-mini', 'claude-3.5-haiku', 'deepseek-chat', 'moonshot-v1', 'deepseek-reasoner', 'gpt-4.1-nano', 'gpt-4.1-mini',],
-    'basic': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'moonshot-v1', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
-    'standard': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'deepseek-chat', 'moonshot-v1', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
-    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'claude-3.5-sonnet', 'claude-3.7-sonnet', 'deepseek-chat', 'moonshot-v1', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
+    'lite': ['gpt-4o-mini', 'claude-3.5-haiku', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'gpt-4.1-nano', 'gpt-4.1-mini',],
+    'basic': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
+    'standard': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
+    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'claude-3.5-sonnet', 'claude-3.7-sonnet', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
     'flex': []
 }
 
@@ -22,7 +22,7 @@ export const VersionModelMapping: { [x: string]: string[] } = {
 export const ModelTip: any = {
     'gpt-4o-mini': ['TRIAL'],
     'deepseek-chat': ['TRIAL'],
-    'moonshot-v1': ['TRIAL'],
+    'kimi-k2': ['TRIAL'],
     'claude-3.5-haiku': ['LITE+'],
     'deepseek-reasoner': ['LITE+'],
     'gpt-4.1': ['STANDARD+'],
@@ -38,7 +38,7 @@ export const ModelTip: any = {
 export const ModelIcon: any = {
     'gpt-4o-mini': openaiLogo,
     'deepseek-chat': deepseekLogo,
-    'moonshot-v1': moonshotLogo,
+    'kimi-k2': moonshotLogo,
     'gpt-4o': openaiLogo,
     'gpt-4.1': openaiLogo,
     'gpt-4.1-mini': openaiLogo,
@@ -63,7 +63,7 @@ export const IsSupportSystemRoleModel = (model = '') => {
 
 export const IsSupportToolCallModel = (model = '', provider = '') => {
     const name = model.toLowerCase();
-    if (name.includes('gpt') || name.includes('claude') || name.includes('moonshot')) {
+    if (name.includes('gpt') || name.includes('claude') || name.includes('kimi')) {
         return true;
     }
     if (!provider || provider == 'sally' || provider == 'deepseek') {
