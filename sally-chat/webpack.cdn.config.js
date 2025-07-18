@@ -14,7 +14,7 @@ const publicPath = isProd ? `https://www.sally.bot` : `http://localhost:3000`;
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 const ExtConfig = {
-  'sally-chat': ['.desk.tsx', '.desk.ts', '.chat.tsx', '.chat.ts'],
+  'sally-chat': ['.chat.tsx', '.chat.ts'],
 };
 
 const ExtArray = ExtConfig[name] || [];

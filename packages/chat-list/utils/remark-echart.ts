@@ -62,6 +62,67 @@ export interface RemarkEchartOptions {
     language?: string;
 }
 
+const parseChartOption = (script: string) => {
+    try {
+        if (!script) {
+            return null;
+        }
+
+        // 清理script内容，移除可能的代码块标记
+        let cleanScript = script.trim();
+
+        // 如果script以```开头，移除代码块标记
+        if (cleanScript.startsWith('```')) {
+            cleanScript = cleanScript.replace(/^```[\w]*\n?/, '').replace(/\n?```$/, '');
+        }
+
+        let chartConfig;
+
+        // 检查是否是函数格式
+        if (cleanScript.includes('function') && cleanScript.includes('return')) {
+            // 处理函数格式
+            // 执行函数并获取返回值
+            const func = new Function(cleanScript + '; return main();');
+            chartConfig = func();
+        } else if (cleanScript.startsWith('option=')) {
+            // 处理option=格式
+            cleanScript = cleanScript.substring(7); // 移除'option='前缀
+
+            // 确保脚本是一个有效的JavaScript对象
+            if (!cleanScript.startsWith('{')) {
+                cleanScript = '{' + cleanScript;
+            }
+            if (!cleanScript.endsWith('}')) {
+                cleanScript = cleanScript + '}';
+            }
+
+            chartConfig = new Function('return ' + cleanScript)();
+        } else {
+            // 直接作为对象处理
+            if (!cleanScript.startsWith('{')) {
+                cleanScript = '{' + cleanScript;
+            }
+            if (!cleanScript.endsWith('}')) {
+                cleanScript = cleanScript + '}';
+            }
+
+            chartConfig = new Function('return ' + cleanScript)();
+        }
+
+        // 验证配置对象是否有效
+        if (!chartConfig || typeof chartConfig !== 'object') {
+            console.error('Invalid chart configuration');
+            return null;
+        }
+
+        return chartConfig
+
+    } catch (error) {
+        console.error('Error parsing chart config:', error);
+        return null;
+    }
+};
+
 /**
  * 将 ECharts 代码块转换为图片的 remark 插件
  * 浏览器版本 - 不依赖文件系统
@@ -102,11 +163,12 @@ export default function remarkEchart(options: RemarkEchartOptions) {
 
                 try {
                     // 尝试将代码作为 JSON 解析
-                    config = JSON.parse(echartCode);
+                    config = parseChartOption(echartCode);
                 } catch (e) {
                     // 如果不是有效的 JSON，尝试将代码作为 JS 对象解析
                     // 使用 Function 构造函数代替 eval，更安全
                     config = new Function(`return ${echartCode}`)();
+
                 }
 
                 // 使用提供的 renderEchart 函数生成图片

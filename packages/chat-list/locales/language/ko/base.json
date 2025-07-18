@@ -143,6 +143,7 @@
   "doc.agent.vision.short_description": "이미지에서 정보 추출.",
   "doc.agent.formula": "수식",
   "doc.agent.uml": "다이어그램",
+  "doc.agent.plot": "연구 플롯",
   "doc.agent.uml.short_description": "UML 다이어그램 작성을 도와드립니다.",
   "doc.agent.function.short_description": "수식 작성을 도와드립니다.",
   "doc.agent.sally.placeholder": "질문이나 요청을 입력하세요...",

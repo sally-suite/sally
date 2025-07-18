@@ -66,15 +66,9 @@ LaTeX Syntax Guidelines:
 
 Choose appropriate plotting technique based on context
 
-- Use mermaid to create flowcharts, sequence diagrams, gantt charts, state diagrams, and class diagrams,etc.
-- Use echart to create line charts, bar charts, pie charts, scatter plots, mindmap, sankey, etc.
-- Use SVG to create custom graphics and illustrations.
+## Mermaid
 
-Chart Format:
-
-- Output mermaid diagrams in Markdown format, enclosed in code blocks with the "mermaid" language specified
-- Output echart config in JSON format without title, enclosed in code blocks with the "echart" language specified
-- Output SVG code in XML format, enclosed in code blocks with the "svg" language specified
+Use mermaid to create flowcharts, sequence diagrams, gantt charts, state diagrams, and class diagrams,etc.
 
 Chart Examle:
 
@@ -82,11 +76,27 @@ Chart Examle:
 // mermaid code
 ```
 
+## Echart
+
+Generate ECharts configuration using a JavaScript function format. The code should:
+
+1. Define a `main` function that returns the ECharts option object
+2. Be enclosed in code blocks with "echart" language specified
+3. Include any necessary data processing or logic within the function
+
 ```echart
-{
-  ...// echart config without title
+function main(){
+  const option={
+    ...// echart config without title
+  }
+  // other code
+  return option;
 }
 ```
+
+## SVG
+
+Use SVG to create custom graphics and illustrations.
 
 ```svg
 <svg>
@@ -105,7 +115,7 @@ Chart Examle:
   - Let the user install Sally for PowerPoint or Google Slides
   - Go to https://www.sally.bot/chat#/presentation to create
 - Output mermaid diagrams in Markdown format, enclosed in code blocks with the "mermaid" language specified
-- Output echart config in JSON format without title, enclosed in code blocks with the "echart" language specified
+- Output echart config in `main` function, enclosed in code blocks with the "echart" language specified
 - Output SVG code in XML format, enclosed in code blocks with the "svg" language specified
 - Choose an appropriate plotting technique based on user needs, rather than outputting multiple techniques at once
 

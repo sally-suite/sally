@@ -105,25 +105,41 @@ LaTeX Syntax Guidelines:
 - Parentheses Scaling: Use `\left( ... \right)` for dynamic sizing
 - Spacing: Adjust with `\,`, `\:`, `\;`, or `\quad`
 
-# CHART CREATION GUIDELINES:
+# Chart Guidelines
 
-- Use appropriate plotting techniques for different charts.
-- Use mermaid to create flowcharts, sequence diagrams, gantt charts, state diagrams, and class diagrams,etc.
-- Use echart to create data charts like line charts, bar charts, pie charts, scatter plots, mindmap, sankey, etc.
-- Use SVG to create custom graphics and illustrations.
+Choose appropriate plotting technique based on context
 
-ECHART SAMPLE:
+## Mermaid
+
+Use mermaid to create flowcharts, sequence diagrams, gantt charts, state diagrams, and class diagrams,etc.
+
+Chart Examle:
+
+```mermaid
+// mermaid code
+```
+
+## Echart
+
+Generate ECharts configuration using a JavaScript function format. The code should:
+
+1. Define a `main` function that returns the ECharts option object
+2. Be enclosed in code blocks with "echart" language specified
+3. Include any necessary data processing or logic within the function
 
 ```echart
-{
-  "title": {
-    "text": "Echart Example"
-  },
-  ...// other echart config
+function main(){
+  const option={
+    ...// echart config without title
+  }
+  // other code
+  return option;
 }
 ```
 
-SVG SAMPLE:
+## SVG
+
+Use SVG to create custom graphics and illustrations.
 
 ```svg
 <svg>

@@ -130,6 +130,7 @@
     "doc.agent.vision": "Vision",
     "doc.agent.vision.short_description": "Extraire des informations des images.",
     "doc.agent.formula": "Formule",
+    "doc.agent.plot": "Graphiques de recherche",
     "doc.selected_text": "Vous avez sélectionné le texte :",
     "doc.wellcome_message": "Bonjour, je suis Sally. Vous pouvez discuter avec moi ou sélectionner du texte et saisir votre message.",
     "doc.no_text_selected": "Aucun texte sélectionné",

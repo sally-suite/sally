@@ -6,12 +6,10 @@ import { cn } from 'chat-list/lib/utils';
 import { ChevronsDown } from 'lucide-react';
 import { throttle } from 'chat-list/utils/common';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
-import Button from '../button';
 
 interface MessageListProps {
     className?: string;
     messages: IChatMessage[];
-    onClear?: () => void;
     renderMessageContent?: (content: IChatMessage) => React.ReactNode;
 }
 
@@ -49,7 +47,7 @@ const scrollToBottom = throttle((messagesEndRef: any, wrapper: any) => {
 }, 300);
 
 
-const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages, renderMessageContent }) => {
+const MessageList = React.memo<MessageListProps>(({ className = '', messages = [], renderMessageContent = () => null }: MessageListProps) => {
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const wrapper = useRef(null);
     const [showBackBottom, setShowBackBottom] = useState(false);
@@ -96,15 +94,6 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
         }, 300);
     };
 
-    const clearMessages = () => {
-        onClear?.();
-        setShowBackBottom(false);
-    };
-
-    const onAbort = () => {
-        plugin
-    }
-
     useEffect(() => {
         // if (!wrapper.current) {
         //     return;
@@ -140,6 +129,7 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
             });
         }
     }, []);
+
     return (
         <div className={cn('message-list pb-28 relative', className)} ref={wrapper} onScroll={handleScroll} >
             {messages.map((message, index) => (
@@ -171,6 +161,8 @@ const MessageList: React.FC<MessageListProps> = ({ className, onClear, messages,
             } */}
         </div>
     );
-};
+});
+
+MessageList.displayName = 'MessageList';
 
 export default MessageList;

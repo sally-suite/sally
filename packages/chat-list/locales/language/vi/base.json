@@ -144,6 +144,7 @@
   "doc.agent.vision.short_description": "Trích xuất thông tin từ hình ảnh.",
   "doc.agent.formula": "Công thức",
   "doc.agent.uml": "Sơ đồ",
+  "doc.agent.plot": "Biểu đồ nghiên cứu",
   "doc.agent.uml.short_description": "Giúp bạn viết Sơ đồ UML.",
   "doc.agent.function.short_description": "Giúp bạn viết công thức.",
   "doc.agent.sally.placeholder": "Vui lòng nhập câu hỏi hoặc yêu cầu của bạn...",

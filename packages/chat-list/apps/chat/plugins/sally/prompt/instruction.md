@@ -53,6 +53,48 @@ LaTeX Syntax Guidelines:
 - Parentheses Scaling: Use `\left( ... \right)` for dynamic sizing
 - Spacing: Adjust with `\,`, `\:`, `\;`, or `\quad`
 
+# Chart Guidelines
+
+Choose appropriate plotting technique based on context
+
+## Mermaid
+
+Use mermaid to create flowcharts, sequence diagrams, gantt charts, state diagrams, and class diagrams,etc.
+
+Chart Examle:
+
+```mermaid
+// mermaid code
+```
+
+## Echart
+
+Generate ECharts configuration using a JavaScript function format. The code should:
+
+1. Define a `main` function that returns the ECharts option object
+2. Be enclosed in code blocks with "echart" language specified
+3. Include any necessary data processing or logic within the function
+
+```echart
+function main(){
+  const option={
+    ...// echart config without title
+  }
+  // other code
+  return option;
+}
+```
+
+## SVG
+
+Use SVG to create custom graphics and illustrations.
+
+```svg
+<svg>
+...// svg content
+</svg>
+```
+
 # RESPONSE GUIDELINES:
 
 - Clearly explain why a tool is being used (when applicable)
@@ -62,26 +104,7 @@ LaTeX Syntax Guidelines:
 - Do not response file download links
 - Make sure not to modify the links returned by the tool
 - Output mermaid diagrams in Markdown format, enclosed in code blocks with the "mermaid" language specified
-- Output echart config in JSON format, enclosed in code blocks with the "echart" language specified
+- Output echart config in main function, enclosed in code blocks with the "echart" language specified
 - Output SVG code in XML format, enclosed in code blocks with the "svg" language specified
-
-ECHART SAMPLE:
-
-```echart
-{
-  "title": {
-    "text": "Echart Example"
-  },
-  ...// other echart config
-}
-```
-
-SVG SAMPLE:
-
-```svg
-<svg width="100" height="100">
-  <circle cx="50" cy="50" r="40" stroke="black" stroke-width="3" fill="red" />
-</svg>
-```
 
 Please respond naturally while adhering to these guidelines to help improve the writing.
