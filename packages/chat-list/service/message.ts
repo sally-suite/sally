@@ -1,7 +1,7 @@
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody } from "chat-list/types/chat";
 import gptApi from '@api/gpt';
 
-import { getModel, getModelParams, getProvider } from 'chat-list/local/local';
+import { getModel, getModelParams } from 'chat-list/local/local';
 import { blobToBase64Image, resizeImg, template } from "chat-list/utils";
 import { IChatMessage } from "chat-list/types/message";
 import { MAX_TOKENS, TEMPERATURE } from "chat-list/config/model";
@@ -24,19 +24,10 @@ import { MAX_TOKENS, TEMPERATURE } from "chat-list/config/model";
 //     return model;
 // }
 
-
-export const chat = async (params: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void): Promise<IChatResult> => {
-    // if (!isProd()) {
-    // console.log('chat input', chatBody.messages, chatBody.tools);
-    // }
-
-    const { stream, model, temperature, max_tokens } = params;
-
-    let tarModel = model;
-    if (!tarModel) {
-        tarModel = (await getModel()) || 'gpt-4o-mini';
-    }
+async function buildModelOptions(params: IChatBody) {
+    const { model, temperature = TEMPERATURE, max_tokens = MAX_TOKENS, } = params;
     const modelParams = await getModelParams();
+
     let tarTemperature = temperature;
     if (typeof tarTemperature == 'undefined') {
         tarTemperature = modelParams.temperature || TEMPERATURE;
@@ -45,11 +36,46 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
     if (typeof tarMaxTokens == 'undefined') {
         tarMaxTokens = modelParams.max_tokens || MAX_TOKENS;
     }
+
+    if (model.includes('o3')) {
+        return {
+            temperature: 0.7,
+            max_completion_tokens: tarMaxTokens,
+        }
+    }
+    return {
+        temperature,
+        max_tokens,
+    }
+}
+
+
+export const chat = async (params: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void): Promise<IChatResult> => {
+    // if (!isProd()) {
+    // console.log('chat input', chatBody.messages, chatBody.tools);
+    // }
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { stream, model, temperature, max_tokens, ...rest } = params;
+
+    let tarModel = model;
+    if (!tarModel) {
+        tarModel = (await getModel()) || 'gpt-4o-mini';
+    }
+    // let tarTemperature = temperature;
+    // if (typeof tarTemperature == 'undefined') {
+    //     tarTemperature = modelParams.temperature || TEMPERATURE;
+    // }
+    // let tarMaxTokens = max_tokens;
+    // if (typeof tarMaxTokens == 'undefined') {
+    //     tarMaxTokens = modelParams.max_tokens || MAX_TOKENS;
+    // }
+    const options = await buildModelOptions(params);
     const chatBody: IChatBody = {
-        ...params,
+        ...rest,
         model: tarModel,
-        temperature: tarTemperature,
-        max_tokens: tarMaxTokens
+        stream,
+        ...options
     }
     if (!stream) {
         return chatJson(chatBody);
@@ -79,7 +105,7 @@ export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
     // }
 
 
-    const { model, messages = [], tools, temperature = TEMPERATURE, max_tokens = MAX_TOKENS, ...rest } = chatBody;
+    const { model, messages = [], tools, ...rest } = chatBody;
     // let model = initModel; //await getModel();
     // if (!model) {
     //     model = await getModel();
@@ -93,8 +119,6 @@ export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
     const result: any = await gptApi.chat({
         model,
         messages,
-        temperature,
-        max_tokens,
         tools: tools && tools.length > 0 ? tools : undefined,
         ...rest
     });
@@ -123,7 +147,7 @@ export const chatJson = async (chatBody: IChatBody): Promise<IChatResult> => {
 
 export const chatStream = async (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void): Promise<IChatResult> => {
 
-    const { model, messages = [], temperature = TEMPERATURE, max_tokens = MAX_TOKENS, tools, ...rest } = chatBody;
+    const { model, messages = [], tools, ...rest } = chatBody;
     // let model = initModel; //await getModel();
     // if (!model) {
     //     model = await getModel();
@@ -131,8 +155,6 @@ export const chatStream = async (chatBody: IChatBody, callback?: (done: boolean,
     const result: any = await gptApi.chat({
         model,
         messages,
-        temperature,
-        max_tokens,
         tools: tools && tools.length > 0 ? tools : undefined,
         ...rest
     }, callback);

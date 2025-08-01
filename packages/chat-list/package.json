@@ -93,7 +93,7 @@
     "ora": "^6.0.1",
     "os-browserify": "^0.3.0",
     "pdfjs-dist": "^4.2.67",
-    "posthog-js": "^1.94.1",
+    "posthog-js": "^1.258.5",
     "pptxgenjs": "^3.12.0",
     "pyodide": "^0.25.0",
     "react": "^18.2.0",
