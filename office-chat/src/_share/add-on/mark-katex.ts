@@ -43,12 +43,13 @@ function mathMLToWordOOXML(mathML: string): string {
 // 全局变量用于管理列表状态
 let globalListId = Math.floor(Date.now() + Math.random() * 1000);
 const listStateMap = new Map<number, { currentNumber: number, isOrdered: boolean }>();
-
+const globalIdList: number[] = [];
 /**
  * 重置全局列表状态（在每次转换开始时调用）
  */
 function resetListState() {
     globalListId = Math.floor(Date.now() + Math.random() * 1000);
+    globalIdList.push(globalListId);
     listStateMap.clear();
 }
 
@@ -90,10 +91,56 @@ function incrementListNumber(level: number) {
  * 生成编号定义XML
  */
 function generateNumberingXml(listId: number): string {
-    const id = Math.round(Math.random() * 1000);
-    return `
-        <w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-            <w:abstractNum w:abstractNumId="${id}">
+    // const id = Math.round(Math.random() * 1000);
+    // return `
+    //     <w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    //         <w:abstractNum w:abstractNumId="${id}">
+    //             <!-- 第一级：1. 2. 3. -->
+    //             <w:lvl w:ilvl="0">
+    //                 <w:start w:val="1"/>
+    //                 <w:numFmt w:val="decimal"/>
+    //                 <w:lvlText w:val="%1."/>
+    //                 <w:lvlJc w:val="left"/>
+    //                 <w:pPr>
+    //                     <w:ind w:left="360" w:hanging="360"/>
+    //                 </w:pPr>
+    //             </w:lvl>
+    //             <!-- 第二级：1) 2) 3) -->
+    //             <w:lvl w:ilvl="1">
+    //                 <w:start w:val="1"/>
+    //                 <w:numFmt w:val="decimal"/>
+    //                 <w:lvlText w:val="%2)"/>
+    //                 <w:lvlJc w:val="left"/>
+    //                 <w:pPr>
+    //                     <w:ind w:left="720" w:hanging="360"/>
+    //                 </w:pPr>
+    //             </w:lvl>
+    //             <!-- 第三级：a) b) c) -->
+    //             <w:lvl w:ilvl="2">
+    //                 <w:start w:val="1"/>
+    //                 <w:numFmt w:val="lowerLetter"/>
+    //                 <w:lvlText w:val="%3)"/>
+    //                 <w:lvlJc w:val="left"/>
+    //                 <w:pPr>
+    //                     <w:ind w:left="1080" w:hanging="360"/>
+    //                 </w:pPr>
+    //             </w:lvl>
+    //         </w:abstractNum>
+    //         <w:num w:numId="${listId}">
+    //             <w:abstractNumId w:val="${id}"/>
+    //         </w:num>
+    //     </w:numbering>
+    // `;
+    const idList = globalIdList.map((listId) => {
+        const id = Math.round(Math.random() * 1000);
+        return {
+            listId,
+            id
+        }
+    });
+    const abstractNumStr = idList.map(({ listId, id }) => {
+        return `
+            <w:abstractNum w:abstractNumId="${id}" w15:restartNumberingAfterBreak="0">
                 <!-- 第一级：1. 2. 3. -->
                 <w:lvl w:ilvl="0">
                     <w:start w:val="1"/>
@@ -125,27 +172,122 @@ function generateNumberingXml(listId: number): string {
                     </w:pPr>
                 </w:lvl>
             </w:abstractNum>
-            <w:num w:numId="${listId}">
+        `
+    }).join('');
+    const numStr = idList.map(({ listId, id }) => {
+        return `
+           <w:num w:numId="${listId}">
                 <w:abstractNumId w:val="${id}"/>
             </w:num>
-        </w:numbering>
-    `;
+        `
+    })
+    // const numStr = globalIdList.map((listId) => {
+    //     const id = Math.round(Math.random() * 1000);
+    //     return `
+    //         <w:abstractNum w:abstractNumId="${id}" w15:restartNumberingAfterBreak="1">
+    //             <!-- 第一级：1. 2. 3. -->
+    //             <w:lvl w:ilvl="0">
+    //                 <w:start w:val="1"/>
+    //                 <w:numFmt w:val="decimal"/>
+    //                 <w:lvlText w:val="%1."/>
+    //                 <w:lvlJc w:val="left"/>
+    //                 <w:pPr>
+    //                     <w:ind w:left="360" w:hanging="360"/>
+    //                 </w:pPr>
+    //             </w:lvl>
+    //             <!-- 第二级：1) 2) 3) -->
+    //             <w:lvl w:ilvl="1">
+    //                 <w:start w:val="1"/>
+    //                 <w:numFmt w:val="decimal"/>
+    //                 <w:lvlText w:val="%2)"/>
+    //                 <w:lvlJc w:val="left"/>
+    //                 <w:pPr>
+    //                     <w:ind w:left="720" w:hanging="360"/>
+    //                 </w:pPr>
+    //             </w:lvl>
+    //             <!-- 第三级：a) b) c) -->
+    //             <w:lvl w:ilvl="2">
+    //                 <w:start w:val="1"/>
+    //                 <w:numFmt w:val="lowerLetter"/>
+    //                 <w:lvlText w:val="%3)"/>
+    //                 <w:lvlJc w:val="left"/>
+    //                 <w:pPr>
+    //                     <w:ind w:left="1080" w:hanging="360"/>
+    //                 </w:pPr>
+    //             </w:lvl>
+    //         </w:abstractNum>
+    //         <w:num w:numId="${listId}">
+    //             <w:abstractNumId w:val="${id}"/>
+    //         </w:num>
+    //     `
+    // }).join('')
+
+    return `
+     <w:numbering 
+        xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml"
+     >
+    ${abstractNumStr}
+    ${numStr}
+     </w:numbering>
+    `
 }
 
 /**
  * 生成样式定义XML
  */
 function generateStylesXml(listId: number): string {
-    return `
-        <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-            <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
-                <w:name w:val="Normal"/>
-                <w:pPr>
-                    <w:spacing w:after="160" w:line="259" w:lineRule="auto"/>
-                </w:pPr>
-            </w:style>
-            
-            <w:style w:type="paragraph" w:styleId="ListNumber${listId}">
+    // return `
+    //     <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    //         <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
+    //             <w:name w:val="Normal"/>
+    //             <w:pPr>
+    //                 <w:spacing w:after="160" w:line="259" w:lineRule="auto"/>
+    //             </w:pPr>
+    //         </w:style>
+
+    //         <w:style w:type="paragraph" w:styleId="ListNumber${listId}">
+    //             <w:name w:val="List Number"/>
+    //             <w:basedOn w:val="Normal"/>
+    //             <w:pPr>
+    //                 <w:numPr>
+    //                     <w:ilvl w:val="0"/>
+    //                     <w:numId w:val="${listId}"/>
+    //                 </w:numPr>
+    //             </w:pPr>
+    //         </w:style>
+
+    //         <w:style w:type="paragraph" w:styleId="ListNumber2${listId}">
+    //             <w:name w:val="List Number 2"/>
+    //             <w:basedOn w:val="Normal"/>
+    //             <w:pPr>
+    //                 <w:numPr>
+    //                     <w:ilvl w:val="1"/>
+    //                     <w:numId w:val="${listId}"/>
+    //                 </w:numPr>
+    //             </w:pPr>
+    //         </w:style>
+
+    //         <w:style w:type="paragraph" w:styleId="ListNumber3${listId}">
+    //             <w:name w:val="List Number 3"/>
+    //             <w:basedOn w:val="Normal"/>
+    //             <w:pPr>
+    //                 <w:numPr>
+    //                     <w:ilvl w:val="2"/>
+    //                     <w:numId w:val="${listId}"/>
+    //                 </w:numPr>
+    //             </w:pPr>
+    //         </w:style>
+
+    //         <w:style w:type="paragraph" w:styleId="ListBullet">
+    //             <w:name w:val="List Bullet"/>
+    //             <w:basedOn w:val="Normal"/>
+    //         </w:style>
+    //     </w:styles>
+    // `;
+    const styleStr = globalIdList.map((listId) => {
+        return `
+        <w:style w:type="paragraph" w:styleId="ListNumber${listId}">
                 <w:name w:val="List Number"/>
                 <w:basedOn w:val="Normal"/>
                 <w:pPr>
@@ -177,6 +319,20 @@ function generateStylesXml(listId: number): string {
                     </w:numPr>
                 </w:pPr>
             </w:style>
+        
+        `
+    }).join('');
+
+    return `
+        <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+            <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
+                <w:name w:val="Normal"/>
+                <w:pPr>
+                    <w:spacing w:after="160" w:line="259" w:lineRule="auto"/>
+                </w:pPr>
+            </w:style>
+            
+            ${styleStr}
             
             <w:style w:type="paragraph" w:styleId="ListBullet">
                 <w:name w:val="List Bullet"/>
@@ -713,11 +869,11 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                             }
                         }
                         if (inline) {
-                            return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, inline)).join('');
+                            return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, inline, level + 1)).join('');
                         }
                         return `
                             <w:p>
-                                ${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, true)).join('')}
+                                ${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, true, level + 1)).join('')}
                             </w:p>
                             <w:p>
                             </w:p>
@@ -735,20 +891,22 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                     case 'strong':
                     case 'b':
                         // 修改这里，使用map处理子节点而不是直接使用textContent
-                        return `<w:r><w:rPr><w:b/></w:rPr>${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('')}</w:r>`;
+                        return `<w:r><w:rPr><w:b/></w:rPr>${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false, level + 1)).join('')}</w:r>`;
                     case 'em':
                     case 'i':
                         // return `<w:r><w:rPr><w:i/></w:rPr><w:t>${node.textContent}</w:t></w:r>`;
-                        return `<w:r><w:rPr><w:i/></w:rPr>${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('')}</w:r>`;
+                        return `<w:r><w:rPr><w:i/></w:rPr>${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false, level + 1)).join('')}</w:r>`;
                     case 'ul':
                     case 'ol':
                         const isOrdered = node.tagName.toLowerCase() === 'ol';
                         const startValue = node.getAttribute('start') ? parseInt(node.getAttribute('start')!) : undefined;
                         // console.log(node.tagName.toLowerCase(), startValue, level)
-                        // if (isOrdered && !startValue && level == 0) {
-                        //     // resetListState();
-                        //     globalListId = Math.floor(Date.now() + Math.random() * 1000);
-                        // }
+                        if (isOrdered && !startValue && level == 0) {
+                            resetListState();
+                        }
+                        if (!isOrdered) {
+                            resetListState();
+                        }
                         return Array.from(node.children)
                             .map(li => processListItem(li as HTMLElement, isOrdered, level, startValue))
                             .join('') + " <w:p> </w:p>";
@@ -809,7 +967,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                         return `<w:r><w:t xml:space="preserve"> ${escapedLinkText} </w:t></w:r>`;
 
                     default:
-                        return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false)).join('');
+                        return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false, level + 1)).join('');
                 }
             case Node.TEXT_NODE:
                 if (node.textContent) {
@@ -834,20 +992,97 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
         }
     }
 
-    return Array.from(div.childNodes).map((child: HTMLElement) => {
-        resetListState();
-        const ooxml = processNode(child, false);
-        if (!ooxml) {
-            return {
-                ooxml: '',
-                html: child.outerHTML
+    function mergeAdjacentTextNodes(div: HTMLElement) {
+        const childNodes = Array.from(div.childNodes);
+        const result = [];
+        let i = 0;
+
+        while (i < childNodes.length) {
+            const current = childNodes[i] as HTMLElement;
+
+            // 检查当前节点是否需要包装成段落（文本节点或span元素）
+            const isTextLike = (node: HTMLElement) => {
+                return node.nodeType === Node.TEXT_NODE ||
+                    (node.nodeType === Node.ELEMENT_NODE && node.tagName.toLowerCase() === 'span');
+            };
+
+            if (isTextLike(current)) {
+                // 收集所有相邻的文本类节点
+                const textContents = [];
+                let j = i;
+
+                while (j < childNodes.length && isTextLike(childNodes[j] as HTMLElement)) {
+                    const node = childNodes[j] as HTMLElement;
+                    if (node.nodeType === Node.TEXT_NODE) {
+                        // 过滤掉只包含空白字符的文本节点
+                        const text = node.textContent?.trim();
+                        if (text) {
+                            textContents.push(text);
+                        }
+                    } else if (node.nodeType === Node.ELEMENT_NODE && node.tagName.toLowerCase() === 'span') {
+                        textContents.push(node.outerHTML);
+                    }
+                    j++;
+                }
+
+                // 如果有有效内容，创建合并的段落
+                if (textContents.length > 0) {
+                    const pNode = document.createElement('p');
+                    pNode.innerHTML = textContents.join('');
+                    result.push(pNode);
+                }
+
+                // 跳过已处理的节点
+                i = j;
+            } else {
+                // 非文本类节点直接添加
+                result.push(current);
+                i++;
             }
         }
-        return {
-            html: child.outerHTML,
+
+        return result;
+    }
+    function processDiv(div: HTMLElement) {
+        const mergedNodes = mergeAdjacentTextNodes(div);
+
+        // 清空原div并添加处理后的节点
+        div.innerHTML = '';
+        mergedNodes.forEach(node => {
+            div.appendChild(node);
+        });
+
+        return mergedNodes;
+    }
+
+    // return Array.from(div.childNodes).map((child: HTMLElement) => {
+    //     // resetListState();
+    //     const ooxml = processNode(child, false);
+    //     if (!ooxml) {
+    //         return {
+    //             ooxml: '',
+    //             html: child.outerHTML
+    //         }
+    //     }
+    //     return {
+    //         html: child.outerHTML,
+    //         ooxml: buildOOXML(ooxml, hyperlinks, hasLists),
+    //     };
+    // }).filter(p => !!p.ooxml || !!p.html);
+
+
+    const nodes = processDiv(div);
+    const ooxml = nodes.map(node => {
+        return processNode(node, false, 0);
+    }).join('');
+    // const ooxml = processNode(div, false, 0);
+    // console.log(ooxml)
+    return [
+        {
             ooxml: buildOOXML(ooxml, hyperlinks, hasLists),
-        };
-    }).filter(p => !!p.ooxml || !!p.html);
+            html: div.outerHTML
+        }
+    ]
 
 }
 
@@ -943,11 +1178,11 @@ function escapeXmlSpecialChars(text: string): string {
 }
 
 function checkImageSrc(html: string) {
-    console.log('checkImageSrc')
-    console.log(html)
+    // console.log('checkImageSrc')
+    // console.log(html)
     const src = /<img[^>]+src="([^">]+)"/.exec(html);
     const url = src && src[1]; // 提取图片URL
-    console.log(src, url)
+    // console.log(src, url)
     if (url.startsWith('data:')) {
         return true;
     }

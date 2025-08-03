@@ -1,6 +1,6 @@
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, QuickReplyItem, Sender } from "chat-list/types/message";
 import { ReactNode } from "react";
-import { adaptToolArguments, extractJsonDataFromMd, extractToolJsonDataFromMd, memoize, removeMentions, sleep, snakeToWords, template, uuid } from "chat-list/utils";
+import { adaptToolArguments, extractToolJsonDataFromMd, memoize, removeMentions, sleep, snakeToWords, template, uuid } from "chat-list/utils";
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
 import React from "react";
 import { IUserState } from "./user";
@@ -10,6 +10,7 @@ import ContextText from 'chat-list/components/context-text';
 import { IsSupportSystemRoleModel, IsSupportToolCallModel } from "chat-list/config/model";
 import taskExecListPrompt from 'chat-list/service/react/task_exec_list.md';
 import userApi from '@api/user';
+import conversationCompressionPrompt from './prompts/conversation_compression_prompt.md'
 
 export interface IModelConfig {
     model?: GptModel;
@@ -528,14 +529,25 @@ export abstract class ChatPluginBase implements IChatPlugin {
         return null;
     };
     summaryHistory = async (memory: IMessageBody[]): Promise<IMessageBody[]> => {
-        const summaryPrompt = `You can help me summarize messages, be concise and don't leave out information.`;
+        //const summaryPrompt = conversationCompressionPrompt;//`You can help me summarize messages, be concise and don't leave out information.`;
+        // const result = await this.context.chat(
+        //     {
+        //         messages: [{ role: 'system', content: summaryPrompt },
+        //         ...memory,
+        //         { role: 'user', content: 'Please summarize the conversation.' }
+        //         ]
+        //     });  
+        const content = template(conversationCompressionPrompt, {
+            input: JSON.stringify(memory, null, 2)
+        })
+
         const result = await this.context.chat(
             {
-                messages: [{ role: 'system', content: summaryPrompt },
-                ...memory,
-                { role: 'user', content: 'Please summarize the conversation.' }
+                messages: [
+                    { role: 'user', content: content }
                 ]
             });
+
         const contexts = this.context.messages.filter(p => p.context);
         if (contexts.length > 0) {
             return [{
@@ -543,11 +555,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 content: `[Context]\n${contexts[contexts.length - 1].context}\n\n[History]\n${result.content}`
             }]
         }
+        const last4Messages = memory.slice(-4);
         return [
             {
                 role: 'assistant',
                 content: `\n[History]\n${result.content}`
             },
+            ...last4Messages,
         ];
     };
     handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string) => {
@@ -800,7 +814,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             })
         }
 
-        if (this.memory.length > 20) {
+        if (this.memory.length > 30) {
             this.memory = await this.summaryHistory(this.memory);
         }
 
