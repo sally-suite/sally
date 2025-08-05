@@ -180,7 +180,7 @@ function generateNumberingXml(listId: number): string {
                 <w:abstractNumId w:val="${id}"/>
             </w:num>
         `
-    })
+    }).join('');
     // const numStr = globalIdList.map((listId) => {
     //     const id = Math.round(Math.random() * 1000);
     //     return `
@@ -521,7 +521,6 @@ function processHeading(
 
 
     return `
-        <w:p> </w:p>
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Heading${styleLevel}"/>
@@ -536,7 +535,6 @@ function processHeading(
             </w:pPr>
             ${runs.join("\n")}
         </w:p>
-        <w:p> </w:p>
     `;
 }
 
@@ -552,7 +550,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
     const div = document.createElement('div');
     div.innerHTML = html;
     const hyperlinks: Array<{ id: string, url: string }> = [];
-
+    const images: Array<{ id: string, base64: string, imageType: string }> = [];
     // 检查是否包含列表
     const hasLists = div.querySelector('ul, ol') !== null;
 
@@ -843,6 +841,58 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
         return result;
     }
 
+    function processImage(node: HTMLImageElement): string {
+        const id = Math.floor(Date.now() * Math.random());
+        const imageId = `rId${id}`;
+        const dataUrl = node.getAttribute('src') || '';
+        const imageType = dataUrl.split(',')[0].match(/:(.*?);/)?.[1] || '';
+        const base64 = dataUrl.split(',')[1];
+        images.push({
+            id: imageId,
+            imageType,
+            base64
+        })
+        return `
+                          <w:p>
+            <w:r>
+              <w:drawing>
+                <wp:inline distT="0" distB="0" distL="0" distR="0">
+                  <wp:extent cx="5274310" cy="3515995"/>
+                  <wp:docPr id="${images.length}" name="图片 1"/>
+                  <wp:cNvGraphicFramePr>
+                    <a:graphicFrameLocks noChangeAspect="1"/>
+                  </wp:cNvGraphicFramePr>
+                  <a:graphic>
+                    <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+                      <pic:pic>
+                        <pic:nvPicPr>
+                          <pic:cNvPr id="1" name=""/>
+                          <pic:cNvPicPr/>
+                        </pic:nvPicPr>
+                        <pic:blipFill>
+                          <a:blip r:embed="${imageId}"/>
+                          <a:stretch>
+                            <a:fillRect/>
+                          </a:stretch>
+                        </pic:blipFill>
+                        <pic:spPr>
+                          <a:xfrm>
+                            <a:off x="0" y="0"/>
+                            <a:ext cx="5274310" cy="3515995"/>
+                          </a:xfrm>
+                          <a:prstGeom prst="rect">
+                            <a:avLst/>
+                          </a:prstGeom>
+                        </pic:spPr>
+                      </pic:pic>
+                    </a:graphicData>
+                  </a:graphic>
+                </wp:inline>
+              </w:drawing>
+            </w:r>
+          </w:p>
+                        `
+    }
 
     // 递归处理DOM节点
     function processNode(node: HTMLElement, inline: boolean, level = 0, listId = 0): string {
@@ -863,8 +913,6 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                                 <w:p>
                                     <w:r>${equations[index].ooxml}</w:r>
                                 </w:p>
-                                <w:p>
-                                </w:p>
                                 `;
                             }
                         }
@@ -874,8 +922,6 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                         return `
                             <w:p>
                                 ${Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, true, level + 1)).join('')}
-                            </w:p>
-                            <w:p>
                             </w:p>
                             `;
                     case 'h1':
@@ -907,9 +953,10 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                         if (!isOrdered) {
                             resetListState();
                         }
+                        // resetListState();
                         return Array.from(node.children)
                             .map(li => processListItem(li as HTMLElement, isOrdered, level, startValue))
-                            .join('') + " <w:p> </w:p>";
+                            .join('') //+ " <w:p> </w:p>";
 
                     case 'span':
                         const isInlineMath = node.getAttribute('math');
@@ -965,7 +1012,8 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                                 `;
                         }
                         return `<w:r><w:t xml:space="preserve"> ${escapedLinkText} </w:t></w:r>`;
-
+                    case 'img':
+                        return processImage(node as HTMLImageElement);
                     default:
                         return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false, level + 1)).join('');
                 }
@@ -1075,26 +1123,83 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
     const ooxml = nodes.map(node => {
         return processNode(node, false, 0);
     }).join('');
-    // const ooxml = processNode(div, false, 0);
-    // console.log(ooxml)
+
     return [
         {
-            ooxml: buildOOXML(ooxml, hyperlinks, hasLists),
+            ooxml: buildOOXML(ooxml, hyperlinks, hasLists, images),
             html: div.outerHTML
         }
     ]
+
+    // const list = nodes.reduce((acc, node) => {
+    //     const tag = node.tagName.toLowerCase();
+    //     const last = acc[acc.length - 1];
+
+    //     if (tag !== 'img') {
+    //         // 是非 img 的标签
+    //         if (last && last._isTextGroup) {
+    //             // 上一个是文本组，继续合并
+    //             last.ooxml += processNode(node, false, 0);
+    //             last.html += node.outerHTML;
+    //         } else {
+    //             // 否则新建文本组
+    //             acc.push({
+    //                 ooxml: processNode(node, false, 0),
+    //                 html: node.outerHTML,
+    //                 _isTextGroup: true,
+    //             });
+    //         }
+    //     } else {
+    //         // 是 img，直接单独 push
+    //         acc.push({
+    //             ooxml: '',
+    //             html: node.outerHTML,
+    //         });
+    //     }
+
+    //     return acc;
+    // }, []);
+
+    // return list.map(item => {
+    //     if (item._isTextGroup) {
+    //         return {
+    //             ooxml: buildOOXML(item.ooxml, hyperlinks, hasLists),
+    //             html: item.html
+    //         }
+    //     } else {
+    //         return {
+    //             ooxml: '',
+    //             html: item.html
+    //         }
+    //     }
+    // })
 
 }
 
 /**
  * 修改后的buildOOXML函数
  */
-function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }> = [], hasLists: boolean = false) {
+function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }> = [], hasLists: boolean = false, images: Array<{ id: string, base64: string, imageType: string }> = []) {
     let tarOoxml = ooxml.trim();
     if (tarOoxml.startsWith('<w:r>')) {
         tarOoxml = `<w:p>${ooxml}</w:p>`;
     }
-
+    const imgRelationships = images.map(({ id, base64, imageType }, index) => {
+        const extension = imageType.split('/')[1];
+        return `
+         <Relationship Id="${id}"
+                      Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"
+                      Target="media/image${index}.${extension}"/>
+        `
+    }).join('');
+    const mediaPart = images.map(({ id, base64, imageType }, index) => {
+        const extension = imageType.split('/')[1];
+        return `
+        <pkg:part pkg:name="/word/media/image${index}.${extension}" pkg:contentType="${imageType}" pkg:compression="store">
+            <pkg:binaryData>${base64}</pkg:binaryData>
+        </pkg:part>
+        `
+    }).join('');
     // 构建关系部分
     const relationshipsPart = hasLists ? `
         <pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml">
@@ -1102,6 +1207,7 @@ function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }
                 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
                     <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>
                     <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+                    ${imgRelationships}
                     ${hyperlinks.map(link => `
                         <Relationship 
                         Id="${link.id}"
@@ -1115,6 +1221,7 @@ function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }
         <pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml">
             <pkg:xmlData>
                 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+                ${imgRelationships}
                 ${hyperlinks.map(link => `
                     <Relationship 
                     Id="${link.id}"
@@ -1155,16 +1262,20 @@ function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }
           ${stylesPart}
           <pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml">
             <pkg:xmlData>
-             <w:document 
-                xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+            <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
                 xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
-             >
+                xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+                xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+                xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"
+            >
                 <w:body>
                     ${tarOoxml}
+                    <w:p> </w:p>
                 </w:body>
             </w:document>
             </pkg:xmlData>
           </pkg:part>
+          ${mediaPart}
         </pkg:package>`;
 }
 
@@ -1290,13 +1401,15 @@ export async function insertMarkdown(markdown: string) {
                 if (!ooxml && !html)
                     continue;
 
-                if (html && html.indexOf('<img') >= 0) {
-                    // range = range.insertHtml(html, Word.InsertLocation.after);
-                    range = await insertImageHtml(html, range)
-                    //插入一个换行
-                    range = range.insertText("\n", Word.InsertLocation.after);
-                } else if (ooxml) {
+                // if (html && html.indexOf('<img') >= 0) {
+                //     // range = range.insertHtml(html, Word.InsertLocation.after);
+                //     range = await insertImageHtml(html, range)
+                //     //插入一个换行
+                //     range = range.insertText("\n", Word.InsertLocation.after);
+                // } else 
+                if (ooxml) {
                     range = range.insertOoxml(ooxml, Word.InsertLocation.after);
+                    // range = range.insertText("\n", Word.InsertLocation.after);
                 } else if (html) {
                     range = range.insertHtml(html, Word.InsertLocation.after);
                     range = range.insertText("", Word.InsertLocation.after);
