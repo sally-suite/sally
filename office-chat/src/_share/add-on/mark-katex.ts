@@ -4,6 +4,7 @@ import { mml2omml } from "./mathml2omml";
 import { Footnote } from 'chat-list/types/api/doc';
 import { buildHtml } from 'chat-list/utils/mark';
 import i18n from 'chat-list/locales/i18n'
+import { getImgSize } from 'chat-list/utils';
 /**
  * 将LaTeX公式转换为MathML
  * @param {string} latex LaTeX公式
@@ -544,7 +545,7 @@ function processHeading(
  * @param {string} html HTML字符串
  * @returns {string} OOXML字符串
  */
-function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml: string }[] {
+async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html: string, ooxml: string }[]> {
 
     // 创建临时DOM元素来解析HTML
     const div = document.createElement('div');
@@ -841,58 +842,106 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
         return result;
     }
 
-    function processImage(node: HTMLImageElement): string {
+    function processImage(node: HTMLImageElement, inline: boolean): string {
         const id = Math.floor(Date.now() * Math.random());
         const imageId = `rId${id}`;
         const dataUrl = node.getAttribute('src') || '';
         const imageType = dataUrl.split(',')[0].match(/:(.*?);/)?.[1] || '';
         const base64 = dataUrl.split(',')[1];
+
         images.push({
             id: imageId,
             imageType,
             base64
-        })
-        return `
-                          <w:p>
-            <w:r>
-              <w:drawing>
-                <wp:inline distT="0" distB="0" distL="0" distR="0">
-                  <wp:extent cx="5274310" cy="3515995"/>
-                  <wp:docPr id="${images.length}" name="图片 1"/>
-                  <wp:cNvGraphicFramePr>
-                    <a:graphicFrameLocks noChangeAspect="1"/>
-                  </wp:cNvGraphicFramePr>
-                  <a:graphic>
-                    <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
-                      <pic:pic>
-                        <pic:nvPicPr>
-                          <pic:cNvPr id="1" name=""/>
-                          <pic:cNvPicPr/>
-                        </pic:nvPicPr>
-                        <pic:blipFill>
-                          <a:blip r:embed="${imageId}"/>
-                          <a:stretch>
-                            <a:fillRect/>
-                          </a:stretch>
-                        </pic:blipFill>
-                        <pic:spPr>
-                          <a:xfrm>
-                            <a:off x="0" y="0"/>
-                            <a:ext cx="5274310" cy="3515995"/>
-                          </a:xfrm>
-                          <a:prstGeom prst="rect">
-                            <a:avLst/>
-                          </a:prstGeom>
-                        </pic:spPr>
-                      </pic:pic>
-                    </a:graphicData>
-                  </a:graphic>
-                </wp:inline>
-              </w:drawing>
-            </w:r>
-          </w:p>
-                        `
+        });
+
+        // 获取图片原始尺寸
+        const pxWidth = node.naturalWidth || node.width || 400;
+        const pxHeight = node.naturalHeight || node.height || 400;
+
+        // 设定参数
+        const dpi = 96;
+        const emuPerInch = 914400;
+        const maxWidthCm = 14.8;
+        const maxCx = maxWidthCm * 360000; // 最大宽度的 EMU 值
+
+        // 原始尺寸（EMU）
+        let cx = Math.round((pxWidth / dpi) * emuPerInch);
+        let cy = Math.round((pxHeight / dpi) * emuPerInch);
+
+        // 如果超出最大宽度，等比缩小
+        if (cx > maxCx) {
+            const ratio = maxCx / cx;
+            cx = Math.round(cx * ratio);
+            cy = Math.round(cy * ratio);
+        }
+
+        const xml = `<w:r>
+      <w:drawing>
+        <wp:inline distT="0" distB="0" distL="0" distR="0">
+          <wp:extent cx="${cx}" cy="${cy}"/>
+          <wp:docPr id="${images.length}" name="Image ${images.length}"/>
+          <wp:cNvGraphicFramePr>
+            <a:graphicFrameLocks noChangeAspect="1"/>
+          </wp:cNvGraphicFramePr>
+          <a:graphic>
+            <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+              <pic:pic>
+                <pic:nvPicPr>
+                  <pic:cNvPr id="${images.length}" name=""/>
+                  <pic:cNvPicPr/>
+                </pic:nvPicPr>
+                <pic:blipFill>
+                  <a:blip r:embed="${imageId}"/>
+                  <a:stretch>
+                    <a:fillRect/>
+                  </a:stretch>
+                </pic:blipFill>
+                <pic:spPr>
+                  <a:xfrm>
+                    <a:off x="0" y="0"/>
+                    <a:ext cx="${cx}" cy="${cy}"/>
+                  </a:xfrm>
+                  <a:prstGeom prst="rect">
+                    <a:avLst/>
+                  </a:prstGeom>
+                </pic:spPr>
+              </pic:pic>
+            </a:graphicData>
+          </a:graphic>
+        </wp:inline>
+      </w:drawing>
+    </w:r>`;
+
+        if (inline) {
+            return xml;
+        }
+        return `<w:p>${xml}</w:p>`;
     }
+
+    function ensureImageLoaded(img: HTMLImageElement): Promise<HTMLImageElement> {
+        return new Promise((resolve) => {
+            if (img.complete && img.naturalWidth > 0) {
+                resolve(img); // 已经加载好了
+            } else {
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(img); // 防止卡住
+            }
+        });
+    }
+
+    async function waitForAllImagesInNode(rootNode: HTMLElement): Promise<void> {
+        const images = rootNode.querySelectorAll('img') as unknown as HTMLImageElement[];
+
+        const loadPromises: Promise<HTMLImageElement>[] = [];
+
+        for (const img of images) {
+            loadPromises.push(ensureImageLoaded(img));
+        }
+
+        await Promise.all(loadPromises); // 等待全部加载完成
+    }
+
 
     // 递归处理DOM节点
     function processNode(node: HTMLElement, inline: boolean, level = 0, listId = 0): string {
@@ -1013,7 +1062,7 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
                         }
                         return `<w:r><w:t xml:space="preserve"> ${escapedLinkText} </w:t></w:r>`;
                     case 'img':
-                        return processImage(node as HTMLImageElement);
+                        return processImage(node as HTMLImageElement, inline);
                     default:
                         return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false, level + 1)).join('');
                 }
@@ -1120,8 +1169,14 @@ function htmlToOOXML(html: string = '', equations: any[]): { html: string, ooxml
 
 
     const nodes = processDiv(div);
-    const ooxml = nodes.map(node => {
-        return processNode(node, false, 0);
+    await waitForAllImagesInNode(div)
+    const ooxml = nodes.map((node: HTMLElement) => {
+        const xml = processNode(node, false, 0);
+        let tarOoxml = xml.trim();
+        if (tarOoxml.startsWith('<w:r>')) {
+            tarOoxml = `<w:p>${tarOoxml}</w:p>`;
+        }
+        return tarOoxml;
     }).join('');
 
     return [
@@ -1316,7 +1371,7 @@ export async function markdownToWordOOXML(markdown: string) {
     let html = await buildHtml(text) as string;
     // console.log(html)
     // 转换HTML为OOXML
-    let ooxmls = htmlToOOXML(html, equations)
+    let ooxmls = await htmlToOOXML(html, equations)
     // console.log(ooxmls)
     return ooxmls;
 }
