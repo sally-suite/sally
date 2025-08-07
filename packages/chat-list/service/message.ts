@@ -70,7 +70,10 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
     // if (typeof tarMaxTokens == 'undefined') {
     //     tarMaxTokens = modelParams.max_tokens || MAX_TOKENS;
     // }
-    const options = await buildModelOptions(params);
+    const options = await buildModelOptions({
+        ...params,
+        model: tarModel
+    });
     const chatBody: IChatBody = {
         ...rest,
         model: tarModel,

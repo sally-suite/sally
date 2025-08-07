@@ -50,6 +50,7 @@ export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
     if (userInfoLoading || !user.isAuthenticated) {
         return null;
     }
+
     if (user.type == 1 && versions[user.version]) {
         return (
             <HoverCard >
