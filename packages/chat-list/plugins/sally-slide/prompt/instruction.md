@@ -62,6 +62,13 @@ When generating Mermaid diagrams:
 - Structure: nodes first, connections second, styles last
 - Proper indentation and line breaks
 
+**Connection Label Rules:**
+
+- NEVER use parentheses `()` in connection labels - causes parse errors
+- NEVER use brackets `[]` or pipes `|` in labels
+- Use simple text only: `-->|87 patients 1180 pairs|` not `-->|87 patients (1,180 pairs)|`
+- Safe characters: letters, numbers, spaces, hyphens, underscores
+
 **Common Types:**
 
 - `flowchart TD` / `flowchart LR`
@@ -76,7 +83,7 @@ flowchart TD
     A["Node A"]
     B["Node B<br/>Multi-line"]
 
-    A --> B
+    A -->|Simple Label| B
 
     style A fill:#f9f
 ```
@@ -86,6 +93,7 @@ flowchart TD
 - `\n` line breaks → use `<br/>`
 - Unquoted text → always use `["text"]`
 - Single-line code → proper formatting
+- Parentheses in labels → use plain text only
 
 Generate clean, error-free code ready for immediate rendering.
 

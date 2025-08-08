@@ -41,6 +41,14 @@ When generating Mermaid diagrams, you MUST follow these rules to ensure proper r
 4. **Line breaks** - use `<br/>` for multi-line text, never use `\n`
 5. **Organization** - define nodes first, then connections, then styles last
 
+### Critical Connection Label Rules
+
+- **NEVER use parentheses `()` in connection labels** - causes parse errors
+- **NEVER use brackets `[]` or pipes `|` in labels**
+- **Use simple text only**: `-->|87 patients 1180 pairs|` not `-->|87 patients (1,180 pairs)|`
+- **Safe characters**: letters, numbers, spaces, hyphens, underscores, colons
+- **Keep labels concise** and avoid complex punctuation
+
 ### Diagram Types
 
 - **Flowchart**: `flowchart TD` (top-down) or `flowchart LR` (left-right)
@@ -66,7 +74,7 @@ When generating Mermaid diagrams, you MUST follow these rules to ensure proper r
     NodeC{"Decision Node"}
 
     NodeA --> NodeB
-    NodeB -->|Label| NodeC
+    NodeB -->|Simple Label| NodeC
 
     style NodeA fill:#f9f,stroke:#333
     style NodeB fill:#bbf,stroke:#333
@@ -80,6 +88,8 @@ When generating Mermaid diagrams, you MUST follow these rules to ensure proper r
 - ❌ Missing diagram type → ✅ Always declare diagram type first
 - ❌ Unquoted node text → ✅ Always use double quotes
 - ❌ Mixed definition order → ✅ Nodes first, connections second, styles last
+- ❌ Parentheses in labels `-->|text (detail)|` → ✅ Plain text `-->|text detail|`
+- ❌ Special characters in labels → ✅ Simple alphanumeric text only
 
 ### Output Requirements
 
@@ -87,6 +97,7 @@ When generating Mermaid diagrams, you MUST follow these rules to ensure proper r
 - Ensure syntax is error-free and ready for immediate rendering
 - Include appropriate styling when beneficial
 - Test mentally for common syntax errors before output
+- Verify all connection labels use only safe characters
 
 ## Echart
 
