@@ -843,9 +843,15 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
     }
 
     function processImage(node: HTMLImageElement, inline: boolean): string {
+        const dataUrl = node.getAttribute('src') || '';
+
+        // 判断是否是 base64 图片链接
+        const isBase64Image = /^data:image\/[a-zA-Z]+;base64,/.test(dataUrl);
+        if (!isBase64Image) {
+            return '';  // 不是 base64 图像，返回空
+        }
         const id = Math.floor(Date.now() * Math.random());
         const imageId = `rId${id}`;
-        const dataUrl = node.getAttribute('src') || '';
         const imageType = dataUrl.split(',')[0].match(/:(.*?);/)?.[1] || '';
         const base64 = dataUrl.split(',')[1];
 
@@ -936,10 +942,15 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
         const loadPromises: Promise<HTMLImageElement>[] = [];
 
         for (const img of images) {
-            loadPromises.push(ensureImageLoaded(img));
+            const src = img.getAttribute('src') || '';
+            const isBase64 = /^data:image\/[a-zA-Z]+;base64,/.test(src);
+
+            if (isBase64) {
+                loadPromises.push(ensureImageLoaded(img));
+            }
         }
 
-        await Promise.all(loadPromises); // 等待全部加载完成
+        await Promise.all(loadPromises); // 只等待 base64 图片加载完成
     }
 
 
@@ -1172,6 +1183,9 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
     await waitForAllImagesInNode(div)
     const ooxml = nodes.map((node: HTMLElement) => {
         const xml = processNode(node, false, 0);
+        if (!xml) {
+            return '';
+        }
         let tarOoxml = xml.trim();
         if (tarOoxml.startsWith('<w:r>')) {
             tarOoxml = `<w:p>${tarOoxml}</w:p>`;

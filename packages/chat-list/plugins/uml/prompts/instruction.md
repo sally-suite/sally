@@ -31,13 +31,62 @@ Choose appropriate plotting technique based on context
 
 ## Mermaid
 
-Use mermaid to create flowcharts, sequence diagrams, gantt charts, state diagrams, and class diagrams,etc.
+When generating Mermaid diagrams, you MUST follow these rules to ensure proper rendering:
 
-Chart Examle:
+### Core Requirements
 
-```mermaid
-// mermaid code
+1. **Use standard Mermaid syntax** - ensure code can render directly without errors
+2. **Proper code structure** - each line independent with appropriate indentation
+3. **Text formatting** - all node text must be wrapped in double quotes
+4. **Line breaks** - use `<br/>` for multi-line text, never use `\n`
+5. **Organization** - define nodes first, then connections, then styles last
+
+### Diagram Types
+
+- **Flowchart**: `flowchart TD` (top-down) or `flowchart LR` (left-right)
+- **Sequence**: `sequenceDiagram`
+- **Gantt**: `gantt`
+- **Class**: `classDiagram`
+- **Other types**: `graph`, `gitgraph`, `pie`, etc.
+
+### Syntax Rules
+
+- **Node text**: Always use double quotes `["Node Text"]`
+- **Multi-line text**: Use `<br/>` for line breaks
+- **Connections**: Use `-->` (solid), `-.->` (dotted), `==>` (thick)
+- **Labels**: Add connection labels with `|Label|` or `-->|Label|`
+- **Shapes**: Rectangle `[]`, Circle `()`, Diamond `{}`, Round `(())`
+
+### Code Structure Template
+
 ```
+[DiagramType]
+    NodeA["First Node"]
+    NodeB["Second Node<br/>Multi-line text"]
+    NodeC{"Decision Node"}
+
+    NodeA --> NodeB
+    NodeB -->|Label| NodeC
+
+    style NodeA fill:#f9f,stroke:#333
+    style NodeB fill:#bbf,stroke:#333
+```
+
+### Common Errors to Avoid
+
+- ❌ Using `\n` for line breaks → ✅ Use `<br/>`
+- ❌ Node names with spaces → ✅ Use quotes or underscores
+- ❌ All code on one line → ✅ Proper line breaks and indentation
+- ❌ Missing diagram type → ✅ Always declare diagram type first
+- ❌ Unquoted node text → ✅ Always use double quotes
+- ❌ Mixed definition order → ✅ Nodes first, connections second, styles last
+
+### Output Requirements
+
+- Generate clean, formatted code with proper indentation
+- Ensure syntax is error-free and ready for immediate rendering
+- Include appropriate styling when beneficial
+- Test mentally for common syntax errors before output
 
 ## Echart
 

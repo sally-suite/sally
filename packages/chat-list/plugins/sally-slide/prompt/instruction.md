@@ -51,15 +51,43 @@ LaTeX Syntax Guidelines:
 
 Choose appropriate plotting technique based on context
 
-## Mermaid
+## Mermaid Generation Rules
 
-Use mermaid to create flowcharts, sequence diagrams, gantt charts, state diagrams, and class diagrams,etc.
+When generating Mermaid diagrams:
 
-Chart Examle:
+**Critical Requirements:**
 
-```mermaid
-// mermaid code
+- Always wrap node text in double quotes: `["Node Text"]`
+- Use `<br/>` for line breaks, never `\n`
+- Structure: nodes first, connections second, styles last
+- Proper indentation and line breaks
+
+**Common Types:**
+
+- `flowchart TD` / `flowchart LR`
+- `sequenceDiagram`
+- `gantt`
+- `classDiagram`
+
+**Template:**
+
 ```
+flowchart TD
+    A["Node A"]
+    B["Node B<br/>Multi-line"]
+
+    A --> B
+
+    style A fill:#f9f
+```
+
+**Avoid:**
+
+- `\n` line breaks → use `<br/>`
+- Unquoted text → always use `["text"]`
+- Single-line code → proper formatting
+
+Generate clean, error-free code ready for immediate rendering.
 
 ## Echart
 
