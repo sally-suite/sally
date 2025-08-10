@@ -372,9 +372,9 @@ function processEquations(text: string) {
         equations.push({
             type: 'inline',
             ooxml,
-            placeholder: `<span math="true">EQUATION_${equations.length}</span>`
+            placeholder: ` <span math="true">EQUATION_${equations.length}</span> `
         });
-        return `<span math="true">EQUATION_${equations.length - 1}</span>`;
+        return ` <span math="true">EQUATION_${equations.length - 1}</span> `;
     });
 
     // 为了兼容性，继续处理使用美元符号的公式，但在必要时添加更详细的检查
@@ -733,7 +733,7 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
                         // 处理公式
                         const index = parseInt(element.textContent?.replace('EQUATION_', '') || '0');
                         if (equations[index]) {
-                            return `<w:r>${equations[index].ooxml}</w:r>`;
+                            return `<w:r> ${equations[index].ooxml} </w:r>`;
                         }
                     }
                     // 处理其他元素类型（如果需要）
@@ -967,7 +967,7 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
                             const index = parseInt((node.textContent || '').replace('EQUATION_', ''));
                             if (equations[index]) {
                                 if (inline) {
-                                    return `<w:br/><w:r>${equations[index].ooxml}</w:r><w:br/>`;
+                                    return `<w:br/><w:r> ${equations[index].ooxml} </w:r><w:br/>`;
                                 }
                                 return `
                                 <w:p>
@@ -1023,7 +1023,7 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
                         if (isInlineMath) {
                             const index = parseInt(node.textContent.replace('EQUATION_', ''));
                             if (equations[index]) {
-                                return `<w:r>${equations[index].ooxml}</w:r>`;
+                                return `<w:r><w:t xml:space="preserve"> </w:t></w:r><w:r>${equations[index].ooxml} </w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>`;
                             }
                         }
                         const escapedSpanText = escapeXmlSpecialChars(node.textContent);
@@ -1089,9 +1089,9 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
                     const hasLineBreak = breakIndex > 0 && breakIndex < text.length - 1;
                     if (hasLineBreak) {
                         const textParts = text.trim().split('\n').map(part => escapeXmlSpecialChars(part.trim()));
-                        return textParts.map(part => `<w:r><w:t>${part}</w:t></w:r>`).join('<w:br/>');
+                        return textParts.map(part => `<w:r><w:t xml:space="preserve">${part}</w:t></w:r>`).join('<w:br/>');
                     }
-                    return `<w:r><w:t>${escapedText}</w:t></w:r>`;
+                    return `<w:r><w:t xml:space="preserve">${escapedText}</w:t></w:r>`;
                     // return `<w:r><w:t>${node.textContent}</w:t></w:r>`;
                 }
                 return '';
