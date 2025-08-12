@@ -9,7 +9,7 @@ import CardTools from 'chat-list/components/card-tools';
 import CardAgents from 'chat-list/components/card-agents';
 import React from 'react';
 import { getSheetInfo } from 'chat-list/service/sheet';
-// import mark from './mark.md';
+// import mark from './mark.txt';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';

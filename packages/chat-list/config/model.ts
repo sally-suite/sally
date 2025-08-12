@@ -2,6 +2,7 @@ import openaiLogo from 'chat-list/assets/img/openai.png';
 import deepseekLogo from 'chat-list/assets/img/deepseek.png';
 import claudeLogo from 'chat-list/assets/img/claude.png';
 import moonshotLogo from 'chat-list/assets/img/moonshot.png';
+import geminiLogo from 'chat-list/assets/img/gemini.png';
 
 export const VersionModelMapping: { [x: string]: string[] } = {
     'chrome': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
@@ -9,12 +10,12 @@ export const VersionModelMapping: { [x: string]: string[] } = {
     'powerpoint': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
     'outlook': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
     'word': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
-    'trial': ['gpt-4o-mini', 'deepseek-chat', 'gpt-4.1-nano', 'kimi-k2'],
+    'trial': ['gpt-4.1-mini', 'gpt-4o-mini', 'deepseek-chat', 'gpt-4.1-nano', 'kimi-k2', "gpt-5-mini", "gpt-5-nano"],
     'free': ['gpt-4o-mini', 'deepseek-chat'],
-    'lite': ['gpt-4o-mini', 'claude-3.5-haiku', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'gpt-4.1-nano', 'gpt-4.1-mini',],
-    'basic': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
-    'standard': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
-    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'claude-3.5-sonnet', 'claude-3.7-sonnet', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1'],
+    'lite': ['gpt-4o-mini', 'claude-3.5-haiku', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'gpt-4.1-nano', 'gpt-4.1-mini', "gpt-5-mini", "gpt-5-nano", "gemini-2.5-flash"],
+    'basic': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1', "gpt-5-mini", "gpt-5-nano", "gemini-2.5-flash"],
+    'standard': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1', "gpt-5-mini", "gpt-5-nano", "gpt-5", "gemini-2.5-flash", "gemini-2.5-pro"],
+    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'claude-3.5-sonnet', 'claude-3.7-sonnet', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1', "gpt-5-mini", "gpt-5-nano", "gpt-5", "gemini-2.5-flash", "gemini-2.5-pro"],
     'flex': []
 }
 
@@ -28,11 +29,17 @@ export const ModelTip: any = {
     'gpt-4.1': ['STANDARD+'],
     'gpt-4.1-mini': ['LITE+'],
     'gpt-4.1-nano': ['TRIAL'],
+    'gpt-5-mini': ['LITE+'],
+    'gpt-5-nano': ['TRIAL'],
     'gpt-4o': ['STANDARD+'],
+    'gpt-5': ['STANDARD+'],
     'o1-mini': ['STANDARD+'],
     'o3-mini': ['STANDARD+'],
+    'gemini-2.5-flash': ['LITE+'],
+    'gemini-2.5-pro': ['STANDARD+'],
     'claude-3.5-sonnet': ['PRO'],
     'claude-3.7-sonnet': ['PRO'],
+
 }
 
 export const ModelIcon: any = {
@@ -43,12 +50,17 @@ export const ModelIcon: any = {
     'gpt-4.1': openaiLogo,
     'gpt-4.1-mini': openaiLogo,
     'gpt-4.1-nano': openaiLogo,
+    'gpt-5': openaiLogo,
+    'gpt-5-mini': openaiLogo,
+    'gpt-5-nano': openaiLogo,
     'o1-mini': openaiLogo,
     'o3-mini': openaiLogo,
     'claude-3.5-sonnet': claudeLogo,
     'claude-3.7-sonnet': claudeLogo,
     'claude-3.5-haiku': claudeLogo,
     'deepseek-reasoner': deepseekLogo,
+    'gemini-2.5-flash': geminiLogo,
+    'gemini-2.5-pro': geminiLogo,
 }
 
 
@@ -63,6 +75,9 @@ export const IsSupportSystemRoleModel = (model = '') => {
 
 export const IsSupportToolCallModel = (model = '', provider = '') => {
     const name = model.toLowerCase();
+    if (name == 'gpt-5') {
+        return false;
+    }
     if (name.includes('gpt') || name.includes('claude') || name.includes('kimi')) {
         return true;
     }

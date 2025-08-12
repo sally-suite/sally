@@ -52,6 +52,6 @@ export const VISION_MODEL_LIST = [
     // },
 ];
 
-export const DEFAULT_MODEL = 'gpt-4o-mini';
+export const DEFAULT_MODEL = 'gpt-4.1-mini';
 
 export default VISION_MODEL_LIST;

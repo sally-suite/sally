@@ -82,6 +82,10 @@ export const VISION_MODEL_LIST = [
         value: 'gpt-4o',
         name: 'GPT-4o'
     },
+    {
+        value: 'gpt-5',
+        name: 'GPT-5'
+    },
     // {
     //     value: 'gpt-4o-mini',
     //     name: 'GPT-4o-mini'
