@@ -41,6 +41,7 @@ const ExtConfig = {
   jupyter: [".desk.tsx", ".desk.ts", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".wps.ts", ".wps.tsx"],
   references: [".desk.tsx", ".desk.ts", ".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".wps.ts", ".wps.tsx"],
   latex: [".desk.tsx", ".desk.ts", ".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".wps.ts", ".wps.tsx"],
+  entry: [".desk.tsx", ".desk.ts", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".wps.ts", ".wps.tsx"],
 };
 
 const ExtArray = ExtConfig[name] || [];
