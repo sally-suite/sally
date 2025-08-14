@@ -5,7 +5,7 @@ import sheetApi from '@api/sheet';
 import { getValues } from 'chat-list/service/sheet';
 import image from 'chat-list/utils/image';
 import { getLocalStore, setLocalStore } from "chat-list/local/local";
-import { PYODIDE_URL } from "chat-list/config/urls";
+import { PYODIDE_URL, FONT_URL } from "chat-list/config/urls";
 
 export const createXlsxFile = async (sheetName?: string) => {
     const sheetInfo = await sheetApi.getSheetInfo();
@@ -723,7 +723,7 @@ export async function prepareFont(language = 'en-US') {
     };
     try {
         const font = fontMap[language] || '/yahei/Microsoft-YaHei.ttf';
-        const fontUrl = `https://cdn.sally.bot/font${font}`;//`font/yahei/${font}`;
+        const fontUrl = `${FONT_URL}/font${font}`;//`font/yahei/${font}`;
         const data = await fetch(fontUrl)
             .then(response => response.arrayBuffer());
         const pyodide = await initEnv();

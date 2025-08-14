@@ -71,7 +71,8 @@ const LatexToWordConverter = () => {
         }, {
             model: apiKey ? undefined : DEFAULT_MODEL,
             stream: true,
-            temperature: 0.1
+            temperature: 0.1,
+            max_tokens: 8000
         },
             async (done, result) => {
                 // console.log(result.delta?.content)
