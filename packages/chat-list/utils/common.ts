@@ -388,6 +388,7 @@ export const copyTextByCommand = (type: 'text' | 'html', html: string) => {
     }
     textarea.setAttribute('readonly', '');
     textarea.style.position = 'absolute';
+    textarea.style.background = 'transparent';
     textarea.style.left = '-99999px';
 
     document.body.appendChild(textarea);
@@ -402,22 +403,17 @@ export const copyTextByCommand = (type: 'text' | 'html', html: string) => {
 
 export const copyByClipboard = async (content: string, html?: string) => {
     if (html) {
-        try {
-            copyTextByCommand('html', html);
-        } catch (e) {
-            const htmlBlob = new Blob([html], {
-                type: 'text/html',
-            });
-            const textBlob = new Blob([content], {
-                type: 'text/plain',
-            });
-            await navigator.clipboard.write([
-                new ClipboardItem({
-                    [htmlBlob.type]: htmlBlob,
-                    [textBlob.type]: textBlob,
-                }),
-            ]);
-        }
+
+        const htmlBlob = new Blob([html], {
+            type: 'text/html',
+        });
+
+        await navigator.clipboard.write([
+            new ClipboardItem({
+                [htmlBlob.type]: htmlBlob,
+            }),
+        ]);
+
     } else {
         try {
             const textBlob = new Blob([content], {

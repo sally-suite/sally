@@ -62,9 +62,10 @@ const App = (props: IChatListProps) => {
     placeholder,
     status,
     loadPrompts,
+    platform
   } = context;
 
-  function renderMessageContent(msg: IChatMessage) {
+  const renderMessageContent = useCallback(function (msg: IChatMessage) {
 
     const { type, content, card, files, text, role } = msg;
 
@@ -79,7 +80,16 @@ const App = (props: IChatListProps) => {
     }
 
     if (type === 'text') {
-      contentNode = <ReactMarkdown docType={docType} copyContentBtn={role === 'assistant'} className="bubble text">{(content || text) + ''}</ReactMarkdown>;
+      contentNode = (
+        <ReactMarkdown
+          docType={docType}
+          copyContentBtn={role === 'assistant'}
+          className="bubble text"
+          mathRender={(platform == 'google' || docType == 'slide') ? 'mathjax' : 'katex'}
+        >
+          {(content || text) + ''}
+        </ReactMarkdown>
+      )
     }
 
     if (type === 'file') {
@@ -113,7 +123,8 @@ const App = (props: IChatListProps) => {
       );
     }
     return contentNode;
-  }
+  }, [platform, docType]);
+
   const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
     await sendMsg(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }));
   }, [sendMsg]);
@@ -251,7 +262,6 @@ const App = (props: IChatListProps) => {
         messages.length > 0 && (
           <MessageList
             className='flex-1 flex flex-col overflow-auto'
-            onClear={onClearMessage}
             messages={messages}
             renderMessageContent={renderMessageContent}
           />

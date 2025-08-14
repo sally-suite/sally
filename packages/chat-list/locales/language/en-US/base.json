@@ -149,6 +149,7 @@
   "doc.agent.vision.short_description": "Extract information from images.",
   "doc.agent.formula": "Formula",
   "doc.agent.uml": "Diagram",
+  "doc.agent.plot": "Research Plots",
   "doc.agent.uml.short_description": "Help you write UML Diagram.",
   "doc.agent.function.short_description": "Help you write formula.",
   "doc.agent.sally.placeholder": "Please enter your question or request...",

@@ -27,7 +27,9 @@ export const logEvent = async (event: EventType, properties: EventProperty = { m
 
 export const init = () => {
     posthog.init('phc_wxFFiS7sNu1rV1PWewr5fe7eUp6OW3A3KpNJVvCOHB3', {
-        api_host: 'https://app.posthog.com',
+        api_host: 'https://us.i.posthog.com',
+        defaults: '2025-05-24',
+        person_profiles: 'identified_only',
         autocapture: false,
         loaded: async () => {
             const email = await getEmailWithCache();
@@ -35,8 +37,8 @@ export const init = () => {
                 posthog.identify(email, { email });
             }
         },
-        capture_pageview: false,
-        capture_pageleave: false,
+        // capture_pageview: false,
+        // capture_pageleave: false,
     });
 };
 

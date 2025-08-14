@@ -298,7 +298,7 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
                         {t('paper:add_footnote', 'Add Footnote')}
                     </Button>
                     <Button variant='secondary' size="sm" className='w-auto sm:w-auto' onClick={addCite.bind(null, paper)}>
-                        {t('paper:add_cite', 'Add Cite')}
+                        {t('paper:add_cite', 'Add Citation')}
                     </Button>
                 </div>
             </div>

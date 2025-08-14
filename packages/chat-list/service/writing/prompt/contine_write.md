@@ -76,6 +76,7 @@ LaTeX Syntax Guidelines:
 - Spacing: Adjust with `\,`, `\:`, `\;`, or `\quad`
 - Matrices: Use environments like `\begin{matrix}...\end{matrix}` with `&` for column separation and `\\` for rows
 - Multi-line equations: Use `\begin{align}...\end{align}` or `\begin{aligned}...\end{aligned}` environments
+- Do not wrap LaTeX code in triple backticks or use $ signs for inline equations
 
 KaTeX Compatibility:
 
@@ -98,7 +99,7 @@ Choose appropriate plotting technique based on context
 Chart Format:
 
 - Output mermaid diagrams in Markdown format, enclosed in code blocks with the "mermaid" language specified
-- Output echart config in JSON format, enclosed in code blocks with the "echart" language specified
+- Output echart config in JSON format without title, enclosed in code blocks with the "echart" language specified
 - Output SVG code in XML format, enclosed in code blocks with the "svg" language specified
 
 Chart Examle:
@@ -109,10 +110,7 @@ Chart Examle:
 
 ```echart
 {
-  "title": {
-    "text": "Echart Example"
-  },
-  ...// other echart config
+  ...// echart config without title
 }
 ```
 

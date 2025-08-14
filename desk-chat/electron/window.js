@@ -7,8 +7,8 @@ async function createWindow(port) {
     width: 1200,
     height: 800,
     webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false,
+      nodeIntegration: false,
+      contextIsolation: true,
       webSecurity: false,
       allowRunningInsecureContent: true,
       experimentalFeatures: true,

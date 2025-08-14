@@ -142,6 +142,7 @@
     "doc.agent.formula": "数式",
     "doc.agent.formula.short_description": "数式の作成をサポートします。",
     "doc.agent.uml": "UML ダイアグラム",
+    "doc.agent.plot": "研究プロット",
     "doc.agent.uml.short_description": "UML ダイアグラムの作成を支援します。",
     "doc.wellcome_message": "こんにちは、私はSallyです。私とチャットしたり、テキストを選択してメッセージを入力できます。",
     "doc.no_text_selected": "テキストが選択されていません",

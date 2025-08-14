@@ -16,3 +16,5 @@ out/
 
 node/
 access_keys.json
+
+server/public/lib/pyodide

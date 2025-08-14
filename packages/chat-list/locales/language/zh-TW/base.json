@@ -144,6 +144,7 @@
   "doc.agent.vision.short_description": "從圖像中提取信息。",
   "doc.agent.formula": "公式",
   "doc.agent.uml": "圖",
+  "doc.agent.plot": "科研圖表",
   "doc.agent.uml.short_description": "幫助您編寫 UML 圖。",
   "doc.agent.function.short_description": "幫助您編寫公式。",
   "doc.agent.sally.placeholder": "請輸入您的問題或請求...",

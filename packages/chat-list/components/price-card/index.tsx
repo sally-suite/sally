@@ -50,6 +50,7 @@ export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
     if (userInfoLoading || !user.isAuthenticated) {
         return null;
     }
+
     if (user.type == 1 && versions[user.version]) {
         return (
             <HoverCard >
@@ -71,7 +72,7 @@ export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
                             }
                         </div>
                         {
-                            (platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
+                            (platform === 'wps' || platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
                                 <div className='link cursor-pointer' onClick={signOut} >
                                     {
                                         t('common.sign_out', 'Sign out')
@@ -133,7 +134,7 @@ export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
                                     }
                                 </div>
                                 {
-                                    (platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
+                                    (platform === 'wps' || platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
                                         <div className='link cursor-pointer' onClick={signOut} >
                                             {
                                                 t('common.sign_out', 'Sign out')

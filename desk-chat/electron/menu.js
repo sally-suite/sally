@@ -76,20 +76,30 @@ function createMenu(mainWindow, isDev) {
           },
         },
         // 只有开发模式下显示 Toggle Developer Tools
-        ...(isDev
-          ? [
-              {
-                label: 'Toggle Developer Tools',
-                accelerator:
-                  process.platform === 'darwin' ? 'Alt+Cmd+I' : 'Ctrl+Shift+I',
-                click: () => {
-                  if (mainWindow) {
-                    mainWindow.webContents.toggleDevTools();
-                  }
-                },
-              },
-            ]
-          : []),
+        // ...(isDev
+        //   ? [
+        //       {
+        //         label: 'Toggle Developer Tools',
+        //         accelerator:
+        //           process.platform === 'darwin' ? 'Alt+Cmd+I' : 'Ctrl+Shift+I',
+        //         click: () => {
+        //           if (mainWindow) {
+        //             mainWindow.webContents.toggleDevTools();
+        //           }
+        //         },
+        //       },
+        //     ]
+        //   : []),
+        {
+          label: 'Toggle Developer Tools',
+          accelerator:
+            process.platform === 'darwin' ? 'Alt+Cmd+I' : 'Ctrl+Shift+I',
+          click: () => {
+            if (mainWindow) {
+              mainWindow.webContents.toggleDevTools();
+            }
+          },
+        },
         { type: 'separator' },
         {
           label: 'Actual Size',

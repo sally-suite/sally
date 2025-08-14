@@ -20,8 +20,8 @@ export const MODEL_LIST = [
         name: 'DEEPSEAK-V3'
     },
     {
-        value: 'moonshot-v1',
-        name: 'Moonshot-V1'
+        value: 'kimi-k2',
+        name: 'Kimi-k2'
     },
     // {
     //     value: 'gpt-4.1-mini',
@@ -81,6 +81,10 @@ export const VISION_MODEL_LIST = [
     {
         value: 'gpt-4o',
         name: 'GPT-4o'
+    },
+    {
+        value: 'gpt-5',
+        name: 'GPT-5'
     },
     // {
     //     value: 'gpt-4o-mini',

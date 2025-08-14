@@ -195,7 +195,7 @@ const App = (props: IChatListProps) => {
 
   }, [agent]);
 
-
+  console.log('loading', loading);
   if (loading) {
     return (
       <Loading />

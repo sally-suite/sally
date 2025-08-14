@@ -38,6 +38,7 @@ interface IMarkdownProps {
   components?: Partial<Omit<NormalComponents, keyof SpecialComponents> & SpecialComponents>;
   showTableMenu?: boolean;
   showBookmark?: boolean;
+  mathRender?: 'katex' | 'mathjax';
 }
 
 
@@ -97,10 +98,11 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     showTableMenu = true,
     supportMath = true,
     showBookmark = true,
+    mathRender = 'katex',
   } = props;
   const [root, setRoot] = useState(null);
   const container = useRef();
-  const { platform } = useChatState();
+
   useEffect(() => {
     setRoot(container.current);
   }, []);
@@ -111,7 +113,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   let rehypePlugins = [rehypeRaw];
   if (supportMath) {
     remarkPlugins = [remarkGfm, remarkMath2];
-    rehypePlugins = (platform == 'google' || docType == 'slide') ? [rehypeMathjax, rehypeRaw] : [rehypeKatex, rehypeRaw];
+    rehypePlugins = mathRender == 'mathjax' ? [rehypeMathjax, rehypeRaw] : [rehypeKatex, rehypeRaw];
     // rehypePlugins = [rehypeKatex, rehypeRaw];
   }
 

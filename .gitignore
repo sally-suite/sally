@@ -133,4 +133,5 @@ dist
 
 ./web-chat/
 ./desk-chat/server/database.sqlite
+./desk-chat/server/public/lib/pyodide
 access_keys.json

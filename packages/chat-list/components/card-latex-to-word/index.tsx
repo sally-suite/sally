@@ -14,6 +14,7 @@ import FileList from 'chat-list/components/composer/Composer/FileList';
 import { ChevronDown, ChevronUp, Paperclip } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
+import { parseDocument } from 'chat-list/utils/file';
 
 type Status = 'Pending' | 'Processing' | 'Success' | 'Failed';
 
@@ -178,7 +179,7 @@ const LatexToWordConverter = () => {
         if (fileList.length > 0) {
             for (let i = 0; i < fileList.length; i++) {
                 const file = fileList[i];
-                const text = await file.text();
+                const text = await parseDocument(file)
                 texts.push({
                     name: `${i + 1}. ${file.name}`,
                     content: text

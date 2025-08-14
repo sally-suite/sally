@@ -28,7 +28,12 @@ const sendMessage = debounce(() => {
         cloneRange = selection.getRangeAt(0).cloneRange();
     }
     const selectedText = window.getSelection().toString().trim();
-    chrome?.runtime?.sendMessage({ type: 'text', selectedText: selectedText });
+    try {
+        chrome?.runtime?.sendMessage({ type: 'text', selectedText: selectedText });
+
+    } catch (error) {
+        console.error('Error sending message:', error);
+    }
 }, 500)
 
 function registSelectEvent() {
@@ -123,7 +128,7 @@ async function insertImage(base64Image: string) {
 }
 
 function registGetDomEvent() {
-    chrome?.runtime?.onMessage.addListener((request, sender, sendResponse) => {
+    chrome?.runtime?.onMessage?.addListener((request, sender, sendResponse) => {
         if (request.action === 'getPageContent') {
             const content = getPageContent();
             sendResponse({ type: 'getPageContent', content })

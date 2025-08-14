@@ -13,7 +13,8 @@ import {
   setToRecipients,
   setCCRecipients,
   setBCCRecipients,
-  openDialog
+  openDialog,
+  deselect
 } from '../add-on/outlook'
 
 
@@ -32,6 +33,8 @@ class EmailServiceMock implements IEmailService {
   setCCRecipients = setCCRecipients;
   setBCCRecipients = setBCCRecipients;
   openDialog = openDialog;
+  deselect = deselect
+
 }
 
 export default new EmailServiceMock();

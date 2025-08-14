@@ -56,11 +56,12 @@ export const getDocumentContent = async (selectedRange: SelectedRange) => {
 };
 
 export const replaceText = async (selectedRange: SelectedRange, text?: string, type: 'text' | 'html' = 'html') => {
-    // console.log(text)
+    console.log(selectedRange, text, type)
     if (type == 'text') {
         await copyByClipboard(text);
         return new Promise((resolve, reject) => {
             const selection = restoreRange(selectedRange);
+            console.log('selection', selection, text)
             if (selection == 'input') {
                 document.execCommand('insertText', false, text);
                 resolve(null);
@@ -84,6 +85,7 @@ export const replaceText = async (selectedRange: SelectedRange, text?: string, t
         await copyByClipboard(text, text);
         return new Promise((resolve, reject) => {
             const selection = restoreRange(selectedRange);
+            console.log('selection', selection, text)
             if (selection == 'input') {
                 document.execCommand('insertText', false, text);
                 resolve(null);
@@ -94,7 +96,13 @@ export const replaceText = async (selectedRange: SelectedRange, text?: string, t
                 // document.execCommand('paste', true, text)
                 // } else {
                 setTimeout(() => {
-                    document.execCommand('paste', true, text);
+                    console.log('execCommand paste', text)
+                    const success = document.execCommand('paste', true, text);
+                    if (success) {
+                        console.log('Paste command executed successfully');
+                    } else {
+                        console.log('Paste command failed');
+                    }
                     // this.textPasted = true
                     resolve(null);
                 }, 100);

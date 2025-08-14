@@ -4,7 +4,7 @@
   xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
   xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
   <Id>76C0E0A1-3445-4F1F-8DC9-9D37917FEC4F</Id>
-  <Version>1.9.0.0</Version>
+  <Version>1.11.0.0</Version>
   <ProviderName>Shenzhen Shitu Management Consulting Co., Ltd</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Sally Suite"/>
@@ -311,6 +311,22 @@
                   <Action xsi:type="ShowTaskpane">
                     <TaskpaneId>WordPaperPanel</TaskpaneId>
                     <SourceLocation resid="Flow.Url" />
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="ResearchPlotButton">
+                  <Label resid="Word.Plot.Label" />
+                  <Supertip>
+                    <Title resid="Word.Plot.Label" />
+                    <Description resid="Word.Plot.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="plot-16" />
+                    <bt:Image size="32" resid="plot-32" />
+                    <bt:Image size="80" resid="plot-80" />
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>WordPaperPanel</TaskpaneId>
+                    <SourceLocation resid="Plot.Url" />
                   </Action>
                 </Control>
                 <Control xsi:type="Button" id="LatexPanelButton">
@@ -907,6 +923,9 @@
         <bt:Image id="flow-16" DefaultValue="https://localhost:3001/assets/icons/flow-16.png"/>
         <bt:Image id="flow-32" DefaultValue="https://localhost:3001/assets/icons/flow-32.png"/>
         <bt:Image id="flow-80" DefaultValue="https://localhost:3001/assets/icons/flow-80.png"/>
+        <bt:Image id="plot-16" DefaultValue="https://localhost:3001/assets/icons/plot-16.png"/>
+        <bt:Image id="plot-32" DefaultValue="https://localhost:3001/assets/icons/plot-32.png"/>
+        <bt:Image id="plot-80" DefaultValue="https://localhost:3001/assets/icons/plot-80.png"/>
         <bt:Image id="data-16" DefaultValue="https://localhost:3001/assets/icons/data-16.png"/>
         <bt:Image id="data-32" DefaultValue="https://localhost:3001/assets/icons/data-32.png"/>
         <bt:Image id="data-80" DefaultValue="https://localhost:3001/assets/icons/data-80.png"/>
@@ -955,6 +974,7 @@
         <bt:Url id="Image.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=vision"/>
         <bt:Url id="Format.Url" DefaultValue="https://localhost:3001/ai-format/index.html"/>
         <bt:Url id="Flow.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=uml"/>
+        <bt:Url id="Plot.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=plot"/>
         <bt:Url id="Data.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=python"/>
         <bt:Url id="Latex.Url" DefaultValue="https://localhost:3001/latex/index.html/"/>
       </bt:Urls>
@@ -1039,6 +1059,8 @@
           <bt:Override Locale="de-de" Value="Datenanalyse"/>
           <bt:Override Locale="ar-sa" Value="تحليل البيانات"/>
         </bt:String>
+
+
 
         <bt:String id="ImageScanner" DefaultValue="Image Scanner">
           <bt:Override Locale="zh-cn" Value="图像扫描"/>
@@ -1417,6 +1439,18 @@
           <bt:Override Locale="ar-sa" Value="مخطط تدفق"/>
         </bt:String>
 
+        <bt:String id="Word.Plot.Label" DefaultValue="Research Plots">
+          <bt:Override Locale="zh-cn" Value="科研图表"/>
+          <bt:Override Locale="ja-jp" Value="研究プロット"/>
+          <bt:Override Locale="es-es" Value="Gráficos de investigación"/>
+          <bt:Override Locale="fr-fr" Value="Graphiques de recherche"/>
+          <bt:Override Locale="ru-ru" Value="Научные графики"/>
+          <bt:Override Locale="ko-kr" Value="연구 플롯"/>
+          <bt:Override Locale="vi-vn" Value="Biểu đồ nghiên cứu"/>
+          <bt:Override Locale="de-de" Value="Forschungsdiagramme"/>
+          <bt:Override Locale="ar-sa" Value="مخططات البحث"/>
+        </bt:String>
+
         <bt:String id="Word.Data.Label" DefaultValue="Data Analysis">
           <bt:Override Locale="zh-cn" Value="数据分析"/>
           <bt:Override Locale="ja-jp" Value="データ分析"/>
@@ -1496,6 +1530,9 @@
         </bt:String>
         <bt:String id="Word.Flow.Tooltip" DefaultValue="Click to Show Flow Chart">
           <bt:Override Locale="zh-cn" Value="点击显示流程图助手"/>
+        </bt:String>
+        <bt:String id="Word.Plot.Tooltip" DefaultValue="Click to Show Research Plots">
+          <bt:Override Locale="zh-cn" Value="点击显示科研图表助手"/>
         </bt:String>
         <bt:String id="Word.Data.Tooltip" DefaultValue="Click to Show Data Analysis">
           <bt:Override Locale="zh-cn" Value="点击显示数据分析助手"/>

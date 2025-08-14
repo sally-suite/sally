@@ -26,38 +26,41 @@ export default React.memo(function CardTranslateSetting() {
   );
 
   async function onConfirm() {
-    let text = await docApi.getSelectedText();
-    if (!text) {
-      text = await docApi.getDocumentContent();
-    }
-
-    resetList([]);
-    plugin.memory.push({
-      role: 'user',
-      content: `Help me rewrite my email, target tone: ${style}\n\n${text}`
-    })
-    const msg = showMessage('', 'assistant');
-    const result = await chatByTemplate(rephrase_email, {
-      input: text,
-      tone: style
-    }, {
-      temperature: 0.7,
-      stream: true,
-    }, (done, result) => {
-      if (!result.content) {
-        return;
+    try {
+      let text = await docApi.getSelectedText();
+      if (!text) {
+        text = await docApi.getDocumentContent();
       }
-      msg.update(result.content);
-      if (done) {
+      resetList([]);
+      plugin.memory.push({
+        role: 'user',
+        content: `Help me rewrite my email, target tone: ${style}\n\n${text}`
+      })
+      const msg = showMessage('', 'assistant');
+      const result = await chatByTemplate(rephrase_email, {
+        input: text,
+        tone: style
+      }, {
+        temperature: 0.7,
+        stream: true,
+      }, (done, result) => {
+        if (!result.content) {
+          return;
+        }
         msg.update(result.content);
-        plugin.memory.push({
-          role: 'assistant',
-          content: result.content
-        })
-      }
-    });
+        if (done) {
+          msg.update(result.content);
+          plugin.memory.push({
+            role: 'assistant',
+            content: result.content
+          })
+        }
+      });
 
-    return result.content;
+      return result.content;
+    } catch (error) {
+      console.error(error);
+    }
   }
 
 

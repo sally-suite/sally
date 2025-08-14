@@ -8,7 +8,6 @@ import { getToken } from 'chat-list/local/local';
 import { UserContext } from 'chat-list/store/userContext';
 import { useTranslation } from 'react-i18next';
 import Button from '../button';
-import PriceCard from '../price-card';
 
 const memStore = {
     init: false
@@ -52,10 +51,6 @@ export default function LicenseSetting() {
         }
     };
 
-    const onSignOut = async () => {
-        await signOut();
-    }
-
     useEffect(() => {
         if (!authLoading) {
             checkKey();
@@ -64,7 +59,9 @@ export default function LicenseSetting() {
 
     if (user?.isAuthenticated) {
         return (
-            <PriceCard onSignOut={onSignOut} />
+            <div className='text-xs rounded-full border py-[2px] px-2 cursor-pointer'>
+                {user.version.toUpperCase()}
+            </div>
         );
     }
 
@@ -73,14 +70,16 @@ export default function LicenseSetting() {
             <Tooltip tip={t('common.login')}>
                 {/* <KeyRound name='openai' className="ml-1" width={16} height={16} onClick={showSignIn} /> */}
                 <div className='block text-xs mr-2 rounded-full border px-2 cursor-pointer whitespace-nowrap' onClick={showSignIn}>
-                    {t('common.login')}
+                    激活
                 </div>
             </Tooltip>
-            <Modal title={t('common.login')} open={open}
+            <Modal
+                title="版本已过期"
+                open={open}
                 showConfirm={false}
                 showClose={false}
                 onConfirm={onConfirm}
-                confirmText={t('common.confirm')}
+                confirmText="确定"
                 onClose={() => {
                     setOpen(false);
                 }}
@@ -95,32 +94,53 @@ export default function LicenseSetting() {
 
                 {
                     !loading && (
-                        <div className="p-1">
-                            <Input placeholder={t('common.license.input_placeholder')} value={licenseKey} onChange={onValueChange} />
+                        <div className="p-3 text-center">
+                            <p className="text-lg font-semibold text-red-500 mb-2">
+                                您当前使用的版本已过期
+                            </p>
+                            <p className="text-gray-600 mb-3">
+                                请更新至最新版本以继续使用全部功能。<br />
+                                如果您已购买新版本，请输入激活码进行续期。
+                            </p>
+
+                            <Input
+                                placeholder="请输入激活码"
+                                value={licenseKey}
+                                onChange={onValueChange}
+                                className="mb-2"
+                            />
                             {
                                 error && (
-                                    <p className='p-1 text-red-500'>
+                                    <p className='p-1 text-red-500 text-sm'>
                                         {error}
                                     </p>
                                 )
                             }
-
                         </div>
                     )
                 }
-                <div>
+
+                <div className="mt-4 flex justify-center gap-2">
                     <Button
-                        variant={"outline"}
+                        variant="outline"
                         disabled={loading}
-                        className=" rounded-sm sm:w-auto"
+                        className="rounded-sm sm:w-auto"
                         onClick={onConfirm}
                     >
-                        <span className="ml-5">{t('common.login_with_license_key')}</span>
+                        立即激活
+                    </Button>
+                    <Button
+                        variant="secondary"
+                        disabled={loading}
+                        className="rounded-sm sm:w-auto"
+                        onClick={() => setOpen(false)}
+                    >
+                        稍后提醒
                     </Button>
                 </div>
-                <p className="px-1 text-sm" dangerouslySetInnerHTML={{
-                    __html: t('common.license.desc')
-                }}>
+
+                <p className="px-1 text-sm mt-4 text-gray-500">
+                    激活码输入后将自动验证并续期，确保功能可继续使用。
                 </p>
             </Modal>
         </>

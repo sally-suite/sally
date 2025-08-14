@@ -6,7 +6,7 @@ const { createMenu } = require('./menu');
 const { createTray } = require('./tray');
 const { setupServer } = require('./server');
 
-const port = 3000;
+const port = 5893;
 const dev = process.env.NODE_ENV === 'development';
 
 let mainWindow;

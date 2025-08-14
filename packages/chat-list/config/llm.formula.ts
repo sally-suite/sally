@@ -16,6 +16,10 @@ export const MODEL_LIST = [
         name: 'GPT-4.1-nano'
     },
     {
+        value: 'gpt-4.1-mini',
+        name: 'GPT-4.1-mini',
+    },
+    {
         value: 'deepseek-chat',
         name: 'DEEPSEAK-V3'
     },
@@ -52,6 +56,6 @@ export const VISION_MODEL_LIST = [
     // },
 ];
 
-export const DEFAULT_MODEL = 'gpt-4o-mini';
+export const DEFAULT_MODEL = 'gpt-4.1-mini';
 
 export default VISION_MODEL_LIST;

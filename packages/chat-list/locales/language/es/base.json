@@ -138,6 +138,7 @@
   "doc.agent.vision": "Visión",
   "doc.agent.vision.short_description": "Extraer información de las imágenes.",
   "doc.agent.formula": "Fórmula",
+  "doc.agent.plot": "Gráficos de investigación",
   "doc.agent.formula.short_description": "Te ayuda a escribir fórmulas.",
   "doc.selected_text": "Ha seleccionado el texto:",
   "doc.wellcome_message": "Hola, soy Sally. Puedes chatear conmigo o seleccionar texto e ingresar tu mensaje.",

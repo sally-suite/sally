@@ -144,6 +144,7 @@
   "doc.agent.vision.short_description": "استخراج المعلومات من الصور.",
   "doc.agent.formula": "صيغة",
   "doc.agent.uml": "رسم تخطيطي UML",
+  "doc.agent.plot": "مخططات البحث",
   "doc.agent.uml.short_description": "مساعدتك في كتابة رسم تخطيطي UML.",
   "doc.agent.function.short_description": "مساعدتك في كتابة الصيغة.",
   "doc.agent.sally.placeholder": "يرجى إدخال سؤالك أو طلبك...",
