@@ -4,8 +4,9 @@ const path = require('path');
 const { showWindow, hideWindow } = require('./window');
 
 function createTray(mainWindow) {
+  const assettsPath = app.isPackaged ? path.join(process.resourcesPath, 'assets') : path.join(__dirname, '../assets');
   // 创建托盘图标 - 你需要准备一个16x16或32x32的图标文件
-  const iconPath = path.join(__dirname, '../assets/tray-icon.png');
+  const iconPath = path.join(assettsPath, 'tray-icon.png');
 
   // 如果没有图标文件，创建一个简单的默认图标
   let trayIcon;

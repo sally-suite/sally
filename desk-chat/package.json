@@ -81,6 +81,13 @@
       {
         "from": "server/database.sqlite",
         "to": "server/database.sqlite"
+      },
+      {
+        "from": "assets",
+        "to": "assets",
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "extraMetadata": {
