@@ -21,15 +21,18 @@ async function createWindow(port) {
     contextMenu.popup(mainWindow, params.x, params.y);
   });
 
-  // 处理窗口关闭事件 - 最小化到系统托盘而不是退出
+  // 处理窗口关闭事件
   mainWindow.on('close', (event) => {
-    event.preventDefault();
-    mainWindow.hide(); // 隐藏窗口而不是最小化
-
-    // 在 macOS 上隐藏 dock 图标
+    // 在Mac上隐藏窗口而不是关闭
     if (process.platform === 'darwin') {
+      event.preventDefault();
+      mainWindow.hide();
       app.dock.hide();
+    } else {
+      app.quit();
     }
+
+    // 在Windows上直接关闭窗口
   });
 
   // 处理窗口最小化

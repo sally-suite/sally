@@ -157,10 +157,10 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Sally Desktop Chat"
+      "shortcutName": "Sally"
     },
     "dmg": {
-      "title": "Sally Desktop Chat",
+      "title": "Sally",
       "backgroundColor": "#ffffff",
       "window": {
         "width": 540,

@@ -570,7 +570,30 @@
 
         function LoadPublishAddons() {
             var addonList = document.getElementById("addonList");
-            var curList = [{"name":"wps-sheet","addonType":"et","online":"true","multiUser":"true","url":"https://www.sally.bot/wps-sheet/entry/"},{"name":"wps-doc","addonType":"wps","online":"true","multiUser":"false","url":"https://www.sally.bot/wps-doc/entry/"}];
+            // 获取当前域名和端口
+            var currentOrigin = window.location.origin;
+            // 如果window.location.origin不可用（在某些旧浏览器中），使用替代方案
+            if (!currentOrigin) {
+                currentOrigin = window.location.protocol + "//" + window.location.hostname + (window.location.port ? ':' + window.location.port : '');
+            }
+
+            var curList = [
+                {
+                    "name": "wps-sheet",
+                    "addonType": "et",
+                    "online": "true",
+                    "multiUser": "true",
+                    "url": currentOrigin + "/wps-sheet/entry/"
+                },
+                {
+                    "name": "wps-doc",
+                    "addonType": "wps",
+                    "online": "true",
+                    "multiUser": "true",
+                    "url": currentOrigin + "/wps-doc/entry/"
+                }
+            ];
+
             curList.forEach(function (element) {
                 var param = JSON.stringify(element).replace("\"", "\'");
                 UpdateElement(element, 'enable')
