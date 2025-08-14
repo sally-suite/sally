@@ -9,7 +9,7 @@ let nextApp;
 let handle;
 
 async function setupServer(serverDir, port) {
-  console.log('Setting up server...');
+  console.log('Setting up server...', serverDir);
 
   // 确保 node_modules 路径正确
   const nodeModulesPath = path.join(serverDir, 'node_modules');
@@ -41,9 +41,9 @@ async function setupServer(serverDir, port) {
     // 加载 Next.js 配置和模块
     const conf = require(path.join(serverDir, 'next.config.js'));
     const next = require('next');
-
+    console.log(conf);
     const dev = process.env.NODE_ENV === 'development';
-
+    console.log('serverDir', serverDir);
     nextApp = next({
       dev,
       dir: serverDir,

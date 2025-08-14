@@ -5,7 +5,7 @@ import { IUserContextState, IUserState } from 'chat-list/types/user';
 import { setLicenseConfig, setToken } from 'chat-list/local/local';
 const UserContext = createContext<IUserContextState>(null);
 const UserProvider = ({ children }: any) => {
-  const [user, setUser] = useState<IUserState>(null);
+  const [user, setUser] = useState<IUserState>({});
   const [points, setPoints] = useState(0);
   const [loading, setLoading] = useState(true);
   const [openLogin, setOpenLogin] = useState(false);
@@ -34,14 +34,17 @@ const UserProvider = ({ children }: any) => {
       setPoints(points);
 
     } catch (e) {
-      // if (e.code == 401) {
-      //   window.location.href = '/auth/signin';
-      // }
-      setUser({
-        ...user,
-        isAuthenticated: false
-      });
-      setOpenLogin(true);
+      console.log('==========')
+      // setLoading(true);
+      // // if (e.code == 401) {
+      // //   window.location.href = '/auth/signin';
+      // // }
+      // setUser({
+      //   ...user,
+      //   isAuthenticated: true
+      // });
+      // setOpenLogin(true);
+
     } finally {
       setLoading(false);
     }
@@ -86,10 +89,21 @@ const UserProvider = ({ children }: any) => {
       setPoints(points);
     } catch (e) {
       console.log(e.message);
+      setUser({
+        ...user,
+        isAuthenticated: false
+      });
     } finally {
       setLoading(false);
     }
   };
+
+  const signOut = async () => {
+    setUser({
+      ...user,
+      isAuthenticated: false
+    });
+  }
 
   useLayoutEffect(() => {
     checkUserState();
@@ -107,6 +121,7 @@ const UserProvider = ({ children }: any) => {
       updatePoints,
       checkLicense,
       openLogin,
+      signOut,
       setOpenLogin,
       checkUserState
     }}>

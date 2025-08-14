@@ -129,11 +129,15 @@ export default function PythonEditor() {
 
     if (loading) {
         return (
-            <div className={cn('flex flex-col items-center justify-center h-screen relative bg-white')}>
-                <Loading className='h-8' />
-                <span>
-                    {message}
-                </span>
+            <div className='flex flex-col w-full h-screen '>
+                <Header title='Jupyter' onBack={onBack} />
+                <div className={cn('flex-1 flex flex-col items-center justify-center relative bg-white')}>
+                    <Loading className='h-8' />
+                    <span>
+                        {message}
+                    </span>
+                </div>
+
             </div>
         );
     }
