@@ -15,9 +15,10 @@ export const VersionModelMapping: { [x: string]: string[] } = {
     'lite': ['gpt-4o-mini', 'claude-3.5-haiku', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'gpt-4.1-nano', 'gpt-4.1-mini', "gpt-5-mini", "gpt-5-nano", "gemini-2.5-flash"],
     'basic': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1', "gpt-5-mini", "gpt-5-nano", "gemini-2.5-flash"],
     'standard': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1', "gpt-5-mini", "gpt-5-nano", "gpt-5", "gemini-2.5-flash", "gemini-2.5-pro"],
-    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'claude-3.5-sonnet', 'claude-3.7-sonnet', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1', "gpt-5-mini", "gpt-5-nano", "gpt-5", "gemini-2.5-flash", "gemini-2.5-pro"],
+    'pro': ['gpt-4o-mini', 'gpt-4o', 'o1-mini', 'o3-mini', 'claude-3.5-sonnet', 'claude-3.7-sonnet', 'claude-sonnet-4', 'deepseek-chat', 'kimi-k2', 'deepseek-reasoner', 'claude-3.5-haiku', 'gpt-4.1-nano', 'gpt-4.1-mini', 'gpt-4.1', "gpt-5-mini", "gpt-5-nano", "gpt-5", "gemini-2.5-flash", "gemini-2.5-pro"],
     'flex': []
 }
+
 
 export const ModelTip: any = {
     'gpt-4o-mini': ['TRIAL'],
@@ -38,7 +39,7 @@ export const ModelTip: any = {
     'gemini-2.5-pro': ['STANDARD+'],
     'claude-3.5-sonnet': ['PRO'],
     'claude-3.7-sonnet': ['PRO'],
-
+    'claude-sonnet-4': ['PRO'],
 }
 
 export const ModelIcon: any = {
@@ -56,6 +57,7 @@ export const ModelIcon: any = {
     'o3-mini': openaiLogo,
     'claude-3.5-sonnet': claudeLogo,
     'claude-3.7-sonnet': claudeLogo,
+    'claude-sonnet-4': claudeLogo,
     'claude-3.5-haiku': claudeLogo,
     'deepseek-reasoner': deepseekLogo,
     'gemini-2.5-flash': geminiLogo,
@@ -79,7 +81,7 @@ export const IsSupportToolCallModel = (model = '', provider = '') => {
     if (name == 'gpt-5') {
         return false;
     }
-    if (name.includes('gpt') || name.includes('claude') || name.includes('kimi')) {
+    if (name.includes('gpt') || name.includes('kimi')) {
         return true;
     }
     if (!provider || provider == 'sally' || provider == 'deepseek') {

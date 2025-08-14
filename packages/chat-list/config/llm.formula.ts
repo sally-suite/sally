@@ -16,6 +16,10 @@ export const MODEL_LIST = [
         name: 'GPT-4.1-nano'
     },
     {
+        value: 'gpt-4.1-mini',
+        name: 'GPT-4.1-mini',
+    },
+    {
         value: 'deepseek-chat',
         name: 'DEEPSEAK-V3'
     },
