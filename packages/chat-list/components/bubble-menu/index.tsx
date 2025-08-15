@@ -115,7 +115,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     // if (container.current) {
     //   html = container.current.innerHTML;
     // }
-
+    console.log(html)
     await copyByClipboard(result, html)//`<div class="markdown" style="background-color: #fff;">${html}</div>`);
     setCopyOk(true);
     setTimeout(() => {

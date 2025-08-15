@@ -403,17 +403,18 @@ export const copyTextByCommand = (type: 'text' | 'html', html: string) => {
 
 export const copyByClipboard = async (content: string, html?: string) => {
     if (html) {
-
         const htmlBlob = new Blob([html], {
             type: 'text/html',
         });
-
+        const textBlob = new Blob([content], {
+            type: 'text/plain',
+        });
         await navigator.clipboard.write([
             new ClipboardItem({
                 [htmlBlob.type]: htmlBlob,
+                [textBlob.type]: textBlob,
             }),
         ]);
-
     } else {
         try {
             const textBlob = new Blob([content], {

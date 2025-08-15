@@ -78,12 +78,8 @@ export default React.memo(function index(props: IBubbleMenuProps) {
   }
   const handleClick = async () => {
     const result = content;
-    let html = await buildHtml(result);
-    console.log(container.current)
-    if (container.current) {
-      html = container.current.innerHTML;
-    }
-    await copyByClipboard(result, `<div class="markdown" style="background-color: #fff;">${html}</div>`);
+    const html = await buildHtml(result);
+    await copyByClipboard(result, html);
     setCopyOk(true);
     setTimeout(() => {
       setCopyOk(false);
