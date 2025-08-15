@@ -1,1 +1,1 @@
-export const SITE= "https://localhost:5893";
+export const SITE = "/wps-doc";
