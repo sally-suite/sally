@@ -1,1 +1,3 @@
-export const SITE = "/wps-doc";
+import util from '../js/util'
+const url = util.GetUrlPath();
+export const SITE = url + "/wps-doc";
