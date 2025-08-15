@@ -1,3 +1,3 @@
 import util from '../js/util'
-const url = util.GetUrlPath();
+const url = util.GetHost();
 export const SITE = url + "/wps-sheet";
