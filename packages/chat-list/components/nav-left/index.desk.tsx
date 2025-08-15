@@ -1,14 +1,13 @@
-import React, { useState } from 'react';
-import Icon from 'chat-list/components/icon';
-import AgentList from 'chat-list/components/agent-list';
+import React from 'react';
 import useUserState from 'chat-list/hook/useUserState';
-import { Settings, X } from 'lucide-react';
+import { Settings, History } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import { useNavigate } from 'react-router-dom';
 import Tooltip from '../tooltip';
 import Avatar from '../avatars';
 import { cn } from 'chat-list/lib/utils';
+
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
 }
@@ -40,9 +39,12 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     const back = () => {
         window.location.href = "/";
     };
-    const profile = () => {
+    const setting = () => {
         window.location.href = "/admin/models";
     };
+    const history = () => {
+        navigate(`/history/${plugin.action}`);
+    }
 
     return (
         <div className="flex flex-col h-full overflow-y-auto w-auto">
@@ -99,7 +101,15 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                     <div className={cn(
                         'flex flex-row items-center h-16 w-16 justify-center hover:bg-gray-100 cursor-pointer '
                     )}
-                        onClick={profile}
+                        onClick={history}
+                    >
+
+                        <History height={20} width={20} />
+                    </div>
+                    <div className={cn(
+                        'flex flex-row items-center h-16 w-16 justify-center hover:bg-gray-100 cursor-pointer '
+                    )}
+                        onClick={setting}
                     >
 
                         <Settings height={20} width={20} />

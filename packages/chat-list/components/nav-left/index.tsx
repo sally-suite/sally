@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import Icon from 'chat-list/components/icon';
 import AgentList from 'chat-list/components/agent-list';
 import useUserState from 'chat-list/hook/useUserState';
-import { X } from 'lucide-react';
+import { Settings, X, History } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import { useNavigate } from 'react-router-dom';
@@ -40,9 +40,11 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     const back = () => {
         window.location.href = "/";
     };
-    const profile = () => {
-        window.location.href = "/profile";
-    };
+
+    const history = () => {
+
+        navigate(`/history/${plugin.action}`);
+    }
 
     return (
         <div className="flex flex-col h-full overflow-y-auto w-auto">
@@ -96,6 +98,14 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                             </Tooltip>
                         );
                     })}
+                    <div className={cn(
+                        'flex flex-row items-center h-16 w-16 justify-center hover:bg-gray-100 cursor-pointer '
+                    )}
+                        onClick={history}
+                    >
+
+                        <History height={20} width={20} />
+                    </div>
                     {/* <div className={cn(
                         'flex flex-row items-center h-16 w-16 justify-center hover:bg-gray-100 cursor-pointer '
                     )}
