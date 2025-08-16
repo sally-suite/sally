@@ -117,11 +117,15 @@ const App = (props: IPluginComponentProps) => {
       setLang(params.code);
       translateToLang(params.code || i18n.resolvedLanguage, selectedText, tone);
     }
-  }, [params, selectedText, langLoading, toneLoading, pin])
+  }, [params, langLoading, toneLoading, pin])
 
   useEffect(() => {
     setParams(defaultParams);
   }, [defaultParams])
+
+  useEffect(() => {
+    setInputText(selectedText);
+  }, [selectedText])
 
   return (
     <Container

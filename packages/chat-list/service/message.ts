@@ -45,6 +45,7 @@ async function buildModelOptions(params: IChatBody) {
     }
     if (model.includes('gpt-5')) {
         return {
+            temperature: 1,
             reasoning_effort: "low",
             max_completion_tokens: tarMaxTokens,
         }
