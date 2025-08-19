@@ -104,6 +104,11 @@ export const models = async (baseUrl: string, apiKey: string) => {
     });
     // check status
     if (!response.ok) {
+        // check if status is 401 or 403
+        if (response.status === 401 || response.status === 403) {
+            fail('Unauthorized or Forbidden. Please check your API key and permissions.');
+            throw new ErrorWithCode('Unauthorized or Forbidden. Please check your API key and permissions.', response.status);
+        }
         fail(`Request failed with status ${response.status} ${response.statusText}`);
         throw new ErrorWithCode(`Request failed with status ${response.status} ${response.statusText}`, response.status);
     }

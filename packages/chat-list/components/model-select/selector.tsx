@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from 'chat-list/components/ui/popover';
 import { Input } from 'chat-list/components/ui/input';
 import { Button } from 'chat-list/components/ui/button';
+
 import { ChevronDown, Edit3, Search, Settings, Trash2, X, XCircle } from 'lucide-react';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from 'chat-list/components/ui/select';
 import VISION_MODEL_LIST, { DEFAULT_MODEL, MODEL_LIST } from 'chat-list/config/llm';
@@ -11,6 +12,7 @@ import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { models as getModels } from 'chat-list/service/open-ai';
 import gptApi from '@api/gpt';
+import { toast } from "chat-list/components/ui/use-toast"
 
 import {
     setCurrentModelConfigId,
@@ -157,13 +159,21 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vis
     };
 
     const onSaveSettings = async () => {
-
-        await setProviderApiKey(selectedProvider, apiKey);
-        await setProviderBaseUrl(selectedProvider, baseUrl);
-        const list = await getModelsByProvider(selectedProvider);
-        setModelList(list);
-        setModels(list);
-        setShowSetting(false);
+        try {
+            setLoading(true);
+            await setProviderApiKey(selectedProvider, apiKey);
+            await setProviderBaseUrl(selectedProvider, baseUrl);
+            const list = await getModelsByProvider(selectedProvider);
+            setModelList(list);
+            setModels(list);
+            setShowSetting(false);
+            setLoading(false);
+        } catch (e) {
+            setLoading(false);
+            console.error("Error saving settings:", e);
+        } finally {
+            setLoading(false);
+        }
     }
 
     const renderModelList = (item: any) => {
@@ -534,7 +544,10 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vis
                                     />
                                     <p className="text-xs text-gray-500">Base URL: {currentProvider?.baseUrl}</p>
                                     <p className="text-xs text-gray-500">Get API KEY at: <a className='link' target='_blank' href={currentProvider?.siteUrl} rel="noreferrer">{currentProvider?.siteUrl}</a> </p>
-                                    <Button className='h-8' onClick={onSaveSettings}>
+                                    <Button disabled={loading} className='h-8 flex flex-row items-center' onClick={onSaveSettings}>
+                                        {
+                                            loading && <Loading className='h-4 w-4' />
+                                        }
                                         <span className="truncate">
                                             {t('common.save', "Save")}
                                         </span>
