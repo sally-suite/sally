@@ -16,7 +16,7 @@ const mutex = new Mutex(INTERVAL);
  * @param b value or cell address
  * @param others value or cell address
  * @returns content from llm model
- * @helpUrl https://www.sheet-chat.site/guide/custom-functions#slask
+ * @helpUrl https://www.sally.bot/guide/custom-functions#slask
  */
 export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
@@ -53,7 +53,7 @@ export async function ask(model: any = 'gpt-3.5-turbo', ...args: any[]) {
  * @param b value or cell address
  * @param c value or cell address
  * @returns content from llm model
- * @helpUrl https://www.sheet-chat.site/guide/custom-functions#slgpt3
+ * @helpUrl https://www.sally.bot/guide/custom-functions#slgpt3
  */
 export async function gpt3(...args: any[]) {
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
@@ -68,7 +68,7 @@ export async function gpt3(...args: any[]) {
  * @param b value or cell address
  * @param c value or cell address
  * @returns content from llm model
- * @helpUrl https://www.sheet-chat.site/guide/custom-functions#slgpt4
+ * @helpUrl https://www.sally.bot/guide/custom-functions#slgpt4
  */
 export async function gpt4(...args: any[]) {
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串
@@ -84,7 +84,7 @@ export async function gpt4(...args: any[]) {
  * @param b value or cell address
  * @param c value or cell address
  * @returns content from llm model
- * @helpUrl https://www.sheet-chat.site/guide/custom-functions#slglm
+ * @helpUrl https://www.sally.bot/guide/custom-functions#slglm
  */
 export async function glm(...args: any[]) {
     // 遍历args,如果args是一维数组，取值，二维数组，取值，如果是字符串，直接取值，最后拼接成字符串

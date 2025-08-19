@@ -11,9 +11,9 @@
   <Description DefaultValue="Sally Chat is an artificial intelligence assistant."/>
   <IconUrl DefaultValue="https://localhost:3001/assets/logo-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3001/assets/logo-64.png"/>
-  <SupportUrl DefaultValue="https://www.sheet-chat.site/#contact"/>
+  <SupportUrl DefaultValue="https://www.sally.bot/#contact"/>
   <AppDomains>
-    <AppDomain>https://www.sheet-chat.site</AppDomain>
+    <AppDomain>https://www.sally.bot</AppDomain>
   </AppDomains>
   <Hosts>
     <Host Name="Workbook"/>

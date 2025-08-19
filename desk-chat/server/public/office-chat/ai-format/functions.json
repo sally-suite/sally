@@ -3,7 +3,7 @@
     "functions": [
         {
             "description": "Call llm model,first parameter is model name,including:gpt-3.5-turbo,gpt-4,glm-4",
-            "helpUrl": "https://www.sheet-chat.site/guide/custom-functions#slask",
+            "helpUrl": "https://www.sally.bot/guide/custom-functions#slask",
             "id": "ASK",
             "name": "ASK",
             "parameters": [
@@ -24,7 +24,7 @@
         },
         {
             "description": "Call GPT3.5 model",
-            "helpUrl": "https://www.sheet-chat.site/guide/custom-functions#slgpt3",
+            "helpUrl": "https://www.sally.bot/guide/custom-functions#slgpt3",
             "id": "GPT3",
             "name": "GPT3",
             "parameters": [
@@ -39,7 +39,7 @@
         },
         {
             "description": "call GPT4 model",
-            "helpUrl": "https://www.sheet-chat.site/guide/custom-functions#slgpt4",
+            "helpUrl": "https://www.sally.bot/guide/custom-functions#slgpt4",
             "id": "GPT4",
             "name": "GPT4",
             "parameters": [
@@ -54,7 +54,7 @@
         },
         {
             "description": "call GLM model",
-            "helpUrl": "https://www.sheet-chat.site/guide/custom-functions#slglm",
+            "helpUrl": "https://www.sally.bot/guide/custom-functions#slglm",
             "id": "GLM",
             "name": "GLM",
             "parameters": [

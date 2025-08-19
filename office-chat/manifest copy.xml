@@ -11,9 +11,9 @@
   <Description DefaultValue="Sally Suite is an artificial intelligence assistant."/>
   <IconUrl DefaultValue="https://localhost:3001/assets/logo-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3001/assets/logo-64.png"/>
-  <SupportUrl DefaultValue="https://www.sheet-chat.site/#contact"/>
+  <SupportUrl DefaultValue="https://www.sally.bot/#contact"/>
   <AppDomains>
-    <AppDomain>https://www.sheet-chat.site</AppDomain>
+    <AppDomain>https://www.sally.bot</AppDomain>
   </AppDomains>
   <Hosts>
     <Host Name="Workbook"/>
@@ -229,9 +229,9 @@
       <bt:Urls>
         <bt:Url id="Functions.Script.Url" DefaultValue="https://localhost:3001/functions/functions.js"/>
         <bt:Url id="Functions.Metadata.Url" DefaultValue="https://localhost:3001/functions/functions.json"/>
-        <bt:Url id="Functions.LearnMore.Url" DefaultValue="https://www.sheet-chat.site/guide/custom-functions"/>
+        <bt:Url id="Functions.LearnMore.Url" DefaultValue="https://www.sally.bot/guide/custom-functions"/>
         <bt:Url id="Functions.Page.Url" DefaultValue="https://localhost:3001/functions/index.html"/>
-        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://www.sheet-chat.site"/>
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://www.sally.bot"/>
         <bt:Url id="SheetChat.Url" DefaultValue="https://localhost:3001/sheet-chat/index.html"/>
         <bt:Url id="Python.Url" DefaultValue="https://localhost:3001/python/index.html"/>
         <bt:Url id="Vba.Url" DefaultValue="https://localhost:3001/vba/index.html"/>

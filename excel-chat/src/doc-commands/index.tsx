@@ -49,7 +49,7 @@ async function makeTitles(event: any) {
 }
 
 async function help() {
-  window.open('https://www.sheet-chat.site/#contact', '_blank')
+  window.open('https://www.sally.bot/#contact', '_blank')
 }
 // You must register the function with the following line.
 Office.actions.associate("help", help);

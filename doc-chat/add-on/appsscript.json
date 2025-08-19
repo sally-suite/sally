@@ -13,7 +13,7 @@
     "https://www.googleapis.com/auth/drive.file"
   ],
   "urlFetchWhitelist": [
-    "https://www.sheet-chat.site/",
+    "https://www.sally.bot/",
     "https://www.sally.bot/",
     "https://generativelanguage.googleapis.com/"
   ],

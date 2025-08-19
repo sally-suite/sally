@@ -12,7 +12,7 @@ const path = require("path");
 const fs = require("fs");
 
 const urlDev = "https://localhost:3001/";
-const urlProd = `https://www.sheet-chat.site/${package.name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const urlProd = `https://www.sally.bot/${package.name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();

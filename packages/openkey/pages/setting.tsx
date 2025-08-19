@@ -105,7 +105,7 @@ export default function Setting() {
         </a> to get your key.
       </p>
       <p>
-        If you don't have one, you can <a target="_blank" className=" text-blue-700" href="https://www.sheet-chat.site/#pricing">Purchase</a> our GPT services.
+        If you don't have one, you can <a target="_blank" className=" text-blue-700" href="https://www.sally.bot/#pricing">Purchase</a> our GPT services.
       </p>
       <div className="flex flex-row mt-5 justify-start">
         <Button
