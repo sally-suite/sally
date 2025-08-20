@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label"
 import { Button } from "@/components/Button"
 import { Textarea } from "@/components/ui/textarea"
 import React, { useState, useEffect } from 'react'
+import { Download } from 'lucide-react'
 
 const manifest = {
   office: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -1443,16 +1444,69 @@ export default function Manifest() {
   }
   useEffect(() => {
     const hostname = window.location.hostname;
-    const port = window.location.port;
-    const protocol = window.location.protocol;
-    const url = `${protocol}//${hostname}${port ? `:${port}` : ''}`;
+    const port = 5894;
+    // const protocol = window.location.protocol;
+    const url = `https://${hostname}${port ? `:${port}` : ''}`;
     setHostname(url)
   }, [])
 
   return (
     <div className="container mx-auto py-2">
       <div className="flex justify-between items-center mb-4">
-        <h1 className="text-2xl font-bold">Manifest</h1>
+        <h1 className="text-2xl font-bold">Install Office Add-in</h1>
+      </div>
+
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-xl font-bold">Install Certificate
+        </h2>
+      </div>
+      <div className="space-y-4">
+        <p>
+          1. Download the root CA certificate file to your local machine
+        </p>
+        <a
+          className="flex items-center gap-2 text-blue-600 hover:underline"
+          href='/rootCA.crt'
+          target='_blank'
+        >
+          Download rootCA.crt
+        </a>
+      </div>
+      <div className="space-y-6 mt-6">
+        <p>
+          2. Follow the instructions for your operating system
+        </p>
+        {/* Windows Instructions */}
+        <div className="border rounded-lg p-4">
+          <h3 className="font-semibold text-lg mb-3">Windows</h3>
+          <ol className="list-decimal list-inside space-y-2 text-sm">
+            <li>Double-click the downloaded <code className="bg-gray-100 px-1 rounded">rootCA.crt</code> file</li>
+            <li>Click <strong>"Install Certificate..."</strong> button</li>
+            <li>Select <strong>"Local Machine"</strong> and click <strong>"Next"</strong></li>
+            <li>Choose <strong>"Place all certificates in the following store"</strong></li>
+            <li>Click <strong>"Browse"</strong> and select <strong>"Trusted Root Certification Authorities"</strong></li>
+            <li>Click <strong>"Next"</strong> and then <strong>"Finish"</strong></li>
+            <li>Click <strong>"Yes"</strong> on the security warning dialog</li>
+          </ol>
+        </div>
+
+        {/* macOS Instructions */}
+        <div className="border rounded-lg p-4">
+          <h3 className="font-semibold text-lg mb-3 text-gray-600">macOS</h3>
+          <ol className="list-decimal list-inside space-y-2 text-sm">
+            <li>Double-click the downloaded <code className="bg-gray-100 px-1 rounded">rootCA.crt</code> file</li>
+            <li>Keychain Access will open automatically</li>
+            <li>Enter your admin password when prompted</li>
+            <li>Find the certificate in the <strong>"System"</strong> keychain</li>
+            <li>Double-click the certificate to open its details</li>
+            <li>Expand the <strong>"Trust"</strong> section</li>
+            <li>Set <strong>"When using this certificate"</strong> to <strong>"Always Trust"</strong></li>
+            <li>Close the dialog and enter your password to save changes</li>
+          </ol>
+        </div>
+      </div>
+      <div className="flex justify-between items-center mb-4 mt-6">
+        <h2 className="text-xl font-bold">Deploy Manifest</h2>
       </div>
       <div className='flex flex-col space-y-4'>
         <div className="space-y-2">

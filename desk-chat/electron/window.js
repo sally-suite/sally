@@ -57,7 +57,7 @@ async function createWindow(port) {
   });
 
   // 加载应用
-  mainWindow.loadURL(`https://localhost:${port}/chat`);
+  mainWindow.loadURL(`http://localhost:${port}/chat`);
 
   return mainWindow;
 }

@@ -4,9 +4,9 @@ const path = require('path');
 const { createWindow } = require('./window');
 const { createMenu } = require('./menu');
 const { createTray } = require('./tray');
-const { setupServer } = require('./server');
-
+const { setupDualServer } = require('./server');
 const port = 5893;
+const httpsPort = 5894;
 const dev = process.env.NODE_ENV === 'development';
 
 let mainWindow;
@@ -23,7 +23,7 @@ async function createMainWindow() {
 
   try {
     // 设置服务器
-    await setupServer(serverDir, port);
+    await setupDualServer(serverDir, port, httpsPort);
     console.log('✅ Server setup completed');
 
     // 创建窗口
