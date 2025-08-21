@@ -1,17 +1,15 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { PUBLIC_KEY } from '@/constants/public-key';
 
 export function verifyLicense(licenseKey) {
   try {
     const [dataB64, signB64] = licenseKey.split('.');
     const licenseJson = Buffer.from(dataB64, 'base64');
     const signature = Buffer.from(signB64, 'base64');
-    // 读取公钥
-    const serverDir = process.env.SERVER_DIR;
-    const publicKeyPath = path.join(serverDir, 'public.pem');
-    console.log('publicKeyPath', publicKeyPath);
-    const publicKey = fs.readFileSync(publicKeyPath, 'utf8');
+
+    const publicKey = PUBLIC_KEY
 
     // 验证签名
     const isValid = crypto.verify(

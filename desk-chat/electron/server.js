@@ -63,7 +63,7 @@ async function setupServer(serverDir, options = {}) {
     const dev = process.env.NODE_ENV === 'development';
     console.log('Server directory:', serverDir);
     console.log('Development mode:', dev);
-
+    conf.env['SERVER_DIR'] = serverDir;
     nextApp = next({
       dev,
       dir: serverDir,

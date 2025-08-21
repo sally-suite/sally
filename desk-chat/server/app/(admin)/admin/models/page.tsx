@@ -269,14 +269,14 @@ export default function Component() {
         const value = e.target.value;
         if (value) {
             const list = modelList.filter((item: any) => {
-                return item.name.toLowerCase().includes(value.toLowerCase());
+                return item.id && item.id.toLowerCase().includes(value.toLowerCase());
             })
             setModels(list);
         } else {
             setModels(modelList);
         }
 
-    }, 1000), [modelList]);
+    }, 600), [modelList]);
 
     const onSearchQueryChange = (e: any) => {
         setSearchQuery(e.target.value);

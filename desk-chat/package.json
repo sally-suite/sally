@@ -88,10 +88,6 @@
         "filter": [
           "**/*"
         ]
-      },
-      {
-        "from": "server/public.pem",
-        "to": "server/public.pem"
       }
     ],
     "extraMetadata": {

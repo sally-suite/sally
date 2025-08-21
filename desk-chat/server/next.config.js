@@ -10,7 +10,6 @@ const nextReactSvgConfig = {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   env: {
-    SERVER_DIR: path.resolve(__dirname, '../server'),
   },
   output: 'standalone',
   // include: ["docs/**/*.md"],
