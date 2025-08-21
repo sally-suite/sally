@@ -4,7 +4,7 @@ import { ITableOption } from "chat-list/types/api/sheet";
 import { insertMarkdown, insertFootnoteToDoc } from './mark-katex'
 import { Footnote } from "chat-list/types/api/doc";
 import { getDocumentSelectedText } from './ooxml-text'
-
+import { convertBase64ToOoxml } from 'chat-list/utils/word-to-ooxml'
 declare const wps: any;
 // window.wps.WpsApplication = wps.WpsApplication;
 
@@ -32,6 +32,44 @@ export const insertText = async (text: string, options: {
         // const html = await buildHtml(text, true);
         // window.Application.ActiveDocument.Application.Selection.Range.InsertXML(html);
         await insertMarkdown(text);
+    }
+};
+
+export const insertFileFromBase64 = async (
+    base64String: string,
+    position: 'End' | 'After' | 'Replace' = 'End'
+): Promise<void> => {
+    try {
+        // 3. 构建Flat OPC格式的XML
+        const flatOpcXml = await convertBase64ToOoxml(base64String);
+
+        // 4. 根据position参数插入内容
+        const selection = window.Application.ActiveDocument.Application.Selection;
+
+        switch (position) {
+            case 'End':
+                // 移动到文档末尾
+                selection.EndKey(6); // wdStory = 6
+                selection.Range.InsertXML(flatOpcXml);
+                break;
+            case 'After':
+                // 在当前位置之后插入
+                selection.Collapse(0); // wdCollapseEnd = 0
+                selection.Range.InsertXML(flatOpcXml);
+                break;
+            case 'Replace':
+                // 替换当前选中内容
+                selection.Range.InsertXML(flatOpcXml);
+                break;
+            default:
+                selection.Range.InsertXML(flatOpcXml);
+        }
+
+        console.log('Word文档内容插入成功');
+
+    } catch (error) {
+        console.error('处理Word文档时出错:', error);
+        throw error;
     }
 };
 
@@ -241,7 +279,7 @@ export const getSelectedText = async (): Promise<string> => {
         switch (selection.Type) {
             case 2: // 常规文本选择
                 const result = await getDocumentSelectedText();;
-                if(result){
+                if (result) {
                     return result.latexVersion;
                 }
                 return selection.Text.trim();

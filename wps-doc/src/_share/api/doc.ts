@@ -2,7 +2,7 @@ import { IDocService } from 'chat-list/types/api/doc'
 import {
   insertText, insertTable, getSelectedText, registSelectEvent, runScript, insertImage, getDocumentContent,
   getSelectedImageInfo, deselect, insertParagraph, insertTitle,
-  removeLineBreaks, openDialog, insertFootnote,showSidePanel
+  removeLineBreaks, openDialog, insertFootnote, showSidePanel, insertFileFromBase64
 } from '../add-on/doc'
 
 
@@ -10,6 +10,7 @@ class DocService implements IDocService {
   insertTable = insertTable;
   insertImage = insertImage;
   insertText = insertText;
+  insertFileFromBase64 = insertFileFromBase64;
   insertFootnote = insertFootnote;
   getSelectedText = getSelectedText;
   getDocumentContent = getDocumentContent;
@@ -21,6 +22,6 @@ class DocService implements IDocService {
   insertParagraph = insertParagraph;
   removeLineBreaks = removeLineBreaks;
   openDialog = openDialog;
-  showSidePanel=showSidePanel
+  showSidePanel = showSidePanel
 }
 export default new DocService();

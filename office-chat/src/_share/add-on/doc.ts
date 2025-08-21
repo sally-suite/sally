@@ -52,7 +52,15 @@ export const insertText = async (text: string, options: {
     // });
 }
 
-
+export const insertFileFromBase64 = async (base64String: string, position?: 'End' | 'After' | 'Replace'): Promise<void> => {
+    return await Word.run(async (context) => {
+        // 获取当前选定的范围
+        var range = context.document.getSelection();
+        // 在选定范围中插入文件
+        await range.insertFileFromBase64(base64String, position || Word.InsertLocation.after);
+        await context.sync();
+    });
+}
 
 // 插入一个段落
 // export const insertParagraph = async (text: string, position: Word.InsertLocation = Word.InsertLocation.after): Promise<void> => {

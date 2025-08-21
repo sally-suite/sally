@@ -86,6 +86,7 @@ interface ListStyle extends BaseStyle {
 export interface IDocService {
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
     insertText: (value: string, opitions?: IInsertTextOption) => Promise<void>;
+    insertFileFromBase64?: (base64String: string, position?: 'End' | 'After' | 'Replace') => Promise<void>;
     insertFootnote: (footnote: Footnote) => Promise<void>;
     generateDocumentReferences: (options?: any) => Promise<any>;
     insertImage: (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string, position?: string) => Promise<void>;

@@ -7,7 +7,7 @@ import prompt from './prompt.md';
 import docApi from '@api/doc';
 import Markdown from 'chat-list/components/markdown';
 import { useTranslation } from 'react-i18next';
-import { getCurrentModelConfig } from 'chat-list/local/local';
+import { getCurrentModelConfig, getToken } from 'chat-list/local/local';
 import LicenseSetting from '../license-setting';
 import FileSelector from 'chat-list/components/file-selector';
 import FileList from 'chat-list/components/composer/Composer/FileList';
@@ -15,13 +15,36 @@ import { ChevronDown, ChevronUp, Paperclip } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import { parseDocument } from 'chat-list/utils/file';
+import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 
 type Status = 'Pending' | 'Processing' | 'Success' | 'Failed';
 
+function b64toBlob(b64Data: string, ext: string) {
+    const byteCharacters = atob(b64Data);
+    const byteArrays = [];
+    for (let offset = 0; offset < byteCharacters.length; offset += 512) {
+        const slice = byteCharacters.slice(offset, offset + 512);
+        const bytes = new Array(slice.length);
+        for (let i = 0; i < slice.length; i++) bytes[i] = slice.charCodeAt(i);
+        byteArrays.push(new Uint8Array(bytes));
+    }
+    const mimeMap = {
+        docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        pdf: "application/pdf",
+        html: "text/html",
+        txt: "text/plain",
+        rtf: "application/rtf",
+        odt: "application/vnd.oasis.opendocument.text",
+        md: "text/markdown",
+        epub: "application/epub+zip"
+    };
+    return new Blob(byteArrays, { type: mimeMap[ext] || "application/octet-stream" });
+}
 const LatexToWordConverter = () => {
     const [input, setInput] = useState('');
     const [marks, setMarks] = useState([]);
     const [marksMap, setMarksMap] = useState<{ [x: string]: string }>({});
+    const [linksMap, setLinksMap] = useState<{ [x: string]: string }>({});
     const [marksExpand, setMarksExpand] = useState<{ [x: string]: boolean }>({})
     const [error, setError] = useState('');
     const [status, setStatus] = useState<{ [x: string]: Status }>({});
@@ -159,7 +182,152 @@ const LatexToWordConverter = () => {
         }
     }
 
-    const handleConvert = async () => {
+    const convertByPandoc = async (file: File, name: string) => {
+        const fd = new FormData();
+        fd.append('document', file);
+        fd.append('outputFormat', 'docx');
+        const token = await getToken();
+        const res = await fetch(`${SHEET_CHAT_SITE}/api/pandoc/convert`, {
+            method: 'POST',
+            body: fd,
+            headers: {
+                Authorization: `Bearer ${token}`,
+            }
+        });
+
+        const json = await res.json();
+
+        if (!res.ok) throw new Error(json.error || 'Conversion failed');
+
+        if (!json.data) throw new Error('No data returned from conversion');
+
+        const blob = b64toBlob(json.data, json.format);
+        const url = URL.createObjectURL(blob);
+        const link = `
+        <a href="${url}" download="${json.filename}" style="color:#0069d9;font-weight:bold;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-down-to-line-icon lucide-arrow-down-to-line"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>
+        </a>`;
+        setLinksMap((prevLinksMap) => ({
+            ...prevLinksMap,
+            [name]: link
+        }));
+        await docApi.insertFileFromBase64(json.data, 'After');
+    }
+    const checkContentType = (content: string): 'markdown' | 'latex' | 'unknown' => {
+        // Remove leading/trailing whitespace and check if empty
+        const trimmedContent = content.trim();
+        if (trimmedContent.length === 0) {
+            return 'unknown';
+        }
+
+        // LaTeX detection patterns
+        const latexPatterns = [
+            // Document class and begin/end document
+            /\\documentclass\{.*\}/,
+            /\\begin\{document\}/,
+            /\\end\{document\}/,
+
+            // Common LaTeX commands
+            /\\section\{.*\}/,
+            /\\subsection\{.*\}/,
+            /\\textbf\{.*\}/,
+            /\\textit\{.*\}/,
+            /\\usepackage\{.*\}/,
+
+            // Math environments
+            /\$\$[^$]*\$\$/,
+            /\$[^$]*\$/,
+            /\\begin\{equation\}/,
+            /\\begin\{align\}/,
+
+            // LaTeX specific characters
+            /\\[a-zA-Z]+\{/,
+            /%.*$/m, // LaTeX comments
+        ];
+
+        // Markdown detection patterns
+        const markdownPatterns = [
+            // Headers
+            /^#{1,6}\s+.+$/m,
+
+            // Lists
+            /^[-*+]\s+.+$/m,
+            /^\d+\.\s+.+$/m,
+
+            // Links and images
+            /\[.*\]\(.*\)/,
+            /!\[.*\]\(.*\)/,
+
+            // Code blocks
+            /^```.*$/m,
+            /^~~~.*$/m,
+            /^ {4,}.+$/m, // Indented code (4+ spaces)
+
+            // Blockquotes
+            /^>\s+.+$/m,
+
+            // Horizontal rules
+            /^[-*_]{3,}$/m,
+
+            // Emphasis
+            /\*\*.+\*\*/,
+            /\*.+\*/,
+            /__.+\__/,
+            /_.+_/,
+            /~~.+~~/,
+        ];
+
+        // Count matches for each type
+        let latexScore = 0;
+        let markdownScore = 0;
+
+        // Check for LaTeX patterns
+        latexPatterns.forEach(pattern => {
+            const matches = trimmedContent.match(pattern);
+            if (matches) {
+                latexScore += matches.length;
+            }
+        });
+
+        // Check for Markdown patterns
+        markdownPatterns.forEach(pattern => {
+            const matches = trimmedContent.match(pattern);
+            if (matches) {
+                markdownScore += matches.length;
+            }
+        });
+
+        // Additional heuristic checks
+        if (trimmedContent.includes('\\') && !trimmedContent.includes('```')) {
+            latexScore += 2;
+        }
+
+        if (trimmedContent.includes('# ') && !trimmedContent.includes('\\#')) {
+            markdownScore += 2;
+        }
+
+        // Determine result based on scores
+        if (latexScore > markdownScore && latexScore > 0) {
+            return 'latex';
+        } else if (markdownScore > latexScore && markdownScore > 0) {
+            return 'markdown';
+        }
+
+        // Fallback: check for common patterns when scores are equal
+        if (latexScore === markdownScore && latexScore > 0) {
+            // If both have same score, prioritize based on stronger indicators
+            if (trimmedContent.includes('\\begin{document}') || trimmedContent.includes('\\documentclass')) {
+                return 'latex';
+            }
+            if (trimmedContent.includes('```') || trimmedContent.match(/^#{1,6}\s/)) {
+                return 'markdown';
+            }
+        }
+
+        return 'unknown';
+    };
+
+    const startConvert = async () => {
         setRunning(true);
         setError('');
         setMarks([]);
@@ -167,12 +335,25 @@ const LatexToWordConverter = () => {
         setTasks(() => ([]));
         setStatus(() => ({}));
         setMarksExpand(() => ({}));
-        await sleep(300);
 
         const texts = [];
         if (input) {
+            const contentType = checkContentType(input);
+            let name, type;
+            if (contentType === 'latex') {
+                name = 'input.tex';
+                type = 'application/x-tex';
+            } else if (contentType === 'markdown') {
+                name = 'input.md';
+                type = 'text/markdown';
+            } else {
+                name = 'input.txt';
+                type = 'text/plain';
+            }
+            const file = new File([input], name, { type });
             texts.push({
                 name: 'Input',
+                file,
                 content: input
             })
         }
@@ -183,6 +364,7 @@ const LatexToWordConverter = () => {
                 const text = await parseDocument(file)
                 texts.push({
                     name: `${i + 1}. ${file.name}`,
+                    file: file,
                     content: text
                 });
             }
@@ -202,72 +384,22 @@ const LatexToWordConverter = () => {
         for (const text of texts) {
             setTaskStatus(text.name, 'Processing');
             try {
-                await convert(text.content, text.name);
+                await convertByPandoc(text.file, text.name);
                 setTaskStatus(text.name, 'Success');
             } catch (e) {
-                setTaskStatus(text.name, 'Failed');
-                setError(e.message);
+                try {
+                    await convert(text.content, text.name);
+                    setTaskStatus(text.name, 'Success');
+                } catch (e) {
+                    setTaskStatus(text.name, 'Failed');
+                    setError(e.message);
+                }
             }
         }
         setRunning(false);
         setMarksExpand({});
-        // const markdownProcessor = new StreamingMarkdownProcessor();
-        // try {
-        //     const { apiKey, } = await getCurrentModelConfig();
-        //     await chatByTemplate(prompt, {
-        //         input: input
-        //     }, {
-        //         model: apiKey ? undefined : 'gpt-4o-mini',
-        //         stream: true,
-        //         temperature: 0.8
-        //     },
-        //         async (done, result) => {
-        //             // console.log(result.delta?.content)
-        //             if (done) {
-        //                 // 处理最后剩余的内容
-        //                 const finalParagraphs = await markdownProcessor.finalize();
-        //                 for (const paragraph of finalParagraphs) {
-        //                     if (paragraph.trim()) {  // 只插入非空段落
-        //                         // range = range.insertOoxml(paragraph, Word.InsertLocation.after);
-        //                         // await insertMarkdown(paragraph)
-        //                         try {
-        //                             await docApi.insertText(paragraph)
-        //                         } catch (e) {
-        //                             console.error('Error inserting text:', e);
-        //                             setError(t('try_insert_manually'));
-        //                             setMarks((prevMarks) => [...prevMarks, paragraph]);
-        //                         }
 
-        //                     }
-        //                 }
-        //                 return;
-        //             }
-
-        //             if (result?.delta?.content) {
-        //                 // 处理流式内容
-        //                 const { newParagraphs, remainingBuffer } =
-        //                     await markdownProcessor.processStream(result.delta.content);
-
-        //                 // 只插入新的段落
-        //                 for (const paragraph of newParagraphs) {
-        //                     if (paragraph.trim()) {  // 只插入非空段落
-        //                         // range = range.insertOoxml(paragraph, Word.InsertLocation.after);
-        //                         try {
-        //                             await docApi.insertText(paragraph)
-        //                         } catch (e) {
-        //                             console.error('Error inserting text:', e);
-        //                             setError(t('try_insert_manually'));
-        //                             setMarks((prevMarks) => [...prevMarks, paragraph]);
-        //                         }
-        //                     }
-        //                 }
-        //             }
-        //         }
-        //     );
-        // } catch (e) {
-        //     setError(e.message);
-        // }
-    };
+    }
     const handleStop = async () => {
         if (window.abort) {
             window.abort();
@@ -340,7 +472,7 @@ const LatexToWordConverter = () => {
                 <Button
                     loading={running}
                     className="w-auto sm:w-auto px-4"
-                    onClick={handleConvert}
+                    onClick={startConvert}
                 >
                     {t('convert')}
                 </Button>
@@ -366,27 +498,48 @@ const LatexToWordConverter = () => {
                                 <div className="flex items-center justify-between p-2 border rounded-md cursor-pointer" onClick={expand.bind(null, file.name)}>
                                     <span className='flex flex-row items-center flex-1 whitespace-nowrap overflow-hidden text-sm text-ellipsis'>
                                         {
-                                            marksExpand[file.name] && <ChevronUp className='mr-1 h-5 w-5 text-gray-400' />
-                                        }
-                                        {
-                                            !marksExpand[file.name] && <ChevronDown className='mr-1 h-5 w-5 text-gray-400' />
+                                            marksMap[file.name] && (
+                                                <>
+                                                    {
+                                                        marksExpand[file.name] && <ChevronUp className='mr-1 h-5 w-5 text-gray-400' />
+                                                    }
+                                                    {
+                                                        !marksExpand[file.name] && <ChevronDown className='mr-1 h-5 w-5 text-gray-400' />
+                                                    }
+                                                </>
+                                            )
                                         }
                                         <span>
                                             {file.name || file.content}
                                         </span>
                                     </span>
-                                    <span className={cn("px-2 py-1 text-xs font-medium  bg-gray-100 rounded",
-                                        status?.[file?.name] === 'Success' ? 'text-green-700' : 'text-red-700'
-                                    )}>
-                                        {status?.[file?.name]}
-                                    </span>
+                                    <div className='flex flex-row items-center space-x-2'>
+                                        {
+                                            (status?.[file?.name] === 'Success' && linksMap[file.name]) && (
+                                                <div className='bg-gray-100 hover:bg-gray-200 rounded px-2 py-1 text-xs font-medium cursor-pointer' dangerouslySetInnerHTML={{
+                                                    __html: linksMap[file.name]
+                                                }}>
+                                                </div>
+                                            )
+                                        }
+                                        <span className={cn("px-2 py-1 text-xs font-medium  bg-gray-100 rounded",
+                                            status?.[file?.name] === 'Success' ? 'text-green-700' : 'text-red-700'
+                                        )}>
+                                            {status?.[file?.name]}
+                                        </span>
+                                    </div>
                                 </div>
                                 {
                                     marksExpand[file.name] && (
                                         <div key={index} id={`mark_${file.name}`}>
-                                            <Markdown key={index} className='bubble text mt-2 mb-8 px-0'>
-                                                {marksMap[file.name]}
-                                            </Markdown>
+                                            {
+                                                marksMap[file.name] && (
+                                                    <Markdown key={index} className='bubble text mt-2 mb-8 px-0'>
+                                                        {marksMap[file.name]}
+                                                    </Markdown>
+                                                )
+                                            }
+
                                         </div>
                                     )
                                 }
