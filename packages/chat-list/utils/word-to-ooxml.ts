@@ -25,6 +25,21 @@ export const convertBase64ToOoxml = async (
     }
 };
 
+// 移除XML声明和空白字符
+function removeXmlDeclaration(xmlContent: string): string {
+    if (!xmlContent) return xmlContent;
+    
+    // 移除XML声明（包括各种变体）
+    const cleanedContent = xmlContent
+        .replace(/<\?xml\s+version\s*=\s*["'][\d.]+["']\s+encoding\s*=\s*["'][^"']+["']\s*\?>\s*/gi, '')
+        .replace(/<\?xml\s+version\s*=\s*["'][\d.]+["']\s+standalone\s*=\s*["'][^"']+["']\s*\?>\s*/gi, '')
+        .replace(/<\?xml\s+version\s*=\s*["'][\d.]+["']\s*\?>\s*/gi, '')
+        .replace(/<\?xml[^?]*\?>\s*/gi, '')
+        .trim();
+    
+    return cleanedContent;
+}
+
 // 构建Flat OPC格式的XML
 async function buildFlatOpcXml(zip: JSZip): Promise<string> {
     // XML声明和根元素
@@ -38,7 +53,7 @@ async function buildFlatOpcXml(zip: JSZip): Promise<string> {
         flatOpcXml += `
     <pkg:part pkg:name="/_rels/.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml" pkg:padding="512">
         <pkg:xmlData>
-            ${relsContent}
+            ${removeXmlDeclaration(relsContent)}
         </pkg:xmlData>
     </pkg:part>`;
     }
@@ -49,7 +64,7 @@ async function buildFlatOpcXml(zip: JSZip): Promise<string> {
         flatOpcXml += `
     <pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml">
         <pkg:xmlData>
-            ${documentContent}
+            ${removeXmlDeclaration(documentContent)}
         </pkg:xmlData>
     </pkg:part>`;
     }
@@ -60,7 +75,7 @@ async function buildFlatOpcXml(zip: JSZip): Promise<string> {
         flatOpcXml += `
     <pkg:part pkg:name="/word/styles.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml">
         <pkg:xmlData>
-            ${stylesContent}
+            ${removeXmlDeclaration(stylesContent)}
         </pkg:xmlData>
     </pkg:part>`;
     }
@@ -71,7 +86,7 @@ async function buildFlatOpcXml(zip: JSZip): Promise<string> {
         flatOpcXml += `
     <pkg:part pkg:name="/word/fontTable.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml">
         <pkg:xmlData>
-            ${fontTableContent}
+            ${removeXmlDeclaration(fontTableContent)}
         </pkg:xmlData>
     </pkg:part>`;
     }
@@ -82,7 +97,7 @@ async function buildFlatOpcXml(zip: JSZip): Promise<string> {
         flatOpcXml += `
     <pkg:part pkg:name="/word/settings.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml">
         <pkg:xmlData>
-            ${settingsContent}
+            ${removeXmlDeclaration(settingsContent)}
         </pkg:xmlData>
     </pkg:part>`;
     }
@@ -93,7 +108,7 @@ async function buildFlatOpcXml(zip: JSZip): Promise<string> {
         flatOpcXml += `
     <pkg:part pkg:name="/word/webSettings.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.webSettings+xml">
         <pkg:xmlData>
-            ${webSettingsContent}
+            ${removeXmlDeclaration(webSettingsContent)}
         </pkg:xmlData>
     </pkg:part>`;
     }
@@ -104,7 +119,7 @@ async function buildFlatOpcXml(zip: JSZip): Promise<string> {
         flatOpcXml += `
     <pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml" pkg:padding="256">
         <pkg:xmlData>
-            ${wordRelsContent}
+            ${removeXmlDeclaration(wordRelsContent)}
         </pkg:xmlData>
     </pkg:part>`;
     }
@@ -115,7 +130,7 @@ async function buildFlatOpcXml(zip: JSZip): Promise<string> {
         flatOpcXml += `
     <pkg:part pkg:name="/word/theme/theme1.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.theme+xml">
         <pkg:xmlData>
-            ${themeContent}
+            ${removeXmlDeclaration(themeContent)}
         </pkg:xmlData>
     </pkg:part>`;
     }
@@ -167,4 +182,3 @@ async function buildFlatOpcXml(zip: JSZip): Promise<string> {
 
     return flatOpcXml;
 }
-

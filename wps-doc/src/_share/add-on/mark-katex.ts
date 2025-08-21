@@ -4,6 +4,8 @@ import { mml2omml } from "./mathml2omml";
 import { Footnote } from 'chat-list/types/api/doc';
 import { buildHtml } from 'chat-list/utils/mark';
 import i18n from 'chat-list/locales/i18n'
+import { markdownToWordOOXML } from 'chat-list/utils/mark-to-katex';
+
 declare const wps: any;
 /**
  * 将LaTeX公式转换为MathML
@@ -970,7 +972,7 @@ function checkImageSrc(html: string) {
  * @param {string} markdown Markdown文本
  * @returns {string} Word OOXML字符串
  */
-export async function markdownToWordOOXML(markdown: string) {
+export async function markdownToWordOOXML2(markdown: string) {
     // 首先转义特殊字符
     // const escapedMarkdown = escapeXmlSpecialChars(markdown);
     // 处理数学公式
@@ -1143,6 +1145,50 @@ async function insertOoxml(xmlContent: string) {
  * @param {string} markdown Markdown文本
  */
 export async function insertMarkdown(markdown: string) {
+    try {
+        const sanitizedMarkdown = markdown
+        // .replace(/\\\$[\n\r\s]*/g, "$$")
+        // .replace(/<latex>[\n\r\s]*|[\n\r\s]*<\/latex>/g, "$$")
+        // .replace(/\\\[[\n\r\s]*|[\n\r\s]*\\\]/g, "$$")
+        // .replace(/\\\([\n\r\s]*|[\n\r\s]*\\\)/g, "$$");
+
+        // console.log(sanitizedMarkdown);
+        // 插入到Word
+        // 转换Markdown为OOXML
+        const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
+        for (let i = 0; i < ooxmls.length; i++) {
+            const { ooxml, html } = ooxmls[i];
+            // console.log(ooxml, html)
+            if (!ooxml && !html)
+                continue;
+
+            // if (html && html.indexOf('<img') >= 0) {
+            //     await insertImageHtml(html);
+            // } else if (ooxml) {
+            //     insertOoxml(ooxml);
+            // } else if (html) {
+            //     insertHtml(html);
+            // }
+
+            if (ooxml) {
+                insertOoxml(ooxml);
+            } else if (html) {
+                insertHtml(html);
+            }
+        }
+
+    } catch (error) {
+        console.error('Error inserting markdown:', error);
+        throw error;
+    }
+}
+
+
+/**
+ * 将Markdown插入到Word文档中
+ * @param {string} markdown Markdown文本
+ */
+export async function insertMarkdown2(markdown: string) {
     try {
         const sanitizedMarkdown = markdown
         // .replace(/\\\$[\n\r\s]*/g, "$$")

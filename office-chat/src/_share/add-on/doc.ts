@@ -6,6 +6,7 @@ import { insertMarkdown, insertFootnoteToDoc } from './mark-katex'
 import { Footnote, ParagraphStyle } from "chat-list/types/api/doc";
 import { runCode } from "./code";
 import { getDocumentSelectedText } from './ooxml-text';
+import { convertBase64ToOoxml } from 'chat-list/utils/word-to-ooxml'
 
 const doc = {
     selectedText: ''
@@ -57,10 +58,34 @@ export const insertFileFromBase64 = async (base64String: string, position?: 'End
         // 获取当前选定的范围
         var range = context.document.getSelection();
         // 在选定范围中插入文件
-        await range.insertFileFromBase64(base64String, position || Word.InsertLocation.after);
+        range = await range.insertFileFromBase64(base64String, position || Word.InsertLocation.after);
+        const emptyRange = range.insertText("\n", Word.InsertLocation.after);
+        emptyRange.select();
         await context.sync();
     });
 }
+
+export const insertFileFromBase64_1 = async (
+    base64String: string,
+    position: 'End' | 'After' | 'Replace' = 'End'
+): Promise<void> => {
+    try {
+        // 3. 构建Flat OPC格式的XML
+        const flatOpcXml = await convertBase64ToOoxml(base64String);
+        OfficeExtension.config.extendedErrorLogging = true;
+        await Word.run(async (context) => {
+            // 获取当前选定的范围
+            var range = context.document.getSelection();
+            // 在选定范围中插入文件
+            await range.insertOoxml(flatOpcXml, position);
+            await context.sync();
+        });
+
+    } catch (error) {
+        console.error('处理Word文档时出错:', error);
+        throw error;
+    }
+};
 
 // 插入一个段落
 // export const insertParagraph = async (text: string, position: Word.InsertLocation = Word.InsertLocation.after): Promise<void> => {

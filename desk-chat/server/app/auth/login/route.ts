@@ -53,7 +53,7 @@ export async function POST(req: Request) {
             }
         })
     }
-    return NextResponse.json({ code: 401, message: 'licenseKey is invalid' }, {
+    return NextResponse.json({ code: 401, message: result.reason || result.error }, {
         status: 401,
         headers: {
             'Access-Control-Allow-Origin': '*',

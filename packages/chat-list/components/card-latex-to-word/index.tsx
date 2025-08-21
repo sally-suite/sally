@@ -16,6 +16,8 @@ import { cn } from 'chat-list/lib/utils';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import { parseDocument } from 'chat-list/utils/file';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
+import { Label } from '../ui/label';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 
 type Status = 'Pending' | 'Processing' | 'Success' | 'Failed';
 
@@ -468,6 +470,31 @@ const LatexToWordConverter = () => {
                     {t('base:common.attach_file', 'Attach File')}
                 </FileSelector>
             </div>
+            {/* <div className="flex flex-col space-y-2 pt-4 px-0">
+                <Label className="text-sm font-medium">Conversion Engine</Label>
+                <RadioGroup defaultValue="sally" className="flex flex-row items-center space-x-2">
+                    <div className='flex flex-row items-center space-x-2 cursor-pointer'>
+                        <RadioGroupItem value="sally" id="sally" /> <Label htmlFor="sally">Sally</Label>
+                    </div>
+                    <div className='flex flex-row items-center space-x-2 cursor-pointer'>
+                        <RadioGroupItem value="pandoc" id="pandoc" /> <Label htmlFor="pandoc">Pandoc</Label>
+                    </div>
+                </RadioGroup>
+                <div>
+                    <p>
+                        <span className="font-medium">Sally</span>
+                        <span className="text-muted-foreground ml-2">
+                            - Best for shorter LaTeX/Markdown with formulas and tables
+                        </span>
+                    </p>
+                    <p>
+                        <span className="font-medium">Pandoc</span>
+                        <span className="text-muted-foreground ml-2">
+                            - Best for longer LaTeX/Markdown requiring complex format conversion
+                        </span>
+                    </p>
+                </div>
+            </div> */}
             <div className='flex flex-row items-center justify-start pt-2 px-0 space-x-2'>
                 <Button
                     loading={running}

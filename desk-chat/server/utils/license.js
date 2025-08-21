@@ -10,6 +10,7 @@ export function verifyLicense(licenseKey) {
     // 读取公钥
     const serverDir = process.env.SERVER_DIR;
     const publicKeyPath = path.join(serverDir, 'public.pem');
+    console.log('publicKeyPath', publicKeyPath);
     const publicKey = fs.readFileSync(publicKeyPath, 'utf8');
 
     // 验证签名
@@ -36,6 +37,7 @@ export function verifyLicense(licenseKey) {
 
     return { valid: true, data };
   } catch (e) {
+    console.error('License verification error:', e);
     return { valid: false, error: e.message };
   }
 }
