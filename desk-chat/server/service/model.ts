@@ -22,6 +22,6 @@ export const getModelConfig = async (provider: string, model: string): Promise<U
     return config;
 };
 
-export const resetModelCache = (provider: string, model: string) => {
-    modelCache.delete(provider + model);
+export const resetModelCache = () => {
+    modelCache.clear();
 };

@@ -4,6 +4,8 @@
 
 import { NextResponse } from "next/server";
 import Providers from "@/models/user_providers";
+import { resetModelCache } from "@/service/model";
+import Models, { UserModelsModel } from '@/models/user_models';
 
 export async function POST(req: Request) {
   // const list = await user.findAll();
@@ -22,12 +24,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ code: 1, data: null, message: "api key is required" });
   }
 
-  const list = await Providers.findAll({
-    where: {
-      id
-    }
-  })
-  console.log(list)
   // 根据id查询是否存在
   const result = await Providers.findByPk(id);
   if (result) {
@@ -40,7 +36,17 @@ export async function POST(req: Request) {
       where: {
         id,
       }
-    })
+    });
+
+    await Models.update({
+      apiKey,
+    }, {
+      where: {
+        provider: id,
+      }
+    });
+
+    await resetModelCache()
   } else {
     // 不存在就插入
     await Providers.create({

@@ -240,7 +240,11 @@ export default function Component() {
 
     const onApiKeyChange = async (e: any) => {
         setApiKey(e.target.value);
-        // TODO
+
+        if (!e.target.value) {
+            return;
+        }
+
         await api.addProvider({
             id: selectedProviderId,
             name: selectedProvider.name,
