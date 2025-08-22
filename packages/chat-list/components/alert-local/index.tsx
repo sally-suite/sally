@@ -3,7 +3,7 @@ import { Alert, AlertDescription, AlertTitle } from '../ui/alert'
 import { AlertCircle, XCircle } from 'lucide-react'
 import useLocalStore from 'chat-list/hook/useLocalStore'
 
-export default function AlertLocal({ hideIcon, storeKey, icon, title, description }: { hideIcon: boolean, storeKey: string, icon?: React.ReactNode, title?: string, description?: React.ReactNode }) {
+export default function AlertLocal({ hideIcon, storeKey, icon, title, description, children }: { hideIcon: boolean, storeKey: string, icon?: React.ReactNode, title?: string, description?: React.ReactNode, children?: React.ReactNode }) {
     const { value: display, setValue: setDisplay } = useLocalStore(storeKey, '0');
     const closeTip = () => {
         setDisplay('1');
@@ -38,6 +38,13 @@ export default function AlertLocal({ hideIcon, storeKey, icon, title, descriptio
                             __html: description
                         }}
                     >
+                    </AlertDescription>
+                )
+            }
+            {
+                children && (
+                    <AlertDescription className='pr-5'>
+                        {children}
                     </AlertDescription>
                 )
             }

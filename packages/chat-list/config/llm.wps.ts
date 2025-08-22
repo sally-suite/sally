@@ -7,53 +7,70 @@ export const MODEL_LIST = [
     // },
 
 
-    // {
-    //     value: 'gpt-4o-mini',
-    //     name: 'GPT-4o-mini'
-    // },
-    // {
-    //     value: 'gpt-4.1-nano',
-    //     name: 'GPT-4.1-nano'
-    // },
+    {
+        value: 'gpt-4o-mini',
+        name: 'GPT-4o-mini',
+    },
+    {
+        value: 'gpt-4.1-nano',
+        name: 'GPT-4.1-nano'
+    },
     {
         value: 'deepseek-chat',
         name: 'DEEPSEAK-V3'
     },
     {
-        value: 'kimi-k2',
-        name: 'Kimi-k2'
+        value: 'gpt-4.1-mini',
+        name: 'GPT-4.1-mini',
     },
-    // {
-    //     value: 'gpt-4.1-mini',
-    //     name: 'GPT-4.1-mini',
-    // },
-    // {
-    //     value: 'gpt-4o',
-    //     name: 'GPT-4o'
-    // },
-    // {
-    //     value: 'gpt-4.1',
-    //     name: 'GPT-4.1'
-    // },
-    // {
-    //     value: 'o3-mini',
-    //     name: 'o3-mini'
-    // },
+    {
+        value: 'gpt-4o',
+        name: 'GPT-4o'
+    },
+
+    {
+        value: 'gpt-4.1',
+        name: 'GPT-4.1'
+    },
+    {
+        value: 'gpt-5-mini',
+        name: 'GPT-5-mini',
+    },
+    {
+        value: 'gpt-5-nano',
+        name: 'GPT-5-nano',
+    },
+    {
+        value: 'gpt-5',
+        name: 'GPT-5'
+    },
+    {
+        value: 'gemini-2.5-flash',
+        name: 'Gemini-2.5-flash',
+    },
+    {
+        value: 'gemini-2.5-pro',
+        name: 'Gemini-2.5-pro'
+    },
+    {
+        value: 'o3-mini',
+        name: 'o3-mini'
+    },
     {
         value: 'deepseek-reasoner',
         name: 'DEEPSEAK-R1'
     },
-    // {
-    //     value: 'claude-3.5-haiku',
-    //     name: 'CLAUDE-3.5-haiku'
-    // },
+    {
+        value: 'claude-3.5-haiku',
+        name: 'CLAUDE-3.5-haiku'
+    },
     // {
     //     value: 'claude-3.5-sonnet',
     //     name: 'CLAUDE-3.5-sonnet'
     // },
     // {
-    //     value: 'claude-3.7-sonnet',
-    //     name: 'CLAUDE-3.7-sonnet'
+    //     value: 'claude-sonnet-4',
+    //     name: 'CLAUDE-4-sonnet'
     // }
     // {
     //     value: 'gemini-pro',
@@ -63,7 +80,7 @@ export const MODEL_LIST = [
     //     value: 'gemini-pro-vision',
     //     name: 'GEMINI VISION'
     // },
-]
+];
 
 export const VISION_MODEL_LIST = [
     // {

@@ -15,5 +15,8 @@
     "convert": "Convertir",
     "try_insert_manually": "La conversion suivante a échoué. Veuillez essayer d'insérer le document manuellement.",
     "latext_to_word_tip": "Prend en charge les formules mathématiques, les tableaux et la mise en forme du texte",
-    "select_citation_format": "Sélectionnez le format de citation"
+    "select_citation_format": "Sélectionnez le format de citation",
+    "conversion_engine": "Moteur de Conversion",
+    "sally_description": "Sally est un convertisseur LaTeX vers Word léger, idéal pour les documents courts avec formules et tableaux.",
+    "pandoc_description": "Pandoc est un convertisseur de documents puissant, idéal pour les documents LaTeX/Markdown longs nécessitant une conversion de format complexe."
 }

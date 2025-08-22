@@ -11,13 +11,15 @@ import { getCurrentModelConfig, getToken } from 'chat-list/local/local';
 import LicenseSetting from '../license-setting';
 import FileSelector from 'chat-list/components/file-selector';
 import FileList from 'chat-list/components/composer/Composer/FileList';
-import { ChevronDown, ChevronUp, Paperclip } from 'lucide-react';
+import { ChevronDown, ChevronUp, Paperclip, XCircle } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import { parseDocument } from 'chat-list/utils/file';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { Label } from '../ui/label';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import AlertLocal from 'chat-list/components/alert-local';
+import Tooltip from 'chat-list/components/tooltip';
 
 type Status = 'Pending' | 'Processing' | 'Success' | 'Failed';
 
@@ -30,7 +32,7 @@ function b64toBlob(b64Data: string, ext: string) {
         for (let i = 0; i < slice.length; i++) bytes[i] = slice.charCodeAt(i);
         byteArrays.push(new Uint8Array(bytes));
     }
-    const mimeMap = {
+    const mimeMap: any = {
         docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         pdf: "application/pdf",
         html: "text/html",
@@ -54,6 +56,7 @@ const LatexToWordConverter = () => {
     const [tasks, setTasks] = useState<{ name: string, content: string }[]>([]);
     const [running, setRunning] = useState(false);
     const { t } = useTranslation(['paper', 'base']);
+    const [engine, setEngine] = useState('sally'); // 'sally' or 'pandoc'
     const setTaskStatus = (key: string, status: Status) => {
         setStatus((prevStatus) => ({
             ...prevStatus,
@@ -382,13 +385,9 @@ const LatexToWordConverter = () => {
         }, {});
 
         setStatus(status);
-
-        for (const text of texts) {
-            setTaskStatus(text.name, 'Processing');
-            try {
-                await convertByPandoc(text.file, text.name);
-                setTaskStatus(text.name, 'Success');
-            } catch (e) {
+        if (engine === 'sally') {
+            for (const text of texts) {
+                setTaskStatus(text.name, 'Processing');
                 try {
                     await convert(text.content, text.name);
                     setTaskStatus(text.name, 'Success');
@@ -397,7 +396,38 @@ const LatexToWordConverter = () => {
                     setError(e.message);
                 }
             }
+        } else if (engine === 'pandoc') {
+            for (const text of texts) {
+                setTaskStatus(text.name, 'Processing');
+                try {
+                    await convertByPandoc(text.file, text.name);
+                    setTaskStatus(text.name, 'Success');
+                } catch (e) {
+                    try {
+                        await convert(text.content, text.name);
+                        setTaskStatus(text.name, 'Success');
+                    } catch (e) {
+                        setTaskStatus(text.name, 'Failed');
+                        setError(e.message);
+                    }
+                }
+            }
         }
+        // for (const text of texts) {
+        //     setTaskStatus(text.name, 'Processing');
+        //     try {
+        //         await convertByPandoc(text.file, text.name);
+        //         setTaskStatus(text.name, 'Success');
+        //     } catch (e) {
+        //         try {
+        //             await convert(text.content, text.name);
+        //             setTaskStatus(text.name, 'Success');
+        //         } catch (e) {
+        //             setTaskStatus(text.name, 'Failed');
+        //             setError(e.message);
+        //         }
+        //     }
+        // }
         setRunning(false);
         setMarksExpand({});
 
@@ -437,18 +467,27 @@ const LatexToWordConverter = () => {
             element.scrollIntoView({ behavior: 'smooth', block: 'end' });
         }
     }
+    const onInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+        const value = e.target.value || "";
+        setInput(value);
+    }
 
     return (
         <div className="w-full flex-1 flex flex-col  mx-auto px-2 space-y-2 overflow-auto">
             <div className='flex flex-row items-center justify-between pt-2 px-0'>
                 <LicenseSetting className="text-sm rounded-sm" />
             </div>
-            <Textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={t('latext_to_word_tip')}
-                className="h-[100px] w-full p-4"
-            />
+            <div className='relative w-full'>
+                <Textarea
+                    value={input}
+                    onChange={onInputChange}
+                    placeholder={t('latext_to_word_tip')}
+                    className="h-[100px] w-full p-2"
+                />
+                {
+                    input && <XCircle className='absolute top-2 right-2 text-gray-500 cursor-pointer' onClick={() => setInput('')} />
+                }
+            </div>
             <FileList
                 fileList={fileList}
                 onFileRemove={onFileRemove}
@@ -470,31 +509,39 @@ const LatexToWordConverter = () => {
                     {t('base:common.attach_file', 'Attach File')}
                 </FileSelector>
             </div>
-            {/* <div className="flex flex-col space-y-2 pt-4 px-0">
-                <Label className="text-sm font-medium">Conversion Engine</Label>
-                <RadioGroup defaultValue="sally" className="flex flex-row items-center space-x-2">
-                    <div className='flex flex-row items-center space-x-2 cursor-pointer'>
-                        <RadioGroupItem value="sally" id="sally" /> <Label htmlFor="sally">Sally</Label>
-                    </div>
-                    <div className='flex flex-row items-center space-x-2 cursor-pointer'>
-                        <RadioGroupItem value="pandoc" id="pandoc" /> <Label htmlFor="pandoc">Pandoc</Label>
-                    </div>
+            <div className="flex flex-col space-y-2 pt-2 px-0">
+                <Label className="text-sm font-medium">{t('conversion_engine')}</Label>
+                <RadioGroup defaultValue={engine} onValueChange={setEngine} className="flex flex-row items-center space-x-2">
+                    <Tooltip tip={t('sally_description')}>
+                        <div className='flex flex-row items-center space-x-2 cursor-pointer'>
+                            <RadioGroupItem className='cursor-pointer' value="sally" id="sally" />
+                            <Label className='cursor-pointer' htmlFor="sally">Sally</Label>
+                        </div>
+                    </Tooltip>
+                    <Tooltip className='flex flex-row items-center space-x-2 cursor-pointer' tip={t('pandoc_description')}>
+                        <div className='flex flex-row items-center space-x-2 cursor-pointer'>
+                            <RadioGroupItem className='cursor-pointer' value="pandoc" id="pandoc" />
+                            <Label className='cursor-pointer' htmlFor="pandoc">Pandoc</Label>
+                        </div>
+                    </Tooltip>
                 </RadioGroup>
-                <div>
-                    <p>
-                        <span className="font-medium">Sally</span>
-                        <span className="text-muted-foreground ml-2">
-                            - Best for shorter LaTeX/Markdown with formulas and tables
-                        </span>
-                    </p>
-                    <p>
-                        <span className="font-medium">Pandoc</span>
-                        <span className="text-muted-foreground ml-2">
-                            - Best for longer LaTeX/Markdown requiring complex format conversion
-                        </span>
-                    </p>
-                </div>
-            </div> */}
+                <AlertLocal hideIcon={true} storeKey='latex_to_word_tip'>
+                    <div>
+                        <p>
+                            <span className="font-medium">Sally</span>
+                            <span className="text-muted-foreground ml-2">
+                                {t('sally_description')}
+                            </span>
+                        </p>
+                        <p>
+                            <span className="font-medium">Pandoc</span>
+                            <span className="text-muted-foreground ml-2">
+                                {t('pandoc_description')}
+                            </span>
+                        </p>
+                    </div>
+                </AlertLocal>
+            </div>
             <div className='flex flex-row items-center justify-start pt-2 px-0 space-x-2'>
                 <Button
                     loading={running}
