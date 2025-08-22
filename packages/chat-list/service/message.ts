@@ -50,6 +50,12 @@ async function buildModelOptions(params: IChatBody) {
             max_completion_tokens: tarMaxTokens,
         }
     }
+    if (model.includes('gpt-4')) {
+        return {
+            temperature: 1,
+            max_completion_tokens: tarMaxTokens,
+        }
+    }
     return {
         temperature,
         max_tokens,
