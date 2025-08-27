@@ -1,19 +1,8 @@
 
 export const MODEL_LIST = [
-
-    // {
-    //     value: 'gpt-4',
-    //     name: 'GPT-4'
-    // },
-
-
     {
         value: 'gpt-4o-mini',
         name: 'GPT-4o-mini',
-    },
-    {
-        value: 'gpt-4.1-nano',
-        name: 'GPT-4.1-nano'
     },
     {
         value: 'deepseek-chat',
@@ -35,10 +24,6 @@ export const MODEL_LIST = [
     {
         value: 'gpt-5-mini',
         name: 'GPT-5-mini',
-    },
-    {
-        value: 'gpt-5-nano',
-        name: 'GPT-5-nano',
     },
     {
         value: 'gpt-5',
@@ -95,6 +80,10 @@ export const VISION_MODEL_LIST = [
     //     value: 'glm-4v',
     //     name: 'GLM-4V'
     // }, 
+    {
+        value: 'gpt-4o-mini',
+        name: 'GPT-4o-mini',
+    },
     {
         value: 'gpt-4o',
         name: 'GPT-4o'

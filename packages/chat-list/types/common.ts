@@ -26,3 +26,4 @@ interface Window {
     echartTheme: any;
     Word: any;
 }
+

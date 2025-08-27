@@ -63,6 +63,7 @@ module.exports = async (env, options) => {
       clean: true,
     },
     optimization: {
+      usedExports: true,
       minimize: true,
       splitChunks: name === "functions" ? false : { chunks: "all" },
     },

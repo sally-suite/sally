@@ -1,20 +1,16 @@
-This is Office add-in javascript code to fulfill user's sheet data editing and data queries needs,handles line breaks in code, the script field is a string.
+This is WPS add-in javascript code to fulfill user's sheet data editing and data queries needs,handles line breaks in code, the script field is a string.
 
 CODE GENERATION RULES:
 
 - Generate the code directly based on TEMPLATE, no need for an installation process.
-- Do not generate the Office.onReady code.
-- Function name is main,put Excel.run code in main function.
-- Remember to execute context.sync() when obtaining property values.
+- Function name is main.
 - Consider performance optimization
 - Consider column index out-of-bounds
 - Don't reference other libraries
 - Selects the current spreadsheet by default
 - If have other functions, put them in main
 - do not set parameters for main function
-- Use latest version of Excel JavsaScript API.
-- when read values from range, use range.load('values') to load the range values first.
-- Use `async` and `await` syntax to implement the code.
+- Use latest version of WPS Add-in JavsaScript API.
 
 CREATE SHEET CODE TEMPLATE:
 

@@ -1,18 +1,20 @@
 import useChatState from 'chat-list/hook/useChatState';
-import React, { useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import React, { useEffect, useRef, useState } from 'react';
 import { cn } from 'chat-list/lib/utils';
 import docApi from '@api/doc';
 import slideApi from '@api/slide';
 import { Button } from '../ui/button';
 import html2canvas from 'html2canvas';
+import MathLive from './math-live';
+import { FileOutputIcon, PencilIcon, QuoteIcon } from 'lucide-react';
 
 export default function Katex(props: any) {
     const { className, ...rest } = props;
-    const { docType } = useChatState();
+    const { docType, setDataContext } = useChatState();
     const [showMenu, setShowMenu] = useState(false);
+    const [latex, setLatex] = useState('');
+    const [showEditor, setShowEditor] = useState(false);
 
-    const { t } = useTranslation();
     const containerRef = useRef(null);
 
     const onInsert = async () => {
@@ -24,6 +26,11 @@ export default function Katex(props: any) {
             type: 'text'
         });
     };
+    const onQuote = async () => {
+        const annotationNode = containerRef.current?.querySelector('annotation');
+        const mark = annotationNode.textContent;
+        setDataContext(`$$${mark}$$`)
+    }
     const onInsertSlide = async () => {
         const html = containerRef.current.querySelector('.katex-html');
         console.log(html);
@@ -44,37 +51,84 @@ export default function Katex(props: any) {
     const onMouseLeave = () => {
         setShowMenu(false);
     };
+    const isDisplay = props.className === 'katex-display';
+    useEffect(() => {
+        const annotationNode = containerRef.current?.querySelector('annotation');
+        if (annotationNode) {
+            setLatex(annotationNode.textContent);
+        }
+    }, []);
+    if (isDisplay) {
+        return (
+            <span ref={containerRef}
+                className={
+                    cn(className, 'relative')
+                }
+                {...rest}
+                onMouseEnter={onMouseEnter}
+                onMouseLeave={onMouseLeave}>
+                {props.children}
+                {
+                    (docType === 'doc' && showMenu) &&
+                    (
+                        <div className=' absolute top-0 right-0 space-x-1 flex flex-row items-center'>
+                            <Button
+                                onClick={onInsert}
+                                variant='secondary'
+                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 bg-white'
+                            >
+                                <FileOutputIcon className='w-3 h-3' />
+                            </Button>
+                            <Button
+                                onClick={onQuote}
+                                variant='secondary'
+                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 bg-white'
+                            >
+                                <QuoteIcon className='w-3 h-3' />
+                            </Button>
+                            <Button
+                                onClick={() => setShowEditor(!showEditor)}
+                                variant='secondary'
+                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 bg-white'
+                            >
+                                <PencilIcon className='w-3 h-3' />
+                            </Button>
+                        </div>
+
+                    )
+                }
+                {
+                    docType === 'slide' && showMenu && (
+                        <>
+                            <Button
+                                onClick={onInsertSlide}
+                                variant='secondary'
+                                className='rounded p-0 text-sm font-normal absolute top-0 right-0 w-6 h-6 flex-shrink-0 border border-gray-300 bg-white'
+                            >
+                                +
+                            </Button>
+                        </>
+                    )
+                }
+                {/* {
+                    (docType === 'doc' && isDisplay && showEditor) && (
+                        <MathLive initialValue={latex} onClose={() => {
+                            setShowEditor(false);
+                        }} ></MathLive>
+                    )
+                } */}
+                <MathLive open={showEditor} onOpenChange={setShowEditor} initialValue={latex} ></MathLive>
+            </span>
+        );
+    }
     return (
         <span ref={containerRef}
             className={
-                cn(className, 'relative')
+                cn(className, 'inline-block')
             }
             {...rest}
-            onMouseEnter={onMouseEnter}
-            onMouseLeave={onMouseLeave}>
+        >
             {props.children}
-            {
-                docType === 'doc' && showMenu && (
-                    <Button
-                        onClick={onInsert}
-                        variant='secondary'
-                        className='rounded p-0 text-sm font-normal absolute top-0 right-0 w-5 h-5 flex-shrink-0 border border-gray-300 bg-white'
-                    >
-                        +
-                    </Button>
-                )
-            }
-            {
-                docType === 'slide' && showMenu && (
-                    <Button
-                        onClick={onInsertSlide}
-                        variant='secondary'
-                        className='rounded p-0 text-sm font-normal absolute top-0 right-0 w-5 h-5 flex-shrink-0 border border-gray-300 bg-white'
-                    >
-                        +
-                    </Button>
-                )
-            }
         </span>
-    );
+    )
 }

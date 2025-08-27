@@ -175,6 +175,7 @@ module.exports = {
     Tesseract: 'Tesseract',
     lunr: 'lunr',
     gapi: 'gapi',
+    xlsx: 'XLSX',
   },
   resolve: {
     mainFields: ['main', 'module'],
@@ -219,7 +220,7 @@ module.exports = {
       inject: 'body',
       scriptLoading: 'module',
     }),
-    // new BundleAnalyzerPlugin(),
+    new BundleAnalyzerPlugin(),
 
     // new HtmlInlineScriptPlugin(),
   ],
