@@ -4,7 +4,7 @@ import remarkRehype from 'remark-rehype';
 import remarkMath from 'remark-math';
 import remarkMathSlash from 'remark-math-slash';
 
-// import rehypeMathjax from 'rehype-mathjax';
+import rehypeMathjax from 'rehype-mathjax';
 import remarkMermaid from 'remark-mermaidjs';
 import rehypeKatex from 'rehype-katex';
 import remarkStringify from 'remark-stringify';
@@ -20,7 +20,7 @@ import type { Plugin } from 'unified';
 import { svgAsPng } from './img';
 import mermaid from 'mermaid';
 import { renderToString } from 'katex';
-import { toPng } from 'html-to-image';
+// import { toPng } from 'html-to-image';
 import html2canvas from 'html2canvas';
 
 mermaid.initialize({
@@ -253,8 +253,8 @@ const buildHtmlWithMathjax = async (text: string) => {
         .use(remarkRehype, {
             allowDangerousHtml: true,
         })
-        // .use(rehypeMathjax)
-        .use(rehypeLatexToImagePlugin)
+        .use(rehypeMathjax)
+        // .use(rehypeLatexToImagePlugin)
         .use(svgToImagePlugin)
         .use(rehypeStringify);
 

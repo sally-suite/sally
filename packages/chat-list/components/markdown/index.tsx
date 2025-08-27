@@ -7,7 +7,7 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import remarkMath2 from 'remark-math-slash';
 // import rehypeKatex from 'rehype-katex'
-// import rehypeMathjax from './rehype-mathjax/svg';
+import rehypeMathjax from './rehype-mathjax/svg';
 // import remarkMermaid from './remark-mermaidjs/browser';
 import rehypeRaw from "rehype-raw";
 import BubbleMenu from '../bubble-menu';
@@ -113,8 +113,8 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   let rehypePlugins = [rehypeRaw];
   if (supportMath) {
     remarkPlugins = [remarkGfm, remarkMath2];
-    // rehypePlugins = mathRender == 'mathjax' ? [rehypeMathjax, rehypeRaw] : [rehypeKatex, rehypeRaw];
-    rehypePlugins = [rehypeKatex, rehypeRaw];
+    rehypePlugins = mathRender == 'mathjax' ? [rehypeMathjax, rehypeRaw] : [rehypeKatex, rehypeRaw];
+    // rehypePlugins = [rehypeKatex, rehypeRaw];
   }
 
   return (
