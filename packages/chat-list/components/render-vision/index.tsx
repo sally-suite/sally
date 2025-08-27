@@ -16,6 +16,7 @@ import ModelSelect from 'chat-list/components/model-select/selector';
 import { Input } from '../ui/input';
 import useChatState from 'chat-list/hook/useChatState';
 import extractFormulaPrompt from './prompts/extract-formula.md';
+import { DEFAULT_VISION_MODEL } from 'chat-list/config/llm';
 export interface IVisionRenderProps {
     images: string[];
 }
@@ -180,7 +181,7 @@ export default function VisionRender(props: IVisionRenderProps) {
             <h3 className='input-label'>
                 {t('vision_model', 'Vision Model')}
             </h3>
-            <ModelSelect type='vision' className='h-8 px-3 w-full max-w-full' />
+            <ModelSelect type='vision' className='h-8 px-3 w-full max-w-full' defaultModel={DEFAULT_VISION_MODEL} />
             <h3 className='input-label'>
                 MAX TOKENS:
             </h3>

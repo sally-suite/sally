@@ -55,7 +55,7 @@ const getModelWithCache = memoize(async (baseUrl: string, apiKey: string) => {
     return getModels(baseUrl, apiKey);
 });
 
-const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vision', className?: string }) => {
+const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_MODEL }: { type?: 'chat' | 'vision', className?: string, defaultModel?: string }) => {
     const { t } = useTranslation('base');
 
     const [open, setOpen] = useState(false);
@@ -404,8 +404,8 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vis
         setModelList(list);
 
         if (!provider || provider == 'sally') {
-            setModel(DEFAULT_MODEL);
-            setSelectedModel(DEFAULT_MODEL);
+            setModel(defaultModel);
+            setSelectedModel(defaultModel);
             setSelectedProvider('sally');
             setCurrentProvider(null);
         } else {
