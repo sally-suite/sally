@@ -15,7 +15,7 @@
 		"mock": "cross-env NODE_ENV=development MOCK=true webpack serve --config webpack.dev.config.js --mode development --name ",
 		"watch": "cross-env NODE_ENV=development webpack --mode development --watch",
 		"build-prod": "node ./script/build-prod.mjs",
-		"dev": "vite --port 3889"
+		"dev": "vite --port 3890"
 	},
 	"browserslist": {
 		"production": [

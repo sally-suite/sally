@@ -63,9 +63,9 @@ var ribbon = {
       case "command":
         this.executeCommand(name);
         break;
-      case "dev":
-        this.openSidePanel(name, `http://localhost:3001/doc-chat/index.html`);
-        break;
+      // case "dev":
+      //   this.openSidePanel(name, `http://localhost:3001/doc-chat/index.html`);
+      //   break;
       default:
         this.openSidePanel(name, `${util.GetUrlPath()}`);
         break;

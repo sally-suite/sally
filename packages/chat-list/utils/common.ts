@@ -534,6 +534,9 @@ export function snakeToWords(snakeCase: string) {
 }
 
 export function formatNumber(number: number) {
+    if( number === null || number === undefined) {
+        return '';
+    }
     if (number >= 1000000) {
         const million = number / 1000000;
         return million % 1 === 0 ? million + 'M' : million.toFixed(1) + 'M';
@@ -541,7 +544,7 @@ export function formatNumber(number: number) {
         const thousand = number / 1000;
         return thousand % 1 === 0 ? thousand + 'K' : thousand.toFixed(1) + 'K';
     } else {
-        return number.toString();
+        return number?.toString();
     }
 }
 
