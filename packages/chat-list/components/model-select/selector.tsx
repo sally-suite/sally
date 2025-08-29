@@ -12,7 +12,7 @@ import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { models as getModels } from 'chat-list/service/open-ai';
 import gptApi from '@api/gpt';
-import { toast } from "chat-list/components/ui/use-toast"
+// import { toast } from "chat-list/components/ui/use-toast"
 
 import {
     setCurrentModelConfigId,
@@ -55,7 +55,7 @@ const getModelWithCache = memoize(async (baseUrl: string, apiKey: string) => {
     return getModels(baseUrl, apiKey);
 });
 
-const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vision', className?: string }) => {
+const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_MODEL }: { type?: 'chat' | 'vision', className?: string, defaultModel?: string }) => {
     const { t } = useTranslation('base');
 
     const [open, setOpen] = useState(false);
@@ -404,8 +404,8 @@ const ModelSelector = ({ type = 'chat', className = '' }: { type?: 'chat' | 'vis
         setModelList(list);
 
         if (!provider || provider == 'sally') {
-            setModel(DEFAULT_MODEL);
-            setSelectedModel(DEFAULT_MODEL);
+            setModel(defaultModel);
+            setSelectedModel(defaultModel);
             setSelectedProvider('sally');
             setCurrentProvider(null);
         } else {

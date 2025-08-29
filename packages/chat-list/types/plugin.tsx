@@ -1090,6 +1090,11 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 content: instruction
             })
         }
+
+        if (this.memory.length > 30) {
+            this.memory = await this.summaryHistory(this.memory);
+        }
+
         const content = message.context ? message.context + '\n\n' + message.content : message.content;
         this.push({
             role: 'user',

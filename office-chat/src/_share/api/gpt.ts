@@ -61,6 +61,7 @@ class GptServiceMock implements IGptService {
                     stream,
                     ...rest
                 }, {}, async (done, line, abort) => {
+                    console.log(line)
                     if (done) {
                         return callback(done, res, abort);
                     }

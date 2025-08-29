@@ -77,5 +77,8 @@
     "insert_text.description": "Insert text into the document.",
     "write_email": "Write Email",
     "write_email.tip": "Please provide the email content you would like to write.",
-    "write_email.description": "Write an email based on your requirements."
+    "write_email.description": "Write an email based on your requirements.",
+    "get_selected_slides": "Get Selected Slides",
+    "get_selected_slides.tip": "Enter your queries about the selected slides.",
+    "get_selected_slides.description": "Get the content of the selected slides."
 }

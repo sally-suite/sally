@@ -76,5 +76,8 @@
     "insert_text.description": "Insérez du texte dans le document.",
     "write_email": "Rédiger un e-mail",
     "write_email.tip": "Veuillez fournir le contenu de l'e-mail que vous souhaitez rédiger.",
-    "write_email.description": "Rédigez un e-mail en fonction de vos besoins."
+    "write_email.description": "Rédigez un e-mail en fonction de vos besoins.",
+    "get_selected_slides": "Obtenir les diapositives sélectionnées",
+    "get_selected_slides.tip": "Entrez vos questions sur les diapositives sélectionnées.",
+    "get_selected_slides.description": "Obtenez le contenu des diapositives sélectionnées."
 }

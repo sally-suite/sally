@@ -8,7 +8,7 @@ import remarkMath from 'remark-math';
 import remarkMath2 from 'remark-math-slash';
 // import rehypeKatex from 'rehype-katex'
 import rehypeMathjax from './rehype-mathjax/svg';
-import remarkMermaid from './remark-mermaidjs/browser';
+// import remarkMermaid from './remark-mermaidjs/browser';
 import rehypeRaw from "rehype-raw";
 import BubbleMenu from '../bubble-menu';
 import Table from './table';
@@ -151,6 +151,9 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
             },
             span: ({ node, ...props }: any) => {
               // 如果class名为katex-display，则不渲染
+              if (props.className === 'katex-display') {
+                return <Katex {...props}></Katex>;
+              }
               if (props.className === 'katex') {
                 return <Katex {...props}></Katex>;
               }

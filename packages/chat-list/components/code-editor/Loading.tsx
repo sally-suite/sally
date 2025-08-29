@@ -1,10 +1,10 @@
 import React from 'react';
-import Icon from './Icon';
+import { Loader2 } from 'lucide-react';
 
 export default function Loader() {
   return (
     <div className="rotate">
-      <Icon size={16} name="Loader2" />
+      <Loader2 size={16} />
     </div>
   );
 }

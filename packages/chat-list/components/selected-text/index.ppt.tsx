@@ -13,6 +13,7 @@ export default function index() {
     const lastText = useRef({ text: '' });
     const updateContext = async () => {
         const selectedText = await docApi.getSelectedText();
+        console.log('selectedText', selectedText);
         let data = '';
         let type = 'selected_text';
         let slides: {
@@ -33,8 +34,8 @@ export default function index() {
             // }).join('\n\n');
             // data += `SLIDES:\n\n${content}`;
             setSlides(selectSlides);
+            setText('');
         }
-        console.log(slides);
         if (!selectedText && slides && slides.every(slide => Array.isArray(slide.texts) && slide.texts.every(text => text === ""))) {
             data = '';
         } else {

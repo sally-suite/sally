@@ -77,5 +77,8 @@
     "insert_text.description": "إدراج نص في الوثيقة.",
     "write_email": "كتابة البريد الإلكتروني",
     "write_email.tip": "يرجى تقديم محتوى البريد الإلكتروني الذي ترغب في كتابته.",
-    "write_email.description": "اكتب بريدًا إلكترونيًا بناءً على متطلباتك."
+    "write_email.description": "اكتب بريدًا إلكترونيًا بناءً على متطلباتك.",
+    "get_selected_slides": "الحصول على الشرائح المحددة",
+    "get_selected_slides.tip": "أدخل استفساراتك حول الشرائح المحددة.",
+    "get_selected_slides.description": "احصل على محتوى الشرائح المحددة."
 }

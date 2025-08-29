@@ -3,7 +3,7 @@
     "baseUrl": "./",
     "rootDir": "../",
     "noImplicitAny": true,
-    "module": "es6",
+    "module": "es2022",
     "target": "ESNext",
     "jsx": "react",
     "allowJs": true,

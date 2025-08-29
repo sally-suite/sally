@@ -15,5 +15,8 @@
     "convert": "Chuyển đổi",
     "try_insert_manually": "Chuyển đổi sau không thành công, vui lòng thử chèn tài liệu thủ công.",
     "latext_to_word_tip": "Hỗ trợ công thức toán học, bảng và định dạng văn bản",
-    "select_citation_format": "Chọn định dạng trích dẫn"
+    "select_citation_format": "Chọn định dạng trích dẫn",
+    "conversion_engine": "Công cụ Chuyển đổi",
+    "sally_description": "Sally là công cụ chuyển đổi LaTeX sang Word nhẹ, phù hợp cho tài liệu ngắn có công thức và bảng.",
+    "pandoc_description": "Pandoc là công cụ chuyển đổi tài liệu mạnh mẽ, phù hợp cho tài liệu LaTeX/Markdown dài cần chuyển đổi định dạng phức tạp."
 }

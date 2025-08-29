@@ -886,55 +886,189 @@ export function runScript(code: string) {
     return eval(`(${code})()`);
 }
 
+// 提取幻灯片中所有形状的文本内容
+async function extractTextsFromSlide(slide: any, context: any): Promise<string[]> {
+    const texts: string[] = [];
+
+    // 加载幻灯片的形状
+    slide.shapes.load(['items']);
+    await context.sync();
+
+    // console.log(`幻灯片中的形状数量: ${slide.shapes.items.length}`);
+
+    for (let j = 0; j < slide.shapes.items.length; j++) {
+        const shape = slide.shapes.items[j];
+
+        try {
+            // 先加载形状类型
+            shape.load(['type']);
+            await context.sync();
+
+            // console.log(`形状类型: ${shape.type}`);
+
+            // 检查形状类型，跳过不太可能包含文本的形状
+            if (shape.type === PowerPoint.ShapeType.image) {
+                // console.log(`跳过形状类型: ${shape.type} (图片)`);
+                continue;
+            }
+
+            // 对于组合形状，可能需要特殊处理（暂时跳过，避免复杂性）
+            if (shape.type === PowerPoint.ShapeType.group) {
+                // console.log(`跳过形状类型: ${shape.type} (组合形状，需要特殊处理)`);
+                continue;
+            }
+
+            // 处理表格类型
+            if (shape.type === PowerPoint.ShapeType.table) {
+                try {
+                    // console.log(`处理表格形状`);
+
+                    // 使用新的API获取表格对象
+                    const table = shape.getTable();
+                    table.load("rowCount, columnCount");
+                    await context.sync();
+
+                    // console.log(`表格尺寸: ${table.rowCount}行 x ${table.columnCount}列`);
+
+                    const markdownRows: string[] = [];
+                    let isFirstRow = true;
+
+                    // 遍历所有行和列
+                    for (let row = 0; row < table.rowCount; row++) {
+                        const cellTexts: string[] = [];
+
+                        for (let col = 0; col < table.columnCount; col++) {
+                            try {
+                                // 使用新的API获取单元格
+                                const cell = table.getCellOrNullObject(row, col);
+                                cell.load("text");
+                                await context.sync();
+
+                                // 检查单元格是否存在（可能因为合并单元格而为null）
+                                if (cell.isNullObject) {
+                                    cellTexts.push('');
+                                } else {
+                                    const cellText = cell.text || '';
+                                    // 清理文本中的换行符和多余空格，避免破坏Markdown格式
+                                    const cleanText = cellText.replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();
+                                    cellTexts.push(cleanText);
+                                }
+                            } catch (cellError) {
+                                // console.log(`处理单元格 (${row}, ${col}) 时出错:`, cellError);
+                                cellTexts.push('');
+                            }
+                        }
+
+                        // 构建Markdown表格行
+                        const markdownRow = `| ${cellTexts.join(' | ')} |`;
+                        markdownRows.push(markdownRow);
+
+                        // 如果是第一行，添加分隔符行
+                        if (isFirstRow && cellTexts.length > 0) {
+                            const separatorRow = `| ${cellTexts.map(() => '---').join(' | ')} |`;
+                            markdownRows.push(separatorRow);
+                            isFirstRow = false;
+                        }
+                    }
+
+                    if (markdownRows.length > 0) {
+                        const markdownTable = markdownRows.join('\n');
+                        texts.push(markdownTable);
+                        // console.log(`提取到表格Markdown: \n${markdownTable}`);
+                    }
+                } catch (tableError) {
+                    // console.log(`处理表格时出错:`, tableError);
+                    continue;
+                }
+            }
+            // 处理其他形状类型（几何形状、线条、文本框等）
+            else if (
+                shape.type === PowerPoint.ShapeType.geometricShape ||
+                shape.type === PowerPoint.ShapeType.line ||
+                shape.type === PowerPoint.ShapeType.unsupported ||
+                shape.type === "Placeholder" ||
+                shape.type === "TextBox"
+            ) {
+                try {
+                    shape.load(['textFrame']);
+                    await context.sync();
+
+                    // 检查形状是否有文本框
+                    if (shape.textFrame) {
+                        // 加载文本框属性
+                        shape.textFrame.load(['hasText', 'textRange']);
+                        await context.sync();
+
+                        // 检查是否有文本
+                        if (shape.textFrame.hasText) {
+                            // 加载文本内容
+                            shape.textFrame.textRange.load(['text']);
+                            await context.sync();
+
+                            const text = shape.textFrame.textRange.text;
+                            if (text && text.trim().length > 0) {
+                                texts.push(text.trim());
+                                // console.log(`提取到文本: ${text.trim()}`);
+                            }
+                        }
+                    }
+                } catch (textFrameError) {
+                    // 某些形状（如图片）可能没有textFrame属性，这是正常的
+                    // console.log(`形状 ${shape.type} 没有文本框，跳过`);
+                    continue;
+                }
+            } else {
+                // console.log(`未知或不支持的形状类型: ${shape.type}`);
+            }
+        } catch (error) {
+            // console.log(`处理形状时出错:`, error);
+            // 继续处理下一个形状
+            continue;
+        }
+    }
+
+    return texts;
+}
+
+// 获取选中幻灯片的文本内容
 export const getSelectedSlides = async (): Promise<{ id: string, num: number, texts: string[] }[]> => {
     return await PowerPoint.run(async context => {
         const presentation = context.presentation;
-        let allSlides = presentation.slides;
+
+        // 获取所有幻灯片以计算编号
+        const allSlides = presentation.slides;
         allSlides.load(["items"]);
         await context.sync();
-        let allItems = allSlides.items;
-        let ids = allItems.map(item => item.id);
-        const slides = presentation.getSelectedSlides();
-        slides.load(["items"]);
+        const allItems = allSlides.items;
+        const ids = allItems.map(item => item.id);
+
+        // 获取选中的幻灯片
+        const selectedSlides = presentation.getSelectedSlides();
+        selectedSlides.load(["items"]);
         await context.sync();
 
         const allTexts: { id: string, num: number, texts: string[] }[] = [];
-        slides.load("items");
-        await context.sync();
-        for (let i = 0; i < slides.items.length; i++) {
-            const slide = slides.items[i]
-            const id = slide.id;
-            // const slide = slides.getItem(id);
-            slide.load(["shapes", 'textFrame', 'textRange']);
-            await context.sync();
-            const texts = [];
-            slide.shapes.load('items')
-            await context.sync();
-            for (let i = 0; i < slide.shapes.items.length; i++) {
 
-                const shape = slide.shapes.items[i];
-                if (shape.type !== PowerPoint.ShapeType.geometricShape) {
-                    continue;
-                }
-                try {
-                    shape.textFrame.textRange.load('text')
-                    await context.sync();
-                    const text = shape.textFrame.textRange.text;
-                    texts.push(text);
-                } catch (e) {
-                    continue;
-                }
+        console.log(`选中的幻灯片数量: ${selectedSlides.items.length}`);
 
-            }
+        for (let i = 0; i < selectedSlides.items.length; i++) {
+            const slide = selectedSlides.items[i];
+            const slideId = slide.id;
 
-            const num = ids.indexOf(id) + 1;
+            // 使用提取函数获取幻灯片文本
+            const texts = await extractTextsFromSlide(slide, context);
+
+            // 计算幻灯片编号
+            const slideNumber = ids.indexOf(slideId) + 1;
+
             allTexts.push({
-                num,
-                id,
-                texts
+                id: slideId,
+                num: slideNumber,
+                texts: texts
             });
         }
-        // return slides.items;
+
+        console.log('提取结果:', allTexts);
         return allTexts;
     });
 }
@@ -969,67 +1103,56 @@ export const getSlides = async (isSelected: boolean = false) => {
 export async function getSlidesText(id?: string): Promise<{ id: string, texts: string[] }[]> {
     return await PowerPoint.run(async context => {
         const presentation = context.presentation;
-        const slides = presentation.slides;
 
-        slides.load(["items", 'shapes', 'textFrame', 'textRange']);
-
-        await context.sync();
         if (id) {
+            // 处理单个幻灯片的情况
+            const slides = presentation.slides;
             const slide = slides.getItem(id);
-            slide.load(["shapes", 'textFrame', 'textRange']);
-            await context.sync();
-            const texts = [];
-            for (let i = 0; i < slide.shapes.items.length; i++) {
-                const shape = slide.shapes.items[i];
-                if (shape.type !== PowerPoint.ShapeType.geometricShape) {
-                    continue;
-                }
-                try {
-                    shape.textFrame.textRange.load('text')
-                    await context.sync();
-                    const text = shape.textFrame.textRange.text;
-                    texts.push(text);
-                } catch (e) {
-                    continue;
-                }
 
-            }
+            // 加载幻灯片的形状
+            slide.load(['shapes']);
+            await context.sync();
+
+            slide.shapes.load(['items']);
+            await context.sync();
+
+            const texts = await extractTextsFromSlide(slide, context);
+
             return [{
                 id,
                 texts
             }];
         }
 
+        // 处理所有幻灯片的情况
+        const slides = presentation.slides;
+        slides.load(['items']);
+        await context.sync();
+
         const allTexts: { id: string, texts: string[] }[] = [];
 
         for (let i = 0; i < slides.items.length; i++) {
             const slide = slides.items[i];
-            const texts = [];
-            const id = slide.id;
-            for (let j = 0; j < slide.shapes.items.length; j++) {
-                const shape = slide.shapes.items[j];
-                if (shape.type !== PowerPoint.ShapeType.geometricShape) {
-                    continue;
-                }
-                try {
-                    shape.textFrame.textRange.load('text')
-                    await context.sync();
-                    const text = shape.textFrame.textRange.text;
-                    texts.push(text);
-                } catch (e) {
-                    continue;
-                }
+            const slideId = slide.id;
 
-            }
+            // 加载每个幻灯片的形状
+            slide.shapes.load(['items']);
+            await context.sync();
+
+            const texts = await extractTextsFromSlide(slide, context);
+
             allTexts.push({
-                id,
+                id: slideId,
                 texts
-            })
+            });
         }
-        console.log(allTexts)
+
+        console.log('所有幻灯片文本:', allTexts);
         return allTexts;
     });
 }
+
+
 export const setSpeakerNote = async (id: string) => {
     return;
 }

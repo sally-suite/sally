@@ -117,9 +117,11 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
         // console.log(lastMessage)
         // scrollToBottom();
     }, [lastMessage]);
+
     useEffect(() => {
         newCountRef.current = newCount;
     }, [newCount]);
+
     useEffect(() => {
         const scrollTop = getLocalStore('scoll-position');
         if (scrollTop) {

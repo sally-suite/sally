@@ -15,5 +15,8 @@
     "convert": "변환",
     "try_insert_manually": "다음 변환이 실패했습니다. 문서를 수동으로 삽입해 주세요.",
     "latext_to_word_tip": "수식, 표 및 텍스트 서식을 지원",
-    "select_citation_format": "인용 형식 선택"
+    "select_citation_format": "인용 형식 선택",
+    "conversion_engine": "변환 엔진",
+    "sally_description": "Sally는 가벼운 LaTeX to Word 변환기로, 수식과 표가 있는 짧은 문서에 가장 적합합니다.",
+    "pandoc_description": "Pandoc은 강력한 문서 변환기로, 복잡한 형식 변환이 필요한 긴 LaTeX/Markdown 문서에 가장 적합합니다."
 }

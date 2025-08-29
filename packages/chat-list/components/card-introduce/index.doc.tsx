@@ -22,25 +22,25 @@ export default function ToolList() {
     const tooList = useMemo(() => {
         return [
             {
-                code: 'translate',
-                icon: 'translate',
+                code: 'make_longer',
+                icon: '',
             },
             {
-                code: 'summarize',
+                code: 'contine_write',
                 icon: '',
+            },
+            {
+                code: 'translate',
+                icon: 'translate',
             },
             {
                 code: 'rephrase',
                 icon: '',
             },
-            // {
-            //     code: 'contine_write',
-            //     icon: '',
-            // },
-            // {
-            //     code: 'make_longer',
-            //     icon: '',
-            // },
+            {
+                code: 'summarize',
+                icon: '',
+            },
             {
                 code: 'grammar_check',
                 icon: '',

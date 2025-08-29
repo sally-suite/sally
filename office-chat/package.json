@@ -12,6 +12,7 @@
     "dev_server_port": 3001
   },
   "private": true,
+  "sideEffects": false,
   "scripts": {
     "build": "rm -rf ../web-chat/public/office-chat && node ./script/build-cdn.mjs && cp -r  ./dist/assets ../web-chat/public/office-chat",
     "dev": "NODE_ENV=development webpack serve --mode development",
@@ -91,7 +92,7 @@
     "@types/ejs": "^3.1.1",
     "@types/node": "^18.16.3",
     "@types/oauth": "^0.9.1",
-    "@types/office-js": "^1.0.256",
+    "@types/office-js": "^1.0.531",
     "@types/office-runtime": "^1.0.23",
     "@types/webpack": "^5.28.3",
     "@types/webpack-dev-server": "^4.1.0",

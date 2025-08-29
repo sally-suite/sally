@@ -162,6 +162,7 @@ export class Request {
       };
       const lines = [];
       for await (const line of makeTextSteamLineIterator(reader)) {
+        console.log(line)
         lines.push(line);
         if (callback) {
           await callback(done, line, () => {

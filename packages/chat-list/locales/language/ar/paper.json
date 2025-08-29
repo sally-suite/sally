@@ -15,5 +15,8 @@
     "convert": "تحويل",
     "try_insert_manually": "فشلت عملية التحويل التالية، يرجى محاولة إدراج المستند يدويًا.",
     "latext_to_word_tip": "يدعم الصيغ الرياضية والجداول وتنسيق النص",
-    "select_citation_format": "حدد تنسيق الاقتباس"
+    "select_citation_format": "حدد تنسيق الاقتباس",
+    "conversion_engine": "محرك التحويل",
+    "sally_description": "Sally هو محول خفيف الوزن من LaTeX إلى Word، وهو الأفضل للمستندات القصيرة التي تحتوي على الصيغ والجداول.",
+    "pandoc_description": "Pandoc هو محول مستندات قوي، وهو الأفضل للمستندات الطويلة من LaTeX/Markdown التي تتطلب تحويل تنسيق معقد."
 }

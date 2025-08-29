@@ -78,5 +78,8 @@
     "insert_text.description": "将文本插入文档中。",
     "write_email": "撰写邮件",
     "write_email.tip": "请提供邮件主题和内容",
-    "write_email.description": "撰写电子邮件"
+    "write_email.description": "撰写电子邮件",
+    "get_selected_slides": "获取所选幻灯片",
+    "get_selected_slides.tip": "输入您对所选幻灯片的疑问。",
+    "get_selected_slides.description": "获取所选幻灯片的内容。"
 }

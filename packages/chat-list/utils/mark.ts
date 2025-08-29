@@ -19,6 +19,9 @@ import type { Plugin } from 'unified';
 
 import { svgAsPng } from './img';
 import mermaid from 'mermaid';
+import { renderToString } from 'katex';
+// import { toPng } from 'html-to-image';
+import html2canvas from 'html2canvas';
 
 mermaid.initialize({
     theme: 'neutral',
@@ -116,6 +119,56 @@ const preserveHtmlPlugin: Plugin<[], any> = function () {
     };
 };
 
+/**
+ * latex -> formula image
+ * @param latex 公式内容
+ * @param options 配置选项，可选 width/height
+ */
+export async function latexToImage(latex: string, options?: { width?: number; height?: number }) {
+    // 1. KaTeX 渲染公式 HTML
+    const html = renderToString(latex, { throwOnError: false, output: 'html' });
+
+    // 2. 创建离屏容器
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    container.style.display = 'inline-block';
+    container.style.background = 'transparent';
+    container.style.padding = '4px';
+    if (options?.width) container.style.width = `${options.width}px`;
+    if (options?.height) container.style.height = `${options.height}px`;
+    document.body.appendChild(container);
+
+    // 3. 用 html2canvas 渲染成 Canvas，再转 base64
+    const canvas = await html2canvas(container, { backgroundColor: null });
+    const dataUrl = canvas.toDataURL('image/png');
+
+    // 4. 清理
+    document.body.removeChild(container);
+
+    return dataUrl; // 返回 base64 图片
+}
+
+function rehypeLatexToImagePlugin() {
+    return async (tree: any) => {
+        const promises: Promise<void>[] = [];
+
+        visit(tree, 'element', (node) => {
+            if (node.tagName === 'math') {
+                const latex = node.children[0].value;
+                promises.push(
+                    latexToImage(latex).then((dataUrl) => {
+                        node.tagName = 'img';
+                        node.properties = { src: dataUrl, alt: latex };
+                        node.children = [];
+                    })
+                );
+            }
+        });
+
+        await Promise.all(promises);
+    };
+}
+
 // 构建处理器
 export const buildHtml = async (text: string, isMathjax = false): Promise<string> => {
     if (isMathjax) {
@@ -201,6 +254,7 @@ const buildHtmlWithMathjax = async (text: string) => {
             allowDangerousHtml: true,
         })
         .use(rehypeMathjax)
+        // .use(rehypeLatexToImagePlugin)
         .use(svgToImagePlugin)
         .use(rehypeStringify);
 
@@ -249,6 +303,7 @@ export class StreamingMarkdownProcessor {
         return [final];
     }
 }
+
 
 export class StreamingMarkdownProcessor2 {
     private processedParagraphsCount = 0;
