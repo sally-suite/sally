@@ -31,17 +31,17 @@ function getCssLoaders() {
 // const isProd = process.env.NODE_ENV === "production";
 
 const ExtConfig = {
-  "sheet-chat": [".desk.tsx", ".desk.ts", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".wps.ts", ".wps.tsx"],
-  python: [".desk.tsx", ".desk.ts", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".wps.ts", ".wps.tsx"],
-  "python-slide": [".desk.tsx", ".desk.ts", ".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts", ".wps.ts", ".wps.tsx"],
-  vba: [".desk.tsx", ".desk.ts", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".wps.ts", ".wps.tsx"],
-  "doc-chat": [".desk.tsx", ".desk.ts", ".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".wps.ts", ".wps.tsx"],
-  "slide-chat": [".desk.tsx", ".desk.ts", ".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts", ".wps.ts", ".wps.tsx"],
-  "generate-slides": [".desk.tsx", ".desk.ts", ".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts", ".wps.ts", ".wps.tsx"],
-  jupyter: [".desk.tsx", ".desk.ts", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".wps.ts", ".wps.tsx"],
-  references: [".desk.tsx", ".desk.ts", ".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".wps.ts", ".wps.tsx"],
-  latex: [".desk.tsx", ".desk.ts", ".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".wps.ts", ".wps.tsx"],
-  entry: [".desk.tsx", ".desk.ts", ".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".wps.ts", ".wps.tsx"],
+  "sheet-chat": [".desk.tsx", ".desk.ts", ".wps.ts", ".wps.tsx", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
+  python: [".desk.tsx", ".desk.ts", ".wps.ts", ".wps.tsx", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
+  "python-slide": [".desk.tsx", ".desk.ts", ".wps.ts", ".wps.tsx", ".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
+  vba: [".desk.tsx", ".desk.ts", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
+  "doc-chat": [".desk.tsx", ".desk.ts", ".wps.ts", ".wps.tsx", ".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts"],
+  "slide-chat": [".desk.tsx", ".desk.ts", ".wps.ts", ".wps.tsx", ".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
+  "generate-slides": [".desk.tsx", ".desk.ts", ".wps.ts", ".wps.tsx", ".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
+  jupyter: [".desk.tsx", ".desk.ts", ".wps.ts", ".wps.tsx", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
+  references: [".desk.tsx", ".desk.ts", ".wps.ts", ".wps.tsx", ".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts"],
+  latex: [".desk.tsx", ".desk.ts", ".wps.ts", ".wps.tsx", ".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts"],
+  entry: [".desk.tsx", ".desk.ts", ".wps.ts", ".wps.tsx", ".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts"],
 };
 
 const ExtArray = ExtConfig[name] || [];
