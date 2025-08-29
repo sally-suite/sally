@@ -76,5 +76,8 @@
     "insert_text.description": "Fügen Sie Text in das Dokument ein.",
     "write_email": "E-Mail schreiben",
     "write_email.tip": "Bitte geben Sie den Inhalt der E-Mail an, die Sie schreiben möchten.",
-    "write_email.description": "Schreiben Sie eine E-Mail basierend auf Ihren Anforderungen."
+    "write_email.description": "Schreiben Sie eine E-Mail basierend auf Ihren Anforderungen.",
+    "get_selected_slides": "Ausgewählte Folien abrufen",
+    "get_selected_slides.tip": "Geben Sie Ihre Fragen zu den ausgewählten Folien ein.",
+    "get_selected_slides.description": "Abrufen des Inhalts der ausgewählten Folien."
 }

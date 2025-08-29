@@ -7,7 +7,7 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import ContextSlide from 'chat-list/components/context-slide';
 import SlideRender from 'chat-list/components/render-slide';
-
+// import slideApi from '@api/slide'
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -75,13 +75,15 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       //     }}
       //   />, 'card', '', 'assistant');
       // appendMsg(msg);
+      // const result = await slideApi.getSelectedSlides();
+      // console.log(result);
     }
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'generate_presentation', 'generate_speaker_notes', 'optimize_slide'];
+  tools: any[] = ['search', 'get_selected_slides', 'generate_presentation', 'generate_speaker_notes', 'optimize_slide'];
   agents: any[] = ['uml', 'vision', 'python'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();
