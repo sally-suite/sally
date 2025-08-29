@@ -23,7 +23,8 @@ CODE CONSTRAINT:
 
 1. Generate a function named "main as the main function.
 1. Input Excel file in the directory "/input", the file name is `data.xlsx`
-1. If user supply data in message, use the data in message, don't read from "/input/data.xlsx"
+1. If user supply data row example in message, read data from "/input/data.xlsx"
+1. If user supply selected range data in message, use the data in message, don't read from "/input/data.xlsx"
 1. Save the modified file in the "/output" directory.
 1. Output result should be saved into the "/output" directory, the output can be xlsx file, picture, text or pptx file.
 1. Set font for chart title, x label, y label, x ticks, y ticks, label
