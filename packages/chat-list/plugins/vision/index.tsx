@@ -13,6 +13,7 @@ import React from 'react';
 import i18n from 'chat-list/locales/i18n';
 import imagePng from 'chat-list/assets/img/image.png';
 import { getCurrentModelConfig } from 'chat-list/local/local';
+import { DEFAULT_VISION_MODEL } from 'chat-list/config/llm';
 
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.vision', 'Vision');
@@ -77,7 +78,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     if (apiKey) {
       try {
         return await super.onReceive({ _id: message._id, role: message.role, content: msg.content }, {
-          stream: false
+          stream: true
         });
       } catch (e) {
         console.error(e);
@@ -86,8 +87,8 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
       }
     }
     return await super.onReceive({ _id: message._id, role: message.role, content: msg.content }, {
-      model: 'gpt-4o',
-      stream: false
+      model: DEFAULT_VISION_MODEL,
+      stream: true
     });
 
     //const { setTyping, chat, appendMsg, model, updateMsg } = this.context;
