@@ -19,6 +19,7 @@ import Container from '../../container';
 import LanguageList from './menu';
 import useLanguages from './useLanguages'
 import Button from '../../button';
+import { cn } from 'chat-list/lib/utils';
 
 type IStatus = 'inputing' | 'translating' | 'translated';
 
@@ -41,6 +42,8 @@ const App = (props: IPluginComponentProps) => {
   const { value: tone, setValue: setTone, loading: toneLoading } = useChromeStore<string>('trans-box-tone', 'formal');
 
   const inputRef = useRef(null);
+  const [menuOpen, setMenuOpen] = useState(false)
+
 
   function setRefStatus(sta: IStatus) {
     statusRef.current = sta;
@@ -154,18 +157,28 @@ const App = (props: IPluginComponentProps) => {
           </div> */}
           <div className='flex flex-row items-center'>
             <span className='whitespace-nowrap'>{t('to_language_label')}</span>
-            <Button onClick={regenerate} className='flex flex-row items-center h-8 py-0 px-2'>
-              <span >
-                {langs.find(p => p.value == lang)?.text || lang}
-              </span>
-              <LanguageList onActive={onLanChange} >
+            <LanguageList
+              trigger='click'
+              className='w-auto'
+              onActive={onLanChange}
+              onOpen={() => {
+                setMenuOpen(true);
+              }}
+              onClose={() => {
+                setMenuOpen(false);
+              }}
+            >
+              <Button className='flex flex-row items-center h-8 py-0 px-2'>
+                <span >
+                  {langs.find(p => p.value == lang)?.text || lang}
+                </span>
                 <span className='border-l border-gray-300 pl-2 h-full flex items-center'>
-                  <span className='hover:rotate-180 transition-all duration-200 ease-in-out' >
+                  <span className={cn(' transition-all duration-300 ease-in-out', menuOpen && 'rotate-180')} >
                     <ChevronDown height={16} width={16} />
                   </span>
                 </span>
-              </LanguageList>
-            </Button>
+              </Button>
+            </LanguageList>
           </div>
           <div className='flex flex-row items-center'>
             <span className=' whitespace-nowrap'>{t('tone_label')}</span>

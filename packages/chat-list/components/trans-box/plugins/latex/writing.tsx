@@ -19,6 +19,7 @@ import Container from '../../container';
 import Button from '../../button';
 import commonPrompt from './common.md';
 import Menu from './menu'
+import { cn } from 'chat-list/lib/utils';
 // import sample from '../edit/sample.md'
 
 type IStatus = 'inputing' | 'processing' | 'completed';
@@ -36,6 +37,7 @@ const App = (props: IPluginComponentProps) => {
   const inputRef = useRef(selectedText);
   const stopRef = useRef(null);
   const [params, setParams] = useState(defaultParams);
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const { t } = useTranslation(['side', 'latex'])
 
@@ -197,20 +199,29 @@ const App = (props: IPluginComponentProps) => {
         {
           (status == 'completed' || status == 'inputing') && (
             <div className=" relative flex flex-row items-center justify-center space-x-1 mt-1">
-              <Button onClick={regenerate} className='flex flex-row items-center h-8 py-0 px-2 user-select-none border-primary'>
-                <Icon width={16} height={16} />
-                <Menu
-                  onActive={(params) => {
-                    setParams(params);
-                  }}
-                >
+
+              <Menu
+                trigger='click'
+                className='w-auto'
+                onActive={(params) => {
+                  setParams(params);
+                }}
+                onOpen={() => {
+                  setMenuOpen(true);
+                }}
+                onClose={() => {
+                  setMenuOpen(false);
+                }}
+              >
+                <Button className='flex flex-row items-center h-8 py-0 px-2 user-select-none'>
+                  <Icon width={16} height={16} />
                   <span className='border-l border-gray-300 pl-2 h-full flex items-center'>
-                    <span className='hover:rotate-180 transition-all duration-200 ease-in-out' >
+                    <span className={cn(' transition-all duration-300 ease-in-out', menuOpen && 'rotate-180')} >
                       <ChevronDown height={16} width={16} />
                     </span>
                   </span>
-                </Menu>
-              </Button>
+                </Button>
+              </Menu>
               <Input
                 ref={otherInputRef}
                 className='h-8 outline-none focus:outline-none pr-6 rounded'

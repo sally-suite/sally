@@ -64,7 +64,12 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ trigger = 'hover', classNam
 
     const toggleMenu = () => {
         if (trigger == 'click') {
-            setIsOpen(true)
+            setIsOpen(!isOpen)
+            if (isOpen && onClose) {
+                onClose()
+            } else if (!isOpen && onOpen) {
+                onOpen()
+            }
         }
     };
     const handleMouseEnter = () => {
@@ -100,7 +105,6 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ trigger = 'hover', classNam
             className={cn("relative w-full h-full flex items-center justify-center select-none", className)}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
-
         >
             <div ref={buttonRef} onClick={toggleMenu}>
                 {children} {/* 允许传入任意元素 */}

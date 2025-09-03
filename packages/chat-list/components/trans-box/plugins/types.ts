@@ -3,6 +3,7 @@ export interface IIconButtonProps {
     className?: string;
     children?: React.ReactNode;
     onActive: (params?: any, e: Event) => void;
+    trigger?: 'hover' | 'click';
 }
 
 export interface IPluginComponentProps {

@@ -6,8 +6,8 @@ import { useTranslation } from 'react-i18next'
 import { tools } from 'chat-list/service/writing'
 
 
-export default function menu(props: IIconButtonProps) {
-    const { onActive, children, className } = props;
+export default function menu(props: IIconButtonProps & { onOpen?: () => void, onClose?: () => void }) {
+    const { onActive, children, className, trigger = 'hover', onClose, onOpen } = props;
     const { t } = useTranslation(['side', 'translate'])
     const [options, setOptions] = useState([])
 
@@ -50,7 +50,7 @@ export default function menu(props: IIconButtonProps) {
     }, [])
 
     return (
-        <DropdownMenu options={options} onChange={onMenuSelect} className={className}>
+        <DropdownMenu options={options} trigger={trigger} onClose={onClose} onOpen={onOpen} onChange={onMenuSelect} className={className}>
             {children ? children : <PencilLine height={16} width={16} />}
         </DropdownMenu>
 

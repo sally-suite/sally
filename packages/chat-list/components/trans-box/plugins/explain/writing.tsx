@@ -45,7 +45,8 @@ const App = (props: WriteProps) => {
     }
     setCurrentAction('');
     setStatus('processing');
-    await writing(outputText, otherRequest, (done, result, stop) => {
+    const tpl = `${otherRequest}\n\n"""\n\n{{input}}\n\n"""`
+    await writing(outputText, tpl, (done, result, stop) => {
       stopRef.current = stop;
       setOutputText(result.content);
       scrollToEnd();

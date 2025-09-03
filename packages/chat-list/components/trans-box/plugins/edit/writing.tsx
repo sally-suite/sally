@@ -48,6 +48,7 @@ const App = (props: IPluginComponentProps) => {
   const inputRef = useRef(selectedText);
   const otherInputRef = useRef(null);
   const [params, setParams] = useState(defaultParams);
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const stopRef = useRef(null);
   const { t } = useTranslation(['side', 'translate'])
@@ -90,7 +91,8 @@ const App = (props: IPluginComponentProps) => {
     }
     setCurrentAction(null);
     setStatus('processing');
-    await writing(outputText || selectedText, otherRequest, (done, result, stop) => {
+    const tpl = `${otherRequest}\n\n"""\n\n{{input}}\n\n"""`
+    await writing(outputText || selectedText, tpl, (done, result, stop) => {
       stopRef.current = stop;
       setOutputText(result.content);
       scrollToEnd();
@@ -102,6 +104,7 @@ const App = (props: IPluginComponentProps) => {
         }, 1000)
       }
     })
+
   }
 
   const scrollToEnd = useCallback(throttle(() => {
@@ -327,23 +330,31 @@ const App = (props: IPluginComponentProps) => {
         {
           (status == 'completed' || status == 'inputing') && (
             <div className=" relative flex flex-row items-center justify-center space-x-1">
-              <Button onClick={regenerate} className='flex flex-row items-center h-8 py-0 px-2 user-select-none border-primary'>
-                <Icon width={16} height={16} />
-                <Menu
-                  onActive={(params) => {
-                    setParams(params);
-                  }}
-                >
+              <Menu
+                trigger='click'
+                onActive={(params) => {
+                  setParams(params);
+                }}
+                className='w-auto'
+                onOpen={() => {
+                  setMenuOpen(true);
+                }}
+                onClose={() => {
+                  setMenuOpen(false);
+                }}
+              >
+                <Button className='flex flex-row items-center h-8 py-0 px-2 user-select-none '>
+                  <Icon width={16} height={16} />
                   <span className='border-l border-gray-300 pl-2 h-full flex items-center'>
-                    <span className='hover:rotate-180 transition-all duration-200 ease-in-out' >
+                    <span className={cn(' transition-all duration-300 ease-in-out', menuOpen && 'rotate-180')} >
                       <ChevronDown height={16} width={16} />
                     </span>
                   </span>
-                </Menu>
-              </Button>
+                </Button>
+              </Menu>
               <Input
                 ref={otherInputRef}
-                className='h-8 outline-none focus:outline-none pr-6 rounded-sm'
+                className='flex-1 h-8 outline-none focus:outline-none pr-6 rounded-sm'
                 id="sally-input"
                 value={otherRequest}
                 onChange={e => {
@@ -371,7 +382,7 @@ const App = (props: IPluginComponentProps) => {
           )
         }
       </div>
-    </Container>
+    </Container >
   );
 };
 

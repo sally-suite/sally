@@ -7,8 +7,8 @@ import useDir from '../../store/useDir'
 import { Input } from 'chat-list/components/ui/input'
 import useLanguages from './useLanguages'
 
-export default function menu(props: IIconButtonProps) {
-    const { onActive, children, className } = props;
+export default function menu(props: IIconButtonProps & { onOpen?: () => void, onClose?: () => void }) {
+    const { onActive, children, className, trigger, onClose, onOpen } = props;
     const { t } = useTranslation(['latex']);
     const { dir } = useDir()
     // const [options, setOptions] = useState([]);
@@ -52,6 +52,9 @@ export default function menu(props: IIconButtonProps) {
     }
     return (
         <DropdownMenu
+            trigger={trigger}
+            onClose={onClose}
+            onOpen={onOpen}
             className={className}
             options={langs}
             onChange={onMenuSelect}
