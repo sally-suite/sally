@@ -247,5 +247,16 @@
   "sheet.context.sample_data_suggestion": "When generating pivot tables or using the code interpreter to edit and summarize data, it is recommended to use the Sample Data option.",
   "sheet.context.full_data": "Full data",
   "sheet.context.full_data_tip": " All data rows selected will be sent to Sally.",
-  "sheet.context.full_data_suggestion": "When you want Sally to process the table data directly, it&apos;s recommended to use the Full Data, but be mindful of the data size."
+  "sheet.context.full_data_suggestion": "When you want Sally to process the table data directly, it&apos;s recommended to use the Full Data, but be mindful of the data size.",
+  "license": {
+    "activate": "Activate",
+    "expiredTitle": "Version Expired",
+    "expiredMessage": "Your current version has expired",
+    "expiredDescription": "Please update to the latest version to continue using all features.<br />If you have purchased a new version, please enter the license key to renew.",
+    "inputPlaceholder": "Enter license key",
+    "confirmText": "Confirm",
+    "activateNow": "Activate Now",
+    "remindLater": "Remind Me Later",
+    "footerNote": "After entering the license key, it will be automatically verified and renewed to ensure continued use of features."
+  }
 }

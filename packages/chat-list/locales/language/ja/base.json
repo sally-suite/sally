@@ -225,5 +225,16 @@
     "sheet.context.sample_data_suggestion": "ピボットテーブルを作成したり、コードインタプリタを使用してデータを編集・要約する際は、サンプルデータオプションを使用することをお勧めします。",
     "sheet.context.full_data": "完全なデータ",
     "sheet.context.full_data_tip": "選択したすべてのデータ行がSallyに送信されます。",
-    "sheet.context.full_data_suggestion": "Sallyにテーブルデータを直接処理させたい場合は、完全なデータを使用することをお勧めします。ただし、データのサイズには注意してください。"
+    "sheet.context.full_data_suggestion": "Sallyにテーブルデータを直接処理させたい場合は、完全なデータを使用することをお勧めします。ただし、データのサイズには注意してください。",
+    "license": {
+        "activate": "有効化",
+        "expiredTitle": "バージョンの有効期限が切れました",
+        "expiredMessage": "現在ご利用のバージョンは期限切れです",
+        "expiredDescription": "すべての機能を引き続き使用するには、最新バージョンに更新してください。<br />新しいバージョンを購入済みの場合は、ライセンスキーを入力して更新してください。",
+        "inputPlaceholder": "ライセンスキーを入力してください",
+        "confirmText": "確認",
+        "activateNow": "今すぐ有効化",
+        "remindLater": "後で通知",
+        "footerNote": "ライセンスキーを入力すると自動的に検証され、更新されて機能を継続利用できます。"
+    }
 }

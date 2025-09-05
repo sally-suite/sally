@@ -245,5 +245,16 @@
   "sheet.context.sample_data_suggestion": "在生成透視表或使用代碼解釋器編輯和總結數據時，建議使用範例數據選項。",
   "sheet.context.full_data": "完整數據",
   "sheet.context.full_data_tip": "所有選定的數據行將發送給Sally。",
-  "sheet.context.full_data_suggestion": "當您希望Sally直接處理表格數據時，建議使用完整數據，但請注意數據大小。"
+  "sheet.context.full_data_suggestion": "當您希望Sally直接處理表格數據時，建議使用完整數據，但請注意數據大小。",
+  "license": {
+    "activate": "啟用",
+    "expiredTitle": "版本已過期",
+    "expiredMessage": "您目前使用的版本已過期",
+    "expiredDescription": "請更新至最新版本以繼續使用全部功能。<br />如果您已購買新版本，請輸入啟用碼以進行續期。",
+    "inputPlaceholder": "請輸入啟用碼",
+    "confirmText": "確定",
+    "activateNow": "立即啟用",
+    "remindLater": "稍後提醒",
+    "footerNote": "輸入啟用碼後將自動驗證並續期，確保功能可持續使用。"
+  }
 }

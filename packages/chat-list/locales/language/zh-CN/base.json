@@ -227,5 +227,16 @@
   "sheet.context.sample_data_suggestion": "生成透视表或使用代码解释器编辑和汇总数据时，建议使用示例数据选项。",
   "sheet.context.full_data": "全量数据",
   "sheet.context.full_data_tip": "所有选定范围的数据全部发送给Sally。",
-  "sheet.context.full_data_suggestion": "当您希望Sally直接处理表格数据时，建议使用全量数据，但请注意数据量大小。"
+  "sheet.context.full_data_suggestion": "当您希望Sally直接处理表格数据时，建议使用全量数据，但请注意数据量大小。",
+  "license": {
+    "activate": "激活",
+    "expiredTitle": "版本已过期",
+    "expiredMessage": "您当前使用的版本已过期",
+    "expiredDescription": "请更新至最新版本以继续使用全部功能。<br />如果您已购买新版本，请输入激活码进行续期。",
+    "inputPlaceholder": "请输入激活码",
+    "confirmText": "确定",
+    "activateNow": "立即激活",
+    "remindLater": "稍后提醒",
+    "footerNote": "激活码输入后将自动验证并续期，确保功能可继续使用。"
+  }
 }

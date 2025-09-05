@@ -225,5 +225,16 @@
     "sheet.context.sample_data_suggestion": "Bei der Erstellung von Pivot-Tabellen oder der Verwendung des Code-Interpreters zum Bearbeiten und Zusammenfassen von Daten wird empfohlen, die Option Beispielfdaten zu verwenden.",
     "sheet.context.full_data": "Vollständige Daten",
     "sheet.context.full_data_tip": "Alle ausgewählten Datenzeilen werden an Sally gesendet.",
-    "sheet.context.full_data_suggestion": "Wenn Sie möchten, dass Sally die Tabellendaten direkt verarbeitet, wird empfohlen, die vollständigen Daten zu verwenden, achten Sie jedoch auf die Datenmenge."
+    "sheet.context.full_data_suggestion": "Wenn Sie möchten, dass Sally die Tabellendaten direkt verarbeitet, wird empfohlen, die vollständigen Daten zu verwenden, achten Sie jedoch auf die Datenmenge.",
+    "license": {
+        "activate": "Aktivieren",
+        "expiredTitle": "Version abgelaufen",
+        "expiredMessage": "Ihre aktuelle Version ist abgelaufen",
+        "expiredDescription": "Bitte aktualisieren Sie auf die neueste Version, um alle Funktionen weiterhin nutzen zu können.<br />Wenn Sie eine neue Version erworben haben, geben Sie bitte den Lizenzschlüssel ein, um zu verlängern.",
+        "inputPlaceholder": "Lizenzschlüssel eingeben",
+        "confirmText": "Bestätigen",
+        "activateNow": "Jetzt aktivieren",
+        "remindLater": "Später erinnern",
+        "footerNote": "Nach Eingabe des Lizenzschlüssels wird dieser automatisch überprüft und verlängert, um die Nutzung der Funktionen sicherzustellen."
+    }
 }

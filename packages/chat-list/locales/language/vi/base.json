@@ -245,5 +245,16 @@
   "sheet.context.sample_data_suggestion": "Khi tạo bảng chéo hoặc sử dụng trình thông dịch mã để chỉnh sửa và tóm tắt dữ liệu, nên sử dụng tùy chọn Dữ liệu mẫu.",
   "sheet.context.full_data": "Dữ liệu đầy đủ",
   "sheet.context.full_data_tip": "Tất cả các dòng dữ liệu đã chọn sẽ được gửi đến Sally.",
-  "sheet.context.full_data_suggestion": "Khi bạn muốn Sally xử lý trực tiếp dữ liệu bảng, nên sử dụng Dữ liệu đầy đủ, nhưng cần lưu ý kích thước dữ liệu."
+  "sheet.context.full_data_suggestion": "Khi bạn muốn Sally xử lý trực tiếp dữ liệu bảng, nên sử dụng Dữ liệu đầy đủ, nhưng cần lưu ý kích thước dữ liệu.",
+  "license": {
+    "activate": "Kích hoạt",
+    "expiredTitle": "Phiên bản đã hết hạn",
+    "expiredMessage": "Phiên bản hiện tại của bạn đã hết hạn",
+    "expiredDescription": "Vui lòng cập nhật lên phiên bản mới nhất để tiếp tục sử dụng tất cả tính năng.<br />Nếu bạn đã mua phiên bản mới, hãy nhập mã kích hoạt để gia hạn.",
+    "inputPlaceholder": "Nhập mã kích hoạt",
+    "confirmText": "Xác nhận",
+    "activateNow": "Kích hoạt ngay",
+    "remindLater": "Nhắc tôi sau",
+    "footerNote": "Sau khi nhập mã kích hoạt, hệ thống sẽ tự động xác minh và gia hạn để đảm bảo các tính năng tiếp tục hoạt động."
+  }
 }
