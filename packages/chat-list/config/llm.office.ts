@@ -9,18 +9,13 @@ export const MODEL_LIST = [
         name: 'DEEPSEAK-V3'
     },
     {
-        value: 'gpt-4.1-mini',
-        name: 'GPT-4.1-mini',
-    },
-    {
         value: 'gpt-4o',
         name: 'GPT-4o'
     },
-
-    {
-        value: 'gpt-4.1',
-        name: 'GPT-4.1'
-    },
+    // {
+    //     value: 'gpt-4.1',
+    //     name: 'GPT-4.1'
+    // },
     {
         value: 'gpt-5-mini',
         name: 'GPT-5-mini',
@@ -37,10 +32,14 @@ export const MODEL_LIST = [
         value: 'gemini-2.5-pro',
         name: 'Gemini-2.5-pro'
     },
-    {
-        value: 'o3-mini',
-        name: 'o3-mini'
-    },
+    // {
+    //     value: 'gemini-2.5-flash-image',
+    //     name: 'Gemini-2.5-flash-image'
+    // },
+    // {
+    //     value: 'o3-mini',
+    //     name: 'o3-mini'
+    // },
     {
         value: 'deepseek-reasoner',
         name: 'DEEPSEAK-R1'
@@ -49,10 +48,10 @@ export const MODEL_LIST = [
         value: 'claude-3.5-haiku',
         name: 'CLAUDE-3.5-haiku'
     },
-    {
-        value: 'claude-3.5-sonnet',
-        name: 'CLAUDE-3.5-sonnet'
-    },
+    // {
+    //     value: 'claude-3.5-sonnet',
+    //     name: 'CLAUDE-3.5-sonnet'
+    // },
     {
         value: 'claude-sonnet-4',
         name: 'CLAUDE-4-sonnet'

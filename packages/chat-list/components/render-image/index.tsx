@@ -5,6 +5,7 @@ import Markdown from 'chat-list/components/markdown';
 import { useTranslation } from 'react-i18next';
 import { ImageGenerations } from 'chat-list/types/image';
 import gpt from '@api/gpt';
+import { chatByPrompt, chatByTemplate } from 'chat-list/service/message';
 
 export default function VisionRender() {
     const { t } = useTranslation(['base', 'image']);
@@ -21,11 +22,29 @@ export default function VisionRender() {
         if (!inputValue) {
             return;
         }
+        const tpl = `Convert the following user input into a detailed, fluent English prompt for image generation. 
+The prompt should describe the subject, style, details, lighting, and atmosphere in a natural and creative way.
+
+User input: "{{input}}"
+
+Output only the English prompt, no explanations.
+`
+        const res = await chatByTemplate(tpl, {
+            input: inputValue
+        }, {
+            stream: false
+        })
+        const content = res?.content;
+        console.log(content)
+        if (!content) {
+            setError(t('image:fail'));
+            return;
+        }
         const result: ImageGenerations = await gpt.generateImages({
-            prompt: inputValue,
+            prompt: content,
             n: 1,
             style: 'vivid',
-            model: 'dall-e-3',
+            model: 'gemini-2.5-flash-image',
             response_format: 'url'
         });
         if (result?.data?.[0].b64_json) {

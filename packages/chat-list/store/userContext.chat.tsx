@@ -9,6 +9,7 @@ const UserProvider = ({ children }: any) => {
   const [points, setPoints] = useState(0);
   const [loading, setLoading] = useState(true);
   const [openLogin, setOpenLogin] = useState(false);
+  const [monthlyQuota, setMonthlyQuota] = useState(null)
 
   const checkUserState = async () => {
     try {
@@ -32,6 +33,8 @@ const UserProvider = ({ children }: any) => {
         setToken(userState.key);
       }
       setPoints(points);
+
+      updateMonthlyQuota();
 
     } catch (e) {
       if (e.code == 401) {
@@ -91,6 +94,17 @@ const UserProvider = ({ children }: any) => {
     }
   };
 
+  const updateMonthlyQuota = async () => {
+    try {
+      const quota = await userApi.getMonthlyQuota();
+      if (quota) {
+        setMonthlyQuota(quota);
+      }
+    } catch (e) {
+      console.log(e);
+    }
+  }
+
   useLayoutEffect(() => {
     checkUserState();
   }, []);
@@ -108,7 +122,9 @@ const UserProvider = ({ children }: any) => {
       checkLicense,
       openLogin,
       setOpenLogin,
-      checkUserState
+      checkUserState,
+      updateMonthlyQuota,
+      monthlyQuota
     }}>
       {children}
     </UserContext.Provider>

@@ -48,7 +48,7 @@ export default function index() {
                 <ModelConfig />
             </div>
             <div className='flex flex-row items-center'>
-                {
+                {/* {
                     userInfoLoading && (
                         <Loading className='h-6 w-6' />
                     )
@@ -57,8 +57,8 @@ export default function index() {
                     !userInfoLoading && (
                         <LicenseSetting />
                     )
-                }
-
+                } */}
+                <LicenseSetting />
                 {/* <Tooltip tip={t('common.technical_support', 'Technical Support')}>
                     <div onClick={onFeedback}>
                         <Headphones width={16} height={16} className="ml-2" />

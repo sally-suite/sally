@@ -6,8 +6,8 @@ const privateKey = fs.readFileSync('./private.pem', 'utf8');
 
 // 授权信息，包含到期时间
 const licenseData = {
-  user: '15100321878',
-  expiry: '2025-10-21', // YYYY-MM-DD
+  user: 'test',
+  expiry: '2125-10-21', // YYYY-MM-DD
   features: ['pro'],
 };
 

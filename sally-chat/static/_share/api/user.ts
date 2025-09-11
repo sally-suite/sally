@@ -3,7 +3,7 @@ import { IUserService } from 'chat-list/types/api/user'
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
 import { getLocalStore, setLocalStore } from 'chat-list/local/local'
-import { IUserMessage } from 'chat-list/types/user';
+import { IUserMessage, IUserMonthlyQuota } from 'chat-list/types/user';
 import { IAgent } from 'chat-list/types/agent';
 
 class UserService implements IUserService {
@@ -53,6 +53,9 @@ class UserService implements IUserService {
         return await api.getConversation({
             offset: 0
         });
+    }
+    getMonthlyQuota = async (): Promise<IUserMonthlyQuota> => {
+        return await api.getMonthlyQuota({});
     }
 }
 

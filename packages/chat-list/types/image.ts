@@ -13,7 +13,7 @@ export declare interface IGetImagesOptions {
     /**
      * The model to use for image generation.
      */
-    model: 'dall-e-3';
+    model: string;
     /**
      * The prompt to guide the image generation.
      */

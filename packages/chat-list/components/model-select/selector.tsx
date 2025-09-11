@@ -10,6 +10,7 @@ import { IProvider, ModelIcon, ModelTip, Providers } from 'chat-list/config/mode
 import { Badge } from '../ui/badge';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
+import useUserState from 'chat-list/hook/useUserState';
 import { models as getModels } from 'chat-list/service/open-ai';
 import gptApi from '@api/gpt';
 // import { toast } from "chat-list/components/ui/use-toast"
@@ -29,6 +30,7 @@ import { debounce, formatCurrency, formatNumber, memoize } from 'chat-list/utils
 import Loading from '../loading';
 import AlertLocal from 'chat-list/components/alert-local'
 import Tooltip from '../tooltip';
+// import DotLoader from '../dot-loader';
 interface Pricing {
     prompt: number;
     completion: number;
@@ -51,6 +53,13 @@ const Tags = [
     'Deepseek',
 ]
 
+const VersionSorts: { [x: string]: number } = {
+    "trial": 0,
+    'lite': 1,
+    "standard": 2,
+    "pro": 3,
+}
+
 const getModelWithCache = memoize(async (baseUrl: string, apiKey: string) => {
     return getModels(baseUrl, apiKey);
 });
@@ -72,15 +81,44 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
     const [input, setInput] = useState('');
 
     const { model, provider, setModel, setProvider } = useChatState();
+    const { user, } = useUserState();
+    const [currentVersion, setCurrentVersion] = useState('');
+    // const [loadingQuota, setloadingQuota] = useState(false)
 
     const getModelsByProvider = async (provider: string) => {
         if (!provider || provider == 'sally') {
+            const currentVersion = user?.version;
+            const curSort = VersionSorts[currentVersion] || -1;
             const list = (type == 'chat' ? MODEL_LIST : VISION_MODEL_LIST).map((item) => {
+                const modelVersion = ModelTip[item.value][0].toLowerCase();
+                const modelSort = VersionSorts[modelVersion];
+                let version;
+                if (modelSort <= curSort) {
+                    version = currentVersion;
+                } else {
+                    version = modelVersion;
+                }
+                const disabled = version !== currentVersion;
+
                 return {
                     id: item.value,
-                    name: item.value
+                    name: item.value,
+                    version,
+                    disabled
                 }
-            });
+
+            }).sort((a, b) => {
+                if (a.disabled && !b.disabled) {
+                    return 1;
+                } else if (!a.disabled && b.disabled) {
+                    return -1;
+                } else if (!a.disabled && !b.disabled) {
+                    return VersionSorts[b.version] - VersionSorts[a.version]
+                } else {
+                    return VersionSorts[a.version] - VersionSorts[b.version]
+                }
+            })
+            console.log(list)
             return list;
         } else if (provider == 'custom') {
             return await getCustomModels();
@@ -139,6 +177,9 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
     };
 
     const handleModelSelect = async (model: any) => {
+        if (model.disabled) {
+            return;
+        }
         setSelectedModel(model.name);
         setModel(model.name);
         setProvider(selectedProvider);
@@ -176,7 +217,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
         }
     }
 
-    const renderModelList = (item: any) => {
+    const renderModelListForCustom = (item: any) => {
         return (
             <div key={item.id}
                 className={cn(
@@ -253,6 +294,128 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
             </div>
         )
 
+    };
+
+    const renderModelListForSally = (item: any) => {
+        // 获取配额信息 - 你需要根据实际数据结构调整
+        const quota = item.quota || null; // 假设配额信息在 item.quota 中
+        //    quota,
+        //     used,
+        const totalQuota = quota ? quota.quota : 0;
+        const usedQuota = quota ? quota.used : 0;
+        const quotaPercentage = usedQuota >= totalQuota ? 100 : (usedQuota / totalQuota) * 100;
+
+        // 配额状态颜色
+        const getQuotaColor = (percentage: number) => {
+            if (percentage > 70) return 'bg-green-500';
+            if (percentage > 30) return 'bg-yellow-500';
+            return 'bg-red-500';
+        };
+
+        const getQuotaStatus = (percentage: number) => {
+            if (percentage > 70) return 'text-green-600';
+            if (percentage > 30) return 'text-yellow-600';
+            return 'text-red-600';
+        };
+
+        return (
+            <div key={item.id}
+                // className={cn(
+                //     "h-auto cursor-pointer hover:bg-gray-100 p-1 rounded-md select-none",
+                //     selectedModel === item.name && "bg-gray-100"
+                // )}
+
+                className={cn("cursor-pointer rounded-md border transition-all duration-200 hover:bg-blue-50 hover:border-blue-300 p-2",
+                    selectedModel === item.name
+                        ? 'bg-blue-50 border-blue-300 shadow-sm'
+                        : 'bg-gray-50 border-gray-200',
+                    item.disabled && 'opacity-50 cursor-not-allowed'
+                )}
+                onClick={() => handleModelSelect(item)}
+            >
+                <div className="flex flex-row items-center px-1 font-bold text-sm select-none justify-start">
+                    <span className='flex-1 flex flex-row items-center'>
+                        {
+                            selectedProvider == 'sally' && ModelIcon[item.id] && (
+                                <img src={ModelIcon[item.id]} alt="" className="h-4 w-4 mr-1 shrink-0" />
+                            )
+                        }
+
+                        <span className="flex-1">
+                            {item.name || item.model}
+                            {/* {!quota && (
+                                <span className={cn("ml-2 text-xs font-normal")}>
+                                    Unlimited
+                                </span>
+                            )} */}
+                            {/* {
+                                quota && (
+                                    <span className={cn("ml-2 text-xs font-normal")}>
+                                        {formatNumber(quota.quota)} / Month
+                                    </span>
+                                )
+                            } */}
+
+                        </span>
+                        {
+                            item.version !== currentVersion && (
+                                <div className="flex flex-row items-center">
+                                    <Badge variant="outline" className="text-xs">
+                                        {item.version.toUpperCase()}
+                                    </Badge>
+                                </div>
+                            )
+                        }
+                    </span>
+
+                    {
+                        currentProvider?.id == 'custom' && (
+                            <div className='flex flex-row items-center space-x-1'>
+                                <span
+                                    className='w-5 h-5 flex flex-row items-center justify-center text-gray-400 hover:text-gray-500 cursor-pointer'
+                                    onClick={onEditModel.bind(null, item.id)}
+                                >
+                                    <Edit3 height={18} width={18} className="ml-auto" />
+                                </span>
+                                <span
+                                    className='w-5 h-5 flex flex-row items-center justify-center text-gray-400 hover:text-gray-500 cursor-pointer'
+                                    onClick={onDeleteModel.bind(null, item.id)}
+                                >
+                                    <Trash2 height={18} width={18} className="ml-auto" />
+                                </span>
+                            </div>
+                        )
+                    }
+                </div>
+
+                {/* 配额进度条 */}
+                {/* {quota && totalQuota >= 0 && (
+                    <div className="px-2 h-4 flex items-center space-x-2">
+                        <div className="flex-1 bg-gray-200 rounded-full h-1">
+                            <div
+                                className={cn("h-1 rounded-full transition-all duration-300 bg-primary")}
+                                style={{ width: `${quotaPercentage == 0 ? 1 : quotaPercentage}%` }}
+                            ></div>
+                        </div>
+                        {
+                            loadingQuota && (
+                                <span className="text-xs text-gray-500 min-w-fit">
+                                    <DotLoader width={3} />
+                                </span>
+
+                            )
+                        }
+                        {
+                            !loadingQuota && (
+                                <span className="text-xs text-gray-500 min-w-fit">
+                                    {quotaPercentage.toFixed(0)}%
+                                </span>
+                            )
+                        }
+                    </div>
+                )} */}
+            </div>
+        )
     };
 
     const search = useCallback(debounce(async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -399,13 +562,17 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
     }
 
     const init = async () => {
+        if (!user) {
+            return;
+        }
         const list = await getModelsByProvider(provider);
         setModels(list);
         setModelList(list);
 
         if (!provider || provider == 'sally') {
-            setModel(defaultModel);
-            setSelectedModel(defaultModel);
+            const model = await getModel();
+            setModel(model || defaultModel);
+            setSelectedModel(model || defaultModel);
             setSelectedProvider('sally');
             setCurrentProvider(null);
         } else {
@@ -430,16 +597,64 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
             }
         }
     }
-
+    // const initUsage = async () => {
+    //     if (monthlyQuota) {
+    //         const quota = monthlyQuota[model || defaultModel];
+    //         if (quota) {
+    //             const totalQuota = quota ? quota.quota : 0;
+    //             const usedQuota = quota ? quota.used : 0;
+    //             const quotaPercentage = usedQuota >= totalQuota ? 100 : (usedQuota / totalQuota) * 100;
+    //             setCurrentModelUsage(quotaPercentage);
+    //         }
+    //     }
+    // }
+    const onOpenChange = async (open: boolean) => {
+        setOpen(open);
+        // if (open) {
+        //     setloadingQuota(true);
+        //     await updateMonthlyQuota();
+        //     setloadingQuota(false);
+        // }
+    }
     useEffect(() => {
         init();
-    }, [])
+    }, [user])
+
+    // useEffect(() => {
+    //     initUsage();
+    // }, [monthlyQuota, model])
+
+    useEffect(() => {
+        if (user?.version) {
+            setCurrentVersion(user.version)
+        }
+    }, [user])
 
     return (
         <div className="w-full max-w-md">
-            <Popover open={open} onOpenChange={setOpen}>
+            <Popover open={open} onOpenChange={onOpenChange}>
                 <PopoverTrigger asChild >
-                    <Button variant="outline" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[140px] rounded-full", className)}>
+                    <Button variant="outline" className={cn(
+                        "flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[140px] rounded-full relative overflow-hidden",
+                        "",
+                        className)}>
+                        {/* <span
+                            className="absolute left-0 top-0 h-full bg-primary/20 transition-all duration-300 opacity-50"
+                            style={{ width: `${currentModelUsage}%` }} 
+                        />
+                        <span className="relative flex-1 z-10 flex flex-row items-center space-x-1">
+                            <Tooltip tip={model} className='flex-1'>
+                                <span className="truncate text-left">
+                                    {selectedModel ? `${selectedModel}` : "Select a model"}
+                                </span>
+                            </Tooltip>
+                            <ChevronDown
+                                className={cn(
+                                    "ml-2 h-4 w-4 shrink-0 opacity-50 transition-transform duration-200 ease-in-out ",
+                                    open ? "rotate-180" : ""
+                                )} />
+                        </span> */}
+
                         <Tooltip tip={model} className='flex-1'>
                             <span className="truncate text-left">
                                 {selectedModel ? `${selectedModel}` : "Select a model"}
@@ -571,7 +786,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
                             )
                         }
                         {
-                            !loading && (
+                            (!loading && selectedProvider !== 'sally') && (
                                 <div className='px-0 flex flex-row flex-wrap gap-1 mt-0'>
                                     {
                                         Tags.map((tag) => {
@@ -598,14 +813,24 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
                             )
                         }
                         {
-                            (!loading && models.length > 0) && (
+                            (selectedProvider == 'sally' && !loading && models.length > 0) && (
                                 <div className="pt-0 space-y-2 flex-1 overflow-auto">
                                     {models.map((model) => (
-                                        renderModelList(model)
+                                        renderModelListForSally(model)
                                     ))}
                                 </div>
                             )
                         }
+                        {
+                            (selectedProvider != 'sally' && !loading && models.length > 0) && (
+                                <div className="pt-0 space-y-2 flex-1 overflow-auto">
+                                    {models.map((model) => (
+                                        renderModelListForCustom(model)
+                                    ))}
+                                </div>
+                            )
+                        }
+
                     </div>
                 </PopoverContent>
             </Popover>
