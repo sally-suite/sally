@@ -36,8 +36,10 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   shortDescription = i18n.t('agent.image.short_description');
   description = description;
   instruction = instruction;
-  placeholder = i18n.t('agent.image.short_description');
-  introduce = introduce;
+  placeholder = i18n.t('agent:image_placeholder', "Describe the image you want to generate, such as 'a photo of a cat sitting on a sofa'");
+  introduce = i18n.t('agent:image_introduction', '');
+  // placeholder = i18n.t('agent.image.short_description');
+  // introduce = introduce;
   onQuickReply = async (item: QuickReplyItem): Promise<any> => {
     return [];
   };

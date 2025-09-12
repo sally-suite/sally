@@ -80,6 +80,7 @@ const App = (props: IPluginComponentProps) => {
     appendMsg(buildChatMessage(content, 'text', 'user'));
     setTyping(true);
     setInputText('')
+    setSelectedText('')
     const msgs = messages.map((item) => {
       return {
         role: item.role,
@@ -159,6 +160,51 @@ const App = (props: IPluginComponentProps) => {
       onRender={onRender}
     >
       <div className='text-base flex flex-col w-full'>
+        <div ref={messagesRef} className={styles.messages}>
+          {
+            messages.map((item) => {
+              if (item.type === 'typing') {
+                return (
+                  <div key={item._id} className={cn(styles.messageItem)}>
+                    <div className=" inline-flex justify-center bg-gray-100 p-1 px-2 text-sm rounded-[10px] text-gray-800 w-10 max-w-[80%]">
+                      <Loader2 height={16} width={16} className={styles.rotate} />
+                    </div>
+                  </div>
+                )
+              }
+              return (
+                <div key={item._id} className={cn(styles.messageItem, item.role == 'user' ? styles.userMessage : '')}>
+                  <div className={styles.messageContent}>
+                    <Markdown>
+                      {item.content}
+                    </Markdown>
+                  </div>
+                </div>
+              )
+            })
+          }
+          {
+            messages.length > 0 && (
+              <div style={{ height: 20, }}></div>
+            )
+          }
+        </div>
+        {
+          status == 'waitting' && (
+            <div className='flex flex-row justify-center'>
+              <StopCircle className='text-primary h-8 cursor-pointer pulse' onClick={stopGen} />
+            </div>
+          )
+        }
+        {
+          status == 'done' && (
+            <div className='flex flex-row items-center justify-center space-x-1 mt-1'>
+              <Button onClick={onClear}>
+                {t('new_chat')}
+              </Button>
+            </div>
+          )
+        }
         <div className={styles.topBar}>
           <Checkbox
             checked={chatWithPage}
@@ -234,51 +280,8 @@ const App = (props: IPluginComponentProps) => {
           Ctrl + O
         </div>
       </div> */}
-        <div ref={messagesRef} className={styles.messages}>
-          {
-            messages.map((item) => {
-              if (item.type === 'typing') {
-                return (
-                  <div key={item._id} className={cn(styles.messageItem)}>
-                    <div className=" inline-flex justify-center bg-gray-100 p-1 px-2 text-sm rounded-[10px] text-gray-800 w-10 max-w-[80%]">
-                      <Loader2 height={16} width={16} className={styles.rotate} />
-                    </div>
-                  </div>
-                )
-              }
-              return (
-                <div key={item._id} className={cn(styles.messageItem, item.role == 'user' ? styles.userMessage : '')}>
-                  <div className={styles.messageContent}>
-                    <Markdown>
-                      {item.content}
-                    </Markdown>
-                  </div>
-                </div>
-              )
-            })
-          }
-          {
-            messages.length > 0 && (
-              <div style={{ height: 20, }}></div>
-            )
-          }
-        </div>
-        {
-          status == 'waitting' && (
-            <div className='flex flex-row justify-center'>
-              <StopCircle className='text-primary h-8 cursor-pointer pulse' onClick={stopGen} />
-            </div>
-          )
-        }
-        {
-          status == 'done' && (
-            <div className='flex flex-row items-center justify-center space-x-1 mt-1'>
-              <Button onClick={onClear}>
-                {t('new_chat')}
-              </Button>
-            </div>
-          )
-        }
+
+
       </div>
     </Container>
   );

@@ -5,23 +5,34 @@ import { getModel, setModel, getProvider, setProvider, setApiKey, getApiKey, get
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import userApi from '@api/user';
 
+interface IModel {
+    id: string,
+    name: string,
+    version: string,
+    disabled: boolean,
+    price: number,
+}
+
 interface IUseModel {
     model: GptModel,
     apiKey: string,
     baseUrl: string,
     provider: string,
+    models: IModel[],
     setProvider: (provider: string) => void,
     setModel: (model: GptModel) => void;
     setApiKey: (provider: string, key: string) => void;
     setBaseUrl: (provider: string, url: string) => void;
     getApiKey: (provider: string) => Promise<string>;
     getBaseUrl: (provider: string) => Promise<string>;
+    setModels: (models: IModel[]) => void;
 }
 export default function useModel(): IUseModel {
     // const [model, setCurrentModel] = useState<GptModel>(defaultValue)
     // const { value: model, setValue: setModelToLocal } = useLocalStore(USER_SET_AI_MODEL, defaultValue);
     const [model, setModelToLocal] = useState(DEFAULT_MODEL);
     const [provider, setProviderToLocal] = useState('');
+    const [models, setModels] = useState<IModel[]>([]);
 
     const setCurrentModel = async (model: GptModel) => {
         await setModel(model);
@@ -53,6 +64,8 @@ export default function useModel(): IUseModel {
     return {
         provider,
         model,
+        models,
+        setModels,
         setModel: setCurrentModel,
         setProvider: setCurrentProvider,
         setApiKey: setApiKeyByProvider,

@@ -11,15 +11,15 @@ import { join, dirname } from 'path';
 import OpenAI from 'openai';
 
 const client = new OpenAI({
-  apiKey: '',
+  apiKey: 'sk-FD4QGsZdkDhRk1kgAUFX4QXFRI8VwWuYZ6TlTQHdz3lYCrbB',
   baseURL: 'https://api.deepbricks.ai/v1/',
 });
 
 async function translateContent(content, lng) {
-  const prompt = `Translate the following text to ${lng},only output result:\n\n${content}\n\n`;
+  const prompt = `Translate the following text to ${lng},Do not translate proper nouns,only output result:\n\n${content}\n\n`;
   const chatCompletion = await client.chat.completions.create({
     messages: [{ role: 'user', content: prompt }],
-    model: 'GPT-4o-mini',
+    model: 'gpt-4.1-mini',
   });
   // console.log(JSON.stringify(chatCompletion, null, 2));
   return chatCompletion.choices[0].message.content;
@@ -73,8 +73,8 @@ async function main() {
 
   // 指定要翻译的源文件
   const sourceFiles = [
-    'agent/ai-formula_introduction.md',
-    'agent/ai-formula_placeholder.md',
+    'agent/image_introduction.md',
+    'agent/image_placeholder.md',
   ];
 
   for await (const lng of targetLangs) {
