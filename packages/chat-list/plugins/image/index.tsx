@@ -12,11 +12,25 @@ import i18n from 'chat-list/locales/i18n';
 import { ImageGenerations } from 'chat-list/types/image';
 import gpt from '@api/gpt';
 import paintingPng from 'chat-list/assets/img/paint.png';
+import { blobToBase64Image, buildChatMessage, resizeImg } from 'chat-list/utils';
+import { IMessageBody } from 'chat-list/types/chat';
+import { getCurrentModelConfig } from 'chat-list/local/local';
+import { chatByTemplate } from 'chat-list/service/message';
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('agent.image', 'Generate Image');
   icon = paintingPng;
-  mode = 'custom';
+  mode = 'chat';
   action = 'image';
+  fileConfig = {
+    accept: {
+      text: false,
+      image: true,
+      xlsx: false,
+    },
+    maxSize: 20 * 1014 * 1024,
+    maxFiles: 2,
+    multiple: true,
+  };
   // mode?: ModeType = 'custom'
   shortDescription = i18n.t('agent.image.short_description');
   description = description;
@@ -29,36 +43,87 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   onSend = (input: IChatMessage) => {
     return input;
   };
-  onReceive = async (message: IChatMessage) => {
-    const { appendMsg } = this.context;
-    if (!message.content) {
-      return;
-    }
-    const result: ImageGenerations = await gpt.generateImages({
-      prompt: message.content,
-      n: 1,
-      style: 'vivid',
-      model: 'dall-e-3',
-      response_format: 'url'
+  convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {
+    const { type, text, files } = message;
+    const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
+      const base64 = await blobToBase64Image(file);
+      const url = await resizeImg(base64, 512, 512);
+      // console.log(url)
+      return {
+        type: 'image_url',
+        image_url: {
+          url
+        }
+      };
     });
-    console.log(result);
-    if (result?.data?.[0].b64_json) {
-      // const content = `![image](data:image/png;base64,${result.data[0].b64_json})\n\n**Prompt:**\n\n${result?.data?.[0].revised_prompt}`
-      const content = `![image](data:image/png;base64,${result.data[0].b64_json})`;
-      const msg = this.buildChatMessage(content, 'text', message?.from?.name, 'assistant');
-      appendMsg(msg);
-      return msg;
-    } if (result?.data?.[0].url) {
-      // const content = `![image](${result.data[0].url})\n\n**Prompt:**\n\n${result?.data?.[0].revised_prompt}`
-      const content = `![image](${result.data[0].url})`;
-      const msg = this.buildChatMessage(content, 'text', message?.from?.name, 'assistant');
-      appendMsg(msg);
-      return msg;
+
+    const images = await Promise.all(ps);
+    const msgs: any = [{ type: 'text', text: text }, ...images];
+    return {
+      role: 'user',
+      content: msgs
+    };
+  };
+  onReceive = async (message: IChatMessage) => {
+
+    const { appendMsg } = this.context;
+    const { type, text, files } = message;
+    const tpl = `Translate input text to English.
+    
+    User input: "{{input}}"
+    
+    Output only the English text, no explanations.
+    `
+    const res = await chatByTemplate(tpl, {
+      input: text
+    }, {
+      stream: false
+    })
+    const content = res?.content;
+    let msg: any = message;
+
+    if (type == 'parts') {
+      msg = await this.convertMessage({ text: content, files, type: 'parts' } as any);
     } else {
-      const msg = this.buildChatMessage('Task failed', 'text', 'assistant');
-      appendMsg(msg);
-      return msg;
+      msg = { role: 'user', content }
     }
+
+    // const { apiKey } = await getCurrentModelConfig();
+    // if (apiKey) {
+    //   try {
+    //     return await super.onReceive({ _id: message._id, role: message.role, content: msg.content }, {
+    //       stream: true
+    //     });
+    //   } catch (e) {
+    //     console.error(e);
+    //     appendMsg(buildChatMessage("An exception occurs when extracting information from pictures, please make sure that the model supports picture information extraction, we recommend using a multimodal model such as gpt-4o."));
+    //     return;
+    //   }
+    // }
+    console.log(msg)
+
+    const result = await gpt.chat({
+      messages: [msg],
+      model: 'gemini-2.5-flash-image',
+      stream: false
+    }) as any;
+    // const result = await super.onReceive({ _id: message._id, role: message.role, content: msg.content }, {
+    //   model: 'gemini-2.5-flash-image',
+    //   stream: false
+    // });
+    if (result.content) {
+      const msg = buildChatMessage(result.content, 'text', 'assistant');
+      appendMsg(msg);
+    }
+    //result.images?.[0]?.image_url?.url
+    if (result.images?.length > 0) {
+      const imgStr = result.images.map((img: any) => {
+        return `![image](${img?.image_url?.url})`
+      }).join('\n');
+      const msg = buildChatMessage(imgStr, 'text', 'assistant');
+      appendMsg(msg);
+    }
+    return result;
   };
   render() {
     return <ImageRender />;

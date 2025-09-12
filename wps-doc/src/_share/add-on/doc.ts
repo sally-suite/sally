@@ -285,6 +285,29 @@ export const getSelectedText = async (): Promise<string> => {
                 return selection.Text.trim();
             case 4:    // 整行选择
             case 5: // 整列选择
+            // case 7: // 内嵌图片 InlineShape
+            //     {
+            //         const shape = selection.InlineShapes.Item(1);
+
+            //         // 方法1: 使用Range获取图片数据
+            //         const range = shape.Range;
+            //         const base64Data = range.ExportAsFixedFormat(
+            //            "",
+            //           wps.Enum.wdExportFormatPNG,
+            //             UseDocumentTextColor: false,
+            //             IncludeMarkup: false
+            //         );
+            //         const inlineShape = selection.InlineShapes.Item(1);
+            //         const imageBase64 = inlineShape.ImageData.GetPictureBase64();
+            //         return "data:image/png;base64," + imageBase64;
+            //     }
+
+            // case 8: // 浮动图片 Shape
+            //     {
+            //         const shape = selection.ShapeRange.Item(1);
+            //         const imageBase64 = shape.ImageData.GetPictureBase64();
+            //         return "data:image/png;base64," + imageBase64;
+            //     }
             case 6:  // 表格块选择
                 return getTableSelectionText(selection);
             default:

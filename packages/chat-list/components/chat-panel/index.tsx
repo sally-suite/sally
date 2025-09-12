@@ -55,7 +55,9 @@ const App = (props: IChatListProps) => {
     platform,
     newChat,
     mode,
-    setMode
+    setMode,
+    setFileList,
+    fileList
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -115,6 +117,26 @@ const App = (props: IChatListProps) => {
     }
   }
 
+  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    e.preventDefault();
+
+    // 获取剪贴板数据
+    const clipboardData = e.clipboardData || (window as any).clipboardData;
+    // const items = clipboardData.items;
+    const files = clipboardData.files;
+    const filesArray = Array.from(files) as File[];
+    if (filesArray.length > 0) {
+      setFileList([...fileList, ...filesArray]);
+    }
+  };
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const files = e.dataTransfer.files;
+    const filesArray = Array.from(files) as File[];
+    setFileList([...fileList, ...filesArray]);
+  };
+
+
   const renderIntroduction = () => {
     let content: string | React.ReactNode = "";
     if (plugin) {
@@ -156,7 +178,11 @@ const App = (props: IChatListProps) => {
   }
 
   return (
-    <div className={cn('flex flex-col h-screen relative bg-white', className)}>
+    <div
+      className={cn('flex flex-col h-screen relative bg-white', className)}
+      onPaste={handlePaste}
+      onDrop={handleDrop}
+    >
       {/* {
         messages.length == 0 && (renderIntroduction())
       } */}
@@ -169,7 +195,6 @@ const App = (props: IChatListProps) => {
         messages.length > 0 && (
           <MessageList
             className='flex-1 flex flex-col overflow-auto'
-            onClear={onClearMessage}
             messages={messages}
             renderMessageContent={renderMessageContent}
           />

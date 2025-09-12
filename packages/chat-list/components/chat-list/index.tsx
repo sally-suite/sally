@@ -62,7 +62,9 @@ const App = (props: IChatListProps) => {
     placeholder,
     status,
     loadPrompts,
-    platform
+    platform,
+    setFileList,
+    fileList
   } = context;
 
   const renderMessageContent = useCallback(function (msg: IChatMessage) {
@@ -177,6 +179,25 @@ const App = (props: IChatListProps) => {
     }
   }
 
+  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    e.preventDefault();
+
+    // 获取剪贴板数据
+    const clipboardData = e.clipboardData || (window as any).clipboardData;
+    // const items = clipboardData.items;
+    const files = clipboardData.files;
+    const filesArray = Array.from(files) as File[];
+    if (filesArray.length > 0) {
+      setFileList([...fileList, ...filesArray]);
+    }
+  };
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const files = e.dataTransfer.files;
+    const filesArray = Array.from(files) as File[];
+    setFileList([...fileList, ...filesArray]);
+  };
+
   useEffect(() => {
     if (!loading) {
       const loading = document.getElementById('loading');
@@ -252,7 +273,11 @@ const App = (props: IChatListProps) => {
   }
 
   return (
-    <div className={cn('flex flex-col h-screen relative bg-white', className)}>
+    <div
+      className={cn('flex flex-col h-screen relative bg-white', className)}
+      onPaste={handlePaste}
+      onDrop={handleDrop}
+    >
       <ChatHeader />
       {messages.length == 0 && (
         <div className='flex-1 flex flex-col overflow-auto'>

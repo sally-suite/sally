@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import docApi from '@api/doc';
 import { TextCursorInput, X } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
+import { base64ToFile } from 'chat-list/utils';
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
 }
@@ -9,12 +10,20 @@ interface ISelectedTextProps {
 export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
     // const { t } = useTranslation();
-    const { setDataContext, dataContext, messages } = useChatState();
+    const { setDataContext, dataContext, messages, setFileList } = useChatState();
     // const [text, setText] = useState('');
     const lastText = useRef({ text: '' });
 
     const updateContext = async () => {
         const selectedText = await docApi.getSelectedText();
+        // 判断是否是base64编码
+        if (selectedText && selectedText.startsWith('data:')) {
+            // 如果是base64编码，
+            const file = await base64ToFile(selectedText, 'image.png', 'image/png');
+            setFileList([file]);
+            setDataContext("");
+            return;
+        }
         let data = '';
         if (selectedText) {
             data += `${selectedText}`;
