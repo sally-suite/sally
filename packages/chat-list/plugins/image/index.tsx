@@ -21,6 +21,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   icon = paintingPng;
   mode = 'chat';
   action = 'image';
+  models = ['gemini-2.5-flash-image']
   fileConfig = {
     accept: {
       text: false,
@@ -65,9 +66,45 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     };
   };
   onReceive = async (message: IChatMessage) => {
-
     const { appendMsg } = this.context;
     const { type, text, files } = message;
+
+    const { apiKey } = await getCurrentModelConfig();
+    if (apiKey) {
+      try {
+        const content = text;
+        let msg: any = message;
+        if (type == 'parts') {
+          msg = await this.convertMessage({ text: content, files, type: 'parts' } as any);
+        } else {
+          msg = { role: 'user', content }
+        }
+
+        const result = await gpt.chat({
+          messages: [msg],
+          stream: false
+        }) as any;
+
+        if (result.content) {
+          const msg = buildChatMessage(result.content, 'text', 'assistant');
+          appendMsg(msg);
+        }
+        //result.images?.[0]?.image_url?.url
+        if (result.images?.length > 0) {
+          const imgStr = result.images.map((img: any) => {
+            return `![image](${img?.image_url?.url})`
+          }).join('\n');
+          const msg = buildChatMessage(imgStr, 'text', 'assistant');
+          appendMsg(msg);
+        }
+        return result;
+      } catch (e) {
+        console.error(e);
+        appendMsg(buildChatMessage("An exception occurs when generating images, please make sure use the correct language model, and try again."));
+        return;
+      }
+    }
+
     const tpl = `Translate input text to English.
     
     User input: "{{input}}"
@@ -77,6 +114,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     const res = await chatByTemplate(tpl, {
       input: text
     }, {
+      model: 'gpt-4o-mini',
       stream: false
     })
     const content = res?.content;
@@ -88,29 +126,12 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
       msg = { role: 'user', content }
     }
 
-    // const { apiKey } = await getCurrentModelConfig();
-    // if (apiKey) {
-    //   try {
-    //     return await super.onReceive({ _id: message._id, role: message.role, content: msg.content }, {
-    //       stream: true
-    //     });
-    //   } catch (e) {
-    //     console.error(e);
-    //     appendMsg(buildChatMessage("An exception occurs when extracting information from pictures, please make sure that the model supports picture information extraction, we recommend using a multimodal model such as gpt-4o."));
-    //     return;
-    //   }
-    // }
-    console.log(msg)
-
     const result = await gpt.chat({
       messages: [msg],
       model: 'gemini-2.5-flash-image',
       stream: false
     }) as any;
-    // const result = await super.onReceive({ _id: message._id, role: message.role, content: msg.content }, {
-    //   model: 'gemini-2.5-flash-image',
-    //   stream: false
-    // });
+
     if (result.content) {
       const msg = buildChatMessage(result.content, 'text', 'assistant');
       appendMsg(msg);

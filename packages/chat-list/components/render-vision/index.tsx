@@ -31,7 +31,7 @@ export default function VisionRender(props: IVisionRenderProps) {
     const [images, setImages] = useState(sourceImages);
     // const { value: model, setValue: setModel } = useLocalStore('vision-model', '');
     const { value: tipVisible, setValue: setTipVisible } = useLocalStore('sheet-chat-vison-tip', true);
-    const [maxTokens, setMaxTokens] = useState(500);
+    const [maxTokens, setMaxTokens] = useState(1000);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         setInputValue(e.target.value);
@@ -150,6 +150,30 @@ export default function VisionRender(props: IVisionRenderProps) {
         const imgs = await Promise.all(fileList.map(file => blobToBase64Image(file)));
         setImages(imgs);
     };
+
+    const handlePaste = async (e: React.ClipboardEvent<HTMLDivElement>) => {
+        e.preventDefault();
+
+        // 获取剪贴板数据
+        const clipboardData = e.clipboardData || (window as any).clipboardData;
+        // const items = clipboardData.items;
+        const files = clipboardData.files;
+        const filesArray = Array.from(files) as File[];
+        if (filesArray.length > 0) {
+            const imgs = await Promise.all(filesArray.map(file => blobToBase64Image(file)));
+            setImages(images.concat(imgs));
+        }
+
+    };
+    const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        const files = e.dataTransfer.files;
+        const filesArray = Array.from(files) as File[];
+        if (filesArray.length > 0) {
+            const imgs = await Promise.all(filesArray.map(file => blobToBase64Image(file)));
+            setImages(images.concat(imgs));
+        }
+    };
     useEffect(() => {
         if (sourceImages.length > 0) {
             initQuestions();
@@ -160,7 +184,10 @@ export default function VisionRender(props: IVisionRenderProps) {
         initImageList();
     }, [fileList]);
     return (
-        <div className="flex flex-col p-2">
+        <div className="flex flex-col p-2"
+            onPaste={handlePaste}
+            onDrop={handleDrop}
+        >
             {
                 tipVisible && model == 'gemini-pro-vision' && (
                     <Alert className=' relative'>

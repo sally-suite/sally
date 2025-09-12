@@ -64,7 +64,7 @@ const getModelWithCache = memoize(async (baseUrl: string, apiKey: string) => {
     return getModels(baseUrl, apiKey);
 });
 
-const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_MODEL }: { type?: 'chat' | 'vision', className?: string, defaultModel?: string }) => {
+const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { type?: 'chat' | 'vision', className?: string, defaultModel?: string }) => {
     const { t } = useTranslation('base');
 
     const [open, setOpen] = useState(false);
@@ -80,16 +80,26 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
     const [modelList, setModelList] = useState([]);
     const [input, setInput] = useState('');
 
-    const { model, provider, setModel, setProvider } = useChatState();
+    const { model, provider, setModel, setProvider, plugin } = useChatState();
     const { user, } = useUserState();
     const [currentVersion, setCurrentVersion] = useState('');
     // const [loadingQuota, setloadingQuota] = useState(false)
 
-    const getModelsByProvider = async (provider: string) => {
+    const getModelsByProvider = async (provider: string): Promise<{ id: string, name: string }[]> => {
         if (!provider || provider == 'sally') {
+            let mlist = (type == 'chat' ? MODEL_LIST : VISION_MODEL_LIST);
+            if (plugin.models && plugin.models.length > 0) {
+                mlist = plugin.models.map((item) => {
+                    return {
+                        value: item,
+                        name: item,
+                    }
+                })
+            }
+            console.log(mlist)
             const currentVersion = user?.version;
             const curSort = VersionSorts[currentVersion] || -1;
-            const list = (type == 'chat' ? MODEL_LIST : VISION_MODEL_LIST).map((item) => {
+            const list = mlist.map((item) => {
                 const modelVersion = ModelTip[item.value][0].toLowerCase();
                 const modelSort = VersionSorts[modelVersion];
                 let version;
@@ -118,7 +128,6 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
                     return VersionSorts[a.version] - VersionSorts[b.version]
                 }
             })
-            console.log(list)
             return list;
         } else if (provider == 'custom') {
             return await getCustomModels();
@@ -571,8 +580,23 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
 
         if (!provider || provider == 'sally') {
             const model = await getModel();
-            setModel(model || defaultModel);
-            setSelectedModel(model || defaultModel);
+            if (plugin.models && plugin.models.length > 0) {
+                setModel(plugin.models[0]);
+                setSelectedModel(plugin.models[0]);
+            } else if (defaultModel) {
+                setModel(defaultModel);
+                setSelectedModel(defaultModel);
+            } else {
+                if (list.findIndex(p => p.id == model) > -1) {
+                    setModel(model);
+                    setSelectedModel(model);
+                } else {
+                    setModel(DEFAULT_MODEL);
+                    setSelectedModel(DEFAULT_MODEL);
+                }
+            }
+            // setModel(model || defaultModel);
+            // setSelectedModel(model || defaultModel);
             setSelectedProvider('sally');
             setCurrentProvider(null);
         } else {
@@ -618,7 +642,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
     }
     useEffect(() => {
         init();
-    }, [user])
+    }, [user, plugin])
 
     // useEffect(() => {
     //     initUsage();
