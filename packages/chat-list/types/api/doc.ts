@@ -94,7 +94,7 @@ export interface IDocService {
     getDocumentContent: () => Promise<string>;
     registSelectEvent?: (callback: (text: string, type?: string) => void) => () => void;
     showSidePanel: (name: string, type: string) => Promise<void>;
-    getSelectedImageInfo: () => Promise<{ title: string, description: string }>;
+    getSelectedImageInfo: () => Promise<{ title: string, description: string, src: string }>;
     deselect: () => void;
     insertTitle: (title: string, headingLevel: number) => Promise<void>;
     insertParagraph: (text?: string | string[]) => Promise<void>;

@@ -46,7 +46,7 @@ export interface ISlideService {
     getDocumentContent: () => Promise<string>;
     registSelectEvent?: (callback: (text: string) => void) => () => void;
     showSidePanel: (name: string, type: string) => Promise<void>;
-    getSelectedImageInfo: () => Promise<{ title: string, description: string }>;
+    getSelectedImageInfo: () => Promise<{ title: string, description: string, src: string }>;
     generateSlide: (items: Slide[]) => Promise<void>;
     generatePresentation: (presentation: Presentation) => Promise<void>;
     createPage: (title: string, text: string, list?: string[], image?: { src: string, width?: number, height?: number }, notes?: string) => Promise<void>;

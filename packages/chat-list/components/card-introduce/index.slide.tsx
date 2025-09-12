@@ -8,8 +8,8 @@ import { IChatPlugin } from 'chat-list/types/plugin';
 import { useNavigate } from 'react-router-dom';
 
 const AGENTS: { [x: string]: string[] } = {
-    google: ['vision', 'uml', 'formula', 'python'],
-    office: ['vision', 'uml', 'formula', 'python']
+    google: ['vision', 'image', 'uml', 'formula', 'python'],
+    office: ['vision', 'image', 'uml', 'formula', 'python']
 };
 
 export default function ToolList() {
@@ -42,7 +42,7 @@ export default function ToolList() {
     }, []);
 
     return (
-        <div className='flex flex-col text-sm '>
+        <div className='flex flex-col text-sm mb-40'>
             <p className='markdown py-1'>
                 {t('sheet.agent.sally.choose_tool')}
             </p>

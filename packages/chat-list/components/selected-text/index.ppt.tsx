@@ -3,20 +3,21 @@ import docApi from '@api/slide';
 import { useTranslation } from 'react-i18next';
 import { Presentation, TextCursorInput, X } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
+import { base64ToFile, generateHashName } from 'chat-list/utils';
 
 
 export default function index() {
     const { t } = useTranslation();
-    const { dataContext, setDataContext, messages } = useChatState();
+    const { dataContext, setDataContext, messages, fileList, setFileList } = useChatState();
     const [slides, setSlides] = useState([]);
     const [text, setText] = useState('');
     const lastText = useRef({ text: '' });
     const updateContext = async () => {
         const selectedText = await docApi.getSelectedText();
-        console.log('selectedText', selectedText);
+
         let data = '';
         let type = 'selected_text';
-        let slides: {
+        const slides: {
             id: string;
             num: number;
             texts: string[];
@@ -26,17 +27,31 @@ export default function index() {
             // data += `${selectedText}\n\n`;
             setText(selectedText);
         } else {
-            type = 'selected_slide';
-            const selectSlides = await docApi.getSelectedSlides();
-            slides = selectSlides;
-            // const content = selectSlides.map((item) => {
-            //     return `Slide[${item.num}]:\n\n${item.texts.join('\n')}`
-            // }).join('\n\n');
-            // data += `SLIDES:\n\n${content}`;
-            setSlides(selectSlides);
-            setText('');
+            // const selectImage = await docApi.getSelectedImageInfo();
+            // if (selectImage) {
+            //     type = 'selected_image';
+            //     // data = JSON.stringify(selectImage);
+            //     const dataUrl = selectImage.src;
+            //     const name = await generateHashName(dataUrl);
+            //     const ext = dataUrl.split(';')[0].split('/')[1];
+            //     const file = await base64ToFile(dataUrl, `${name}.${ext}`);
+            //     const list = fileList.filter((item) => item.name !== file.name);
+            //     setFileList([...list, file]);
+            //     setSlides([]);
+            //     setText('');
+            //     setDataContext("");
+            //     return;
+            // } else {
+            // type = 'selected_slide';
+            // const selectSlides = await docApi.getSelectedSlides();
+            // slides = selectSlides;
+            // setSlides(selectSlides);
+            // setText('');
+            // }
         }
-        if (!selectedText && slides && slides.every(slide => Array.isArray(slide.texts) && slide.texts.every(text => text === ""))) {
+        // if (!selectedText && slides && slides.every(slide => Array.isArray(slide.texts) && slide.texts.every(text => text === ""))) {
+
+        if (!selectedText) {
             data = '';
         } else {
             data = JSON.stringify({

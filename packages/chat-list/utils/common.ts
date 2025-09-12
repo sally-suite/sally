@@ -695,3 +695,15 @@ export const htmlToText = (html: string) => {
     const doc = new DOMParser().parseFromString(html, 'text/html');
     return doc.body.textContent || "";
 };
+
+export async function generateHashName(text: string) {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(text);
+
+    // 用 SHA-256 算哈希
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const hashHex = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+
+    return hashHex.slice(0, 16);
+}

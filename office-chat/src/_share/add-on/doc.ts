@@ -221,23 +221,23 @@ export const getSelectedText2 = async (): Promise<string> => {
 }
 export const getSelectedText = async (): Promise<string> => {
 
-    // const selected = await getDocumentSelectedText();
+    const selected = await getDocumentSelectedText();
 
-    // if (selected && selected.latexVersion) {
-    //     return selected.latexVersion;
-    // }
+    if (selected && selected.latexVersion) {
+        return selected.latexVersion;
+    }
 
-    // // return selection.text;
-    // const context = await Word.run(async (context) => context)
-    // var selection = context.document.getSelection();
-    // selection.load(['isEmpty', 'text', 'inlinePictures'])
+    // return selection.text;
+    const context = await Word.run(async (context) => context)
+    var selection = context.document.getSelection();
+    selection.load(['isEmpty', 'text', 'inlinePictures'])
 
-    // await context.sync()
-    // if (selection.isEmpty) {
-    //     return "";
-    // } else {
-    //     return selection.text;
-    // }
+    await context.sync()
+    if (selection.isEmpty) {
+        return "";
+    } else {
+        return selection.text?.trim();
+    }
 
     // const images = selection.inlinePictures;
     // // 加载你想要访问的属性，比如宽高、格式、Base64 等
@@ -260,39 +260,39 @@ export const getSelectedText = async (): Promise<string> => {
 
     // return selection.text.trim();
 
-    return Word.run(async (context) => {
+    // return Word.run(async (context) => {
 
-        var range = context.document.getSelection();
-        range.load(['isEmpty', 'text'])
-        await context.sync()
-        if (range.isEmpty) {
-            return "";
-        }
+    //     var range = context.document.getSelection();
+    //     range.load(['isEmpty', 'text'])
+    //     await context.sync()
+    //     if (range.isEmpty) {
+    //         return "";
+    //     }
 
-        if (range.text.trim()) {
-            return range.text.trim();
-        }
+    //     if (range.text.trim()) {
+    //         return range.text.trim();
+    //     }
 
-        // 获取图片
-        const images = range.inlinePictures;
-        await context.load(images);
-        await context.sync();
-        // console.log(images.items.length)
-        if (images.items.length > 0) {
-            const image = images.items[0];
-            image.load(['altTextTitle', 'altTextDescription', 'width', 'height']);
-            await context.sync();
-            // console.log("Selected image: " + image.altTextTitle);
-            const result = image.getBase64ImageSrc();
-            await context.sync();
-            // console.log(result)
-            const mimeType = "image/png";
-            const dataUrl = `data:${mimeType};base64,${result.value}`;
-            // console.log(('data' + result.value))
-            return dataUrl;
-        }
-        return '';
-    })
+    //     // 获取图片
+    //     const images = range.inlinePictures;
+    //     await context.load(images);
+    //     await context.sync();
+    //     // console.log(images.items.length)
+    //     if (images.items.length > 0) {
+    //         const image = images.items[0];
+    //         image.load(['altTextTitle', 'altTextDescription', 'width', 'height']);
+    //         await context.sync();
+    //         // console.log("Selected image: " + image.altTextTitle);
+    //         const result = image.getBase64ImageSrc();
+    //         await context.sync();
+    //         // console.log(result)
+    //         const mimeType = "image/png";
+    //         const dataUrl = `data:${mimeType};base64,${result.value}`;
+    //         // console.log(('data' + result.value))
+    //         return dataUrl;
+    //     }
+    //     return '';
+    // })
 }
 
 export const getDocumentContent = async () => {
@@ -367,9 +367,15 @@ export const getSelectedImageInfo = (): Promise<{ title: string, description: st
             const image = images.items[0];
             image.load(['altTextTitle', 'altTextDescription']);
             await context.sync();
+            const result = image.getBase64ImageSrc();
+            await context.sync();
+            // console.log(result)
+            const mimeType = "image/png";
+            const dataUrl = `data:${mimeType};base64,${result.value}`;
             return {
                 title: image.altTextTitle,
-                description: image.altTextDescription
+                description: image.altTextDescription,
+                src: dataUrl
             }
         }
         return null;
@@ -614,7 +620,7 @@ export async function setParagraphStyle(options: ParagraphStyle) {
                 await context.sync();
 
                 const text = paragraph.text;
-                console.log(text)
+                // console.log(text)
                 if (text.includes('\u000B')) {
                     // 替换成换行符或空格，根据需要调整
                     const newText = text.replace(/\u000B/g, '\n'); // 或使用 ' ' 空格

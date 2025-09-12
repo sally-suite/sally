@@ -154,7 +154,6 @@ const App = (props: IChatListProps) => {
   }
 
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
-    e.preventDefault();
 
     // 获取剪贴板数据
     const clipboardData = e.clipboardData || (window as any).clipboardData;
@@ -162,14 +161,17 @@ const App = (props: IChatListProps) => {
     const files = clipboardData.files;
     const filesArray = Array.from(files) as File[];
     if (filesArray.length > 0) {
+      e.preventDefault();
       setFileList([...fileList, ...filesArray]);
     }
   };
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
     const files = e.dataTransfer.files;
     const filesArray = Array.from(files) as File[];
-    setFileList([...fileList, ...filesArray]);
+    if (filesArray.length > 0) {
+      e.preventDefault();
+      setFileList([...fileList, ...filesArray]);
+    }
   };
 
 

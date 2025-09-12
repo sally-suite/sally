@@ -152,24 +152,23 @@ export default function VisionRender(props: IVisionRenderProps) {
     };
 
     const handlePaste = async (e: React.ClipboardEvent<HTMLDivElement>) => {
-        e.preventDefault();
-
         // 获取剪贴板数据
         const clipboardData = e.clipboardData || (window as any).clipboardData;
         // const items = clipboardData.items;
         const files = clipboardData.files;
         const filesArray = Array.from(files) as File[];
         if (filesArray.length > 0) {
+            e.preventDefault();
             const imgs = await Promise.all(filesArray.map(file => blobToBase64Image(file)));
             setImages(images.concat(imgs));
         }
 
     };
     const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
-        e.preventDefault();
         const files = e.dataTransfer.files;
         const filesArray = Array.from(files) as File[];
         if (filesArray.length > 0) {
+            e.preventDefault();
             const imgs = await Promise.all(filesArray.map(file => blobToBase64Image(file)));
             setImages(images.concat(imgs));
         }

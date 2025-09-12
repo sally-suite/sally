@@ -80,10 +80,20 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
           msg = { role: 'user', content }
         }
 
+        // 保留最近的10条对话
+        if (this.memory.length > 4) {
+          // 移除前两条
+          this.memory.splice(0, 2);
+        }
+
+        this.push(msg);
+
         const result = await gpt.chat({
-          messages: [msg],
+          messages: this.memory,
           stream: false
         }) as any;
+
+        this.push(result);
 
         if (result.content) {
           const msg = buildChatMessage(result.content, 'text', 'assistant');
@@ -126,11 +136,21 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
       msg = { role: 'user', content }
     }
 
+    // 保留最近的10条对话
+    if (this.memory.length > 4) {
+      // 移除前两条
+      this.memory.splice(0, 2);
+    }
+
+    this.push(msg);
+
     const result = await gpt.chat({
-      messages: [msg],
+      messages: this.memory,
       model: 'gemini-2.5-flash-image',
       stream: false
     }) as any;
+
+    this.push(result);
 
     if (result.content) {
       const msg = buildChatMessage(result.content, 'text', 'assistant');
