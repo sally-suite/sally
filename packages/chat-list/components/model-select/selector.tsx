@@ -3,7 +3,7 @@ import { Popover, PopoverContent, PopoverTrigger } from 'chat-list/components/ui
 import { Input } from 'chat-list/components/ui/input';
 import { Button } from 'chat-list/components/ui/button';
 
-import { ChevronDown, Edit3, Search, Settings, Trash2, X, XCircle } from 'lucide-react';
+import { ChevronDown, DollarSign, Edit3, Search, Settings, Star, Trash2, X, XCircle } from 'lucide-react';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from 'chat-list/components/ui/select';
 import VISION_MODEL_LIST, { DEFAULT_MODEL, MODEL_LIST } from 'chat-list/config/llm';
 import { IProvider, ModelIcon, ModelTip, Providers } from 'chat-list/config/model';
@@ -13,6 +13,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import useUserState from 'chat-list/hook/useUserState';
 import { models as getModels } from 'chat-list/service/open-ai';
 import gptApi from '@api/gpt';
+import api from '@api/index';
 // import { toast } from "chat-list/components/ui/use-toast"
 
 import {
@@ -64,6 +65,11 @@ const getModelWithCache = memoize(async (baseUrl: string, apiKey: string) => {
     return getModels(baseUrl, apiKey);
 });
 
+const getSallyModelWithCache = memoize(async () => {
+    return api.getProviderModels({ provider: 'sally' });
+});
+
+
 const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { type?: 'chat' | 'vision', className?: string, defaultModel?: string }) => {
     const { t } = useTranslation('base');
 
@@ -87,20 +93,19 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
 
     const getModelsByProvider = async (provider: string): Promise<{ id: string, name: string }[]> => {
         if (!provider || provider == 'sally') {
-            let mlist = (type == 'chat' ? MODEL_LIST : VISION_MODEL_LIST);
+            let mlist = await getSallyModelWithCache();
+            // let mlist = (type == 'chat' ? MODEL_LIST : VISION_MODEL_LIST);
             if (plugin.models && plugin.models.length > 0) {
-                mlist = plugin.models.map((item) => {
-                    return {
-                        value: item,
-                        name: item,
-                    }
-                })
+                mlist = mlist.filter((p: any) => plugin.models.includes(p.id));
+            } else {
+                mlist = mlist.filter((p: any) => p.tags.includes(type))
             }
-            console.log(mlist)
+
             const currentVersion = user?.version;
+            console.log(currentVersion, 'currentVersion')
             const curSort = VersionSorts[currentVersion] || -1;
-            const list = mlist.map((item) => {
-                const modelVersion = ModelTip[item.value][0].toLowerCase();
+            const list = mlist.map((item: any) => {
+                const modelVersion = item.version;
                 const modelSort = VersionSorts[modelVersion];
                 let version;
                 if (modelSort <= curSort) {
@@ -109,15 +114,18 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                     version = modelVersion;
                 }
                 const disabled = version !== currentVersion;
-
+                const needCredits = item.needCredits.includes(currentVersion);
                 return {
-                    id: item.value,
-                    name: item.value,
+                    id: item.id,
+                    name: item.name,
                     version,
-                    disabled
+                    disabled,
+                    credits: item.credits,
+                    price: item.priceOutput / 2,
+                    needCredits
                 }
 
-            }).sort((a, b) => {
+            }).sort((a: any, b: any) => {
                 if (a.disabled && !b.disabled) {
                     return 1;
                 } else if (!a.disabled && b.disabled) {
@@ -189,8 +197,8 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
         if (model.disabled) {
             return;
         }
-        setSelectedModel(model.name);
-        setModel(model.name);
+        setSelectedModel(model.id);
+        setModel(model.id);
         setProvider(selectedProvider);
         const id = `${selectedProvider}_${model.id}`;
         await setCurrentModelConfigId(id);
@@ -199,7 +207,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
         const baseUrl = await getProviderBaseUrl(selectedProvider);
         await setModelConfig(id, {
             provider: selectedProvider == 'sally' ? '' : selectedProvider,
-            model: model.name,
+            model: model.id,
             apiKey: apiKey,
             baseUrl: baseUrl,
             custom: selectedProvider == 'sally' ? false : true
@@ -369,8 +377,24 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                         {
                             item.version !== currentVersion && (
                                 <div className="flex flex-row items-center">
-                                    <Badge variant="outline" className="text-xs">
+                                    <Badge variant="outline" className="text-xs font-normal">
                                         {item.version.toUpperCase()}
+                                    </Badge>
+                                </div>
+                            )
+                        }
+                        {
+                            (item.version === currentVersion && item.needCredits) && (
+                                <div className="flex flex-row items-center font-normal">
+                                    {item.credits} <Star height={16} width={16} className="ml-1" />
+                                </div>
+                            )
+                        }
+                        {
+                            (item.version === currentVersion && !item.needCredits) && (
+                                <div className="flex flex-row items-center">
+                                    <Badge variant="outline" className="text-xs font-normal">
+                                        Unlimited
                                     </Badge>
                                 </div>
                             )

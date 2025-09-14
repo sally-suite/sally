@@ -21,6 +21,7 @@
   "common.used": "사용됨",
   "common.total": "총합",
   "common.usage_rate": "사용률",
+  "common.used_tip": "메시지를 보낼 때 크레딧이 소모됩니다. 구체적인 소모량은 모델 목록을 확인하세요.",
   "common.expires_on": "만료일",
   "common.plans_pricing": "요금제 및 가격",
   "common.sponsor": "해고당했어요. 햄버거🍔를 위해 $5 후원해주실 수 있나요? 신의 축복이 있기를!🙏",

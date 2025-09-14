@@ -11,7 +11,7 @@ import { join, dirname } from 'path';
 import OpenAI from 'openai';
 
 const client = new OpenAI({
-  apiKey: 'sk-FD4QGsZdkDhRk1kgAUFX4QXFRI8VwWuYZ6TlTQHdz3lYCrbB',
+  apiKey: '',
   baseURL: 'https://api.deepbricks.ai/v1/',
 });
 

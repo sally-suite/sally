@@ -21,6 +21,8 @@
   "common.used": "Used",
   "common.total": "Total",
   "common.usage_rate": "Usage Rate",
+  "common.used_tip": "Sending a message will consume credits. Check the model list for the exact amount.",
+  "common.expires_on": "Expires on",
   "common.plans_pricing": "Plans & Pricing",
   "common.sponsor": "I got fired. Can you sponsor me $5 for a hamburger🍔? God bless you!🙏",
   "common.set_openai_key": "Set OpenAI Key",

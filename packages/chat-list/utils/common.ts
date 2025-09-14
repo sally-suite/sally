@@ -533,20 +533,88 @@ export function snakeToWords(snakeCase: string) {
     return words;
 }
 
-export function formatNumber(number: number) {
-    if (typeof number == undefined) {
-        return 0;
+type Locale =
+    | 'en-US' | 'zh-CN' | 'ja' | 'ko' | 'ar'
+    | 'ru' | 'es' | 'fr' | 'vi' | 'de';
+
+const abbreviations: Record<string, { value: number; symbol: string }[]> = {
+    "en-US": [
+        { value: 1e12, symbol: 'T' },
+        { value: 1e9, symbol: 'B' },
+        { value: 1e6, symbol: 'M' },
+        { value: 1e3, symbol: 'K' },
+    ],
+    'zh-CN': [
+        { value: 1e12, symbol: '万亿' },
+        { value: 1e8, symbol: '亿' },
+        { value: 1e4, symbol: '万' },
+    ],
+    'zh-TW': [
+        { value: 1e12, symbol: '万亿' },
+        { value: 1e8, symbol: '亿' },
+        { value: 1e4, symbol: '万' },
+    ],
+    ja: [
+        { value: 1e12, symbol: '兆' },
+        { value: 1e8, symbol: '億' },
+        { value: 1e4, symbol: '万' },
+    ],
+    ko: [
+        { value: 1e12, symbol: '조' },
+        { value: 1e8, symbol: '억' },
+        { value: 1e4, symbol: '만' },
+    ],
+    ar: [
+        { value: 1e12, symbol: 'تريليون' },
+        { value: 1e9, symbol: 'مليار' },
+        { value: 1e6, symbol: 'مليون' },
+        { value: 1e3, symbol: 'ألف' },
+    ],
+    ru: [
+        { value: 1e12, symbol: 'трлн' },
+        { value: 1e9, symbol: 'млрд' },
+        { value: 1e6, symbol: 'млн' },
+        { value: 1e3, symbol: 'тыс.' },
+    ],
+    es: [
+        { value: 1e12, symbol: 'B' },
+        { value: 1e9, symbol: 'MM' },
+        { value: 1e6, symbol: 'M' },
+        { value: 1e3, symbol: 'K' },
+    ],
+    fr: [
+        { value: 1e12, symbol: 'Bn' },
+        { value: 1e9, symbol: 'Md' },
+        { value: 1e6, symbol: 'M' },
+        { value: 1e3, symbol: 'k' },
+    ],
+    vi: [
+        { value: 1e12, symbol: 'Nghìn tỷ' },
+        { value: 1e9, symbol: 'T' },
+        { value: 1e6, symbol: 'Tr' },
+        { value: 1e3, symbol: 'N' },
+    ],
+    de: [
+        { value: 1e12, symbol: 'Bio.' },
+        { value: 1e9, symbol: 'Mrd.' },
+        { value: 1e6, symbol: 'Mio.' },
+        { value: 1e3, symbol: 'Tsd.' },
+    ],
+};
+
+export function formatNumber(number: number, locale = 'en') {
+    if (number == null || isNaN(number)) return '0';
+
+    const rules = abbreviations[locale];
+    for (const { value, symbol } of rules) {
+        if (number >= value) {
+            const formatted = (number / value).toFixed(1).replace(/\.0$/, '');
+            return formatted + symbol;
+        }
     }
-    if (number >= 1000000) {
-        const million = number / 1000000;
-        return million % 1 === 0 ? million + 'M' : million.toFixed(1) + 'M';
-    } else if (number >= 1000) {
-        const thousand = number / 1000;
-        return thousand % 1 === 0 ? thousand + 'K' : thousand.toFixed(1) + 'K';
-    } else {
-        return number.toString();
-    }
+    return number.toString();
 }
+
 
 export function formatCurrency(number: number): string {
     // 将数字格式化为字符串，保留两位小数

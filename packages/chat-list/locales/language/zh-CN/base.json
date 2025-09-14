@@ -21,6 +21,7 @@
   "common.used": "已使用",
   "common.total": "总计",
   "common.usage_rate": "使用率",
+  "common.used_tip": "积分按消息数量计算：每发送一条消息，即会消耗相应积分。具体扣费额度请查阅模型列表。",
   "common.expires_on": "到期日期",
   "common.plans_pricing": "套餐与价格",
   "common.sponsor": "我被裁员了，能赞助我5美元买个汉堡🍔吗？拜托拜托！🙏",

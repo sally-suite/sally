@@ -21,6 +21,7 @@
   "common.used": "已使用",
   "common.total": "總計",
   "common.usage_rate": "使用率",
+  "common.used_tip": "積分消耗依據訊息數量計算，每發送一條訊息即會扣減積分。具體費率請查閱模型列表。",
   "common.expires_on": "到期日期",
   "common.plans_pricing": "計劃和定價",
   "common.sponsor": "我被解雇了。你能贊助我 5 美元買個漢堡🍔嗎？上帝保佑你！🙏",

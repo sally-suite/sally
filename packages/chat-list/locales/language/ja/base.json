@@ -21,6 +21,7 @@
     "common.used": "使用済み",
     "common.total": "合計",
     "common.usage_rate": "使用率",
+    "common.used_tip": "メッセージを送信するとクレジットが消費されます。具体的な消費量はモデル一覧をご確認ください。",
     "common.expires_on": "有効期限",
     "common.plans_pricing": "プランと価格",
     "common.sponsor": "",
