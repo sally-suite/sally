@@ -65,10 +65,10 @@ const getModelWithCache = memoize(async (baseUrl: string, apiKey: string) => {
     return getModels(baseUrl, apiKey);
 });
 
-const getSallyModelWithCache = memoize(async () => {
-    return api.getProviderModels({ provider: 'sally' });
-});
-
+// const getSallyModelWithCache = memoize(async () => {
+//     return api.getProviderModels({ provider: 'sally' });
+// });
+let modelListCache: any[] = [];
 
 const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { type?: 'chat' | 'vision', className?: string, defaultModel?: string }) => {
     const { t } = useTranslation('base');
@@ -93,7 +93,11 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
 
     const getModelsByProvider = async (provider: string): Promise<{ id: string, name: string }[]> => {
         if (!provider || provider == 'sally') {
-            let mlist = await getSallyModelWithCache();
+            let mlist = modelListCache;
+            if (!mlist?.length) {
+                mlist = await api.getProviderModels({ provider: 'sally' });
+                modelListCache = mlist;
+            }
             // let mlist = (type == 'chat' ? MODEL_LIST : VISION_MODEL_LIST);
             if (plugin.models && plugin.models.length > 0) {
                 mlist = mlist.filter((p: any) => plugin.models.includes(p.id));
@@ -343,7 +347,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                 // )}
 
                 className={cn("cursor-pointer rounded-md border transition-all duration-200 hover:bg-blue-50 hover:border-blue-300 p-2",
-                    selectedModel === item.name
+                    selectedModel === item.id
                         ? 'bg-blue-50 border-blue-300 shadow-sm'
                         : 'bg-gray-50 border-gray-200',
                     item.disabled && 'opacity-50 cursor-not-allowed'
