@@ -3,9 +3,9 @@ import { Popover, PopoverContent, PopoverTrigger } from 'chat-list/components/ui
 import { Input } from 'chat-list/components/ui/input';
 import { Button } from 'chat-list/components/ui/button';
 
-import { ChevronDown, DollarSign, Edit3, Search, Settings, Star, Trash2, X, XCircle } from 'lucide-react';
+import { ChevronDown, Edit3, Search, Settings, Star, Trash2, X, XCircle } from 'lucide-react';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from 'chat-list/components/ui/select';
-import VISION_MODEL_LIST, { DEFAULT_MODEL, MODEL_LIST } from 'chat-list/config/llm';
+import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import { IProvider, ModelIcon, ModelTip, Providers } from 'chat-list/config/model';
 import { Badge } from '../ui/badge';
 import { cn } from 'chat-list/lib/utils';
@@ -14,6 +14,10 @@ import useUserState from 'chat-list/hook/useUserState';
 import { models as getModels } from 'chat-list/service/open-ai';
 import gptApi from '@api/gpt';
 import api from '@api/index';
+// import vision from 'chat-list/assets/img/vision-48.png'
+// import text from 'chat-list/assets/img/text-48.png'
+// import image from 'chat-list/assets/img/image-48.png'
+
 // import { toast } from "chat-list/components/ui/use-toast"
 
 import {
@@ -126,6 +130,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                     disabled,
                     credits: item.credits,
                     price: item.priceOutput / 2,
+                    tags: item.tags,
                     needCredits
                 }
 
@@ -339,6 +344,12 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
             return 'text-red-600';
         };
 
+        // const imgMap: any = {
+        //     'text': text,
+        //     'vision': vision,
+        //     image: image
+        // }
+
         return (
             <div key={item.id}
                 // className={cn(
@@ -349,20 +360,20 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                 className={cn("cursor-pointer rounded-md border transition-all duration-200 hover:bg-blue-50 hover:border-blue-300 p-2",
                     selectedModel === item.id
                         ? 'bg-blue-50 border-blue-300 shadow-sm'
-                        : 'bg-gray-50 border-gray-200',
+                        : 'bg-white border-gray-200',
                     item.disabled && 'opacity-50 cursor-not-allowed'
                 )}
                 onClick={() => handleModelSelect(item)}
             >
                 <div className="flex flex-row items-center px-1 font-bold text-sm select-none justify-start">
-                    <span className='flex-1 flex flex-row items-center'>
+                    <div className='flex-1 flex flex-row items-center space-x-1'>
                         {
                             selectedProvider == 'sally' && ModelIcon[item.id] && (
                                 <img src={ModelIcon[item.id]} alt="" className="h-4 w-4 mr-1 shrink-0" />
                             )
                         }
 
-                        <span className="flex-1">
+                        <span>
                             {item.name || item.model}
                             {/* {!quota && (
                                 <span className={cn("ml-2 text-xs font-normal")}>
@@ -378,48 +389,38 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                             } */}
 
                         </span>
-                        {
-                            item.version !== currentVersion && (
-                                <div className="flex flex-row items-center">
-                                    <Badge variant="outline" className="text-xs font-normal">
-                                        {item.version.toUpperCase()}
-                                    </Badge>
-                                </div>
-                            )
-                        }
-                        {
-                            (item.version === currentVersion && item.needCredits) && (
-                                <div className="flex flex-row items-center font-normal">
-                                    {item.credits} <Star height={16} width={16} className="ml-1" />
-                                </div>
-                            )
-                        }
-                        {
-                            (item.version === currentVersion && !item.needCredits) && (
-                                <div className="flex flex-row items-center">
-                                    <Badge variant="outline" className="text-xs font-normal">
-                                        Unlimited
-                                    </Badge>
-                                </div>
-                            )
-                        }
-                    </span>
+                        {/* {
+                            item?.tags?.map((tag: string) => {
+                                return (
+                                    <img key={tag} src={imgMap[tag] as string} className="h-5 w-5 mr-1 shrink-0">
 
+                                    </img>
+                                )
+                            })
+                        } */}
+                    </div>
                     {
-                        currentProvider?.id == 'custom' && (
-                            <div className='flex flex-row items-center space-x-1'>
-                                <span
-                                    className='w-5 h-5 flex flex-row items-center justify-center text-gray-400 hover:text-gray-500 cursor-pointer'
-                                    onClick={onEditModel.bind(null, item.id)}
-                                >
-                                    <Edit3 height={18} width={18} className="ml-auto" />
-                                </span>
-                                <span
-                                    className='w-5 h-5 flex flex-row items-center justify-center text-gray-400 hover:text-gray-500 cursor-pointer'
-                                    onClick={onDeleteModel.bind(null, item.id)}
-                                >
-                                    <Trash2 height={18} width={18} className="ml-auto" />
-                                </span>
+                        item.version !== currentVersion && (
+                            <div className="flex flex-row items-center">
+                                <Badge variant="outline" className="text-xs font-normal">
+                                    {item.version.toUpperCase()}
+                                </Badge>
+                            </div>
+                        )
+                    }
+                    {
+                        (item.version === currentVersion && item.needCredits) && (
+                            <div className="flex flex-row items-center font-normal">
+                                {item.credits} <Star height={16} width={16} className="ml-1" />
+                            </div>
+                        )
+                    }
+                    {
+                        (item.version === currentVersion && !item.needCredits) && (
+                            <div className="flex flex-row items-center">
+                                <Badge variant="outline" className="text-xs font-normal">
+                                    Unlimited
+                                </Badge>
                             </div>
                         )
                     }
