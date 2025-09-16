@@ -602,7 +602,7 @@ const abbreviations: Record<string, { value: number; symbol: string }[]> = {
     ],
 };
 
-export function formatNumber(number: number, locale = 'en') {
+export function formatNumber(number: number, locale = 'en-US') {
     if (number == null || isNaN(number)) return '0';
 
     const rules = abbreviations[locale];
@@ -613,6 +613,22 @@ export function formatNumber(number: number, locale = 'en') {
         }
     }
     return number.toString();
+}
+
+
+export function formatNumber2(number: number) {
+    if (typeof number == undefined) {
+        return 0;
+    }
+    if (number >= 1000000) {
+        const million = number / 1000000;
+        return million % 1 === 0 ? million + 'M' : million.toFixed(1) + 'M';
+    } else if (number >= 1000) {
+        const thousand = number / 1000;
+        return thousand % 1 === 0 ? thousand + 'K' : thousand.toFixed(1) + 'K';
+    } else {
+        return number.toString();
+    }
 }
 
 
