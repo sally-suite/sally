@@ -162,7 +162,6 @@ export class Request {
       };
       const lines = [];
       for await (const line of makeTextSteamLineIterator(reader)) {
-        console.log(line)
         lines.push(line);
         if (callback) {
           await callback(done, line, () => {
@@ -181,7 +180,7 @@ export class Request {
 
       // 可以在这里处理异常，例如上报错误，显示错误提示等
       console.error('Request failed:', error);
-      console.log(error.stack);
+      // console.log(error.stack);
       if (error.code == 403) {
         fail(error.message)
       }
@@ -305,7 +304,7 @@ export class Request {
       return response;
     } catch (error) {
       // 可以在这里处理异常，例如上报错误，显示错误提示等
-      console.log(url, error);
+      // console.log(url, error);
       console.error('Request failed:', error.message);
       if (!config.hideErrorAlert) {
         fail(error.message);

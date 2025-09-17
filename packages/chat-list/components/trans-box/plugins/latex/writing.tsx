@@ -176,7 +176,7 @@ const App = (props: IPluginComponentProps) => {
               {
                 outputText && (
                   <div ref={resultRef} className='p-1 flex-1 overflow-auto'>
-                    <Markdown selectedRange={selectedRange} copyContentBtn={false} onInsertImage={onInsertImage} >
+                    <Markdown copyContentBtn={false} onInsertImage={onInsertImage} >
                       {outputText}
                     </Markdown>
                   </div>

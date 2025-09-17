@@ -38,7 +38,7 @@ const loadSprite = () => {
   if (CLIENT_NAME == 'content-script') {
     try {
       // eslint-disable-next-line no-undef
-      var root = document.getElementsByTagName(ROOT_ELEMENT_TAG)[0].shadowRoot;
+      var root = document.getElementById(ROOT_ELEMENT_TAG).shadowRoot;
       sprite.mount(root, true);
     } catch (e) {
       setTimeout(() => {

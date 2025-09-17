@@ -25,8 +25,6 @@ import DropdownMenu from '../../dropdown-menu';
 import { cn } from 'chat-list/lib/utils';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import Menu from './menu';
-// import sample from './sample.md'
-
 
 type IStatus = 'inputing' | 'processing' | 'completed';
 
@@ -111,9 +109,10 @@ const App = (props: IPluginComponentProps) => {
     resultRef.current?.scrollTo({ top: resultRef.current?.scrollHeight, behavior: 'smooth' });
   }, 200), [resultRef.current]);
 
-  const onInsertImage = async (img: HTMLImageElement, base64: string) => {
+  const onInsertImage = useCallback(async (img: HTMLImageElement, base64: string) => {
     await insertImage(selectedRange, img, base64);
-  }
+  }, [selectedRange]);
+
   const execAction = async (code: any) => {
 
     setStatus('processing');
@@ -153,6 +152,10 @@ const App = (props: IPluginComponentProps) => {
         }, 1000)
       }
     })
+
+    // setOutputText(testMd)
+    // scrollToEnd();
+    // setStatus('completed');
 
     // setTimeout(() => {
     //   setOutputText(sample)
@@ -263,7 +266,9 @@ const App = (props: IPluginComponentProps) => {
     }
     inputRef.current = selectedText;
   }, [selectedText])
+
   const Icon = params.icon;
+
   return (
     <Container
       title={t('writing')}
@@ -275,12 +280,12 @@ const App = (props: IPluginComponentProps) => {
       onPositionChange={onPositionChange}
       onClose={onClose}
     >
-      <div className='text-base flex flex-col w-full'>
+      <div className='text-base flex flex-col w-full space-y-2'>
         <div className='bg-gray-100 p-2 rounded overflow-hidden text-ellipsis whitespace-nowrap text-sm'>
           {selectedText ? `[${selectedText.length}]${selectedText}` : t("no_text_selected")}
         </div>
         {
-          (status === 'processing' || status == 'completed' || status == 'inputing') && (
+          (status === 'processing' || status == 'completed') && (
             <div className='py-1 flex flex-col max-h-96'>
               {
                 status == 'processing' && (
@@ -293,7 +298,6 @@ const App = (props: IPluginComponentProps) => {
                 outputText && outputType.value == 'plain' && (
                   <div ref={resultRef} className='p-0 flex-1 overflow-auto'>
                     <Markdown
-                      selectedRange={selectedRange}
                       copyContentBtn={false}
                       onInsertImage={onInsertImage}
                     >

@@ -25,10 +25,11 @@ interface DropdownMenuProps {
     onOpen?: () => void;
     onClose?: () => void;
     align?: 'left' | 'right';
-    trigger?: 'hover' | 'click';
+    trigger?: 'hover' | 'click' | 'none';
+    open?: boolean;
 }
 
-const DropdownMenu: React.FC<DropdownMenuProps> = ({ trigger = 'hover', className, align, onOpen, onClose, valueField = 'value', textField = 'text', options, onChange, renderOption, children }) => {
+const DropdownMenu: React.FC<DropdownMenuProps> = ({ open = false, trigger = 'hover', className, align, onOpen, onClose, valueField = 'value', textField = 'text', options, onChange, renderOption, children }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [menuPosition, setMenuPosition] = useState({ top: '100%', left: 0, reverse: false });
     const buttonRef = useRef<HTMLDivElement | null>(null);
@@ -62,6 +63,10 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ trigger = 'hover', classNam
         return () => window.removeEventListener('resize', handlePosition);
     }, [isOpen, options.length]);
 
+    useEffect(() => {
+        setIsOpen(open)
+    }, [open])
+
     const toggleMenu = () => {
         if (trigger == 'click') {
             setIsOpen(!isOpen)
@@ -73,7 +78,7 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ trigger = 'hover', classNam
         }
     };
     const handleMouseEnter = () => {
-        if (trigger == 'click') {
+        if (trigger == 'click' || trigger == 'none') {
             return
         }
         setIsOpen(true)

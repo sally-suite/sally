@@ -1,9 +1,9 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment */
-// @ts-nocheck
+
 import React, { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import remarkMermaid from './remark-mermaidjs/browser'
+// import remarkMermaid from './remark-mermaidjs/browser'
+import remarkMath2 from 'remark-math-slash';
 import rehypeMathjax from './rehype-mathjax/svg'
 
 import BubbleMenu from '../bubble-menu';
@@ -17,7 +17,8 @@ import cn from 'classnames';
 import Image from './image';
 import Code from './code';
 import remarkMath from 'remark-math'
-
+import rehypeRaw from "rehype-raw";
+import Svg from './svg';
 interface IMarkdownProps {
   copyContentBtn?: boolean;
   children: string;
@@ -59,9 +60,9 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     components = {},
     showTableMenu = true,
     onInsertImage,
-    selectedRange
   } = props;
   const [root, setRoot] = useState(null)
+
   const container = useRef();
   useEffect(() => {
     setRoot(container.current)
@@ -78,7 +79,11 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
             children={content}
             components={{
               pre: ({ ...props }: any) => {
-                return <Code selectedRange={selectedRange} {...props}></Code>;
+                return <Code {...props} onInsert={onInsertImage}></Code>;
+              },
+              svg: ({ node, ...props }: any) => {
+                // console.log(node)
+                return <Svg {...props} onInsert={onInsertImage}></Svg>;
               },
               a: ({ ...props }: any) => {
                 return <a target='_blank' {...props}></a>;
@@ -92,8 +97,8 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
               },
               ...components
             }}
-            remarkPlugins={[remarkGfm, remarkMath, remarkMermaid]}
-            rehypePlugins={[rehypeMathjax]}
+            remarkPlugins={[remarkGfm, remarkMath, remarkMath2]}
+            rehypePlugins={[rehypeMathjax, rehypeRaw]}
           />
         </ErrorBoundary>
       </div>

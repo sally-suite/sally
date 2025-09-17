@@ -106,7 +106,7 @@ const parseChartOption = (script: string) => {
                 cleanScript = cleanScript + '}';
             }
 
-            chartConfig = new Function('return ' + cleanScript)();
+            chartConfig = JSON.parse(cleanScript);
         }
 
         // 验证配置对象是否有效

@@ -141,7 +141,7 @@ const App = (props: IPluginComponentProps) => {
       onClose={onClose}
     >
       <div className='text-base flex flex-col w-full'>
-        <div className="flex flex-row items-center w-full mb-2 space-x-2 text-sm">
+        <div className="flex flex-row items-center w-full mb-2 space-x-2 text-sm  select-none">
           {/* <div className='flex flex-row items-center justify-between flex-1'>
             <div className='flex flex-col items-start'>
               <span>{t('from_language_label')}</span>

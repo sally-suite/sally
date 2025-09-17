@@ -402,7 +402,8 @@ export const Code = (props: any) => {
                     cleanScript = cleanScript + '}';
                 }
 
-                chartConfig = new Function('return ' + cleanScript)();
+                // chartConfig = new Function('return ' + cleanScript)();
+                chartConfig = JSON.parse(cleanScript);
             }
 
             // 验证配置对象是否有效
@@ -520,13 +521,6 @@ export const Code = (props: any) => {
                         renderTopbar()
                     }
                 </div>
-                {/* {
-                    expand && (
-                        <code>
-                            {children[0].props.children}
-                        </code>
-                    )
-                } */}
                 <div className=' transition-all overflow-auto' style={{
                     height: expand ? 'auto' : '0'
                 }}>
