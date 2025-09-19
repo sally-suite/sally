@@ -8,7 +8,12 @@ import { iniDatabase } from "@/service/database";
 import { getAccessKey } from "@/service/access";
 import { verifyLicense } from '@/utils/license';
 
-let checkResponseCache: any = null;
+interface LicenseCache {
+    data: any;
+    expiresAt: number; // 使用License的实际过期时间
+}
+
+let licenseCache: LicenseCache | null = null;
 
 export async function POST(req: Request) {
     // const token = await getAccessKey('empty');
@@ -44,10 +49,11 @@ export async function POST(req: Request) {
     //     }
     // });
 
-    if (checkResponseCache) {
+    if (licenseCache && Date.now() < licenseCache.expiresAt) {
         return NextResponse.json({
             code: 0,
-            data: checkResponseCache
+            data: licenseCache.data,
+            cached: true
         });
     }
 
@@ -56,21 +62,27 @@ export async function POST(req: Request) {
     if (!token) {
         return NextResponse.json({ code: 401, data: "", message: "access key error" });
     }
+
     const result = await verifyLicense(token);
+
     if (result.valid) {
-        checkResponseCache = {
-            type: 1,
-            state: 'paid',
-            email: 'anonym@desk.chat',
-            version: 'forever',
-            interval: 'day',
-            points: 999999,
-            exp: Date.now() + 999999999,
-            key: token
-        }
+        // 更新缓存，使用License的实际过期时间
+        licenseCache = {
+            data: {
+                type: 1,
+                state: 'paid',
+                email: 'anonym@desk.chat',
+                version: 'forever',
+                interval: 'day',
+                points: 999999,
+                exp: Date.now() + 999999999,
+                key: token
+            },
+            expiresAt: result.expiry || (Date.now() + 24 * 60 * 60 * 1000 * 30) // 如果没有提供expiry，默认缓存一天
+        };
         return NextResponse.json({
             code: 0,
-            data: checkResponseCache
+            data: licenseCache.data
         });
     }
     // return 401

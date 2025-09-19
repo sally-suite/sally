@@ -9,7 +9,7 @@ export function verifyLicense(licenseKey) {
     const licenseJson = Buffer.from(dataB64, 'base64');
     const signature = Buffer.from(signB64, 'base64');
 
-    const publicKey = PUBLIC_KEY
+    const publicKey = PUBLIC_KEY;
 
     // 验证签名
     const isValid = crypto.verify(
@@ -33,7 +33,7 @@ export function verifyLicense(licenseKey) {
       return { valid: false, reason: 'License expired', data };
     }
 
-    return { valid: true, data };
+    return { valid: true, data, expiry: expiry.getTime() };
   } catch (e) {
     console.error('License verification error:', e);
     return { valid: false, error: e.message };
