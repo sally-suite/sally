@@ -1481,12 +1481,12 @@ export default function Manifest() {
           <h3 className="font-semibold text-lg mb-3">Windows</h3>
           <ol className="list-decimal list-inside space-y-2 text-sm">
             <li>Double-click the downloaded <code className="bg-gray-100 px-1 rounded">rootCA.crt</code> file</li>
-            <li>Click <strong>"Install Certificate..."</strong> button</li>
-            <li>Select <strong>"Local Machine"</strong> and click <strong>"Next"</strong></li>
-            <li>Choose <strong>"Place all certificates in the following store"</strong></li>
-            <li>Click <strong>"Browse"</strong> and select <strong>"Trusted Root Certification Authorities"</strong></li>
-            <li>Click <strong>"Next"</strong> and then <strong>"Finish"</strong></li>
-            <li>Click <strong>"Yes"</strong> on the security warning dialog</li>
+            <li>Click <strong>&quot;Install Certificate...&quot;</strong> button</li>
+            <li>Select <strong>&quot;Local Machine&quot;</strong> and click <strong>&quot;Next&quot;</strong></li>
+            <li>Choose <strong>&quot;Place all certificates in the following store&quot;</strong></li>
+            <li>Click <strong>&quot;Browse&quot;</strong> and select <strong>&quot;Trusted Root Certification Authorities&quot;</strong></li>
+            <li>Click <strong>&quot;Next&quot;</strong> and then <strong>&quot;Finish&quot;</strong></li>
+            <li>Click <strong>&quot;Yes&quot;</strong> on the security warning dialog</li>
           </ol>
         </div>
 
@@ -1497,10 +1497,10 @@ export default function Manifest() {
             <li>Double-click the downloaded <code className="bg-gray-100 px-1 rounded">rootCA.crt</code> file</li>
             <li>Keychain Access will open automatically</li>
             <li>Enter your admin password when prompted</li>
-            <li>Find the certificate in the <strong>"System"</strong> keychain</li>
+            <li>Find the certificate in the <strong>&quot;System&quot;</strong> keychain</li>
             <li>Double-click the certificate to open its details</li>
-            <li>Expand the <strong>"Trust"</strong> section</li>
-            <li>Set <strong>"When using this certificate"</strong> to <strong>"Always Trust"</strong></li>
+            <li>Expand the <strong>&quot;Trust&quot;</strong> section</li>
+            <li>Set <strong>&quot;When using this certificate&quot;</strong> to <strong>&quot;Always Trust&quot;</strong></li>
             <li>Close the dialog and enter your password to save changes</li>
           </ol>
         </div>
