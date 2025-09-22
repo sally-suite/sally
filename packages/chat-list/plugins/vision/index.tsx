@@ -13,6 +13,7 @@ import React from 'react';
 import i18n from 'chat-list/locales/i18n';
 import imagePng from 'chat-list/assets/img/image.png';
 import { getCurrentModelConfig } from 'chat-list/local/local';
+import { DEFAULT_VISION_MODEL } from 'chat-list/config/llm';
 
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.vision', 'Vision');
@@ -77,7 +78,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     if (apiKey) {
       try {
         return await super.onReceive({ _id: message._id, role: message.role, content: msg.content }, {
-          stream: false
+          stream: true
         });
       } catch (e) {
         console.error(e);
@@ -86,80 +87,9 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
       }
     }
     return await super.onReceive({ _id: message._id, role: message.role, content: msg.content }, {
-      model: 'gpt-4o',
-      stream: false
+      model: DEFAULT_VISION_MODEL,
+      stream: true
     });
-
-    //const { setTyping, chat, appendMsg, model, updateMsg } = this.context;
-    // setTyping(true);
-    // if (type == 'file') {
-    //   this.images = files;
-    //   if (!this.text) {
-    //     appendMsg(this.buildChatMessage('Could you provide more details about your requirements or questions related to this image?'));
-    //     return;
-    //   }
-    // }
-    // if (type === 'text') {
-    //   this.text = text;
-    //   if (!this.images) {
-    //     return appendMsg(this.buildChatMessage('Could you please upload the image?'));
-    //   }
-    // }
-    // if (type == 'parts') {
-    //   this.text = text;
-    //   this.images = files;
-    // }
-
-    // if (this.text && this.images) {
-    //   const msg = await this.convertMessage({ text: this.text, files: this.images, type: 'parts' } as any);
-    //   let vm: GptModel = "gpt-4-vision-preview";
-    //   if (model.startsWith('gpt')) {
-    //     vm = "gpt-4o";
-    //   } else if (model.startsWith('glm')) {
-    //     vm = "glm-4v";
-    //   } else if (model.startsWith('gemini')) {
-    //     vm = "gemini-pro-vision";
-    //   }
-    //   let resMsg = this.buildChatMessage('', 'text', message?.from?.name);
-    //   let isAppend = false;
-    //   const reuslt = await chat({
-    //     model: vm,
-    //     messages: [msg],
-    //     max_tokens: 1024,
-    //     stream: true
-    //   }, (done, res) => {
-    //     if (!res.content) {
-    //       return;
-    //     }
-    //     if (res.content) {
-    //       if (!isAppend) {
-    //         resMsg.content = res.content;
-    //         appendMsg(resMsg);
-    //         isAppend = true;
-    //       } else {
-    //         resMsg.content = res.content;
-    //         updateMsg(resMsg._id, resMsg)
-    //       }
-    //     }
-    //     if (done) {
-    //       if (res.content) {
-    //         resMsg.content = res.content;
-    //         updateMsg(resMsg._id, resMsg)
-    //       }
-    //       isAppend = false;
-    //       resMsg = this.buildChatMessage(res.content, 'text');
-    //     }
-
-    //   });
-    //   this.push({
-    //     role: 'assistant',
-    //     content: resMsg.content
-    //   })
-    //   this.text = '';
-    //   this.images = null;
-    //   return resMsg;
-    //   // return appendMsg(this.buildChatMessage(reuslt.content, 'text', message?.from?.name));
-    // }
   };
   sourceImages: string[];
   render() {

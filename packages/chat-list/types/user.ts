@@ -19,7 +19,8 @@ export interface IUserContextState {
   setOpenLogin: (open: boolean) => void;
   checkUserState: () => void;
   signOut?: () => void;
-
+  monthlyQuota?: IUserMonthlyQuota;
+  updateMonthlyQuota: () => void;
 }
 
 export interface IUserState {
@@ -72,4 +73,12 @@ export interface IPlan {
   name: string;
   description?: string;
   tasks?: IPlanTask[]
+}
+
+export interface IUserMonthlyQuota {
+  progress: number;
+  remaining: number;
+  used: number;
+  quota: number;
+  exp: number;
 }

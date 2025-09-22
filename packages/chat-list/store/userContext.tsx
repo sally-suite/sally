@@ -10,6 +10,7 @@ const UserProvider = ({ children }: any) => {
   const [points, setPoints] = useState(0);
   const [loading, setLoading] = useState(true);
   const [openLogin, setOpenLogin] = useState(false);
+  const [monthlyQuota, setMonthlyQuota] = useState(null)
 
 
   const checkUserState = async () => {
@@ -88,6 +89,17 @@ const UserProvider = ({ children }: any) => {
     }
   };
 
+  const updateMonthlyQuota = async () => {
+    try {
+      const quota = await userApi.getMonthlyQuota();
+      if (quota) {
+        setMonthlyQuota(quota);
+      }
+    } catch (e) {
+      console.log(e);
+    }
+  }
+
   useLayoutEffect(() => {
     checkUserState();
   }, []);
@@ -105,7 +117,9 @@ const UserProvider = ({ children }: any) => {
       checkLicense,
       openLogin,
       setOpenLogin,
-      checkUserState
+      checkUserState,
+      updateMonthlyQuota,
+      monthlyQuota
     }}>
       {children}
       <EricPromo loading={loading} user={user} points={points} />

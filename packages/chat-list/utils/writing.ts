@@ -56,7 +56,6 @@ export const getDocumentContent = async (selectedRange: SelectedRange) => {
 };
 
 export const replaceText = async (selectedRange: SelectedRange, text?: string, type: 'text' | 'html' = 'html') => {
-    console.log(selectedRange, text, type)
     if (type == 'text') {
         await copyByClipboard(text);
         return new Promise((resolve, reject) => {

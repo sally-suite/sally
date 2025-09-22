@@ -1,6 +1,6 @@
 {
   "name": "sally",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Sally Desktop Chat Application",
   "main": "electron/main.js",
   "homepage": "./",
@@ -22,7 +22,8 @@
     "dist": "npm run prebuild && electron-builder",
     "dist:win": "npm run prebuild && electron-builder --win",
     "dist:mac": "npm run prebuild && electron-builder --mac",
-    "dist:linux": "npm run prebuild && electron-builder --linux"
+    "dist:linux": "npm run prebuild && electron-builder --linux",
+    "run:linux": "docker compose -f docker-compose.postgres.yml up -d"
   },
   "repository": {
     "type": "git",

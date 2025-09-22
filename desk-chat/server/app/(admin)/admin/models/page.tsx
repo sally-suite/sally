@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, useCallback } from "react"
-import { Plus, Trash2, Settings, Loader2, Eye, EyeOff, Search, X } from "lucide-react"
+import { Plus, Trash2, Settings, Loader2, Eye, EyeOff, Search, X, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -102,7 +102,7 @@ export default function Component() {
                 setSelectedProviderId(list[0].id)
             }
         } catch (error) {
-            toast.error("无法加载Provider列表，请稍后重试")
+            toast.error("Cannot load provider list, please try again later")
         } finally {
             setIsLoading(false)
         }
@@ -110,7 +110,7 @@ export default function Component() {
 
     const handleAddProvider = async () => {
         if (!newProvider.provider || !newProvider.baseUrl || !newProvider.apiKey) {
-            toast.error("请确保所有字段都已填写")
+            toast.error("Please make sure all fields are filled")
             return
         }
 
@@ -131,9 +131,9 @@ export default function Component() {
                 setSelectedProviderId(addedProvider.id)
             }
 
-            toast.success(`Provider "${addedProvider.name}" 已成功添加`)
+            toast.success(`Provider ${addedProvider.name} added successfully`)
         } catch (error) {
-            toast.error("无法添加Provider，请检查网络连接或稍后重试")
+            toast.error("Cannot add provider, please check your network or try again later")
         } finally {
             setIsAdding(false)
         }
@@ -153,9 +153,9 @@ export default function Component() {
                 setSelectedProviderId(remainingProviders[0]?.id || "")
             }
 
-            toast.success("Provider已成功删除")
+            toast.success("Provider deleted successfully")
         } catch (error) {
-            toast.error("无法删除Provider，请稍后重试")
+            toast.error("Cannot delete provider, please try again later")
         } finally {
             setDeletingId(null)
         }
@@ -230,9 +230,9 @@ export default function Component() {
 
             await loadSelectedModels();
 
-            toast.success(`模型 "${addedModel.name}" 已成功添加`)
+            toast.success(`Model "${addedModel.name}" added successfully`)
         } catch (error) {
-            toast.error("无法添加模型，请稍后重试")
+            toast.error("Cannot add model, please try again later")
         } finally {
             setIsAddingModel(false)
         }
@@ -296,7 +296,7 @@ export default function Component() {
             setModels(models)
             setModelList(models)
         } catch (error) {
-            toast.error("无法加载模型列表，请稍后重试")
+            toast.error("Cannot load model list, please try again later")
         } finally {
             setIsLoadingModels(false)
         }
@@ -333,7 +333,7 @@ export default function Component() {
             <div className="flex h-screen items-center justify-center">
                 <div className="flex items-center gap-2">
                     <Loader2 className="h-6 w-6 animate-spin" />
-                    <span>加载中...</span>
+                    <span>Loading...</span>
                 </div>
             </div>
         )
@@ -347,8 +347,8 @@ export default function Component() {
                     <h2 className="text-lg px-2 font-semibold">Providers</h2>
                     <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                         <DialogTrigger asChild>
-                            <Button size="sm" className="h-8 w-8" variant="outline">
-                                <Plus className="h-4 w-4" />
+                            <Button size="sm" variant="outline">
+                                <Plus className="h-4 w-4" /> Add Provider
                             </Button>
                         </DialogTrigger>
                         <DialogContent>
@@ -460,8 +460,8 @@ export default function Component() {
                             </div>
                             <Dialog open={isAddModelDialogOpen} onOpenChange={setIsAddModelDialogOpen}>
                                 <DialogTrigger asChild>
-                                    <Button size="sm" className="h-8 w-8" variant="outline">
-                                        <Plus className="h-4 w-4" />
+                                    <Button size="sm" variant="outline">
+                                        <Plus className="h-4 w-4" /> Add Model
                                     </Button>
                                 </DialogTrigger>
                                 <DialogContent>
@@ -515,7 +515,7 @@ export default function Component() {
                             isLoadingModels && (
                                 <div className="flex items-center gap-2 justify-center h-20">
                                     <Loader2 className="h-6 w-6 animate-spin" />
-                                    <span>加载中...</span>
+                                    <span>Loading...</span>
                                 </div>
                             )
                         }
@@ -627,24 +627,36 @@ export default function Component() {
                                     {/* API Key Display */}
                                     <div className="space-y-2">
                                         <Label htmlFor="api-key-display">API Key</Label>
-                                        <div className="relative">
-                                            <Input
-                                                id="api-key-display"
-                                                type={showApiKey ? "text" : "password"}
-                                                value={apiKey}
-                                                onChange={onApiKeyChange}
-                                                className="pr-10"
-                                            />
+                                        <div className="flex items-center gap-2">
+                                            <div className="relative flex-1">
+                                                <Input
+                                                    id="api-key-display"
+                                                    type={showApiKey ? "text" : "password"}
+                                                    value={apiKey}
+                                                    onChange={onApiKeyChange}
+                                                    className="pr-10"
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                                                    onClick={() => setShowApiKey(!showApiKey)}
+                                                >
+                                                    {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                                </Button>
+                                            </div>
                                             <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                                                onClick={() => setShowApiKey(!showApiKey)}
+                                                variant="outline"
+                                                size="icon"
+                                                disabled={!apiKey || isLoading}
+                                                onClick={loadModels}
                                             >
-                                                {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                                <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
                                             </Button>
                                         </div>
+
+
                                     </div>
 
                                     {/* Search Box */}
@@ -688,7 +700,7 @@ export default function Component() {
                             isLoadingModels && (
                                 <div className="flex items-center gap-2 justify-center h-20">
                                     <Loader2 className="h-6 w-6 animate-spin" />
-                                    <span>加载中...</span>
+                                    <span>Loading...</span>
                                 </div>
                             )
                         }

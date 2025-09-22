@@ -13,6 +13,7 @@ const UserProvider = ({ children }: any) => {
   const [points, setPoints] = useState(0);
   const [loading, setLoading] = useState(true);
   const [openLogin, setOpenLogin] = useState(false);
+  const [monthlyQuota, setMonthlyQuota] = useState(null)
 
   const checkUserState = async () => {
     // check token first
@@ -59,7 +60,7 @@ const UserProvider = ({ children }: any) => {
         setToken(userState.key);
       }
       setPoints(points);
-
+      updateMonthlyQuota();
     } catch (e) {
       if (e.code == 401) {
         setUser({
@@ -130,6 +131,17 @@ const UserProvider = ({ children }: any) => {
     setOpenLogin(true);
   }
 
+  const updateMonthlyQuota = async () => {
+    try {
+      const quota = await userApi.getMonthlyQuota();
+      if (quota) {
+        setMonthlyQuota(quota);
+      }
+    } catch (e) {
+      console.log(e);
+    }
+  }
+
   useLayoutEffect(() => {
     checkUserState();
     // loadApiLimit();
@@ -151,7 +163,9 @@ const UserProvider = ({ children }: any) => {
       signOut,
       openLogin,
       setOpenLogin,
-      checkUserState
+      checkUserState,
+      updateMonthlyQuota,
+      monthlyQuota
     }}>
       {children}
       <EricPromo loading={loading} user={user} points={points} />

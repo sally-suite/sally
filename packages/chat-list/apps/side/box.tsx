@@ -16,7 +16,7 @@ import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 // import { useTranslation } from 'react-i18next';
 // import { plugins } from 'chat-list/plugins/side';
 // import { RouterProvider, createMemoryRouter } from 'react-router-dom';
-import './shadow-dom'
+// import './shadow-dom'
 import { SALLY_ROOT_TAG, SALLY_ROOT_ID } from "chat-list/config/side"
 
 // const router = createMemoryRouter(
@@ -73,14 +73,53 @@ export const render = async () => {
     // const root = createRoot(container); // createRoot(container!) if you use TypeScript
     // root.render(<Main />);
 
-    const container = document.createElement(SALLY_ROOT_TAG)
-    container.id = SALLY_ROOT_TAG;
-    container.className = SALLY_ROOT_TAG
-    container.style.position = 'relative';
-    container.style.zIndex = "10000000000";
-    container.style.fontSize = "16px";
-    document.documentElement.append(container)
+    // const testBar = document.createElement('div');
+    // testBar.style.cssText = "position: fixed; top: 0; left: 0; z-index: 2147483647; display: block; width: 100%;";
 
-    const root = createRoot(container.shadowRoot.querySelector(`#${SALLY_ROOT_ID}`)); // createRoot(container!) if you use TypeScript
-    root.render(<Main />);
+    // const shadow = testBar.attachShadow({ mode: "open" });
+    // const content = document.createElement("div");
+    // content.textContent = "Hello from Shadow DOM!";
+    // content.style.cssText = "background: red; color: white; padding: 10px; margin: 0;";
+    // shadow.appendChild(content);
+
+    // const container = document.createElement(SALLY_ROOT_TAG)
+    // container.id = SALLY_ROOT_TAG;
+    // container.className = SALLY_ROOT_TAG
+    // container.style.position = 'relative';
+    // container.style.zIndex = "10000000000";
+    // container.style.fontSize = "16px";
+    // document.documentElement.append(container)
+
+    // const root = createRoot(container.shadowRoot.querySelector(`#${SALLY_ROOT_ID}`)); // createRoot(container!) if you use TypeScript
+    // root.render(<Main />);
+
+
+    const container = document.createElement('div');
+    container.id = SALLY_ROOT_TAG;
+    container.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 2147483647;
+            display: block;
+            width: 320px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        `;
+
+    // 创建Shadow DOM
+    const shadow = container.attachShadow({ mode: 'open' });
+
+    // 在Shadow DOM中创建React挂载点
+    const reactMountPoint = document.createElement('div');
+    reactMountPoint.id = SALLY_ROOT_ID;
+    shadow.appendChild(reactMountPoint);
+
+    // 将容器添加到页面
+    document.body.appendChild(container);
+
+    // 在Shadow DOM中挂载React
+    const root = createRoot(shadow.querySelector(`#${SALLY_ROOT_ID}`));
+    root.render(React.createElement(Main));
 };

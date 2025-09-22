@@ -17,7 +17,12 @@
   "common.change_language": "Thay đổi Ngôn ngữ",
   "common.video_tutorials": "Video Hướng dẫn",
   "common.follow_sheet_chat": "Theo dõi Trò chuyện Sheet",
-  "common.remaining_calls": "Còn lại: {{num}} tín dụng",
+  "common.remaining_credits": "Tín dụng còn lại",
+  "common.used": "Đã sử dụng",
+  "common.total": "Tổng cộng",
+  "common.usage_rate": "Tỷ lệ sử dụng",
+  "common.used_tip": "Gửi một tin nhắn sẽ tiêu tốn điểm. Vui lòng xem danh sách mô hình để biết mức tiêu tốn cụ thể.",
+  "common.expires_on": "Ngày hết hạn",
   "common.plans_pricing": "Gói & Giá cả",
   "common.sponsor": "Tôi bị sa thải. Bạn có thể tài trợ cho tôi $5 để mua một chiếc hamburger🍔? Chúa phù hộ cho bạn!🙏",
   "common.set_openai_key": "Đặt Khóa OpenAI",
@@ -245,5 +250,16 @@
   "sheet.context.sample_data_suggestion": "Khi tạo bảng chéo hoặc sử dụng trình thông dịch mã để chỉnh sửa và tóm tắt dữ liệu, nên sử dụng tùy chọn Dữ liệu mẫu.",
   "sheet.context.full_data": "Dữ liệu đầy đủ",
   "sheet.context.full_data_tip": "Tất cả các dòng dữ liệu đã chọn sẽ được gửi đến Sally.",
-  "sheet.context.full_data_suggestion": "Khi bạn muốn Sally xử lý trực tiếp dữ liệu bảng, nên sử dụng Dữ liệu đầy đủ, nhưng cần lưu ý kích thước dữ liệu."
+  "sheet.context.full_data_suggestion": "Khi bạn muốn Sally xử lý trực tiếp dữ liệu bảng, nên sử dụng Dữ liệu đầy đủ, nhưng cần lưu ý kích thước dữ liệu.",
+  "license": {
+    "activate": "Kích hoạt",
+    "expiredTitle": "Phiên bản đã hết hạn",
+    "expiredMessage": "Phiên bản hiện tại của bạn đã hết hạn",
+    "expiredDescription": "Vui lòng cập nhật lên phiên bản mới nhất để tiếp tục sử dụng tất cả tính năng.<br />Nếu bạn đã mua phiên bản mới, hãy nhập mã kích hoạt để gia hạn.",
+    "inputPlaceholder": "Nhập mã kích hoạt",
+    "confirmText": "Xác nhận",
+    "activateNow": "Kích hoạt ngay",
+    "remindLater": "Nhắc tôi sau",
+    "footerNote": "Sau khi nhập mã kích hoạt, hệ thống sẽ tự động xác minh và gia hạn để đảm bảo các tính năng tiếp tục hoạt động."
+  }
 }

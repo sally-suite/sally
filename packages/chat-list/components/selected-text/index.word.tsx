@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import docApi from '@api/doc';
 import { TextCursorInput, X } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
+import { base64ToFile, generateHashName } from 'chat-list/utils';
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
 }
@@ -9,31 +10,43 @@ interface ISelectedTextProps {
 export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
     // const { t } = useTranslation();
-    const { setDataContext, dataContext, messages } = useChatState();
+    const { setDataContext, dataContext, messages, fileList, setFileList } = useChatState();
     // const [text, setText] = useState('');
     const lastText = useRef({ text: '' });
 
     const updateContext = async () => {
         const selectedText = await docApi.getSelectedText();
+        // 判断是否是base64编码
+        // if (selectedText && selectedText.startsWith('data:')) {
+        //     // 如果是base64编码，
+        //     const name = await generateHashName(selectedText);
+        //     console.log(name)
+        //     const file = await base64ToFile(selectedText, `${name}.png`, 'image/png');
+        //     console.log(file.name)
+        //     const list = fileList.filter((item) => item.name !== file.name);
+        //     setFileList([...list, file]);
+        //     setDataContext("");
+        //     return;
+        // }
         let data = '';
-        if (selectedText) {
+        if (selectedText?.trim()) {
             data += `${selectedText}`;
         }
         // setText(selectedText);
         setDataContext(data);
     };
-    function init() {
-        docApi.registSelectEvent((text: string) => {
-            if (lastText.current.text === text) {
-                return;
-            }
-            lastText.current.text = text;
-            // setText(text);
-            updateContext();
-            onSelect?.(text);
-        });
-        updateContext();
-    }
+    // function init() {
+    //     docApi.registSelectEvent((text: string) => {
+    //         if (lastText.current.text === text) {
+    //             return;
+    //         }
+    //         lastText.current.text = text;
+    //         // setText(text);
+    //         updateContext();
+    //         onSelect?.(text);
+    //     });
+    //     updateContext();
+    // }
 
     const onDeselect = async () => {
         await docApi.deselect();
@@ -53,7 +66,7 @@ export default function index(props: ISelectedTextProps) {
         return () => {
             unregist?.();
         };
-    }, []);
+    }, [fileList]);
 
     useEffect(() => {
         if (messages.length == 0) {
@@ -62,15 +75,15 @@ export default function index(props: ISelectedTextProps) {
         }
     }, [messages]);
 
-    useEffect(() => {
-        // 设置焦点事件监听器
-        window.addEventListener('focus', updateContext);
+    // useEffect(() => {
+    //     // 设置焦点事件监听器
+    //     window.addEventListener('focus', updateContext);
 
-        // 清理函数，在组件卸载时移除监听器
-        return () => {
-            window.removeEventListener('focus', updateContext);
-        };
-    }, []); // 空依赖数组意味着只在组件挂载和卸载时执行
+    //     // 清理函数，在组件卸载时移除监听器
+    //     return () => {
+    //         window.removeEventListener('focus', updateContext);
+    //     };
+    // }, []); // 空依赖数组意味着只在组件挂载和卸载时执行
 
     if (!dataContext) {
         return null;

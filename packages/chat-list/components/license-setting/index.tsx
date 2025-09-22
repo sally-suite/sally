@@ -79,7 +79,7 @@ export default function LicenseSetting({ className = '' }: { className?: string 
     }, [authLoading]);
 
 
-    if (authLoading) {
+    if (!user?.isAuthenticated && authLoading) {
         return (
             <Loading className='h-6 w-6' />
         );

@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import IconButton from '../icon-button';
-import { FileOutput, LineChart } from 'lucide-react';
+import { FileOutput, LineChart, Quote } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
@@ -54,17 +54,17 @@ export default function Image(props: any) {
         }
 
     };
-    const onAnalyze = async () => {
-        const plg = plugins.find(p => p.action === 'vision');
-        if (plg) {
-            // console.log(props.src)
-            // plg['sourceImages'] = [props.src];
-            // setMode('custom');
-            // setPlugin(plg)
-            const file = await base64ToFile(props.src, 'image.png');
-            setFileList([file]);
-            setText('@Vision ');
-        }
+    const onQuote = async () => {
+        // const plg = plugins.find(p => p.action === 'vision');
+        // if (plg) {
+        // console.log(props.src)
+        // plg['sourceImages'] = [props.src];
+        // setMode('custom');
+        // setPlugin(plg)
+        const file = await base64ToFile(props.src, 'image.png');
+        setFileList([file]);
+        // setText('@Vision ');
+        // }
 
     };
     const loadImage = async () => {
@@ -119,7 +119,7 @@ export default function Image(props: any) {
 
     if (docType === 'chat') {
         return (
-            <div className='relative'>
+            <div className='relative' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
                 {/* {
                     loading && (
                         <Loading className='h-20' />
@@ -131,6 +131,20 @@ export default function Image(props: any) {
                         <p>
                             {error}
                         </p>
+                    )
+                }
+                {
+                    hover && (
+                        <div className="inline-flex flex-row text-sm justify-start absolute top-1 right-1 space-x-1">
+                            <IconButton
+                                title={t('common.analyze_by_vision', `Analyze by Vision`)}
+                                onClick={onQuote}
+                                icon={Quote}
+                                className=' w-auto ml-0 px-1 py-3 border-none '
+                            >
+                                {/* {t('common.analyze')} */}
+                            </IconButton>
+                        </div>
                     )
                 }
             </div>
@@ -156,14 +170,22 @@ export default function Image(props: any) {
                 }
                 {
                     hover && (
-                        <div className="inline-block text-sm justify-start absolute top-1 right-1">
+                        <div className="inline-flex flex-row text-sm justify-start absolute top-1 right-1 space-x-1">
                             <IconButton
                                 title={t('common.insert_to_doc')}
                                 onClick={onInsertCell}
                                 icon={FileOutput}
                                 className=' w-auto ml-0 px-1 py-3 border-none '
                             >
-                                {t('common.insert')}
+                                {/* {t('common.insert')} */}
+                            </IconButton>
+                            <IconButton
+                                title={t('common.analyze_by_vision', `Analyze by Vision`)}
+                                onClick={onQuote}
+                                icon={Quote}
+                                className=' w-auto ml-0 px-1 py-3 border-none '
+                            >
+                                {/* {t('common.analyze')} */}
                             </IconButton>
                         </div>
                     )
@@ -196,20 +218,16 @@ export default function Image(props: any) {
                             icon={FileOutput}
                             className=' w-auto ml-0 px-1 py-3 border-none '
                         >
-                            {t('common.insert')}
+                            {/* {t('common.insert')} */}
                         </IconButton>
-                        {
-                            hasVision && (
-                                <IconButton
-                                    title={t('common.analyze_by_vision', `Analyze by Vision`)}
-                                    onClick={onAnalyze}
-                                    icon={LineChart}
-                                    className=' w-auto ml-0 px-1 py-3 border-none '
-                                >
-                                    {t('common.analyze')}
-                                </IconButton>
-                            )
-                        }
+                        <IconButton
+                            title={t('common.analyze_by_vision', `Analyze by Vision`)}
+                            onClick={onQuote}
+                            icon={Quote}
+                            className=' w-auto ml-0 px-1 py-3 border-none '
+                        >
+                            {/* {t('common.analyze')} */}
+                        </IconButton>
                     </div>
                 )
             }

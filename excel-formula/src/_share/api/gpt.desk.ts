@@ -72,11 +72,17 @@ class GptServiceMock implements IGptService {
                     } else {
                         res.delta.reasoning_content = '';
                     }
+
                     if (choice.delta?.content) {
                         res.content += choice.delta?.content;
                         res.delta.content = choice.delta?.content;
                     } else {
                         res.delta.content = '';
+                    }
+
+                    if (choice.delta?.images != undefined) {
+                        res.delta.images = choice.delta?.images;
+                        res.images = choice.delta?.images;
                     }
 
                     const toolCalls = choice.delta?.toolCalls || choice.delta?.tool_calls;

@@ -166,11 +166,6 @@ const App = () => {
 
         return { left, top };
     }
-    function onScreenshot(file: string) {
-        //eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        //@ts-ignore
-        chrome?.runtime?.sendMessage({ type: 'image', src: file });
-    }
 
     function setBoxVisibleByKey(key: string, params: any, e: Event) {
         e?.preventDefault();
@@ -181,7 +176,7 @@ const App = () => {
 
             const target = e?.currentTarget as HTMLElement;
             if (target) {
-                const { top, left, height, width } = target.parentElement.getBoundingClientRect();
+                const { top, left, height } = target.parentElement.getBoundingClientRect();
 
                 // 假设弹窗的高度为 550，宽度为 450
                 const boxHeight = 600;
@@ -248,19 +243,6 @@ const App = () => {
         })
         setSettingVisible(true)
     }
-    function showToolbar(e: any) {
-        e.preventDefault();
-        e.stopPropagation();
-        const target = e.currentTarget as HTMLElement;
-        const { top, left, height } = target.parentElement.getBoundingClientRect();
-        setBarPosition({
-            top: top + -10 - height,
-            // left: left - 200,
-            right: left + 200,
-        })
-        setBarVisible(true)
-
-    }
     function showChat(e: any) {
         e.preventDefault();
         e.stopPropagation();
@@ -277,17 +259,6 @@ const App = () => {
                 visible: true,
             },
         })
-    }
-    function showDisableSetting(e: any) {
-        e.preventDefault();
-        e.stopPropagation();
-        const target = e.currentTarget as HTMLElement;
-        const { top, left, height } = target.parentElement.getBoundingClientRect();
-        setBoxPosition({
-            top: top + height + 10 - 300,
-            left: left + 4,
-        })
-        setDisableVisible(true)
     }
 
     const initLanguage = async () => {
@@ -388,20 +359,6 @@ const App = () => {
         setIsAuth(true);
     }
 
-    const onGoogleLogin = async () => {
-        if (!window.chrome) {
-            return;
-        }
-        window.chrome.runtime.sendMessage({ action: "google_login" }, (response) => {
-            console.log('Login Response:', response);
-        });
-    }
-
-    const onSetting = () => {
-        console.log('setting')
-        setSettingVisible(false);
-    }
-
     useEffect(() => {
         checkAuth();
     }, []);
@@ -429,7 +386,6 @@ const App = () => {
             setTimeout(() => {
                 const selection = window.getSelection();
                 const selectedText = selection.toString().trim();
-                // console.log('selectedText', selectedText)
                 if (!selectedText || selectedText.length < 2) {
                     if (barVisible) {
                         if (!isPined) {
@@ -537,7 +493,7 @@ const App = () => {
                 setBarVisible(false);
             }
         }
-        const handleScroll = (e: any) => {
+        const handleScroll = () => {
             if (barVisible) {
                 setBarVisible(false);
             }

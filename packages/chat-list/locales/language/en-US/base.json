@@ -17,7 +17,12 @@
   "common.change_language": "Change Language ",
   "common.video_tutorials": "Video Tutorials",
   "common.follow_sheet_chat": "Follow Sheet Chat",
-  "common.remaining_calls": "Remaining: {{num}} credits",
+  "common.remaining_credits": "Remaining Credits",
+  "common.used": "Used",
+  "common.total": "Total",
+  "common.usage_rate": "Usage Rate",
+  "common.used_tip": "Sending a message will consume credits. Check the model list for the exact amount.",
+  "common.expires_on": "Expires on",
   "common.plans_pricing": "Plans & Pricing",
   "common.sponsor": "I got fired. Can you sponsor me $5 for a hamburger🍔? God bless you!🙏",
   "common.set_openai_key": "Set OpenAI Key",
@@ -247,5 +252,16 @@
   "sheet.context.sample_data_suggestion": "When generating pivot tables or using the code interpreter to edit and summarize data, it is recommended to use the Sample Data option.",
   "sheet.context.full_data": "Full data",
   "sheet.context.full_data_tip": " All data rows selected will be sent to Sally.",
-  "sheet.context.full_data_suggestion": "When you want Sally to process the table data directly, it&apos;s recommended to use the Full Data, but be mindful of the data size."
+  "sheet.context.full_data_suggestion": "When you want Sally to process the table data directly, it&apos;s recommended to use the Full Data, but be mindful of the data size.",
+  "license": {
+    "activate": "Activate",
+    "expiredTitle": "Version Expired",
+    "expiredMessage": "Your current version has expired",
+    "expiredDescription": "Please update to the latest version to continue using all features.<br />If you have purchased a new version, please enter the license key to renew.",
+    "inputPlaceholder": "Enter license key",
+    "confirmText": "Confirm",
+    "activateNow": "Activate Now",
+    "remindLater": "Remind Me Later",
+    "footerNote": "After entering the license key, it will be automatically verified and renewed to ensure continued use of features."
+  }
 }

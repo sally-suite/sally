@@ -1,5 +1,5 @@
 import useUserState from 'chat-list/hook/useUserState';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     HoverCard,
@@ -11,6 +11,7 @@ import { formatNumber, formatNumberWithCommas } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { getLastAccount, setLastAccount } from 'chat-list/local/local';
 // import { PointConfig } from 'chat-list/config/price';
+import VersionPopupCard from 'chat-list/components/version-card'
 
 const versions: any = {
     "lite": "Lite",
@@ -31,6 +32,7 @@ export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
     const { t } = useTranslation('base');
     const { user, loading: userInfoLoading, points, checkUserState, } = useUserState();
     const { platform } = useChatState();
+    const [showPopup, setShowPopup] = useState(false)
     function renderPoint(realPoints: number) {
         // const points = realPoints > 0 ? realPoints : 5000 + realPoints;
         if (realPoints < 0) {
@@ -47,42 +49,54 @@ export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
         }
         onSignOut();
     }
-    if (userInfoLoading || !user.isAuthenticated) {
+    if (!user.isAuthenticated) {
         return null;
     }
 
     if (user.type == 1 && versions[user.version]) {
         return (
-            <HoverCard >
-                <HoverCardTrigger asChild>
-                    <div className='text-xs rounded-full border py-[2px] px-2 cursor-pointer'>
-                        {user.version.toUpperCase()}
-                    </div>
-                </HoverCardTrigger>
-                <HoverCardContent className="w-auto p-2 text-sm">
-                    <div className='flex flex-col space-y-2 text-sm text-center'>
-                        <a className='link' target='_blank' rel="noreferrer" href="https://www.sally.bot/pricing" >
-                            {
-                                t('common.plans_pricing', 'Plans & Pricing')
-                            }
-                        </a>
-                        <div className='link cursor-pointer' onClick={refresh} >
-                            {
-                                t('common.refresh_version', 'Refresh Version')
-                            }
-                        </div>
-                        {
-                            (platform === 'wps' || platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
-                                <div className='link cursor-pointer' onClick={signOut} >
-                                    {
-                                        t('common.sign_out', 'Sign out')
-                                    }
-                                </div>
-                            )
-                        }
-                    </div>
-                </HoverCardContent>
-            </HoverCard>
+            // <HoverCard >
+            //     <HoverCardTrigger asChild>
+            //         <div className='text-xs rounded-full border py-[2px] px-2 cursor-pointer'>
+            //             {user.version.toUpperCase()}
+            //         </div>
+            //     </HoverCardTrigger>
+            //     <HoverCardContent className="w-auto p-2 text-sm">
+            //         <div className='flex flex-col space-y-2 text-sm text-center'>
+            //             <a className='link' target='_blank' rel="noreferrer" href="https://www.sally.bot/pricing" >
+            //                 {
+            //                     t('common.plans_pricing', 'Plans & Pricing')
+            //                 }
+            //             </a>
+            //             <div className='link cursor-pointer' onClick={refresh} >
+            //                 {
+            //                     t('common.refresh_version', 'Refresh Version')
+            //                 }
+            //             </div>
+            //             {
+            //                 (platform === 'wps' || platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
+            //                     <div className='link cursor-pointer' onClick={signOut} >
+            //                         {
+            //                             t('common.sign_out', 'Sign out')
+            //                         }
+            //                     </div>
+            //                 )
+            //             }
+            //         </div>
+            //     </HoverCardContent>
+            // </HoverCard>
+            <div>
+                <div className='text-xs rounded-full border py-[2px] px-2 cursor-pointer' onClick={() => {
+                    if (user.version == 'flex') {
+                        return;
+                    }
+                    setShowPopup(true)
+                }}>
+                    {user.version.toUpperCase()}
+                </div>
+                <VersionPopupCard open={showPopup} onClose={() => setShowPopup(false)} />
+            </div>
+
         );
     }
 
@@ -96,22 +110,20 @@ export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
             <HoverCardContent className="w-auto p-2 text-sm">
                 {
                     points >= 1000 && (
-                        <p className='text-sm'>
+                        <div className='text-sm'>
                             <div>
-                                {
-                                    t('common.remaining_calls', 'Remaining:{num} credits', { 'num': formatNumberWithCommas(points) })
-                                }
+                                {t('common.remaining_credits', 'Remaining credits')} : {formatNumberWithCommas(points)}
                             </div>
                             {
                                 (platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
-                                    <div className='link cursor-pointer' onClick={signOut} >
+                                    <div className='link cursor-pointer w-full text-center' onClick={signOut} >
                                         {
                                             t('common.sign_out', 'Sign out')
                                         }
                                     </div>
                                 )
                             }
-                        </p>
+                        </div>
                     )
                 }
                 {

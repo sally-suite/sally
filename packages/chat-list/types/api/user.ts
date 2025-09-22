@@ -1,5 +1,5 @@
 import { IUserOrderState } from "chat-list/types/license";
-import { IApiLimit, IPlan, IUserMessage } from "chat-list/types/user";
+import { IApiLimit, IPlan, IUserMessage, IUserMonthlyQuota } from "chat-list/types/user";
 import { IAgent } from "../agent";
 import { IConversation } from "../conversation";
 
@@ -22,4 +22,5 @@ export interface IUserService {
     getPlan?: (id: string) => Promise<IPlan>;
     removePlan?: (id: string) => Promise<void>;
     getPlanList?: () => Promise<IPlan[]>;
+    getMonthlyQuota?: () => Promise<IUserMonthlyQuota>;
 }

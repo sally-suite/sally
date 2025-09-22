@@ -17,7 +17,12 @@
   "common.change_language": "تغيير اللغة",
   "common.video_tutorials": "دروس الفيديو",
   "common.follow_sheet_chat": "متابعة دردشة الورقة",
-  "common.remaining_calls": "المتبقي: {{num}} نقاط",
+  "common.remaining_credits": "الأرصدة المتبقية",
+  "common.used": "المستخدم",
+  "common.total": "الإجمالي",
+  "common.usage_rate": "معدل الاستخدام",
+  "common.used_tip": "إرسال رسالة سيستهلك الرصيد. يرجى مراجعة قائمة النماذج لمعرفة مقدار الاستهلاك.",
+  "common.expires_on": "تاريخ الانتهاء",
   "common.plans_pricing": "الخطط والأسعار",
   "common.sponsor": "لقد تم طردي. هل يمكنك أن تكفلني بخمسة دولارات لشراء همبرغر🍔؟ بارك الله فيك! 🙏.",
   "common.set_openai_key": "تعيين مفتاح OpenAI",
@@ -243,5 +248,16 @@
   "sheet.context.sample_data_suggestion": "عند إنشاء الجداول المحورية أو استخدام مفسر الشيفرة لتحرير البيانات وتلخيصها، يوصى باستخدام خيار بيانات العينة.",
   "sheet.context.full_data": "البيانات الكاملة",
   "sheet.context.full_data_tip": "سيتم إرسال جميع صفوف البيانات المحددة إلى Sally.",
-  "sheet.context.full_data_suggestion": "عندما ترغب في أن تقوم Sally بمعالجة بيانات الجدول مباشرة، يُوصى باستخدام البيانات الكاملة، ولكن كن حذرًا من حجم البيانات."
+  "sheet.context.full_data_suggestion": "عندما ترغب في أن تقوم Sally بمعالجة بيانات الجدول مباشرة، يُوصى باستخدام البيانات الكاملة، ولكن كن حذرًا من حجم البيانات.",
+  "license": {
+    "activate": "تفعيل",
+    "expiredTitle": "انتهت صلاحية النسخة",
+    "expiredMessage": "النسخة الحالية الخاصة بك انتهت صلاحيتها",
+    "expiredDescription": "يرجى التحديث إلى أحدث إصدار لمتابعة استخدام جميع الميزات.<br />إذا كنت قد اشتريت نسخة جديدة، يرجى إدخال مفتاح التفعيل للتجديد.",
+    "inputPlaceholder": "أدخل مفتاح التفعيل",
+    "confirmText": "تأكيد",
+    "activateNow": "تفعيل الآن",
+    "remindLater": "ذكرني لاحقًا",
+    "footerNote": "بعد إدخال مفتاح التفعيل سيتم التحقق منه وتجديده تلقائيًا لضمان استمرار استخدام الميزات."
+  }
 }

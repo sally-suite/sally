@@ -4,7 +4,7 @@ import { sleep } from 'chat-list/utils';
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
 import { getLocalStore, setLocalStore } from 'chat-list/local/local'
-import { IApiLimit, IUserMessage } from 'chat-list/types/user';
+import { IApiLimit, IUserMessage, IUserMonthlyQuota } from 'chat-list/types/user';
 import { IAgent } from 'chat-list/types/agent';
 
 class UserService implements IUserService {
@@ -65,7 +65,9 @@ class UserService implements IUserService {
     getPoints = async () => {
         return await api.getPoints({});
     }
-
+    getMonthlyQuota = async (): Promise<IUserMonthlyQuota> => {
+        return await api.getMonthlyQuota({});
+    }
 }
 
 export default new UserService();

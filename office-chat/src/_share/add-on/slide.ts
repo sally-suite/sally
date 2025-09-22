@@ -156,6 +156,24 @@ export const getSelectedText = async (): Promise<string> => {
     })
 }
 
+export const getSelectedText2 = async (): Promise<string> => {
+    return new Promise((resolve, reject) => {
+        console.log('select-image')
+        Office.context.document.getSelectedDataAsync(Office.CoercionType.Image, (asyncResult) => {
+            if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
+                resolve(asyncResult.value as string)
+                console.log('image')
+                console.log(asyncResult.value)
+                return asyncResult.value;
+            } else {
+                resolve('');
+                // reject(asyncResult.error);
+            }
+        })
+    })
+}
+
+
 export const getDocumentContent = async () => {
     return '';
 }
@@ -196,41 +214,23 @@ export const registSelectEvent = (callback: (text: string) => void) => {
     }
 }
 
-export const getSelectedImageInfo = (): Promise<{ title: string, description: string }> => {
-    // return PowerPoint.run(async (context) => {
-    //     const range = context.presentation.getSelectedShapes();
-    //     await context.sync();
-
-    //     const images = range.inlinePictures;
-    //     await context.load(images);
-
-    //     await context.sync();
-    //     if (images.items.length > 0) {
-    //         const image = images.items[0];
-    //         image.load(['altTextTitle', 'altTextDescription']);
-    //         await context.sync();
-    //         return {
-    //             title: image.altTextTitle,
-    //             description: image.altTextDescription
-    //         }
-    //     }
-    //     return null;
-    // });
-
-    // return new Promise((resolve, reject) => {
-    //     Office.context.document.getSelectedDataAsync(Office.CoercionType.Image,
-    //         (asyncResult) => {
-    //             if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
-    //                 console.log(asyncResult.value)
-    //                 resolve(null);
-    //             } else {
-    //                 reject(asyncResult.error);
-    //             }
-    //         }
-    //     );
-    // })
-    return null;
+export async function getSelectedImageInfo() {
+    return new Promise((resolve, reject) => {
+        Office.context.document.getSelectedDataAsync(Office.CoercionType.Image, (asyncResult) => {
+            if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
+                resolve({
+                    title: '',
+                    description: '',
+                    src: asyncResult.value,
+                })
+            } else {
+                resolve(null);
+                // reject(asyncResult.error);
+            }
+        })
+    })
 }
+
 
 export async function generateSlide1(elements: Slide[]) {
 

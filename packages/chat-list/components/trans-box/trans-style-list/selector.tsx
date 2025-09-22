@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import DropdownMenu from '../dropdown-menu'
 import { ChevronDown } from 'lucide-react';
 import Button from '../button';
+import { cn } from 'chat-list/lib/utils';
+
 export type ILangItem = {
     value: string;
     text: string;
@@ -19,6 +21,7 @@ interface LangSelectorProps {
 const LangSelector: React.FC<LangSelectorProps> = ({ value, className = '', onChange }) => {
     const { t } = useTranslation('translate');
     const [options, setOptions] = useState([])
+    const [menuOpen, setMenuOpen] = useState(false)
 
     useEffect(() => {
         setOptions(TRANSLATE_STYLE.map((item) => ({
@@ -36,14 +39,21 @@ const LangSelector: React.FC<LangSelectorProps> = ({ value, className = '', onCh
         //         ))}
         //     </select>
         // </div>
-        <DropdownMenu options={options} onChange={onChange}  >
+        <DropdownMenu options={options} trigger='click' onChange={onChange}
+            onOpen={() => {
+                setMenuOpen(true);
+            }}
+            onClose={() => {
+                setMenuOpen(false);
+            }}
+        >
             <Button className='flex flex-row items-center h-8 py-0 px-2'>
 
                 <div className='flex flex-row select-none items-center text-sm'>
                     <span className='mr-1'>
                         {value ? t(`tone.${value}`) : "Select tone"}
                     </span>
-                    <span className='hover:rotate-180 transition-all duration-200 ease-in-out' >
+                    <span className={cn('transition-all duration-300 ease-in-out', menuOpen && 'rotate-180')} >
                         <ChevronDown height={16} width={16} />
                     </span>
                 </div>

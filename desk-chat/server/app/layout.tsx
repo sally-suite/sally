@@ -1,6 +1,7 @@
 import "./globals.css";
 import "@/public/css/common.css";
 import "@/public/css/menu-button.css";
+import AuthProvider from "@/components/AuthProvider";
 
 import type { Metadata } from "next";
 import { AlertProvider } from "@/components/Alert";
@@ -41,7 +42,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <AlertProvider>
-          {children}
+          <AuthProvider> {children}</AuthProvider>
         </AlertProvider>
       </body>
     </html>

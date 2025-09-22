@@ -199,7 +199,7 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
 
 }
 
-export const getSelectedText = async (): Promise<string> => {
+export const getSelectedText2 = async (): Promise<string> => {
 
     const selected = await getDocumentSelectedText();
 
@@ -218,6 +218,81 @@ export const getSelectedText = async (): Promise<string> => {
     } else {
         return selection.text;
     }
+}
+export const getSelectedText = async (): Promise<string> => {
+
+    const selected = await getDocumentSelectedText();
+
+    if (selected && selected.latexVersion) {
+        return selected.latexVersion;
+    }
+
+    // return selection.text;
+    const context = await Word.run(async (context) => context)
+    var selection = context.document.getSelection();
+    selection.load(['isEmpty', 'text', 'inlinePictures'])
+
+    await context.sync()
+    if (selection.isEmpty) {
+        return "";
+    } else {
+        return selection.text?.trim();
+    }
+
+    // const images = selection.inlinePictures;
+    // // 加载你想要访问的属性，比如宽高、格式、Base64 等
+    // images.load(["items", "items/imageFormat", "items/width", "items/height", "items/getBase64ImageSrc"]);
+
+    // await context.sync();
+
+    // if (images.items.length > 0) {
+    //     const firstImage = images.items[0];
+    //     console.log("选中的是图片");
+    //     console.log("格式:", firstImage.imageFormat);
+    //     console.log("宽:", firstImage.width, "高:", firstImage.height);
+    //     // 如果需要 base64 数据
+    //     const base64Result = firstImage.getBase64ImageSrc();
+    //     await context.sync();
+    //     console.log("图片的 Base64:", base64Result.value);
+    //     return base64Result.value;
+    // }
+    // await context.sync()
+
+    // return selection.text.trim();
+
+    // return Word.run(async (context) => {
+
+    //     var range = context.document.getSelection();
+    //     range.load(['isEmpty', 'text'])
+    //     await context.sync()
+    //     if (range.isEmpty) {
+    //         return "";
+    //     }
+
+    //     if (range.text.trim()) {
+    //         return range.text.trim();
+    //     }
+
+    //     // 获取图片
+    //     const images = range.inlinePictures;
+    //     await context.load(images);
+    //     await context.sync();
+    //     // console.log(images.items.length)
+    //     if (images.items.length > 0) {
+    //         const image = images.items[0];
+    //         image.load(['altTextTitle', 'altTextDescription', 'width', 'height']);
+    //         await context.sync();
+    //         // console.log("Selected image: " + image.altTextTitle);
+    //         const result = image.getBase64ImageSrc();
+    //         await context.sync();
+    //         // console.log(result)
+    //         const mimeType = "image/png";
+    //         const dataUrl = `data:${mimeType};base64,${result.value}`;
+    //         // console.log(('data' + result.value))
+    //         return dataUrl;
+    //     }
+    //     return '';
+    // })
 }
 
 export const getDocumentContent = async () => {
@@ -292,9 +367,15 @@ export const getSelectedImageInfo = (): Promise<{ title: string, description: st
             const image = images.items[0];
             image.load(['altTextTitle', 'altTextDescription']);
             await context.sync();
+            const result = image.getBase64ImageSrc();
+            await context.sync();
+            // console.log(result)
+            const mimeType = "image/png";
+            const dataUrl = `data:${mimeType};base64,${result.value}`;
             return {
                 title: image.altTextTitle,
-                description: image.altTextDescription
+                description: image.altTextDescription,
+                src: dataUrl
             }
         }
         return null;
@@ -539,7 +620,7 @@ export async function setParagraphStyle(options: ParagraphStyle) {
                 await context.sync();
 
                 const text = paragraph.text;
-                console.log(text)
+                // console.log(text)
                 if (text.includes('\u000B')) {
                     // 替换成换行符或空格，根据需要调整
                     const newText = text.replace(/\u000B/g, '\n'); // 或使用 ' ' 空格
@@ -834,7 +915,7 @@ export async function setImageStyle(style: {
     try {
         // 获取Word应用程序上下文
         await Word.run(async (context) => {
-            console.log("context", context)
+            // console.log("context", context)
 
             // 获取文档中的所有图片
             const pictures = context.document.body.inlinePictures
@@ -843,7 +924,7 @@ export async function setImageStyle(style: {
             // 使用默认的页面可用宽度
             // A4页面宽度约595点，减去左右边距各72点，可用宽度约451点
             const availableWidth = 451 // 约6.25英寸，适用于大多数标准文档
-            console.log("Using default available page width:", availableWidth)
+            // console.log("Using default available page width:", availableWidth)
             pictures.load("items")
             await context.sync()
             // 遍历所有图片并应用样式
@@ -854,7 +935,7 @@ export async function setImageStyle(style: {
                 context.load(picture, ["width", "height"])
                 await context.sync()
 
-                console.log(`Picture ${i + 1} - Original width: ${picture.width}, Available width: ${availableWidth}`)
+                // console.log(`Picture ${i + 1} - Original width: ${picture.width}, Available width: ${availableWidth}`)
 
                 // 应用对齐方式
                 switch (style.alignment) {

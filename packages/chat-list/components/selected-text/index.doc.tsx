@@ -10,7 +10,7 @@ export default function index(props: ISelectedTextProps) {
     // const { onSelect } = props;
     // const { t } = useTranslation();
     const lastText = useRef({ text: '' });
-    const { setDataContext, dataContext, messages } = useChatState();
+    const { setDataContext, dataContext, messages, } = useChatState();
     // const [text, setText] = useState('');
 
     const updateContext = async () => {

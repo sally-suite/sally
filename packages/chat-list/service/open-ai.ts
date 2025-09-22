@@ -168,6 +168,7 @@ export const chatStream = async (body: any, callback: any) => {
             if (data.choices && data.choices.length > 0) {
                 const choice = data.choices[0];
                 const content = choice.delta?.content;
+                const images = choice.delta?.images;
                 const reasoning_content = choice.delta?.reasoning_content;
                 const toolCalls = choice.delta?.tool_calls;
 
@@ -183,6 +184,11 @@ export const chatStream = async (body: any, callback: any) => {
                     res.delta.content = content;
                 } else {
                     res.delta.content = "";
+                }
+
+                if (images != undefined) {
+                    res.delta.images = images;
+                    res.images = images;
                 }
 
                 if (toolCalls != undefined) {
@@ -207,7 +213,7 @@ export const chatStream = async (body: any, callback: any) => {
     } catch (error) {
         // 可以在这里处理异常，例如上报错误，显示错误提示等
         console.error('Request failed:', error);
-        console.log(error.stack);
+        // console.log(error.stack);
         if (error.code == 403 || error.code == 401) {
             fail(error.message)
         }

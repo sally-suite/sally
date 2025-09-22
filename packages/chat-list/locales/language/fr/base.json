@@ -17,7 +17,12 @@
     "common.change_language": "Changer de langue",
     "common.video_tutorials": "Tutoriels Vidéo",
     "common.follow_sheet_chat": "Suivre le Chat de la Feuille",
-    "common.remaining_calls": "Restant : {{num}} jetons",
+    "common.remaining_credits": "Crédits restants",
+    "common.used": "Utilisé",
+    "common.total": "Total",
+    "common.usage_rate": "Taux d'utilisation",
+    "common.used_tip": "L'envoi d'un message consomme des crédits. Veuillez consulter la liste des modèles pour connaître le montant exact.",
+    "common.expires_on": "Date d'expiration",
     "common.plans_pricing": "Plans et Tarifs",
     "common.sponsor": "J'ai été licencié. Pouvez-vous me sponsoriser 5 $ pour un hamburger🍔? Que Dieu vous bénisse!🙏",
     "common.set_openai_key": "Définir la clé OpenAI",
@@ -215,5 +220,16 @@
     "sheet.context.sample_data_suggestion": "Lors de la génération de tableaux croisés dynamiques ou de l'utilisation de l'interpréteur de code pour modifier et résumer des données, il est recommandé d'utiliser l'option Données d'exemple.",
     "sheet.context.full_data": "Données complètes",
     "sheet.context.full_data_tip": "Toutes les lignes de données sélectionnées seront envoyées à Sally.",
-    "sheet.context.full_data_suggestion": "Lorsque vous souhaitez que Sally traite directement les données du tableau, il est recommandé d'utiliser les données complètes, mais soyez attentif à la taille des données."
+    "sheet.context.full_data_suggestion": "Lorsque vous souhaitez que Sally traite directement les données du tableau, il est recommandé d'utiliser les données complètes, mais soyez attentif à la taille des données.",
+    "license": {
+        "activate": "Activer",
+        "expiredTitle": "Version expirée",
+        "expiredMessage": "Votre version actuelle a expiré",
+        "expiredDescription": "Veuillez mettre à jour vers la dernière version pour continuer à utiliser toutes les fonctionnalités.<br />Si vous avez acheté une nouvelle version, veuillez entrer la clé de licence pour renouveler.",
+        "inputPlaceholder": "Entrez la clé de licence",
+        "confirmText": "Confirmer",
+        "activateNow": "Activer maintenant",
+        "remindLater": "Me le rappeler plus tard",
+        "footerNote": "Après avoir entré la clé de licence, elle sera automatiquement vérifiée et renouvelée pour assurer la continuité des fonctionnalités."
+    }
 }

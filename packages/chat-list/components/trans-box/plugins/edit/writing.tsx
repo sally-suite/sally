@@ -25,8 +25,6 @@ import DropdownMenu from '../../dropdown-menu';
 import { cn } from 'chat-list/lib/utils';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import Menu from './menu';
-// import sample from './sample.md'
-
 
 type IStatus = 'inputing' | 'processing' | 'completed';
 
@@ -48,6 +46,7 @@ const App = (props: IPluginComponentProps) => {
   const inputRef = useRef(selectedText);
   const otherInputRef = useRef(null);
   const [params, setParams] = useState(defaultParams);
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const stopRef = useRef(null);
   const { t } = useTranslation(['side', 'translate'])
@@ -90,7 +89,8 @@ const App = (props: IPluginComponentProps) => {
     }
     setCurrentAction(null);
     setStatus('processing');
-    await writing(outputText || selectedText, otherRequest, (done, result, stop) => {
+    const tpl = `${otherRequest}\n\n"""\n\n{{input}}\n\n"""`
+    await writing(outputText || selectedText, tpl, (done, result, stop) => {
       stopRef.current = stop;
       setOutputText(result.content);
       scrollToEnd();
@@ -102,15 +102,17 @@ const App = (props: IPluginComponentProps) => {
         }, 1000)
       }
     })
+
   }
 
   const scrollToEnd = useCallback(throttle(() => {
     resultRef.current?.scrollTo({ top: resultRef.current?.scrollHeight, behavior: 'smooth' });
   }, 200), [resultRef.current]);
 
-  const onInsertImage = async (img: HTMLImageElement, base64: string) => {
+  const onInsertImage = useCallback(async (img: HTMLImageElement, base64: string) => {
     await insertImage(selectedRange, img, base64);
-  }
+  }, [selectedRange]);
+
   const execAction = async (code: any) => {
 
     setStatus('processing');
@@ -150,6 +152,10 @@ const App = (props: IPluginComponentProps) => {
         }, 1000)
       }
     })
+
+    // setOutputText(testMd)
+    // scrollToEnd();
+    // setStatus('completed');
 
     // setTimeout(() => {
     //   setOutputText(sample)
@@ -260,7 +266,9 @@ const App = (props: IPluginComponentProps) => {
     }
     inputRef.current = selectedText;
   }, [selectedText])
+
   const Icon = params.icon;
+
   return (
     <Container
       title={t('writing')}
@@ -272,12 +280,12 @@ const App = (props: IPluginComponentProps) => {
       onPositionChange={onPositionChange}
       onClose={onClose}
     >
-      <div className='text-base flex flex-col w-full'>
+      <div className='text-base flex flex-col w-full space-y-2'>
         <div className='bg-gray-100 p-2 rounded overflow-hidden text-ellipsis whitespace-nowrap text-sm'>
           {selectedText ? `[${selectedText.length}]${selectedText}` : t("no_text_selected")}
         </div>
         {
-          (status === 'processing' || status == 'completed' || status == 'inputing') && (
+          (status === 'processing' || status == 'completed') && (
             <div className='py-1 flex flex-col max-h-96'>
               {
                 status == 'processing' && (
@@ -290,7 +298,6 @@ const App = (props: IPluginComponentProps) => {
                 outputText && outputType.value == 'plain' && (
                   <div ref={resultRef} className='p-0 flex-1 overflow-auto'>
                     <Markdown
-                      selectedRange={selectedRange}
                       copyContentBtn={false}
                       onInsertImage={onInsertImage}
                     >
@@ -327,23 +334,31 @@ const App = (props: IPluginComponentProps) => {
         {
           (status == 'completed' || status == 'inputing') && (
             <div className=" relative flex flex-row items-center justify-center space-x-1">
-              <Button onClick={regenerate} className='flex flex-row items-center h-8 py-0 px-2 user-select-none border-primary'>
-                <Icon width={16} height={16} />
-                <Menu
-                  onActive={(params) => {
-                    setParams(params);
-                  }}
-                >
+              <Menu
+                trigger='click'
+                onActive={(params) => {
+                  setParams(params);
+                }}
+                className='w-auto'
+                onOpen={() => {
+                  setMenuOpen(true);
+                }}
+                onClose={() => {
+                  setMenuOpen(false);
+                }}
+              >
+                <Button className='flex flex-row items-center h-8 py-0 px-2 user-select-none '>
+                  <Icon width={16} height={16} />
                   <span className='border-l border-gray-300 pl-2 h-full flex items-center'>
-                    <span className='hover:rotate-180 transition-all duration-200 ease-in-out' >
+                    <span className={cn(' transition-all duration-300 ease-in-out', menuOpen && 'rotate-180')} >
                       <ChevronDown height={16} width={16} />
                     </span>
                   </span>
-                </Menu>
-              </Button>
+                </Button>
+              </Menu>
               <Input
                 ref={otherInputRef}
-                className='h-8 outline-none focus:outline-none pr-6 rounded-sm'
+                className='flex-1 h-8 outline-none focus:outline-none pr-6 rounded-sm'
                 id="sally-input"
                 value={otherRequest}
                 onChange={e => {
@@ -371,7 +386,7 @@ const App = (props: IPluginComponentProps) => {
           )
         }
       </div>
-    </Container>
+    </Container >
   );
 };
 

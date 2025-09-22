@@ -119,6 +119,25 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     setFileList(newFiles);
   }, [fileList]);
 
+  // 处理粘贴事件
+  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    e.preventDefault();
+
+    // 获取剪贴板数据
+    const clipboardData = e.clipboardData || (window as any).clipboardData;
+    // const items = clipboardData.items;
+    const files = clipboardData.files;
+    const filesArray = Array.from(files) as File[];
+    if (filesArray.length > 0) {
+      setFileList([...fileList, ...filesArray]);
+    }
+  };
+  const handleDrop = (e) => {
+    e.preventDefault();
+    const files = e.dataTransfer.files;
+    const filesArray = Array.from(files) as File[];
+    setFileList([...fileList, ...filesArray]);
+  };
 
   const leftActions: IconButtonProps[] = useMemo(() => {
     let leftActions: IconButtonProps[] = [];

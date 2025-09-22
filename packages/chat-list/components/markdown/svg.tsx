@@ -71,7 +71,7 @@ export default function Svg(props: any) {
     }, []);
     return (
 
-        <div className='flex flex-row items-start justify-center relative ' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
+        <div className=' flex flex-row items-start justify-center relative ' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
             {
                 !imageData.dataUrl && (
                     <svg ref={container} style={{
@@ -95,9 +95,9 @@ export default function Svg(props: any) {
                         title={t('common.insert_to_doc')}
                         onClick={onInsert}
                         icon={FileOutput}
-                        className=' w-auto ml-0 px-1 py-3 border-none  absolute left-1 bottom-1 '
+                        className=' w-auto ml-0 px-1 py-3 border-none  absolute top-1 right-1 '
                     >
-                        {t('common.insert')}
+                        {/* {t('common.insert')} */}
                     </IconButton>
                 )
             }

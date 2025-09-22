@@ -8,6 +8,13 @@ import { iniDatabase } from "@/service/database";
 import { getAccessKey } from "@/service/access";
 import { verifyLicense } from '@/utils/license';
 
+interface LicenseCache {
+    data: any;
+    expiresAt: number; // 使用License的实际过期时间
+}
+
+let licenseCache: LicenseCache | null = null;
+
 export async function POST(req: Request) {
     // const token = await getAccessKey('empty');
     // if (!token) {
@@ -41,6 +48,13 @@ export async function POST(req: Request) {
     //         exp: Date.now() + 999999999
     //     }
     // });
+    if (licenseCache && Date.now() < licenseCache.expiresAt) {
+        return NextResponse.json({
+            code: 0,
+            data: licenseCache.data,
+            cached: true
+        });
+    }
 
     await iniDatabase();
     const token = await getAccessKey('empty');
@@ -49,9 +63,10 @@ export async function POST(req: Request) {
     }
 
     const result = await verifyLicense(token);
+
     if (result.valid) {
-        return NextResponse.json({
-            code: 0,
+        // 更新缓存，使用License的实际过期时间
+        licenseCache = {
             data: {
                 type: 1,
                 state: 'paid',
@@ -61,7 +76,12 @@ export async function POST(req: Request) {
                 points: 999999,
                 exp: Date.now() + 999999999,
                 key: token
-            }
+            },
+            expiresAt: result.expiry || (Date.now() + 24 * 60 * 60 * 1000 * 30) // 如果没有提供expiry，默认缓存一天
+        };
+        return NextResponse.json({
+            code: 0,
+            data: licenseCache.data
         });
     }
     // return 401

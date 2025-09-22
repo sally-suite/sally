@@ -52,7 +52,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         setSelectedModel(model.name);
         setModel(model.name);
         setProvider(model.provider);
-        const id = `${model.provider}_${model.id}`;
+        const id = `${model.provider}_${model.name}`;
         await setCurrentModelConfigId(id);
 
         await setModelConfig(id, {
@@ -69,9 +69,15 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
     const renderModelList = (item: any) => {
         return (
             <div key={item.id}
-                className={cn(
-                    "h-auto cursor-pointer hover:bg-gray-100 p-1 rounded-md select-none",
-                    selectedModel === item.name && "bg-gray-100"
+                // className={cn(
+                //     "h-auto cursor-pointer hover:bg-gray-100 p-1 rounded-md select-none",
+                //     selectedModel === item.name && "bg-gray-100"
+                // )}
+                className={cn("cursor-pointer rounded-md border transition-all duration-200 hover:bg-blue-50 hover:border-blue-300 p-2",
+                    selectedModel === item.name
+                        ? 'bg-blue-50 border-blue-300 shadow-sm'
+                        : 'bg-white border-gray-200',
+                    item.disabled && 'opacity-50 cursor-not-allowed'
                 )}
                 onClick={() => handleModelSelect(item)}
             >
@@ -129,19 +135,24 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         setModels(list);
         // setModelList(list);
         if (list.length > 0) {
-            const model = list[0];
-            setModel(model.name);
-            setSelectedModel(model.name);
-            setProvider(model.provider);
+            let mod;
+            if (model) {
+                mod = list.find(m => m.name === model);
+            } else {
+                mod = list[0];
+            }
+            setModel(mod.name);
+            setSelectedModel(mod.name);
+            setProvider(mod.provider);
 
-            const id = `${model.provider}_${model.id}`;
+            const id = `${mod.provider}_${mod.name}`;
             await setCurrentModelConfigId(id);
 
             await setModelConfig(id, {
-                provider: model.provider,
-                model: model.name,
+                provider: mod.provider,
+                model: mod.name,
                 apiKey: 'apikey',
-                baseUrl: model.baseUrl || '',
+                baseUrl: mod.baseUrl || '',
                 custom: true
             });
         }
@@ -149,7 +160,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
 
     useEffect(() => {
         init();
-    }, [])
+    }, [model])
 
     return (
         <div className="w-full max-w-md">

@@ -1,6 +1,6 @@
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, QuickReplyItem, Sender } from "chat-list/types/message";
 import { ReactNode } from "react";
-import { adaptToolArguments, extractToolJsonDataFromMd, memoize, removeMentions, sleep, snakeToWords, template, uuid } from "chat-list/utils";
+import { adaptToolArguments, blobToBase64Image, extractToolJsonDataFromMd, memoize, removeMentions, resizeImg, sleep, snakeToWords, template, uuid } from "chat-list/utils";
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
 import React from "react";
 import { IUserState } from "./user";
@@ -698,6 +698,27 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //         return await this.handleAgentCall(message, result, toolMap, dataContext);
     //     }
     // }
+    convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {
+        const { type, text, files } = message;
+        const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
+            const base64 = await blobToBase64Image(file);
+            const url = await resizeImg(base64, 512, 512);
+            // console.log(url)
+            return {
+                type: 'image_url',
+                image_url: {
+                    url
+                }
+            };
+        });
+
+        const images = await Promise.all(ps);
+        const msgs: any = [{ type: 'text', text: text }, ...images];
+        return {
+            role: 'user',
+            content: msgs
+        };
+    };
     async onReceive(message: IChatMessage, options: IChatOptions = { stream: true }) {
 
         const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg, provider } = this.context;
@@ -851,12 +872,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }, async (done: boolean, res: IChatResult, abort) => {
                     this.abort = abort;
                     isStream = true;
-                    if (!res || (!res.content && !res.reasoning_content)) {
+
+                    if (!res || (!res.content && !res.reasoning_content && (!res.images || res.images.length == 0))) {
                         return;
                     }
 
                     const content = res.reasoning_content ? `${res.reasoning_content}\n\n----\n\n${res.content}` : res.content;
-                    if (!done && (res.content || res.reasoning_content)) {
+                    if (!done && (res.content || res.reasoning_content || (res.images && res.images.length > 0))) {
                         if (!isAppend) {
                             setStatus('processing');
                             resMsg.content = content
@@ -874,8 +896,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     if (done) {
 
                         setStatus('done');
-                        if (res.content) {
+                        if (content) {
                             resMsg.content = content;
+                            updateMsg(resMsg._id, resMsg);
+                        }
+                        if (res?.images?.length > 0) {
+                            const imgStr = res.images.map((img: any) => {
+                                return `![image](${img?.image_url?.url})`
+                            }).join('\n');
+                            resMsg.content = content ? content + '\n\n' + imgStr : imgStr;
                             updateMsg(resMsg._id, resMsg);
                         }
                         isAppend = false;
@@ -908,14 +937,29 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     if (agentCalls && agentCalls.length > 0) {
                         return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap);
                     }
-                } else if (result.content) {
-                    this.push({ role: 'assistant', content: result.content });
+                } else if (result.content || result.images?.length > 0) {
+
+                    if (result.images?.length > 0) {
+                        this.push({ role: 'assistant', content: result.content, images: result.images });
+                    } else {
+                        this.push({ role: 'assistant', content: result.content });
+                    }
 
                     if (!isStream) {
                         // this.push({ role: 'assistant', content: result.content });
-                        const msg = this.buildChatMessage(result.content);
-                        appendMsg(msg);
-                        return msg;
+                        if (result.content || result.images?.length > 0) {
+                            const content = result.content;
+                            const msg = this.buildChatMessage(content);
+                            if (result.images?.length > 0) {
+                                const imgStr = result.images.map((img: any) => {
+                                    return `![image](${img?.image_url?.url})`
+                                }).join('\n');
+
+                                msg.content = content ? content + '\n\n' + imgStr : imgStr;
+                            }
+                            appendMsg(msg);
+                        }
+                        return;
                     } else {
                         return this.buildChatMessage(result.content);
                     }
@@ -1172,13 +1216,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }, async (done: boolean, res: IChatResult, abort) => {
                     this.abort = abort;
 
-                    if (!res || (!res.content && !res.reasoning_content)) {
+                    if (!res || (!res.content && !res.reasoning_content && (!res.images || res.images.length == 0))) {
                         return;
                     }
 
                     const content = res.reasoning_content ? `${res.reasoning_content}\n\n----\n\n${res.content}` : res.content;
 
-                    if (!done && (res.content || res.reasoning_content)) {
+                    if (!done && (res.content || res.reasoning_content || (res.images && res.images.length > 0))) {
                         if (!isAppend) {
                             setStatus('processing');
                             resMsg.content = content
@@ -1193,6 +1237,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         setStatus('done');
                         if (res.content) {
                             resMsg.content = content
+                            updateMsg(resMsg._id, resMsg);
+                        }
+                        if (res?.images?.length > 0) {
+                            const imgStr = res.images.map((img: any) => {
+                                return `![image](${img?.image_url?.url})`
+                            }).join('\n');
+                            resMsg.content = content ? content + '\n\n' + imgStr : imgStr;
                             updateMsg(resMsg._id, resMsg);
                         }
                         isAppend = false;
@@ -1244,10 +1295,11 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     }
 
                 } else {
-                    this.push({
-                        role: 'assistant',
-                        content: result.content
-                    });
+                    if (result?.images?.length > 0) {
+                        this.push({ role: 'assistant', content: result.content, images: result.images });
+                    } else {
+                        this.push({ role: 'assistant', content: result.content });
+                    }
                     break;
                 }
             }

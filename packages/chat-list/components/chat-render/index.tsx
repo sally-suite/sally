@@ -60,12 +60,13 @@ const App = (props: IChatListProps) => {
     newChat,
     mode,
     setMode,
-    placeholder
+    placeholder,
+    setFileList,
+    fileList
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
-
-    const { type, content, card, files, text, role } = msg;
+    const { type, content, card, files, text, role, } = msg;
 
     let contentNode;
 
@@ -151,6 +152,28 @@ const App = (props: IChatListProps) => {
     }
   }
 
+  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+
+    // 获取剪贴板数据
+    const clipboardData = e.clipboardData || (window as any).clipboardData;
+    // const items = clipboardData.items;
+    const files = clipboardData.files;
+    const filesArray = Array.from(files) as File[];
+    if (filesArray.length > 0) {
+      e.preventDefault();
+      setFileList([...fileList, ...filesArray]);
+    }
+  };
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    const files = e.dataTransfer.files;
+    const filesArray = Array.from(files) as File[];
+    if (filesArray.length > 0) {
+      e.preventDefault();
+      setFileList([...fileList, ...filesArray]);
+    }
+  };
+
+
   function renderInputContext() {
     if (docType == 'doc' || docType == 'slide' || docType == 'side') {
       return (
@@ -225,7 +248,10 @@ const App = (props: IChatListProps) => {
   }
 
   return (
-    <div className={cn('flex flex-col h-screen relative bg-white', className)}>
+    <div className={cn('flex flex-col h-screen relative bg-white', className)}
+      onPaste={handlePaste}
+      onDrop={handleDrop}
+    >
       {
         docType !== 'chat' && (
           <ChatHeader />
@@ -245,7 +271,6 @@ const App = (props: IChatListProps) => {
         messages.length > 0 && (
           <MessageList
             className='flex-1 flex flex-col overflow-auto'
-            onClear={onClearMessage}
             messages={messages}
             renderMessageContent={renderMessageContent}
           />

@@ -1,4 +1,4 @@
-import { ArrowUpFromLine, Languages, Plus, Trash } from 'lucide-react'
+import { ArrowUpFromLine, ChevronDown, Languages, Plus, Trash } from 'lucide-react'
 import DropdownMenu from '../../dropdown-menu'
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,12 +6,15 @@ import { IIconButtonProps } from '../types'
 import useDir from '../../store/useDir'
 import { Input } from 'chat-list/components/ui/input'
 import useLanguages from './useLanguages'
+import useChromeStore from 'chat-list/hook/useChromeStore'
+import { cn } from 'chat-list/lib/utils'
 
-export default function menu(props: IIconButtonProps) {
-    const { onActive, children, className } = props;
+export default function menu(props: IIconButtonProps & { onOpen?: () => void, onClose?: () => void }) {
+    const { onActive, children, className, trigger = 'none', onClose, onOpen } = props;
     const { t } = useTranslation(['latex']);
     const { dir } = useDir()
     // const [options, setOptions] = useState([]);
+    const [isOpen, setIsOpen] = useState(false)
     const {
         langs,
         setLangs,
@@ -20,10 +23,12 @@ export default function menu(props: IIconButtonProps) {
         setTop,
         loading
     } = useLanguages();
+    const { value: currentLang, setValue: setCurrentLang } = useChromeStore<{ value: string, text: string }>('sally-top-languages', null)
     // const { value: topLangs, setValue: setTopLangs, loading } = useChromeStore<{ value: string, text: string }[]>('sally-top-languages', [])
     const [lang, setLang] = useState('')
     const onMenuSelect = (value: string, subValue?: string) => {
-        // // console.log(value)
+        const item = langs.find(p => p.value == value);
+        setCurrentLang(item);
         // const tool = options.find((item) => item.value === value)
         // // 获取鼠标位置
         // const { left, top } = getCenterPosition(450, 500);
@@ -31,6 +36,14 @@ export default function menu(props: IIconButtonProps) {
         // setAction({ code: value, name: tool?.text || '' })
         // const icon = options.find((item) => item.value === value);
         onActive?.({ code: value, subCode: subValue }, null)
+    }
+    const onTranslate = (e: Event) => {
+        e.stopPropagation();
+        if (currentLang) {
+            onActive?.({ code: currentLang.value, subCode: '' }, null)
+        } else {
+            setIsOpen(true)
+        }
     }
     const onUpCick = (value: string, e: Event) => {
         e.stopPropagation();
@@ -50,8 +63,30 @@ export default function menu(props: IIconButtonProps) {
             removeLang(value);
         }
     }
+    const handleMouseEnter: React.MouseEventHandler<HTMLSpanElement> = (e) => {
+        e.stopPropagation();
+        setIsOpen(true)
+    };
+    const handleMouseEnter2: React.MouseEventHandler<HTMLSpanElement> = (e) => {
+        e.stopPropagation();
+        if (!currentLang) {
+            setIsOpen(true)
+        }
+    };
+    const handleMouseLeave: React.MouseEventHandler<HTMLSpanElement> = (e) => {
+        // e.stopPropagation();
+        // setIsOpen(false)
+    };
+    const menuClose = () => {
+        setIsOpen(false);
+        onClose?.()
+    }
     return (
         <DropdownMenu
+            open={isOpen}
+            trigger={trigger}
+            onClose={menuClose}
+            onOpen={onOpen}
             className={className}
             options={langs}
             onChange={onMenuSelect}
@@ -113,7 +148,32 @@ export default function menu(props: IIconButtonProps) {
                 )
             }}
         >
-            {children ? children : <Languages height={16} width={16} />}
+            {children ? children : (
+                <div className='flex flex-row items-center space-x-1 px-2'
+                    onClick={onTranslate}
+                    onMouseEnter={handleMouseEnter2}
+                >
+                    <Languages height={16} width={16} />
+                    {
+                        currentLang && (
+                            <div className='flex flex-row items-center space-x-1'>
+                                <span className='text-sm'>
+                                    {currentLang.text}
+                                </span>
+                                <span
+                                    className='border-l border-gray-300 pl-1'
+                                    onMouseEnter={handleMouseEnter}
+                                    onMouseLeave={handleMouseLeave}
+                                >
+                                    <ChevronDown height={16} width={16} className={cn(isOpen ? 'rotate-180' : '', 'transition-all duration-200 ease-in-out')} />
+                                </span>
+                            </div>
+
+                        )
+                    }
+                </div>
+
+            )}
         </DropdownMenu>
     )
 }

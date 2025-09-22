@@ -9,6 +9,11 @@ export class WritelyContainer extends HTMLElement {
     // Always call super first in constructor
     super()
 
+    // this.style.position = "fixed"
+    // this.style.top = "0"
+    // this.style.left = "0"
+    // this.style.zIndex = "2147483647" // 最大 z-index，保证不被 Reddit 盖住
+    // this.style.fontSize = "16px"
     // Create a shadow root
     const shadow = this.attachShadow({ mode: 'open' })
 

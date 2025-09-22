@@ -3,15 +3,21 @@ import { Popover, PopoverContent, PopoverTrigger } from 'chat-list/components/ui
 import { Input } from 'chat-list/components/ui/input';
 import { Button } from 'chat-list/components/ui/button';
 
-import { ChevronDown, Edit3, Search, Settings, Trash2, X, XCircle } from 'lucide-react';
+import { ChevronDown, Edit3, Search, Settings, Star, Trash2, X, XCircle } from 'lucide-react';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from 'chat-list/components/ui/select';
-import VISION_MODEL_LIST, { DEFAULT_MODEL, MODEL_LIST } from 'chat-list/config/llm';
+import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import { IProvider, ModelIcon, ModelTip, Providers } from 'chat-list/config/model';
 import { Badge } from '../ui/badge';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
+import useUserState from 'chat-list/hook/useUserState';
 import { models as getModels } from 'chat-list/service/open-ai';
 import gptApi from '@api/gpt';
+import api from '@api/index';
+// import vision from 'chat-list/assets/img/vision-48.png'
+// import text from 'chat-list/assets/img/text-48.png'
+// import image from 'chat-list/assets/img/image-48.png'
+
 // import { toast } from "chat-list/components/ui/use-toast"
 
 import {
@@ -29,6 +35,7 @@ import { debounce, formatCurrency, formatNumber, memoize } from 'chat-list/utils
 import Loading from '../loading';
 import AlertLocal from 'chat-list/components/alert-local'
 import Tooltip from '../tooltip';
+// import DotLoader from '../dot-loader';
 interface Pricing {
     prompt: number;
     completion: number;
@@ -51,11 +58,23 @@ const Tags = [
     'Deepseek',
 ]
 
+const VersionSorts: { [x: string]: number } = {
+    "trial": 0,
+    'lite': 1,
+    "standard": 2,
+    "pro": 3,
+}
+
 const getModelWithCache = memoize(async (baseUrl: string, apiKey: string) => {
     return getModels(baseUrl, apiKey);
 });
 
-const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_MODEL }: { type?: 'chat' | 'vision', className?: string, defaultModel?: string }) => {
+// const getSallyModelWithCache = memoize(async () => {
+//     return api.getProviderModels({ provider: 'sally' });
+// });
+let modelListCache: any[] = [];
+
+const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { type?: 'chat' | 'vision', className?: string, defaultModel?: string }) => {
     const { t } = useTranslation('base');
 
     const [open, setOpen] = useState(false);
@@ -71,16 +90,61 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
     const [modelList, setModelList] = useState([]);
     const [input, setInput] = useState('');
 
-    const { model, provider, setModel, setProvider } = useChatState();
+    const { model, provider, setModel, setProvider, plugin } = useChatState();
+    const { user, } = useUserState();
+    const [currentVersion, setCurrentVersion] = useState('');
+    // const [loadingQuota, setloadingQuota] = useState(false)
 
-    const getModelsByProvider = async (provider: string) => {
+    const getModelsByProvider = async (provider: string): Promise<{ id: string, name: string }[]> => {
         if (!provider || provider == 'sally') {
-            const list = (type == 'chat' ? MODEL_LIST : VISION_MODEL_LIST).map((item) => {
-                return {
-                    id: item.value,
-                    name: item.value
+            let mlist = modelListCache;
+            if (!mlist?.length) {
+                mlist = await api.getProviderModels({ provider: 'sally' });
+                modelListCache = mlist;
+            }
+            // let mlist = (type == 'chat' ? MODEL_LIST : VISION_MODEL_LIST);
+            if (plugin.models && plugin.models.length > 0) {
+                mlist = mlist.filter((p: any) => plugin.models.includes(p.id));
+            } else {
+                mlist = mlist.filter((p: any) => p.tags.includes(type))
+            }
+
+            const currentVersion = user?.version;
+            console.log(currentVersion, 'currentVersion')
+            const curSort = VersionSorts[currentVersion] || -1;
+            const list = mlist.map((item: any) => {
+                const modelVersion = item.version;
+                const modelSort = VersionSorts[modelVersion];
+                let version;
+                if (modelSort <= curSort) {
+                    version = currentVersion;
+                } else {
+                    version = modelVersion;
                 }
-            });
+                const disabled = version !== currentVersion;
+                const needCredits = item.needCredits.includes(currentVersion);
+                return {
+                    id: item.id,
+                    name: item.name,
+                    version,
+                    disabled,
+                    credits: item.credits,
+                    price: item.priceOutput / 2,
+                    tags: item.tags,
+                    needCredits
+                }
+
+            }).sort((a: any, b: any) => {
+                if (a.disabled && !b.disabled) {
+                    return 1;
+                } else if (!a.disabled && b.disabled) {
+                    return -1;
+                } else if (!a.disabled && !b.disabled) {
+                    return VersionSorts[b.version] - VersionSorts[a.version]
+                } else {
+                    return VersionSorts[a.version] - VersionSorts[b.version]
+                }
+            })
             return list;
         } else if (provider == 'custom') {
             return await getCustomModels();
@@ -139,8 +203,11 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
     };
 
     const handleModelSelect = async (model: any) => {
-        setSelectedModel(model.name);
-        setModel(model.name);
+        if (model.disabled) {
+            return;
+        }
+        setSelectedModel(model.id);
+        setModel(model.id);
         setProvider(selectedProvider);
         const id = `${selectedProvider}_${model.id}`;
         await setCurrentModelConfigId(id);
@@ -149,7 +216,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
         const baseUrl = await getProviderBaseUrl(selectedProvider);
         await setModelConfig(id, {
             provider: selectedProvider == 'sally' ? '' : selectedProvider,
-            model: model.name,
+            model: model.id,
             apiKey: apiKey,
             baseUrl: baseUrl,
             custom: selectedProvider == 'sally' ? false : true
@@ -176,12 +243,18 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
         }
     }
 
-    const renderModelList = (item: any) => {
+    const renderModelListForCustom = (item: any) => {
         return (
             <div key={item.id}
-                className={cn(
-                    "h-auto cursor-pointer hover:bg-gray-100 p-1 rounded-md select-none",
-                    selectedModel === item.name && "bg-gray-100"
+                // className={cn(
+                //     "h-auto cursor-pointer hover:bg-gray-100 p-1 rounded-md select-none",
+                //     selectedModel === item.name && "bg-gray-100"
+                // )}
+                className={cn("cursor-pointer rounded-md border transition-all duration-200 hover:bg-blue-50 hover:border-blue-300 p-2",
+                    selectedModel === item.name
+                        ? 'bg-blue-50 border-blue-300 shadow-sm'
+                        : 'bg-white border-gray-200',
+                    item.disabled && 'opacity-50 cursor-not-allowed'
                 )}
                 onClick={() => handleModelSelect(item)}
             >
@@ -253,6 +326,140 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
             </div>
         )
 
+    };
+
+    const renderModelListForSally = (item: any) => {
+        // 获取配额信息 - 你需要根据实际数据结构调整
+        const quota = item.quota || null; // 假设配额信息在 item.quota 中
+        //    quota,
+        //     used,
+        const totalQuota = quota ? quota.quota : 0;
+        const usedQuota = quota ? quota.used : 0;
+        const quotaPercentage = usedQuota >= totalQuota ? 100 : (usedQuota / totalQuota) * 100;
+
+        // 配额状态颜色
+        const getQuotaColor = (percentage: number) => {
+            if (percentage > 70) return 'bg-green-500';
+            if (percentage > 30) return 'bg-yellow-500';
+            return 'bg-red-500';
+        };
+
+        const getQuotaStatus = (percentage: number) => {
+            if (percentage > 70) return 'text-green-600';
+            if (percentage > 30) return 'text-yellow-600';
+            return 'text-red-600';
+        };
+
+        // const imgMap: any = {
+        //     'text': text,
+        //     'vision': vision,
+        //     image: image
+        // }
+
+        return (
+            <div key={item.id}
+                // className={cn(
+                //     "h-auto cursor-pointer hover:bg-gray-100 p-1 rounded-md select-none",
+                //     selectedModel === item.name && "bg-gray-100"
+                // )}
+
+                className={cn("cursor-pointer rounded-md border transition-all duration-200 hover:bg-blue-50 hover:border-blue-300 p-2",
+                    selectedModel === item.id
+                        ? 'bg-blue-50 border-blue-300 shadow-sm'
+                        : 'bg-white border-gray-200',
+                    item.disabled && 'opacity-50 cursor-not-allowed'
+                )}
+                onClick={() => handleModelSelect(item)}
+            >
+                <div className="flex flex-row items-center px-1 font-bold text-sm select-none justify-start">
+                    <div className='flex-1 flex flex-row items-center space-x-1'>
+                        {
+                            selectedProvider == 'sally' && ModelIcon[item.id] && (
+                                <img src={ModelIcon[item.id]} alt="" className="h-4 w-4 mr-1 shrink-0" />
+                            )
+                        }
+
+                        <span>
+                            {item.name || item.model}
+                            {/* {!quota && (
+                                <span className={cn("ml-2 text-xs font-normal")}>
+                                    Unlimited
+                                </span>
+                            )} */}
+                            {/* {
+                                quota && (
+                                    <span className={cn("ml-2 text-xs font-normal")}>
+                                        {formatNumber(quota.quota)} / Month
+                                    </span>
+                                )
+                            } */}
+
+                        </span>
+                        {/* {
+                            item?.tags?.map((tag: string) => {
+                                return (
+                                    <img key={tag} src={imgMap[tag] as string} className="h-5 w-5 mr-1 shrink-0">
+
+                                    </img>
+                                )
+                            })
+                        } */}
+                    </div>
+                    {
+                        (item.version && item.version !== currentVersion) && (
+                            <div className="flex flex-row items-center">
+                                <Badge variant="outline" className="text-xs font-normal">
+                                    {item.version.toUpperCase()}
+                                </Badge>
+                            </div>
+                        )
+                    }
+                    {
+                        (item.version && item.version === currentVersion && item.needCredits) && (
+                            <div className="flex flex-row items-center font-normal">
+                                {item.credits} <Star height={16} width={16} className="ml-1" />
+                            </div>
+                        )
+                    }
+                    {
+                        (item.version && item.version === currentVersion && !item.needCredits) && (
+                            <div className="flex flex-row items-center">
+                                <Badge variant="outline" className="text-xs font-normal">
+                                    Unlimited
+                                </Badge>
+                            </div>
+                        )
+                    }
+                </div>
+
+                {/* 配额进度条 */}
+                {/* {quota && totalQuota >= 0 && (
+                    <div className="px-2 h-4 flex items-center space-x-2">
+                        <div className="flex-1 bg-gray-200 rounded-full h-1">
+                            <div
+                                className={cn("h-1 rounded-full transition-all duration-300 bg-primary")}
+                                style={{ width: `${quotaPercentage == 0 ? 1 : quotaPercentage}%` }}
+                            ></div>
+                        </div>
+                        {
+                            loadingQuota && (
+                                <span className="text-xs text-gray-500 min-w-fit">
+                                    <DotLoader width={3} />
+                                </span>
+
+                            )
+                        }
+                        {
+                            !loadingQuota && (
+                                <span className="text-xs text-gray-500 min-w-fit">
+                                    {quotaPercentage.toFixed(0)}%
+                                </span>
+                            )
+                        }
+                    </div>
+                )} */}
+            </div>
+        )
     };
 
     const search = useCallback(debounce(async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -399,13 +606,32 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
     }
 
     const init = async () => {
+        if (!user) {
+            return;
+        }
         const list = await getModelsByProvider(provider);
         setModels(list);
         setModelList(list);
 
         if (!provider || provider == 'sally') {
-            setModel(defaultModel);
-            setSelectedModel(defaultModel);
+            const model = await getModel();
+            if (plugin.models && plugin.models.length > 0) {
+                setModel(plugin.models[0]);
+                setSelectedModel(plugin.models[0]);
+            } else if (defaultModel) {
+                setModel(defaultModel);
+                setSelectedModel(defaultModel);
+            } else {
+                if (list.findIndex(p => p.id == model) > -1) {
+                    setModel(model);
+                    setSelectedModel(model);
+                } else {
+                    setModel(DEFAULT_MODEL);
+                    setSelectedModel(DEFAULT_MODEL);
+                }
+            }
+            // setModel(model || defaultModel);
+            // setSelectedModel(model || defaultModel);
             setSelectedProvider('sally');
             setCurrentProvider(null);
         } else {
@@ -430,16 +656,64 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
             }
         }
     }
-
+    // const initUsage = async () => {
+    //     if (monthlyQuota) {
+    //         const quota = monthlyQuota[model || defaultModel];
+    //         if (quota) {
+    //             const totalQuota = quota ? quota.quota : 0;
+    //             const usedQuota = quota ? quota.used : 0;
+    //             const quotaPercentage = usedQuota >= totalQuota ? 100 : (usedQuota / totalQuota) * 100;
+    //             setCurrentModelUsage(quotaPercentage);
+    //         }
+    //     }
+    // }
+    const onOpenChange = async (open: boolean) => {
+        setOpen(open);
+        // if (open) {
+        //     setloadingQuota(true);
+        //     await updateMonthlyQuota();
+        //     setloadingQuota(false);
+        // }
+    }
     useEffect(() => {
         init();
-    }, [])
+    }, [user, plugin])
+
+    // useEffect(() => {
+    //     initUsage();
+    // }, [monthlyQuota, model])
+
+    useEffect(() => {
+        if (user?.version) {
+            setCurrentVersion(user.version)
+        }
+    }, [user])
 
     return (
         <div className="w-full max-w-md">
-            <Popover open={open} onOpenChange={setOpen}>
+            <Popover open={open} onOpenChange={onOpenChange}>
                 <PopoverTrigger asChild >
-                    <Button variant="outline" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[140px] rounded-full", className)}>
+                    <Button variant="outline" className={cn(
+                        "flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[140px] rounded-full relative overflow-hidden",
+                        "",
+                        className)}>
+                        {/* <span
+                            className="absolute left-0 top-0 h-full bg-primary/20 transition-all duration-300 opacity-50"
+                            style={{ width: `${currentModelUsage}%` }} 
+                        />
+                        <span className="relative flex-1 z-10 flex flex-row items-center space-x-1">
+                            <Tooltip tip={model} className='flex-1'>
+                                <span className="truncate text-left">
+                                    {selectedModel ? `${selectedModel}` : "Select a model"}
+                                </span>
+                            </Tooltip>
+                            <ChevronDown
+                                className={cn(
+                                    "ml-2 h-4 w-4 shrink-0 opacity-50 transition-transform duration-200 ease-in-out ",
+                                    open ? "rotate-180" : ""
+                                )} />
+                        </span> */}
+
                         <Tooltip tip={model} className='flex-1'>
                             <span className="truncate text-left">
                                 {selectedModel ? `${selectedModel}` : "Select a model"}
@@ -571,7 +845,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
                             )
                         }
                         {
-                            !loading && (
+                            (!loading && selectedProvider !== 'sally') && (
                                 <div className='px-0 flex flex-row flex-wrap gap-1 mt-0'>
                                     {
                                         Tags.map((tag) => {
@@ -598,14 +872,24 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = DEFAULT_M
                             )
                         }
                         {
-                            (!loading && models.length > 0) && (
+                            (selectedProvider == 'sally' && !loading && models.length > 0) && (
                                 <div className="pt-0 space-y-2 flex-1 overflow-auto">
                                     {models.map((model) => (
-                                        renderModelList(model)
+                                        renderModelListForSally(model)
                                     ))}
                                 </div>
                             )
                         }
+                        {
+                            (selectedProvider != 'sally' && !loading && models.length > 0) && (
+                                <div className="pt-0 space-y-2 flex-1 overflow-auto">
+                                    {models.map((model) => (
+                                        renderModelListForCustom(model)
+                                    ))}
+                                </div>
+                            )
+                        }
+
                     </div>
                 </PopoverContent>
             </Popover>

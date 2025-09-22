@@ -17,7 +17,12 @@
   "common.change_language": "更改語言",
   "common.video_tutorials": "視頻教程",
   "common.follow_sheet_chat": "跟隨表格聊天",
-  "common.remaining_calls": "剩餘：{{num}} 幣",
+  "common.remaining_credits": "剩餘積分",
+  "common.used": "已使用",
+  "common.total": "總計",
+  "common.usage_rate": "使用率",
+  "common.used_tip": "積分消耗依據訊息數量計算，每發送一條訊息即會扣減積分。具體費率請查閱模型列表。",
+  "common.expires_on": "到期日期",
   "common.plans_pricing": "計劃和定價",
   "common.sponsor": "我被解雇了。你能贊助我 5 美元買個漢堡🍔嗎？上帝保佑你！🙏",
   "common.set_openai_key": "設置 OpenAI 金鑰",
@@ -245,5 +250,16 @@
   "sheet.context.sample_data_suggestion": "在生成透視表或使用代碼解釋器編輯和總結數據時，建議使用範例數據選項。",
   "sheet.context.full_data": "完整數據",
   "sheet.context.full_data_tip": "所有選定的數據行將發送給Sally。",
-  "sheet.context.full_data_suggestion": "當您希望Sally直接處理表格數據時，建議使用完整數據，但請注意數據大小。"
+  "sheet.context.full_data_suggestion": "當您希望Sally直接處理表格數據時，建議使用完整數據，但請注意數據大小。",
+  "license": {
+    "activate": "啟用",
+    "expiredTitle": "版本已過期",
+    "expiredMessage": "您目前使用的版本已過期",
+    "expiredDescription": "請更新至最新版本以繼續使用全部功能。<br />如果您已購買新版本，請輸入啟用碼以進行續期。",
+    "inputPlaceholder": "請輸入啟用碼",
+    "confirmText": "確定",
+    "activateNow": "立即啟用",
+    "remindLater": "稍後提醒",
+    "footerNote": "輸入啟用碼後將自動驗證並續期，確保功能可持續使用。"
+  }
 }

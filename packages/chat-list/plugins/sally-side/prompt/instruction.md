@@ -83,19 +83,15 @@ Generate clean, error-free code ready for immediate rendering.
 
 ## Echart
 
-Generate ECharts configuration using a JavaScript function format. The code should:
+Generate ECharts configuration using a JSON format. The code should:
 
-1. Define a `main` function that returns the ECharts option object
-2. Be enclosed in code blocks with "echart" language specified
-3. Include any necessary data processing or logic within the function
+1. Be enclosed in code blocks with "echart" language specified
+2. Do not refer to any external libraries or dependencies
+3. Do not add title
 
 ```echart
-function main(){
-  const option={
+{
     ...// echart config without title
-  }
-  // other code
-  return option;
 }
 ```
 

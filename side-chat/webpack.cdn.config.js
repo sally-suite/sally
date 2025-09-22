@@ -25,9 +25,9 @@ function insertStyle(element) {
     // console.log(CLIENT_NAME);
     if (CLIENT_NAME == 'content-script') {
       try {
-        var root =
-          document.getElementsByTagName(ROOT_ELEMENT_TAG)[0].shadowRoot;
+        var root = document.getElementById(ROOT_ELEMENT_TAG).shadowRoot;
         root.appendChild(element);
+
         // var tags = document.getElementsByTagName(ROOT_ELEMENT_TAG);
         // if (tags.length == 0) {
         //   const root =
