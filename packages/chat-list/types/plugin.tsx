@@ -702,7 +702,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { type, text, files } = message;
         const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
             const base64 = await blobToBase64Image(file);
-            const url = await resizeImg(base64, 512, 512);
+            const url = await resizeImg(base64, 1024, 1024);
             // console.log(url)
             return {
                 type: 'image_url',
