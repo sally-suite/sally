@@ -1,11 +1,11 @@
 import React, { useMemo, useRef, useState } from 'react';
 import IconButton from '../icon-button';
-import { FileOutput, LineChart, Quote } from 'lucide-react';
+import { Download, FileOutput, LineChart, Quote } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
-import { base64ToFile, proxyImage } from 'chat-list/utils';
+import { base64ToFile, downloadImage, proxyImage } from 'chat-list/utils';
 import Loading from '../loading';
 import slideApi from '@api/slide';
 import { fail } from 'chat-list/components/ui/use-toast';
@@ -67,6 +67,17 @@ export default function Image(props: any) {
         // }
 
     };
+    const onDownload = async () => {
+        // download the image
+        if (!imageSrc) {
+            return;
+        }
+        // const a = document.createElement('a');
+        // a.href = imageSrc;
+        // a.download = 'image.png';
+        // a.click();
+        await downloadImage(imageSrc);
+    }
     const loadImage = async () => {
         const src = props.src;
         try {
@@ -117,7 +128,7 @@ export default function Image(props: any) {
         return null;
     }
 
-    if (docType === 'chat') {
+    if (docType === 'chat' || docType === 'side') {
         return (
             <div className='relative' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
                 {/* {
@@ -136,6 +147,14 @@ export default function Image(props: any) {
                 {
                     hover && (
                         <div className="inline-flex flex-row text-sm justify-start absolute top-1 right-1 space-x-1">
+                            <IconButton
+                                title={t('common.analyze_by_vision', `Analyze by Vision`)}
+                                onClick={onDownload}
+                                icon={Download}
+                                className=' w-auto ml-0 px-1 py-3 border-none '
+                            >
+                                {/* {t('common.analyze')} */}
+                            </IconButton>
                             <IconButton
                                 title={t('common.analyze_by_vision', `Analyze by Vision`)}
                                 onClick={onQuote}

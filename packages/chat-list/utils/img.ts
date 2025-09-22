@@ -3,22 +3,49 @@ import { blobToBase64Image } from './common';
 import api from '@api/index';
 import { ImageSearchResult } from 'chat-list/types/search';
 
-export function resizeImg(base64Data: string, newWidth: number, newHeight: number) {
-    const img = new Image();
-    img.src = base64Data;
-    return new Promise((resolve, reject) => {
+// export function resizeImg(base64Data: string, newWidth: number, newHeight: number) {
+//     const img = new Image();
+//     img.src = base64Data;
+//     return new Promise((resolve, reject) => {
+//         img.onload = function () {
+//             const canvas = document.createElement('canvas');
+//             canvas.width = newWidth;
+//             canvas.height = newHeight;
+//             const ctx = canvas.getContext('2d');
+//             ctx.drawImage(img, 0, 0, newWidth, newHeight);
+//             const resizedBase64Data = canvas.toDataURL('image/png');
+//             resolve(resizedBase64Data);
+//         };
+//         img.onerror = (e) => {
+//             reject(e);
+//         };
+//     });
+// }
+
+export function resizeImg(base64: string, maxWidth: number, maxHeight: number): Promise<string> {
+    return new Promise((resolve) => {
+        const img = new Image();
         img.onload = function () {
             const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            // 计算缩放比例
+            const scaleX = maxWidth / img.width;
+            const scaleY = maxHeight / img.height;
+            const scale = Math.min(scaleX, scaleY); // 取较小的比例保持等比
+
+            // 计算实际尺寸
+            const newWidth = Math.floor(img.width * scale);
+            const newHeight = Math.floor(img.height * scale);
+
             canvas.width = newWidth;
             canvas.height = newHeight;
-            const ctx = canvas.getContext('2d');
+
             ctx.drawImage(img, 0, 0, newWidth, newHeight);
             const resizedBase64Data = canvas.toDataURL('image/png');
             resolve(resizedBase64Data);
         };
-        img.onerror = (e) => {
-            reject(e);
-        };
+        img.src = base64;
     });
 }
 
@@ -458,5 +485,43 @@ export const corpImageByRatio = async (base64Image: string, ratio: number, imgWi
         return resultImage;
     } catch (error) {
         return base64Image;
+    }
+};
+
+export const downloadImage = (imageSrc: string | undefined) => {
+    if (!imageSrc) {
+        return;
+    }
+
+    try {
+        // 从base64字符串中提取MIME类型
+        const mimeType = imageSrc.match(/data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+).*,.*/);
+        let extension = 'png'; // 默认扩展名
+
+        if (mimeType && mimeType[1]) {
+            const mime = mimeType[1];
+            if (mime.includes('jpeg') || mime.includes('jpg')) {
+                extension = 'jpg';
+            } else if (mime.includes('png')) {
+                extension = 'png';
+            } else if (mime.includes('gif')) {
+                extension = 'gif';
+            } else if (mime.includes('webp')) {
+                extension = 'webp';
+            }
+        }
+
+        const link = document.createElement('a');
+        link.href = imageSrc;
+
+        const timestamp = new Date().getTime();
+        link.download = `image_${timestamp}.${extension}`;
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+    } catch (error) {
+        console.error('donwload error:', error);
     }
 };
