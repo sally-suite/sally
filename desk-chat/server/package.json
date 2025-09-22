@@ -11,7 +11,8 @@
     "add": "npx shadcn-ui@latest add ",
     "start": "next start",
     "build:docker": "docker build -t sally-office:latest .",
-    "build:docker-for-amd64": "DOCKER_DEFAULT_PLATFORM=linux/amd64 docker build --platform=linux/amd64 -t sally-office:latest ."
+    "build:docker-for-amd64": "DOCKER_DEFAULT_PLATFORM=linux/amd64 docker build --platform=linux/amd64 -t sally-office:latest .",
+    "build:docker-standalone-amd64": "DOCKER_DEFAULT_PLATFORM=linux/amd64 docker build -f Dockerfile.standalone --platform=linux/amd64 -t sally-office:latest ."
   },
   "dependencies": {
     "@auth/sequelize-adapter": "^2.10.0",

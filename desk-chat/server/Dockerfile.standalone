@@ -1,0 +1,57 @@
+# ==============================
+# Builder stage
+# ==============================
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# 安装构建依赖
+RUN apk add --no-cache python3 py3-pip py3-setuptools make g++ sqlite-dev
+
+# 复制 package 文件
+COPY package*.json ./
+
+# 安装所有依赖（包括 devDependencies，构建时需要）
+RUN npm install --legacy-peer-deps
+
+# 复制源码
+COPY . .
+
+# 确保 sqlite3 在当前环境下正确编译
+RUN npm rebuild sqlite3 --build-from-source
+
+# 构建应用（需要在 next.config.js 中启用 output: 'standalone'）
+RUN npm run build
+
+# ==============================
+# Production stage
+# ==============================
+FROM node:20-alpine AS runner
+
+WORKDIR /app
+
+# 设置生产环境变量
+ENV NODE_ENV=production
+
+# 安装 runtime 依赖
+RUN apk add --no-cache sqlite-libs
+
+# 添加非 root 用户
+RUN addgroup --system --gid 1001 nodejs \
+    && adduser --system --uid 1001 nextjs
+
+# 拷贝 standalone 输出（包含最小化的依赖）
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+
+# 拷贝静态文件
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+
+# 切换到非 root 用户
+USER nextjs
+
+# 暴露端口
+EXPOSE 3000
+
+# 启动应用（standalone 版本直接运行 server.js）
+CMD ["node", "server.js"]
