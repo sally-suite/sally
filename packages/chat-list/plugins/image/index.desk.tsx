@@ -8,12 +8,10 @@ import description from './prompts/description.md';
 import ImageRender from 'chat-list/components/render-image';
 import React from 'react';
 import i18n from 'chat-list/locales/i18n';
-import gpt from '@api/gpt';
 import paintingPng from 'chat-list/assets/img/paint.png';
 import { blobToBase64Image, buildChatMessage, resizeImg } from 'chat-list/utils';
 import { IMessageBody } from 'chat-list/types/chat';
-import { getCurrentModelConfig } from 'chat-list/local/local';
-import { chatByTemplate } from 'chat-list/service/message';
+import { chat } from 'chat-list/service/message';
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('agent.image', 'Generate Image');
   icon = paintingPng;
@@ -85,7 +83,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
 
       this.push(msg);
 
-      const result = await gpt.chat({
+      const result = await chat({
         messages: this.memory,
         model,
         stream: false
