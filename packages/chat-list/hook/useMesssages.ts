@@ -69,6 +69,7 @@ export default function useMessages(initialState: ChatMessageWithoutId[] = []) {
 
         isTypingRef.current = typing;
     }, [appendMsg, deleteMsg]);
+
     return {
         typing: isTypingRef.current,
         messages,

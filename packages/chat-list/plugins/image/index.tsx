@@ -14,7 +14,7 @@ import gpt from '@api/gpt';
 import paintingPng from 'chat-list/assets/img/paint.png';
 import { blobToBase64Image, buildChatMessage, resizeImg } from 'chat-list/utils';
 import { IMessageBody } from 'chat-list/types/chat';
-import { getCurrentModelConfig } from 'chat-list/local/local';
+import { getCurrentModelConfig, getModel } from 'chat-list/local/local';
 import { chatByTemplate } from 'chat-list/service/message';
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('agent.image', 'Generate Image');
@@ -68,7 +68,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     };
   };
   onReceive = async (message: IChatMessage) => {
-    const { appendMsg } = this.context;
+    const { appendMsg, model } = this.context;
     const { type, text, files } = message;
 
     const { apiKey } = await getCurrentModelConfig();
@@ -89,9 +89,9 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
         }
 
         this.push(msg);
-
         const result = await gpt.chat({
           messages: this.memory,
+          model,
           stream: false
         }) as any;
 

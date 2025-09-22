@@ -18,9 +18,9 @@ export const GITHUB_CLIENT_SECRET =
 
 
 export const NEXTAUTH_SECRET =
-    process.env.NEXTAUTH_SECRET || "";
+    process.env.NEXTAUTH_SECRET || "SALLYOFFICE";
 
-export const COOKIE_NAME = "sheet-chat-auth";
+export const COOKIE_NAME = "sally-auth";
 
 export const AZURE_AD_CLIENT_ID = process.env.AZURE_AD_CLIENT_ID || "";
 export const AZURE_AD_CLIENT_SECRET = process.env.AZURE_AD_CLIENT_SECRET || "";

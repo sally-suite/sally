@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-
+import { withAuth } from "next-auth/middleware"
+import { decode } from 'next-auth/jwt'
+import { COOKIE_NAME, NEXTAUTH_SECRET } from "./constants/auth";
+import { ADMIIN_EMAILS } from "./constants/site";
 // import { checkAccesskey } from "./service/access";
 
+const apiRegex = /^\/api(?!\/auth\b).*/;
 
 const addCors = async (req) => {
   // const { name, email, picture } = req['token'];
@@ -29,6 +33,47 @@ const addCors = async (req) => {
   return response;
 }
 
+const authMiddleware: any = withAuth(addCors, {
+  pages: {
+    // signIn: "/auth/signin",
+    // signOut: '/auth/signout',
+    // error: '/auth/error', // Error code passed in query string as ?error=
+    // verifyRequest: '/auth/verify-request', // (used for check email message)
+    // newUser: '/auth/new-user' // New users will be directed here on first sign in (leave the property out if not of interest)
+  },
+
+  callbacks: {
+    authorized: async ({ token, req }) => {
+      const authorization = req.headers.get('authorization');
+      let tokenValue = '';
+      if (authorization) {
+        tokenValue = authorization.split(' ')[1]
+      } else {
+        tokenValue = req.cookies.get(COOKIE_NAME)?.value
+      }
+
+      const decodeToken = await decode({
+        token: tokenValue, secret: NEXTAUTH_SECRET
+      })
+
+      // req['token'] = decodeToken
+      // req.nextauth = { token }
+      // req.headers.set('email', decodeToken?.email);
+
+      const pathname = req.nextUrl.pathname;
+      if (pathname.startsWith('/admin')) {
+        if (ADMIIN_EMAILS.includes(decodeToken?.email)) {
+          return true;
+        } else {
+          return false;
+        }
+      }
+      return !!decodeToken;
+    },
+  }
+})
+
+
 export default function middleware(req: NextRequest) {
   // const { name, email, picture } = req['token'];
   // req.headers.set('email', email);
@@ -55,13 +100,21 @@ export default function middleware(req: NextRequest) {
     return response;
   }
   // req.nextUrl
+  const { pathname } = req.nextUrl;
 
-  // return authMiddleware(req as any);
-  return addCors(req);
+
+  if (apiRegex.test(pathname)) {
+    return addCors(req);
+  }
+  if (process.env.ENABLE_ADMIN_AUTH !== 'true') {
+    return addCors(req);
+  }
+  return authMiddleware(req as any);
 }
 // See "Matching Paths" below to learn more
 export const config = {
   matcher: [
     "/api/:path*",
+    "/admin/:path*",
   ],
 };

@@ -9,8 +9,7 @@ const nextReactSvgConfig = {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  env: {
-  },
+  env: {},
   output: 'standalone',
   // include: ["docs/**/*.md"],
   reactStrictMode: true,

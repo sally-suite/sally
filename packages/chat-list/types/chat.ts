@@ -30,6 +30,12 @@ export interface IMessageBody {
   role: Role;
   tool_call_id?: string;
   content: string | (IMessagePart[]);
+  images?: {
+    type: 'image_url';
+    image_url?: {
+      url: string;
+    }
+  }[];
   name?: string;
   tool_calls?: ToolFunctinCall[];
 }
@@ -76,6 +82,12 @@ export interface IChatBody {
 export interface IChatResult {
   role?: Role;
   content?: string;
+  images?: {
+    type: 'image_url';
+    image_url?: {
+      url: string;
+    };
+  }[];
   reasoning_content?: string;
   function_call?: FunctionCall;
   tool_calls?: ToolFunctinCall[];

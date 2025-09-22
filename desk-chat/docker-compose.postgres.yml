@@ -1,0 +1,46 @@
+services:
+  app:
+    image: sally-office:latest
+    ports:
+      - '3000:3000'
+    depends_on:
+      - db
+    environment:
+      NEXTAUTH_URL: 'https://localhost'
+      DOMAIN_NAME: 'https://localhost'
+      ADMIIN_EMAILS: 'admin@sallyoffice.com'
+      ADMIIN_PASSWORD: 'admin123'
+      NEXTAUTH_SECRET: SALLYOFFICE
+      NEXT_PUBLIC_VERCEL_ENV: production
+      POSTGRES_DATABASE: sallyoffice
+      POSTGRES_HOST: db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: passowrd01
+      DATABASE_URL: postgres://postgres:passowrd01@db:5432/sallyoffice
+      ENABLE_ADMIN_AUTH: 'true'
+    restart: always
+  db:
+    image: postgres:latest
+    container_name: postgres-db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: passowrd01
+      POSTGRES_DB: sallyoffice
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+  nginx-proxy:
+    image: nginx
+    container_name: nginx-proxy
+    volumes:
+      - ./nginx-proxy/nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./nginx-proxy/ssl:/etc/nginx/ssl
+    ports:
+      - '80:80'
+      - '443:443'
+    depends_on:
+      - app
+volumes:
+  postgres_data:

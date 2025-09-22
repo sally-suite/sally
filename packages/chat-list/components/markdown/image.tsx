@@ -119,7 +119,7 @@ export default function Image(props: any) {
 
     if (docType === 'chat') {
         return (
-            <div className='relative'>
+            <div className='relative' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
                 {/* {
                     loading && (
                         <Loading className='h-20' />
@@ -131,6 +131,20 @@ export default function Image(props: any) {
                         <p>
                             {error}
                         </p>
+                    )
+                }
+                {
+                    hover && (
+                        <div className="inline-flex flex-row text-sm justify-start absolute top-1 right-1 space-x-1">
+                            <IconButton
+                                title={t('common.analyze_by_vision', `Analyze by Vision`)}
+                                onClick={onQuote}
+                                icon={Quote}
+                                className=' w-auto ml-0 px-1 py-3 border-none '
+                            >
+                                {/* {t('common.analyze')} */}
+                            </IconButton>
+                        </div>
                     )
                 }
             </div>

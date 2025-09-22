@@ -1,76 +1,62 @@
-# Use the official Node.js image as the build environment
+# ==============================
+# Builder stage
+# ==============================
 FROM node:20-alpine AS builder
 
-# Set the working directory
 WORKDIR /app
 
-# Install build tools (if there are native dependencies)
+# 安装构建依赖
 RUN apk add --no-cache python3 py3-pip py3-setuptools make g++ sqlite-dev
 
-# Copy package-related files
+# 复制 package 文件
 COPY package*.json ./
 
-# Configure the enterprise internal NPM source (if applicable)
-# RUN npm config set registry http://your-internal-npm-registry
+# 安装生产依赖
+RUN npm install --legacy-peer-deps --omit=dev
 
-# Clean npm cache and remove any existing node_modules
-RUN npm cache clean --force
-RUN rm -rf node_modules package-lock.json
-
-# Install dependencies with rebuild for current architecture
-RUN npm install --omit=dev
-
-# Force rebuild native modules for current architecture
-RUN npm rebuild sqlite3
-
-# Globally install PM2
-RUN npm install -g pm2
-
-# Copy the source code
+# 复制源码
 COPY . .
 
-# Build the application
+# 确保 sqlite3 在当前环境下正确编译
+RUN npm rebuild sqlite3 --build-from-source
+
+# 构建应用
 RUN npm run build
 
-
-# Production environment image, use a smaller base image
+# ==============================
+# Production stage
+# ==============================
 FROM node:20-alpine AS runner
 
-# Set the working directory
 WORKDIR /app
 
-# Set the production environment variable
+# 设置生产环境变量
 ENV NODE_ENV=production
 
-# Install runtime dependencies including build tools for potential rebuilding
-RUN apk add --no-cache sqlite-libs python3 make g++
+# 安装 runtime 依赖
+RUN apk add --no-cache sqlite-libs
 
-# Add a non-root user
+# 添加非 root 用户
 RUN addgroup --system --gid 1001 nodejs \
     && adduser --system --uid 1001 nextjs
 
-# Copy package.json first
+# 拷贝 package.json 和已经编译好的 node_modules
 COPY --from=builder --chown=nextjs:nodejs /app/package*.json ./
-
-# Copy node_modules
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
 
-# Rebuild sqlite3 in the target environment to ensure architecture compatibility
-RUN npm rebuild sqlite3
-
-# Copy the rest of the application
+# 拷贝构建产物
 COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/next.config.js ./
 
-# Install PM2 globally in runner stage
+# 安装 PM2 仅在生产阶段
 RUN npm install -g pm2
 
-# Switch to the non-root user
+# 切换到非 root 用户
 USER nextjs
 
-# Expose the port
+# 暴露端口
 EXPOSE 3000
 
-# Use PM2 to start the Next.js application
+# 启动应用
 CMD ["pm2-runtime", "npm", "--", "start"]

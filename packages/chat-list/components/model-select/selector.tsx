@@ -246,9 +246,15 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
     const renderModelListForCustom = (item: any) => {
         return (
             <div key={item.id}
-                className={cn(
-                    "h-auto cursor-pointer hover:bg-gray-100 p-1 rounded-md select-none",
-                    selectedModel === item.name && "bg-gray-100"
+                // className={cn(
+                //     "h-auto cursor-pointer hover:bg-gray-100 p-1 rounded-md select-none",
+                //     selectedModel === item.name && "bg-gray-100"
+                // )}
+                className={cn("cursor-pointer rounded-md border transition-all duration-200 hover:bg-blue-50 hover:border-blue-300 p-2",
+                    selectedModel === item.name
+                        ? 'bg-blue-50 border-blue-300 shadow-sm'
+                        : 'bg-white border-gray-200',
+                    item.disabled && 'opacity-50 cursor-not-allowed'
                 )}
                 onClick={() => handleModelSelect(item)}
             >
@@ -400,7 +406,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                         } */}
                     </div>
                     {
-                        item.version !== currentVersion && (
+                        (item.version && item.version !== currentVersion) && (
                             <div className="flex flex-row items-center">
                                 <Badge variant="outline" className="text-xs font-normal">
                                     {item.version.toUpperCase()}
@@ -409,14 +415,14 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                         )
                     }
                     {
-                        (item.version === currentVersion && item.needCredits) && (
+                        (item.version && item.version === currentVersion && item.needCredits) && (
                             <div className="flex flex-row items-center font-normal">
                                 {item.credits} <Star height={16} width={16} className="ml-1" />
                             </div>
                         )
                     }
                     {
-                        (item.version === currentVersion && !item.needCredits) && (
+                        (item.version && item.version === currentVersion && !item.needCredits) && (
                             <div className="flex flex-row items-center">
                                 <Badge variant="outline" className="text-xs font-normal">
                                     Unlimited

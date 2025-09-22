@@ -62,7 +62,7 @@ const App = (props: IChatListProps) => {
 
   function renderMessageContent(msg: IChatMessage) {
 
-    const { type, content, card, files, text, role } = msg;
+    const { type, content, card, files, text, role, } = msg;
 
     let contentNode;
 

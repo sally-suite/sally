@@ -61,7 +61,6 @@ class GptServiceMock implements IGptService {
                     stream,
                     ...rest
                 }, {}, async (done, line, abort) => {
-                    console.log(line)
                     if (done) {
                         return callback(done, res, abort);
                     }
@@ -91,6 +90,11 @@ class GptServiceMock implements IGptService {
                             res.delta.content = choice.delta?.content;
                         } else {
                             res.delta.content = '';
+                        }
+
+                        if (choice.delta?.images != undefined) {
+                            res.delta.images = choice.delta?.images;
+                            res.images = choice.delta?.images;
                         }
 
                         const toolCalls = choice.delta?.toolCalls || choice.delta?.tool_calls;

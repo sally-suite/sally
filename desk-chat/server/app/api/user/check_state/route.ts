@@ -48,7 +48,6 @@ export async function POST(req: Request) {
     //         exp: Date.now() + 999999999
     //     }
     // });
-
     if (licenseCache && Date.now() < licenseCache.expiresAt) {
         return NextResponse.json({
             code: 0,
