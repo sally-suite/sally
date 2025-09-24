@@ -38,7 +38,7 @@ const UserProvider = ({ children }: any) => {
 
     } catch (e) {
       if (e.code == 401) {
-        window.location.href = '/auth/signin';
+        // window.location.href = '/auth/signin';
       }
       setUser({
         ...user,
