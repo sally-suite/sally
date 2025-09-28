@@ -165,7 +165,6 @@ export default React.memo(function CardTranslate() {
     const unregist = docApi?.registSelectEvent?.((text: string) => {
       setSelectedText(text);
     });
-    console.log('unregist', unregist);
     return () => {
       if (!unregist) {
         return;
