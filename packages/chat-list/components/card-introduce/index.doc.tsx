@@ -12,7 +12,7 @@ import { ImageSearchResult } from 'chat-list/types/search';
 import { ImageGenerations } from 'chat-list/types/image';
 import Tooltip from '../tooltip';
 import { HelpCircle } from 'lucide-react';
-import { getApiConfig, getCurrentModelConfig } from 'chat-list/local/local';
+import { getCurrentModelConfig } from 'chat-list/local/local';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 
 
@@ -82,11 +82,7 @@ export default function ToolList() {
         setDataContext('');
         if (item.code == 'translate') {
             appendMsg(buildChatMessage(
-                <CardTranslate
-                    onTranslate={(text) => {
-                        appendMsg(buildChatMessage(text, 'text', 'assistant'));
-                    }}
-                />, 'card'));
+                <CardTranslate />, 'card'));
         } else if (item.code === 'search_images') {
             setTyping(true);
             const text = await api.getSelectedText();

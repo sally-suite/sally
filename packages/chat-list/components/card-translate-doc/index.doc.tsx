@@ -162,11 +162,23 @@ export default React.memo(function CardTranslate() {
   }, [])
 
   useEffect(() => {
-    const unregist = docApi.registSelectEvent((text: string) => {
+    const unregist = docApi?.registSelectEvent?.((text: string) => {
       setSelectedText(text);
     });
+    console.log('unregist', unregist);
     return () => {
-      unregist?.();
+      if (!unregist) {
+        return;
+      }
+      // check if unregist is a Promise
+      if (unregist instanceof Promise) {
+        unregist.then((fn) => {
+          fn?.();
+        });
+        return;
+      } else {
+        unregist?.();
+      }
     };
   }, []);
 

@@ -12,7 +12,7 @@ export const main: ITool['func'] = async (): Promise<any> => {
 
 export default {
     "name": "get_page_content",
-    "description": "Get web page content if the user wants to process it,such as: summarize, translate, make titles, ask some questions,etc.",
+    "description": "Get web page content on left side, if user want to do some works such as: summarize, translate, make titles, ask some questions,etc.",
     "parameters": {
         "type": "object",
         "properties": {},

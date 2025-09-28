@@ -4,7 +4,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
 import promptSetting from 'chat-list/service/writing/prompt';
 import CardTranslate from 'chat-list/components/card-translate-doc';
-import CardPrephrase from 'chat-list/components/card-rephrase-email';
+import CardPrephrase from 'chat-list/components/card-rephrase';
 
 import { buildChatMessage, template } from 'chat-list/utils';
 import api from '@api/email';
