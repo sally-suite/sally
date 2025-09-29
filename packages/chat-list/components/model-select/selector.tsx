@@ -522,7 +522,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                     name: item.model,
                     provider: item.provider,
                     baseUrl: item.baseUrl,
-                    apiKey: config.apiKey
+                    apiKey: config?.apiKey || ""
                 });
             }
             return mods;
