@@ -1831,7 +1831,7 @@ export async function AddChart({
         const wpsApp = wps.EtApplication();
 
         // 解析地址
-        let sheet;
+        let sheet: Et.Worksheet;
         if (address.indexOf('!') > 0) {
             const sheetName = address.split('!')[0];
             sheet = wpsApp.Worksheets.Item(sheetName);
@@ -1855,7 +1855,7 @@ export async function AddChart({
             dataRange.Top,
             360,
             240
-        );
+        ) as Et.ChartObject;
 
         const chart = chartObj.Chart;
         chart.ChartType = wpsChartType; // 直接使用WpsEnum中的枚举值
@@ -1869,14 +1869,24 @@ export async function AddChart({
 
         // 设置X轴标题
         if (xAxisTitle) {
-            chart.Axes(1).HasTitle = true; // 1 = xlCategory (X轴)
-            chart.Axes(1).AxisTitle.Text = xAxisTitle;
+            const chartAxes = chart.Axes(WpsEnum.xlCategory);
+            if (chartAxes) {
+                chartAxes.HasTitle = true;
+                chartAxes.AxisTitle.Text = xAxisTitle;
+            }
+            // chart.Axes(WpsEnum.xlCategory).HasTitle = true; // 1 = xlCategory (X轴)
+            // chart.Axes(WpsEnum.xlCategory).AxisTitle.Text = xAxisTitle;
         }
 
         // 设置Y轴标题
         if (yAxisTitle) {
-            chart.Axes(2).HasTitle = true; // 2 = xlValue (Y轴)
-            chart.Axes(2).AxisTitle.Text = yAxisTitle;
+            const chartAxes = chart.Axes(WpsEnum.xlValue);
+            if (chartAxes) {
+                chartAxes.HasTitle = true;
+                chartAxes.AxisTitle.Text = yAxisTitle;
+            }
+            // chart.Axes(WpsEnum.xlValue).HasTitle = true; // 2 = xlValue (Y轴)
+            // chart.Axes(WpsEnum.xlValue).AxisTitle.Text = yAxisTitle;
         }
 
         // 设置堆积图表模式
