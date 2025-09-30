@@ -1796,10 +1796,20 @@ export async function createPivotChart({
         console.log("tempPath", tempPath);
         chart.Export(tempPath, 'PNG');
 
-        const arrayBuffer = wps.FileSystem.readAsBinaryString(tempPath);
-        console.log("binaryData", arrayBuffer);
-        // 将ArrayBuffer转换为Base64
-        const base64Data = btoa(arrayBuffer);
+        const binaryData = wps.FileSystem.readAsBinaryString(tempPath);
+        console.log("binaryData", binaryData);
+
+        // 将二进制字符串转换为 Uint8Array
+        const bytes = new Uint8Array(binaryData.length);
+        for (let i = 0; i < binaryData.length; i++) {
+            bytes[i] = binaryData.charCodeAt(i);
+        }
+
+        // 转换为 Base64
+        let binary = '';
+        bytes.forEach(byte => binary += String.fromCharCode(byte));
+        const base64Data = btoa(binary);
+
         const base64Image = "data:image/png;base64," + base64Data;
         console.log("base64Image", base64Image);
 
@@ -1912,11 +1922,20 @@ export async function AddChart({
         console.log("tempPath", tempPath);
         chart.Export(tempPath, 'PNG');
 
-        const arrayBuffer = wps.FileSystem.readAsBinaryString(tempPath);
-        console.log("binaryData", arrayBuffer);
-        // 将ArrayBuffer转换为Base64
-        // const base64Data = arrayBufferToBase64(arrayBuffer);
-        const base64Data = btoa(arrayBuffer);
+        const binaryData = wps.FileSystem.readAsBinaryString(tempPath);
+        console.log("binaryData", binaryData);
+
+        // 将二进制字符串转换为 Uint8Array
+        const bytes = new Uint8Array(binaryData.length);
+        for (let i = 0; i < binaryData.length; i++) {
+            bytes[i] = binaryData.charCodeAt(i);
+        }
+
+        // 转换为 Base64
+        let binary = '';
+        bytes.forEach(byte => binary += String.fromCharCode(byte));
+        const base64Data = btoa(binary);
+
         const base64Image = "data:image/png;base64," + base64Data;
         console.log("base64Image", base64Image);
 
