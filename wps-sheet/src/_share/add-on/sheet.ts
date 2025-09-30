@@ -1835,7 +1835,8 @@ export async function AddChart({
     xAxisTitle = '',
     yAxisTitle = '',
     yAxisTitles = [],
-    isStack = false
+    isStack = false,
+    position = []
 }) {
     try {
         const wpsApp = wps.EtApplication();
@@ -1861,10 +1862,10 @@ export async function AddChart({
 
         // 添加图表
         const chartObj = sheet.ChartObjects().Add(
-            dataRange.Left + dataRange.Width + 10,
-            dataRange.Top,
-            360,
-            240
+            dataRange.Left + dataRange.Width + pixelsToPoints(position?.[0] || 50),
+            pixelsToPoints(position?.[1] || 50),
+            pixelsToPoints(360),
+            pixelsToPoints(240)
         ) as Et.ChartObject;
 
         const chart = chartObj.Chart;
