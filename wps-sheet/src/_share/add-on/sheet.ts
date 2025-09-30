@@ -1796,10 +1796,10 @@ export async function createPivotChart({
         console.log("tempPath", tempPath);
         chart.Export(tempPath, 'PNG');
 
-        const arrayBuffer = wps.FileSystem.ReadFileAsArrayBuffer(tempPath);
+        const arrayBuffer = wps.FileSystem.readAsBinaryString(tempPath);
         console.log("binaryData", arrayBuffer);
         // 将ArrayBuffer转换为Base64
-        const base64Data = arrayBufferToBase64(arrayBuffer);
+        const base64Data = btoa(arrayBuffer);
         const base64Image = "data:image/png;base64," + base64Data;
         console.log("base64Image", base64Image);
 
@@ -1912,10 +1912,11 @@ export async function AddChart({
         console.log("tempPath", tempPath);
         chart.Export(tempPath, 'PNG');
 
-        const arrayBuffer = wps.FileSystem.ReadFileAsArrayBuffer(tempPath);
+        const arrayBuffer = wps.FileSystem.readAsBinaryString(tempPath);
         console.log("binaryData", arrayBuffer);
         // 将ArrayBuffer转换为Base64
-        const base64Data = arrayBufferToBase64(arrayBuffer);
+        // const base64Data = arrayBufferToBase64(arrayBuffer);
+        const base64Data = btoa(arrayBuffer);
         const base64Image = "data:image/png;base64," + base64Data;
         console.log("base64Image", base64Image);
 
