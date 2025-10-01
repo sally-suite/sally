@@ -135,3 +135,7 @@ dist
 ./desk-chat/server/database.sqlite
 ./desk-chat/server/public/lib/pyodide
 access_keys.json
+license*.txt
+
+.github/
+.vscode/

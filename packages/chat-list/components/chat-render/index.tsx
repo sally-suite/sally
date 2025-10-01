@@ -62,7 +62,8 @@ const App = (props: IChatListProps) => {
     setMode,
     placeholder,
     setFileList,
-    fileList
+    fileList,
+    loadPrompts
   } = context;
 
   function renderMessageContent(msg: IChatMessage) {
@@ -218,7 +219,13 @@ const App = (props: IChatListProps) => {
 
   }, [agent]);
 
-  console.log('loading', loading);
+  useEffect(() => {
+    if (!user.isAuthenticated) {
+      return;
+    }
+    loadPrompts();
+  }, [user.isAuthenticated]);
+
   if (loading) {
     return (
       <Loading />

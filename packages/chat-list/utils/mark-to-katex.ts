@@ -952,7 +952,53 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
         await Promise.all(loadPromises); // 只等待 base64 图片加载完成
     }
 
+    function processCode(codeText) {
+        // 按换行符拆分成数组
+        const lines = codeText.split(/\r?\n/);
 
+        // 每行一个 <w:p>，加 spacing 控制行距
+        const lineParagraphs = lines.map(line => `
+        <w:p>
+            <w:pPr>
+                <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/> 
+            </w:pPr>
+            <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>
+                    <w:sz w:val="20"/> <!-- 10pt -->
+                </w:rPr>
+                <w:t xml:space="preserve">${line || ''}</w:t>
+            </w:r>
+        </w:p>
+    `).join('');
+
+        return `
+    <w:tbl>
+        <w:tblPr>
+            <w:tblW w:w="5000" w:type="pct"/>
+            <w:tblBorders>
+                <w:top w:val="single" w:sz="4" w:space="0" w:color="D3D3D3"/>
+                <w:left w:val="single" w:sz="4" w:space="0" w:color="D3D3D3"/>
+                <w:bottom w:val="single" w:sz="4" w:space="0" w:color="D3D3D3"/>
+                <w:right w:val="single" w:sz="4" w:space="0" w:color="D3D3D3"/>
+            </w:tblBorders>
+            <w:tblCellMar>
+                <w:top w:w="100" w:type="dxa"/>   
+                <w:bottom w:w="100" w:type="dxa"/>
+                <w:left w:w="200" w:type="dxa"/>  
+                <w:right w:w="200" w:type="dxa"/>
+            </w:tblCellMar>
+        </w:tblPr>
+        <w:tr>
+            <w:tc>
+                <w:tcPr>
+                    <w:shd w:val="clear" w:color="auto" w:fill="F5F5F5"/>
+                </w:tcPr>
+                ${lineParagraphs}
+            </w:tc>
+        </w:tr>
+    </w:tbl>`;
+    }
     // 递归处理DOM节点
     function processNode(node: HTMLElement, inline: boolean, level = 0, listId = 0): string {
         // console.log(node.tagName)
@@ -1030,17 +1076,18 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
                     case 'br':
                         return `<w:br/>`;
                     case 'code':
+                        console.log(node.textContent)
                         const escapedCodeText = escapeXmlSpecialChars(node.textContent);
                         if (inline) {
                             return `<w:r>
                                 <w:rPr>
-                                    <w:shd w:val="clear" w:color="auto" w:fill="D3D3D3"/>
+                                    <w:shd w:val="clear" w:color="auto" w:fill="F5F5F5"/>
                                 </w:rPr>
                                 <w:t xml:space="preserve"> ${escapedCodeText} </w:t>
                             </w:r>`;
                             // return `<w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t> ${node.textContent} </w:t></w:r>`
                         }
-                        return `<w:p><w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t>${escapedCodeText}</w:t></w:r></w:p>`;
+                        return processCode(node.textContent);
                     case 'table':
                         return processTable(node);
                     case 'th':
@@ -1381,10 +1428,10 @@ export async function markdownToWordOOXML(markdown: string) {
     const { text, equations } = processEquations(markdown);
     // console.log('text', text)
     // 转换Markdown为HTML
-    let html = await buildHtml(text) as string;
+    const html = await buildHtml(text) as string;
     // console.log(html)
     // 转换HTML为OOXML
-    let ooxmls = await htmlToOOXML(html, equations)
+    const ooxmls = await htmlToOOXML(html, equations)
     // console.log(ooxmls)
     return ooxmls;
 }

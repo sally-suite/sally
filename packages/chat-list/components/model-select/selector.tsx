@@ -82,6 +82,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
     const [selectedModel, setSelectedModel] = useState(null);
     const [apiKey, setApiKey] = useState('');
     const [baseUrl, setBaseUrl] = useState('');
+    const [modelId, setModelId] = useState('');
     const [modelName, setModelName] = useState('');
     const [showSetting, setShowSetting] = useState(true);
     const [currentProvider, setCurrentProvider] = useState<IProvider>(null);
@@ -110,7 +111,6 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
             }
 
             const currentVersion = user?.version;
-            console.log(currentVersion, 'currentVersion')
             const curSort = VersionSorts[currentVersion] || -1;
             const list = mlist.map((item: any) => {
                 const modelVersion = item.version;
@@ -206,23 +206,43 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
         if (model.disabled) {
             return;
         }
-        setSelectedModel(model.id);
-        setModel(model.id);
-        setProvider(selectedProvider);
-        const id = `${selectedProvider}_${model.id}`;
-        await setCurrentModelConfigId(id);
+        if (selectedProvider == 'custom') {
+            setSelectedModel(model.name);
+            setModel(model.name);
+            setProvider(selectedProvider);
+            const id = `${selectedProvider}_${model.name}`;
+            await setCurrentModelConfigId(id);
 
-        const apiKey = await getProviderApiKey(selectedProvider);
-        const baseUrl = await getProviderBaseUrl(selectedProvider);
-        await setModelConfig(id, {
-            provider: selectedProvider == 'sally' ? '' : selectedProvider,
-            model: model.id,
-            apiKey: apiKey,
-            baseUrl: baseUrl,
-            custom: selectedProvider == 'sally' ? false : true
-        });
+            await setModelConfig(id, {
+                provider: selectedProvider,
+                model: model.name,
+                apiKey: model.apiKey,
+                baseUrl: model.baseUrl,
+                custom: true
+            });
 
-        setOpen(false);
+            setOpen(false);
+        } else {
+            setSelectedModel(model.id);
+            setModel(model.id);
+            setProvider(selectedProvider);
+            const id = `${selectedProvider}_${model.id}`;
+            await setCurrentModelConfigId(id);
+
+            const apiKey = await getProviderApiKey(selectedProvider);
+            const baseUrl = await getProviderBaseUrl(selectedProvider);
+            await setModelConfig(id, {
+                provider: selectedProvider == 'sally' ? '' : selectedProvider,
+                model: model.id,
+                apiKey: apiKey,
+                baseUrl: baseUrl,
+                custom: selectedProvider == 'sally' ? false : true
+            });
+
+            setOpen(false);
+        }
+
+
     };
 
     const onSaveSettings = async () => {
@@ -496,13 +516,13 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
             const mods = [];
             for (let i = 0; i < options.length; i++) {
                 const item = options[i];
-                const apiKey = await getModelConfig(`${item.provider}_${item.id}`);
+                const config = await getModelConfig(`${item.provider}_${item.model}`);
                 mods.push({
                     id: item.id,
                     name: item.model,
                     provider: item.provider,
                     baseUrl: item.baseUrl,
-                    apiKey
+                    apiKey: config?.apiKey || ""
                 });
             }
             return mods;
@@ -534,11 +554,12 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
         e.stopPropagation();
         const model = modelList.find(p => p.id == id);
         if (model) {
+            setModelId(id);
             setShowSetting(true);
             setModelName(model.name);
             setBaseUrl(model.baseUrl);
             // setApiKey(model.apiKey);
-            const config = await getModelConfig(`${model.provider}_${model.id}`);
+            const config = await getModelConfig(`${model.provider}_${model.name}`);
             if (config) {
                 setApiKey(config.apiKey);
             } else {
@@ -548,16 +569,17 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
     }
 
     const onAddModel = async () => {
-        await setProviderApiKey(selectedProvider, apiKey);
-        await setProviderBaseUrl(selectedProvider, baseUrl);
+        // await setProviderApiKey(selectedProvider, apiKey);
+        // await setProviderBaseUrl(selectedProvider, baseUrl);
 
         const result = await gptApi.addModel({
+            id: modelId || "",
             provider: selectedProvider,
             baseUrl: baseUrl,
             model: modelName
         });
-        await setModelConfig(`${selectedProvider}_${result.id}`, {
-            id: result.id,
+        await setModelConfig(`${selectedProvider}_${result.model}`, {
+            id: result.model,
             apiKey: apiKey,
             baseUrl: baseUrl,
             model: modelName,
@@ -716,7 +738,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
 
                         <Tooltip tip={model} className='flex-1'>
                             <span className="truncate text-left">
-                                {selectedModel ? `${selectedModel}` : "Select a model"}
+                                {model ? `${model}` : "Select a model"}
                             </span>
                         </Tooltip>
                         <ChevronDown
