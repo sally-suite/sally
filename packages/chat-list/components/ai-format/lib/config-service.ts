@@ -1,11 +1,12 @@
-import { getIndentSetting } from "./i18n-fonts"
+import { getIndentSetting } from "chat-list/utils/i18n-fonts";
 import type { PresetConfig } from "./types"
 import { getI18n } from "react-i18next"
 
 const buildDefaultPresets = (): PresetConfig[] => {
-  const { unit: textIndentUnit, value: textIndent } = getIndentSetting();
+
   const i18n = getI18n();
   const currentLanguage = i18n.resolvedLanguage || 'en-US';
+  const { unit: textIndentUnit, value: textIndent } = getIndentSetting(currentLanguage);
 
   // 根据语言返回不同的预设配置
   switch (currentLanguage) {

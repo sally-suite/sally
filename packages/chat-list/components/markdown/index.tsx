@@ -38,6 +38,7 @@ interface IMarkdownProps {
   components?: Partial<Omit<NormalComponents, keyof SpecialComponents> & SpecialComponents>;
   showTableMenu?: boolean;
   showBookmark?: boolean;
+  showDownload?: boolean;
   mathRender?: 'katex' | 'mathjax';
 }
 
@@ -98,6 +99,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     showTableMenu = true,
     supportMath = true,
     showBookmark = true,
+    showDownload = false,
     mathRender = 'katex',
   } = props;
   const [root, setRoot] = useState(null);
@@ -174,6 +176,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
           element={root}
           content={content}
           showBookmark={showBookmark}
+          showDownload={showDownload}
         />
       )}
     </div>

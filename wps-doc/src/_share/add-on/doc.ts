@@ -1,7 +1,7 @@
 /// <reference types="wps-jsapi-declare" />
 // import {}= from "wps-jsapi-declare"
 import { ITableOption } from "chat-list/types/api/sheet";
-import { insertMarkdown, insertFootnoteToDoc } from './mark-katex'
+import { insertMarkdown, insertFootnoteToDoc, insertOoxml } from './mark-katex'
 import { Footnote } from "chat-list/types/api/doc";
 import { getDocumentSelectedText } from './ooxml-text'
 import { convertBase64ToOoxml } from 'chat-list/utils/word-to-ooxml'
@@ -19,7 +19,7 @@ const doc = {
  * @returns Promise
  */
 export const insertText = async (text: string, options: {
-    type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown'
+    type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown' | 'ooxml'
     position?: string
 } = {
         type: 'text',
@@ -28,6 +28,8 @@ export const insertText = async (text: string, options: {
     const { type = 'html', position = 'After' } = options;
     if (type === 'html') {
         window.Application.ActiveDocument.Application.Selection.Range.InsertXML(text);
+    } else if (type == 'ooxml') {
+        await insertOoxml(text);
     } else {
         // const html = await buildHtml(text, true);
         // window.Application.ActiveDocument.Application.Selection.Range.InsertXML(html);

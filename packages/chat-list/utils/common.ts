@@ -349,6 +349,16 @@ export async function base64ToFile(base64Url: string, fileName: string, mime?: s
     return new File([blob], fileName, { type: mimeType });
 }
 
+export const base64ToBuffer = (base64: string): Uint8Array => {
+    const binaryString = atob(base64);
+    const len = binaryString.length;
+    const buffer = new Uint8Array(len);
+    for (let i = 0; i < len; i++) {
+        buffer[i] = binaryString.charCodeAt(i);
+    }
+    return buffer;
+}
+
 export const platform = (): Platform => {
 
     // @ts-ignore

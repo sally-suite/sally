@@ -80,7 +80,7 @@ const App = (props: IChatListProps) => {
     }
 
     if (type === 'text') {
-      contentNode = <ReactMarkdown docType={docType} copyContentBtn={role === 'assistant'} className="bubble text">{(content || text) + ''}</ReactMarkdown>;
+      contentNode = <ReactMarkdown docType={docType} showDownload={docType == 'chat'} copyContentBtn={role === 'assistant'} className="bubble text">{(content || text) + ''}</ReactMarkdown>;
     }
 
     if (type === 'file') {

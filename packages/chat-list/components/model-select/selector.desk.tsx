@@ -69,10 +69,6 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
     const renderModelList = (item: any) => {
         return (
             <div key={item.id}
-                // className={cn(
-                //     "h-auto cursor-pointer hover:bg-gray-100 p-1 rounded-md select-none",
-                //     selectedModel === item.name && "bg-gray-100"
-                // )}
                 className={cn("cursor-pointer rounded-md border transition-all duration-200 hover:bg-blue-50 hover:border-blue-300 p-2",
                     selectedModel === item.name
                         ? 'bg-blue-50 border-blue-300 shadow-sm'

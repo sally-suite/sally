@@ -4,7 +4,7 @@ import { ScrollArea } from "chat-list/components/ui/scroll-area"
 import type { PresetConfig } from "./lib/types"
 import React, { useMemo } from "react"
 import { useTranslation } from "react-i18next"
-import { useLocalizedFonts } from "./lib/i18n-fonts"
+import { useLocalizedFonts } from "chat-list/utils/i18n-fonts"
 
 interface Heading {
   level: number

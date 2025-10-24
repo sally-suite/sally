@@ -3,25 +3,18 @@ import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import slideApi from '@api/slide';
 import api from '@api/index';
-// import rehypeSanitize from 'rehype-sanitize'
-import rehypeStringify from 'rehype-stringify';
-import remarkParse from 'remark-parse';
-import remarkRehype from 'remark-rehype';
-import remarkMath from 'remark-math';
-// import rehypeMathjax from 'rehype-mathjax'
-import rehypeKatex from 'rehype-katex';
 
-import remarkMermaid from 'remark-mermaidjs';
-
-import remarkGfm from 'remark-gfm';
-import { unified } from 'unified';
 import { buildHtml, copyByClipboard, removeMentions } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
-import { Check, Code, Copy, FileOutput, Bookmark, BookmarkCheck, Replace } from 'lucide-react';
+import { Check, Code, Copy, FileOutput, Bookmark, BookmarkCheck, Download } from 'lucide-react';
 import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import Button from '../button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../ui/dropdown-menu';
+import { ooxmlToWordBuffer } from 'chat-list/utils/ooxml-to-word';
+import { markdownToWordOOXML } from 'chat-list/utils/mark-to-ooxml';
+import { getStyleConfig } from 'chat-list/config/word-style';
 
 interface IBubbleMenuProps {
   element?: HTMLElement;
@@ -31,16 +24,17 @@ interface IBubbleMenuProps {
   showCopyMark?: boolean;
   showInsert?: boolean;
   showBookmark?: boolean;
+  showDownload?: boolean;
 }
 
 export default React.memo(function index(props: IBubbleMenuProps) {
-  const { element, content, showCopy = true, showCopyMark = true, showBookmark = true, showInsert = true, className } = props;
+  const { element, content, showCopy = true, showCopyMark = true, showBookmark = true, showInsert = true, showDownload = false, className } = props;
   const [waiting, setWaiting] = useState(false);
   const { docType, platform, plugin } = useChatState();
   const [copyOk, setCopyOk] = React.useState(false);
   const [copyMarkOk, setCopyMarkOk] = React.useState(false);
   const [isMarked, setIsMarked] = useState(false);
-  const container = useRef(null);
+  const [downloadPopoverOpen, setDownloadPopoverOpen] = useState(false);
   const { t } = useTranslation();
   const onInsertCell = async () => {
     setWaiting(true);
@@ -110,7 +104,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
   // }
   const handleClick = async () => {
     const result = removeMentions(content);
-    let html = await buildHtml(result);
+    const html = await buildHtml(result);
     // console.log(container.current);
     // if (container.current) {
     //   html = container.current.innerHTML;
@@ -130,6 +124,31 @@ export default React.memo(function index(props: IBubbleMenuProps) {
       setCopyMarkOk(false);
     }, 1000);
   };
+  const onDownloadWord = async () => {
+    const result = removeMentions(content);
+    const config = getStyleConfig('none')
+    console.log(config)
+    const ooxmls = await markdownToWordOOXML(result, config);
+    const buffer = await ooxmlToWordBuffer(ooxmls[0].ooxml) as ArrayBuffer;
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'chatgpt.docx';
+    a.click();
+    setDownloadPopoverOpen(false);
+  }
+  const onDownloadMarkdown = async () => {
+    const markdown = removeMentions(content);
+    const blob = new Blob([markdown], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'chatgpt.md';
+    a.click();
+    setDownloadPopoverOpen(false);
+  };
+
   const insertTitle = useMemo(() => {
     let tip = '';
     if (docType === 'doc') {
@@ -204,8 +223,41 @@ export default React.memo(function index(props: IBubbleMenuProps) {
             variant='secondary'
             icon={isMarked ? BookmarkCheck : Bookmark}
           >
-            {/* {t('common.bookmark')} */}
           </IconButton>
+        )
+      }
+      {
+        showDownload && (
+          <DropdownMenu open={downloadPopoverOpen} onOpenChange={setDownloadPopoverOpen}>
+            <DropdownMenuTrigger  >
+              <IconButton
+                title={t('common.download')}
+                className='ml-1 w-auto sm:w-auto px-1 h-6'
+                icon={Download}
+              >
+              </IconButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-40 p-2" align="start">
+              <div className="flex flex-col gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onDownloadWord}
+                  className="justify-start w-full md:w-full"
+                >
+                  Word
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onDownloadMarkdown}
+                  className="justify-start w-full md:w-full"
+                >
+                  Markdown
+                </Button>
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )
       }
 
