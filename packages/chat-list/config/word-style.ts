@@ -1348,7 +1348,7 @@ export const noneConfig: WordStyleConfig = {
     numbering: {
         scheme: "none"
     },
-    table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
+    table: { theme: 'THREE_LINE' },
     page: { width: 215.9, height: 279.4, marginTop: 25.4, marginBottom: 25.4, marginLeft: 25.4, marginRight: 25.4 },
 };
 
@@ -1389,8 +1389,8 @@ export const getStyleConfig = (lang: string): WordStyleConfig => {
             config: numberingConfig.config
         },
         table: {
-            theme: config.table?.theme || 'GRID',
-            config: TABLE_PRESETS[config.table?.theme || 'GRID']
+            theme: config.table?.theme || 'THREE_LINE',
+            config: TABLE_PRESETS[config.table?.theme || 'THREE_LINE']
         }
     };
 }
