@@ -103,6 +103,8 @@
   "common.add_mages": "Add Images",
   "common.yes": "Yes",
   "common.no": "No",
+  "common.none": "None",
+  "common.title": "Title",
   "common.crop": "Crop Image",
   "common.earn_free_trial": "Earn Free Trial",
   "common.add_prompt": "Add Prompt",

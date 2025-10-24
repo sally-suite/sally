@@ -101,6 +101,8 @@
   "common.add_mages": "添加图片",
   "common.yes": "是",
   "common.no": "否",
+  "common.none": "无",
+  "common.title": "标题",
   "common.crop": "裁剪图片",
   "common.earn_free_trial": "赚取免费试用",
   "common.add_prompt": "添加提示词",

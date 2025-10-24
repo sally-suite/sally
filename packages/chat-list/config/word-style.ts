@@ -1,5 +1,6 @@
 import { TABLE_PRESETS } from "chat-list/types/table-styles"
 import { NumberingPreset, WordStyleConfig } from "chat-list/types/word-style"
+import i18n from 'chat-list/locales/i18n'
 
 export const numberingPresets: NumberingPreset[] = [
     {
@@ -919,7 +920,7 @@ export const numberingPresets: NumberingPreset[] = [
     },
     {
         lang: 'none',
-        name: "None",
+        name: i18n.t('common.none'),
         description: "No numbering",
         scheme: "none",
         config: {
@@ -931,9 +932,9 @@ export const numberingPresets: NumberingPreset[] = [
             h6: { enabled: false, format: "decimal", prefix: "", suffix: "" },
         },
         preview: [
-            { level: "1", example: "Title1" },
-            { level: "2", example: "Title2" },
-            { level: "3", example: "Title3" },
+            { level: "1", example: i18n.t('common.title') + "1" },
+            { level: "2", example: i18n.t('common.title') + "2" },
+            { level: "3", example: i18n.t('common.title') + "3" },
         ],
     },
 ]
@@ -1006,7 +1007,7 @@ export const defaultConfig: WordStyleConfig = {
         firstLineIndent: 24,
     },
     numbering: {
-        scheme: "none"
+        scheme: "chinese-standard"
     },
     table: {
         theme: 'THREE_LINE',
@@ -1042,7 +1043,7 @@ export const enUSConfig: WordStyleConfig = {
         firstLineIndent: 0,
     },
     numbering: {
-        scheme: "none"
+        scheme: "english-standard"
     },
     table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
     page: { width: 215.9, height: 279.4, marginTop: 25.4, marginBottom: 25.4, marginLeft: 25.4, marginRight: 25.4 },
@@ -1066,7 +1067,7 @@ export const deDEConfig: WordStyleConfig = {
         lineSpacing: 1.15,
         firstLineIndent: 0,
     },
-    numbering: { scheme: "none" },
+    numbering: { scheme: "german-standard" },
     table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
     page: { width: 210, height: 297, marginTop: 20, marginBottom: 20, marginLeft: 25, marginRight: 25 },
 };
@@ -1089,7 +1090,7 @@ export const frFRConfig: WordStyleConfig = {
         lineSpacing: 1.3,
         firstLineIndent: 18,
     },
-    numbering: { scheme: "none" },
+    numbering: { scheme: "french-standard" },
     table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
     page: { width: 210, height: 297, marginTop: 25, marginBottom: 25, marginLeft: 25, marginRight: 25 },
 };
@@ -1112,7 +1113,7 @@ export const jaJPConfig: WordStyleConfig = {
         lineSpacing: 1.5,
         firstLineIndent: 0,
     },
-    numbering: { scheme: "none" },
+    numbering: { scheme: "japanese-standard" },
     table: { theme: 'MINIMAL', config: TABLE_PRESETS.MINIMAL },
     page: { width: 210, height: 297, marginTop: 25, marginBottom: 20, marginLeft: 20, marginRight: 20 },
 };
@@ -1135,7 +1136,7 @@ export const koKRConfig: WordStyleConfig = {
         lineSpacing: 1.6,
         firstLineIndent: 0,
     },
-    numbering: { scheme: "none" },
+    numbering: { scheme: "korean-standard" },
     table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
     page: { width: 210, height: 297, marginTop: 25, marginBottom: 25, marginLeft: 25, marginRight: 25 },
 };
@@ -1158,7 +1159,7 @@ export const viVNConfig: WordStyleConfig = {
         lineSpacing: 1.3,
         firstLineIndent: 12,
     },
-    numbering: { scheme: "none" },
+    numbering: { scheme: "vietnamese-standard" },
     table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
     page: { width: 210, height: 297, marginTop: 25, marginBottom: 25, marginLeft: 25, marginRight: 25 },
 };
@@ -1181,7 +1182,7 @@ export const ruRUConfig: WordStyleConfig = {
         lineSpacing: 1.5,
         firstLineIndent: 18, // ГОСТ 标准常用缩进
     },
-    numbering: { scheme: "none" },
+    numbering: { scheme: "russian-standard" },
     table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
     page: {
         width: 210, height: 297,
@@ -1208,7 +1209,7 @@ export const arSAConfig: WordStyleConfig = {
         firstLineIndent: 0,
         direction: "rtl", // ← 重点
     },
-    numbering: { scheme: "none" },
+    numbering: { scheme: "arabic-standard" },
     table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
     page: {
         width: 210, height: 297,
@@ -1234,7 +1235,7 @@ export const esESConfig: WordStyleConfig = {
         lineSpacing: 1.3,
         firstLineIndent: 12,
     },
-    numbering: { scheme: "none" },
+    numbering: { scheme: "spanish-standard" },
     table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
     page: {
         width: 210, height: 297,

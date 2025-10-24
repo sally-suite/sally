@@ -99,6 +99,8 @@
   "common.add_mages": "Añadir imágenes",
   "common.yes": "Sí",
   "common.no": "No",
+  "common.none": "Ninguno",
+  "common.title": "Título",
   "common.crop": "Recortar imagen",
   "common.earn_free_trial": "Ganar prueba gratuita",
   "common.add_prompt": "Agregar prompt",

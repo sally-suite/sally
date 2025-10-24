@@ -94,6 +94,8 @@
     "common.add_mages": "Ajouter des images",
     "common.yes": "Oui",
     "common.no": "Non",
+    "common.none": "Aucun",
+    "common.title": "Titre",
     "common.crop": "Recadrer l'image",
     "common.earn_free_trial": "Gagner un essai gratuit",
     "common.add_prompt": "Ajouter une invite",

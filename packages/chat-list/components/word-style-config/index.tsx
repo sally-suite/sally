@@ -43,7 +43,7 @@ export function WordStyleConfigDialog({
   const { t, i18n } = useTranslation(['mark', 'paper', 'base'])
   const [open, setOpen] = useState(false)
   const [config, setConfig] = useState<WordStyleConfig>(initConfig || getStyleConfig(i18n.resolvedLanguage || 'en-US'))
-  const [selectedScheme, setSelectedScheme] = useState<NumberingScheme>(config.numbering.scheme || "chinese-standard")
+  // const [selectedScheme, setSelectedScheme] = useState<NumberingScheme>(config.numbering.scheme || "chinese-standard")
   const [isCustomNumbering, setIsCustomNumbering] = useState(config.numbering.scheme === 'custom')
   const [selectedStyle, setSelectedStyle] = useState('THREE_LINE');
   const [lang, setLang] = useState(i18n.resolvedLanguage || 'en-US');
@@ -73,7 +73,7 @@ export function WordStyleConfigDialog({
   const updateNumberingStyle = (level: keyof NumberingConfig, field: keyof NumberingStyle, value: any) => {
     if (!isCustomNumbering) {
       setIsCustomNumbering(true)
-      setSelectedScheme("custom")
+      // setSelectedScheme("custom")
     }
     setConfig((prev) => ({
       ...prev,
@@ -117,7 +117,8 @@ export function WordStyleConfigDialog({
   }
 
   const resetToDefault = () => {
-    const config = getStyleConfig(i18n.resolvedLanguage || 'en-US')
+    const config = getStyleConfig(lang || 'en-US')
+    console.log(config)
     setConfig(config)
   }
 
@@ -148,7 +149,7 @@ export function WordStyleConfigDialog({
   }
 
   const applyNumberingPreset = (scheme: NumberingScheme) => {
-    setSelectedScheme(scheme)
+    // setSelectedScheme(scheme)
     if (scheme === "custom") {
       setIsCustomNumbering(true)
       return
@@ -174,53 +175,58 @@ export function WordStyleConfigDialog({
     }
     const noneList = numberingPresets.filter(p => p.scheme == 'none');
     list = noneList.concat(list);
-    return list.map((preset) => (
-      <div
-        key={preset.scheme}
-        className={`relative p-4 border-2 rounded-lg cursor-pointer transition-all ${selectedScheme === preset.scheme && !isCustomNumbering
-          ? "border-primary bg-primary/5 shadow-md"
-          : "border-border hover:border-primary/50 hover:shadow-sm"
-          }`}
-        onClick={() => applyNumberingPreset(preset.scheme)}
-      >
-        <div className="absolute top-3 left-3">
-          <div
-            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedScheme === preset.scheme && !isCustomNumbering
-              ? "border-primary bg-primary"
-              : "border-muted-foreground/30"
-              }`}
-          >
-            {selectedScheme === preset.scheme && !isCustomNumbering && (
-              <div className="w-2.5 h-2.5 rounded-full bg-white" />
-            )}
-          </div>
-        </div>
+    const selectedScheme = config.numbering.scheme;
+    return list.map((preset) => {
 
-        <div className="mt-4 mb-3 flex justify-center">
-          <div className="relative">
-            <div className="py-3 space-y-2 text-xs">
-              {preset.preview.map((item, index) => (
-                <div
-                  key={index}
-                  className={cn("text-muted-foreground/70")}
-                  style={{ paddingLeft: `${index}em` }}
-                >
-                  {item.example}
-                </div>
-              ))}
+      return (
+        <div
+          key={preset.scheme}
+          className={`relative p-4 border-2 rounded-lg cursor-pointer transition-all ${selectedScheme === preset.scheme && !isCustomNumbering
+            ? "border-primary bg-primary/5 shadow-md"
+            : "border-border hover:border-primary/50 hover:shadow-sm"
+            }`}
+          onClick={() => applyNumberingPreset(preset.scheme)}
+        >
+          <div className="absolute top-3 left-3">
+            <div
+              className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedScheme === preset.scheme && !isCustomNumbering
+                ? "border-primary bg-primary"
+                : "border-muted-foreground/30"
+                }`}
+            >
+              {selectedScheme === preset.scheme && !isCustomNumbering && (
+                <div className="w-2.5 h-2.5 rounded-full bg-white" />
+              )}
             </div>
           </div>
-        </div>
 
-        <div className="text-center">
-          <h4 className="font-medium text-sm">{preset.name}</h4>
+          <div className="mt-4 mb-3 flex justify-center">
+            <div className="relative">
+              <div className="py-3 space-y-2 text-xs">
+                {preset.preview.map((item, index) => (
+                  <div
+                    key={index}
+                    className={cn("text-muted-foreground/70")}
+                    style={{ paddingLeft: `${index}em` }}
+                  >
+                    {item.example}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="text-center">
+            <h4 className="font-medium text-sm">{preset.name}</h4>
+          </div>
         </div>
-      </div>
-    ))
+      )
+    })
   }
 
   const fontOptions = getFontOptions(lang);
   const fontSizeOptions = getFontSizes(lang);
+  const selectedScheme = config.numbering.scheme;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -475,7 +481,6 @@ export function WordStyleConfigDialog({
 
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
                   {renderNumberingPresets(lang)}
-
                   <div
                     className={`relative p-4 border-2 rounded-lg cursor-pointer transition-all ${selectedScheme === "custom"
                       ? "border-primary bg-primary/5 shadow-md"

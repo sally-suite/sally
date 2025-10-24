@@ -103,6 +103,8 @@
   "common.add_mages": "إضافة صور",
   "common.yes": "نعم",
   "common.no": "لا",
+  "common.none": "لا شيء",
+  "common.title": "العنوان",
   "common.crop": "قص الصورة",
   "common.earn_free_trial": "احصل على فترة تجريبية مجانية",
   "common.add_prompt": "إضافة موجه",

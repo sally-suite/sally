@@ -187,11 +187,11 @@ const LatexToWordConverter = () => {
     }
     const onExportWord = async (config: WordStyleConfig) => {
         try {
-
-
             setWordStyleConfig(config);
             setRunning(true);
+            setDataUrls([]);
             const texts = [];
+
             if (input) {
                 const contentType = checkContentType(input);
                 let name, type;

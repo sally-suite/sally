@@ -103,6 +103,8 @@
   "common.add_mages": "Добавить изображения",
   "common.yes": "Да",
   "common.no": "Нет",
+  "common.none": "Нет",
+  "common.title": "Заголовок",
   "common.crop": "Обрезать изображение",
   "common.earn_free_trial": "Получить бесплатный пробный период",
   "common.add_prompt": "Добавить подсказку",

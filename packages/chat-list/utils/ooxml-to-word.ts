@@ -209,12 +209,59 @@ export async function ooxmlToWordBuffer(flatOpcXml: string): Promise<ArrayBuffer
     <w:family w:val="swiss"/>
     <w:pitch w:val="variable"/>
   </w:font>
-  <w:font w:name="宋体">
+  
+  <w:font w:name="Times New Roman">
+    <w:panose1 w:val="02020603050405020304"/>
+    <w:charset w:val="00"/>
+    <w:family w:val="roman"/>
+    <w:pitch w:val="variable"/>
+  </w:font>
+  
+  <w:font w:name="Cambria">
+    <w:panose1 w:val="02040503050406030204"/>
+    <w:charset w:val="00"/>
+    <w:family w:val="roman"/>
+    <w:pitch w:val="variable"/>
+  </w:font>
+  
+  <w:font w:name="SimSun">
+    <w:altName w:val="宋体"/>
     <w:charset w:val="86"/>
     <w:family w:val="auto"/>
     <w:pitch w:val="variable"/>
   </w:font>
   
+  <w:font w:name="Meiryo">
+    <w:panose1 w:val="020B0604020202020204"/>
+    <w:charset w:val="80"/>
+    <w:family w:val="swiss"/>
+    <w:pitch w:val="variable"/>
+  </w:font>
+  
+  <w:font w:name="Malgun Gothic">
+    <w:panose1 w:val="020B0503020204020204"/>
+    <w:charset w:val="81"/>
+    <w:family w:val="swiss"/>
+    <w:pitch w:val="variable"/>
+  </w:font>
+  
+  <w:font w:name="Amiri">
+    <w:charset w:val="B2"/>
+    <w:family w:val="roman"/>
+    <w:pitch w:val="variable"/>
+  </w:font>
+  
+  <w:font w:name="DFKai-SB">
+    <w:charset w:val="88"/>
+    <w:family w:val="decorative"/>
+    <w:pitch w:val="variable"/>
+  </w:font>
+  
+  <w:font w:name="MingLiU">
+    <w:charset w:val="88"/>
+    <w:family w:val="roman"/>
+    <w:pitch w:val="variable"/>
+  </w:font>
 </w:fonts>`;
         zip.file('word/fontTable.xml', fontTable);
     }
