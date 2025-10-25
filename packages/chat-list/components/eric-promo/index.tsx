@@ -1,35 +1,36 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useEffect } from 'react';
 // import useLocalStore from 'chat-list/hook/useLocalStore';
 import Modal from "chat-list/components/modal";
 import { IUserState } from 'chat-list/types/user';
+import { useTranslation } from 'react-i18next';
+import { getWebsiteLang } from 'chat-list/locales/i18n';
+import prompts from './prompt'
+import './style.css'
+import { template } from 'chat-list/utils';
 // import { useNavigate } from 'react-router-dom';
 // import useChatState from 'chat-list/hook/useChatState';
 
 export default function EricPromote({ points, user, loading }: { points: number, user: IUserState, loading: boolean }) {
     // const { resetList, messages, plugin, plugins } = useChatState();
-
+    const { i18n } = useTranslation();
     // const navigate = useNavigate();
     // const [isPromoteAlert, setIsPromoteAlert] = useState(false);
     // const { value: isPromoteAlert, setValue: setIsPromoteAlert, } = useLocalStore<boolean>('sally-promote-alert', false);
     const [showAlert, setShowAlert] = useState(false);
-    // const setAgent = (agent: string) => {
-    //     const plg = plugins.find((p) => p.action === agent);
-    //     if (plugin) {
-    //         (plugin as any)['messages'] = messages;
-    //     }
-    //     const msgs = (plg as any)['messages'];
-    //     if (msgs) {
-    //         resetList(msgs);
-    //     } else {
-    //         resetList([]);
-    //     }
-    //     navigate(`/${agent}`);
-    // };
-    // const contact = () => {
-    //     // setIsPromoteAlert(false);
-    //     setAgent('eric');
-    // };
+
+    const lang = useMemo(() => {
+        return getWebsiteLang()
+    }, [i18n.resolvedLanguage])
+
+    const message = useMemo(() => {
+        const prompt = prompts[i18n.resolvedLanguage] || prompts['en-US'];
+        if (prompt) {
+            return template(prompt, { email: user.email || '', lang });
+        }
+        return '';
+    }, [lang, i18n, user]);
+
     useEffect(() => {
         if (loading) {
             return;
@@ -53,6 +54,7 @@ export default function EricPromote({ points, user, loading }: { points: number,
         return null;
     }
 
+
     if (showAlert) {
         return (
             <Modal
@@ -61,39 +63,14 @@ export default function EricPromote({ points, user, loading }: { points: number,
                 showClose={false}
                 hideHeaderClose={true}
                 showConfirm={false}
-                title={"Version Expired"}
+                title={""}
                 open={showAlert}
             // onClose={() => setShowAlert(false)}
             >
-                <div className='markdown text-base '>
-                    <p>
-                        Dear <b>{user.email},</b>
-                    </p>
-                    <p>
-                        Your current version has expired.
-                    </p>
-                    <p>
-                        You can upgrade or get an extra 7-day trial:
-                    </p>
-                    <ul>
-                        <li>
-                            <a target='_blank' rel="noreferrer" href="https://www.sally.bot/pricing">Upgrade now at a special discount</a>, Get the Flex version for only <b>$10/year</b> and enjoy full access.
-                        </li>
-                        <li>
-                            <a target='_blank' rel="noreferrer" href="https://www.sally.bot/earn-free-trial">Share your review and email me to get an extra 7-day trial.</a>
-                        </li>
-                    </ul>
-                    <p>
-                        Thank you for being part of Sally AI!🙏 We look forward to serving you better.😊
-                    </p>
-                    <p>
-                        Get in touch with us anytime:
-                    </p>
-                    <ul>
-                        <li>Whatsapp: <a target='_blank' rel="noreferrer" href="https://wa.me/8619066504137">https://wa.me/8619066504137</a></li>
-                        <li>Discord: <a target='_blank' rel="noreferrer" href="https://discord.gg/txPgpZmv36">https://discord.gg/txPgpZmv36</a></li>
-                        <li>Email: <a target='_blank' rel="noreferrer" href="mailto:sally-suite@hotmail.com">sally-suite@hotmail.com</a></li>
-                    </ul>
+                <div className='version-expired-notice text-sm' lang={lang}
+                    dangerouslySetInnerHTML={{ __html: message }}
+                >
+
                 </div>
             </Modal >
         );
