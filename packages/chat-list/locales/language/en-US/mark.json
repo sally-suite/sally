@@ -47,5 +47,8 @@
     "note_a4_letter_height": "A4: 297mm, Letter: 279.4mm",
     "restore_default": "Restore Default",
     "cancel": "Cancel",
-    "apply_and_export": "Apply and Export"
+    "apply_and_export": "Apply and Export",
+    "numbering_alert_title": "Numbering Style Reminder",
+    "numbering_alert_description": "Numbering settings only take effect in the downloaded Word document. The inserted content will not include numbering.",
+    "donot_show_again": "Don’t show this reminder again"
 }

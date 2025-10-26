@@ -47,5 +47,8 @@
     "note_a4_letter_height": "A4: 297mm, Letter: 279.4mm",
     "restore_default": "デフォルトに戻す",
     "cancel": "キャンセル",
-    "apply_and_export": "適用して書き出す"
+    "apply_and_export": "適用して書き出す",
+    "numbering_alert_title": "番号スタイルの注意",
+    "numbering_alert_description": "番号設定はダウンロードした Word ドキュメントにのみ適用されます。挿入された内容には番号が含まれません。",
+    "donot_show_again": "このメッセージを再表示しない"
 }

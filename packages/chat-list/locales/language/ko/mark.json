@@ -47,5 +47,8 @@
     "note_a4_letter_height": "A4: 297mm, Letter: 279.4mm",
     "restore_default": "기본값으로 복원",
     "cancel": "취소",
-    "apply_and_export": "적용 및 내보내기"
+    "apply_and_export": "적용 및 내보내기",
+    "numbering_alert_title": "번호 스타일 알림",
+    "numbering_alert_description": "번호 설정은 다운로드한 Word 문서에서만 적용됩니다. 문서에 삽입된 내용에는 번호가 포함되지 않습니다.",
+    "donot_show_again": "이 알림 다시 보지 않기"
 }

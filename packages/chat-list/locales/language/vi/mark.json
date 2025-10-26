@@ -47,5 +47,8 @@
     "note_a4_letter_height": "A4: 297mm, Letter: 279.4mm",
     "restore_default": "Khôi phục mặc định",
     "cancel": "Hủy",
-    "apply_and_export": "Áp dụng và xuất"
+    "apply_and_export": "Áp dụng và xuất",
+    "numbering_alert_title": "Nhắc nhở kiểu đánh số",
+    "numbering_alert_description": "Cài đặt đánh số chỉ có hiệu lực trong tài liệu Word đã tải xuống. Nội dung chèn vào sẽ không bao gồm số thứ tự.",
+    "donot_show_again": "Không hiển thị thông báo này nữa"
 }

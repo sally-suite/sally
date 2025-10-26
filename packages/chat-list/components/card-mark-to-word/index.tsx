@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import Button from "chat-list/components/button";
+import { Button } from "chat-list/components/ui/button";
 import { Textarea } from "chat-list/components/ui/textarea";
 import { useTranslation } from 'react-i18next';
 import { getToken } from 'chat-list/local/local';
 import LicenseSetting from '../license-setting';
 import FileSelector from 'chat-list/components/file-selector';
 import FileList from 'chat-list/components/composer/Composer/FileList';
-import { Download, Paperclip, XCircle } from 'lucide-react';
+import { Download, FileOutput, Paperclip, XCircle } from 'lucide-react';
 import { parseDocument } from 'chat-list/utils/file';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import WordStyleConfigDialog from 'chat-list/components/word-style-config';
@@ -14,6 +14,9 @@ import useLocalStore from 'chat-list/hook/useLocalStore';
 import { WordStyleConfig } from 'chat-list/types/word-style';
 import { markdownToWordOOXML } from 'chat-list/utils/mark-to-ooxml';
 import { ooxmlToWordBuffer } from 'chat-list/utils/ooxml-to-word';
+import { useAlert } from '../ui/use-alert';
+import docApi from '@api/doc';
+import { Checkbox } from '../ui/checkbox';
 
 const LatexToWordConverter = () => {
     const [input, setInput] = useState('');
@@ -21,10 +24,16 @@ const LatexToWordConverter = () => {
     const [fileList, setFileList] = useState<File[]>([]);
     const [running, setRunning] = useState(false);
     const { t } = useTranslation(['mark', 'base']);
+    const alert = useAlert();
     const { value: wordStyleConfig, setValue: setWordStyleConfig } = useLocalStore<WordStyleConfig>('wordStyleConfig', null)
-    const [dataUrls, setDataUrls] = useState<{ name: string, dataUrl: string }[]>([
-
+    const [dataUrls, setDataUrls] = useState<{ name: string, ooxml: string, dataUrl: string }[]>([
+        {
+            name: 'a',
+            ooxml: '',
+            dataUrl: 'a'
+        }
     ]);
+    const { value: isShowNumberingAlert, setValue: setIsShowNumberingAlert } = useLocalStore('is-show-numbering-alert', true);
 
 
     const checkContentType = (content: string): 'markdown' | 'latex' | 'unknown' => {
@@ -234,6 +243,7 @@ const LatexToWordConverter = () => {
                         setDataUrls((prevDataUrls) => ([
                             ...prevDataUrls, {
                                 name,
+                                ooxml: item.ooxml,
                                 dataUrl
                             }]));
 
@@ -248,6 +258,40 @@ const LatexToWordConverter = () => {
             console.log(e);
             setError('Error:' + e.message);
         }
+    }
+    const onInsert = async (item: { name: string, ooxml: string, dataUrl: string }) => {
+        if (wordStyleConfig.numbering.scheme == 'none') {
+            await docApi.insertText(item.ooxml, {
+                type: 'ooxml'
+            })
+        }
+        if (!isShowNumberingAlert) {
+            await docApi.insertText(item.ooxml, {
+                type: 'ooxml'
+            })
+            return;
+        }
+        alert.showAlert({
+            title: t('mark:numbering_alert_title', 'Numbering Style Reminder'),
+            description: (
+                <div>
+                    <p>{t('numbering_alert_description')}</p>
+                    <div className='flex flex-row items-center space-x-2 mt-2'>
+                        <Checkbox id='donotShowAgain' onCheckedChange={(v) => setIsShowNumberingAlert(!v)} />
+                        <label htmlFor='donotShowAgain' className='text-sm cursor-pointer'>
+                            {t('donot_show_again', 'Don’t show this reminder again')}
+                        </label>
+                    </div>
+                </div>
+            ),
+            confirmText: t('base:common.confirm', 'Confirm'),
+            cancelText: t('base:common.cancel', 'Cancel'),
+            onConfirm: async () => {
+                await docApi.insertText(item.ooxml, {
+                    type: 'ooxml'
+                })
+            }
+        });
     }
 
     return (
@@ -299,16 +343,25 @@ const LatexToWordConverter = () => {
                         <div className="flex-1 min-w-0">
                             <p className="font-medium truncate">{item.name}</p>
                         </div>
-                        <a href={item.dataUrl} target='_blank' rel="noreferrer" download={item.name}>
+                        <div className='flex flex-row items-center space-x-2'>
                             <Button
                                 size='icon'
                                 variant='ghost'
-                                className="h-5 w-5 shrink-0"
+                                className="h-6 w-6 shrink-0"
+                                onClick={onInsert.bind(null, item)}
                             >
-                                <Download className="h-4 w-4" />
+                                <FileOutput className="h-4 w-4" />
                             </Button>
-                        </a>
-
+                            <a href={item.dataUrl} target='_blank' rel="noreferrer" download={item.name}>
+                                <Button
+                                    size='icon'
+                                    variant='ghost'
+                                    className="h-6 w-6 shrink-0"
+                                >
+                                    <Download className="h-4 w-4" />
+                                </Button>
+                            </a>
+                        </div>
                     </div>
                 ))}
             </div>

@@ -47,5 +47,8 @@
     "note_a4_letter_height": "A4: 297mm, Letter: 279.4mm",
     "restore_default": "恢復預設",
     "cancel": "取消",
-    "apply_and_export": "套用並匯出"
+    "apply_and_export": "套用並匯出",
+    "numbering_alert_title": "編號樣式提醒",
+    "numbering_alert_description": "編號設定僅在下載的 Word 文件中生效，插入到文件中的內容將不包含編號。",
+    "donot_show_again": "不再顯示此提示"
 }

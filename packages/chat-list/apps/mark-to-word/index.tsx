@@ -25,6 +25,7 @@ import MarkToWord from 'chat-list/pages/mark-to-word';
 import { plugins } from 'chat-list/plugins/doc';
 
 import { ChatProvider } from 'chat-list/store/chatContext';
+import { AlertProvider } from 'chat-list/components/ui/use-alert';
 
 import { Toaster } from "chat-list/components/ui/toaster";
 
@@ -59,12 +60,14 @@ export default function Main({ docType, plugins }: IMainProps) {
   return (
     <React.StrictMode>
       <TooltipProvider>
-        <UserProvider>
-          <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
-            <RouterProvider router={router} />
-            <Toaster />
-          </ChatProvider>
-        </UserProvider>
+        <AlertProvider>
+          <UserProvider>
+            <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
+              <RouterProvider router={router} />
+              <Toaster />
+            </ChatProvider>
+          </UserProvider>
+        </AlertProvider>
       </TooltipProvider>
     </React.StrictMode>
   );

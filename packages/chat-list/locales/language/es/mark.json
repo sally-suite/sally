@@ -47,5 +47,8 @@
     "note_a4_letter_height": "A4: 297mm, Carta: 279.4mm",
     "restore_default": "Restablecer por defecto",
     "cancel": "Cancelar",
-    "apply_and_export": "Aplicar y exportar"
+    "apply_and_export": "Aplicar y exportar",
+    "numbering_alert_title": "Recordatorio de estilo de numeración",
+    "numbering_alert_description": "La configuración de numeración solo se aplica en el documento de Word descargado. El contenido insertado no incluirá numeración.",
+    "donot_show_again": "No mostrar este aviso nuevamente"
 }

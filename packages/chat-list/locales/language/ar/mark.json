@@ -47,5 +47,8 @@
     "note_a4_letter_height": "A4: 297مم، Letter: 279.4مم",
     "restore_default": "استعادة الإعدادات الافتراضية",
     "cancel": "إلغاء",
-    "apply_and_export": "تطبيق وتصدير"
+    "apply_and_export": "تطبيق وتصدير",
+    "numbering_alert_title": "تذكير بنمط الترقيم",
+    "numbering_alert_description": "تنطبق إعدادات الترقيم فقط في مستند Word الذي تم تنزيله. لن يتضمن المحتوى المُدرج الترقيم.",
+    "donot_show_again": "عدم عرض هذا التنبيه مرة أخرى"
 }
