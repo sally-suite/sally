@@ -27,11 +27,6 @@ const LatexToWordConverter = () => {
     const alert = useAlert();
     const { value: wordStyleConfig, setValue: setWordStyleConfig } = useLocalStore<WordStyleConfig>('wordStyleConfig', null)
     const [dataUrls, setDataUrls] = useState<{ name: string, ooxml: string, dataUrl: string }[]>([
-        {
-            name: 'a',
-            ooxml: '',
-            dataUrl: 'a'
-        }
     ]);
     const { value: isShowNumberingAlert, setValue: setIsShowNumberingAlert } = useLocalStore('is-show-numbering-alert', true);
 
