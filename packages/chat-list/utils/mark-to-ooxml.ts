@@ -644,7 +644,6 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
         if (!node) return '';
 
         const dataUrl = node.getAttribute('src') || '';
-        console.log(dataUrl)
         const title = node.getAttribute('alt') || '';
         let base64 = '';
         let imageType = '';

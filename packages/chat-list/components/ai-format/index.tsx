@@ -185,12 +185,12 @@ export default function WordTypographyPlugin() {
     return (
         <div className="flex flex-col max-w-full bg-white relative p-2">
             <Tabs defaultValue="0" className="w-full">
-                <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="0">
+                <TabsList className="flex flex-row w-full ">
+                    <TabsTrigger value="0" className="flex-1">
                         {t('titleAndParagraph')}
                     </TabsTrigger>
                     {/* <TabsTrigger value="1">列表</TabsTrigger> */}
-                    <TabsTrigger value="2">
+                    <TabsTrigger value="2" className="flex-1">
                         {t('image')}
                     </TabsTrigger>
                 </TabsList>

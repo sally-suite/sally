@@ -1000,7 +1000,7 @@ export const defaultConfig: WordStyleConfig = {
         fontSize: 12,
         fontFamily: "SimSun",
         color: "#000000",
-        alignment: "both",
+        alignment: "start",
         spaceBefore: 0,
         spaceAfter: 6,
         lineSpacing: 1.5,
@@ -1036,7 +1036,7 @@ export const enUSConfig: WordStyleConfig = {
         fontSize: 11,
         fontFamily: "Calibri",
         color: "#000",
-        alignment: "both",
+        alignment: 'start',
         spaceBefore: 0,
         spaceAfter: 6,
         lineSpacing: 1.15,
@@ -1061,7 +1061,7 @@ export const deDEConfig: WordStyleConfig = {
     paragraph: {
         fontSize: 11,
         fontFamily: "Calibri",
-        alignment: "both",
+        alignment: "start",
         spaceBefore: 0,
         spaceAfter: 4,
         lineSpacing: 1.15,
@@ -1084,7 +1084,7 @@ export const frFRConfig: WordStyleConfig = {
     paragraph: {
         fontSize: 12,
         fontFamily: "Calibri",
-        alignment: "both",
+        alignment: "start",
         spaceBefore: 0,
         spaceAfter: 6,
         lineSpacing: 1.3,
@@ -1107,7 +1107,7 @@ export const jaJPConfig: WordStyleConfig = {
     paragraph: {
         fontSize: 12,
         fontFamily: "Meiryo",
-        alignment: "both",
+        alignment: "start",
         spaceBefore: 0,
         spaceAfter: 6,
         lineSpacing: 1.5,
@@ -1130,7 +1130,7 @@ export const koKRConfig: WordStyleConfig = {
     paragraph: {
         fontSize: 11,
         fontFamily: "Malgun Gothic",
-        alignment: "both",
+        alignment: "start",
         spaceBefore: 4,
         spaceAfter: 6,
         lineSpacing: 1.6,
@@ -1153,7 +1153,7 @@ export const viVNConfig: WordStyleConfig = {
     paragraph: {
         fontSize: 12,
         fontFamily: "Times New Roman",
-        alignment: "both",
+        alignment: "start",
         spaceBefore: 0,
         spaceAfter: 6,
         lineSpacing: 1.3,
@@ -1176,7 +1176,7 @@ export const ruRUConfig: WordStyleConfig = {
     paragraph: {
         fontSize: 12,
         fontFamily: "Times New Roman",
-        alignment: "both",
+        alignment: "start",
         spaceBefore: 0,
         spaceAfter: 6,
         lineSpacing: 1.5,
@@ -1229,7 +1229,7 @@ export const esESConfig: WordStyleConfig = {
     paragraph: {
         fontSize: 12,
         fontFamily: "Calibri",
-        alignment: "both",
+        alignment: "start",
         spaceBefore: 0,
         spaceAfter: 8, // 西语略大段后间距
         lineSpacing: 1.3,
@@ -1304,7 +1304,7 @@ export const zhTWConfig: WordStyleConfig = {
         fontSize: 12,
         fontFamily: "MingLiU", // 新細明體
         color: "#000000",
-        alignment: "both",      // 两端对齐是普遍习惯
+        alignment: "start",      // 两端对齐是普遍习惯
         spaceBefore: 0,
         spaceAfter: 6,
         lineSpacing: 1.5,
@@ -1339,7 +1339,7 @@ export const noneConfig: WordStyleConfig = {
         fontSize: 12,
         fontFamily: "Calibri",
         color: "#000",
-        alignment: "both",
+        alignment: "start",
         spaceBefore: 0,
         spaceAfter: 6,
         lineSpacing: 1.15,
