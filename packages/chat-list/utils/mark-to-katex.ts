@@ -920,7 +920,15 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
         if (inline) {
             return xml;
         }
-        return `<w:p>${xml}</w:p>`;
+        return ` 
+        <w:p>
+            <w:pPr>
+                <w:jc w:val="center"/>
+                <w:ind w:left="0" w:right="0" w:firstLine="0"/>
+            </w:pPr>
+            ${xml}
+        </w:p>
+        `;
     }
 
     function ensureImageLoaded(img: HTMLImageElement): Promise<HTMLImageElement> {

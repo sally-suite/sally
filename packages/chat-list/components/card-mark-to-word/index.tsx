@@ -259,6 +259,7 @@ const LatexToWordConverter = () => {
             await docApi.insertText(item.ooxml, {
                 type: 'ooxml'
             })
+            return;
         }
         if (!isShowNumberingAlert) {
             await docApi.insertText(item.ooxml, {
