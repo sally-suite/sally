@@ -74,8 +74,9 @@ When generating Mermaid diagrams:
 
 - Always wrap node text in double quotes: `["Node Text"]`
 - Use `<br/>` for line breaks, never `\n`
-- Structure: nodes first, connections second, styles last
+- Structure: nodes first, connections second
 - Proper indentation and line breaks
+- Don't include any styles
 
 **Connection Label Rules:**
 
@@ -99,8 +100,6 @@ flowchart TD
     B["Node B<br/>Multi-line"]
 
     A -->|Simple Label| B
-
-    style A fill:#f9f
 ```
 
 **Avoid:**

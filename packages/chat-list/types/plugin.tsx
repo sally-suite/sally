@@ -529,16 +529,19 @@ export abstract class ChatPluginBase implements IChatPlugin {
         return null;
     };
     summaryHistory = async (memory: IMessageBody[]): Promise<IMessageBody[]> => {
-        //const summaryPrompt = conversationCompressionPrompt;//`You can help me summarize messages, be concise and don't leave out information.`;
-        // const result = await this.context.chat(
-        //     {
-        //         messages: [{ role: 'system', content: summaryPrompt },
-        //         ...memory,
-        //         { role: 'user', content: 'Please summarize the conversation.' }
-        //         ]
-        //     });  
+        // 移除消息里的图片
+        const memoryTextOnly = memory.map(p => {
+            if (Array.isArray(p.content)) {
+                return {
+                    ...p,
+                    content: p.content.map(c => c.text).join('\n')
+                }
+            }
+            return p;
+        });
+
         const content = template(conversationCompressionPrompt, {
-            input: JSON.stringify(memory, null, 2)
+            input: JSON.stringify(memoryTextOnly, null, 2)
         })
 
         const result = await this.context.chat(
@@ -698,8 +701,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //         return await this.handleAgentCall(message, result, toolMap, dataContext);
     //     }
     // }
+    prependContext = (message: IChatMessage): IMessageBody => {
+        const content = message.context ? message.context + '\n\n' + message.content : message.content
+        return {
+            role: 'user',
+            content: content
+        };
+    }
     convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {
-        const { type, text, files } = message;
+        const { text, files } = message;
         const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
             const base64 = await blobToBase64Image(file);
             const url = await resizeImg(base64, 1024, 1024);
@@ -713,13 +723,20 @@ export abstract class ChatPluginBase implements IChatPlugin {
         });
 
         const images = await Promise.all(ps);
-        const msgs: any = [{ type: 'text', text: text }, ...images];
+        const content = message.context ? message.context + '\n\n' + text : text;
+        const msgs: any = [{ type: 'text', text: content }, ...images];
         return {
             role: 'user',
             content: msgs
         };
     };
-    async onReceive(message: IChatMessage, options: IChatOptions = { stream: true }) {
+    prepareMessage = async (message: IChatMessage): Promise<IMessageBody> => {
+        if (message.type === 'parts') {
+            return await this.convertMessage(message);
+        }
+        return this.prependContext(message);
+    }
+    async onReceive(message: IChatMessage, options: IChatOptions = { stream: true, maxMemoryLength: 30 }) {
 
         const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg, provider } = this.context;
         setTyping(true);
@@ -786,10 +803,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     if (this.action !== 'python') {
                         const agent = plugins.find(p => p.action === 'python');
                         if (agent) {
-                            this.push({
-                                role: 'user',
-                                content: message.context ? message.context + '\n\n' + message.content : message.content
-                            });
+                            const userMsg = await this.prepareMessage(message);
+                            this.push(userMsg);
                             appendMsg(this.buildChatMessage(`@Python ${message.content}`, 'text', '', 'assistant'));
                             const msg = await agent.onReceive(message);
                             if (msg && msg.content) {
@@ -835,14 +850,11 @@ export abstract class ChatPluginBase implements IChatPlugin {
             })
         }
 
-        if (this.memory.length > 30) {
+        if (this.memory.length > (options.maxMemoryLength || 30)) {
             this.memory = await this.summaryHistory(this.memory);
         }
-
-        this.push({
-            role: 'user',
-            content: message.context ? message.context + '\n\n' + message.content : message.content
-        });
+        const userMsg = await this.prepareMessage(message);
+        this.push(userMsg);
 
         // const msgs: any = this.buildContextMessage(message.content);
         let resMsg = this.buildChatMessage('', 'text');
@@ -1108,7 +1120,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         );
         return result.content;
     }
-    async handleByReact(message: IChatMessage, options: IChatOptions = { stream: true }) {
+    async handleByReact(message: IChatMessage, options: IChatOptions = { stream: true, maxMemoryLength: 30 }) {
         const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
         setTyping(true);
         setStatus('typing');
@@ -1135,14 +1147,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
             })
         }
 
-        if (this.memory.length > 30) {
+        if (this.memory.length > (options.maxMemoryLength || 30)) {
             this.memory = await this.summaryHistory(this.memory);
         }
-
-        const content = message.context ? message.context + '\n\n' + message.content : message.content;
+        const userMsg = await this.prepareMessage(message);
         this.push({
             role: 'user',
-            content: tools.length == 0 ? content : `<user_input>\n\n${content}\n\n</user_input>`
+            content: tools.length == 0 ? userMsg.content : `<user_input>\n\n${userMsg.content}\n\n</user_input>`
         });
 
         // const isDeepseek = tarModel.toLowerCase().indexOf('deepseek') >= 0;
