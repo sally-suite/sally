@@ -645,6 +645,8 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
 
         const dataUrl = node.getAttribute('src') || '';
         const title = node.getAttribute('alt') || '';
+        const imageHeight = node.getAttribute('height') || "";
+        const imageWidth = node.getAttribute('width') || "";
         let base64 = '';
         let imageType = '';
         let buffer: any = null;
@@ -683,8 +685,8 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
         try {
             if (buffer) {
                 const { width, height } = imageSize(buffer);
-                pxWidth = width || pxWidth;
-                pxHeight = height || pxHeight;
+                pxWidth = Number(imageWidth || width || pxWidth);
+                pxHeight = Number(imageHeight || height || pxHeight);
             }
         } catch (e) {
             console.warn("无法获取图片尺寸，使用默认值 400x400");

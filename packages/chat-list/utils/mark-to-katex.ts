@@ -842,6 +842,8 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
 
     function processImage(node: HTMLImageElement, inline: boolean): string {
         const dataUrl = node.getAttribute('src') || '';
+        const imageHeight = node.getAttribute('height') || "";
+        const imageWidth = node.getAttribute('width') || "";
 
         // 判断是否是 base64 图片链接
         const isBase64Image = /^data:image\/[a-zA-Z]+;base64,/.test(dataUrl);
@@ -860,8 +862,8 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
         });
 
         // 获取图片原始尺寸
-        const pxWidth = node.naturalWidth || node.width || 400;
-        const pxHeight = node.naturalHeight || node.height || 400;
+        const pxWidth = Number(imageWidth || node.naturalWidth || node.width || 400);
+        const pxHeight = Number(imageHeight || node.naturalHeight || node.height || 400);
 
         // 设定参数
         const dpi = 96;
