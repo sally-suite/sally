@@ -102,6 +102,8 @@
   "common.add_mages": "이미지 추가",
   "common.yes": "예",
   "common.no": "아니오",
+  "common.none": "없음",
+  "common.title": "제목",
   "common.crop": "이미지 자르기",
   "common.earn_free_trial": "무료 체험 얻기",
   "common.add_prompt": "프롬프트 추가",

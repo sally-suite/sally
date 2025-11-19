@@ -55,36 +55,6 @@ export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
 
     if (user.type == 1 && versions[user.version]) {
         return (
-            // <HoverCard >
-            //     <HoverCardTrigger asChild>
-            //         <div className='text-xs rounded-full border py-[2px] px-2 cursor-pointer'>
-            //             {user.version.toUpperCase()}
-            //         </div>
-            //     </HoverCardTrigger>
-            //     <HoverCardContent className="w-auto p-2 text-sm">
-            //         <div className='flex flex-col space-y-2 text-sm text-center'>
-            //             <a className='link' target='_blank' rel="noreferrer" href="https://www.sally.bot/pricing" >
-            //                 {
-            //                     t('common.plans_pricing', 'Plans & Pricing')
-            //                 }
-            //             </a>
-            //             <div className='link cursor-pointer' onClick={refresh} >
-            //                 {
-            //                     t('common.refresh_version', 'Refresh Version')
-            //                 }
-            //             </div>
-            //             {
-            //                 (platform === 'wps' || platform === 'office' || platform == 'chrome' || process.env.NODE_ENV === "development") && (
-            //                     <div className='link cursor-pointer' onClick={signOut} >
-            //                         {
-            //                             t('common.sign_out', 'Sign out')
-            //                         }
-            //                     </div>
-            //                 )
-            //             }
-            //         </div>
-            //     </HoverCardContent>
-            // </HoverCard>
             <div>
                 <div className='text-xs rounded-full border py-[2px] px-2 cursor-pointer' onClick={() => {
                     if (user.version == 'flex') {

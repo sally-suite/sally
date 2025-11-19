@@ -100,6 +100,8 @@
     "common.add_mages": "画像を追加",
     "common.yes": "はい",
     "common.no": "いいえ",
+    "common.none": "なし",
+    "common.title": "タイトル",
     "common.crop": "画像を切り抜く",
     "common.earn_free_trial": "無料トライアルを獲得",
     "common.add_prompt": "プロンプトを追加",

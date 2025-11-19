@@ -7,7 +7,7 @@ import { Button } from "chat-list/components/ui/button"
 import { useTranslation } from 'react-i18next';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { ConfigService } from './lib/config-service';
-import { useLocalizedFonts, useLocalizedFontSizes } from './lib/i18n-fonts';
+import { useLocalizedFonts, useLocalizedFontSizes } from "chat-list/utils/i18n-fonts";
 import { Slider } from '../ui/slider';
 import { ListElementStyle, TextElementStyle } from './lib/types';
 

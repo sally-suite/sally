@@ -8,7 +8,7 @@ export interface IChatWithPromptOptions {
 export interface IInsertTextOption {
     // 纯文本
     text?: string;
-    type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown';
+    type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown' | 'ooxml';
     position?: 'End' | 'After' | 'Replace';
 }
 

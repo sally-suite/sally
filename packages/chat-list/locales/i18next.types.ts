@@ -20,6 +20,8 @@ import side from './language/en-US/side.json';
 import image from './language/en-US/image.json';
 import paper from './language/en-US/paper.json';
 import latex from './language/en-US/latex.json';
+import mark from './language/en-US/mark.json';
+
 import format from './language/en-US/format.json';
 
 import language from './language/en-US/language.json';
@@ -49,6 +51,7 @@ const languageModules = {
   image,
   paper,
   latex,
+  mark,
   format,
   language
 };

@@ -75,9 +75,6 @@ When generating Mermaid diagrams, you MUST follow these rules to ensure proper r
 
     NodeA --> NodeB
     NodeB -->|Simple Label| NodeC
-
-    style NodeA fill:#f9f,stroke:#333
-    style NodeB fill:#bbf,stroke:#333
 ```
 
 ### Common Errors to Avoid
@@ -87,7 +84,7 @@ When generating Mermaid diagrams, you MUST follow these rules to ensure proper r
 - ❌ All code on one line → ✅ Proper line breaks and indentation
 - ❌ Missing diagram type → ✅ Always declare diagram type first
 - ❌ Unquoted node text → ✅ Always use double quotes
-- ❌ Mixed definition order → ✅ Nodes first, connections second, styles last
+- ❌ Mixed definition order → ✅ Nodes first, connections second
 - ❌ Parentheses in labels `-->|text (detail)|` → ✅ Plain text `-->|text detail|`
 - ❌ Special characters in labels → ✅ Simple alphanumeric text only
 
@@ -95,9 +92,9 @@ When generating Mermaid diagrams, you MUST follow these rules to ensure proper r
 
 - Generate clean, formatted code with proper indentation
 - Ensure syntax is error-free and ready for immediate rendering
-- Include appropriate styling when beneficial
 - Test mentally for common syntax errors before output
 - Verify all connection labels use only safe characters
+- Don't include any styles
 
 ## Echart
 

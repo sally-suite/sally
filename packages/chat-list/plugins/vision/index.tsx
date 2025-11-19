@@ -68,16 +68,16 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   images: File[];
   onReceive = async (message: IChatMessage) => {
     const { appendMsg } = this.context;
-    const { type, text, files } = message;
-    let msg: any = message;
-    if (type == 'parts') {
-      msg = await this.convertMessage({ text, files, type: 'parts' } as any);
-    }
+    // const { type, text, files } = message;
+    // let msg: any = message;
+    // if (type == 'parts') {
+    //   msg = await this.convertMessage({ text, files, type: 'parts' } as any);
+    // }
 
     const { apiKey } = await getCurrentModelConfig();
     if (apiKey) {
       try {
-        return await super.onReceive({ _id: message._id, role: message.role, content: msg.content }, {
+        return await super.onReceive(message, {
           stream: true
         });
       } catch (e) {
@@ -86,9 +86,10 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
         return;
       }
     }
-    return await super.onReceive({ _id: message._id, role: message.role, content: msg.content }, {
+    return await super.onReceive(message, {
       model: DEFAULT_VISION_MODEL,
-      stream: true
+      stream: true,
+      maxMemoryLength: 10
     });
   };
   sourceImages: string[];

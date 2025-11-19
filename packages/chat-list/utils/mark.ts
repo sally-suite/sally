@@ -50,7 +50,7 @@ const svgToImagePlugin: Plugin<[], any> = function () {
                             div.style.width = '800px';
                             div.innerHTML = svgString;
                             document.body.appendChild(div);
-                            const { width, height, data } = await svgAsPng(div.childNodes[0] as SVGElement);
+                            const { width, height, data } = await svgAsPng(div.childNodes[0] as SVGElement, 2);
                             // console.log(width, height, data);
                             document.body.removeChild(div);
                             // 修改节点为 img
@@ -58,8 +58,8 @@ const svgToImagePlugin: Plugin<[], any> = function () {
                             node.properties = {
                                 ...node.properties,
                                 src: data,
-                                width: `${width}px`,
-                                height: `${height}px`,
+                                width: `${width / 2}`,
+                                height: `${height / 2}`,
                                 alt: 'Mermaid diagram'
                             };
                             node.children = [];
@@ -84,7 +84,7 @@ const svgToImagePlugin: Plugin<[], any> = function () {
                             div.style.height = '400px';
                             div.innerHTML = svgString;
                             document.body.appendChild(div);
-                            const { width, height, data } = await svgAsPng(div.childNodes[0] as SVGElement);
+                            const { width, height, data } = await svgAsPng(div.childNodes[0] as SVGElement, 2);
                             // console.log(width, height, data);
                             document.body.removeChild(div);
                             // 修改节点为 img
@@ -93,8 +93,8 @@ const svgToImagePlugin: Plugin<[], any> = function () {
                             node.properties = {
                                 ...node.properties,
                                 src: data,
-                                width: `${width}px`,
-                                height: `${height}px`,
+                                width: `${width / 2}`,
+                                height: `${height / 2}`,
                                 alt: 'Svg'
                             };
                             node.children = [];

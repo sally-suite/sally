@@ -1,4 +1,4 @@
-import { useTranslation, getI18n } from "react-i18next"
+import { useTranslation } from "react-i18next"
 
 // 字体选项接口
 export interface FontOption {
@@ -68,6 +68,15 @@ export const chineseFonts: FontOption[] = [
   { value: "STKaiti", label: "华文楷体", family: "STKaiti, serif" },
   { value: "STFangsong", label: "华文仿宋", family: "STFangsong, serif" },
 ]
+
+export const traditionalChineseFonts: FontOption[] = [
+  { value: "DFKai-SB", label: "標楷體", family: "DFKai-SB, serif" },
+  { value: "MingLiU", label: "新細明體", family: "MingLiU, serif" },
+  { value: "PMingLiU", label: "細明體", family: "PMingLiU, serif" },
+  { value: "Microsoft JhengHei", label: "微軟正黑體", family: "Microsoft JhengHei, sans-serif" },
+  { value: "MingLiU_HKSCS", label: "新細明體_HKSCS", family: "MingLiU_HKSCS, serif" },
+]
+
 
 // 英文字体选项
 export const englishFonts: FontOption[] = [
@@ -189,16 +198,14 @@ export const vietnameseFonts: FontOption[] = [
   { value: "Inter", label: "Inter", family: "Inter, sans-serif" },
 ]
 
-// Hook for getting localized font options
-export function useLocalizedFonts(): FontOption[] {
-  const { i18n } = useTranslation()
-  const currentLanguage = i18n.resolvedLanguage || "en"
+export const getFontOptions = (language = 'en'): FontOption[] => {
 
-  switch (currentLanguage) {
+  switch (language) {
     case "zh":
     case "zh-CN":
-    case "zh-TW":
       return chineseFonts
+    case "zh-TW":
+      return traditionalChineseFonts
     case "ja":
       return japaneseFonts
     case "ko":
@@ -221,12 +228,17 @@ export function useLocalizedFonts(): FontOption[] {
   }
 }
 
-// Hook for getting localized font size options
-export function useLocalizedFontSizes(): FontSizeOption[] {
+// Hook for getting localized font options
+export function useLocalizedFonts(): FontOption[] {
   const { i18n } = useTranslation()
   const currentLanguage = i18n.resolvedLanguage || "en"
 
-  switch (currentLanguage) {
+  return getFontOptions(currentLanguage)
+}
+
+export const getFontSizes = (language = 'en'): FontSizeOption[] => {
+
+  switch (language) {
     case "zh":
     case "zh-CN":
     case "zh-TW":
@@ -245,11 +257,17 @@ export function useLocalizedFontSizes(): FontSizeOption[] {
   }
 }
 
-export function getIndentSetting(): { unit: "char" | "pt"; value: number } {
-  const i18n = getI18n()
+// Hook for getting localized font size options
+export function useLocalizedFontSizes(): FontSizeOption[] {
+  const { i18n } = useTranslation()
   const currentLanguage = i18n.resolvedLanguage || "en"
+  return getFontSizes(currentLanguage)
+}
 
-  switch (currentLanguage) {
+
+
+export function getIndentSetting(language = 'en'): { unit: "char" | "pt"; value: number } {
+  switch (language) {
     case "zh":
     case "zh-CN":
     case "zh-TW":

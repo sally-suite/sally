@@ -48,6 +48,7 @@ export interface IChatOptions {
   model?: GptModel;
   stream: boolean;
   tools?: ToolFunction[];
+  maxMemoryLength?: number;
 }
 
 

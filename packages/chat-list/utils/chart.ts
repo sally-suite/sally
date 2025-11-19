@@ -50,7 +50,7 @@ export function renderEChart(chartConfig: ChartConfig, theme: string): string {
 
     // 图表渲染完成后获取图表数据，这里使用 base64 编码
     const base64Data = chart.getDataURL({
-        pixelRatio: window.devicePixelRatio || 1,  // 设置像素比例，可根据需求调整
+        pixelRatio: 3,  // 设置像素比例，可根据需求调整
     });
 
     // 销毁图表

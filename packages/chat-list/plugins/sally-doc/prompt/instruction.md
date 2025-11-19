@@ -74,8 +74,9 @@ When generating Mermaid diagrams:
 
 - Always wrap node text in double quotes: `["Node Text"]`
 - Use `<br/>` for line breaks, never `\n`
-- Structure: nodes first, connections second, styles last
+- Structure: nodes first, connections second
 - Proper indentation and line breaks
+- Don't include any styles
 
 **Connection Label Rules:**
 
@@ -99,8 +100,6 @@ flowchart TD
     B["Node B<br/>Multi-line"]
 
     A -->|Simple Label| B
-
-    style A fill:#f9f
 ```
 
 **Avoid:**
@@ -116,9 +115,11 @@ Generate clean, error-free code ready for immediate rendering.
 
 Generate ECharts configuration using a JavaScript function format. The code should:
 
-1. Define a `main` function that returns the ECharts option object
+1. Define a `main` function that returns one ECharts option object
 2. Be enclosed in code blocks with "echart" language specified
 3. Include any necessary data processing or logic within the function
+4. Each `main` function defines one chart option
+5. Generate multiple echart code blocks for multiple charts.
 
 ```echart
 function main(){

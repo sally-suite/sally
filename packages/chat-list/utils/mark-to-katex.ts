@@ -1,7 +1,6 @@
 
 import katex from 'katex';
 import { mml2omml } from "./mathml2omml";
-import { Footnote } from 'chat-list/types/api/doc';
 import { buildHtml } from 'chat-list/utils/mark';
 import i18n from 'chat-list/locales/i18n'
 /**
@@ -843,6 +842,8 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
 
     function processImage(node: HTMLImageElement, inline: boolean): string {
         const dataUrl = node.getAttribute('src') || '';
+        const imageHeight = node.getAttribute('height') || "";
+        const imageWidth = node.getAttribute('width') || "";
 
         // 判断是否是 base64 图片链接
         const isBase64Image = /^data:image\/[a-zA-Z]+;base64,/.test(dataUrl);
@@ -861,8 +862,8 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
         });
 
         // 获取图片原始尺寸
-        const pxWidth = node.naturalWidth || node.width || 400;
-        const pxHeight = node.naturalHeight || node.height || 400;
+        const pxWidth = Number(imageWidth || node.naturalWidth || node.width || 400);
+        const pxHeight = Number(imageHeight || node.naturalHeight || node.height || 400);
 
         // 设定参数
         const dpi = 96;
@@ -921,7 +922,15 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
         if (inline) {
             return xml;
         }
-        return `<w:p>${xml}</w:p>`;
+        return ` 
+        <w:p>
+            <w:pPr>
+                <w:jc w:val="center"/>
+                <w:ind w:left="0" w:right="0" w:firstLine="0"/>
+            </w:pPr>
+            ${xml}
+        </w:p>
+        `;
     }
 
     function ensureImageLoaded(img: HTMLImageElement): Promise<HTMLImageElement> {
@@ -952,12 +961,12 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
         await Promise.all(loadPromises); // 只等待 base64 图片加载完成
     }
 
-    function processCode(codeText) {
+    function processCode(codeText: string) {
         // 按换行符拆分成数组
         const lines = codeText.split(/\r?\n/);
 
         // 每行一个 <w:p>，加 spacing 控制行距
-        const lineParagraphs = lines.map(line => `
+        const lineParagraphs = lines.map((line: string) => `
         <w:p>
             <w:pPr>
                 <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/> 
@@ -967,7 +976,7 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
                     <w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>
                     <w:sz w:val="20"/> <!-- 10pt -->
                 </w:rPr>
-                <w:t xml:space="preserve">${line || ''}</w:t>
+                <w:t xml:space="preserve">${escapeXmlSpecialChars(line) || ''}</w:t>
             </w:r>
         </w:p>
     `).join('');
@@ -1076,7 +1085,7 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
                     case 'br':
                         return `<w:br/>`;
                     case 'code':
-                        console.log(node.textContent)
+                        // console.log(node.textContent)
                         const escapedCodeText = escapeXmlSpecialChars(node.textContent);
                         if (inline) {
                             return `<w:r>
@@ -1449,124 +1458,4 @@ export const insertOoxmlBlock = async (ooxml: string, range: Word.Range) => {
         console.error('Error inserting markdown:', error);
         throw error;
     }
-}
-
-/**
- * 将Markdown插入到Word文档中
- * @param {string} markdown Markdown文本
- */
-export async function insertMarkdown2(markdown: string) {
-    try {
-        const sanitizedMarkdown = markdown
-            .replace(/\\\$[\n\r\s]*/g, "$$")
-            .replace(/<latex>[\n\r\s]*|[\n\r\s]*<\/latex>/g, "$$")
-            .replace(/\\\[[\n\r\s]*|[\n\r\s]*\\\]/g, "$$")
-            .replace(/\\\([\n\r\s]*|[\n\r\s]*\\\)/g, "$$");
-
-        await Word.run(async (context) => {
-            let selectRange = context.document.getSelection();
-
-            // 转换Markdown为OOXML
-            const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
-            for (let i = 0; i < ooxmls.length; i++) {
-                const { ooxml, html } = ooxmls[i];
-                // console.log(html)
-                if (html && html.indexOf('<img') > 0) {
-                    selectRange = await insertOoxmlBlock(ooxml, selectRange)
-                }
-                selectRange = await insertOoxmlBlock(ooxml, selectRange)
-            }
-        });
-
-
-    } catch (error) {
-        console.error('Error inserting markdown:', error);
-        throw error;
-    }
-}
-
-async function insertImageHtml(text: string, range: Word.Range): Promise<Word.Range> {
-    // 提取图片的src属性值
-    const src = /<img[^>]+src="([^">]+)"/.exec(text);
-    const url = src && src[1]; // 提取图片URL
-    const img = url.split(',')[1];
-    const picture = range.insertInlinePictureFromBase64(img, Word.InsertLocation.after);
-    picture.load(['altTextTitle', 'altTextDescription', 'width', 'height']);
-
-    return picture.getRange(Word.RangeLocation.end)
-}
-
-/**
- * 将Markdown插入到Word文档中
- * @param {string} markdown Markdown文本
- */
-export async function insertMarkdown(markdown: string) {
-    try {
-        const sanitizedMarkdown = markdown
-        // console.log(sanitizedMarkdown);
-        // 插入到Word
-        await Word.run(async (context) => {
-            let range = context.document.getSelection();
-            // 转换Markdown为OOXML
-            const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
-            for (let i = 0; i < ooxmls.length; i++) {
-                const { ooxml, html } = ooxmls[i];
-                // console.log(html)
-                // console.log(ooxml)
-                if (!ooxml && !html)
-                    continue;
-
-                // if (html && html.indexOf('<img') >= 0) {
-                //     // range = range.insertHtml(html, Word.InsertLocation.after);
-                //     range = await insertImageHtml(html, range)
-                //     //插入一个换行
-                //     range = range.insertText("\n", Word.InsertLocation.after);
-                // } else 
-                if (ooxml) {
-                    range = range.insertOoxml(ooxml, Word.InsertLocation.after);
-                    // range = range.insertText("\n", Word.InsertLocation.after);
-                } else if (html) {
-                    range = range.insertHtml(html, Word.InsertLocation.after);
-                    range = range.insertText("", Word.InsertLocation.after);
-                }
-                await context.sync();
-            }
-            // 把鼠标焦点移动到range后，不选择文本
-            // 插入一个空文本范围并选中它
-            const emptyRange = range.insertText("", Word.InsertLocation.after);
-            emptyRange.select();
-            await context.sync();
-
-        });
-    } catch (error) {
-        console.error('Error inserting markdown:', error);
-        throw error;
-    }
-}
-
-
-export async function insertFootnoteToDoc(footnote: Footnote, range: Word.Range) {
-    const context = range.context;
-    const footnoteElement = range.insertFootnote("");
-    context.trackedObjects.add(footnoteElement);
-    const footnoteBody = footnoteElement.body.paragraphs.getFirst();
-
-    await context.sync();
-
-    const authors = footnote.authors.map((author) => `${author.lastName}, ${author.initials}`).join(", ");
-    footnoteBody.insertText(`${authors} (${footnote.year})`, "End").font.italic = false;
-    const title = footnoteBody.insertText(` ${footnote.title}`, "End");
-    title.font.italic = false;
-    title.hyperlink = footnote.url;
-
-    if (footnote.journal) {
-        const journalInfo = [footnote.journal.name, footnote.journal.volume].filter(Boolean).join(" ");
-        footnoteBody.insertText(` ${journalInfo}`, "End").font.italic = true;
-
-        if (footnote.journal.pages) {
-            footnoteBody.insertText(`, ${footnote.journal.pages}`, "End").font.italic = false;
-        }
-    }
-
-    await context.sync();
 }

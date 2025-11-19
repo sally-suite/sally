@@ -4,7 +4,7 @@
   xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
   xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
   <Id>76C0E0A1-3445-4F1F-8DC9-9D37917FEC4F</Id>
-  <Version>1.11.0.0</Version>
+  <Version>1.14.0.0</Version>
   <ProviderName>Shenzhen Shitu Management Consulting Co., Ltd</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Sally Suite"/>
@@ -343,6 +343,22 @@
                   <Action xsi:type="ShowTaskpane">
                     <TaskpaneId>LatexPanel</TaskpaneId>
                     <SourceLocation resid="Latex.Url" />
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="MarkdownPanelButton">
+                  <Label resid="Word.MarkToWord.Label" />
+                  <Supertip>
+                    <Title resid="Word.MarkToWord.Label" />
+                    <Description resid="Word.MarkToWord.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="mark-16" />
+                    <bt:Image size="32" resid="mark-32" />
+                    <bt:Image size="80" resid="mark-80" />
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>MarkdownPanel</TaskpaneId>
+                    <SourceLocation resid="MarkToWord.Url" />
                   </Action>
                 </Control>
               </Group>
@@ -941,6 +957,9 @@
         <bt:Image id="latex-16" DefaultValue="https://localhost:3001/assets/icons/latex-16.png"/>
         <bt:Image id="latex-32" DefaultValue="https://localhost:3001/assets/icons/latex-32.png"/>
         <bt:Image id="latex-80" DefaultValue="https://localhost:3001/assets/icons/latex-80.png"/>
+        <bt:Image id="mark-16" DefaultValue="https://localhost:3001/assets/icons/mark-16.png"/>
+        <bt:Image id="mark-32" DefaultValue="https://localhost:3001/assets/icons/mark-32.png"/>
+        <bt:Image id="mark-80" DefaultValue="https://localhost:3001/assets/icons/mark-80.png"/>
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Functions.Script.Url" DefaultValue="https://localhost:3001/functions/functions.js"/>
@@ -977,6 +996,7 @@
         <bt:Url id="Plot.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=plot"/>
         <bt:Url id="Data.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=python"/>
         <bt:Url id="Latex.Url" DefaultValue="https://localhost:3001/latex/index.html/"/>
+        <bt:Url id="MarkToWord.Url" DefaultValue="https://localhost:3001/mark-to-word/index.html/"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Functions.Namespace" DefaultValue="SL"/>
@@ -1003,7 +1023,7 @@
           <bt:Override Locale="de-de" Value="Andere Assistenten"/>
           <bt:Override Locale="ar-sa" Value="وكلاء آخرون"/>
         </bt:String>
-        <bt:String id="WordPaperGroup" DefaultValue="Paper">
+        <bt:String id="WordPaperGroup" DefaultValue="Academic Writing">
           <bt:Override Locale="zh-cn" Value="论文"/>
           <bt:Override Locale="ja-jp" Value="論文"/>
           <bt:Override Locale="es-es" Value="Artículo"/>
@@ -1499,6 +1519,18 @@
           <bt:Override Locale="ar-sa" Value="تحويل LaTeX إلى Word"/>
         </bt:String>
 
+        <bt:String id="Word.MarkToWord.Label" DefaultValue="Markdown to Word">
+          <bt:Override Locale="zh-cn" Value="Markdown 转 Word"/>
+          <bt:Override Locale="ja-jp" Value="Markdown から Word へ変換"/>
+          <bt:Override Locale="es-es" Value="Markdown a Word"/>
+          <bt:Override Locale="fr-fr" Value="Markdown vers Word"/>
+          <bt:Override Locale="ru-ru" Value="Markdown в Word"/>
+          <bt:Override Locale="ko-kr" Value="Markdown에서 Word로"/>
+          <bt:Override Locale="vi-vn" Value="Markdown sang Word"/>
+          <bt:Override Locale="de-de" Value="Markdown zu Word"/>
+          <bt:Override Locale="ar-sa" Value="تحويل Markdown إلى Word"/>
+        </bt:String>
+
         <bt:String id="Help.Label" DefaultValue="Help">
           <bt:Override Locale="zh-cn" Value="帮助"/>
           <bt:Override Locale="ja-jp" Value="ヘルプ"/>
@@ -1605,6 +1637,9 @@
         </bt:String>
         <bt:String id="Word.Latex.Tooltip" DefaultValue="Convert LaTeX to Word">
           <bt:Override Locale="zh-cn" Value="将 LaTeX 转换为 Word 格式"/>
+        </bt:String>
+        <bt:String id="Word.MarkToWord.Tooltip" DefaultValue="Convert Markdown to Word">
+          <bt:Override Locale="zh-cn" Value="将 Markdown 转换为 Word 格式"/>
         </bt:String>
         <bt:String id="Help.Tooltip" DefaultValue="Help">
           <bt:Override Locale="zh-cn" Value="帮助"/>

@@ -14,7 +14,7 @@ const doc = {
 
 let i = 0;
 export const insertText = async (text: string, options: {
-    type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown'
+    type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown' | 'ooxml' | 'base64'
     position?: Word.InsertLocation
 } = {
         type: 'text',
@@ -37,6 +37,27 @@ export const insertText = async (text: string, options: {
                     }
                 }
             );
+        })
+    } else if (type === 'ooxml') {
+        await Word.run(async (context) => {
+            // 获取当前选定的范围
+            var range = context.document.getSelection();
+            // 在选定范围中插入文件
+            range = await range.insertOoxml(text, position);
+            const emptyRange = range.insertText("", Word.InsertLocation.after);
+            emptyRange.select();
+            await context.sync();
+        })
+
+    } else if (type === 'base64') {
+        await Word.run(async (context) => {
+            // 获取当前选定的范围
+            var range = context.document.getSelection();
+            // 在选定范围中插入文件
+            range = await range.insertFileFromBase64(text, position);
+            const emptyRange = range.insertText("", Word.InsertLocation.after);
+            emptyRange.select();
+            await context.sync();
         })
     } else {
         await insertMarkdown(text)

@@ -84,3 +84,11 @@ i18n
 document.documentElement.lang = i18n.language;
 
 export default i18n;
+
+export const getWebsiteLang = () => {
+  const lang = (i18n.resolvedLanguage || 'en-US');
+  if (lang === 'en-US') {
+    return 'en'
+  }
+  return lang;
+}

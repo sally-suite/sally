@@ -3,6 +3,7 @@ import userApi from '@api/user';
 import React, { createContext, useCallback, useLayoutEffect, useState } from 'react';
 import { IUserContextState, IUserState } from 'chat-list/types/user';
 import { setLicenseConfig, setToken } from 'chat-list/local/local';
+import EricPromo from 'chat-list/components/eric-promo';
 const UserContext = createContext<IUserContextState>(null);
 const UserProvider = ({ children }: any) => {
   const [user, setUser] = useState<IUserState>(null);

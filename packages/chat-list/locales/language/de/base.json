@@ -100,6 +100,8 @@
     "common.add_mages": "Bilder hinzufügen",
     "common.yes": "Ja",
     "common.no": "Nein",
+    "common.none": "Keine",
+    "common.title": "Titel",
     "common.crop": "Bild zuschneiden",
     "common.earn_free_trial": "Kostenlose Testversion verdienen",
     "common.add_prompt": "Prompt hinzufügen",

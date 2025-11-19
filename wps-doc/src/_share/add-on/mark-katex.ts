@@ -988,7 +988,7 @@ export async function markdownToWordOOXML2(markdown: string) {
     return ooxmls;
 }
 
-function insertHtml(text: string) {
+export function insertHtml(text: string) {
     insertOoxml(text);
 }
 
@@ -1093,7 +1093,7 @@ async function insertImageHtml(text: string) {
     const url = src && src[1]; // 提取图片URL
     await insertImage(url);
 }
-async function insertOoxml(xmlContent: string) {
+export async function insertOoxml(xmlContent: string) {
     // 获取文档和选区对象
     var doc = window.Application.ActiveDocument;
     var selection = doc.Application.Selection;
