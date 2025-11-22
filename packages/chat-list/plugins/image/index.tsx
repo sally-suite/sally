@@ -18,7 +18,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   icon = paintingPng;
   mode = 'chat';
   action = 'image';
-  models = ['gemini-2.5-flash-image']
+  models = ['gemini-3-pro-image']
   fileConfig = {
     accept: {
       text: false,
@@ -145,7 +145,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
 
     const result = await chat({
       messages: this.memory,
-      model: 'gemini-2.5-flash-image',
+      model: 'gemini-3-pro-image',
       stream: false
     }) as any;
 

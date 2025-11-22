@@ -79,7 +79,7 @@ Output only the English prompt, no explanations.
         const msg = await convertMessage({ files: fileList, text: content } as any);
         const result = await gpt.chat({
             messages: [msg],
-            model: 'gemini-2.5-flash-image',
+            model: 'gemini-3-pro-image',
             stream: false
         }) as any;
         console.log(result)
