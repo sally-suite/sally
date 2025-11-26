@@ -11,8 +11,7 @@ import i18n from 'chat-list/locales/i18n';
 import paintingPng from 'chat-list/assets/img/paint.png';
 import { blobToBase64Image, buildChatMessage, resizeImg } from 'chat-list/utils';
 import { IMessageBody } from 'chat-list/types/chat';
-import { getCurrentModelConfig } from 'chat-list/local/local';
-import { chat, chatByTemplate } from 'chat-list/service/message';
+import { chat } from 'chat-list/service/message';
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('agent.image', 'Generate Image');
   icon = paintingPng;
@@ -67,103 +66,49 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   onReceive = async (message: IChatMessage) => {
     const { appendMsg, model } = this.context;
     const { type, text, files } = message;
-
-    const { apiKey } = await getCurrentModelConfig();
-    if (apiKey) {
-      try {
-        const content = text;
-        let msg: any = message;
-        if (type == 'parts') {
-          msg = await this.convertMessage({ text: content, files, type: 'parts' } as any);
-        } else {
-          msg = { role: 'user', content }
-        }
-
-        // 保留最近的10条对话
-        if (this.memory.length > 4) {
-          // 移除前两条
-          this.memory.splice(0, 2);
-        }
-
-        this.push(msg);
-        const result = await chat({
-          messages: this.memory,
-          model,
-          stream: false
-        }) as any;
-
-        this.push(result);
-
-        if (result.content) {
-          const msg = buildChatMessage(result.content, 'text', 'assistant');
-          appendMsg(msg);
-        }
-        //result.images?.[0]?.image_url?.url
-        if (result.images?.length > 0) {
-          const imgStr = result.images.map((img: any) => {
-            return `![image](${img?.image_url?.url})`
-          }).join('\n');
-          const msg = buildChatMessage(imgStr, 'text', 'assistant');
-          appendMsg(msg);
-        }
-        return result;
-      } catch (e) {
-        console.error(e);
-        appendMsg(buildChatMessage("An exception occurs when generating images, please make sure use the correct language model, and try again."));
-        return;
+    try {
+      const content = text;
+      let msg: any = message;
+      if (type == 'parts') {
+        msg = await this.convertMessage({ text: content, files, type: 'parts' } as any);
+      } else {
+        msg = { role: 'user', content }
       }
+
+      // 保留最近的10条对话
+      if (this.memory.length > 4) {
+        // 移除前两条
+        this.memory.splice(0, 2);
+      }
+
+      this.push(msg);
+      const result = await chat({
+        messages: this.memory,
+        model,
+        stream: false
+      }) as any;
+
+      this.push(result);
+
+      if (result.content) {
+        const msg = buildChatMessage(result.content, 'text', 'assistant');
+        appendMsg(msg);
+      }
+      //result.images?.[0]?.image_url?.url
+      if (result.images?.length > 0) {
+        const imgStr = result.images.map((img: any) => {
+          return `![image](${img?.image_url?.url})`
+        }).join('\n');
+        const msg = buildChatMessage(imgStr, 'text', 'assistant');
+        appendMsg(msg);
+      }
+      return result;
+    } catch (e) {
+      console.error(e);
+      appendMsg(buildChatMessage("An exception occurs when generating images, please make sure use the correct language model, and try again."));
+      return;
     }
 
-    const tpl = `Translate input text to English.
-    
-    User input: "{{input}}"
-    
-    Output only the English text, no explanations.
-    `
-    const res = await chatByTemplate(tpl, {
-      input: text
-    }, {
-      model: 'gpt-4o-mini',
-      stream: false
-    })
-    const content = res?.content;
-    let msg: any = message;
-
-    if (type == 'parts') {
-      msg = await this.convertMessage({ text: content, files, type: 'parts' } as any);
-    } else {
-      msg = { role: 'user', content }
-    }
-
-    // 保留最近的10条对话
-    if (this.memory.length > 4) {
-      // 移除前两条
-      this.memory.splice(0, 2);
-    }
-
-    this.push(msg);
-
-    const result = await chat({
-      messages: this.memory,
-      model: 'gemini-3-pro-image',
-      stream: false
-    }) as any;
-
-    this.push(result);
-
-    if (result.content) {
-      const msg = buildChatMessage(result.content, 'text', 'assistant');
-      appendMsg(msg);
-    }
-    //result.images?.[0]?.image_url?.url
-    if (result.images?.length > 0) {
-      const imgStr = result.images.map((img: any) => {
-        return `![image](${img?.image_url?.url})`
-      }).join('\n');
-      const msg = buildChatMessage(imgStr, 'text', 'assistant');
-      appendMsg(msg);
-    }
-    return result;
   };
   render() {
     return <ImageRender />;
