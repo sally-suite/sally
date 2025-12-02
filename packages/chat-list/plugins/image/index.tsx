@@ -90,7 +90,8 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
 
       // 处理result.images，返回的images里存在重复url的问题，需要去重
       const uniqueImages = result.images?.filter((item: any, index: number, self: any[]) => {
-        return self.findIndex((t: any) => t.image_url.url === item.image_url.url) === index;
+        // 只比较前300个字符，避免url过长影响比较
+        return self.findIndex((t: any) => t.image_url.url.slice(0, 300) === item.image_url.url.slice(0, 300)) === index;
       })
 
       result.images = uniqueImages;
