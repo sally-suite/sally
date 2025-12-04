@@ -1007,7 +1007,7 @@ export const defaultConfig: WordStyleConfig = {
         firstLineIndent: 24,
     },
     numbering: {
-        scheme: "chinese-standard"
+        scheme: "none"
     },
     table: {
         theme: 'THREE_LINE',
@@ -1043,7 +1043,7 @@ export const enUSConfig: WordStyleConfig = {
         firstLineIndent: 0,
     },
     numbering: {
-        scheme: "english-standard"
+        scheme: "none"
     },
     table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
     page: { width: 215.9, height: 279.4, marginTop: 25.4, marginBottom: 25.4, marginLeft: 25.4, marginRight: 25.4 },
@@ -1067,7 +1067,7 @@ export const deDEConfig: WordStyleConfig = {
         lineSpacing: 1.15,
         firstLineIndent: 0,
     },
-    numbering: { scheme: "german-standard" },
+    numbering: { scheme: "none" },
     table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
     page: { width: 210, height: 297, marginTop: 20, marginBottom: 20, marginLeft: 25, marginRight: 25 },
 };
@@ -1090,7 +1090,7 @@ export const frFRConfig: WordStyleConfig = {
         lineSpacing: 1.3,
         firstLineIndent: 18,
     },
-    numbering: { scheme: "french-standard" },
+    numbering: { scheme: "none" },
     table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
     page: { width: 210, height: 297, marginTop: 25, marginBottom: 25, marginLeft: 25, marginRight: 25 },
 };
@@ -1113,7 +1113,7 @@ export const jaJPConfig: WordStyleConfig = {
         lineSpacing: 1.5,
         firstLineIndent: 0,
     },
-    numbering: { scheme: "japanese-standard" },
+    numbering: { scheme: "none" },
     table: { theme: 'MINIMAL', config: TABLE_PRESETS.MINIMAL },
     page: { width: 210, height: 297, marginTop: 25, marginBottom: 20, marginLeft: 20, marginRight: 20 },
 };
@@ -1159,7 +1159,7 @@ export const viVNConfig: WordStyleConfig = {
         lineSpacing: 1.3,
         firstLineIndent: 12,
     },
-    numbering: { scheme: "vietnamese-standard" },
+    numbering: { scheme: "none" },
     table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
     page: { width: 210, height: 297, marginTop: 25, marginBottom: 25, marginLeft: 25, marginRight: 25 },
 };
@@ -1182,7 +1182,7 @@ export const ruRUConfig: WordStyleConfig = {
         lineSpacing: 1.5,
         firstLineIndent: 18, // ГОСТ 标准常用缩进
     },
-    numbering: { scheme: "russian-standard" },
+    numbering: { scheme: "none" },
     table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
     page: {
         width: 210, height: 297,
@@ -1209,7 +1209,7 @@ export const arSAConfig: WordStyleConfig = {
         firstLineIndent: 0,
         direction: "rtl", // ← 重点
     },
-    numbering: { scheme: "arabic-standard" },
+    numbering: { scheme: "none" },
     table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
     page: {
         width: 210, height: 297,
@@ -1235,7 +1235,7 @@ export const esESConfig: WordStyleConfig = {
         lineSpacing: 1.3,
         firstLineIndent: 12,
     },
-    numbering: { scheme: "spanish-standard" },
+    numbering: { scheme: "none" },
     table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
     page: {
         width: 210, height: 297,
@@ -1311,7 +1311,7 @@ export const zhTWConfig: WordStyleConfig = {
         firstLineIndent: 24,    // 约等于 2 字
     },
     numbering: {
-        scheme: "traditional-chinese-standard",
+        scheme: "none",
     },
     table: {
         theme: 'THREE_LINE',         // 台湾论文非常常见三线表

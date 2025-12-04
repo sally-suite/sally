@@ -709,7 +709,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         };
     }
     convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {
-        const { text, files } = message;
+        const { files } = message;
         const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
             const base64 = await blobToBase64Image(file);
             const url = await resizeImg(base64, 1024, 1024);
@@ -723,7 +723,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         });
 
         const images = await Promise.all(ps);
-        const content = message.context ? message.context + '\n\n' + text : text;
+        const content = message.context ? message.context + '\n\n' + message.content : message.content;
         const msgs: any = [{ type: 'text', text: content }, ...images];
         return {
             role: 'user',
