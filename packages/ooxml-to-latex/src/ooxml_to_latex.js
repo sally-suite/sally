@@ -28,6 +28,7 @@ class OOXMLtoLatexParser {
     this.isUnderset = false;
     this.actualTagIsEqarrChild = false;
     this.level = 0;
+    this.naryChar = ""; // Store the nary operator character
 
     // Tag start evaluators
     this.tagStartEvaluator = {
@@ -135,6 +136,11 @@ class OOXMLtoLatexParser {
    */
   static getAttr(attr) {
     try {
+      // Try to get the value with namespace prefix first (e.g., m:val)
+      if (attr["m:val"] !== undefined) {
+        return attr["m:val"];
+      }
+      // Fall back to non-namespaced attribute
       return attr["val"];
     } catch (error) {
       return "";
@@ -347,7 +353,15 @@ class OOXMLtoLatexParser {
    */
   _parseAttrs(attrs) {
     const attr = OOXMLtoLatexParser.getAttr(attrs);
-    this.result += this._findSymbols(attr);
+    // If we're processing chr inside naryPr, store it instead of adding to result
+    if (
+      this.previousTag === "naryPr" ||
+      this.parsedTags.includes("<naryPr><chr>")
+    ) {
+      this.naryChar = this._findSymbols(attr);
+    } else {
+      this.result += this._findSymbols(attr);
+    }
   }
 
   /**
@@ -413,7 +427,11 @@ class OOXMLtoLatexParser {
    */
   _parseEndNaryPr() {
     const pattern = "<nary><naryPr><chr>";
-    if (!this.parsedTags.includes(pattern)) {
+    // Use the stored nary character if available, otherwise default to \int
+    if (this.naryChar) {
+      this.result += this.naryChar;
+      this.naryChar = ""; // Reset for next nary
+    } else if (!this.parsedTags.includes(pattern)) {
       this.result += "\\int";
     }
     this.parsedTags = this.parsedTags.replace(pattern, "");

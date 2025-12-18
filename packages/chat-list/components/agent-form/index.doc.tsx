@@ -25,7 +25,7 @@ import preview from 'chat-list/assets/img/preview.png';
 import { DocType } from 'chat-list/types/plugin';
 import { useTranslation } from 'react-i18next';
 import i18n from 'chat-list/locales/i18n';
-import PpromptSelect, { IPrompts } from 'chat-list/components/prompt-select';
+// import PpromptSelect, { IPrompts } from 'chat-list/components/prompt-select';
 // import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 // 更新表单的 schema 以匹配你的数据模型
 const formSchema = z.object({
@@ -174,9 +174,6 @@ export default function AgenForm(props: IAgentFormProps) {
                                     <FormControl>
                                         <div className='flex flex-row items-center'>
                                             <Input className='flex-1' placeholder={t('name.placeholder', '')} {...field} />
-                                            <div className='px-1 cursor-pointer'>
-                                                <PpromptSelect onSelect={onPromptSelect} />
-                                            </div>
                                         </div>
                                     </FormControl>
                                     <FormMessage />
