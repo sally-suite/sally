@@ -12,6 +12,7 @@
     "ask_for_citations": " Asking AI for citations",
     "searching_papers": "Searching google scholar...",
     "latex_to_word": "Convert Latex to Word",
+    "mark_to_word": "Markdown to Word",
     "convert": "Convert",
     "try_insert_manually": "The following conversion failed, please try inserting the document manually.",
     "latext_to_word_tip": "Supports math formulas, tables, and text formatting",

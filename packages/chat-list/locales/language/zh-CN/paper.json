@@ -12,6 +12,7 @@
     "ask_for_citations": "向 AI 请求引用",
     "searching_papers": "正在搜索 Google Scholar...",
     "latex_to_word": "LaTeX 转 Word",
+    "mark_to_word": "Markdown 转 Word",
     "convert": "转换",
     "try_insert_manually": "以下转换失败，请尝试手动插入文档。",
     "latext_to_word_tip": "支持数学公式、表格和文本格式",
