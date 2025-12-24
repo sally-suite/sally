@@ -62,7 +62,7 @@ export interface RemarkEchartOptions {
     language?: string;
 }
 
-const parseChartOption = (script: string) => {
+export const parseChartOption = (script: string) => {
     try {
         if (!script) {
             return null;
@@ -114,9 +114,11 @@ const parseChartOption = (script: string) => {
             console.error('Invalid chart configuration');
             return null;
         }
-
-        return chartConfig
-
+        // 排除title
+        return {
+            ...chartConfig,
+            title: undefined
+        }
     } catch (error) {
         console.error('Error parsing chart config:', error);
         return null;

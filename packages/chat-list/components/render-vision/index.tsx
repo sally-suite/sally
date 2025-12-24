@@ -17,6 +17,8 @@ import { Input } from '../ui/input';
 import useChatState from 'chat-list/hook/useChatState';
 import extractFormulaPrompt from './prompts/extract-formula.md';
 import { DEFAULT_VISION_MODEL } from 'chat-list/config/llm';
+import SallySystemPrompt from 'chat-list/plugins/sally-doc/prompt/instruction.md';
+
 export interface IVisionRenderProps {
     images: string[];
 }
@@ -59,11 +61,15 @@ export default function VisionRender(props: IVisionRenderProps) {
             toast.fail('Please select an image.');
             return;
         }
+        const sysMsg = {
+            role: 'system',
+            content: SallySystemPrompt
+        }
         const msg = convertMessage(inputValue, images);
         await chat({
             stream: true,
             model,
-            messages: [msg],
+            messages: [sysMsg, msg],
             max_tokens: maxTokens
         }, (done, result) => {
             if (!result || !result.content) {

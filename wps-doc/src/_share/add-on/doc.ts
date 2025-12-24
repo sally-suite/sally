@@ -282,7 +282,7 @@ export const getSelectedText = async (): Promise<string> => {
             case 2: // 常规文本选择
                 const result = await getDocumentSelectedText();;
                 if (result) {
-                    return result.latexVersion;
+                    return result;
                 }
                 return selection.Text.trim();
             case 4:    // 整行选择

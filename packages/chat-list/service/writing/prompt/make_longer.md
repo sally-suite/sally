@@ -136,6 +136,15 @@ Generate ECharts configuration using a JSON format. The code should:
 3. Do not add title
 4. Strictly follow the JSON format and avoid using single quotes.
 
+Layout Rules:
+
+1. The legend is fixed at the top and never overlaps with axes or labels
+2. grid.top is explicitly defined (≥ 100px) to reserve space for title and legend
+3. Category axis labels may be long and must wrap automatically
+4. Use axisLabel.width and overflow: 'break'
+5. containLabel: true must be enabled
+6. The chart should be presentation-ready without manual tweaks
+
 ```echart
 {
     ...// echart config without title
