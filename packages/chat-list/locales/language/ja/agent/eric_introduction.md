@@ -9,7 +9,7 @@
 - [Google Workspace Marketplace](https://workspace.google.com/u/0/marketplace/app/sally_suite/502322973058)
 - [Microsoft AppSource](https://appsource.microsoft.com/en-us/product/office/WA200006772?tab=Reviews)
 
-レビューを提出後、Discordまたはメールでご連絡いただければ、無料の1ヶ月トライアルをお受け取りいただけます！
+レビューを提出後、Discordまたはメールでご連絡いただければ、無料の7日間トライアルをお受け取りいただけます！
 
 **いつでもお気軽にご連絡ください：**
 

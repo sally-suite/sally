@@ -9,7 +9,7 @@ Als Dankeschön hinterlassen Sie uns eine Bewertung und genießen Sie eine zusä
 - [Google Workspace Marketplace](https://workspace.google.com/u/0/marketplace/app/sally_suite/502322973058)
 - [Microsoft AppSource](https://appsource.microsoft.com/en-us/product/office/WA200006772?tab=Reviews)
 
-Nachdem Sie Ihre Bewertung abgegeben haben, kontaktieren Sie uns über Discord oder E-Mail, um einen kostenlosen einmonatigen Test zu erhalten!
+Nachdem Sie Ihre Bewertung abgegeben haben, kontaktieren Sie uns über Discord oder E-Mail, um eine zusätzliche 7-tägige kostenlose Testversion zu erhalten!
 
 **Nehmen Sie jederzeit Kontakt mit uns auf:**
 

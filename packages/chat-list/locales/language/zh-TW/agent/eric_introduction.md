@@ -9,7 +9,7 @@
 - [Google Workspace Marketplace](https://workspace.google.com/u/0/marketplace/app/sally_suite/502322973058)
 - [Microsoft AppSource](https://appsource.microsoft.com/en-us/product/office/WA200006772?tab=Reviews)
 
-提交評論後，通過 Discord 或電子郵件與我們聯繫以獲取一個月的免費試用！ 
+提交評論後，通過 Discord 或電子郵件與我們聯繫以獲取額外的 7 天免費試用！
 
 **隨時與我們聯繫：**
 

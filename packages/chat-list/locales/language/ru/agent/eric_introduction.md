@@ -9,7 +9,7 @@
 - [Google Workspace Marketplace](https://workspace.google.com/u/0/marketplace/app/sally_suite/502322973058)
 - [Microsoft AppSource](https://appsource.microsoft.com/en-us/product/office/WA200006772?tab=Reviews)
 
-После того как вы оставите отзыв, свяжитесь с нами через Discord или по электронной почте, чтобы получить бесплатный месячный пробный период!
+После того как вы оставите отзыв, свяжитесь с нами через Discord или по электронной почте, чтобы получить бесплатный пробный период!
 
 **Свяжитесь с нами в любое время:**
 

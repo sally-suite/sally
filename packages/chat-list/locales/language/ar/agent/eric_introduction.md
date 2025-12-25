@@ -9,7 +9,7 @@
 - [سوق Google Workspace](https://workspace.google.com/u/0/marketplace/app/sally_suite/502322973058)
 - [Microsoft AppSource](https://appsource.microsoft.com/en-us/product/office/WA200006772?tab=Reviews)
 
-بعد تقديم مراجعتك، اتصل بنا عبر Discord أو البريد الإلكتروني للحصول على تجربة مجانية لمدة شهر!
+بعد تقديم مراجعتك، اتصل بنا عبر Discord أو البريد الإلكتروني للحصول على تجربة مجانية إضافية لمدة 7 أيام!
 
 **تواصل معنا في أي وقت:**
 
