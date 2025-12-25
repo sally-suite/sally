@@ -206,7 +206,19 @@ function insertImageToParagraph(imgElement, paragraph) {
       const base64 = base64Image.split(';')[1].replace('base64,', '');
       file = base64ToFile(base64, mimeType, 'image.png');
     }
-    paragraph.appendInlineImage(file);
+    // 先插入图片，得到 InlineImage 对象
+    const inlineImage = paragraph.appendInlineImage(file);
+
+    // 获取图片的原始宽度和高度（单位：像素）
+    const originalWidth = inlineImage.getWidth();
+    const originalHeight = inlineImage.getHeight();
+
+    // 设置为原始尺寸的二分之一
+    const newWidth = originalWidth / 2;
+    const newHeight = originalHeight / 2;
+
+    inlineImage.setWidth(newWidth);
+    inlineImage.setHeight(newHeight);
   } catch (e) {
     Logger.log(e.message);
   }
