@@ -116,6 +116,7 @@
     "common.sign_out": "Abmelden",
     "common.stop_output": "Ausgabe stoppen",
     "common.cancel": "Abbrechen",
+    "common.send": "Senden",
     "common.chat_history": "Chatverlauf",
     "common.clear_history": "Verlauf löschen",
     "common.clear_history_tip": "Möchten Sie den Chatverlauf wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",

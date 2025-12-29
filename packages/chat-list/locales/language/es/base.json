@@ -115,6 +115,7 @@
   "common.sign_out": "Cerrar sesión",
   "common.stop_output": "Detener salida",
   "common.cancel": "Cancelar",
+  "common.send": "Enviar",
   "common.chat_history": "Historial de chat",
   "common.clear_history": "Borrar historial",
   "common.clear_history_tip": "¿Está seguro de que desea borrar el historial de chat? Esta acción no se puede deshacer.",

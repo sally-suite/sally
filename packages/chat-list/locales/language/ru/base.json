@@ -119,6 +119,7 @@
   "common.sign_out": "Выйти",
   "common.stop_output": "Остановить вывод",
   "common.cancel": "Отмена",
+  "common.send": "Отправить",
   "common.chat_history": "История чатов",
   "common.clear_history": "Очистить историю",
   "common.clear_history_tip": "Вы уверены, что хотите очистить историю чата? Это действие невозможно отменить.",

@@ -110,6 +110,7 @@
     "common.sign_out": "Se déconnecter",
     "common.stop_output": "Arrêter sortie",
     "common.cancel": "Annuler",
+    "common.send": "Envoyer",
     "common.chat_history": "Historique du chat",
     "common.clear_history": "Effacer l'historique",
     "common.clear_history_tip": "Voulez-vous vraiment effacer l'historique du chat ? Cette action est irréversible.",

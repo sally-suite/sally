@@ -119,6 +119,7 @@
   "common.sign_out": "تسجيل الخروج",
   "common.stop_output": "إيقاف الإخراج",
   "common.cancel": "إلغاء",
+  "common.send": "إرسال",
   "common.chat_history": "سجل الدردشة",
   "common.clear_history": "مسح السجل",
   "common.clear_history_tip": "هل أنت متأكد أنك تريد مسح سجل الدردشة؟ لا يمكن التراجع عن هذا الإجراء.",

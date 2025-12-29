@@ -119,6 +119,7 @@
   "common.sign_out": "登出",
   "common.stop_output": "停止輸出",
   "common.cancel": "取消",
+  "common.send": "送出",
   "common.chat_history": "聊天記錄",
   "common.clear_history": "清除歷史記錄",
   "common.clear_history_tip": "您確定要清除聊天記錄嗎？此操作無法撤銷。",

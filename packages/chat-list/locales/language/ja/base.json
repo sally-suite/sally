@@ -116,6 +116,7 @@
     "common.sign_out": "サインアウト",
     "common.stop_output": "停止",
     "common.cancel": "キャンセル",
+    "common.send": "送信",
     "common.chat_history": "チャット履歴",
     "common.clear_history": "履歴を消去",
     "common.clear_history_tip": "本当にチャット履歴を消去しますか？この操作は元に戻せません。",
