@@ -35,6 +35,7 @@
   "common.openai_setting_notes": "您可以免费使用Sally Chat，只需使用您的OpenAI密钥，您可以在此链接获取一个：<a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>。",
   "common.openai_setting_placeholder": "请输入 OpenAI Key",
   "common.confirm": "确认",
+  "common.send": "发送",
   "common.remove": "删除",
   "common.reslect_and_confirm": "重新选择并确认",
   "common.gemini_setting_placeholder": "请输入 Gemini API Key",

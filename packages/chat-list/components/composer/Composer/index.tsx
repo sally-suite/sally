@@ -473,12 +473,6 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
             />
             <ComposerInput invisible={false} {...inputProps} />
             {text && (
-              // <Icon
-              //   className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer"
-              //   type="x-circle-fill"
-              //   onClick={handleClear}
-              //   aria-label="clear"
-              // />
               <XCircle onClick={handleClear} className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer" />
             )}
           </div>

@@ -736,6 +736,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
         return this.prependContext(message);
     }
+    removeMessageKey = (list: IMessageBody[]) => {
+        return list.map(p => {
+            const { key, ...rest } = p;
+            return rest;
+        })
+    }
     async onReceive(message: IChatMessage, options: IChatOptions = { stream: true, maxMemoryLength: 30 }) {
 
         const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg, provider } = this.context;
@@ -854,7 +860,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
             this.memory = await this.summaryHistory(this.memory);
         }
         const userMsg = await this.prepareMessage(message);
-        this.push(userMsg);
+        this.push({
+            key: message._id,
+            ...userMsg
+        });
 
         // const msgs: any = this.buildContextMessage(message.content);
         let resMsg = this.buildChatMessage('', 'text');
@@ -870,7 +879,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
                 setTyping(true);
                 setStatus('typing');
-                const messages = context.concat(this.memory);
+                const messages = this.removeMessageKey(context.concat(this.memory));
                 const stream: boolean = options.stream;
                 const tarTools = options.tools || tools;
                 const tarModel = options.model || model;
@@ -1153,7 +1162,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const userMsg = await this.prepareMessage(message);
         this.push({
             role: 'user',
-            content: tools.length == 0 ? userMsg.content : `<user_input>\n\n${userMsg.content}\n\n</user_input>`
+            content: tools.length == 0 ? userMsg.content : `<user_input>\n\n${userMsg.content}\n\n</user_input>`,
+            key: message._id
         });
 
         // const isDeepseek = tarModel.toLowerCase().indexOf('deepseek') >= 0;
