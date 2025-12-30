@@ -133,10 +133,10 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
             //   return <MathMark {...props} />
             // },
             code: CodeInline,
-            svg: ({ node, ...props }: any) => {
-              // console.log(node)
-              return <Svg {...props}></Svg>;
-            },
+            // svg: ({ node, ...props }: any) => {
+            //   // console.log(node)
+            //   return <Svg {...props}></Svg>;
+            // },
             a: ({ node, ...props }: any) => {
               const url = props.href as string;
               if (isImageLink(url)) {
