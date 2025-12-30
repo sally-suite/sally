@@ -65,6 +65,9 @@ class OOXMLConverter {
      */
     async parseFlatOpc(xmlContent: string): Promise<string> {
         try {
+            if (!xmlContent || !xmlContent.includes('<pkg:package')) {
+                return xmlContent;
+            }
             const parser = new DOMParser();
             const doc = parser.parseFromString(xmlContent, 'text/xml');
 
@@ -468,6 +471,9 @@ export default OOXMLConverter;
 
 // Helper function: Convert from Flat OPC XML string
 export async function convertFlatOpcToMarkdown(xmlContent: string, options: any = {}) {
+    if (!xmlContent || !xmlContent.includes('<pkg:package')) {
+        return xmlContent;
+    }
     const converter = new OOXMLConverter();
     return await converter.convertFromXml(xmlContent, options);
 }
