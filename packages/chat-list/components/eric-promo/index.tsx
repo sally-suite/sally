@@ -5,14 +5,16 @@ import Modal from "chat-list/components/modal";
 import { IUserState } from 'chat-list/types/user';
 import { useTranslation } from 'react-i18next';
 import { getWebsiteLang } from 'chat-list/locales/i18n';
-import prompts from './prompt'
-import './style.css'
-import { template } from 'chat-list/utils';
+import prompts from './prompt';
+import './style.css';
 // import { useNavigate } from 'react-router-dom';
-// import useChatState from 'chat-list/hook/useChatState';
+import useChatState from 'chat-list/hook/useChatState';
+
+declare const wps: any;
+
 
 export default function EricPromote({ points, user, loading }: { points: number, user: IUserState, loading: boolean }) {
-    // const { resetList, messages, plugin, plugins } = useChatState();
+    const { platform } = useChatState();
     const { i18n } = useTranslation();
     // const navigate = useNavigate();
     // const [isPromoteAlert, setIsPromoteAlert] = useState(false);
@@ -23,13 +25,21 @@ export default function EricPromote({ points, user, loading }: { points: number,
         return getWebsiteLang()
     }, [i18n.resolvedLanguage])
 
-    const message = useMemo(() => {
-        const prompt = prompts[i18n.resolvedLanguage] || prompts['en-US'];
-        if (prompt) {
-            return template(prompt, { email: user.email || '', lang });
+    const MessageComponent = useMemo(() => {
+        const Component = prompts[i18n.resolvedLanguage as keyof typeof prompts] || prompts['en-US'];
+        return Component;
+    }, [i18n.resolvedLanguage]);
+
+    const onUpgrade = () => {
+        const lang = getWebsiteLang();
+        const url = `https://www.sally.bot/${lang}/pricing`
+        if ((window as any).wps != null) {
+            (window as any).wps.OAAssist.ShellExecute(url);
+        } else {
+            document.getElementById('sally-link')?.click();
+            // window.open(url, '_blank');
         }
-        return '';
-    }, [lang, i18n, user]);
+    }
 
     useEffect(() => {
         if (loading) {
@@ -67,10 +77,10 @@ export default function EricPromote({ points, user, loading }: { points: number,
                 open={showAlert}
             // onClose={() => setShowAlert(false)}
             >
-                <div className='version-expired-notice text-sm' lang={lang}
-                    dangerouslySetInnerHTML={{ __html: message }}
-                >
-
+                <div className='version-expired-notice text-sm' lang={lang}>
+                    <MessageComponent email={user.email || ''} lang={lang} onUpgrade={onUpgrade} />
+                    <a target="_blank" id="sally-link" className="" rel="noreferrer" href={`https://www.sally.bot/${lang}/pricing`}>
+                    </a>
                 </div>
             </Modal >
         );

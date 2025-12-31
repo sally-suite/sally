@@ -17,7 +17,12 @@ import Tooltip from 'chat-list/components/tooltip';
 import userApi from '@api/user'
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { getWebsiteLang } from 'chat-list/locales/i18n';
-export default function InviteEarn() {
+
+interface InviteEarnProps {
+    trigger?: React.ReactNode;
+}
+
+export default function InviteEarn({ trigger }: InviteEarnProps) {
     const { t, i18n } = useTranslation('base');
     const { user } = useUserState();
     const { toast } = useToast();
@@ -66,12 +71,21 @@ export default function InviteEarn() {
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <div className="cursor-pointer hover:text-primary transition-all active:scale-90 group">
-                    <Tooltip tip={t('invite.title', 'Invite & Earn')}>
-                        <div className="p-1 rounded-full hover:bg-orange-50">
-                            <Gift className="w-4 h-4 text-orange-500 group-hover:scale-110 transition-transform" />
-                        </div>
-                    </Tooltip>
+                <div>
+                    {
+                        !!trigger && trigger
+                    }
+                    {
+                        !trigger && (
+                            <div className="cursor-pointer hover:text-primary transition-all active:scale-90 group">
+                                <Tooltip tip={t('invite.title', 'Invite & Earn')}>
+                                    <div className="p-1 rounded-full hover:bg-orange-50">
+                                        <Gift className="w-4 h-4 text-orange-500 group-hover:scale-110 transition-transform" />
+                                    </div>
+                                </Tooltip>
+                            </div>
+                        )
+                    }
                 </div>
             </DialogTrigger>
             <DialogContent className=" bg-gradient-to-b from-white to-orange-50 border-none shadow-2xl">
