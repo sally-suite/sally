@@ -43,6 +43,9 @@ class UserServiceMock implements IUserService {
     getMonthlyQuota = async (): Promise<IUserMonthlyQuota> => {
         return {};
     }
+    getInviteCode = async (): Promise<string> => {
+        return "";
+    }
 }
 
 export default new UserServiceMock();

@@ -246,5 +246,12 @@
     "activateNow": "立即激活",
     "remindLater": "稍后提醒",
     "footerNote": "激活码输入后将自动验证并续期，确保功能可继续使用。"
-  }
+  },
+  "invite.title": "邀请有礼",
+  "invite.desc": "分享您的专属链接，立即获得奖励！",
+  "invite.reward_register": "好友注册后，双方均可获得 <span class='text-primary font-bold'>+1天试用</span>。",
+  "invite.reward_subscribe": "如果他们订阅，您可获得 <span class='text-primary font-bold'>+1个月</span> 延期！",
+  "invite.copy_link": "复制链接",
+  "invite.copy_success": "链接已复制到剪贴板",
+  "invite.link_label": "您的专属邀请链接"
 }

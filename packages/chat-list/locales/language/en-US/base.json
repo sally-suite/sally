@@ -266,5 +266,12 @@
     "activateNow": "Activate Now",
     "remindLater": "Remind Me Later",
     "footerNote": "After entering the license key, it will be automatically verified and renewed to ensure continued use of features."
-  }
+  },
+  "invite.title": "Invite & Earn",
+  "invite.desc": "Share your exclusive link and get rewarded immediately!",
+  "invite.reward_register": "After a friend registers, both will get <span class='text-primary font-bold'>+1 day trial</span>.",
+  "invite.reward_subscribe": "If they subscribe, you will get <span class='text-primary font-bold'>+1 month</span> extension!",
+  "invite.copy_link": "Copy Link",
+  "invite.copy_success": "Link copied to clipboard",
+  "invite.link_label": "Your Exclusive Referral Link"
 }

@@ -243,5 +243,12 @@
     "activateNow": "Activar ahora",
     "remindLater": "Recordármelo más tarde",
     "footerNote": "Después de ingresar la clave de licencia, se verificará y renovará automáticamente para garantizar el uso continuo de las funciones."
-  }
+  },
+  "invite.title": "Invita y gana",
+  "invite.desc": "¡Comparte tu enlace exclusivo y recibe recompensas de inmediato!",
+  "invite.reward_register": "Después de que un amigo se registre, ambos recibirán <span class='text-primary font-bold'>+1 día de prueba</span>.",
+  "invite.reward_subscribe": "Si se suscribe, recibirás una extensión de <span class='text-primary font-bold'>+1 mes</span>.",
+  "invite.copy_link": "Copiar enlace",
+  "invite.copy_success": "Enlace copiado al portapapeles",
+  "invite.link_label": "Tu enlace de referencia exclusivo"
 }

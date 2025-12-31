@@ -264,5 +264,12 @@
     "activateNow": "Kích hoạt ngay",
     "remindLater": "Nhắc tôi sau",
     "footerNote": "Sau khi nhập mã kích hoạt, hệ thống sẽ tự động xác minh và gia hạn để đảm bảo các tính năng tiếp tục hoạt động."
-  }
+  },
+  "invite.title": "Mời bạn bè & Nhận thưởng",
+  "invite.desc": "Chia sẻ liên kết độc quyền của bạn và nhận thưởng ngay lập tức!",
+  "invite.reward_register": "Sau khi bạn bè đăng ký, cả hai sẽ nhận được <span class='text-primary font-bold'>+1 ngày dùng thử</span>.",
+  "invite.reward_subscribe": "Nếu họ đăng ký gói trả phí, bạn sẽ được gia hạn <span class='text-primary font-bold'>+1 tháng</span>.",
+  "invite.copy_link": "Sao chép liên kết",
+  "invite.copy_success": "Liên kết đã được sao chép vào clipboard",
+  "invite.link_label": "Liên kết giới thiệu độc quyền của bạn"
 }

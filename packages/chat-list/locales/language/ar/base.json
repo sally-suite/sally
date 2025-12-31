@@ -262,5 +262,12 @@
     "activateNow": "تفعيل الآن",
     "remindLater": "ذكرني لاحقًا",
     "footerNote": "بعد إدخال مفتاح التفعيل سيتم التحقق منه وتجديده تلقائيًا لضمان استمرار استخدام الميزات."
-  }
+  },
+  "invite.title": "ادعُ واربح",
+  "invite.desc": "شارك رابطك الحصري واحصل على المكافآت فورًا!",
+  "invite.reward_register": "بعد تسجيل صديقك، سيحصل كلاكما على <span class='text-primary font-bold'>+1 يوم تجربة</span>.",
+  "invite.reward_subscribe": "إذا اشترك، ستحصل على تمديد لمدة <span class='text-primary font-bold'>+1 شهر</span>.",
+  "invite.copy_link": "نسخ الرابط",
+  "invite.copy_success": "تم نسخ الرابط إلى الحافظة",
+  "invite.link_label": "رابط الإحالة الحصري الخاص بك"
 }

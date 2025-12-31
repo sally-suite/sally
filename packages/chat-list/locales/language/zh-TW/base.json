@@ -264,5 +264,12 @@
     "activateNow": "立即啟用",
     "remindLater": "稍後提醒",
     "footerNote": "輸入啟用碼後將自動驗證並續期，確保功能可持續使用。"
-  }
+  },
+  "invite.title": "邀請好友賺獎勵",
+  "invite.desc": "分享你的專屬連結，立即獲得獎勵！",
+  "invite.reward_register": "好友完成註冊後，雙方皆可獲得 <span class='text-primary font-bold'>+1 天試用</span>。",
+  "invite.reward_subscribe": "若好友訂閱，你將獲得 <span class='text-primary font-bold'>+1 個月</span> 的使用延長！",
+  "invite.copy_link": "複製連結",
+  "invite.copy_success": "連結已複製到剪貼簿",
+  "invite.link_label": "你的專屬推薦連結"
 }

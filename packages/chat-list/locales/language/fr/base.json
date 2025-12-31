@@ -234,5 +234,12 @@
         "activateNow": "Activer maintenant",
         "remindLater": "Me le rappeler plus tard",
         "footerNote": "Après avoir entré la clé de licence, elle sera automatiquement vérifiée et renouvelée pour assurer la continuité des fonctionnalités."
-    }
+    },
+    "invite.title": "Invitez et gagnez",
+    "invite.desc": "Partagez votre lien exclusif et recevez des récompenses immédiatement !",
+    "invite.reward_register": "Après l’inscription d’un ami, vous recevrez tous les deux <span class='text-primary font-bold'>+1 jour d’essai</span>.",
+    "invite.reward_subscribe": "S’il s’abonne, vous recevrez une extension de <span class='text-primary font-bold'>+1 mois</span>.",
+    "invite.copy_link": "Copier le lien",
+    "invite.copy_success": "Lien copié dans le presse-papiers",
+    "invite.link_label": "Votre lien de parrainage exclusif"
 }

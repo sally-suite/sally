@@ -244,5 +244,12 @@
         "activateNow": "今すぐ有効化",
         "remindLater": "後で通知",
         "footerNote": "ライセンスキーを入力すると自動的に検証され、更新されて機能を継続利用できます。"
-    }
+    },
+    "invite.title": "招待して報酬を獲得",
+    "invite.desc": "専用リンクを共有して、すぐに報酬を獲得しましょう！",
+    "invite.reward_register": "友達が登録すると、双方に <span class='text-primary font-bold'>+1日間のトライアル</span> が付与されます。",
+    "invite.reward_subscribe": "友達が購読すると、<span class='text-primary font-bold'>+1か月</span> の延長が付与されます。",
+    "invite.copy_link": "リンクをコピー",
+    "invite.copy_success": "リンクがクリップボードにコピーされました",
+    "invite.link_label": "あなた専用の紹介リンク"
 }
