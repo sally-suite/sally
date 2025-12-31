@@ -67,8 +67,7 @@ class UserService implements IUserService {
         return await api.getMonthlyQuota({});
     }
     getInviteCode = async (): Promise<string> => {
-        // return await api.getInviteCode({});
-        return '00000'
+        return await api.getInviteCode({});
     }
 }
 
