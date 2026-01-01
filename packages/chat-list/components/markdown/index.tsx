@@ -28,6 +28,7 @@ import Link from './link';
 // import remarkPlantUml from '@akebifiky/remark-simple-plantuml'
 import './index.less';
 import useChatState from 'chat-list/hook/useChatState';
+import { cn } from 'chat-list/lib/utils';
 
 interface IMarkdownProps {
   docType?: string;
@@ -120,7 +121,11 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   }
 
   return (
-    <div className={`relative group w-full ${className}`}>
+    <div className={cn(
+      `relative group w-full`,
+      className,
+      copyContentBtn ? 'mb-6' : ''
+    )}>
       <div ref={container}>
         {/* <ErrorBoundary fallback={content}> */}
         <ReactMarkdown
