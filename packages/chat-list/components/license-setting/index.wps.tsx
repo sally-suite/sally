@@ -130,7 +130,7 @@ export default function LicenseSetting() {
                     <Button
                         variant={"outline"}
                         disabled={loading}
-                        className=" rounded-sm"
+                        className=" rounded-sm sm:w-auto"
                         onClick={onConfirm}
                     >
                         <span className="ml-5">{t('common.login_with_license_key')}</span>
@@ -140,7 +140,7 @@ export default function LicenseSetting() {
                     i18n.resolvedLanguage == 'zh-CN' && (
                         <p className="px-1 text-sm">
                             您可以在我们的网站上注册以获取 <b>许可证密钥</b> ，
-                            <span className='text-blue-700 underline' onClick={openSally} rel='noreferrer'>立即注册(https://www.sally.bot) 🚀</span>.
+                            <span className='text-blue-700 underline cursor-pointer' onClick={openSally} rel='noreferrer'>立即注册(https://www.sally.bot) 🚀</span>.
                         </p>
                     )
                 }
