@@ -54,7 +54,7 @@ export default function VersionPopupCard({ open, onClose }: VersionPopupCardProp
         if ((window as any).wps != null) {
             e.preventDefault();
             const url = `https://www.sally.bot/${local}/pricing`;
-            (window as any).wps.ShellExecute(url);
+            (window as any).wps.OAAssist.ShellExecute(url);
         }
     }
     const onOpenChange = (open: boolean) => {
