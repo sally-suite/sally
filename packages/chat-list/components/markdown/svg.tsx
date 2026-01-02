@@ -44,40 +44,37 @@ export default function Svg(props: any) {
             await slideApi.insertImage(dataUrl, width, height, title, description);
         }
     };
-    const initImage = async () => {
-        try {
-            const svg = container.current as SVGElement;
-            const rect = svg.getBoundingClientRect();
-            const width = rect.width;
-            const height = rect.height;
-            const { data: dataUrl } = await svgAsPng(svg, 2);
-            setImageData({
-                dataUrl,
-                width,
-                height
-            });
-        } catch (e) {
-            console.log(e);
-        }
-    };
+    // const initImage = async () => {
+    //     try {
+    //         const svg = container.current as SVGElement;
+    //         const rect = svg.getBoundingClientRect();
+    //         const width = rect.width;
+    //         const height = rect.height;
+    //         const { data: dataUrl } = await svgAsPng(svg, 2);
+    //         setImageData({
+    //             dataUrl,
+    //             width,
+    //             height
+    //         });
+    //     } catch (e) {
+    //         console.log(e);
+    //     }
+    // };
     const onMouseEnter = () => {
         setShowMenu(true);
     };
     const onMouseLeave = () => {
         setShowMenu(false);
     };
-    useEffect(() => {
-        initImage();
-    }, []);
+    // useEffect(() => {
+    //     initImage();
+    // }, []);
     return (
 
         <div className=' flex flex-row items-start justify-center relative ' onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
-            {
+            {/* {
                 !imageData.dataUrl && (
-                    <svg ref={container} style={{
-                        display: 'inline-block'
-                    }} {...props} >
-                    </svg>
+                   
                 )
             }
             {
@@ -88,7 +85,11 @@ export default function Svg(props: any) {
                         display: 'inline-block'
                     }} />
                 )
-            }
+            } */}
+            <svg ref={container} style={{
+                display: 'inline-block'
+            }} {...props} >
+            </svg>
             {
                 (docType === 'doc' || docType === 'sheet' || docType === 'slide') && showMenu && (
                     <IconButton

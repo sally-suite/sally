@@ -119,6 +119,15 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     rehypePlugins = mathRender == 'mathjax' ? [rehypeMathjax, rehypeRaw] : [rehypeKatex, rehypeRaw];
     // rehypePlugins = [rehypeKatex, rehypeRaw];
   }
+  let comps = {}
+  if (mathRender == 'mathjax') {
+    comps = {
+      svg: ({ node, ...props }: any) => {
+        // console.log(node)
+        return <Svg {...props}></Svg>;
+      },
+    }
+  }
 
   return (
     <div className={cn(
@@ -127,21 +136,13 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
       copyContentBtn ? 'mb-6' : ''
     )}>
       <div ref={container}>
-        {/* <ErrorBoundary fallback={content}> */}
         <ReactMarkdown
           className={`markdown`}
           children={content}
           components={{
+            ...comps,
             pre: Code,
-            // "mjx-container": ({ node, ...props }: any) => {
-            //   // console.log(node)
-            //   return <MathMark {...props} />
-            // },
             code: CodeInline,
-            // svg: ({ node, ...props }: any) => {
-            //   // console.log(node)
-            //   return <Svg {...props}></Svg>;
-            // },
             a: ({ node, ...props }: any) => {
               const url = props.href as string;
               if (isImageLink(url)) {
@@ -172,7 +173,6 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
           rehypePlugins={rehypePlugins}
 
         />
-        {/* </ErrorBoundary> */}
 
       </div>
       {copyContentBtn && (

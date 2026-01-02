@@ -105,7 +105,7 @@ export default function Katex(props: any) {
                                 variant='secondary'
                                 className='rounded p-0 text-sm font-normal absolute top-0 right-0 w-6 h-6 flex-shrink-0 border border-gray-300 bg-white'
                             >
-                                +
+                                <FileOutputIcon className='w-3 h-3' />
                             </Button>
                         </>
                     )
