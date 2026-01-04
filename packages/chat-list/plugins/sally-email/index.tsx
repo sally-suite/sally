@@ -40,10 +40,10 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   };
   quickReplies = () => {
     return [
-      {
-        code: 'test',
-        name: 'test'
-      }
+      // {
+      //   code: 'test',
+      //   name: 'test'
+      // }
     ]
   };
   onQuickReply = async () => {
