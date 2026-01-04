@@ -81,5 +81,7 @@
     "write_email.description": "撰写电子邮件",
     "get_selected_slides": "获取所选幻灯片",
     "get_selected_slides.tip": "输入您对所选幻灯片的疑问。",
-    "get_selected_slides.description": "获取所选幻灯片的内容。"
+    "get_selected_slides.description": "获取所选幻灯片的内容。",
+    "read_attachments": "读取附件",
+    "read_attachments.description": "读取当前邮件的附件。"
 }

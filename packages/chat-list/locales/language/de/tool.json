@@ -79,5 +79,7 @@
     "write_email.description": "Schreiben Sie eine E-Mail basierend auf Ihren Anforderungen.",
     "get_selected_slides": "Ausgewählte Folien abrufen",
     "get_selected_slides.tip": "Geben Sie Ihre Fragen zu den ausgewählten Folien ein.",
-    "get_selected_slides.description": "Abrufen des Inhalts der ausgewählten Folien."
+    "get_selected_slides.description": "Abrufen des Inhalts der ausgewählten Folien.",
+    "read_attachments": "Anhänge lesen",
+    "read_attachments.description": "Die Anhänge der aktuellen E-Mail lesen."
 }

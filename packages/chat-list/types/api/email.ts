@@ -1,8 +1,13 @@
 import { IInsertTextOption } from "./doc";
 import { ITableOption } from "./sheet";
 
+export interface AttachmentResult {
+    name: string;
+    content: string;
+}
 
 export interface IEmailService {
+    getAttachments: () => Promise<AttachmentResult[]>;
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
     insertText: (value: string, opitions?: IInsertTextOption) => Promise<void>;
     insertImage: (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string, position?: string) => Promise<void>;

@@ -8,6 +8,7 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 // import SallyRender from 'chat-list/components/render-sally'
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
+import emailApi from '@api/email'
 // import introduction from './prompt/introduction.md'
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -36,39 +37,32 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     maxFiles: 5,
     multiple: false,
   };
-  // quickReplies = () => {
-  //   return [
-  //     {
-  //       code: 'test',
-  //       name: 'test'
-  //     }
-  //   ]
-  // };
-  // onQuickReply = async () => {
-  //   const { appendMsg } = this.context;
-  //   // const content = await docApi.getDocumentContent();
-  //   const content = await docApi.getSelectedText();
-  //   appendMsg(this.buildChatMessage(content, 'text', '', 'assistant'));
-  //   // console.log(content)
+  quickReplies = () => {
+    return [
+      {
+        code: 'test',
+        name: 'test'
+      }
+    ]
+  };
+  onQuickReply = async () => {
+    const { appendMsg } = this.context;
+    // const content = await docApi.getDocumentContent();
+    // const content = await docApi.getSelectedText();
+    // appendMsg(this.buildChatMessage(content, 'text', '', 'assistant'));
+    // console.log(content)
 
-  // };
+    const list = await emailApi.getAttachments();
+
+    appendMsg(this.buildChatMessage(JSON.stringify(list), 'text', '', 'assistant'));
+
+  };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'get_email_content'];
+  tools: any[] = ['search', 'get_email_content', 'read_attachments'];
   agents: any[] = [];
-  // injectContext = async () => {
-  //   const text = await docApi.getSelectedText();
-  //   if (text) {
-  //     return `CONTEXT:\n\nI have selected the email text within the triple quotes :\n\n"""\n\n${text}\n\n"""`
-  //   }
-  //   const email = await docApi.getDocumentContent();
-  //   if (!email) {
-  //     return `CONTEXT:\n\nEmail content is empty`
-  //   }
-  //   return `CONTEXT:\n\nThere is email content in current window, you can get it with 'get_email_content' tool. `
-  // }
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     // const text = message.content as string;
@@ -79,13 +73,6 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
       return;
     }
 
-    if (message.type == 'parts') {
-      if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
-        const agent = plugins.find(p => p.action === 'vision');
-        const msg = await agent.onReceive(message);
-        return msg;
-      }
-    }
     return await super.onReceive(message);
   };
   // render() {

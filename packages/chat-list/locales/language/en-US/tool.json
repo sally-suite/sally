@@ -80,5 +80,7 @@
     "write_email.description": "Write an email based on your requirements.",
     "get_selected_slides": "Get Selected Slides",
     "get_selected_slides.tip": "Enter your queries about the selected slides.",
-    "get_selected_slides.description": "Get the content of the selected slides."
+    "get_selected_slides.description": "Get the content of the selected slides.",
+    "read_attachments": "Read Attachments",
+    "read_attachments.description": "Read the attachments of the current email."
 }
