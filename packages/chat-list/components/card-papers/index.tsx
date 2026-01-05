@@ -3,16 +3,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "chat-list/comp
 import { Button } from "chat-list/components/button";
 import api from '@api/index';
 import { Input } from '../ui/input';
-import { Loader2, Quote } from 'lucide-react';
+import { Loader2, Quote, Search } from 'lucide-react';
 import docApi from '@api/doc';
 import { Footnote, PublicationInfo } from 'chat-list/types/api/doc';
 import placeholder from './placeholder.json';
 import { useTranslation } from 'react-i18next';
 import { chatByTemplate } from 'chat-list/service/message';
-import addCitationPrompt from './add_citation.md';
+// import addCitationPrompt from './add_citation.md';
 import extractCitationPrompt from './extract_citation.md';
 import { extractJsonDataFromMd } from 'chat-list/utils';
-import { cn } from 'chat-list/lib/utils';
+// import { cn } from 'chat-list/lib/utils';
 
 interface CitedBy {
     total: number;
@@ -91,7 +91,7 @@ async function extractFootnoteInfo(data: SearchPaperResult): Promise<Footnote> {
     // const journalName = (data?.publication?.replace(/…/g, '').match(/-\s*(.+?)\s*,/)?.[1] || ""); // 从summary中提取期刊名称并去除省略号
 
     const result = await chatByTemplate(extractCitationPrompt, {
-        input: data.publication,
+        input: JSON.stringify(data.publication_info),
     }, {
         stream: false
     });
@@ -165,22 +165,23 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
     }, []);
 
     const addCite = async (paper: SearchPaperResult) => {
-        if (!citaMap[paper.data_cid]) {
+        if (!citaMap[paper.result_id]) {
             const result = await api.getCitation({
-                cites_id: paper.data_cid
+                cites_id: paper.result_id
             });
+            // console.log(result);
             setCitations(result.citations);
             setLinks(result.links);
             setCitaMap({
                 ...citaMap,
-                [paper.data_cid]: {
+                [paper.result_id]: {
                     citations: result.citations,
                     links: result.links
                 }
             });
         } else {
-            setCitations(citaMap[paper.data_cid].citations);
-            setLinks(citaMap[paper.data_cid].links);
+            setCitations(citaMap[paper.result_id].citations);
+            setLinks(citaMap[paper.result_id].links);
         }
         setType('cite');
         openModal(paper);
@@ -238,6 +239,7 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
             const result = await api.searchPapers({
                 keyword
             });
+            // console.log(result)
             PaperCache.set(keyword, result);
             setPaperList(result);
             setLoadingPaper(false);
@@ -246,26 +248,28 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
         console.log(`Searching for: ${searchTerm}`);
     };
     const handleSearch = async () => {
-        setCitaions([]);
-        setLoadingCitation(true);
-        const result = await chatByTemplate(addCitationPrompt, {
-            input: searchTerm,
-        }, {
-            stream: false
-        });
-        // console.log(result)
-        if (result) {
-            const content = result.content;
-            const foot = extractJsonDataFromMd(content);
-            const footNotes = foot.footnotes;
-            console.log(footNotes);
-            setCitaions(footNotes);
-            setCurrentCitation(0);
-            setLoadingCitation(false);
-            searchPapers(footNotes[0].title);
-        } else {
-            searchPapers(searchTerm);
-        }
+        // setCitaions([]);
+        // setLoadingCitation(true);
+        // const result = await chatByTemplate(addCitationPrompt, {
+        //     input: searchTerm,
+        // }, {
+        //     stream: false
+        // });
+        // // console.log(result)
+        // if (result) {
+        //     const content = result.content;
+        //     const foot = extractJsonDataFromMd(content);
+        //     const footNotes = foot.footnotes;
+        //     // console.log(footNotes);
+        //     setCitaions(footNotes);
+        //     setCurrentCitation(0);
+        //     setLoadingCitation(false);
+        //     searchPapers(footNotes[0].title);
+        // } else {
+        //     searchPapers(searchTerm);
+        // }
+        searchPapers(searchTerm);
+
     };
 
     const renderItem = (paper: any) => {
@@ -289,7 +293,7 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
                         })}
                     </a>
                     <span className="mx-2">|</span>
-                    <a target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-blue-500" href={paper?.inline_links?.related_articles_link}>
+                    <a target="_blank" rel="noopener noreferrer" className="text-gray-500 hover:text-blue-500" href={paper?.inline_links?.related_pages_link}>
                         {t('paper:related_articles', 'Related articles')}
                     </a>
                 </div>
@@ -317,7 +321,7 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
 
     const updateContext = async () => {
         const selectedText = await docApi.getSelectedText();
-        console.log(selectedText);
+        // console.log(selectedText);
         // let data = '';
         // if (selectedText) {
         //     data += `${selectedText}`;
@@ -376,20 +380,20 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
                         className="absolute right-0 top-0 h-full px-3 rounded-l-none w-10 sm:w-10 md:w-10"
                         onClick={handleSearch}
                     >
-                        {/*{
-                            (loadingPaper || loadingCitation) && (
+                        {
+                            (loadingPaper) && (
                                 <Loader2 height={16} width={16} className={'rotate shrink-0'} />
                             )
-                        }*/}
+                        }
                         {
-                            (!loadingPaper && !loadingCitation) && (
-                                <Quote className="h-4 w-4" />
+                            (!loadingPaper) && (
+                                <Search className="h-4 w-4" />
                             )
                         }
                     </Button>
                 </div>
             </div>
-            <div className="space-y-2 overflow-auto p-2">
+            {/* <div className="space-y-2 overflow-auto p-2">
                 {
                     loadingCitation && (
                         <div className='flex flex-col items-center space-y-2 my-4'>
@@ -420,7 +424,7 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
                         </div>
                     )
                 }
-            </div>
+            </div> */}
             {
                 !loadingPaper && paperList.length == 0 && (
                     <div className='space-y-2 flex-1 p-2 '>
