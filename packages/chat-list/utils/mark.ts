@@ -5,7 +5,6 @@ import remarkMath from 'remark-math';
 import remarkMathSlash from 'remark-math-slash';
 
 import rehypeMathjax from 'rehype-mathjax';
-import remarkMermaid from 'remark-mermaidjs';
 import rehypeKatex from 'rehype-katex';
 import remarkStringify from 'remark-stringify';
 import remarkEchart from './remark-echart';
@@ -47,8 +46,8 @@ const remarkMermaidPlugin: Plugin = function () {
                             try {
                                 if (typeof window !== 'undefined' && raw) {
                                     const parser = new DOMParser();
-                                    const doc = parser.parseFromString(raw, 'image/svg+xml');
-                                    const svgEl = doc.documentElement as SVGElement;
+                                    const doc = parser.parseFromString(raw, 'text/html');
+                                    const svgEl = doc.querySelector('svg') as SVGElement;
                                     svgEl.removeAttribute('style');
                                     svgEl.removeAttribute('width');
                                     svgEl.removeAttribute('height');
@@ -654,3 +653,4 @@ export class StreamingMarkdownProcessor2 {
         this.codeBlockFence = '';
     }
 }
+

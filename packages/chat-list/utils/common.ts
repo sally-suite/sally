@@ -163,19 +163,6 @@ export const isProd = () => {
     return process.env.NODE_ENV === 'production';
 };
 
-// export const memoize = (func: any) => {
-//     let cache: any;
-//     return function (...args: any[]) {
-//         if (cache) {
-//             return cache;
-//         } else {
-//             const result = func(...args);
-//             cache = result;
-//             return result;
-//         }
-//     };
-// }
-
 export const memoize = <T extends (...args: any[]) => any>(func: T) => {
     const cache = new Map<string, ReturnType<T>>();
 

@@ -86,7 +86,8 @@ When generating Mermaid diagrams:
 - Use `<br/>` for line breaks, never `\n`
 - Structure: nodes first, connections second
 - Proper indentation and line breaks
-- Don't include any styles
+- Monochrome text boxes and lines only
+- Do not add any extra styling, colors, or decorations. Keep the diagram simple and clean.
 
 **Connection Label Rules:**
 
@@ -107,9 +108,11 @@ When generating Mermaid diagrams:
 ```
 flowchart TD
     A["Node A"]
-    B["Node B<br/>Multi-line"]
+    B["Node B Multi-line"]
 
     A -->|Simple Label| B
+
+    %% no styles 
 ```
 
 **Avoid:**

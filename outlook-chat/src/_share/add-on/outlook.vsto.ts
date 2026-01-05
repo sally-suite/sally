@@ -2,6 +2,7 @@ import { ITableOption } from "chat-list/types/api/sheet";
 import { buildHtml } from "chat-list/utils";
 import { getOutlookHost } from './utils';
 import { insertHtml, insertMarkdown } from "./mark-katex";
+import { AttachmentResult } from 'chat-list/types/api/email'
 
 
 export const insertText = async (text: string, options: {
@@ -174,4 +175,14 @@ export const getMailWindowState = (): 'Read' | 'Compose' | 'Unknown' | '' => {
     const outlook = getOutlookHost();
     const state = outlook.getMailWindowState();
     return state;
+}
+
+/**
+ * 读取所有文本类型的附件
+ * @returns {Promise<AttachmentResult[]>} 附件名称和内容数组
+ */
+export async function getAttachments(): Promise<AttachmentResult[]> {
+    const outlook = getOutlookHost();
+    const result = outlook.getAttachments();
+    return JSON.parse(result);
 }

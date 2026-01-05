@@ -5,10 +5,11 @@ import React, { useEffect, useState, memo } from 'react';
 import ErrorBoundary from 'chat-list/components/error-boundary';
 import { useTranslation } from 'react-i18next';
 import IconButton from 'chat-list/components/icon-button';
-import { Edit2 } from 'lucide-react';
+import { Check, Copy, Edit2 } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
 import { Button } from '../ui/button';
 import useChatState from 'chat-list/hook/useChatState';
+import { buildHtml, copyByClipboard, removeMentions } from 'chat-list/utils';
 
 interface MessageProps {
     message: IChatMessage;
@@ -24,6 +25,7 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
     const [inputWidth, setInputWidth] = useState(280)
     const { messages, plugin, resetList, sendMsg } = useChatState();
     const { t } = useTranslation();
+    const [copyOk, setCopyOk] = React.useState(false);
 
     const onEdit = () => {
         setContent(message.content)
@@ -51,6 +53,20 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
         }, 300)
         setIsEdit(false)
     }
+    const handleClick = async () => {
+        const result = removeMentions(content);
+        const html = await buildHtml(result);
+        // console.log(container.current);
+        // if (container.current) {
+        //   html = container.current.innerHTML;
+        // }
+
+        await copyByClipboard(result, html)//`<div class="markdown" style="background-color: #fff;">${html}</div>`);
+        setCopyOk(true);
+        setTimeout(() => {
+            setCopyOk(false);
+        }, 1000);
+    };
     useEffect(() => {
         const timer = setTimeout(() => setIsVisible(true), 50);
         return () => clearTimeout(timer);
@@ -135,6 +151,14 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
                 {
                     (message.type === 'text' && message.role === 'user' && !isEdit) && (
                         <div className='mt-1 flex flex-row items-center space-x-1 invisible group-hover:visible'>
+                            <IconButton
+                                onClick={handleClick}
+                                className='ml-0 w-auto sm:w-auto px-1 h-6'
+                                icon={(
+                                    copyOk ? Check : Copy
+                                )}
+                            >
+                            </IconButton>
                             <IconButton
                                 onClick={onEdit}
                                 className='ml-1 w-auto sm:w-auto px-1 h-6'

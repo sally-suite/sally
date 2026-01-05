@@ -2,7 +2,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-// import remarkMermaid from './remark-mermaidjs/browser'
 import remarkMath2 from 'remark-math-slash';
 import rehypeMathjax from './rehype-mathjax/svg'
 

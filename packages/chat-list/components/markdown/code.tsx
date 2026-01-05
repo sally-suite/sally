@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronUp, Copy, Edit, FileOutput, Loader2, Play, } from 'lucide-react';
 import IconButton from 'chat-list/components/icon-button';
 
-import { buildChatMessage, copyByClipboard, svgAsPng } from 'chat-list/utils';
+import { buildChatMessage, copyByClipboard, extractCodeFromMd, svgAsPng } from 'chat-list/utils';
 
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +19,8 @@ import mermaid from 'mermaid';
 import EChartRenderer from '../echart-render';
 import SvgRender from '../svg-render';
 import { parseChartOption } from 'chat-list/utils/remark-echart';
+// import { chatByTemplate } from 'chat-list/service/message';
+// import { IChatMessage } from 'chat-list/types/message';
 
 const MermaidTheme = [
     { name: 'neutral', color: '#808080' },  // 中性灰
@@ -39,7 +41,7 @@ export const Code = (props: any) => {
         const lng = match ? match[1] : '';
         return lng;
     }, [codeProps.className]);
-    const { docType, appendMsg, status, setPreview } = useChatState();
+    const { docType, appendMsg, status, setPreview, sendMsg } = useChatState();
     const [copyOk, setCopyOk] = React.useState(false);
     const [running, setRunning] = useState(false);
     const [isGenerating, setIsGenerating] = useState(true);
@@ -294,16 +296,6 @@ export const Code = (props: any) => {
                         </IconButton>
                     )
                 }
-                {/* <IconButton
-                    title="Star"
-                    onClick={handleClick}
-                    className=' w-auto px-1 py-3 mr-1'
-                    icon={(
-                        copyOk ? Check : Copy
-                    )}
-                >
-                    Save
-                </IconButton> */}
             </div>
         );
     };
@@ -410,6 +402,9 @@ export const Code = (props: any) => {
                     mermaid.initialize({
                         theme: theme,
                         startOnLoad: false,
+                        flowchart: {
+                            htmlLabels: true
+                        }
                     });
 
                     const desiredWidth = (typeof window !== 'undefined') ? Math.max(900, Math.round(window.innerWidth * 0.9)) : 900;
@@ -419,8 +414,8 @@ export const Code = (props: any) => {
                         try {
                             if (typeof window !== 'undefined' && raw) {
                                 const parser = new DOMParser();
-                                const doc = parser.parseFromString(raw, 'image/svg+xml');
-                                const svgEl = doc.documentElement as SVGElement;
+                                const doc = parser.parseFromString(raw, 'text/html');
+                                const svgEl = doc.querySelector('svg') as SVGElement;
                                 svgEl.removeAttribute('style');
                                 svgEl.removeAttribute('width');
                                 svgEl.removeAttribute('height');
@@ -486,19 +481,37 @@ export const Code = (props: any) => {
                         document.body.appendChild(temp);
 
                         try {
-                            await new Promise<void>((resolve, reject) => {
+                            await new Promise<void>(async (resolve, reject) => {
                                 try {
-                                    (mermaid as any).mermaidAPI.render(uid, script, (svgCode: string) => {
-                                        try {
-                                            if (cancelled) return resolve();
-                                            const finalSvg = processSvg(svgCode);
-                                            if (!cancelled) setMermaidSvg(finalSvg);
-                                            resolve();
-                                        } catch (e) {
-                                            reject(e);
-                                        }
-                                    }, temp);
+                                    // (mermaid as any).mermaidAPI.render(uid, script, (svgCode: string) => {
+                                    //     try {
+                                    //         if (cancelled) return resolve();
+                                    //         const finalSvg = processSvg(svgCode);
+                                    //         if (!cancelled) setMermaidSvg(finalSvg);
+                                    //         resolve();
+                                    //     } catch (e) {
+                                    //         reject(e);
+                                    //     }
+                                    // }, temp);
+
+                                    const raw = await mermaid.render(uid, script);
+                                    const svg = processSvg(raw);
+                                    if (!cancelled) setMermaidSvg(svg);
+                                    resolve();
                                 } catch (e) {
+                                    console.error('Mermaid rendering error:', e);
+                                    // const newCode = await fixMermaidError(script, e.message);
+                                    // try {
+                                    //     const raw = await mermaid.render(uid, newCode);
+                                    //     const svg = processSvg(raw);
+                                    //     if (!cancelled) setMermaidSvg(svg);
+                                    //     resolve();
+                                    // } catch (e) {
+                                    //     reject(e);
+                                    // }
+                                    // const prompt = `Fix mermaid render error.\n\nError:\n${e.message}`;
+                                    // const msg: IChatMessage = buildChatMessage(prompt, 'text', 'user')
+                                    // sendMsg(msg)
                                     reject(e);
                                 }
                             });
