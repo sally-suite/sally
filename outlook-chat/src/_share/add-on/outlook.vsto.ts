@@ -1,8 +1,9 @@
 import { ITableOption } from "chat-list/types/api/sheet";
-import { buildHtml } from "chat-list/utils";
+import { buildHtml, sleep } from "chat-list/utils";
 import { getOutlookHost } from './utils';
 import { insertHtml, insertMarkdown } from "./mark-katex";
 import { AttachmentResult } from 'chat-list/types/api/email'
+import { parseDocument } from "chat-list/utils/file";
 
 
 export const insertText = async (text: string, options: {
@@ -177,12 +178,93 @@ export const getMailWindowState = (): 'Read' | 'Compose' | 'Unknown' | '' => {
     return state;
 }
 
+
+/**
+ * 解析附件内容，复用现有的 parseDocument 函数
+ * @param {string} base64Content - Base64编码的内容
+ * @param {string} fileName - 文件名
+ * @returns {Promise<string>} 解析后的文本内容
+ */
+async function parseAttachmentContent(base64Content: string, fileName: string): Promise<string> {
+    // 将 Base64 内容转换为 File 对象
+    const file = base64ToFile(base64Content, fileName);
+    console.log(file)
+    // 复用现有的 parseDocument 函数
+    return parseDocument(file);
+}
+
+/**
+ * 将 Base64 内容转换为 File 对象
+ * @param {string} base64Content - Base64编码的内容
+ * @param {string} fileName - 文件名
+ * @returns {File} File对象
+ */
+function base64ToFile(base64Content: string, fileName: string): File {
+    // 解码 Base64
+    const binary = atob(base64Content);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+
+    // 根据文件扩展名确定 MIME 类型
+    const mimeType = getMimeType(fileName);
+
+    // 创建 Blob
+    const blob = new Blob([bytes], { type: mimeType });
+
+    // 创建 File 对象
+    return new File([blob], fileName, { type: mimeType });
+}
+
+/**
+ * 根据文件名获取 MIME 类型
+ * @param {string} fileName - 文件名
+ * @returns {string} MIME类型
+ */
+function getMimeType(fileName: string): string {
+    const ext = getFileExtension(fileName);
+
+    const mimeTypes: Record<string, string> = {
+        '.txt': 'text/plain',
+        '.md': 'text/plain',
+        '.pdf': 'application/pdf',
+        '.doc': 'application/msword',
+        '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    };
+
+    return mimeTypes[ext] || 'application/octet-stream';
+}
+
+/**
+ * 获取文件扩展名
+ * @param {string} fileName - 文件名
+ * @returns {string} 扩展名（小写，包含点）
+ */
+function getFileExtension(fileName: string): string {
+    const match = fileName.match(/\.[^.]+$/);
+    return match ? match[0].toLowerCase() : '';
+}
+
 /**
  * 读取所有文本类型的附件
  * @returns {Promise<AttachmentResult[]>} 附件名称和内容数组
  */
 export async function getAttachments(): Promise<AttachmentResult[]> {
     const outlook = getOutlookHost();
-    const result = outlook.getAttachments();
-    return JSON.parse(result);
+    const list = await outlook.getAttachmentList();
+    const result = [];
+    for (let i = 0; i < list.length; i++) {
+        const name = list[i];
+        const base64 = await outlook.getAttachmentContent(name);
+        if (base64) {
+            const content = await parseAttachmentContent(base64, name);
+            result.push({
+                name,
+                content
+            })
+        }
+        await sleep(100);
+    }
+    return result;
 }
