@@ -31,8 +31,8 @@ export function chunkText(text: string, chunkSize: number) {
 }
 
 export function parsePDF(file: File): Promise<string> {
-    // pdfjsLib.GlobalWorkerOptions.workerSrc = 'path/to/pdf.worker.js';
-    pdfjsLib.GlobalWorkerOptions.workerSrc = '//cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.269/pdf.worker.mjs';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = '//cdn2.sally.bot/lib/pdfjs/pdf.worker.mjs';
+    // pdfjsLib.GlobalWorkerOptions.workerSrc = '//cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.269/pdf.worker.mjs';
 
     return new Promise((resolve, reject) => {
         const fileReader = new FileReader();
