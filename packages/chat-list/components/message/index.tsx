@@ -187,8 +187,8 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
                 open={modalOpen}
                 initialData={{
                     id: '',
-                    name: (message.content as string).substring(0, 10),
-                    prompt: message.content as string
+                    name: (typeof message.content === 'string' ? message.content : '').substring(0, 10),
+                    prompt: typeof message.content === 'string' ? message.content : ''
                 }}
                 onClose={() => setModalOpen(false)}
                 onSuccess={() => {
