@@ -42,7 +42,7 @@ export default function ToolList() {
     }, []);
 
     return (
-        <div className='flex flex-col text-sm mb-40'>
+        <div className='flex flex-col text-sm'>
             <p className=' font-semibold text-lg py-1 mb-4'>
                 Hi, I&apos;m Sally, Welcome. 👋
             </p>
