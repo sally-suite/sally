@@ -10,6 +10,8 @@ import CardIntroduce from 'chat-list/components/card-introduce/index';
 // import CardCalogConfirm from 'chat-list/components/card-catalog-confirm'
 import ContextSlide from 'chat-list/components/context-slide';
 import SlideRender from 'chat-list/components/render-slide';
+import CardPrompts from 'chat-list/components/card-prompts';
+
 // import introduction from './prompt/introduction.md'
 // import CardSlideRender from 'chat-list/components/card-slide-render';
 // import slides from '../presentation/slides.json';
@@ -25,7 +27,12 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   // introduce = i18n.t('doc.wellcome_message', `Hi! I'm Sally,How can I assist you today?`);
   // introduce = i18n.t('prompt:slide_introduction', "Hi! I'm Sally,How can I assist you today?");
   introduce = () => {
-    return <CardIntroduce />;
+    return (
+      <>
+        <CardIntroduce />
+        <CardPrompts />
+      </>
+    )
   };
   instruction = instruction;
   fileConfig = {

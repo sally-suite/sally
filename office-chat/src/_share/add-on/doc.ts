@@ -388,7 +388,7 @@ export async function setTitleStyle(headerText: string, {
     fontWeight,
     color,
     textAlignment = 'left',
-    matchMode = 'exact' // 新增：匹配模式 'exact' | 'contain' | 'start'
+    matchMode = 'contain' // 新增：匹配模式 'exact' | 'contain' | 'start'，默认为 contain 以支持 "2.1 XX" 匹配 "XX"
 }: {
     level: number,
     fontSize: number, // pt
@@ -434,6 +434,7 @@ export async function setTitleStyle(headerText: string, {
                 for (let j = 0; j < paragraphs.items.length; j++) {
                     const paragraph = paragraphs.items[j];
                     const paragraphText = paragraph.text.trim();
+                    console.log(paragraphText);
 
                     // 验证段落是否符合标题条件
                     let isValidTitle = false;
@@ -483,12 +484,12 @@ export async function setTitleStyle(headerText: string, {
                     paragraph.styleBuiltIn = builtInStyle;
                 }
 
-                // 设置文本范围的字体格式
-                foundRange.font.name = fontFamily;
-                foundRange.font.size = fontSize;
-                foundRange.font.bold = fontWeight === 'bold' || fontWeight === '700';
-                foundRange.font.color = color;
-                foundRange.font.italic = false;
+                // 设置整个段落的字体格式（而不仅仅是搜索到的文本范围）
+                paragraph.font.name = fontFamily;
+                paragraph.font.size = fontSize;
+                paragraph.font.bold = fontWeight === 'bold' || fontWeight === '700';
+                paragraph.font.color = color;
+                paragraph.font.italic = false;
 
                 // 计算段前段后间距（转换单位）
                 const spacingUnitValue = spacingUnit || 'points';
