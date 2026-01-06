@@ -70,7 +70,7 @@ const PromptFormModal: React.FC<PromptFormModalProps> = ({
 
     return (
         <Modal
-            title={formData.id ? t('common.edit') : t('common.add')}
+            title={formData.id ? t('common.edit') : t('common.add_prompt')}
             open={open}
             onClose={handleClose}
             confirmText={formData.id ? t('common.update') : t('common.save')}

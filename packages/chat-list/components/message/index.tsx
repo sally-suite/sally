@@ -23,7 +23,6 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
     const [isEdit, setIsEdit] = useState(false)
     const [content, setContent] = useState(message.content)
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
-    const [inputWidth, setInputWidth] = useState(280)
     const { messages, plugin, resetList, sendMsg, loadPrompts } = useChatState();
     const { t } = useTranslation(['base', 'tool']);
     const [copyOk, setCopyOk] = React.useState(false);
@@ -34,9 +33,6 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
     }
     const onEdit = () => {
         setContent(message.content)
-        const input = document.getElementById('message-input')
-        const width = input?.offsetWidth - 20;
-        setInputWidth(width)
         setIsEdit(true)
     };
     const onSend = () => {
@@ -80,7 +76,12 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
     useEffect(() => {
         if (isEdit && textareaRef.current) {
             textareaRef.current.style.height = 'auto';
-            textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+            // 自动调整textarea的高度，最大高度是400px
+            if (textareaRef.current.scrollHeight > 300) {
+                textareaRef.current.style.height = '300px';
+            } else {
+                textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+            }
         }
     }, [content, isEdit])
 
@@ -122,11 +123,11 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
 
                     {
                         isEdit && (
-                            <div className='message-inner p-2 bubble'>
+                            <div className='message-inner p-2 bubble w-full'>
                                 <Textarea
                                     ref={textareaRef}
                                     rows={1}
-                                    style={{ width: inputWidth }}
+                                    style={{ width: '100%' }}
                                     value={content}
                                     onChange={(e) => {
                                         setContent(e.target.value)
@@ -183,19 +184,23 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
 
                 </div>
             </div>
-            <PromptFormModal
-                open={modalOpen}
-                initialData={{
-                    id: '',
-                    name: (typeof message.content === 'string' ? message.content : '').substring(0, 10),
-                    prompt: typeof message.content === 'string' ? message.content : ''
-                }}
-                onClose={() => setModalOpen(false)}
-                onSuccess={() => {
-                    setModalOpen(false);
-                    loadPrompts();
-                }}
-            />
+            {
+                modalOpen && (
+                    <PromptFormModal
+                        open={modalOpen}
+                        initialData={{
+                            id: '',
+                            name: (typeof message.content === 'string' ? message.content : '').substring(0, 10),
+                            prompt: typeof message.content === 'string' ? message.content : ''
+                        }}
+                        onClose={() => setModalOpen(false)}
+                        onSuccess={() => {
+                            loadPrompts();
+                            setModalOpen(false);
+                        }}
+                    />
+                )
+            }
         </>
     );
 });
