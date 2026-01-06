@@ -1,6 +1,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
-import { RefreshCw, LucideMousePointerSquareDashed, HelpCircle } from 'lucide-react';
+import { RefreshCw, LucideMousePointerSquareDashed, HelpCircle, X } from 'lucide-react';
 import sheetApi from '@api/sheet';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
@@ -21,12 +21,15 @@ const memStore: any = {
 export default function CheckContext({ className = '' }: { className?: string }) {
     const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed' | 'suggest'>(memStore.status);
     const { setDataContext, dataContext, messages, plugin } = useChatState();
-    const { value: contextType, setValue: setContextType } = useLocalStore<'sample' | 'full'>('sheet-context-type', 'sample');
+    //const { value: contextType, setValue: setContextType } = useLocalStore<'sample' | 'full'>('sheet-context-type', 'sample');
+    const contextType = 'sample';
     const { t } = useTranslation(['base']);
     const [address, setAddress] = useState('');
     const lastAddress = useRef({ address: '' });
 
-
+    const onDeselect = async () => {
+        setDataContext('');
+    };
     const initEvent = async () => {
         return sheetApi?.registSelectEvent?.(async () => {
             if (plugin.memory.length > 0) {
@@ -80,11 +83,11 @@ export default function CheckContext({ className = '' }: { className?: string })
             setStatus('success');
         }
     };
-    const conContextTypeChange = () => {
-        lastAddress.current.address = '';
-        setContextType(contextType == 'sample' ? 'full' : 'sample');
-        updateContext(contextType == 'sample' ? 'full' : 'sample');
-    };
+    // const conContextTypeChange = () => {
+    //     lastAddress.current.address = '';
+    //     setContextType(contextType == 'sample' ? 'full' : 'sample');
+    //     updateContext(contextType == 'sample' ? 'full' : 'sample');
+    // };
     const init = async () => {
         await updateContext(contextType);
         const unregist = await initEvent();
@@ -115,7 +118,7 @@ export default function CheckContext({ className = '' }: { className?: string })
     }
 
     return (
-        <div className={cn('flex flex-row items-center h-6 mb-1 px-0 w-auto text-sm bg-white border-b justify-start sm:w-auto  rounded-t-sm relative', className)}>
+        <div className={cn('flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white border-b justify-start sm:w-auto  rounded-t-sm relative', className)}>
             <div
                 className='flex flex-row items-center text-sm ml-1 space-x-1 cursor-pointer flex-1 overflow-hidden'
                 onClick={() => {
@@ -168,7 +171,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                 )}>
 
             </Tooltip> */}
-            <div className='flex flex-row items-center space-x-1 pr-1 ' onClick={conContextTypeChange}>
+            {/* <div className='flex flex-row items-center space-x-1 pr-1 ' onClick={conContextTypeChange}>
                 <span className=' cursor-pointer shrink-0 whitespace-nowrap' >{contextType == 'sample' ? t('sheet.context.sample_data') : t('sheet.context.full_data')}</span>
                 <Tooltip
                     align='end'
@@ -205,7 +208,11 @@ export default function CheckContext({ className = '' }: { className?: string })
                         contextType == 'sample' ? 'h-1 w-1' : 'h-4 w-4'
                     )}></div>
                 </div>
-            </div>
+            </div> */}
+
+            <span className='cursor-pointer mr-1' onClick={onDeselect}>
+                <X height={16} width={16} className='text-gray-500' />
+            </span>
         </div >
     );
 }
