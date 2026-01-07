@@ -941,26 +941,17 @@ export const numberingPresets: NumberingPreset[] = [
 
 export const defaultConfig: WordStyleConfig = {
     headings: {
-        h1: { // 通常用于文档封面或文档名
-            fontSize: "28",      // 比一级标题大，适合文档标题
-            fontFamily: "SimSun",
+        h1: {
+            fontSize: "18",
+            fontFamily: "SimHei",
             bold: true,
             alignment: "center",
-            spaceBefore: 30,
-            spaceAfter: 24,
-            lineSpacing: 1.5,
-        },
-        h2: { // 一级标题（章标题）
-            fontSize: "16",      // 三号
-            fontFamily: "SimHei", // 黑体更常用
-            bold: true,
-            alignment: "start",
             spaceBefore: 24,
-            spaceAfter: 18,
+            spaceAfter: 12,
             lineSpacing: 1.5,
         },
-        h3: { // 二级标题（节标题）
-            fontSize: "14",      // 四号
+        h2: {
+            fontSize: "16",
             fontFamily: "SimHei",
             bold: true,
             alignment: "start",
@@ -968,26 +959,17 @@ export const defaultConfig: WordStyleConfig = {
             spaceAfter: 12,
             lineSpacing: 1.5,
         },
-        h4: { // 三级标题（小节）
-            fontSize: "12",      // 小四
-            fontFamily: "SimHei",
+        h3: {
+            fontSize: "14",
+            fontFamily: "SimSun",
             bold: true,
             alignment: "start",
             spaceBefore: 12,
-            spaceAfter: 12,
-            lineSpacing: 1.5,
-        },
-        h5: { // 四级标题（更细分）
-            fontSize: "12",      // 小四
-            fontFamily: "SimSun", // 小节可以用宋体加粗
-            bold: true,
-            alignment: "start",
-            spaceBefore: 6,
             spaceAfter: 6,
             lineSpacing: 1.5,
         },
-        h6: { // 五级标题
-            fontSize: "12",      // 小四
+        h4: {
+            fontSize: "12",
             fontFamily: "SimSun",
             bold: true,
             alignment: "start",
@@ -995,8 +977,25 @@ export const defaultConfig: WordStyleConfig = {
             spaceAfter: 6,
             lineSpacing: 1.5,
         },
+        h5: {
+            fontSize: "12",
+            fontFamily: "SimSun",
+            bold: false,
+            alignment: "start",
+            spaceBefore: 6,
+            spaceAfter: 6,
+            lineSpacing: 1.5,
+        },
+        h6: {
+            fontSize: "12",
+            fontFamily: "SimSun",
+            bold: false,
+            alignment: "start",
+            spaceBefore: 6,
+            spaceAfter: 6,
+            lineSpacing: 1.5,
+        },
     },
-
     paragraph: {
         fontSize: 12,
         fontFamily: "SimSun",
