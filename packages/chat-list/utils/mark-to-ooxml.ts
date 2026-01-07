@@ -188,7 +188,8 @@ function processHeading(
             w:lineRule="auto"
         />
     `;
-
+    const indentTag = `<w:ind w:left="0" w:firstLine="0"/>`;
+    const colorTag = `<w:color w:val="000000"/>`;
     const rawText = node.textContent || "";
     const parts = rawText.split(/(EQUATION_\d+)/);
 
@@ -203,6 +204,7 @@ function processHeading(
                         <w:rFonts w:ascii="${style.fontFamily}" w:hAnsi="${style.fontFamily}" w:eastAsia="${style.fontFamily}"/>
                         <w:sz w:val="${fontSize}"/>
                         <w:szCs w:val="${fontSize}"/>
+                        ${colorTag}
                         ${boldTag}
                     </w:rPr>
                     ${equations[index].ooxml}
@@ -218,6 +220,7 @@ function processHeading(
                         <w:rFonts w:ascii="${style.fontFamily}" w:hAnsi="${style.fontFamily}" w:eastAsia="${style.fontFamily}"/>
                         <w:sz w:val="${fontSize}"/>
                         <w:szCs w:val="${fontSize}"/>
+                        ${colorTag}
                         ${boldTag}
                     </w:rPr>
                     <w:t>${escapeXmlSpecialChars(part)}</w:t>
@@ -234,6 +237,7 @@ function processHeading(
                 <w:pStyle w:val="${wordStyleName}"/>
                 ${alignment}
                 ${spacingTag}
+                ${indentTag}
                 <w:rPr>
                     <w:rFonts w:ascii="${style.fontFamily}" w:hAnsi="${style.fontFamily}" w:eastAsia="${style.fontFamily}"/>
                     <w:sz w:val="${fontSize}"/>
@@ -405,6 +409,7 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
       </w:tblGrid>
       ${tableStr}
     </w:tbl>
+    <w:p/>
   `;
     }
 
@@ -1827,6 +1832,7 @@ export async function markdownToWordOOXML(markdown: string, style?: WordStyleCon
     // console.log('text', text)
     // 转换Markdown为HTML
     const html = await buildHtml(text) as string;
+    console.log(html)
     // 转换HTML为OOXML
     const ooxmls = await htmlToOOXML(html, equations, ctx)
     return ooxmls;

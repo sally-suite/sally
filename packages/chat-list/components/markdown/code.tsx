@@ -363,10 +363,13 @@ export const Code = (props: any) => {
             }
 
             const chartConfig = parseChartOption(script);
-
+            console.log(chartConfig)
             return (
                 <EChartRenderer
-                    config={chartConfig}
+                    config={{
+                        ...chartConfig,
+                        title: null
+                    }}
                 />
             );
 
