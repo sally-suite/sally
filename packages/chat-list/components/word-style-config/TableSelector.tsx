@@ -1,6 +1,6 @@
 import React from 'react';
 
-const TABLE_PRESETS = {
+export const TABLE_PRESETS = {
   THREE_LINE: {
     name: 'THREE-LINE TABLE',
     borders: {

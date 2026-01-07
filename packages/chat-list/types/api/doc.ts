@@ -1,3 +1,4 @@
+import { WordStyleConfig } from "../word-style";
 import { ITableOption } from "./sheet";
 
 export interface IChatWithPromptOptions {
@@ -10,6 +11,7 @@ export interface IInsertTextOption {
     text?: string;
     type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown' | 'ooxml';
     position?: 'End' | 'After' | 'Replace';
+    style?: WordStyleConfig
 }
 
 interface BaseStyle {

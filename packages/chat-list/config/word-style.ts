@@ -1045,7 +1045,7 @@ export const enUSConfig: WordStyleConfig = {
     numbering: {
         scheme: "none"
     },
-    table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
+    table: { theme: 'THREE_LINE', config: TABLE_PRESETS.THREE_LINE },
     page: { width: 215.9, height: 279.4, marginTop: 25.4, marginBottom: 25.4, marginLeft: 25.4, marginRight: 25.4 },
 };
 
@@ -1068,7 +1068,7 @@ export const deDEConfig: WordStyleConfig = {
         firstLineIndent: 0,
     },
     numbering: { scheme: "none" },
-    table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
+    table: { theme: 'THREE_LINE', config: TABLE_PRESETS.THREE_LINE },
     page: { width: 210, height: 297, marginTop: 20, marginBottom: 20, marginLeft: 25, marginRight: 25 },
 };
 
@@ -1091,7 +1091,7 @@ export const frFRConfig: WordStyleConfig = {
         firstLineIndent: 18,
     },
     numbering: { scheme: "none" },
-    table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
+    table: { theme: 'THREE_LINE', config: TABLE_PRESETS.THREE_LINE },
     page: { width: 210, height: 297, marginTop: 25, marginBottom: 25, marginLeft: 25, marginRight: 25 },
 };
 
@@ -1137,7 +1137,7 @@ export const koKRConfig: WordStyleConfig = {
         firstLineIndent: 0,
     },
     numbering: { scheme: "korean-standard" },
-    table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
+    table: { theme: 'THREE_LINE', config: TABLE_PRESETS.THREE_LINE },
     page: { width: 210, height: 297, marginTop: 25, marginBottom: 25, marginLeft: 25, marginRight: 25 },
 };
 
@@ -1160,7 +1160,7 @@ export const viVNConfig: WordStyleConfig = {
         firstLineIndent: 12,
     },
     numbering: { scheme: "none" },
-    table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
+    table: { theme: 'THREE_LINE', config: TABLE_PRESETS.THREE_LINE },
     page: { width: 210, height: 297, marginTop: 25, marginBottom: 25, marginLeft: 25, marginRight: 25 },
 };
 
@@ -1183,7 +1183,7 @@ export const ruRUConfig: WordStyleConfig = {
         firstLineIndent: 18, // ГОСТ 标准常用缩进
     },
     numbering: { scheme: "none" },
-    table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
+    table: { theme: 'THREE_LINE', config: TABLE_PRESETS.THREE_LINE },
     page: {
         width: 210, height: 297,
         marginTop: 25, marginBottom: 25, marginLeft: 30, marginRight: 15 // ГОСТ 建议左边较大
@@ -1210,7 +1210,7 @@ export const arSAConfig: WordStyleConfig = {
         direction: "rtl", // ← 重点
     },
     numbering: { scheme: "none" },
-    table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
+    table: { theme: 'THREE_LINE', config: TABLE_PRESETS.THREE_LINE },
     page: {
         width: 210, height: 297,
         marginTop: 25, marginBottom: 25, marginLeft: 20, marginRight: 20,
@@ -1236,7 +1236,7 @@ export const esESConfig: WordStyleConfig = {
         firstLineIndent: 12,
     },
     numbering: { scheme: "none" },
-    table: { theme: 'GRID', config: TABLE_PRESETS.GRID },
+    table: { theme: 'THREE_LINE', config: TABLE_PRESETS.THREE_LINE },
     page: {
         width: 210, height: 297,
         marginTop: 25, marginBottom: 25, marginLeft: 25, marginRight: 25

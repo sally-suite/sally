@@ -1,9 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
-import slideApi from '@api/slide';
-import emailApi from '@api/email';
-import colors, { themes } from 'chat-list/data/templates/colors';
 import Modal from 'chat-list/components/modal';
 import useChatState from 'chat-list/hook/useChatState';
 import { Grid3X3, ListEnd, Palette, Sheet, Layers3, Copy, Check } from 'lucide-react';
@@ -11,9 +8,14 @@ import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import XLSX from 'xlsx';
-import { ITableOption } from 'chat-list/types/api/sheet';
 import { copyByClipboard } from 'chat-list/utils';
 import { htmlToMarkdown } from 'chat-list/utils/html-to-latex';
+import { TableStyleSelector, TABLE_PRESETS } from '../word-style-config/TableSelector';
+import { WordStyleConfig } from 'chat-list/types/word-style';
+import { getStyleConfig } from 'chat-list/config/word-style';
+import i18n from 'chat-list/locales/i18n';
+import useLocalStore from 'chat-list/hook/useLocalStore';
+
 
 interface ITableProps {
   className?: string;
@@ -29,7 +31,9 @@ export default React.memo(function Table({
   showScroll = true,
   ...props
 }: ITableProps) {
-  const [colorIndex, setColor] = useState(0);
+  const [selectedStyle, setSelectedStyle] = useState('THREE_LINE');
+  const { value: wordStyleConfig, setValue: setWordStyleConfig } = useLocalStore<WordStyleConfig>('wordStyleConfig', null)
+
   const [open, setOpen] = useState(false);
   const table = useRef<HTMLTableElement>(null);
   const { docType } = useChatState();
@@ -51,159 +55,163 @@ export default React.memo(function Table({
     return data;
   };
 
-  const setTableStyle = ({
-    headerRowColor,
-    firstRowColor,
-    secondRowColor,
-    footerRowColor,
-    headerFontColor,
-  }: ITableOption) => {
-    const tb = table.current;
-    const thead = tb.tHead;
-    if (thead) {
-      let haveHeader = false;
-      for (let i = 0; i < thead.rows.length; i++) {
-        const row = thead.rows[i];
+  const getBorderStyle = (border: any) => {
+    if (!border || border.type === 'nil') return 'none';
 
-        for (let j = 0; j < row.cells.length; j++) {
-          const cell = row.cells[j];
-          cell.style.border = '1px solid #cccccc';
-          cell.style.fontWeight = 'bold';
-          cell.style.backgroundColor = headerRowColor;
-          cell.style.color = headerFontColor;
-          if (cell.innerText) {
-            haveHeader = true;
-          }
-        }
-      }
-      if (!haveHeader) {
-        thead.style.display = 'none';
-      }
-    }
-    const tbody = tb.tBodies[0];
-    if (tbody) {
-      for (let i = 0; i < tbody.rows.length; i++) {
-        const row = tbody.rows[i];
-        for (let j = 0; j < row.cells.length; j++) {
-          const cell = row.cells[j];
-          cell.style.border = '1px solid #cccccc';
-          cell.style.color = '#586e75';
-          cell.style.padding = '5px';
-          if (i % 2 == 0) {
-            cell.style.backgroundColor = secondRowColor;
-          } else {
-            cell.style.backgroundColor = firstRowColor;
-          }
-        }
-      }
-    }
+    // 对于double类型，使用固定的3px宽度以确保双线效果可见
+    const width = border.type === 'double'
+      ? '3px'
+      : (border.size ? `${border.size / 8}px` : '1px');
+    const color = border.color ? `#${border.color}` : '#000000';
+    const type = border.type === 'double' ? 'double' : 'solid';
 
-    const tfoot = tb.tFoot;
-    if (tfoot) {
-      for (let i = 0; i < tfoot.rows.length; i++) {
-        const row = tfoot.rows[i];
-        for (let j = 0; j < row.cells.length; j++) {
-          const cell = row.cells[j];
-          cell.style.border = '1px solid #cccccc';
-          cell.style.backgroundColor = footerRowColor;
-        }
-      }
-    }
+    return `${width} ${type} ${color}`;
   };
-  const setThreeLineTable = () => {
-    const tb = table.current;
 
-    // 清除所有边框，设置基础样式
+  const applyPresetStyle = (presetKey: string) => {
+    // @ts-ignore
+    const preset = TABLE_PRESETS[presetKey] || TABLE_PRESETS.THREE_LINE;
+    const tb = table.current;
+    if (!tb) return;
+
+    // Apply global table styles
     tb.style.borderCollapse = 'collapse';
     tb.style.width = '100%';
     tb.style.backgroundColor = 'transparent';
+    if (preset.borders.outer) {
+      tb.style.border = getBorderStyle(preset.borders.outer);
+    } else {
+      tb.style.border = 'none';
+    }
 
-    // 处理表头 (thead)
+    // Handle header (thead)
     const thead = tb.tHead;
     if (thead) {
       let haveHeader = false;
+      const headerStyle = preset.cells.header;
 
       for (let i = 0; i < thead.rows.length; i++) {
         const row = thead.rows[i];
-
         for (let j = 0; j < row.cells.length; j++) {
           const cell = row.cells[j];
-
-          // 清除所有边框
-          cell.style.border = 'none';
-
-          // 第一行添加顶部边框（第一条线）
-          if (i === 0) {
-            cell.style.borderTop = '1px solid #000';
-          }
-
-          // 最后一行添加底部边框（第二条线）
-          if (i === thead.rows.length - 1) {
-            cell.style.borderBottom = '1px solid #000';
-          }
-
-          // 表头样式
-          cell.style.fontWeight = 'bold';
-          cell.style.backgroundColor = 'transparent';
-          cell.style.padding = '8px 12px';
-          cell.style.textAlign = 'center';
-          cell.style.color = '#000';
           if (cell.innerText.trim()) {
             haveHeader = true;
+          }
+
+          // Reset styles
+          cell.style.border = 'none';
+
+          // Apply font styles
+          cell.style.backgroundColor = headerStyle.backgroundColor ? `#${headerStyle.backgroundColor}` : 'transparent';
+          cell.style.color = headerStyle.fontColor ? `#${headerStyle.fontColor}` : '#000000';
+          cell.style.fontWeight = headerStyle.bold ? 'bold' : 'normal';
+          cell.style.padding = '8px 12px';
+          cell.style.textAlign = 'center';
+
+          // Apply borders
+          // Top border
+          if (i === 0) {
+            cell.style.borderTop = getBorderStyle(preset.borders.headerTop || preset.borders.outer);
+          } else if (preset.borders.innerHorizontal) {
+            cell.style.borderTop = getBorderStyle(preset.borders.innerHorizontal);
+          }
+
+          // Bottom border
+          if (i === thead.rows.length - 1) {
+            cell.style.borderBottom = getBorderStyle(preset.borders.headerBottom);
+          } else if (preset.borders.innerHorizontal) {
+            cell.style.borderBottom = getBorderStyle(preset.borders.innerHorizontal);
+          }
+
+          // Vertical borders
+          if (j === 0) {
+            cell.style.borderLeft = preset.borders.outer ? getBorderStyle(preset.borders.outer) : 'none';
+          } else if (preset.borders.innerVertical) {
+            cell.style.borderLeft = getBorderStyle(preset.borders.innerVertical);
+          }
+
+          if (j === row.cells.length - 1) {
+            cell.style.borderRight = preset.borders.outer ? getBorderStyle(preset.borders.outer) : 'none';
+          } else if (preset.borders.innerVertical) {
+            cell.style.borderRight = getBorderStyle(preset.borders.innerVertical);
           }
         }
       }
 
-      // 如果没有表头内容，隐藏表头
       if (!haveHeader) {
         thead.style.display = 'none';
       }
     }
 
-    // 处理表体 (tbody)
+    // Handle body (tbody)
     const tbody = tb.tBodies[0];
     if (tbody) {
+      const dataRows = preset.cells.dataRows;
       for (let i = 0; i < tbody.rows.length; i++) {
         const row = tbody.rows[i];
-        row.style.border = 'none'
+        // Determine row style
+        let rowStyle;
+        if (dataRows.odd && dataRows.even) {
+          rowStyle = i % 2 === 0 ? dataRows.odd : dataRows.even;
+        } else {
+          rowStyle = dataRows.default;
+        }
+
+        row.style.border = 'none';
+
         for (let j = 0; j < row.cells.length; j++) {
           const cell = row.cells[j];
-
-          // 清除所有边框
           cell.style.border = 'none';
-
-          // 表体样式
-          cell.style.backgroundColor = 'transparent';
           cell.style.padding = '6px 12px';
-          cell.style.color = '#000';
 
-          // 最后一行添加底部边框（第三条线）
+          // Apply font styles
+          cell.style.backgroundColor = rowStyle.backgroundColor ? `#${rowStyle.backgroundColor}` : 'transparent';
+          cell.style.color = rowStyle.fontColor ? `#${rowStyle.fontColor}` : '#000000';
+
+          // Apply borders
+          // Top border (if not first row, handle inner horizontal)
+          if (i > 0 && preset.borders.innerHorizontal) {
+            cell.style.borderTop = getBorderStyle(preset.borders.innerHorizontal);
+          }
+
+          // Bottom border
           if (i === tbody.rows.length - 1) {
-            cell.style.borderBottom = '1px solid #000';
+            cell.style.borderBottom = getBorderStyle(preset.borders.tableBottom);
+          } else if (preset.borders.innerHorizontal) {
+            cell.style.borderBottom = getBorderStyle(preset.borders.innerHorizontal);
+          }
+
+          // Vertical borders
+          if (j === 0) {
+            cell.style.borderLeft = preset.borders.outer ? getBorderStyle(preset.borders.outer) : 'none';
+          } else if (preset.borders.innerVertical) {
+            cell.style.borderLeft = getBorderStyle(preset.borders.innerVertical);
+          }
+
+          if (j === row.cells.length - 1) {
+            cell.style.borderRight = preset.borders.outer ? getBorderStyle(preset.borders.outer) : 'none';
+          } else if (preset.borders.innerVertical) {
+            cell.style.borderRight = getBorderStyle(preset.borders.innerVertical);
           }
         }
       }
     }
 
-    // 处理表脚 (tfoot)
+    // Handle footer (tfoot)
     const tfoot = tb.tFoot;
     if (tfoot) {
       for (let i = 0; i < tfoot.rows.length; i++) {
         const row = tfoot.rows[i];
-
         for (let j = 0; j < row.cells.length; j++) {
           const cell = row.cells[j];
-
-          // 清除所有边框
           cell.style.border = 'none';
-
-          // 表脚样式
           cell.style.backgroundColor = 'transparent';
           cell.style.padding = '6px 12px';
 
-          // 最后一行添加底部边框（第三条线）
+          // Minimal formatting for footer if needed, or follow checking if preset has footer styles (rare in the provided list)
+          // For now just clear borders or apply bottom table border if it's the very last thing
           if (i === tfoot.rows.length - 1) {
-            cell.style.borderBottom = '1px solid #000';
+            cell.style.borderBottom = getBorderStyle(preset.borders.tableBottom);
           }
         }
       }
@@ -211,48 +219,71 @@ export default React.memo(function Table({
   };
 
   const onInsert = async () => {
-    if (colorIndex === 0) {
-      const mark = htmlToMarkdown(table.current.outerHTML);
-      await docApi.insertText(mark);
-    } else {
-      const theme = themes[colorIndex];
-      let api: any = docApi;
-      if (docType === 'doc') {
-        api = docApi;
-      } else if (docType == 'slide') {
-        api = slideApi;
-      } else if (docType == 'email') {
-        api = emailApi;
-      } else if (docType == 'sheet') {
-        api = sheetApi;
-      }
-      await api.insertTable(convertToArray(), {
-        theme,
-        ...colors[colorIndex],
-      });
-    }
+    // Always use text insertion to support custom styles via HTML/Markdown conversion
+    // This assumes htmlToMarkdown or the insertion process respects the inline styles we've applied
 
+    // @ts-ignore
+    const preset: any = TABLE_PRESETS[selectedStyle] || TABLE_PRESETS.THREE_LINE;
+    const mark = htmlToMarkdown(table.current.outerHTML);
+    const style = wordStyleConfig || getStyleConfig(i18n.resolvedLanguage || 'es-US');
+    await docApi.insertText(mark, {
+      type: 'markdown',
+      style: {
+        ...style,
+        table: {
+          theme: selectedStyle,
+          config: preset
+        }
+      }
+    });
   };
   const onNewsheet = async () => {
-    const theme = themes[colorIndex];
+    // @ts-ignore
+    const preset = TABLE_PRESETS[selectedStyle] || TABLE_PRESETS.THREE_LINE;
+
+    // Map preset styles to ITableOption structure for sheetApi
+    const headerRowColor = preset.cells.header.backgroundColor !== 'transparent' && preset.cells.header.backgroundColor ? '#' + preset.cells.header.backgroundColor : '#ffffff';
+    const headerFontColor = preset.cells.header.fontColor ? '#' + preset.cells.header.fontColor : '#000000';
+
+    let firstRowColor = '#ffffff';
+    let secondRowColor = '#ffffff';
+
+    if (preset.cells.dataRows.default) {
+      firstRowColor = preset.cells.dataRows.default.backgroundColor ? '#' + preset.cells.dataRows.default.backgroundColor : '#ffffff';
+      secondRowColor = firstRowColor;
+    } else if (preset.cells.dataRows.odd) {
+      firstRowColor = preset.cells.dataRows.odd.backgroundColor ? '#' + preset.cells.dataRows.odd.backgroundColor : '#ffffff';
+      secondRowColor = preset.cells.dataRows.even?.backgroundColor ? '#' + preset.cells.dataRows.even.backgroundColor : '#ffffff';
+    }
+
     await sheetApi.initSheet('Sheet', [], { active: true });
     await sheetApi.insertTable(convertToArray(), {
-      theme,
-      ...colors[colorIndex],
+      theme: 'TableStyleMedium2', // This is a default theme name, actual colors are overridden below
+      headerRowColor,
+      headerFontColor,
+      firstRowColor,
+      secondRowColor,
+      footerRowColor: '#ffffff', // Assuming default white for footer if not specified in preset
     });
   };
   const onAppend = async () => {
     await sheetApi.appendRows(convertToArray(false));
   };
-  const onSelectTheme = (index: number) => {
-    setColor(index);
-    if (index === 0) {
-      setThreeLineTable();
-    } else {
-      const config = colors[index];
-      setTableStyle(config);
-    }
-
+  const onSelectTheme = (key: string) => {
+    setSelectedStyle(key);
+    // Persist selection
+    // localStorage.setItem('chat-list-table-style', key);
+    const defaultConfig = getStyleConfig(i18n.resolvedLanguage || 'es-US');
+    const newConfig = wordStyleConfig || defaultConfig;
+    setWordStyleConfig({
+      ...newConfig,
+      table: {
+        theme: key,
+        // @ts-ignore
+        config: TABLE_PRESETS[key]
+      }
+    });
+    applyPresetStyle(key);
     setOpen(false);
   };
   const handleClose = () => {
@@ -273,8 +304,14 @@ export default React.memo(function Table({
   };
 
   useEffect(() => {
-    setThreeLineTable();
-  }, []);
+    // const savedStyle = localStorage.getItem('chat-list-table-style') || 'THREE_LINE';
+    const defaultConfig = getStyleConfig(i18n.resolvedLanguage || 'es-US');
+    const savedStyle = wordStyleConfig?.table?.theme || defaultConfig?.table?.theme || 'THREE_LINE';
+    if (savedStyle != selectedStyle) {
+      setSelectedStyle(savedStyle);
+    }
+    applyPresetStyle(savedStyle);
+  }, [wordStyleConfig]);
 
   if (!showMenu) {
     return (
@@ -299,41 +336,23 @@ export default React.memo(function Table({
         <IconButton
           title={t('common.table.set_style_tip')}
           className={cn([
-            ` w-auto px-1 py-3 shrink-0 text-[${colors[colorIndex].headerRowColor}] `,
+            ` w-auto px-1 py-3 shrink-0`,
           ])}
-          style={{
-            color: colors[colorIndex].headerRowColor
-          }}
           onClick={() => setOpen(true)}
-          icon={<Palette size={14} style={{ color: colors[colorIndex].headerRowColor }} />}
+          icon={<Palette size={14} />}
         >
           {t('common.table.set_style')}
         </IconButton>
         {
           (docType === 'doc' || docType === 'sheet' || docType == 'email') && (
-            <>
-              {/* <IconButton
-                title={t('common.table.set_style_tip')}
-                className={cn([
-                  ` w-auto px-1 py-3 shrink-0 text-[${colors[colorIndex].headerRowColor}] `,
-                ])}
-                style={{
-                  color: colors[colorIndex].headerRowColor
-                }}
-                onClick={() => setOpen(true)}
-                icon={<Palette size={14} style={{ color: colors[colorIndex].headerRowColor }} />}
-              >
-                {t('common.table.set_style')}
-              </IconButton> */}
-              <IconButton
-                title={t('common.table.insert_tip')}
-                className=' w-auto ml-1 px-1 py-3 shrink-0'
-                onClick={onInsert}
-                icon={Sheet}
-              >
-                {t('common.table.insert')}
-              </IconButton>
-            </>
+            <IconButton
+              title={t('common.table.insert_tip')}
+              className=' w-auto ml-1 px-1 py-3 shrink-0'
+              onClick={onInsert}
+              icon={Sheet}
+            >
+              {t('common.table.insert')}
+            </IconButton>
           )
         }
         {
@@ -380,7 +399,6 @@ export default React.memo(function Table({
             </IconButton>
           )
         }
-
       </div>
       <Modal
         open={open}
@@ -388,69 +406,13 @@ export default React.memo(function Table({
         showClose={true}
         onClose={handleClose}
         showConfirm={false}
-      // actions={[
-      //   {
-      //     label: 'Ok',
-      //     color: 'primary',
-      //     onClick: handleOk,
-      //   },
-      // ]}
       >
-        <div className=" grid grid-cols-4">
-          {colors.map(
-            (
-              { headerRowColor, firstRowColor, secondRowColor, footerRowColor },
-              index
-            ) => {
-              if (index === 0) {
-                return (
-                  <div
-                    className={`m-1 h-12 border-t border-b cursor-pointer border-black`}
-                    key={index}
-                    onClick={onSelectTheme.bind(null, index)}
-                  >
-                    <div
-                      className=" h-1/4 border-b border-black"
-                    ></div>
-                    <div
-                      className=" h-1/4 "
-                    ></div>
-                    <div
-                      className="h-1/4 "
-                    ></div>
-                    <div
-                      className=" h-1/4 "
-                    ></div>
-                  </div>
-                )
-              }
-              return (
-                <div
-                  className={`m-1 h-12 border-2 border-black-50 hover:border-primary cursor-pointer ${colorIndex === index ? 'border-primary' : ''
-                    }`}
-                  key={index}
-                  onClick={onSelectTheme.bind(null, index)}
-                >
-                  <div
-                    className=" h-1/4 "
-                    style={{ backgroundColor: headerRowColor }}
-                  ></div>
-                  <div
-                    className=" h-1/4 "
-                    style={{ backgroundColor: firstRowColor }}
-                  ></div>
-                  <div
-                    className="h-1/4 "
-                    style={{ backgroundColor: secondRowColor }}
-                  ></div>
-                  <div
-                    className=" h-1/4 "
-                    style={{ backgroundColor: footerRowColor }}
-                  ></div>
-                </div>
-              );
-            }
-          )}
+        <div className='max-w-[80vw] overflow-auto' style={{ maxHeight: '80vh' }}>
+          <TableStyleSelector
+            value={selectedStyle}
+            onChange={onSelectTheme}
+            presets={TABLE_PRESETS}
+          />
         </div>
       </Modal>
     </>

@@ -7,6 +7,7 @@ import { Footnote, ParagraphStyle } from "chat-list/types/api/doc";
 import { runCode } from "./code";
 import { convertBase64ToOoxml } from 'chat-list/utils/word-to-ooxml'
 import { getDocumentSelectedText } from './ooxml-text'
+import { WordStyleConfig } from "chat-list/types/word-style";
 
 const doc = {
     selectedText: ''
@@ -15,12 +16,13 @@ const doc = {
 let i = 0;
 export const insertText = async (text: string, options: {
     type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown' | 'ooxml' | 'base64'
-    position?: Word.InsertLocation
+    position?: Word.InsertLocation,
+    style?: WordStyleConfig
 } = {
         type: 'text',
         position: Word.InsertLocation.after
     }): Promise<void> => {
-    const { type = 'html', position = Word.InsertLocation.after } = options;
+    const { type = 'html', position = Word.InsertLocation.after, style } = options;
     if (type == 'html') {
         return new Promise((resolve, reject) => {
             Office.context.document.setSelectedDataAsync(
@@ -60,7 +62,7 @@ export const insertText = async (text: string, options: {
             await context.sync();
         })
     } else {
-        await insertMarkdown(text)
+        await insertMarkdown(text, style)
     }
 
     // return await Word.run(async function (context) {

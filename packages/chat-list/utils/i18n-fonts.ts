@@ -41,6 +41,7 @@ export const englishFontSizes: FontSizeOption[] = [
   { value: 36, label: "36pt" },
   { value: 32, label: "32pt" },
   { value: 28, label: "28pt" },
+  { value: 26, label: "26pt" },
   { value: 24, label: "24pt" },
   { value: 22, label: "22pt" },
   { value: 20, label: "20pt" },
