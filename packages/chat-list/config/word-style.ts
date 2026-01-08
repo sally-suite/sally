@@ -945,7 +945,7 @@ export const defaultConfig: WordStyleConfig = {
             fontSize: "18",
             fontFamily: "SimHei",
             bold: true,
-            alignment: "center",
+            alignment: "start",
             spaceBefore: 24,
             spaceAfter: 12,
             lineSpacing: 1.5,
@@ -1029,7 +1029,7 @@ export const enUSConfig: WordStyleConfig = {
             fontSize: "20",              // 英文论文标题常见 18–20 pt
             fontFamily: "Times New Roman",
             bold: true,
-            alignment: "center",
+            alignment: "start",
             spaceBefore: 36,
             spaceAfter: 24,
             lineSpacing: 1.15,
@@ -1100,7 +1100,7 @@ export const enUSConfig: WordStyleConfig = {
 
 export const deDEConfig: WordStyleConfig = {
     headings: {
-        h1: { fontSize: "18", fontFamily: "Times New Roman", bold: true, alignment: "center", spaceBefore: 22, spaceAfter: 12, lineSpacing: 1.15 },
+        h1: { fontSize: "18", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 22, spaceAfter: 12, lineSpacing: 1.15 },
         h2: { fontSize: "14", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 18, spaceAfter: 8, lineSpacing: 1.15 },
         h3: { fontSize: "13", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 14, spaceAfter: 6, lineSpacing: 1.15 },
         h4: { fontSize: "12", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 8, spaceAfter: 4, lineSpacing: 1.15 },
@@ -1123,7 +1123,7 @@ export const deDEConfig: WordStyleConfig = {
 
 export const frFRConfig: WordStyleConfig = {
     headings: {
-        h1: { fontSize: "18", fontFamily: "Times New Roman", bold: true, alignment: "center", spaceBefore: 24, spaceAfter: 12, lineSpacing: 1.3 },
+        h1: { fontSize: "18", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 24, spaceAfter: 12, lineSpacing: 1.3 },
         h2: { fontSize: "14", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 18, spaceAfter: 8, lineSpacing: 1.3 },
         h3: { fontSize: "13", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 14, spaceAfter: 6, lineSpacing: 1.3 },
         h4: { fontSize: "12", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 10, spaceAfter: 4, lineSpacing: 1.3 },
@@ -1146,7 +1146,7 @@ export const frFRConfig: WordStyleConfig = {
 
 export const jaJPConfig: WordStyleConfig = {
     headings: {
-        h1: { fontSize: "16", fontFamily: "MS Mincho", bold: true, alignment: "center", spaceBefore: 30, spaceAfter: 14, lineSpacing: 1.5 },
+        h1: { fontSize: "16", fontFamily: "MS Mincho", bold: true, alignment: "start", spaceBefore: 30, spaceAfter: 14, lineSpacing: 1.5 },
         h2: { fontSize: "13", fontFamily: "MS Mincho", bold: true, alignment: "start", spaceBefore: 20, spaceAfter: 10, lineSpacing: 1.5 },
         h3: { fontSize: "12", fontFamily: "MS Mincho", bold: true, alignment: "start", spaceBefore: 12, spaceAfter: 8, lineSpacing: 1.5 },
         h4: { fontSize: "11", fontFamily: "MS Mincho", bold: true, alignment: "start", spaceBefore: 12, spaceAfter: 6, lineSpacing: 1.5 },
@@ -1169,7 +1169,7 @@ export const jaJPConfig: WordStyleConfig = {
 
 export const koKRConfig: WordStyleConfig = {
     headings: {
-        h1: { fontSize: "16", fontFamily: "Malgun Gothic", bold: true, alignment: "center", spaceBefore: 28, spaceAfter: 14, lineSpacing: 1.5 },
+        h1: { fontSize: "16", fontFamily: "Malgun Gothic", bold: true, alignment: "start", spaceBefore: 28, spaceAfter: 14, lineSpacing: 1.5 },
         h2: { fontSize: "13", fontFamily: "Malgun Gothic", bold: true, alignment: "start", spaceBefore: 20, spaceAfter: 10, lineSpacing: 1.5 },
         h3: { fontSize: "12", fontFamily: "Malgun Gothic", bold: true, alignment: "start", spaceBefore: 14, spaceAfter: 6, lineSpacing: 1.5 },
         h4: { fontSize: "11", fontFamily: "Malgun Gothic", bold: true, alignment: "start", spaceBefore: 12, spaceAfter: 6, lineSpacing: 1.5 },
@@ -1192,7 +1192,7 @@ export const koKRConfig: WordStyleConfig = {
 
 export const viVNConfig: WordStyleConfig = {
     headings: {
-        h1: { fontSize: "18", fontFamily: "Times New Roman", bold: true, alignment: "center", spaceBefore: 24, spaceAfter: 12, lineSpacing: 1.3 },
+        h1: { fontSize: "18", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 24, spaceAfter: 12, lineSpacing: 1.3 },
         h2: { fontSize: "14", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 20, spaceAfter: 8, lineSpacing: 1.3 },
         h3: { fontSize: "13", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 14, spaceAfter: 6, lineSpacing: 1.3 },
         h4: { fontSize: "12", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 12, spaceAfter: 6, lineSpacing: 1.3 },
@@ -1215,7 +1215,7 @@ export const viVNConfig: WordStyleConfig = {
 
 export const ruRUConfig: WordStyleConfig = {
     headings: {
-        h1: { fontSize: "18", fontFamily: "Times New Roman", bold: true, alignment: "center", spaceBefore: 24, spaceAfter: 12, lineSpacing: 1.5 },
+        h1: { fontSize: "18", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 24, spaceAfter: 12, lineSpacing: 1.5 },
         h2: { fontSize: "16", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 18, spaceAfter: 8, lineSpacing: 1.5 },
         h3: { fontSize: "14", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 14, spaceAfter: 6, lineSpacing: 1.5 },
         h4: { fontSize: "14", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 12, spaceAfter: 6, lineSpacing: 1.5 },
@@ -1268,7 +1268,7 @@ export const arSAConfig: WordStyleConfig = {
 
 export const esESConfig: WordStyleConfig = {
     headings: {
-        h1: { fontSize: "18", fontFamily: "Times New Roman", bold: true, alignment: "center", spaceBefore: 24, spaceAfter: 12, lineSpacing: 1.3 },
+        h1: { fontSize: "18", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 24, spaceAfter: 12, lineSpacing: 1.3 },
         h2: { fontSize: "14", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 18, spaceAfter: 8, lineSpacing: 1.3 },
         h3: { fontSize: "13", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 14, spaceAfter: 6, lineSpacing: 1.3 },
         h4: { fontSize: "12", fontFamily: "Times New Roman", bold: true, alignment: "start", spaceBefore: 12, spaceAfter: 6, lineSpacing: 1.3 },
@@ -1298,7 +1298,7 @@ export const zhTWConfig: WordStyleConfig = {
             fontSize: "28",
             fontFamily: "DFKai-SB", // 標楷體，MS Office 常见
             bold: true,
-            alignment: "center",
+            alignment: "start",
             spaceBefore: 30,
             spaceAfter: 18,
             lineSpacing: 1.5,
