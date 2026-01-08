@@ -103,7 +103,10 @@ Layout Rules:
 ```echart
 function main(){
   const option={
-    ...// echart config without title
+    title:{
+      text:'Title'
+    },
+    // other echart config 
   }
   // other code
   return option;

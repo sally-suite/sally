@@ -44,7 +44,7 @@ export function renderEChart(chartConfig: ChartConfig, theme: string): string {
         backgroundColor: '#FFF',
         ...config,
         animation: false,
-        title: undefined
+        title: null
     };
 
     chart.setOption(option);

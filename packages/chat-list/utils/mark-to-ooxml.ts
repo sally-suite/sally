@@ -757,7 +757,7 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
             return xml;
         }
         let titleXml = '';
-        if (title) {
+        if (title && title !== 'none') {
             const rPr = buildParagraphTextProperties({
                 ...ctx.getStyle().paragraph,
                 bold: true,

@@ -45,7 +45,6 @@ export function WordStyleConfigDialog({
   const [config, setConfig] = useState<WordStyleConfig>(initConfig || getStyleConfig(i18n.resolvedLanguage || 'en-US'))
   // const [selectedScheme, setSelectedScheme] = useState<NumberingScheme>(config.numbering.scheme || "chinese-standard")
   const [isCustomNumbering, setIsCustomNumbering] = useState(config.numbering.scheme === 'custom')
-  const [selectedStyle, setSelectedStyle] = useState('THREE_LINE');
   const [lang, setLang] = useState(i18n.resolvedLanguage || 'en-US');
   const updateHeadingStyle = (level: keyof WordStyleConfig["headings"], field: keyof HeadingStyle, value: any) => {
     setConfig((prev) => ({

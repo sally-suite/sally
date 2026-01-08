@@ -156,7 +156,10 @@ Layout Rules:
 
 ```echart
 {
-    ...// echart config without title
+    title:{
+      text:'Title'
+    },
+    // other echart config 
 }
 ```
 

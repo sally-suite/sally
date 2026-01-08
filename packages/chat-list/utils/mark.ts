@@ -185,7 +185,7 @@ const svgToImagePlugin: Plugin<[], any> = function () {
                                 src: data,
                                 width: `${Math.round(width / 2)}`,
                                 height: `${Math.round(height / 2)}`,
-                                alt: 'Mermaid diagram'
+                                alt: 'none'
                             };
                             node.children = [];
                         } catch (error) {
@@ -216,7 +216,7 @@ const svgToImagePlugin: Plugin<[], any> = function () {
                                 src: data,
                                 width: `${Math.round(width / 2)}`,
                                 height: `${Math.round(height / 2)}`,
-                                alt: 'Svg'
+                                alt: 'none'
                             };
                             node.children = [];
                         } catch (error) {
