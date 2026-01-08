@@ -10,12 +10,12 @@ import { useTranslation } from 'react-i18next';
 import XLSX from 'xlsx';
 import { copyByClipboard } from 'chat-list/utils';
 import { htmlToMarkdown } from 'chat-list/utils/html-to-latex';
-import { TableStyleSelector, TABLE_PRESETS } from '../word-style-config/TableSelector';
+import { TableStyleSelector } from '../word-style-config/TableSelector';
 import { WordStyleConfig } from 'chat-list/types/word-style';
 import { getStyleConfig } from 'chat-list/config/word-style';
 import i18n from 'chat-list/locales/i18n';
 import useLocalStore from 'chat-list/hook/useLocalStore';
-
+import { TABLE_PRESETS } from 'chat-list/types/table-styles';
 
 interface ITableProps {
   className?: string;

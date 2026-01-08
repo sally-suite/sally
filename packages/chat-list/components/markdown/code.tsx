@@ -486,20 +486,20 @@ export const Code = (props: any) => {
                         try {
                             await new Promise<void>(async (resolve, reject) => {
                                 try {
-                                    // (mermaid as any).mermaidAPI.render(uid, script, (svgCode: string) => {
-                                    //     try {
-                                    //         if (cancelled) return resolve();
-                                    //         const finalSvg = processSvg(svgCode);
-                                    //         if (!cancelled) setMermaidSvg(finalSvg);
-                                    //         resolve();
-                                    //     } catch (e) {
-                                    //         reject(e);
-                                    //     }
-                                    // }, temp);
+                                    (mermaid as any).mermaidAPI.render(uid, script, (svgCode: string) => {
+                                        try {
+                                            if (cancelled) return resolve();
+                                            const finalSvg = processSvg(svgCode);
+                                            if (!cancelled) setMermaidSvg(finalSvg);
+                                            resolve();
+                                        } catch (e) {
+                                            reject(e);
+                                        }
+                                    }, temp);
 
-                                    const raw = await mermaid.render(uid, script);
-                                    const svg = processSvg(raw);
-                                    if (!cancelled) setMermaidSvg(svg);
+                                    // const raw = await mermaid.render(uid, script);
+                                    // const svg = processSvg(raw);
+                                    // if (!cancelled) setMermaidSvg(svg);
                                     resolve();
                                 } catch (e) {
                                     console.error('Mermaid rendering error:', e);

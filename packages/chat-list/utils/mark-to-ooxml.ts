@@ -467,7 +467,7 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
         const tcPr = `
     <w:tcPr>
       ${tcBorders}
-      <w:shd w:val="clear" w:fill="${cellStyle?.backgroundColor || 'FFFFFF'}"/>
+      ${cellStyle?.backgroundColor ? `<w:shd w:val="clear" w:fill="${cellStyle?.backgroundColor}"/>` : ''}
       <w:vAlign w:val="${cellStyle?.verticalAlign || 'center'}"/>
       <w:tcMar>
         <w:top w:w="${margin.top}" w:type="dxa"/>
