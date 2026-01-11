@@ -30,7 +30,7 @@ class UserService implements IUserService {
     };
     checkUser = async (): Promise<IUserOrderState> => {
         // await sleep();
-
+        console.log('checkUser')
         const result = await api.checkUser(null);
         // debugger;
         return result;

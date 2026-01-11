@@ -1,5 +1,11 @@
 {
     "generate": "Generate",
     "explain": "Explain",
-    "placeholder": "Please enter your formula requirements"
+    "placeholder": "Please enter your formula requirements",
+    "numbering_title": "Equation Numbering",
+    "number_format": "Number Format",
+    "enable_chapter_numbering": "Enable Chapter Numbering",
+    "preview": "Preview",
+    "add_to_selected": "Add to Selected",
+    "batch_add": "Batch Add"
 }

@@ -114,14 +114,15 @@ export default function CheckContext({ className = '' }: { className?: string })
         // }
         await loopAddress();
     };
-    useEffect(() => {
-        init();
-        return () => {
-            if (timer) {
-                clearTimeout(timer);
-            }
-        };
-    }, [contextType]);
+
+    // useEffect(() => {
+    //     init();
+    //     return () => {
+    //         if (timer) {
+    //             clearTimeout(timer);
+    //         }
+    //     };
+    // }, [contextType]);
 
     useEffect(() => {
         if (messages.length == 0) {

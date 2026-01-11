@@ -8,6 +8,7 @@ import {
 
 import { generateDocumentReferences } from '../add-on/doc-references';
 
+import { addEquationNumbering, batchAddEquationNumbering } from '../add-on/equation'
 
 class DocServiceMock implements IDocService {
   insertTable = insertTable;
@@ -34,5 +35,8 @@ class DocServiceMock implements IDocService {
   setTableStyle = setTableStyle;
   // setListStyle = setListStyle;
   setImageStyle = setImageStyle;
+  addEquationNumbering = addEquationNumbering;
+  batchAddEquationNumbering = batchAddEquationNumbering;
 }
+
 export default new DocServiceMock();

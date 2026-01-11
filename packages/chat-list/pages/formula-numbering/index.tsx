@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 export default function Latex(props: { hideBack?: boolean }) {
     const { hideBack } = props;
     const [displayBack, setDisplayBack] = useState(!hideBack);
-    const { t } = useTranslation(['paper']);
+    const { t } = useTranslation(['formula']);
 
     const navigate = useNavigate();
 
@@ -18,7 +18,7 @@ export default function Latex(props: { hideBack?: boolean }) {
 
     return (
         <div className='flex flex-col w-full h-screen'>
-            <Header title={"公式编号"} onBack={displayBack ? onBack : null} />
+            <Header title={t('numbering_title')} onBack={displayBack ? onBack : null} />
             <CardLatexToWord />
         </div>
     );
