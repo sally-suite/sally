@@ -81,10 +81,10 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   // };
   quickReplies = () => {
     return [
-      {
-        code: 'generate',
-        name: i18n.t('tool:generate_presentation')
-      },
+      // {
+      //   code: 'generate',
+      //   name: i18n.t('tool:generate_presentation')
+      // },
       // {
       //   code: 'test',
       //   name: 'test'

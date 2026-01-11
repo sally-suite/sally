@@ -267,7 +267,7 @@
   },
   "invite.title": "Приглашайте и зарабатывайте",
   "invite.desc": "Поделитесь своей эксклюзивной ссылкой и получите награду сразу!",
-  "invite.reward_register": "После регистрации друга вы оба получите <span class='text-primary font-bold'>+1 день пробного периода</span>.",
+  "invite.reward_register": "После регистрации друга вы оба получите <span class='text-primary font-bold'>+3 день пробного периода</span>.",
   "invite.reward_subscribe": "Если он оформит подписку, вы получите продление на <span class='text-primary font-bold'>+1 месяц</span>.",
   "invite.copy_link": "Скопировать ссылку",
   "invite.copy_success": "Ссылка скопирована в буфер обмена",

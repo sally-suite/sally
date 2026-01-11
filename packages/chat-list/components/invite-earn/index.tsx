@@ -108,7 +108,7 @@ export default function InviteEarn({ trigger }: InviteEarnProps) {
                     <div className="flex flex-col space-y-2">
                         <div className="group flex items-center gap-4 p-2 bg-white/60 backdrop-blur-sm rounded-2xl border border-white shadow-sm hover:border-orange-200 hover:shadow-md transition-all duration-300">
                             <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-orange-100 text-orange-600 font-bold text-sm shrink-0 group-hover:rotate-6 transition-transform">
-                                +1d
+                                +3d
                             </div>
                             <div className="text-[15px] text-gray-700 leading-relaxed" dangerouslySetInnerHTML={{ __html: t('invite.reward_register') }} />
                         </div>

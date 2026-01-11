@@ -269,7 +269,7 @@
   },
   "invite.title": "Invite & Earn",
   "invite.desc": "Share your exclusive link and get rewarded immediately!",
-  "invite.reward_register": "After a friend registers, both will get <span class='text-primary font-bold'>+1 day trial</span>.",
+  "invite.reward_register": "After a friend registers, both will get <span class='text-primary font-bold'>+3 day trial</span>.",
   "invite.reward_subscribe": "If they subscribe, you will get <span class='text-primary font-bold'>+1 month</span> extension!",
   "invite.copy_link": "Copy Link",
   "invite.copy_success": "Link copied to clipboard",

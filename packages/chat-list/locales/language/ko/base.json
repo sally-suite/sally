@@ -266,7 +266,7 @@
   },
   "invite.title": "초대하고 보상 받기",
   "invite.desc": "전용 링크를 공유하고 즉시 보상을 받아보세요!",
-  "invite.reward_register": "친구가 가입하면 두 사람 모두 <span class='text-primary font-bold'>+1일 체험</span>을 받습니다.",
+  "invite.reward_register": "친구가 가입하면 두 사람 모두 <span class='text-primary font-bold'>+3일 체험</span>을 받습니다.",
   "invite.reward_subscribe": "친구가 구독하면 <span class='text-primary font-bold'>+1개월</span> 연장이 제공됩니다.",
   "invite.copy_link": "링크 복사",
   "invite.copy_success": "링크가 클립보드에 복사되었습니다",
