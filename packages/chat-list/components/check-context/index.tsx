@@ -1,6 +1,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
-import { HelpCircle, LucideMousePointerSquareDashed, RefreshCw } from 'lucide-react';
+import { HelpCircle, LucideMousePointerSquareDashed, RefreshCw, X } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
@@ -40,6 +40,10 @@ export default function CheckContext({ className = '' }: { className?: string })
             activeRange: range,
             selectedRangeData: JSON.parse(values)
         }
+    };
+
+    const onDeselect = async () => {
+        setDataContext('');
     };
 
     const updateContext = async (contextType: 'sample' | 'full') => {
@@ -177,7 +181,7 @@ export default function CheckContext({ className = '' }: { className?: string })
             </div>
 
 
-            <div className='flex flex-row items-center space-x-1 pr-1 ' onClick={conContextTypeChange}>
+            {/* <div className='flex flex-row items-center space-x-1 pr-1 ' onClick={conContextTypeChange}>
                 <span className=' cursor-pointer shrink-0 whitespace-nowrap' >{contextType == 'sample' ? t('sheet.context.sample_data') : t('sheet.context.full_data')}</span>
                 <Tooltip
                     align='end'
@@ -214,7 +218,10 @@ export default function CheckContext({ className = '' }: { className?: string })
                         contextType == 'sample' ? 'h-1 w-1' : 'h-4 w-4'
                     )}></div>
                 </div>
-            </div>
+            </div> */}
+            <span className='cursor-pointer mr-1' onClick={onDeselect}>
+                <X height={16} width={16} className='text-gray-500' />
+            </span>
         </div >
     );
 }

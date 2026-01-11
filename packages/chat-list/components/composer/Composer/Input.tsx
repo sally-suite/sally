@@ -98,9 +98,12 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
     }, [inputValue]);
 
     useEffect(() => {
-        if (!value) {
-            setInputValue('');
-        }
+        // if (!value) {
+        //     setInputValue('');
+        // } else {
+        //     setInputValue(value);
+        // }
+        setInputValue(value as string || '');
     }, [value]);
 
     useEffect(() => {

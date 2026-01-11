@@ -1,7 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import docApi from '@api/doc';
-import { TextCursorInput, X } from 'lucide-react';
+import { Loader2, RefreshCw, TextCursorInput, X } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
+import Loading from '../loading';
+import { cn } from 'chat-list/lib/utils';
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
 }
@@ -10,12 +12,15 @@ export default function index(props: ISelectedTextProps) {
     // const { onSelect } = props;
     // const { t } = useTranslation();
     const lastText = useRef({ text: '' });
-    const { setDataContext, dataContext, messages, } = useChatState();
+    const { setDataContext, dataContext, messages } = useChatState();
     // const [text, setText] = useState('');
+    const [loading, setLoading] = useState(false);
 
     const updateContext = async () => {
+        setLoading(true)
         const selectedText = await docApi.getSelectedText();
         if (lastText.current.text === selectedText) {
+            setLoading(false);
             return;
         }
         lastText.current.text = selectedText;
@@ -26,6 +31,7 @@ export default function index(props: ISelectedTextProps) {
         }
         // setText(selectedText);
         setDataContext(data);
+        setLoading(false);
     };
     const loopSelectedText = () => {
         timer = setTimeout(async () => {
@@ -78,6 +84,20 @@ export default function index(props: ISelectedTextProps) {
             </div>
             <span className='text-gray-500'>
                 [{dataContext.length}]
+            </span>
+            <span className={cn(
+                'border-none cursor-pointer mx-1',
+                loading ? " text-gray-300" : ""
+            )}
+                onClick={() => {
+                    lastText.current.text = '';
+                    updateContext()
+                }}
+            >
+                <RefreshCw className={cn(
+                    'h-4 w-4',
+                    loading ? "rotate" : ""
+                )} />
             </span>
             <span className='cursor-pointer' onClick={onDeselect}>
                 <X height={16} width={16} className='text-gray-500' />
