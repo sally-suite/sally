@@ -237,8 +237,8 @@
     },
     "invite.title": "Invitez et gagnez",
     "invite.desc": "Partagez votre lien exclusif et recevez des récompenses immédiatement !",
-    "invite.reward_register": "Après l’inscription d’un ami, vous recevrez tous les deux <span class='text-primary font-bold'>+3 jour d’essai</span>.",
-    "invite.reward_subscribe": "S’il s’abonne, vous recevrez une extension de <span class='text-primary font-bold'>+1 mois</span>.",
+    "invite.reward_register": "Lorsqu’un ami s’inscrit, vous recevez tous les deux <span class='text-primary font-bold'>+3 jours d’essai gratuit</span> immédiatement.",
+    "invite.reward_subscribe": "S’il s’abonne, vous bénéficiez chacun d’une extension bonus de <span class='text-primary font-bold'>+1 mois</span> !",
     "invite.copy_link": "Copier le lien",
     "invite.copy_success": "Lien copié dans le presse-papiers",
     "invite.link_label": "Votre lien de parrainage exclusif"

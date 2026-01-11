@@ -265,8 +265,8 @@
   },
   "invite.title": "ادعُ واربح",
   "invite.desc": "شارك رابطك الحصري واحصل على المكافآت فورًا!",
-  "invite.reward_register": "بعد تسجيل صديقك، سيحصل كلاكما على <span class='text-primary font-bold'>+3 يوم تجربة</span>.",
-  "invite.reward_subscribe": "إذا اشترك، ستحصل على تمديد لمدة <span class='text-primary font-bold'>+1 شهر</span>.",
+  "invite.reward_register": "عند تسجيل صديقك، يحصل كلاكما فورًا على <span class='text-primary font-bold'>+3 أيام تجربة مجانية</span>.",
+  "invite.reward_subscribe": "وإذا اشترك صديقك، فسيحصل كلاكما على تمديد إضافي لمدة <span class='text-primary font-bold'>+1 شهر</span>!",
   "invite.copy_link": "نسخ الرابط",
   "invite.copy_success": "تم نسخ الرابط إلى الحافظة",
   "invite.link_label": "رابط الإحالة الحصري الخاص بك"

@@ -247,8 +247,8 @@
     },
     "invite.title": "Einladen & Belohnungen erhalten",
     "invite.desc": "Teile deinen exklusiven Link und erhalte sofort Belohnungen!",
-    "invite.reward_register": "Nachdem sich ein Freund registriert, erhalten beide <span class='text-primary font-bold'>+3 Testtag</span>.",
-    "invite.reward_subscribe": "Wenn er abonniert, erhältst du eine Verlängerung von <span class='text-primary font-bold'>+1 Monat</span>.",
+    "invite.reward_register": "Registriert sich ein Freund, erhaltet ihr beide sofort <span class='text-primary font-bold'>+3 Tage kostenlose Testphase</span>.",
+    "invite.reward_subscribe": "Schließt er ein Abo ab, bekommt ihr beide eine Bonusverlängerung von <span class='text-primary font-bold'>+1 Monat</span>!",
     "invite.copy_link": "Link kopieren",
     "invite.copy_success": "Link in die Zwischenablage kopiert",
     "invite.link_label": "Dein exklusiver Empfehlungslink"
