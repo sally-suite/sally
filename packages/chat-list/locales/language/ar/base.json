@@ -264,9 +264,9 @@
     "footerNote": "بعد إدخال مفتاح التفعيل سيتم التحقق منه وتجديده تلقائيًا لضمان استمرار استخدام الميزات."
   },
   "invite.title": "ادعُ واربح",
-  "invite.desc": "شارك رابطك الحصري واحصل على المكافآت فورًا!",
-  "invite.reward_register": "عند تسجيل صديقك، يحصل كلاكما فورًا على <span class='text-primary font-bold'>+3 أيام تجربة مجانية</span>.",
-  "invite.reward_subscribe": "وإذا اشترك صديقك، فسيحصل كلاكما على تمديد إضافي لمدة <span class='text-primary font-bold'>+1 شهر</span>!",
+  "invite.desc": "شارك رابطك الخاص واحصل على المكافآت فورًا!",
+  "invite.reward_register": "عند تسجيل صديقك، يحصل كلاكما على <span class='text-primary font-bold'>3 أيام إضافية مجانية</span>.",
+  "invite.reward_subscribe": "إذا اشترك صديقك، يحصل كلاكما على <span class='text-primary font-bold'>شهر إضافي مجاني</span>.",
   "invite.copy_link": "نسخ الرابط",
   "invite.copy_success": "تم نسخ الرابط إلى الحافظة",
   "invite.link_label": "رابط الإحالة الحصري الخاص بك"

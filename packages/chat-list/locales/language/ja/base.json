@@ -246,9 +246,9 @@
         "footerNote": "ライセンスキーを入力すると自動的に検証され、更新されて機能を継続利用できます。"
     },
     "invite.title": "招待して報酬を獲得",
-    "invite.desc": "専用リンクを共有して、すぐに報酬を獲得しましょう！",
-    "invite.reward_register": "友だちが登録すると、双方に <span class='text-primary font-bold'>+3日間の無料トライアル</span> がすぐに付与されます。",
-    "invite.reward_subscribe": "さらに友だちが購読すると、双方に <span class='text-primary font-bold'>+1か月</span> の延長特典！",
+    "invite.desc": "あなただけのリンクをシェアして、すぐに特典をゲット！",
+    "invite.reward_register": "友だちが登録すると、双方に <span class='text-primary font-bold'>無料トライアル3日分を追加</span>。",
+    "invite.reward_subscribe": "友だちが購読すると、双方に <span class='text-primary font-bold'>1か月分の無料延長</span> が適用されます。",
     "invite.copy_link": "リンクをコピー",
     "invite.copy_success": "リンクがクリップボードにコピーされました",
     "invite.link_label": "あなた専用の紹介リンク"

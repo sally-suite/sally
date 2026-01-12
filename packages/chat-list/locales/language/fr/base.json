@@ -236,9 +236,9 @@
         "footerNote": "Après avoir entré la clé de licence, elle sera automatiquement vérifiée et renouvelée pour assurer la continuité des fonctionnalités."
     },
     "invite.title": "Invitez et gagnez",
-    "invite.desc": "Partagez votre lien exclusif et recevez des récompenses immédiatement !",
-    "invite.reward_register": "Lorsqu’un ami s’inscrit, vous recevez tous les deux <span class='text-primary font-bold'>+3 jours d’essai gratuit</span> immédiatement.",
-    "invite.reward_subscribe": "S’il s’abonne, vous bénéficiez chacun d’une extension bonus de <span class='text-primary font-bold'>+1 mois</span> !",
+    "invite.desc": "Partagez votre lien personnel et recevez des récompenses immédiatement !",
+    "invite.reward_register": "Lorsqu’un ami s’inscrit, vous recevez tous les deux <span class='text-primary font-bold'>3 jours d’essai gratuits supplémentaires</span>.",
+    "invite.reward_subscribe": "Si votre ami s’abonne, vous bénéficiez tous les deux <span class='text-primary font-bold'>d’un mois gratuit supplémentaire</span>.",
     "invite.copy_link": "Copier le lien",
     "invite.copy_success": "Lien copié dans le presse-papiers",
     "invite.link_label": "Votre lien de parrainage exclusif"

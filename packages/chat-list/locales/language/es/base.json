@@ -245,9 +245,9 @@
     "footerNote": "Después de ingresar la clave de licencia, se verificará y renovará automáticamente para garantizar el uso continuo de las funciones."
   },
   "invite.title": "Invita y gana",
-  "invite.desc": "¡Comparte tu enlace exclusivo y recibe recompensas de inmediato!",
-  "invite.reward_register": "Cuando un amigo se registre, ambos obtendrán al instante <span class='text-primary font-bold'>+3 días de prueba gratis</span>.",
-  "invite.reward_subscribe": "Si tu amigo se suscribe, ambos recibirán una extensión adicional de <span class='text-primary font-bold'>+1 mes</span>.",
+  "invite.desc": "Comparte tu enlace único y recibe recompensas al instante.",
+  "invite.reward_register": "Cuando un amigo se registra, ambos obtienen <span class='text-primary font-bold'>3 días extra gratis</span>.",
+  "invite.reward_subscribe": "Si tu amigo se suscribe, ambos reciben <span class='text-primary font-bold'>1 mes extra gratis</span>.",
   "invite.copy_link": "Copiar enlace",
   "invite.copy_success": "Enlace copiado al portapapeles",
   "invite.link_label": "Tu enlace de referencia exclusivo"

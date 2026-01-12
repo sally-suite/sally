@@ -246,9 +246,9 @@
         "footerNote": "Nach Eingabe des Lizenzschlüssels wird dieser automatisch überprüft und verlängert, um die Nutzung der Funktionen sicherzustellen."
     },
     "invite.title": "Einladen & Belohnungen erhalten",
-    "invite.desc": "Teile deinen exklusiven Link und erhalte sofort Belohnungen!",
-    "invite.reward_register": "Registriert sich ein Freund, erhaltet ihr beide sofort <span class='text-primary font-bold'>+3 Tage kostenlose Testphase</span>.",
-    "invite.reward_subscribe": "Schließt er ein Abo ab, bekommt ihr beide eine Bonusverlängerung von <span class='text-primary font-bold'>+1 Monat</span>!",
+    "invite.desc": "Teile deinen persönlichen Link und erhalte sofort Belohnungen!",
+    "invite.reward_register": "Wenn sich ein Freund registriert, erhalten beide <span class='text-primary font-bold'>3 zusätzliche Gratis-Tage</span>.",
+    "invite.reward_subscribe": "Wenn dein Freund ein Abo abschließt, erhalten beide <span class='text-primary font-bold'>1 zusätzlichen Monat gratis</span>.",
     "invite.copy_link": "Link kopieren",
     "invite.copy_success": "Link in die Zwischenablage kopiert",
     "invite.link_label": "Dein exklusiver Empfehlungslink"
