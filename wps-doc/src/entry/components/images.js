@@ -22,6 +22,7 @@ const buttonMap = {
   btn_command_convertToFlowchart: "icons/flowchart-80.png",
   btn_command_convertToEquation: "icons/equation-80.png",
   btn_agent_eric: "icons/connect-80.png",
+  "btn_page_equation-numbering": "icons/equation-numbering-80.png",
 };
 
 export default buttonMap;

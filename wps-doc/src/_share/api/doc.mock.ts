@@ -9,6 +9,8 @@ import {
 
 import { generateDocumentReferences } from '../add-on/doc-references';
 
+import { addEquationNumbering, batchAddEquationNumbering } from '../add-on/equation'
+
 
 class SheetServiceMock implements IDocService {
   insertTable = insertTable;
@@ -31,5 +33,7 @@ class SheetServiceMock implements IDocService {
   removeLineBreaks = removeLineBreaks;
   openDialog = openDialog;
   showSidePanel = showSidePanel;
+  addEquationNumbering = addEquationNumbering;
+  batchAddEquationNumbering = batchAddEquationNumbering;
 }
 export default new SheetServiceMock();

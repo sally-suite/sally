@@ -6,14 +6,13 @@
                     <button id="btn_agent_sally" label="启动 Sally" onAction="ribbon.OnAction" getImage="ribbon.GetImage" getVisible="ribbon.OnGetVisible" size="large"/>
                     <separator id="separator1"/>
                 </group>
-
                 <group id="documentGroup" label="论文">
                     <button id="btn_agent_paper" label="论文助手" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
                     <button id="btn_page_references" label="参考文献" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
                     <box id="docRow1" boxStyle="horizontal">
                         <box id="writingColumn3" boxStyle="vertical">
-                            <button id="btn_agent_formula" label="公式助手" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
                             <button id="btn_agent_uml" label="流程图助手" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
+                            <button id="btn_page_equation-numbering" label="公式编号" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
                         </box>
                         <box id="writingColumn3" boxStyle="vertical">
                             <button id="btn_page_latex" label="LaTeX转Word" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal"/>
