@@ -1,13 +1,13 @@
 // src/components/AgentStore.js
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import prompts from 'chat-list/data/prompts/en-US.json';
+// import prompts from 'chat-list/data/prompts/en-US.json';
 import Button from 'chat-list/components/button';
 import lunr from 'lunr';
 import Loading from 'chat-list/components/loading';
 import { Input } from 'chat-list/components/ui/input';
 import { debounce } from 'chat-list/utils/common';
 import { cn } from 'chat-list/lib/utils';
-
+const prompts = {};
 const AgentStore = () => {
     const [waiting, setWaiting] = useState(true);
     const [keyword, setKeyword] = useState('');

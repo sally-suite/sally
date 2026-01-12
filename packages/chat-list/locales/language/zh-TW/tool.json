@@ -80,5 +80,7 @@
     "write_email.description": "撰寫電子郵件。",
     "get_selected_slides": "取得所選投影片",
     "get_selected_slides.tip": "輸入您對所選投影片的問題。",
-    "get_selected_slides.description": "取得所選投影片的內容。"
+    "get_selected_slides.description": "取得所選投影片的內容。",
+    "read_attachments": "讀取附件",
+    "read_attachments.description": "讀取目前電子郵件中的附件。"
 }

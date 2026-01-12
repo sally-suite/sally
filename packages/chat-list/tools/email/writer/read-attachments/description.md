@@ -1,0 +1,1 @@
+Read email attachments content form current email

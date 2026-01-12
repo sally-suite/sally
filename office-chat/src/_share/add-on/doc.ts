@@ -5,8 +5,9 @@ import { pixelsToPoints } from './utils';
 import { insertMarkdown, insertFootnoteToDoc } from './mark-katex'
 import { Footnote, ParagraphStyle } from "chat-list/types/api/doc";
 import { runCode } from "./code";
-import { getDocumentSelectedText } from './ooxml-text';
 import { convertBase64ToOoxml } from 'chat-list/utils/word-to-ooxml'
+import { getDocumentSelectedText } from './ooxml-text'
+import { WordStyleConfig } from "chat-list/types/word-style";
 
 const doc = {
     selectedText: ''
@@ -15,12 +16,13 @@ const doc = {
 let i = 0;
 export const insertText = async (text: string, options: {
     type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown' | 'ooxml' | 'base64'
-    position?: Word.InsertLocation
+    position?: Word.InsertLocation,
+    style?: WordStyleConfig
 } = {
         type: 'text',
         position: Word.InsertLocation.after
     }): Promise<void> => {
-    const { type = 'html', position = Word.InsertLocation.after } = options;
+    const { type = 'html', position = Word.InsertLocation.after, style } = options;
     if (type == 'html') {
         return new Promise((resolve, reject) => {
             Office.context.document.setSelectedDataAsync(
@@ -60,7 +62,7 @@ export const insertText = async (text: string, options: {
             await context.sync();
         })
     } else {
-        await insertMarkdown(text)
+        await insertMarkdown(text, style)
     }
 
     // return await Word.run(async function (context) {
@@ -220,35 +222,13 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
 
 }
 
-export const getSelectedText2 = async (): Promise<string> => {
-
-    const selected = await getDocumentSelectedText();
-
-    if (selected && selected.latexVersion) {
-        return selected.latexVersion;
-    }
-
-    // return selection.text;
-    const context = await Word.run(async (context) => context)
-    var selection = context.document.getSelection();
-    selection.load(['isEmpty', 'text'])
-
-    await context.sync()
-    if (selection.isEmpty) {
-        return "";
-    } else {
-        return selection.text;
-    }
-}
 export const getSelectedText = async (): Promise<string> => {
 
     const selected = await getDocumentSelectedText();
-
-    if (selected && selected.latexVersion) {
-        return selected.latexVersion;
+    if (selected) {
+        return selected;
     }
 
-    // return selection.text;
     const context = await Word.run(async (context) => context)
     var selection = context.document.getSelection();
     selection.load(['isEmpty', 'text', 'inlinePictures'])
@@ -259,61 +239,6 @@ export const getSelectedText = async (): Promise<string> => {
     } else {
         return selection.text?.trim();
     }
-
-    // const images = selection.inlinePictures;
-    // // 加载你想要访问的属性，比如宽高、格式、Base64 等
-    // images.load(["items", "items/imageFormat", "items/width", "items/height", "items/getBase64ImageSrc"]);
-
-    // await context.sync();
-
-    // if (images.items.length > 0) {
-    //     const firstImage = images.items[0];
-    //     console.log("选中的是图片");
-    //     console.log("格式:", firstImage.imageFormat);
-    //     console.log("宽:", firstImage.width, "高:", firstImage.height);
-    //     // 如果需要 base64 数据
-    //     const base64Result = firstImage.getBase64ImageSrc();
-    //     await context.sync();
-    //     console.log("图片的 Base64:", base64Result.value);
-    //     return base64Result.value;
-    // }
-    // await context.sync()
-
-    // return selection.text.trim();
-
-    // return Word.run(async (context) => {
-
-    //     var range = context.document.getSelection();
-    //     range.load(['isEmpty', 'text'])
-    //     await context.sync()
-    //     if (range.isEmpty) {
-    //         return "";
-    //     }
-
-    //     if (range.text.trim()) {
-    //         return range.text.trim();
-    //     }
-
-    //     // 获取图片
-    //     const images = range.inlinePictures;
-    //     await context.load(images);
-    //     await context.sync();
-    //     // console.log(images.items.length)
-    //     if (images.items.length > 0) {
-    //         const image = images.items[0];
-    //         image.load(['altTextTitle', 'altTextDescription', 'width', 'height']);
-    //         await context.sync();
-    //         // console.log("Selected image: " + image.altTextTitle);
-    //         const result = image.getBase64ImageSrc();
-    //         await context.sync();
-    //         // console.log(result)
-    //         const mimeType = "image/png";
-    //         const dataUrl = `data:${mimeType};base64,${result.value}`;
-    //         // console.log(('data' + result.value))
-    //         return dataUrl;
-    //     }
-    //     return '';
-    // })
 }
 
 export const getDocumentContent = async () => {
@@ -465,7 +390,7 @@ export async function setTitleStyle(headerText: string, {
     fontWeight,
     color,
     textAlignment = 'left',
-    matchMode = 'exact' // 新增：匹配模式 'exact' | 'contain' | 'start'
+    matchMode = 'contain' // 新增：匹配模式 'exact' | 'contain' | 'start'，默认为 contain 以支持 "2.1 XX" 匹配 "XX"
 }: {
     level: number,
     fontSize: number, // pt
@@ -511,6 +436,7 @@ export async function setTitleStyle(headerText: string, {
                 for (let j = 0; j < paragraphs.items.length; j++) {
                     const paragraph = paragraphs.items[j];
                     const paragraphText = paragraph.text.trim();
+                    console.log(paragraphText);
 
                     // 验证段落是否符合标题条件
                     let isValidTitle = false;
@@ -560,12 +486,12 @@ export async function setTitleStyle(headerText: string, {
                     paragraph.styleBuiltIn = builtInStyle;
                 }
 
-                // 设置文本范围的字体格式
-                foundRange.font.name = fontFamily;
-                foundRange.font.size = fontSize;
-                foundRange.font.bold = fontWeight === 'bold' || fontWeight === '700';
-                foundRange.font.color = color;
-                foundRange.font.italic = false;
+                // 设置整个段落的字体格式（而不仅仅是搜索到的文本范围）
+                paragraph.font.name = fontFamily;
+                paragraph.font.size = fontSize;
+                paragraph.font.bold = fontWeight === 'bold' || fontWeight === '700';
+                paragraph.font.color = color;
+                paragraph.font.italic = false;
 
                 // 计算段前段后间距（转换单位）
                 const spacingUnitValue = spacingUnit || 'points';

@@ -110,6 +110,7 @@
     "common.sign_out": "Se déconnecter",
     "common.stop_output": "Arrêter sortie",
     "common.cancel": "Annuler",
+    "common.send": "Envoyer",
     "common.chat_history": "Historique du chat",
     "common.clear_history": "Effacer l'historique",
     "common.clear_history_tip": "Voulez-vous vraiment effacer l'historique du chat ? Cette action est irréversible.",
@@ -233,5 +234,12 @@
         "activateNow": "Activer maintenant",
         "remindLater": "Me le rappeler plus tard",
         "footerNote": "Après avoir entré la clé de licence, elle sera automatiquement vérifiée et renouvelée pour assurer la continuité des fonctionnalités."
-    }
+    },
+    "invite.title": "Invitez et gagnez",
+    "invite.desc": "Partagez votre lien personnel et recevez des récompenses immédiatement !",
+    "invite.reward_register": "Lorsqu’un ami s’inscrit, vous recevez tous les deux <span class='text-primary font-bold'>3 jours d’essai gratuits supplémentaires</span>.",
+    "invite.reward_subscribe": "Si votre ami s’abonne, vous bénéficiez tous les deux <span class='text-primary font-bold'>d’un mois gratuit supplémentaire</span>.",
+    "invite.copy_link": "Copier le lien",
+    "invite.copy_success": "Lien copié dans le presse-papiers",
+    "invite.link_label": "Votre lien de parrainage exclusif"
 }

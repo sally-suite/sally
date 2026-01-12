@@ -80,5 +80,7 @@
     "write_email.description": "요구 사항에 따라 이메일을 작성합니다.",
     "get_selected_slides": "선택한 슬라이드 가져오기",
     "get_selected_slides.tip": "선택한 슬라이드에 대한 질문을 입력하세요.",
-    "get_selected_slides.description": "선택한 슬라이드의 내용을 가져옵니다."
+    "get_selected_slides.description": "선택한 슬라이드의 내용을 가져옵니다.",
+    "read_attachments": "첨부파일 읽기",
+    "read_attachments.description": "현재 이메일에 첨부된 파일을 읽습니다."
 }

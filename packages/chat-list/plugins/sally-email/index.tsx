@@ -8,6 +8,8 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 // import SallyRender from 'chat-list/components/render-sally'
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
+import emailApi from '@api/email'
+
 // import introduction from './prompt/introduction.md'
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -36,22 +38,26 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     maxFiles: 5,
     multiple: false,
   };
-  // quickReplies = () => {
-  //   return [
-  //     {
-  //       code: 'test',
-  //       name: 'test'
-  //     }
-  //   ]
-  // };
-  // onQuickReply = async () => {
-  //   const { appendMsg } = this.context;
-  //   // const content = await docApi.getDocumentContent();
-  //   const content = await docApi.getSelectedText();
-  //   appendMsg(this.buildChatMessage(content, 'text', '', 'assistant'));
-  //   // console.log(content)
+  quickReplies = () => {
+    return [
+      // {
+      //   code: 'test',
+      //   name: 'test'
+      // }
+    ]
+  };
+  onQuickReply = async () => {
+    const { appendMsg } = this.context;
+    // const content = await docApi.getDocumentContent();
+    // const content = await docApi.getSelectedText();
+    // appendMsg(this.buildChatMessage(content, 'text', '', 'assistant'));
+    // console.log(content)
 
-  // };
+    const list = await emailApi.getAttachments();
+
+    appendMsg(this.buildChatMessage(JSON.stringify(list), 'text', '', 'assistant'));
+
+  };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
@@ -79,13 +85,6 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
       return;
     }
 
-    if (message.type == 'parts') {
-      if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
-        const agent = plugins.find(p => p.action === 'vision');
-        const msg = await agent.onReceive(message);
-        return msg;
-      }
-    }
     return await super.onReceive(message);
   };
   // render() {

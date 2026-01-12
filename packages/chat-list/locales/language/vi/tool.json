@@ -80,5 +80,7 @@
     "write_email.description": "Viết email dựa trên yêu cầu của bạn.",
     "get_selected_slides": "Lấy các trang trình chiếu đã chọn",
     "get_selected_slides.tip": "Nhập câu hỏi của bạn về các trang trình chiếu đã chọn.",
-    "get_selected_slides.description": "Lấy nội dung của các trang trình chiếu đã chọn."
+    "get_selected_slides.description": "Lấy nội dung của các trang trình chiếu đã chọn.",
+    "read_attachments": "Đọc tệp đính kèm",
+    "read_attachments.description": "Đọc các tệp đính kèm của email hiện tại."
 }

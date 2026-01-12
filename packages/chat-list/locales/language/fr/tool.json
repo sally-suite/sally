@@ -79,5 +79,7 @@
     "write_email.description": "Rédigez un e-mail en fonction de vos besoins.",
     "get_selected_slides": "Obtenir les diapositives sélectionnées",
     "get_selected_slides.tip": "Entrez vos questions sur les diapositives sélectionnées.",
-    "get_selected_slides.description": "Obtenez le contenu des diapositives sélectionnées."
+    "get_selected_slides.description": "Obtenez le contenu des diapositives sélectionnées.",
+    "read_attachments": "Lire les pièces jointes",
+    "read_attachments.description": "Lire les pièces jointes de l’e-mail actuel."
 }

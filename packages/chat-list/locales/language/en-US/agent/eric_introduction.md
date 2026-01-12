@@ -9,7 +9,7 @@ As a thank-you, leave us a review and enjoy an extra 7-day free trial!
 - [Google Workspace Marketplace](https://workspace.google.com/u/0/marketplace/app/sally_suite/502322973058)
 - [Microsoft AppSource](https://appsource.microsoft.com/en-us/product/office/WA200006772?tab=Reviews)
 
-After submitting your review, contact us via Discord or email to get a free one-month trial!
+After submitting your review, contact us via Discord or email to get an extra 7-day free trial!
 
 **Get in touch with us anytime:**
 

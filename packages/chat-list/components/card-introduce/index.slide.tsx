@@ -42,8 +42,11 @@ export default function ToolList() {
     }, []);
 
     return (
-        <div className='flex flex-col text-sm mb-40'>
-            <p className='markdown py-1'>
+        <div className='flex flex-col text-sm'>
+            <p className=' font-semibold text-lg py-1 mb-4'>
+                Hi, I&apos;m Sally, Welcome. 👋
+            </p>
+            {/* <p className='markdown py-1'>
                 {t('sheet.agent.sally.choose_tool')}
             </p>
             <div className='grid grid-cols-2 gap-2 mt-1'>
@@ -60,8 +63,8 @@ export default function ToolList() {
                         );
                     })
                 }
-            </div>
-            <p className='text-base mt-3 mb-1'>
+            </div> */}
+            <p className='text-base mb-1'>
                 {t('common.agents', 'Agents')}:
             </p>
             <div className='grid grid-cols-1 sm:grid-cols-1 gap-2 mt-1'>

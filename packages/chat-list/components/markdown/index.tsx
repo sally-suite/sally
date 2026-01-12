@@ -28,6 +28,7 @@ import Link from './link';
 // import remarkPlantUml from '@akebifiky/remark-simple-plantuml'
 import './index.less';
 import useChatState from 'chat-list/hook/useChatState';
+import { cn } from 'chat-list/lib/utils';
 
 interface IMarkdownProps {
   docType?: string;
@@ -118,25 +119,30 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     rehypePlugins = mathRender == 'mathjax' ? [rehypeMathjax, rehypeRaw] : [rehypeKatex, rehypeRaw];
     // rehypePlugins = [rehypeKatex, rehypeRaw];
   }
+  let comps = {}
+  if (mathRender == 'mathjax') {
+    comps = {
+      svg: ({ node, ...props }: any) => {
+        // console.log(node)
+        return <Svg {...props}></Svg>;
+      },
+    }
+  }
 
   return (
-    <div className={`relative group w-full ${className}`}>
+    <div className={cn(
+      `relative group w-full`,
+      className,
+      copyContentBtn ? 'mb-6' : ''
+    )}>
       <div ref={container}>
-        {/* <ErrorBoundary fallback={content}> */}
         <ReactMarkdown
           className={`markdown`}
           children={content}
           components={{
+            ...comps,
             pre: Code,
-            // "mjx-container": ({ node, ...props }: any) => {
-            //   // console.log(node)
-            //   return <MathMark {...props} />
-            // },
             code: CodeInline,
-            svg: ({ node, ...props }: any) => {
-              // console.log(node)
-              return <Svg {...props}></Svg>;
-            },
             a: ({ node, ...props }: any) => {
               const url = props.href as string;
               if (isImageLink(url)) {
@@ -167,7 +173,6 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
           rehypePlugins={rehypePlugins}
 
         />
-        {/* </ErrorBoundary> */}
 
       </div>
       {copyContentBtn && (

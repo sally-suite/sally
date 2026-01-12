@@ -5,7 +5,6 @@ import remarkMath from 'remark-math';
 import remarkMathSlash from 'remark-math-slash';
 
 import rehypeMathjax from 'rehype-mathjax';
-import remarkMermaid from 'remark-mermaidjs';
 import rehypeKatex from 'rehype-katex';
 import remarkStringify from 'remark-stringify';
 import remarkEchart from './remark-echart';
@@ -28,6 +27,135 @@ mermaid.initialize({
     startOnLoad: false,
 });
 
+let __mermaid_id_counter = 0;
+
+// 自定义 remark 插件：在 mdast 中将 ```mermaid 代码块渲染为内联 SVG HTML
+const remarkMermaidPlugin: Plugin = function () {
+    return async function transformer(tree) {
+        const promises: Promise<void>[] = [];
+
+        visit(tree, 'code', (node: any) => {
+            if (node.lang === 'mermaid' || node.meta === 'mermaid') {
+                const code = node.value || '';
+                promises.push((async () => {
+                    try {
+                        const desiredWidth = (typeof window !== 'undefined') ? Math.max(900, Math.round(window.innerWidth * 0.9)) : 900;
+
+                        const processSvg = (raw: string) => {
+                            let svg = raw;
+                            try {
+                                if (typeof window !== 'undefined' && raw) {
+                                    const parser = new DOMParser();
+                                    const doc = parser.parseFromString(raw, 'text/html');
+                                    const svgEl = doc.querySelector('svg') as SVGElement;
+                                    svgEl.removeAttribute('style');
+                                    svgEl.removeAttribute('width');
+                                    svgEl.removeAttribute('height');
+
+                                    // 尝试从 viewBox 或 width/height 属性读取自然尺寸
+                                    let maxWidthPx = desiredWidth;
+                                    try {
+                                        const vb = svgEl.getAttribute('viewBox') || '';
+                                        let naturalW: number | null = null;
+                                        let naturalH: number | null = null;
+
+                                        if (vb) {
+                                            const nums = vb.match(/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g);
+                                            if (nums && nums.length >= 4) {
+                                                naturalW = parseFloat(nums[2]);
+                                                naturalH = parseFloat(nums[3]);
+                                            }
+                                        }
+
+                                        if ((!isFinite(naturalW as number) || !isFinite(naturalH as number))) {
+                                            const wAttr = svgEl.getAttribute('width');
+                                            const hAttr = svgEl.getAttribute('height');
+                                            if (wAttr && hAttr) {
+                                                const w = parseFloat(wAttr as string);
+                                                const h = parseFloat(hAttr as string);
+                                                if (isFinite(w) && isFinite(h)) {
+                                                    naturalW = w;
+                                                    naturalH = h;
+                                                }
+                                            }
+                                        }
+
+                                        if (isFinite(naturalW as number) && isFinite(naturalH as number)) {
+                                            const nw = naturalW as number;
+                                            const nh = naturalH as number;
+                                            const isTall = nh > nw;
+                                            const maxScale = isTall ? 1 : 3.0;
+                                            const capped = Math.min(desiredWidth, nw * maxScale);
+                                            maxWidthPx = Math.max(nw, Math.min(capped, desiredWidth));
+                                        }
+                                    } catch (e) {
+                                        console.error('viewBox parse error:', e);
+                                    }
+
+                                    svgEl.setAttribute('style', `width:100%; display:block; max-width:${Math.round(maxWidthPx)}px;`);
+                                    svgEl.setAttribute('preserveAspectRatio', 'xMinYMid meet');
+                                    svg = new XMLSerializer().serializeToString(svgEl);
+                                }
+                            } catch (e) {
+                                console.error('SVG adjust error:', e);
+                            }
+                            return svg;
+                        };
+
+                        const id = `mermaid-${Date.now()}-${__mermaid_id_counter++}`;
+
+                        if (typeof document !== 'undefined' && mermaid && (mermaid as any).mermaidAPI && typeof (mermaid as any).mermaidAPI.render === 'function') {
+                            const temp = document.createElement('div');
+                            temp.style.position = 'absolute';
+                            temp.style.left = '-9999px';
+                            temp.style.top = '0';
+                            temp.style.width = `${desiredWidth}px`;
+                            temp.style.height = 'auto';
+                            document.body.appendChild(temp);
+
+                            try {
+                                await new Promise<void>((resolve, reject) => {
+                                    try {
+                                        (mermaid as any).mermaidAPI.render(id, code, (svgCode: string) => {
+                                            try {
+                                                const finalSvg = processSvg(svgCode);
+                                                node.type = 'html';
+                                                node.value = finalSvg;
+                                                node.lang = undefined;
+                                                resolve();
+                                            } catch (e) {
+                                                reject(e);
+                                            }
+                                        }, temp);
+                                    } catch (e) {
+                                        reject(e);
+                                    }
+                                });
+                            } finally {
+                                document.body.removeChild(temp);
+                            }
+                        } else {
+                            try {
+                                const raw = await (mermaid as any).render(id, code);
+                                const svg = processSvg(raw);
+                                node.type = 'html';
+                                node.value = svg;
+                                node.lang = undefined;
+                            } catch (e) {
+                                console.error('Mermaid render fallback error:', e);
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Mermaid rendering error:', error);
+                    }
+                })());
+            }
+        });
+
+        await Promise.all(promises);
+    };
+};
+
 // SVG 转 PNG 插件
 const svgToImagePlugin: Plugin<[], any> = function () {
     return async function transformer(tree) {
@@ -39,28 +167,25 @@ const svgToImagePlugin: Plugin<[], any> = function () {
                 promises.push(
                     (async () => {
                         try {
-                            // console.log('node', node);
-                            // 获取 SVG 字符串
                             const svgString = toHtml(node);
-                            // console.log('svgString', svgString);
+                            const desiredWidth = (typeof window !== 'undefined') ? Math.max(900, Math.round(window.innerWidth * 0.9)) : 900;
                             const div = document.createElement('div');
                             div.style.position = 'fixed';
                             div.style.left = '-2000px';
                             div.style.top = '-2000px';
-                            div.style.width = '800px';
+                            div.style.width = `${desiredWidth}px`;
                             div.innerHTML = svgString;
                             document.body.appendChild(div);
                             const { width, height, data } = await svgAsPng(div.childNodes[0] as SVGElement, 2);
-                            // console.log(width, height, data);
                             document.body.removeChild(div);
-                            // 修改节点为 img
+                            // 修改节点为 img，保留合理的像素大小（在这里缩放回一半以配合 DPR=2 的处理）
                             node.tagName = 'img';
                             node.properties = {
                                 ...node.properties,
                                 src: data,
-                                width: `${width / 2}`,
-                                height: `${height / 2}`,
-                                alt: 'Mermaid diagram'
+                                width: `${Math.round(width / 2)}`,
+                                height: `${Math.round(height / 2)}`,
+                                alt: 'none'
                             };
                             node.children = [];
                         } catch (error) {
@@ -72,30 +197,26 @@ const svgToImagePlugin: Plugin<[], any> = function () {
                 promises.push(
                     (async () => {
                         try {
-                            // console.log('node', node);
-                            // 获取 SVG 字符串
-                            const svgString = node.value
-                            // console.log('svgString', svgString);
+                            const svgString = node.value;
+                            const desiredWidth = (typeof window !== 'undefined') ? Math.max(900, Math.round(window.innerWidth * 0.9)) : 900;
                             const div = document.createElement('div');
                             div.style.position = 'fixed';
                             div.style.left = '-2000px';
                             div.style.top = '-2000px';
-                            div.style.width = '600px';
-                            div.style.height = '400px';
+                            div.style.width = `${desiredWidth}px`;
+                            div.style.height = 'auto';
                             div.innerHTML = svgString;
                             document.body.appendChild(div);
                             const { width, height, data } = await svgAsPng(div.childNodes[0] as SVGElement, 2);
-                            // console.log(width, height, data);
                             document.body.removeChild(div);
-                            // 修改节点为 img
-                            node.type = 'element'
+                            node.type = 'element';
                             node.tagName = 'img';
                             node.properties = {
                                 ...node.properties,
                                 src: data,
-                                width: `${width / 2}`,
-                                height: `${height / 2}`,
-                                alt: 'Svg'
+                                width: `${Math.round(width / 2)}`,
+                                height: `${Math.round(height / 2)}`,
+                                alt: 'none'
                             };
                             node.children = [];
                         } catch (error) {
@@ -203,7 +324,7 @@ const buildHtmlWithKatex = async (text: string): Promise<string> => {
         .use(remarkGfm)
         .use(remarkMath)
         .use(remarkMathSlash)
-        .use(remarkMermaid)
+        .use(remarkMermaidPlugin as any)
         .use(remarkEchart, {
             renderEchart: renderEChart,
             inlineImages: true,
@@ -237,7 +358,7 @@ const buildHtmlWithMathjax = async (text: string) => {
         .use(remarkGfm)
         .use(remarkMath)
         .use(remarkMathSlash)
-        .use(remarkMermaid)
+        .use(remarkMermaidPlugin as any)
         .use(remarkEchart, {
             renderEchart: renderEChart,
             inlineImages: true,
@@ -532,3 +653,4 @@ export class StreamingMarkdownProcessor2 {
         this.codeBlockFence = '';
     }
 }
+

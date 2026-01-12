@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronUp, Copy, Edit, FileOutput, Loader2, Play, } from 'lucide-react';
 import IconButton from 'chat-list/components/icon-button';
 
-import { buildChatMessage, copyByClipboard, svgAsPng } from 'chat-list/utils';
+import { buildChatMessage, copyByClipboard, extractCodeFromMd, svgAsPng } from 'chat-list/utils';
 
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,9 @@ import docApi from '@api/doc';
 import mermaid from 'mermaid';
 import EChartRenderer from '../echart-render';
 import SvgRender from '../svg-render';
+import { parseChartOption } from 'chat-list/utils/remark-echart';
+// import { chatByTemplate } from 'chat-list/service/message';
+// import { IChatMessage } from 'chat-list/types/message';
 
 const MermaidTheme = [
     { name: 'neutral', color: '#808080' },  // 中性灰
@@ -38,7 +41,7 @@ export const Code = (props: any) => {
         const lng = match ? match[1] : '';
         return lng;
     }, [codeProps.className]);
-    const { docType, appendMsg, status, setPreview } = useChatState();
+    const { docType, appendMsg, status, setPreview, sendMsg } = useChatState();
     const [copyOk, setCopyOk] = React.useState(false);
     const [running, setRunning] = useState(false);
     const [isGenerating, setIsGenerating] = useState(true);
@@ -47,6 +50,7 @@ export const Code = (props: any) => {
     const [expand, setExpand] = useState(false);
     const [mermaidSvg, setMermaidSvg] = useState('');
     const svgContainer = useRef<HTMLDivElement>(null);
+    const uidRef = useRef(`mermaid-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
     const [theme, setTheme] = useState('neutral');
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -156,7 +160,11 @@ export const Code = (props: any) => {
         if (docType === 'sheet') {
             await sheetApi.insertImage(data, width, height);
         } else if (docType === 'doc') {
-            await docApi.insertImage(data, width, height);
+            if (height > width * 1.5) {
+                await docApi.insertImage(data, width, height);
+            } else {
+                await docApi.insertImage(data);
+            }
         } else if (docType === 'slide') {
             await slideApi.insertImage(data, width, height);
         }
@@ -288,16 +296,6 @@ export const Code = (props: any) => {
                         </IconButton>
                     )
                 }
-                {/* <IconButton
-                    title="Star"
-                    onClick={handleClick}
-                    className=' w-auto px-1 py-3 mr-1'
-                    icon={(
-                        copyOk ? Check : Copy
-                    )}
-                >
-                    Save
-                </IconButton> */}
             </div>
         );
     };
@@ -336,7 +334,7 @@ export const Code = (props: any) => {
                         </IconButton>
                     )
                 }
-                {
+                {/* {
                     MermaidTheme.map(({ name, color }, i) => {
                         return (
                             <div key={i}
@@ -353,7 +351,7 @@ export const Code = (props: any) => {
                             </div>
                         )
                     })
-                }
+                } */}
             </div>
         );
     };
@@ -364,57 +362,14 @@ export const Code = (props: any) => {
                 return null;
             }
 
-            // 清理script内容，移除可能的代码块标记
-            let cleanScript = script.trim();
-
-            // 如果script以```开头，移除代码块标记
-            if (cleanScript.startsWith('```')) {
-                cleanScript = cleanScript.replace(/^```[\w]*\n?/, '').replace(/\n?```$/, '');
-            }
-
-            let chartConfig;
-
-            // 检查是否是函数格式
-            if (cleanScript.includes('function') && cleanScript.includes('return')) {
-                // 处理函数格式
-                // 执行函数并获取返回值
-                const func = new Function(cleanScript + '; return main();');
-                chartConfig = func();
-            } else if (cleanScript.startsWith('option=')) {
-                // 处理option=格式
-                cleanScript = cleanScript.substring(7); // 移除'option='前缀
-
-                // 确保脚本是一个有效的JavaScript对象
-                if (!cleanScript.startsWith('{')) {
-                    cleanScript = '{' + cleanScript;
-                }
-                if (!cleanScript.endsWith('}')) {
-                    cleanScript = cleanScript + '}';
-                }
-
-                chartConfig = new Function('return ' + cleanScript)();
-            } else {
-                // 直接作为对象处理
-                if (!cleanScript.startsWith('{')) {
-                    cleanScript = '{' + cleanScript;
-                }
-                if (!cleanScript.endsWith('}')) {
-                    cleanScript = cleanScript + '}';
-                }
-
-                // chartConfig = new Function('return ' + cleanScript)();
-                chartConfig = JSON.parse(cleanScript);
-            }
-
-            // 验证配置对象是否有效
-            if (!chartConfig || typeof chartConfig !== 'object') {
-                console.error('Invalid chart configuration');
-                return null;
-            }
-
+            const chartConfig = parseChartOption(script);
+            console.log(chartConfig)
             return (
                 <EChartRenderer
-                    config={chartConfig}
+                    config={{
+                        ...chartConfig,
+                        title: null
+                    }}
                 />
             );
 
@@ -443,21 +398,142 @@ export const Code = (props: any) => {
             return;
         }
         if (isMermaid && script) {
+            let cancelled = false;
+
             const renderMermaid = async () => {
                 try {
                     mermaid.initialize({
                         theme: theme,
                         startOnLoad: false,
+                        flowchart: {
+                            htmlLabels: true
+                        }
                     });
 
-                    const svg = await mermaid.render('mermaid-diagram', script);
-                    setMermaidSvg(svg);
+                    const desiredWidth = (typeof window !== 'undefined') ? Math.max(900, Math.round(window.innerWidth * 0.9)) : 900;
+
+                    const processSvg = (raw: string) => {
+                        let svg = raw;
+                        try {
+                            if (typeof window !== 'undefined' && raw) {
+                                const parser = new DOMParser();
+                                const doc = parser.parseFromString(raw, 'text/html');
+                                const svgEl = doc.querySelector('svg') as SVGElement;
+                                svgEl.removeAttribute('style');
+                                svgEl.removeAttribute('width');
+                                svgEl.removeAttribute('height');
+
+                                let maxWidthPx = desiredWidth;
+                                try {
+                                    const vb = svgEl.getAttribute('viewBox') || '';
+                                    let naturalW: number | null = null;
+                                    let naturalH: number | null = null;
+
+                                    if (vb) {
+                                        const nums = vb.match(/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g);
+                                        if (nums && nums.length >= 4) {
+                                            naturalW = parseFloat(nums[2]);
+                                            naturalH = parseFloat(nums[3]);
+                                        }
+                                    }
+
+                                    if ((!isFinite(naturalW as number) || !isFinite(naturalH as number))) {
+                                        const wAttr = svgEl.getAttribute('width');
+                                        const hAttr = svgEl.getAttribute('height');
+                                        if (wAttr && hAttr) {
+                                            const w = parseFloat(wAttr as string);
+                                            const h = parseFloat(hAttr as string);
+                                            if (isFinite(w) && isFinite(h)) {
+                                                naturalW = w;
+                                                naturalH = h;
+                                            }
+                                        }
+                                    }
+
+                                    if (isFinite(naturalW as number) && isFinite(naturalH as number)) {
+                                        const nw = naturalW as number;
+                                        const nh = naturalH as number;
+                                        const isTall = nh > nw;
+                                        const maxScale = isTall ? 1 : 3.0;
+                                        const capped = Math.min(desiredWidth, nw * maxScale);
+                                        maxWidthPx = Math.max(nw, Math.min(capped, desiredWidth));
+                                    }
+                                } catch (e) {
+                                    console.error('viewBox parse error:', e);
+                                }
+
+                                svgEl.setAttribute('style', `width:100%; display:block; max-width:${Math.round(maxWidthPx)}px;`);
+                                svgEl.setAttribute('preserveAspectRatio', 'xMinYMid meet');
+                                svg = new XMLSerializer().serializeToString(svgEl);
+                            }
+                        } catch (e) {
+                            console.error('SVG adjust error:', e);
+                        }
+                        return svg;
+                    };
+
+                    const uid = uidRef.current;
+
+                    if (typeof document !== 'undefined' && mermaid && (mermaid as any).mermaidAPI && typeof (mermaid as any).mermaidAPI.render === 'function') {
+                        const temp = document.createElement('div');
+                        temp.style.position = 'absolute';
+                        temp.style.left = '-9999px';
+                        temp.style.top = '0';
+                        temp.style.width = `${desiredWidth}px`;
+                        temp.style.height = 'auto';
+                        document.body.appendChild(temp);
+
+                        try {
+                            await new Promise<void>(async (resolve, reject) => {
+                                try {
+                                    (mermaid as any).mermaidAPI.render(uid, script, (svgCode: string) => {
+                                        try {
+                                            if (cancelled) return resolve();
+                                            const finalSvg = processSvg(svgCode);
+                                            if (!cancelled) setMermaidSvg(finalSvg);
+                                            resolve();
+                                        } catch (e) {
+                                            reject(e);
+                                        }
+                                    }, temp);
+
+                                    // const raw = await mermaid.render(uid, script);
+                                    // const svg = processSvg(raw);
+                                    // if (!cancelled) setMermaidSvg(svg);
+                                    resolve();
+                                } catch (e) {
+                                    console.error('Mermaid rendering error:', e);
+                                    // const newCode = await fixMermaidError(script, e.message);
+                                    // try {
+                                    //     const raw = await mermaid.render(uid, newCode);
+                                    //     const svg = processSvg(raw);
+                                    //     if (!cancelled) setMermaidSvg(svg);
+                                    //     resolve();
+                                    // } catch (e) {
+                                    //     reject(e);
+                                    // }
+                                    // const prompt = `Fix mermaid render error.\n\nError:\n${e.message}`;
+                                    // const msg: IChatMessage = buildChatMessage(prompt, 'text', 'user')
+                                    // sendMsg(msg)
+                                    reject(e);
+                                }
+                            });
+                        } finally {
+                            document.body.removeChild(temp);
+                        }
+                    } else {
+                        // fallback
+                        const raw = await mermaid.render(uid, script);
+                        const svg = processSvg(raw);
+                        if (!cancelled) setMermaidSvg(svg);
+                    }
                 } catch (error) {
                     console.error('Mermaid rendering error:', error);
                 }
             };
 
             renderMermaid();
+            return () => { cancelled = true; };
         }
     }, [script, theme, isMermaid, isGenerating]);
 

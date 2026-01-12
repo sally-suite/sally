@@ -17,6 +17,7 @@ import Loading from '../loading';
 import { Headphones } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ModelConfig from 'chat-list/components/model-config';
+import InviteEarn from 'chat-list/components/invite-earn';
 
 export default function index() {
     const { t } = useTranslation('base');
@@ -58,7 +59,9 @@ export default function index() {
                         <LicenseSetting />
                     )
                 } */}
+                <InviteEarn />
                 <LicenseSetting />
+
                 {/* <Tooltip tip={t('common.technical_support', 'Technical Support')}>
                     <div onClick={onFeedback}>
                         <Headphones width={16} height={16} className="ml-2" />

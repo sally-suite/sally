@@ -10,17 +10,16 @@ import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
 import { IconButtonProps } from 'chat-list/components/icon-button';
 // import { speechToText } from 'chat-list/service/message';
-import { File, MessageSquarePlus, Plus, Settings, Volume2, VolumeX } from 'lucide-react';
+import { MessageSquarePlus } from 'lucide-react';
 import { ToolbarItemProps } from "./Composer/Toolbar";
 import QuickReply from 'chat-list/components/quick-reply';
 // import Icon from '../icon';
 import { QuickReplyItem } from 'chat-list/types/message';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import prompt from 'chat-list/data/prompts'
-import i18n from 'chat-list/locales/i18n';
+// import i18n from 'chat-list/locales/i18n';
 import GoogleDrive from 'chat-list/components/drive-google';
-import Commands from 'chat-list/components/commands';
+// import Commands from 'chat-list/components/commands';
 // import PluginSetting from 'chat-list/components/plugin-setting'
 // eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {

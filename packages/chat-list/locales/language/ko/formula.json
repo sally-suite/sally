@@ -1,5 +1,11 @@
 {
-    "generate": "생성하기",
-    "explain": "설명하기",
-    "placeholder": "공식 요구 사항을 입력하세요"
+    "generate": "생성",
+    "explain": "설명",
+    "placeholder": "수식 요구 사항을 입력하십시오",
+    "numbering_title": "수식 번호 매기기",
+    "number_format": "번호 형식",
+    "enable_chapter_numbering": "장 번호 매기기 활성화",
+    "preview": "미리보기",
+    "add_to_selected": "선택한 항목에 추가",
+    "batch_add": "일괄 추가"
 }

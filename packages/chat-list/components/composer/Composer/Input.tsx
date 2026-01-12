@@ -34,6 +34,7 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
         autoSize,
         onChange,
         className,
+        value,
         ...rest
     } = props;
 
@@ -78,7 +79,7 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
             return;
         }
         if (!inputValue) {
-            inputRef.current.style.height = 'auto';
+            inputRef.current.style.height = '48px';
             return;
         }
         inputRef.current.style.height = 'auto';
@@ -95,6 +96,16 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
 
 
     }, [inputValue]);
+
+    useEffect(() => {
+        // if (!value) {
+        //     setInputValue('');
+        // } else {
+        //     setInputValue(value);
+        // }
+        setInputValue(value as string || '');
+    }, [value]);
+
     useEffect(() => {
         if (!rest.disabled) {
             inputRef.current.focus();

@@ -40,10 +40,11 @@ export function renderEChart(chartConfig: ChartConfig, theme: string): string {
     const chart = echarts.init(chartContainer, theme);
 
     // 设置图表配置信息
-    const option = {
+    const option: any = {
         backgroundColor: '#FFF',
         ...config,
         animation: false,
+        title: null
     };
 
     chart.setOption(option);

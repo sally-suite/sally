@@ -63,7 +63,9 @@ class UserService implements IUserService {
     getPoints = async () => {
         return await api.getPoints({});
     }
-
+    getInviteCode = async (): Promise<string> => {
+        return await api.getInviteCode({});
+    }
 }
 
 export default new UserService();

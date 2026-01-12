@@ -48,9 +48,9 @@ function getUserState() {
  */
 function checkUser() {
   const userState = getUserState();
-  const { key } = userState;
+  // const { key } = userState;
   // free user need check api limit
-  setUserProperty(SHEET_CHAT_OPENAI_API_KEY, key);
+  // setUserProperty(SHEET_CHAT_OPENAI_API_KEY, key);
   return userState;
 }
 

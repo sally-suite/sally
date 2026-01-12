@@ -7,6 +7,8 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import ContextSlide from 'chat-list/components/context-slide';
 import SlideRender from 'chat-list/components/render-slide';
+import CardPrompts from 'chat-list/components/card-prompts';
+
 // import slideApi from '@api/slide'
 
 export class Start extends ChatPluginBase implements IChatPlugin {
@@ -17,7 +19,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');
   description = "Your AI Assistant, powered by GPT or Gemini.";
   introduce = () => {
-    return <CardIntroduce />;
+    return (
+      <>
+        <CardIntroduce />
+        <CardPrompts />
+      </>
+    )
   };
   // quickReplies = () => {
   //   return [

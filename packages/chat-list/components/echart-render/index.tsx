@@ -57,6 +57,7 @@ const EChartRenderer = React.memo(({ config, className = '', style = {} }: { con
             }
 
             // Set chart options
+            console.log(config)
             chartInstance.current.setOption(config);
         }
 

@@ -29,7 +29,7 @@
   }
 }
 .message {
-  @apply px-2 pt-1 my-1 pb-6;
+  @apply px-2 pt-1 my-1;
 }
 .message .bubble {
   background-repeat: no-repeat;
@@ -86,6 +86,9 @@
 }
 .message-main {
   @apply flex flex-col;
+}
+.message.right {
+  @apply pb-0;
 }
 .message.right .message-main {
   align-items: flex-end;

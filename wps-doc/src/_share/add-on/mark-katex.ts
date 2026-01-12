@@ -4,7 +4,8 @@ import { mml2omml } from "./mathml2omml";
 import { Footnote } from 'chat-list/types/api/doc';
 import { buildHtml } from 'chat-list/utils/mark';
 import i18n from 'chat-list/locales/i18n'
-import { markdownToWordOOXML } from 'chat-list/utils/mark-to-katex';
+import { markdownToWordOOXML } from 'chat-list/utils/mark-to-ooxml';
+import { WordStyleConfig } from 'chat-list/types/word-style';
 
 declare const wps: any;
 /**
@@ -1144,7 +1145,7 @@ export async function insertOoxml(xmlContent: string) {
  * 将Markdown插入到Word文档中
  * @param {string} markdown Markdown文本
  */
-export async function insertMarkdown(markdown: string) {
+export async function insertMarkdown(markdown: string, style?: WordStyleConfig) {
     try {
         const sanitizedMarkdown = markdown
         // .replace(/\\\$[\n\r\s]*/g, "$$")
@@ -1155,7 +1156,7 @@ export async function insertMarkdown(markdown: string) {
         // console.log(sanitizedMarkdown);
         // 插入到Word
         // 转换Markdown为OOXML
-        const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
+        const ooxmls = await markdownToWordOOXML(sanitizedMarkdown, style);
         for (let i = 0; i < ooxmls.length; i++) {
             const { ooxml, html } = ooxmls[i];
             // console.log(ooxml, html)

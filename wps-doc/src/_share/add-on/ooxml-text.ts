@@ -1,10 +1,18 @@
 /// <reference types="wps-jsapi-declare" />
-import { 
-    SelectionData, 
-    DocumentSelectedText, 
-    processSelectionData, 
-    generateDocumentSelectedText 
-} from 'chat-list/utils/ooxml-to-latex';
+// import {
+//     DocumentSelectedText,
+//     processSelectionData,
+//     generateDocumentSelectedText
+// } from 'chat-list/utils/ooxml-to-latex';
+
+import { convertFlatOpcToMarkdown } from 'chat-list/utils/word-to-latex'
+
+export interface SelectionData {
+    isEmpty: boolean;
+    plainText: string;
+    ooxml: string;
+}
+
 
 /**
  * 获取WPS选择数据
@@ -14,7 +22,7 @@ async function getWPSSelectionData(): Promise<SelectionData> {
         // 获取WPS选中的内容
         const app = wps.WpsApplication();
         const selection = app.Selection;
-        
+
         // 检查是否有选中内容
         if (selection.Start === selection.End) {
             return {
@@ -28,7 +36,7 @@ async function getWPSSelectionData(): Promise<SelectionData> {
         const range = app.ActiveDocument.Range(selection.Start, selection.End) as Wps.Range;
         const plainText = range.Text;
         const xmlContent = range.WordOpenXML;
-        
+
         return {
             isEmpty: false,
             plainText: plainText,
@@ -47,13 +55,15 @@ async function getWPSSelectionData(): Promise<SelectionData> {
 /**
  * 获取WPS文档选择文本
  */
-export async function getDocumentSelectedText(): Promise<DocumentSelectedText | null> {
+export async function getDocumentSelectedText(): Promise<string | null> {
+    const selectionData = await getWPSSelectionData();
     try {
-        const selectionData = await getWPSSelectionData();
-        const content = processSelectionData(selectionData);
-        return generateDocumentSelectedText(content);
+        const content = await convertFlatOpcToMarkdown(selectionData.ooxml, {
+            imageMode: 'skip'
+        })
+        return content;
     } catch (error) {
-        console.error("处理WPS内容时出错:", error);
-        return null;
+        console.error("处理Office内容时出错:", error);
+        return selectionData.plainText;
     }
 }

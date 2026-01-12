@@ -79,5 +79,7 @@
     "write_email.description": "あなたの要件に基づいてメールを書きます。",
     "get_selected_slides": "選択したスライドを取得",
     "get_selected_slides.tip": "選択したスライドに関する質問を入力してください。",
-    "get_selected_slides.description": "選択したスライドの内容を取得します。"
+    "get_selected_slides.description": "選択したスライドの内容を取得します。",
+    "read_attachments": "添付ファイルを読む",
+    "read_attachments.description": "現在のメールに添付されているファイルを読み取ります。"
 }

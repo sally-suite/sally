@@ -185,6 +185,169 @@ export function parseOOXMLContent(ooxmlString: string): ContentItem[] {
         return result;
     }
 
+    try {
+        // 使用 DOMParser 解析 XML
+        const { DOMParser } = require('@xmldom/xmldom');
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(ooxmlString, 'text/xml');
+
+        // 尝试找到 w:body 元素
+        let bodyElement = doc.getElementsByTagName('w:body')[0];
+
+        // 如果没有找到 w:body，尝试使用整个文档
+        if (!bodyElement) {
+            bodyElement = doc.documentElement;
+        }
+
+        if (!bodyElement) {
+            // 降级到原来的正则表达式方法
+            return parseOOXMLContentFallback(ooxmlString);
+        }
+
+        // 遍历 body 的子节点
+        const children = bodyElement.childNodes;
+        for (let i = 0; i < children.length; i++) {
+            const node = children[i] as any;
+            if (node.nodeType !== 1) continue; // 跳过非元素节点
+
+            const nodeName = node.nodeName;
+
+            // 处理段落 w:p
+            if (nodeName === 'w:p') {
+                parseParagraphNode(node, result);
+            }
+            // 处理块级公式 m:oMathPara
+            else if (nodeName === 'm:oMathPara') {
+                const mathNodes = node.getElementsByTagName('m:oMath');
+                for (let j = 0; j < mathNodes.length; j++) {
+                    const mathNode = mathNodes[j];
+                    const oMathXml = serializeNode(mathNode);
+                    try {
+                        const latexFormula = parse(oMathXml);
+                        result.push({
+                            type: 'formula',
+                            content: latexFormula,
+                            originalXML: oMathXml
+                        });
+                    } catch (error) {
+                        console.error('Error parsing formula:', error);
+                    }
+                }
+                result.push({
+                    type: 'paragraph_end',
+                    content: '\n'
+                });
+            }
+        }
+
+        return result;
+    } catch (error) {
+        console.error('Error parsing OOXML with DOM:', error);
+        // 降级到原来的正则表达式方法
+        return parseOOXMLContentFallback(ooxmlString);
+    }
+}
+
+/**
+ * 序列化 DOM 节点为字符串
+ */
+function serializeNode(node: any): string {
+    const { XMLSerializer } = require('@xmldom/xmldom');
+    return new XMLSerializer().serializeToString(node);
+}
+
+/**
+ * 解析段落节点（使用 DOM）
+ */
+function parseParagraphNode(paragraphNode: any, result: ContentItem[]) {
+    const children = paragraphNode.childNodes;
+
+    for (let i = 0; i < children.length; i++) {
+        const child = children[i] as any;
+        const nodeName = child.nodeName;
+
+        // 处理文本运行 w:r
+        if (nodeName === 'w:r') {
+            const textNodes = child.getElementsByTagName('w:t');
+            let text = '';
+            for (let j = 0; j < textNodes.length; j++) {
+                text += textNodes[j].textContent || '';
+            }
+            if (text.trim()) {
+                result.push({
+                    type: 'text',
+                    content: text
+                });
+            }
+        }
+        // 处理超链接 w:hyperlink
+        else if (nodeName === 'w:hyperlink') {
+            const textNodes = child.getElementsByTagName('w:t');
+            let text = '';
+            for (let j = 0; j < textNodes.length; j++) {
+                text += textNodes[j].textContent || '';
+            }
+            if (text.trim()) {
+                result.push({
+                    type: 'text',
+                    content: text
+                });
+            }
+        }
+        // 处理内联公式 m:oMath
+        else if (nodeName === 'm:oMath') {
+            const oMathXml = serializeNode(child);
+            try {
+                const latexFormula = parse(oMathXml);
+                result.push({
+                    type: 'formula',
+                    content: latexFormula,
+                    originalXML: oMathXml
+                });
+            } catch (error) {
+                console.error('Error parsing inline formula:', error);
+                // 尝试提取文本作为备用
+                const fallbackText = child.textContent || '';
+                if (fallbackText.trim()) {
+                    result.push({
+                        type: 'text',
+                        content: fallbackText
+                    });
+                }
+            }
+        }
+        // 处理数学段落 m:oMathPara
+        else if (nodeName === 'm:oMathPara') {
+            const mathNodes = child.getElementsByTagName('m:oMath');
+            for (let j = 0; j < mathNodes.length; j++) {
+                const mathNode = mathNodes[j];
+                const oMathXml = serializeNode(mathNode);
+                try {
+                    const latexFormula = parse(oMathXml);
+                    result.push({
+                        type: 'formula',
+                        content: latexFormula,
+                        originalXML: oMathXml
+                    });
+                } catch (error) {
+                    console.error('Error parsing math para formula:', error);
+                }
+            }
+        }
+    }
+
+    result.push({
+        type: 'paragraph_end',
+        content: '\n'
+    });
+}
+
+/**
+ * 降级方法：使用正则表达式解析（保留原有逻辑作为备用）
+ */
+function parseOOXMLContentFallback(ooxmlString: string): ContentItem[] {
+    const result: ContentItem[] = [];
+
     // 检查是否包含公式，决定是否使用轻量清理
     const hasFormula = ooxmlString.includes('<m:oMath') || ooxmlString.includes('<m:oMathPara');
     const cleanedXML = hasFormula ? ooxmlString : cleanXMLContent(ooxmlString);

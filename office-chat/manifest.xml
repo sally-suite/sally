@@ -4,7 +4,7 @@
   xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
   xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
   <Id>76C0E0A1-3445-4F1F-8DC9-9D37917FEC4F</Id>
-  <Version>1.14.0.0</Version>
+  <Version>1.15.0.0</Version>
   <ProviderName>Shenzhen Shitu Management Consulting Co., Ltd</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Sally Suite"/>
@@ -281,22 +281,7 @@
                     <SourceLocation resid="WordReferences.Url" />
                   </Action>
                 </Control>
-                <Control xsi:type="Button" id="FomulaPanelButton">
-                  <Label resid="Word.Formula.Label" />
-                  <Supertip>
-                    <Title resid="Word.Formula.Label" />
-                    <Description resid="Word.Formula.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="formula-16" />
-                    <bt:Image size="32" resid="formula-32" />
-                    <bt:Image size="80" resid="formula-80" />
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>WordPaperPanel</TaskpaneId>
-                    <SourceLocation resid="Formula.Url" />
-                  </Action>
-                </Control>
+
                 <Control xsi:type="Button" id="FlowPanelButton">
                   <Label resid="Word.Flow.Label" />
                   <Supertip>
@@ -327,6 +312,22 @@
                   <Action xsi:type="ShowTaskpane">
                     <TaskpaneId>WordPaperPanel</TaskpaneId>
                     <SourceLocation resid="Plot.Url" />
+                  </Action>
+                </Control>
+                <Control xsi:type="Button" id="FomulaPanelButton">
+                  <Label resid="Word.EquationNumbering.Label" />
+                  <Supertip>
+                    <Title resid="Word.EquationNumbering.Label" />
+                    <Description resid="Word.EquationNumbering.Tooltip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="equation-numbering-16" />
+                    <bt:Image size="32" resid="equation-numbering-32" />
+                    <bt:Image size="80" resid="equation-numbering-80" />
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>WordPaperPanel</TaskpaneId>
+                    <SourceLocation resid="FormulaNumbering.Url" />
                   </Action>
                 </Control>
                 <Control xsi:type="Button" id="LatexPanelButton">
@@ -936,6 +937,9 @@
         <bt:Image id="formula-16" DefaultValue="https://localhost:3001/assets/icons/formula-16.png"/>
         <bt:Image id="formula-32" DefaultValue="https://localhost:3001/assets/icons/formula-32.png"/>
         <bt:Image id="formula-80" DefaultValue="https://localhost:3001/assets/icons/formula-80.png?a=2"/>
+        <bt:Image id="equation-numbering-16" DefaultValue="https://localhost:3001/assets/icons/equation-numbering-16.png"/>
+        <bt:Image id="equation-numbering-32" DefaultValue="https://localhost:3001/assets/icons/equation-numbering-32.png"/>
+        <bt:Image id="equation-numbering-80" DefaultValue="https://localhost:3001/assets/icons/equation-numbering-80.png"/>
         <bt:Image id="flow-16" DefaultValue="https://localhost:3001/assets/icons/flow-16.png"/>
         <bt:Image id="flow-32" DefaultValue="https://localhost:3001/assets/icons/flow-32.png"/>
         <bt:Image id="flow-80" DefaultValue="https://localhost:3001/assets/icons/flow-80.png"/>
@@ -989,6 +993,7 @@
         <bt:Url id="WordReferences.Url" DefaultValue="https://localhost:3001/references/index.html"/>
         <bt:Url id="HelpChat.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=eric"/>
         <bt:Url id="Formula.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=formula"/>
+        <bt:Url id="FormulaNumbering.Url" DefaultValue="https://localhost:3001/formula-numbering/index.html"/>
         <bt:Url id="Paper.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=paper"/>
         <bt:Url id="Image.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=vision"/>
         <bt:Url id="Format.Url" DefaultValue="https://localhost:3001/ai-format/index.html"/>
@@ -1447,6 +1452,18 @@
           <bt:Override Locale="ar-sa" Value="صيغة"/>
         </bt:String>
 
+        <bt:String id="Word.EquationNumbering.Label" DefaultValue="Equation Numbering">
+          <bt:Override Locale="zh-cn" Value="公式编号"/>
+          <bt:Override Locale="ja-jp" Value="数式番号"/>
+          <bt:Override Locale="es-es" Value="Numeración de ecuaciones"/>
+          <bt:Override Locale="fr-fr" Value="Numéro d'équation"/>
+          <bt:Override Locale="ru-ru" Value="Номер формулы"/>
+          <bt:Override Locale="ko-kr" Value="수식 번호"/>
+          <bt:Override Locale="vi-vn" Value="Đánh số công thức"/>
+          <bt:Override Locale="de-de" Value="Formelnummer"/>
+          <bt:Override Locale="ar-sa" Value="رقم المعادلة"/>
+        </bt:String>
+
         <bt:String id="Word.Flow.Label" DefaultValue="Flow Chart">
           <bt:Override Locale="zh-cn" Value="流程图"/>
           <bt:Override Locale="ja-jp" Value="フローチャート"/>
@@ -1559,6 +1576,9 @@
         </bt:String>
         <bt:String id="Word.Formula.Tooltip" DefaultValue="Click to Show Formulas">
           <bt:Override Locale="zh-cn" Value="点击显示公式"/>
+        </bt:String>
+        <bt:String id="Word.EquationNumbering.Tooltip" DefaultValue="Click to Show Equation Numbering">
+          <bt:Override Locale="zh-cn" Value="为公式添加编号"/>
         </bt:String>
         <bt:String id="Word.Flow.Tooltip" DefaultValue="Click to Show Flow Chart">
           <bt:Override Locale="zh-cn" Value="点击显示流程图助手"/>

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import slideApi from '@api/slide';
@@ -35,6 +35,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
   const [copyMarkOk, setCopyMarkOk] = React.useState(false);
   const [isMarked, setIsMarked] = useState(false);
   const [downloadPopoverOpen, setDownloadPopoverOpen] = useState(false);
+
   const { t } = useTranslation();
   const onInsertCell = async () => {
     setWaiting(true);
@@ -44,17 +45,23 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     } else if (docType === 'slide') {
       await slideApi.insertText(result);
     } else {
-      if (platform === 'only' || platform == 'office') {
+      if (platform == 'office' || platform == 'wps') {
+        const wordStyleConfig = localStorage.getItem('wordStyleConfig')
         await docApi.insertText(result, {
           text: result,
-          type: 'text',
-          position: 'After'
+          type: 'markdown',
+          position: 'After',
+          style: wordStyleConfig ? JSON.parse(wordStyleConfig) : null
         });
       } else if (platform == 'google' || platform == 'chrome') {
         const html = await buildHtml(result, true);
         await docApi.insertText(html, { type: 'html', text: result });
       } else {
-        await docApi.insertText(result);
+        const wordStyleConfig = localStorage.getItem('wordStyleConfig')
+        await docApi.insertText(result, {
+          type: 'markdown',
+          style: wordStyleConfig ? JSON.parse(wordStyleConfig) : null
+        });
       }
     }
     setWaiting(false);

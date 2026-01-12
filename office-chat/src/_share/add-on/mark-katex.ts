@@ -1,6 +1,7 @@
 
 import { Footnote } from 'chat-list/types/api/doc';
-import { markdownToWordOOXML } from 'chat-list/utils/mark-to-katex';
+import { WordStyleConfig } from 'chat-list/types/word-style';
+import { markdownToWordOOXML } from 'chat-list/utils/mark-to-ooxml';
 
 export const insertOoxmlBlock = async (ooxml: string, range: Word.Range) => {
     try {
@@ -32,7 +33,7 @@ export const insertOoxmlBlock = async (ooxml: string, range: Word.Range) => {
  * 将Markdown插入到Word文档中
  * @param {string} markdown Markdown文本
  */
-export async function insertMarkdown(markdown: string) {
+export async function insertMarkdown(markdown: string, style?: WordStyleConfig) {
     try {
         const sanitizedMarkdown = markdown
         // console.log(sanitizedMarkdown);
@@ -40,7 +41,7 @@ export async function insertMarkdown(markdown: string) {
         await Word.run(async (context) => {
             let range = context.document.getSelection();
             // 转换Markdown为OOXML
-            const ooxmls = await markdownToWordOOXML(sanitizedMarkdown);
+            const ooxmls = await markdownToWordOOXML(sanitizedMarkdown, style);
             for (let i = 0; i < ooxmls.length; i++) {
                 const { ooxml, html } = ooxmls[i];
                 // console.log(html)

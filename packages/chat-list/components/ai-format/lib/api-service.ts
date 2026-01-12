@@ -85,6 +85,26 @@ export class WordApiService {
     }
 
     try {
+      const paragraph = preset.elements.paragraph;
+      await docApi.setParagraphStyle({
+        fontSize: paragraph.fontSize,
+        lineSpacing: paragraph.lineHeight,
+        lineSpacingUnit: 'lines',
+        fontFamily: paragraph.fontFamily,
+        spacingBefore: paragraph.spacingBefore,
+        spacingAfter: paragraph.spacingAfter,
+        spacingUnit: 'points',
+        fontWeight: paragraph.fontWeight,
+        color: paragraph.color,
+        firstLineIndent: paragraph.textIndent,
+        firstLineIndentUnit: paragraph.textIndentUnit == 'pt' ? "points" : 'characters',
+        textAlignment: 'left',
+        skipEmptyParagraphs: true, // 是否跳过空段落
+        skipTables: true, // 是否跳过表格
+      })
+
+      console.log('set paragraph style')
+
       // 应用文本样式
       // await this.applyTextStyle("H1", preset.elements.H1)
       // await this.applyTextStyle("H2", preset.elements.H2)
@@ -117,24 +137,7 @@ export class WordApiService {
           color: style.color
         })
       }
-      const paragraph = preset.elements.paragraph;
-      await docApi.setParagraphStyle({
-        fontSize: paragraph.fontSize,
-        lineSpacing: paragraph.lineHeight,
-        lineSpacingUnit: 'lines',
-        fontFamily: paragraph.fontFamily,
-        spacingBefore: paragraph.spacingBefore,
-        spacingAfter: paragraph.spacingAfter,
-        spacingUnit: 'points',
-        fontWeight: paragraph.fontWeight,
-        color: paragraph.color,
-        firstLineIndent: paragraph.textIndent,
-        firstLineIndentUnit: paragraph.textIndentUnit == 'pt' ? "points" : 'characters',
-        textAlignment: 'left',
-        skipEmptyParagraphs: true, // 是否跳过空段落
-        skipTables: true, // 是否跳过表格
-      })
-
+      console.log('set title style')
 
       const listStyle: any = preset.elements.list || {
         levelFormat: {

@@ -62,7 +62,7 @@ export interface RemarkEchartOptions {
     language?: string;
 }
 
-const parseChartOption = (script: string) => {
+export const parseChartOption = (script: string) => {
     try {
         if (!script) {
             return null;
@@ -114,9 +114,8 @@ const parseChartOption = (script: string) => {
             console.error('Invalid chart configuration');
             return null;
         }
-
-        return chartConfig
-
+        // 排除title
+        return chartConfig;
     } catch (error) {
         console.error('Error parsing chart config:', error);
         return null;
@@ -172,13 +171,16 @@ export default function remarkEchart(options: RemarkEchartOptions) {
                 }
 
                 // 使用提供的 renderEchart 函数生成图片
-                const base64Image = await renderEchart(config, theme);
+                const base64Image = await renderEchart({
+                    ...config,
+                    title: null
+                }, theme);
 
                 // 转换为图片节点
                 const imageNode: ImageNode = {
                     type: 'image',
                     url: base64Image.startsWith('data:') ? base64Image : `data:image/png;base64,${base64Image}`,
-                    alt: 'ECharts Visualization',
+                    alt: config.title?.text || 'none',
                     position: node.position
                 };
 

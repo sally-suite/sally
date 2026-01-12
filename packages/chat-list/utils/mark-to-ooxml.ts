@@ -9,6 +9,8 @@ import { NumberingConfig, NumberingStyle, PageConfig, ParagraphStyle, WordStyleC
 import { BorderStyle, CellStyle, TABLE_PRESETS, TableStyle } from 'chat-list/types/table-styles';
 import { proxyImage } from './img';
 import { base64ToBuffer } from './common';
+import { defaultConfig, getStyleConfig } from 'chat-list/config/word-style';
+import i18n from 'chat-list/locales/i18n';
 // const dom = new JSDOM(`<!DOCTYPE html><body></body>`);
 // const document = dom.window.document;
 // const Node = dom.window.Node;
@@ -186,7 +188,8 @@ function processHeading(
             w:lineRule="auto"
         />
     `;
-
+    const indentTag = `<w:ind w:left="0" w:firstLine="0"/>`;
+    const colorTag = `<w:color w:val="000000"/>`;
     const rawText = node.textContent || "";
     const parts = rawText.split(/(EQUATION_\d+)/);
 
@@ -201,6 +204,7 @@ function processHeading(
                         <w:rFonts w:ascii="${style.fontFamily}" w:hAnsi="${style.fontFamily}" w:eastAsia="${style.fontFamily}"/>
                         <w:sz w:val="${fontSize}"/>
                         <w:szCs w:val="${fontSize}"/>
+                        ${colorTag}
                         ${boldTag}
                     </w:rPr>
                     ${equations[index].ooxml}
@@ -216,6 +220,7 @@ function processHeading(
                         <w:rFonts w:ascii="${style.fontFamily}" w:hAnsi="${style.fontFamily}" w:eastAsia="${style.fontFamily}"/>
                         <w:sz w:val="${fontSize}"/>
                         <w:szCs w:val="${fontSize}"/>
+                        ${colorTag}
                         ${boldTag}
                     </w:rPr>
                     <w:t>${escapeXmlSpecialChars(part)}</w:t>
@@ -232,6 +237,7 @@ function processHeading(
                 <w:pStyle w:val="${wordStyleName}"/>
                 ${alignment}
                 ${spacingTag}
+                ${indentTag}
                 <w:rPr>
                     <w:rFonts w:ascii="${style.fontFamily}" w:hAnsi="${style.fontFamily}" w:eastAsia="${style.fontFamily}"/>
                     <w:sz w:val="${fontSize}"/>
@@ -403,6 +409,7 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
       </w:tblGrid>
       ${tableStr}
     </w:tbl>
+    <w:p/>
   `;
     }
 
@@ -460,7 +467,7 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
         const tcPr = `
     <w:tcPr>
       ${tcBorders}
-      <w:shd w:val="clear" w:fill="${cellStyle?.backgroundColor || 'FFFFFF'}"/>
+      ${cellStyle?.backgroundColor ? `<w:shd w:val="clear" w:fill="${cellStyle?.backgroundColor}"/>` : ''}
       <w:vAlign w:val="${cellStyle?.verticalAlign || 'center'}"/>
       <w:tcMar>
         <w:top w:w="${margin.top}" w:type="dxa"/>
@@ -750,7 +757,7 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
             return xml;
         }
         let titleXml = '';
-        if (title) {
+        if (title && title !== 'none') {
             const rPr = buildParagraphTextProperties({
                 ...ctx.getStyle().paragraph,
                 bold: true,
@@ -783,6 +790,10 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
      * 构建段落属性的 OOXML
      */
     function buildParagraphProperties(paragraphStyle: ParagraphStyle): string {
+        if (!paragraphStyle) {
+            return '';
+        }
+
         const props: string[] = [];
 
         // 对齐方式
@@ -832,7 +843,12 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
     /**
      * 构建段落级别的文本属性
      */
-    function buildParagraphTextProperties(paragraphStyle: ParagraphStyle): string {
+    function buildParagraphTextProperties(paragraphStyle?: ParagraphStyle): string {
+
+        if (!paragraphStyle) {
+            return '';
+        }
+
         const props: string[] = [];
 
         // 字体大小 (pt 转换为半点: 1pt = 2 half-points)
@@ -866,6 +882,16 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
         // 下划线
         if (paragraphStyle.underline) {
             props.push('<w:u w:val="single"/>');
+        }
+
+        // 上标
+        if (paragraphStyle.superscript) {
+            props.push('<w:vertAlign w:val="superscript"/>');
+        }
+
+        // 下标
+        if (paragraphStyle.subscript) {
+            props.push('<w:vertAlign w:val="subscript"/>');
         }
 
         if (props.length === 0) {
@@ -1044,6 +1070,36 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
                             ))
                         );
                         return iStr;
+                    case 'sup':
+                        // 处理上标
+                        const supStr = await mapJoinAsync(Array.from(node.childNodes), (
+                            (child: HTMLElement) => processNode(
+                                child,
+                                inline,
+                                level + 1,
+                                listId,
+                                {
+                                    ...styleProps,
+                                    superscript: true
+                                }
+                            ))
+                        );
+                        return supStr;
+                    case 'sub':
+                        // 处理下标
+                        const subStr = await mapJoinAsync(Array.from(node.childNodes), (
+                            (child: HTMLElement) => processNode(
+                                child,
+                                inline,
+                                level + 1,
+                                listId,
+                                {
+                                    ...styleProps,
+                                    subscript: true
+                                }
+                            ))
+                        );
+                        return subStr;
                     case 'ul':
                     case 'ol':
                         const isOrdered = node.tagName.toLowerCase() === 'ol';
@@ -1231,7 +1287,7 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
         const levels: string[] = []
         const styles: string[] = []
         let levelIndex = 0
-
+        console.log(config)
         for (const key of Object.keys(config)) {
             const style = config[key as keyof NumberingConfig]
             if (!style.enabled) {
@@ -1762,9 +1818,11 @@ function escapeXmlSpecialChars(text?: string | null): string {
  * @returns {string} Word OOXML字符串
  */
 export async function markdownToWordOOXML(markdown: string, style?: WordStyleConfig) {
-    console.log(style)
     const ctx = new ConversionContext();
-    ctx.setStyle(style!);
+
+    const config = style || getStyleConfig(i18n.resolvedLanguage || 'en-US');
+
+    ctx.setStyle(config);
 
     // 首先转义特殊字符
     // const escapedMarkdown = escapeXmlSpecialChars(markdown);
@@ -1774,6 +1832,7 @@ export async function markdownToWordOOXML(markdown: string, style?: WordStyleCon
     // console.log('text', text)
     // 转换Markdown为HTML
     const html = await buildHtml(text) as string;
+    console.log(html)
     // 转换HTML为OOXML
     const ooxmls = await htmlToOOXML(html, equations, ctx)
     return ooxmls;

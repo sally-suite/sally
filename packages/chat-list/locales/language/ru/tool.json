@@ -80,5 +80,7 @@
     "write_email.description": "Написать письмо на основе ваших требований.",
     "get_selected_slides": "Получить выбранные слайды",
     "get_selected_slides.tip": "Введите ваши запросы о выбранных слайдах.",
-    "get_selected_slides.description": "Получите содержимое выбранных слайдов."
+    "get_selected_slides.description": "Получите содержимое выбранных слайдов.",
+    "read_attachments": "Читать вложения",
+    "read_attachments.description": "Читать вложения текущего электронного письма."
 }

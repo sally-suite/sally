@@ -120,6 +120,7 @@
   "common.stop_output": "Stop output",
   "common.not_set_api_key": "No API key has been set for the current model. Please verify and set it up.",
   "common.cancel": "Cancel",
+  "common.send": "Send",
   "common.chat_history": "Chat History",
   "common.clear_history": "Clear history",
   "common.clear_history_tip": "Are you sure you want to clear the chat history? This action cannot be undone.",
@@ -265,5 +266,12 @@
     "activateNow": "Activate Now",
     "remindLater": "Remind Me Later",
     "footerNote": "After entering the license key, it will be automatically verified and renewed to ensure continued use of features."
-  }
+  },
+  "invite.title": "Invite & Earn",
+  "invite.desc": "Share your unique link and get rewarded instantly!",
+  "invite.reward_register": "When a friend signs up, both of you get <span class='text-primary font-bold'>an extra 3 days free</span>.",
+  "invite.reward_subscribe": "If your friend subscribes, both of you get <span class='text-primary font-bold'>1 extra month free</span>!",
+  "invite.copy_link": "Copy Link",
+  "invite.copy_success": "Link copied to clipboard",
+  "invite.link_label": "Your Exclusive Referral Link"
 }

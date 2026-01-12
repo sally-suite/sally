@@ -13,9 +13,20 @@ const UserProvider = ({ children }: any) => {
   const [monthlyQuota, setMonthlyQuota] = useState(null)
 
 
+  const signOut = async () => {
+    setToken('');
+    await setLicenseConfig('');
+    setUser({
+      ...user,
+      isAuthenticated: false
+    })
+    setOpenLogin(true);
+  }
+
   const checkUserState = async () => {
     try {
       setLoading(true);
+
       const userState = await userApi.checkUser();
       const { state, email, version, exp, interval, type, points } = userState;
       setUser({
@@ -115,6 +126,7 @@ const UserProvider = ({ children }: any) => {
       points,
       updatePoints,
       checkLicense,
+      signOut,
       openLogin,
       setOpenLogin,
       checkUserState,

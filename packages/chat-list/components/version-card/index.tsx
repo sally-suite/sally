@@ -30,8 +30,12 @@ export default function VersionPopupCard({ open, onClose }: VersionPopupCardProp
     const [isRefreshing, setIsRefreshing] = useState(false)
     const { t, i18n } = useTranslation('base');
     const [loading, setLoading] = useState(false)
-
     const { user, checkUserState, monthlyQuota, updateMonthlyQuota, signOut } = useUserState();
+
+    let local = i18n.resolvedLanguage;
+    if (local == 'en-US') {
+        local = 'en'
+    }
 
     const handleRefresh = async () => {
         setIsRefreshing(true)
@@ -46,16 +50,25 @@ export default function VersionPopupCard({ open, onClose }: VersionPopupCardProp
         onClose()
     }
 
+    const openPricing = (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => {
+        if ((window as any).wps != null) {
+            e.preventDefault();
+            const url = `https://www.sally.bot/${local}/pricing`;
+            (window as any).wps.OAAssist.ShellExecute(url);
+        }
+    }
     const onOpenChange = (open: boolean) => {
         if (!open) {
             onClose?.();
         }
     };
+
     const init = async () => {
         setLoading(true)
         await updateMonthlyQuota();
         setLoading(false)
     }
+
     useEffect(() => {
         init();
     }, [open])
@@ -63,10 +76,7 @@ export default function VersionPopupCard({ open, onClose }: VersionPopupCardProp
     if (!monthlyQuota) {
         return null
     }
-    let local = i18n.resolvedLanguage;
-    if (local == 'en-US') {
-        local = 'en'
-    }
+
 
 
 
@@ -167,7 +177,7 @@ export default function VersionPopupCard({ open, onClose }: VersionPopupCardProp
                 <hr className="my-2" />
                 {/* 套餐信息 */}
                 <div className="flex  items-center justify-center group">
-                    <a className='link text-sm flex flex-row items-center' target='_blank' rel="noreferrer" href={`https://www.sally.bot/${local}/pricing`} >
+                    <a className='link text-sm flex flex-row items-center' target='_blank' rel="noreferrer" onClick={openPricing} href={`https://www.sally.bot/${local}/pricing`} >
                         {
                             t('common.plans_pricing', 'Plans & Pricing')
                         }

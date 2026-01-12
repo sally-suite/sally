@@ -23,4 +23,5 @@ export interface IUserService {
     removePlan?: (id: string) => Promise<void>;
     getPlanList?: () => Promise<IPlan[]>;
     getMonthlyQuota?: () => Promise<IUserMonthlyQuota>;
+    getInviteCode?: () => Promise<string>;
 }

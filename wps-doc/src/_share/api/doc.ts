@@ -5,6 +5,7 @@ import {
   removeLineBreaks, openDialog, insertFootnote, showSidePanel, insertFileFromBase64
 } from '../add-on/doc'
 
+import { addEquationNumbering, batchAddEquationNumbering } from '../add-on/equation'
 
 class DocService implements IDocService {
   insertTable = insertTable;
@@ -22,6 +23,8 @@ class DocService implements IDocService {
   insertParagraph = insertParagraph;
   removeLineBreaks = removeLineBreaks;
   openDialog = openDialog;
-  showSidePanel = showSidePanel
+  showSidePanel = showSidePanel;
+  addEquationNumbering = addEquationNumbering;
+  batchAddEquationNumbering = batchAddEquationNumbering;
 }
 export default new DocService();

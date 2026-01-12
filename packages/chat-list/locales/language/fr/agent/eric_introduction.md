@@ -9,7 +9,7 @@ En remerciement, laissez-nous un avis et profitez d'un essai gratuit supplément
 - [Google Workspace Marketplace](https://workspace.google.com/u/0/marketplace/app/sally_suite/502322973058)
 - [Microsoft AppSource](https://appsource.microsoft.com/en-us/product/office/WA200006772?tab=Reviews)
 
-Après avoir soumis votre avis, contactez-nous via Discord ou email pour obtenir un essai gratuit d'un mois !
+Après avoir soumis votre avis, contactez-nous via Discord ou email pour obtenir un essai gratuit supplémentaire de 7 jours !
 
 **Contactez-nous à tout moment :**
 

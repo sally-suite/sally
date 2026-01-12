@@ -1,3 +1,4 @@
+import { WordStyleConfig } from "../word-style";
 import { ITableOption } from "./sheet";
 
 export interface IChatWithPromptOptions {
@@ -10,6 +11,7 @@ export interface IInsertTextOption {
     text?: string;
     type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown' | 'ooxml';
     position?: 'End' | 'After' | 'Replace';
+    style?: WordStyleConfig
 }
 
 interface BaseStyle {
@@ -83,6 +85,12 @@ interface ListStyle extends BaseStyle {
     };
 }
 
+export interface EquationNumberingOptions {
+    numberFormat?: string; // '(1)', '[1]'
+    chapterMode?: boolean;
+}
+
+
 export interface IDocService {
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
     insertText: (value: string, opitions?: IInsertTextOption) => Promise<void>;
@@ -123,6 +131,8 @@ export interface IDocService {
         height?: number
         caption?: boolean
     }) => Promise<void>;
+    addEquationNumbering?: (options: EquationNumberingOptions) => Promise<void>;
+    batchAddEquationNumbering?: (options: EquationNumberingOptions) => Promise<void>;
 }
 
 

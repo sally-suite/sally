@@ -1,39 +1,28 @@
 import React, { useEffect, useState } from 'react';
 import { Card, } from 'chat-list/components/ui/card';
 import { Button } from 'chat-list/components/button';
-import { Input } from 'chat-list/components/ui/input';
-import { Textarea } from 'chat-list/components/ui/textarea';
 import { Edit, Plus, Trash2 } from 'lucide-react';
 import IconButton from 'chat-list/components/icon-button';
 import usePrompts from 'chat-list/hook/usePrompts';
-import Modal from 'chat-list/components/modal';
+import PromptFormModal from './PromptFormModal';
 import Loading from '../loading';
 import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
 
 const PromptManagement = () => {
     const { docType } = useChatState();
-    const { prompts, addPrompts, loadPrompts, removePropmt, loading } = usePrompts(docType);
-    const [formData, setFormData] = useState({ id: '', name: '', prompt: '' });
+    const { prompts, loadPrompts, removePropmt, loading } = usePrompts(docType);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [editingPrompt, setEditingPrompt] = useState<any>(null);
     const { t } = useTranslation(['base']);
 
     const openAdd = () => {
-        setFormData({ id: '', name: '', prompt: '' });
+        setEditingPrompt(null);
         setIsDialogOpen(true);
     }
-    const handleAdd = async () => {
-        if (formData.name && formData.prompt) {
-            await addPrompts(formData.name, formData.prompt, formData.id)
-            await loadPrompts();
-            setFormData({ id: '', name: '', prompt: '' });
-            setIsDialogOpen(false);
-        }
-    };
-    const handleEdit = async (item: any) => {
-        // await editPrompt(item.id, item.name, item.prompt)
-        // await loadPrompts();
-        setFormData(item);
+
+    const handleEdit = (item: any) => {
+        setEditingPrompt(item);
         setIsDialogOpen(true);
     }
 
@@ -42,10 +31,14 @@ const PromptManagement = () => {
         await loadPrompts();
     };
 
-    const init = async () => {
+    const handleSuccess = async () => {
+        await loadPrompts();
+    };
 
+    const init = async () => {
         await loadPrompts();
     }
+
     useEffect(() => {
         init();
     }, [])
@@ -101,30 +94,12 @@ const PromptManagement = () => {
                     </Card>
                 ))}
             </div>
-            <Modal
-                title={formData.id ? t('common.edit') : t('common.add')}
+            <PromptFormModal
                 open={isDialogOpen}
+                initialData={editingPrompt}
                 onClose={() => setIsDialogOpen(false)}
-                confirmText={formData.id ? t('common.update') : t('common.save')}
-                showClose={true}
-                closeText={t('common.close')}
-                onConfirm={handleAdd}
-            >
-                <div className="space-y-2">
-                    <Input
-                        placeholder={t('common.short_name')}
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="w-full"
-                    />
-                    <Textarea
-                        placeholder={t('common.prompt_placeholder')}
-                        value={formData.prompt}
-                        onChange={(e) => setFormData({ ...formData, prompt: e.target.value })}
-                        className="w-full min-h-[100px]"
-                    />
-                </div>
-            </Modal>
+                onSuccess={handleSuccess}
+            />
         </div>
     );
 };

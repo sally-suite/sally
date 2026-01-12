@@ -1129,6 +1129,7 @@ async function htmlToOOXML(html: string = '', equations: any[]): Promise<{ html:
                         return `<w:r><w:t xml:space="preserve"> ${escapedLinkText} </w:t></w:r>`;
                     case 'img':
                         return processImage(node as HTMLImageElement, inline);
+
                     default:
                         return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false, level + 1)).join('');
                 }

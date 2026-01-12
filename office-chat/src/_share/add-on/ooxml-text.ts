@@ -1,10 +1,11 @@
 /// <reference types="office-js" />
-import {
-    SelectionData,
-    DocumentSelectedText,
-    processSelectionData,
-    generateDocumentSelectedText
-} from 'chat-list/utils/ooxml-to-latex';
+import { convertFlatOpcToMarkdown } from 'chat-list/utils/word-to-latex'
+
+export interface SelectionData {
+    isEmpty: boolean;
+    plainText: string;
+    ooxml: string;
+}
 
 /**
  * 获取Office选择数据
@@ -36,13 +37,15 @@ async function getOfficeSelectionData(): Promise<SelectionData> {
 /**
  * 获取Office文档选择文本
  */
-export async function getDocumentSelectedText(): Promise<DocumentSelectedText | null> {
+export async function getDocumentSelectedText(): Promise<string | null> {
+    const selectionData = await getOfficeSelectionData();
     try {
-        const selectionData = await getOfficeSelectionData();
-        const content = processSelectionData(selectionData);
-        return generateDocumentSelectedText(content);
+        const content = await convertFlatOpcToMarkdown(selectionData.ooxml, {
+            imageMode: 'skip'
+        })
+        return content;
     } catch (error) {
         console.error("处理Office内容时出错:", error);
-        return null;
+        return selectionData.plainText;
     }
 }

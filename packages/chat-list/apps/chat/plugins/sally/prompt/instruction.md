@@ -116,7 +116,10 @@ Generate ECharts configuration using a JavaScript function format. The code shou
 ```echart
 function main(){
   const option={
-    ...// echart config without title
+    title:{
+      text:'Title'
+    },
+    // other echart config 
   }
   // other code
   return option;

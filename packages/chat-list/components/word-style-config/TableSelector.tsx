@@ -1,6 +1,7 @@
 import React from 'react';
+import { TABLE_PRESETS } from 'chat-list/types/table-styles';
 
-const TABLE_PRESETS = {
+export const TABLE_PRESETS1 = {
   THREE_LINE: {
     name: 'THREE-LINE TABLE',
     borders: {
@@ -12,13 +13,13 @@ const TABLE_PRESETS = {
     },
     cells: {
       header: {
-        backgroundColor: 'FFFFFF',
+        backgroundColor: '',
         fontColor: '000000',
         bold: true,
       },
       dataRows: {
         default: {
-          backgroundColor: 'FFFFFF',
+          backgroundColor: '',
           fontColor: '000000',
         },
       },

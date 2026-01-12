@@ -80,5 +80,7 @@
     "write_email.description": "اكتب بريدًا إلكترونيًا بناءً على متطلباتك.",
     "get_selected_slides": "الحصول على الشرائح المحددة",
     "get_selected_slides.tip": "أدخل استفساراتك حول الشرائح المحددة.",
-    "get_selected_slides.description": "احصل على محتوى الشرائح المحددة."
+    "get_selected_slides.description": "احصل على محتوى الشرائح المحددة.",
+    "read_attachments": "قراءة المرفقات",
+    "read_attachments.description": "قراءة مرفقات البريد الإلكتروني الحالي."
 }

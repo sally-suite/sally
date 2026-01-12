@@ -9,7 +9,7 @@ Như một lời cảm ơn, hãy để lại đánh giá cho chúng tôi và t�
 - [Chợ Ứng dụng Google Workspace](https://workspace.google.com/u/0/marketplace/app/sally_suite/502322973058)
 - [Microsoft AppSource](https://appsource.microsoft.com/en-us/product/office/WA200006772?tab=Reviews)
 
-Sau khi gửi đánh giá của bạn, hãy liên hệ với chúng tôi qua Discord hoặc email để nhận thử nghiệm miễn phí một tháng!
+Sau khi gửi đánh giá của bạn, hãy liên hệ với chúng tôi qua Discord hoặc email để nhận thử nghiệm miễn phí thêm 7 ngày!
 
 **Liên hệ với chúng tôi bất cứ lúc nào:**
 

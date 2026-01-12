@@ -41,14 +41,15 @@ const api = {
   addBookmark: 'POST /bookmark/add_bookmark',
   getBookmarkList: 'POST /bookmark/get_bookmarks',
   removeBookmark: 'POST /bookmark/remove_bookmark',
+  getCitation: 'POST /search/scholar/get_citation',
   searchPapers: 'POST /search/scholar/search_papers',
   searchScholar: 'POST /search/scholar/search_scholar',
-  getCitation: 'POST /search/scholar/get_citation',
   getProviderModels: 'POST /models/get_provider_models',
   getUserPrompts: 'POST /prompts/get_prompts',
   addUserPrompt: 'POST /prompts/add_prompt',
   removeUserPrompt: 'POST /prompts/remove_prompt',
-
+  getMonthlyQuota: 'POST /user/get_monthly_quota',
+  getInviteCode: 'GET /user/invite_code'
 };
 
 export default api;

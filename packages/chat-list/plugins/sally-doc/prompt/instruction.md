@@ -60,7 +60,17 @@ LaTeX Syntax Guidelines:
 - Subscripts/Superscripts: Use `_` for subscripts (`x_i`) and `^` for superscripts (`x^2`)
 - Operators: Use `\sum`, `\prod`, `\int`, etc., with proper limits (e.g., `\sum_{i=1}^n`)
 - Parentheses Scaling: Use `\left( ... \right)` for dynamic sizing
-- Spacing: Adjust with `\,`, `\:`, `\;`, or `\quad`
+
+Spacing rules (IMPORTANT):
+- Do NOT output any LaTeX spacing commands.
+- Replace LaTeX spacing with real ASCII spaces using the following mapping:
+  * `\,`   → 1 space
+  * `\:`   → 2 spaces
+  * `\;`   → 3 spaces
+  * `\quad` → 4 spaces
+- Use exactly the specified number of spaces.
+- Do not escape or format spaces in any other way.
+- The final output must contain only normal spaces, not LaTeX spacing tokens.
 
 # Chart Guidelines
 
@@ -76,7 +86,8 @@ When generating Mermaid diagrams:
 - Use `<br/>` for line breaks, never `\n`
 - Structure: nodes first, connections second
 - Proper indentation and line breaks
-- Don't include any styles
+- Monochrome text boxes and lines only
+- Do not add any extra styling, colors, or decorations. Keep the diagram simple and clean.
 
 **Connection Label Rules:**
 
@@ -97,9 +108,11 @@ When generating Mermaid diagrams:
 ```
 flowchart TD
     A["Node A"]
-    B["Node B<br/>Multi-line"]
+    B["Node B Multi-line"]
 
     A -->|Simple Label| B
+
+    %% no styles 
 ```
 
 **Avoid:**
@@ -121,10 +134,22 @@ Generate ECharts configuration using a JavaScript function format. The code shou
 4. Each `main` function defines one chart option
 5. Generate multiple echart code blocks for multiple charts.
 
+Layout Rules:
+
+1. The legend is fixed at the top and never overlaps with axes or labels
+2. grid.top is explicitly defined (≥ 100px) to reserve space for title and legend
+3. Category axis labels may be long and must wrap automatically
+4. Use axisLabel.width and overflow: 'break'
+5. containLabel: true must be enabled
+6. The chart should be presentation-ready without manual tweaks
+
 ```echart
 function main(){
   const option={
-    ...// echart config without title
+    title:{
+      text:'Title'
+    },
+    // other echart config 
   }
   // other code
   return option;

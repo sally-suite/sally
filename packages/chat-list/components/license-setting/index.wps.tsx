@@ -14,13 +14,15 @@ const memStore = {
     init: false
 };
 
+declare const wps: any;
+
 export default function LicenseSetting() {
     const { user, loading: authLoading, checkLicense, openLogin: open, setOpenLogin: setOpen, signOut } = useContext(UserContext);
     // const [open, setOpen] = useState(false);
     const [licenseKey, setLicenseKey] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
-    const { t } = useTranslation('base');
+    const { t, i18n } = useTranslation('base');
     const onConfirm = async () => {
         try {
             setError('');
@@ -61,6 +63,14 @@ export default function LicenseSetting() {
 
     const onSignOut = async () => {
         await signOut();
+    }
+
+    const openSally = () => {
+        if (wps != null) {
+            wps.OAAssist.ShellExecute('https://www.sally.bot/zh-CN');
+        } else {
+            window.open('https://www.sally.bot', '_blank');
+        }
     }
 
     useEffect(() => {
@@ -120,16 +130,28 @@ export default function LicenseSetting() {
                     <Button
                         variant={"outline"}
                         disabled={loading}
-                        className=" rounded-sm"
+                        className=" rounded-sm sm:w-auto"
                         onClick={onConfirm}
                     >
                         <span className="ml-5">{t('common.login_with_license_key')}</span>
                     </Button>
                 </div>
-                <p className="px-1 text-sm" dangerouslySetInnerHTML={{
-                    __html: t('common.license.desc')
-                }}>
-                </p>
+                {
+                    i18n.resolvedLanguage == 'zh-CN' && (
+                        <p className="px-1 text-sm">
+                            您可以在我们的网站上注册以获取 <b>许可证密钥</b> ，
+                            <span className='text-blue-700 underline cursor-pointer' onClick={openSally} rel='noreferrer'>立即注册(https://www.sally.bot) 🚀</span>.
+                        </p>
+                    )
+                }
+                {
+                    i18n.resolvedLanguage != 'zh-CN' && (
+                        <p className="px-1 text-sm" dangerouslySetInnerHTML={{
+                            __html: t('common.license.desc')
+                        }}>
+                        </p>
+                    )
+                }
             </Modal>
         </>
     );

@@ -129,27 +129,27 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
         //     };
         // }).filter(p => !!p);
         // setColAgents(colAgents);
-        const agentToolKey = `${docType}_${AGENT_TOOL}_${plugin.action}`;
-        // const colAgentKey = `${docType}_${AGENT_AGENT}_${plugin.action}`;
-        const tls = await getLocalStore(agentToolKey);
-        if (tls) {
-            setAgentTools(tls);
+        // const agentToolKey = `${docType}_${AGENT_TOOL}_${plugin.action}`;
+        // // const colAgentKey = `${docType}_${AGENT_AGENT}_${plugin.action}`;
+        // const tls = await getLocalStore(agentToolKey);
+        // if (tls) {
+        //     setAgentTools(tls);
+        // } else {
+        if (plugin.tools && plugin.tools.length > 0) {
+            plugin.tools = plugin.tools.filter(name => tools.some(tool => tool.name == name));
+            const list = plugin.tools.map((id) => {
+                return {
+                    id,
+                    name: id,
+                    enable: true
+                };
+            });
+            // setLocalStore(agentToolKey, list);
+            setAgentTools(list);
         } else {
-            if (plugin.tools && plugin.tools.length > 0) {
-                plugin.tools = plugin.tools.filter(name => tools.some(tool => tool.name == name));
-                const list = plugin.tools.map((id) => {
-                    return {
-                        id,
-                        name: id,
-                        enable: true
-                    };
-                });
-                setLocalStore(agentToolKey, list);
-                setAgentTools(list);
-            } else {
-                setAgentTools([]);
-            }
+            setAgentTools([]);
         }
+        // }
 
     };
     const setAgentToolLocal = (tls: IAgentToolItem[]) => {

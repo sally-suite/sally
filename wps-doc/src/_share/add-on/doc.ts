@@ -5,6 +5,7 @@ import { insertMarkdown, insertFootnoteToDoc, insertOoxml } from './mark-katex'
 import { Footnote } from "chat-list/types/api/doc";
 import { getDocumentSelectedText } from './ooxml-text'
 import { convertBase64ToOoxml } from 'chat-list/utils/word-to-ooxml'
+import { WordStyleConfig } from "chat-list/types/word-style";
 declare const wps: any;
 // window.wps.WpsApplication = wps.WpsApplication;
 
@@ -20,12 +21,13 @@ const doc = {
  */
 export const insertText = async (text: string, options: {
     type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown' | 'ooxml'
-    position?: string
+    position?: string,
+    style?: WordStyleConfig
 } = {
         type: 'text',
         position: 'After'
     }): Promise<void> => {
-    const { type = 'html', position = 'After' } = options;
+    const { type = 'html', position = 'After', style } = options;
     if (type === 'html') {
         window.Application.ActiveDocument.Application.Selection.Range.InsertXML(text);
     } else if (type == 'ooxml') {
@@ -33,7 +35,7 @@ export const insertText = async (text: string, options: {
     } else {
         // const html = await buildHtml(text, true);
         // window.Application.ActiveDocument.Application.Selection.Range.InsertXML(html);
-        await insertMarkdown(text);
+        await insertMarkdown(text, style);
     }
 };
 
@@ -282,7 +284,7 @@ export const getSelectedText = async (): Promise<string> => {
             case 2: // 常规文本选择
                 const result = await getDocumentSelectedText();;
                 if (result) {
-                    return result.latexVersion;
+                    return result;
                 }
                 return selection.Text.trim();
             case 4:    // 整行选择

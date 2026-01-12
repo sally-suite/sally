@@ -18,7 +18,7 @@ export default function Latex(props: { hideBack?: boolean }) {
 
     return (
         <div className='flex flex-col w-full h-screen'>
-            <Header title={t('latex_to_word')} onBack={displayBack ? onBack : null} />
+            <Header title={t('mark_to_word')} onBack={displayBack ? onBack : null} />
             <CardMarkToWord />
         </div>
     );

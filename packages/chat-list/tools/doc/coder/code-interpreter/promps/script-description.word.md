@@ -245,7 +245,7 @@ function main() {
 }
 ```
 
-FIX SPELLING MISTAKES AND ADD COMMENTS CODE TEMPLATES
+REPLACE TEXT AND ADD COMMENTS
 
 ```javascript
 function main() {

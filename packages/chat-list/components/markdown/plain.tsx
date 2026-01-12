@@ -65,10 +65,10 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
           className={`markdown`}
           children={content}
           components={{
-            svg: ({ node, ...props }: any) => {
-              // console.log(node)
-              return <Svg {...props}></Svg>;
-            },
+            // svg: ({ node, ...props }: any) => {
+            //   // console.log(node)
+            //   return <Svg {...props}></Svg>;
+            // },
             a: ({ node, ...props }: any) => {
               const url = props.href;
               if (isImageLink(url)) {

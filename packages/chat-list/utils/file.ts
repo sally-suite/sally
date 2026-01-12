@@ -6,9 +6,12 @@ import { blobToBase64Image } from './common';
 // import { addIndex } from 'chat-list/service/search';
 // import parseImage from './image';
 import image from './image';
+// import * as pdfjsLib from "pdfjs-dist";
+// import pdfWorker from "pdfjs-dist/build/pdf.worker.mjs?url";
 
+// pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-//@ts-ignore
+// @ts-ignore
 const pdfjsLib = window?.pdfjsLib;
 export function chunkText(text: string, chunkSize: number) {
     if (typeof text !== 'string' || typeof chunkSize !== 'number' || chunkSize <= 0) {
@@ -28,7 +31,7 @@ export function chunkText(text: string, chunkSize: number) {
 }
 
 export function parsePDF(file: File): Promise<string> {
-    // pdfjsLib.GlobalWorkerOptions.workerSrc = 'path/to/pdf.worker.js';
+    // pdfjsLib.GlobalWorkerOptions.workerSrc = '//cdn2.sally.bot/lib/pdfjs/pdf.worker.mjs';
     pdfjsLib.GlobalWorkerOptions.workerSrc = '//cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.269/pdf.worker.mjs';
 
     return new Promise((resolve, reject) => {
