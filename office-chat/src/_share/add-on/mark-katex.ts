@@ -44,8 +44,6 @@ export async function insertMarkdown(markdown: string, style?: WordStyleConfig) 
             const ooxmls = await markdownToWordOOXML(sanitizedMarkdown, style);
             for (let i = 0; i < ooxmls.length; i++) {
                 const { ooxml, html } = ooxmls[i];
-                // console.log(html)
-                // console.log(ooxml)
                 if (!ooxml && !html)
                     continue;
                 if (ooxml) {

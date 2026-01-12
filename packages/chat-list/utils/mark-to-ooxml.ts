@@ -1691,7 +1691,7 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
                         <Relationship 
                         Id="${link.id}"
                         Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"
-                        Target="${link.url}"
+                        Target="${escapeXmlSpecialChars(link.url)}"
                         TargetMode="External"
                         />`).join('')}
                 </Relationships>
@@ -1832,7 +1832,7 @@ export async function markdownToWordOOXML(markdown: string, style?: WordStyleCon
     // console.log('text', text)
     // 转换Markdown为HTML
     const html = await buildHtml(text) as string;
-    console.log(html)
+
     // 转换HTML为OOXML
     const ooxmls = await htmlToOOXML(html, equations, ctx)
     return ooxmls;
