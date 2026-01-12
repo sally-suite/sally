@@ -44,7 +44,7 @@ class UserService implements IUserService {
         // } as unknown as IUserOrderState)
     };
     sentMessage? = async (message: IUserMessage) => {
-        await api.sentMessage(message);
+        // await api.sentMessage(message);
     };
     getAgent = async (id: string) => {
         return await api.getAgent({ id });
