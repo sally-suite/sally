@@ -1,7 +1,7 @@
 import { ITableOption } from "chat-list/types/api/sheet";
 import { buildHtml } from "chat-list/utils";
 import { parseDocument } from 'chat-list/utils/file'
-import { AttachmentResult } from 'chat-list/types/api/email'
+import { AttachmentResult, TodoTask, TodoTaskResult } from 'chat-list/types/api/email'
 export const insertText = async (text: string, options: {
     type?: 'text' | 'html' | 'title' | 'paragraph',
     position?: string
@@ -663,3 +663,420 @@ export const getMailWindowState = (): 'Read' | 'Compose' | 'Unknown' | '' => {
     }
     return 'Read'
 }
+
+/**
+ * 邮件历史记录类型
+ */
+export interface EmailHistoryItem {
+    id: string;
+    subject: string;
+    from: {
+        name: string;
+        email: string;
+    };
+    to: Array<{
+        name: string;
+        email: string;
+    }>;
+    receivedDateTime: string;
+    sentDateTime?: string;
+    bodyPreview: string;
+    hasAttachments: boolean;
+    importance: string;
+    isRead: boolean;
+    conversationId: string;
+}
+
+/**
+ * 获取用户最近几天的收发邮件历史
+ * @param days 获取最近几天的邮件，默认为 7 天
+ * @param maxResults 最多返回的邮件数量，默认为 50
+ * @returns {Promise<{ received: EmailHistoryItem[], sent: EmailHistoryItem[] }>} 收件箱和已发送邮件的历史记录
+ */
+export const getRecentEmailHistory = async (
+    days: number = 7,
+    maxResults: number = 50
+): Promise<{ received: EmailHistoryItem[], sent: EmailHistoryItem[] }> => {
+    try {
+        // 获取访问令牌
+        const accessToken = await getGraphAccessToken();
+
+        // 计算起始日期
+        const startDate = new Date();
+        startDate.setDate(startDate.getDate() - days);
+        const startDateISO = startDate.toISOString();
+
+        // 获取收件箱邮件
+        const receivedEmails = await fetchEmailsFromFolder(
+            accessToken,
+            'inbox',
+            startDateISO,
+            maxResults
+        );
+
+        // 获取已发送邮件
+        const sentEmails = await fetchEmailsFromFolder(
+            accessToken,
+            'sentitems',
+            startDateISO,
+            maxResults
+        );
+
+        return {
+            received: receivedEmails,
+            sent: sentEmails
+        };
+    } catch (error) {
+        console.error('获取邮件历史失败:', error);
+        throw new Error(`获取邮件历史失败: ${error instanceof Error ? error.message : '未知错误'}`);
+    }
+};
+
+/**
+ * 获取 Microsoft Graph API 访问令牌
+ * @returns {Promise<string>} 访问令牌
+ */
+async function getGraphAccessToken(): Promise<string> {
+    return new Promise((resolve, reject) => {
+        Office.context.auth.getAccessTokenAsync({ allowSignInPrompt: true }, (result: Office.AsyncResult<string>) => {
+            if (result.status === Office.AsyncResultStatus.Succeeded) {
+                resolve(result.value);
+            } else {
+                reject(new Error(`获取访问令牌失败: ${result.error.message}`));
+            }
+        });
+    });
+}
+
+/**
+ * 从指定文件夹获取邮件
+ * @param accessToken 访问令牌
+ * @param folderName 文件夹名称 ('inbox' 或 'sentitems')
+ * @param startDate 起始日期 (ISO 格式)
+ * @param maxResults 最多返回的邮件数量
+ * @returns {Promise<EmailHistoryItem[]>} 邮件列表
+ */
+async function fetchEmailsFromFolder(
+    accessToken: string,
+    folderName: 'inbox' | 'sentitems',
+    startDate: string,
+    maxResults: number
+): Promise<EmailHistoryItem[]> {
+    const graphEndpoint = `https://graph.microsoft.com/v1.0/me/mailFolders/${folderName}/messages`;
+
+    // 构建查询参数
+    const params = new URLSearchParams({
+        $filter: `receivedDateTime ge ${startDate}`,
+        $orderby: 'receivedDateTime desc',
+        $top: maxResults.toString(),
+        $select: 'id,subject,from,toRecipients,receivedDateTime,sentDateTime,bodyPreview,hasAttachments,importance,isRead,conversationId'
+    });
+
+    const response = await fetch(`${graphEndpoint}?${params.toString()}`, {
+        method: 'GET',
+        headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+        }
+    });
+
+    if (!response.ok) {
+        throw new Error(`Graph API 请求失败: ${response.status} ${response.statusText}`);
+    }
+
+    const data = await response.json();
+
+    // 转换为统一格式
+    return data.value.map((email: any) => ({
+        id: email.id,
+        subject: email.subject || '(无主题)',
+        from: {
+            name: email.from?.emailAddress?.name || '',
+            email: email.from?.emailAddress?.address || ''
+        },
+        to: email.toRecipients?.map((recipient: any) => ({
+            name: recipient.emailAddress?.name || '',
+            email: recipient.emailAddress?.address || ''
+        })) || [],
+        receivedDateTime: email.receivedDateTime,
+        sentDateTime: email.sentDateTime,
+        bodyPreview: email.bodyPreview || '',
+        hasAttachments: email.hasAttachments || false,
+        importance: email.importance || 'normal',
+        isRead: email.isRead || false,
+        conversationId: email.conversationId || ''
+    }));
+}
+
+/**
+ * 获取指定邮件的完整内容
+ * @param emailId 邮件 ID
+ * @returns {Promise<string>} 邮件完整内容 (HTML 格式)
+ */
+export const getEmailFullContent = async (emailId: string): Promise<string> => {
+    try {
+        const accessToken = await getGraphAccessToken();
+
+        const graphEndpoint = `https://graph.microsoft.com/v1.0/me/messages/${emailId}`;
+
+        const response = await fetch(graphEndpoint, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${accessToken}`,
+                'Content-Type': 'application/json',
+                'Prefer': 'outlook.body-content-type="html"'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`获取邮件内容失败: ${response.status} ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        return data.body?.content || '';
+    } catch (error) {
+        console.error('获取邮件完整内容失败:', error);
+        throw new Error(`获取邮件完整内容失败: ${error instanceof Error ? error.message : '未知错误'}`);
+    }
+};
+
+
+/**
+ * 获取默认的任务列表 ID
+ */
+async function getDefaultTaskListId(accessToken: string): Promise<string> {
+    const graphEndpoint = 'https://graph.microsoft.com/v1.0/me/todo/lists';
+
+    const response = await fetch(graphEndpoint, {
+        method: 'GET',
+        headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+        }
+    });
+
+    if (!response.ok) {
+        throw new Error(`获取任务列表失败: ${response.status} ${response.statusText}`);
+    }
+
+    const data = await response.json();
+    // 寻找默认列表，通常显示名称为 "Tasks" 或 "任务"
+    // 如果找不到，就使用第一个列表
+    const defaultList = data.value.find((list: any) => list.wellKnownListName === 'defaultList') || data.value[0];
+
+    if (!defaultList) {
+        throw new Error('未找到任务列表');
+    }
+
+    return defaultList.id;
+}
+
+/**
+ * 创建待办任务
+ */
+export const createTodoTask = async (task: TodoTask): Promise<TodoTaskResult> => {
+    try {
+        const accessToken = await getGraphAccessToken();
+        const listId = await getDefaultTaskListId(accessToken);
+
+        const graphEndpoint = `https://graph.microsoft.com/v1.0/me/todo/lists/${listId}/tasks`;
+
+        // 构建请求体
+        const taskBody: any = {
+            title: task.title,
+            importance: task.importance || 'normal',
+            status: task.status || 'notStarted'
+        };
+
+        if (task.body) {
+            taskBody.body = {
+                content: task.body,
+                contentType: 'text'
+            };
+        }
+
+        if (task.dueDateTime) {
+            taskBody.dueDateTime = {
+                dateTime: task.dueDateTime,
+                timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+            };
+        }
+
+        if (task.reminderDateTime) {
+            taskBody.reminderDateTime = {
+                dateTime: task.reminderDateTime,
+                timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+            };
+        }
+
+        const response = await fetch(graphEndpoint, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${accessToken}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(taskBody)
+        });
+
+        if (!response.ok) {
+            throw new Error(`创建任务失败: ${response.status} ${response.statusText}`);
+        }
+
+        const data = await response.json();
+
+        return {
+            id: data.id,
+            title: data.title,
+            body: data.body?.content || '',
+            dueDateTime: data.dueDateTime?.dateTime || undefined,
+            importance: data.importance,
+            reminderDateTime: data.reminderDateTime?.dateTime || undefined,
+            status: data.status,
+            createdDateTime: data.createdDateTime
+        };
+    } catch (error) {
+        console.error('创建待办任务失败:', error);
+        throw new Error(`创建待办任务失败: ${error instanceof Error ? error.message : '未知错误'}`);
+    }
+};
+
+/**
+ * 获取待办任务列表
+ */
+export const getTodoTasks = async (maxResults: number = 20): Promise<TodoTaskResult[]> => {
+    try {
+        const accessToken = await getGraphAccessToken();
+        const listId = await getDefaultTaskListId(accessToken);
+
+        const graphEndpoint = `https://graph.microsoft.com/v1.0/me/todo/lists/${listId}/tasks`;
+
+        // 构建查询参数
+        const params = new URLSearchParams({
+            $top: maxResults.toString(),
+            $orderby: 'createdDateTime desc',
+            $filter: "status ne 'completed'" // 默认获取未完成的任务
+        });
+
+        const response = await fetch(`${graphEndpoint}?${params.toString()}`, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${accessToken}`,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`获取任务列表失败: ${response.status} ${response.statusText}`);
+        }
+
+        const data = await response.json();
+
+        return data.value.map((item: any) => ({
+            id: item.id,
+            title: item.title,
+            body: item.body?.content || '',
+            dueDateTime: item.dueDateTime?.dateTime || undefined,
+            importance: item.importance,
+            reminderDateTime: item.reminderDateTime?.dateTime || undefined,
+            status: item.status,
+            createdDateTime: item.createdDateTime
+        }));
+    } catch (error) {
+        console.error('获取待办任务失败:', error);
+        throw new Error(`获取待办任务失败: ${error instanceof Error ? error.message : '未知错误'}`);
+    }
+};
+
+/**
+ * 更新待办任务
+ */
+export const updateTodoTask = async (taskId: string, updates: Partial<TodoTask>): Promise<TodoTaskResult> => {
+    try {
+        const accessToken = await getGraphAccessToken();
+        const listId = await getDefaultTaskListId(accessToken);
+
+        const graphEndpoint = `https://graph.microsoft.com/v1.0/me/todo/lists/${listId}/tasks/${taskId}`;
+
+        const taskBody: any = {};
+
+        if (updates.title) taskBody.title = updates.title;
+        if (updates.importance) taskBody.importance = updates.importance;
+        if (updates.status) taskBody.status = updates.status;
+
+        if (updates.body !== undefined) {
+            taskBody.body = {
+                content: updates.body,
+                contentType: 'text'
+            };
+        }
+
+        if (updates.dueDateTime) {
+            taskBody.dueDateTime = {
+                dateTime: updates.dueDateTime,
+                timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+            };
+        }
+
+        if (updates.reminderDateTime) {
+            taskBody.reminderDateTime = {
+                dateTime: updates.reminderDateTime,
+                timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+            };
+        }
+
+        const response = await fetch(graphEndpoint, {
+            method: 'PATCH',
+            headers: {
+                'Authorization': `Bearer ${accessToken}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(taskBody)
+        });
+
+        if (!response.ok) {
+            throw new Error(`更新任务失败: ${response.status} ${response.statusText}`);
+        }
+
+        const data = await response.json();
+
+        return {
+            id: data.id,
+            title: data.title,
+            body: data.body?.content || '',
+            dueDateTime: data.dueDateTime?.dateTime || undefined,
+            importance: data.importance,
+            reminderDateTime: data.reminderDateTime?.dateTime || undefined,
+            status: data.status,
+            createdDateTime: data.createdDateTime
+        };
+    } catch (error) {
+        console.error('更新待办任务失败:', error);
+        throw new Error(`更新待办任务失败: ${error instanceof Error ? error.message : '未知错误'}`);
+    }
+};
+
+/**
+ * 删除待办任务
+ */
+export const deleteTodoTask = async (taskId: string): Promise<void> => {
+    try {
+        const accessToken = await getGraphAccessToken();
+        const listId = await getDefaultTaskListId(accessToken);
+
+        const graphEndpoint = `https://graph.microsoft.com/v1.0/me/todo/lists/${listId}/tasks/${taskId}`;
+
+        const response = await fetch(graphEndpoint, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${accessToken}`
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`删除任务失败: ${response.status} ${response.statusText}`);
+        }
+    } catch (error) {
+        console.error('删除待办任务失败:', error);
+        throw new Error(`删除待办任务失败: ${error instanceof Error ? error.message : '未知错误'}`);
+    }
+};

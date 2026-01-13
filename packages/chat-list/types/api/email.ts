@@ -6,6 +6,63 @@ export interface AttachmentResult {
     content: string;
 }
 
+/**
+ * 邮件历史记录项
+ */
+export interface EmailHistoryItem {
+    id: string;
+    subject: string;
+    from: {
+        name: string;
+        email: string;
+    };
+    to: Array<{
+        name: string;
+        email: string;
+    }>;
+    receivedDateTime: string;
+    sentDateTime?: string;
+    bodyPreview: string;
+    hasAttachments: boolean;
+    importance: string;
+    isRead: boolean;
+    conversationId: string;
+}
+
+/**
+ * 邮件历史记录结果
+ */
+export interface EmailHistoryResult {
+    received: EmailHistoryItem[];
+    sent: EmailHistoryItem[];
+}
+
+/**
+ * 待办任务
+ */
+export interface TodoTask {
+    title: string;
+    body?: string;
+    dueDateTime?: string;
+    importance?: 'low' | 'normal' | 'high';
+    reminderDateTime?: string;
+    status?: 'notStarted' | 'inProgress' | 'completed' | 'waitingOnOthers' | 'deferred';
+}
+
+/**
+ * 待办任务结果
+ */
+export interface TodoTaskResult {
+    id: string;
+    title: string;
+    body?: string;
+    dueDateTime?: string;
+    importance: string;
+    reminderDateTime?: string;
+    status: string;
+    createdDateTime: string;
+}
+
 export interface IEmailService {
     getAttachments: () => Promise<AttachmentResult[]>;
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
@@ -23,6 +80,16 @@ export interface IEmailService {
     setCCRecipients: (recipients: { displayName: string, emailAddress: string }[]) => Promise<void>;
     setBCCRecipients: (recipients: { displayName: string, emailAddress: string }[]) => Promise<void>;
     openDialog: (url: string, options?: any, callback?: (result: any) => void) => Promise<void>;
+
+    // 获取历史邮件相关
+    getRecentEmailHistory?: (days?: number, maxResults?: number) => Promise<EmailHistoryResult>;
+    getEmailFullContent?: (emailId: string) => Promise<string>;
+
+    // 待办任务相关
+    createTodoTask?: (task: TodoTask) => Promise<TodoTaskResult>;
+    getTodoTasks?: (maxResults?: number) => Promise<TodoTaskResult[]>;
+    updateTodoTask?: (taskId: string, updates: Partial<TodoTask>) => Promise<TodoTaskResult>;
+    deleteTodoTask?: (taskId: string) => Promise<void>;
 }
 
 

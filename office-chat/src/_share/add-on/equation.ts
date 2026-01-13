@@ -143,7 +143,7 @@ export const batchAddEquationNumbering = async (options: EquationNumberingOption
                 const xml = ooxmlRequests[i].value;
 
                 try {
-                    const hasFormula = xml.indexOf('m:oMathPara') >= 0 || xml.indexOf('m:oMath') >= 0;
+                    const hasFormula = xml.indexOf('m:oMathPara') >= 0;
 
                     console.log(`Paragraph ${index}: hasFormula=${hasFormula}`);
 

@@ -41,8 +41,17 @@
   <Rule xsi:type="RuleCollection" Mode="Or">
     <Rule xsi:type="ItemIs" ItemType="Message" FormType="Read"/>
     <Rule xsi:type="ItemIs" ItemType="Message" FormType="Edit" />
-
   </Rule>
+  <WebApplicationInfo>
+    <Id>d421ac7a-557d-40cd-b03f-72e4d3b05b3e</Id>
+    <Resource>https://graph.microsoft.com</Resource>
+    <Scopes>
+      <Scope>Mail.Read</Scope>
+      <Scope>Tasks.ReadWrite</Scope>
+      <Scope>Calendars.ReadWrite</Scope>
+      <Scope>User.Read</Scope>
+    </Scopes>
+  </WebApplicationInfo>
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides" xsi:type="VersionOverridesV1_0">
     <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides/1.1" xsi:type="VersionOverridesV1_1">
       <Requirements>

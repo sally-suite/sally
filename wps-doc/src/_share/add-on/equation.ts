@@ -171,10 +171,10 @@ export const batchAddEquationNumbering = async (options: any) => {
     try {
         const app = wps.WpsApplication();
         const doc = app.ActiveDocument;
-        
+
         // ===== 第一步：预先在相邻公式之间插入空段落 =====
         //console.log('Step 1: Inserting separator paragraphs...');
-        
+
         const paragraphs1 = doc.Paragraphs;
         const targetIndices: number[] = [];
 
@@ -189,7 +189,7 @@ export const batchAddEquationNumbering = async (options: any) => {
                 }
 
                 const xml = paraRange.WordOpenXML;
-                const hasFormula = xml.indexOf('m:oMathPara') >= 0 || xml.indexOf('m:oMath') >= 0;
+                const hasFormula = xml.indexOf('m:oMathPara') >= 0;
 
                 if (hasFormula) {
                     targetIndices.push(i);
@@ -205,7 +205,7 @@ export const batchAddEquationNumbering = async (options: any) => {
             try {
                 const currentIndex = targetIndices[i];
                 const prevIndex = targetIndices[i - 1];
-                
+
                 // 检查是否相邻（中间没有其他段落）
                 if (currentIndex - prevIndex === 1) {
                     const para = doc.Paragraphs.Item(prevIndex);
@@ -229,7 +229,7 @@ export const batchAddEquationNumbering = async (options: any) => {
 
         // ===== 第二步：重新扫描并处理公式 =====
         //console.log('Step 2: Formatting equations...');
-        
+
         const paragraphs2 = doc.Paragraphs; // 重新获取段落集合
         const targetRanges: any[] = [];
 
