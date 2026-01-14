@@ -1,4 +1,4 @@
-import { IEmailService } from 'chat-list/types/api/email'
+import { IEmailService, TodoTask, TodoTaskResult } from 'chat-list/types/api/email'
 
 import {
   insertText,
@@ -16,7 +16,11 @@ import {
   openDialog,
   deselect,
   getAttachments,
-  getRecentEmailHistory
+  getRecentEmailHistory,
+  createTodoTask,
+  getTodoTasks,
+  deleteTodoTask,
+  updateTodoTask
 } from '../add-on/outlook'
 
 
@@ -38,6 +42,10 @@ class EmailServiceMock implements IEmailService {
   deselect = deselect;
   getAttachments = getAttachments;
   getRecentEmailHistory = getRecentEmailHistory;
+  createTodoTask = createTodoTask;
+  getTodoTasks = getTodoTasks;
+  deleteTodoTask = deleteTodoTask;
+  updateTodoTask = updateTodoTask;
 }
 
 export default new EmailServiceMock();
