@@ -15,7 +15,8 @@ import {
   setBCCRecipients,
   openDialog,
   deselect,
-  getAttachments
+  getAttachments,
+  getRecentEmailHistory
 } from '../add-on/outlook'
 
 
@@ -36,6 +37,7 @@ class EmailServiceMock implements IEmailService {
   openDialog = openDialog;
   deselect = deselect;
   getAttachments = getAttachments;
+  getRecentEmailHistory = getRecentEmailHistory;
 }
 
 export default new EmailServiceMock();

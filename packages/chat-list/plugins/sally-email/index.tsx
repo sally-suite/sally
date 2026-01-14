@@ -53,9 +53,13 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // appendMsg(this.buildChatMessage(content, 'text', '', 'assistant'));
     // console.log(content)
 
-    const list = await emailApi.getAttachments();
+    // const list = await emailApi.getAttachments();
 
-    appendMsg(this.buildChatMessage(JSON.stringify(list), 'text', '', 'assistant'));
+    // appendMsg(this.buildChatMessage(JSON.stringify(list), 'text', '', 'assistant'));
+
+    // const result = await emailApi.getRecentEmailHistory(3, 10)
+
+    // appendMsg(this.buildChatMessage(JSON.stringify(result), 'text', '', 'assistant'));
 
   };
   onSend = (input: IChatMessage) => {

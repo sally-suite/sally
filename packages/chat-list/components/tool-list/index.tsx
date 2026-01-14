@@ -23,6 +23,7 @@ import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import Tooltip from '../tooltip';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
+import { snakeToWords } from 'chat-list/utils/common';
 interface IToolListProps {
     className?: string;
 }
@@ -127,7 +128,7 @@ export default function ToolList(props: IToolListProps) {
                                 <div className='flex flex-row items-center text-gray-500 text-sm  whitespace-nowrap  px-1 cursor-pointer'>
                                     {
                                         agentTools.length <= 1 && agentTools?.map((item, index) => {
-                                            return t(`tool:${item.id}`);
+                                            return t(`tool:${item.id}`, snakeToWords(item.id));
                                         }).join(' | ')
                                     }
                                     {
@@ -184,7 +185,7 @@ export default function ToolList(props: IToolListProps) {
                                                     checked={!!agentTools.find(p => p.id == id)}
                                                     onCheckedChange={onToolItemCheckChange.bind(null, id)}
                                                 >
-                                                    {t(`tool:${id}`)}
+                                                    {t(`tool:${id}`, snakeToWords(id))}
                                                 </DropdownMenuCheckboxItem>
                                             );
                                         })

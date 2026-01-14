@@ -72,7 +72,8 @@
     "tailwindcss": "^3.3.3",
     "tailwindcss-animate": "^1.0.7",
     "unified": "^10.1.2",
-    "url-loader": "^4.1.1"
+    "url-loader": "^4.1.1",
+    "@azure/msal-browser": "latest"
   },
   "devDependencies": {
     "@babel/core": "^7.16.5",
