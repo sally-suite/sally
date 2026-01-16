@@ -1,5 +1,5 @@
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
-import { IChatMessage } from 'chat-list/types/message';
+import { IChatMessage, QuickReplyItem } from 'chat-list/types/message';
 import React from 'react';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
@@ -47,7 +47,7 @@ export class Paper extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'insert_text', 'get_document_content', 'search_papers'];
+  tools: any[] = ['search', 'insert_text', 'read_document', 'search_papers'];
   agents: any[] = [];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

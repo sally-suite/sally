@@ -1,4 +1,4 @@
-Get current email content in order to do follow tasks:
+Read current email content in order to do follow tasks:
 
 - reply to email
 - sumarize email

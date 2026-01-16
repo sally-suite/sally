@@ -2,7 +2,7 @@
 import { ChatState, ITool } from "chat-list/types/plugin";
 import instruction from './instruction.md';
 import { buildChatMessage, extractCodeFromMd } from "chat-list/utils";
-import { createXlsxFile, prepareFolder, writeFile, runFunction, readFilesToData, convertFileToMark, updateFileToSheet, prepareFont, readFileToBase64 } from '../util';
+import { createXlsxFile, prepareFolder, writeFile, runFunction, readFilesToData, convertFileToMark, updateFileToSheet, prepareFont, readFileToBase64, initEnv } from '../util';
 import CardDownloadFile from 'chat-list/components/card-download-from-python';
 import React from "react";
 import sheetApi from '@api/sheet';
@@ -10,16 +10,27 @@ import slideApi from '@api/slide';
 
 import CardFolder, { FolderList } from 'chat-list/components/card-folder';
 import i18n from 'chat-list/locales/i18n';
-
+import { pipInstall } from '../util';
+let initialize = false;
 /**
  * Code generation and run it in Python
  */
-export const func = async ({ active_sheet, script, file_names_in_script, explain, context }: { active_sheet: string, script: string, file_names_in_script: string[], explain: string, context: ChatState }) => {
+export const func = async ({ active_sheet, script, packages, file_names_in_script, explain, context }: { active_sheet: string, packages: string[], script: string, file_names_in_script: string[], explain: string, context: ChatState }) => {
     // const code = extractCodeFromMd(script);
     console.log('output_files', file_names_in_script);
     if (!script) {
         return `Sorry! I can't generate the script code`;
     }
+
+    if (!initialize) {
+        await initEnv();
+        initialize = true;
+    }
+
+    if (packages && packages.length > 0) {
+        await pipInstall(packages);
+    }
+
     const { appendMsg, docType, platform, setPreview, user } = context;
     const code = extractCodeFromMd(script);
     const resMsg = buildChatMessage(`${explain}\n\`\`\`python\n${code}\n\`\`\``, 'text');
@@ -128,6 +139,14 @@ export default {
             "active_sheet": {
                 "type": "string",
                 "description": "Active sheet name",
+            },
+            "packages": {
+                "type": "array",
+                "description": `Python packages required by the script`,
+                "items": {
+                    "type": "string",
+                    "description": `Python package name`
+                },
             },
             "script": {
                 "type": "string",

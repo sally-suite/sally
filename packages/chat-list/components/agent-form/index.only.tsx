@@ -65,7 +65,7 @@ interface IAgentFormProps {
 
 export default function AgenForm(props: IAgentFormProps) {
     const { docType, className, value, onSubmit, onChange } = props;
-    const { t } = useTranslation(['agent', 'tool', 'base']);
+    const { t } = useTranslation(['agent', 'base']);
     const { tools } = useChatState();
 
     const formSchema = useMemo(() => {

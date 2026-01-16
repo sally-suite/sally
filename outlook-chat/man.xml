@@ -13,7 +13,7 @@
   <Description DefaultValue="Sally for Outlook is an artificial intelligence assistant." />
   <IconUrl DefaultValue="https://localhost:3001/assets/logo-64.png" />
   <HighResolutionIconUrl DefaultValue="https://localhost:3001/assets/logo-128.png" />
-  <SupportUrl DefaultValue="https://www.sally.bot/#contact" />
+  <SupportUrl DefaultValue="https://localhost:3001/#contact" />
   <AppDomains>
     <AppDomain>https://localhost:3001</AppDomain>
   </AppDomains>
@@ -43,7 +43,6 @@
     <Rule xsi:type="ItemIs" ItemType="Message" FormType="Read" />
     <Rule xsi:type="ItemIs" ItemType="Message" FormType="Edit" />
   </Rule>
-
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides"
     xsi:type="VersionOverridesV1_0">
     <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides/1.1"
@@ -129,7 +128,7 @@
       </Resources>
       <WebApplicationInfo>
         <Id>d421ac7a-557d-40cd-b03f-72e4d3b05b3e</Id>
-        <Resource>https://localhost:3001/email-chat/index.html</Resource>
+        <Resource>https://localhost:3001</Resource>
         <Scopes>
           <Scope>Mail.Read</Scope>
           <Scope>Tasks.ReadWrite</Scope>

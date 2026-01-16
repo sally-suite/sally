@@ -17,11 +17,11 @@ export const func: ITool['func'] = async ({ prompt, style, context }: { prompt: 
         response_format: 'url'
     });
     if (result?.data?.[0].b64_json) {
-        const content = `![image](data:image/png;base64,${result.data[0].b64_json})\n\n**Prompt:**\n\n${result?.data?.[0].revised_prompt}`;
+        const content = `![image](data:image/png;base64,${result.data[0].b64_json})`;
         appendMsg(buildChatMessage(content, 'text', 'assistant'));
         return 'Task completed';
     } if (result?.data?.[0].url) {
-        const content = `![image](${result.data[0].url})\n\n**Prompt:**\n\n${result?.data?.[0].revised_prompt}`;
+        const content = `![image](${result.data[0].url})`;
         appendMsg(buildChatMessage(content, 'text', 'assistant'));
         return `Task completed,image link is "${result.data[0].url}", Tell user the image link is valid for one hour.`;
     } else {

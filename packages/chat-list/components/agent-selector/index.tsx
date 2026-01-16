@@ -28,7 +28,7 @@ interface IAgentSelectorProps {
 
 export default function ToolList(props: IAgentSelectorProps) {
     const { onChange } = props;
-    const { t } = useTranslation(['base', 'tool']);
+    const { t } = useTranslation(['base']);
     const { plugin, plugins } = useChatState();
     const [allAgents, setAllAgents] = useState([]);
     const [colAgents, setColAgents] = useState([]);

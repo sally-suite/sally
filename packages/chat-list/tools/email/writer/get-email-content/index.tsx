@@ -22,7 +22,7 @@ export const main: ITool['func'] = async ({ message, context }: { message: IChat
 };
 
 export default {
-    "name": "get_email_content",
+    "name": "read_email_content",
     "description": descriptiont,
     "parameters": {
         "type": "object",

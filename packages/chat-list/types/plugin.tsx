@@ -11,6 +11,8 @@ import { IsSupportSystemRoleModel, IsSupportToolCallModel } from "chat-list/conf
 import taskExecListPrompt from 'chat-list/service/react/task_exec_list.md';
 import userApi from '@api/user';
 import conversationCompressionPrompt from './prompts/conversation_compression_prompt.md'
+import getToolSchema from "chat-list/tools/tool/get_tool_schema";
+import executeTool from "chat-list/tools/tool/execute_tool";
 
 export interface IModelConfig {
     model?: GptModel;
@@ -46,7 +48,7 @@ export type IToolFunction = (args: {
     context?: ChatState,
     message?: IChatMessage,
     [x: string]: unknown
-}) => Promise<string>;
+}) => Promise<string | IChatMessage>;
 
 export interface ITool {
     name: string;
@@ -436,10 +438,40 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const tarTools = tools.filter(p => enableToolMap[p.name]);
         const toolMap = tarTools.reduce((acc, tool) => {
             if (tool.name) {
-                acc[tool.name] = tool.func;
+                acc[tool.name] = tool;
             }
             return acc;
         }, {} as Record<string, any>);
+
+        if (tarTools.length > 5) {
+            const lazyTools = [getToolSchema, executeTool];
+            const lazyToolMap = lazyTools.reduce((acc, tool) => {
+                if (tool.name) {
+                    acc[tool.name] = tool;
+                }
+                return acc;
+            }, {} as Record<string, any>);
+            const lazyToolList: ToolFunction[] = lazyTools.map(({ name, description, parameters }) => {
+                return {
+                    type: 'function',
+                    function: {
+                        name,
+                        description,
+                        parameters
+                    },
+
+                };
+            });
+            const toolDescription = tarTools.map(t => `${t.name}: ${t.description}`).join('\n');
+            return {
+                toolMap: {
+                    ...toolMap,
+                    ...lazyToolMap
+                },
+                tools: lazyToolList,
+                toolDescription
+            };
+        }
 
         const toolList: ToolFunction[] = tarTools.map(({ name, description, parameters }) => {
             return {
@@ -459,31 +491,34 @@ export abstract class ChatPluginBase implements IChatPlugin {
     });
     buildAllTools = () => {
         const agentTools: IAgentToolItem[] = this.getTools();
-        const { toolMap = {}, tools = [] } = this.buildTools(agentTools);
+        const { toolMap = {}, tools = [], toolDescription } = this.buildTools(agentTools);
         // const { agentMap = {}, agents = [] } = this.buildAgentTools(colAgents);
         return {
             tools: tools,
             toolMap: {
                 ...toolMap,
-            }
+            },
+            toolDescription
         };
     };
-    handleTools = async (tool_call: ToolFunctinCall, toolMap: any, message: any, dataContext: any) => {
+    handleTools = async (tool_call: ToolFunctinCall, toolMap: { [x: string]: ITool }, message: any, dataContext: any) => {
         const { appendMsg, model, showMessage } = this.context;
         // console.log('tool_call.function.arguments', tool_call.function.arguments)
-        let args = JSON.parse(tool_call.function.arguments);
-        if (model.startsWith('glm')) {
-            args = adaptToolArguments(args);
-        }
+        const args = JSON.parse(tool_call.function.arguments);
         const name = tool_call.function.name;
-        const displayName = i18n.t(name, snakeToWords(name), {
-            ns: 'tool'
-        });
-
-        const toolMsg = showMessage(displayName);
+        const tool = toolMap[name];
+        const displayName = tool.displayName || snakeToWords(name, false);
+        let msg = displayName;
+        let execToolName;
+        if (name == 'execute_tool') {
+            // const toolNames = tool_call
+            execToolName = snakeToWords(args.toolName, false);
+            msg = `Running ${execToolName}`
+        }
+        const toolMsg = showMessage(msg);
         await sleep(100);
         try {
-            const res = await toolMap[name]({
+            const res = await tool?.func({
                 ...args,
                 from: {
                     name: this.action,
@@ -491,19 +526,25 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 },
                 message,
                 context: this.context,
-                dataContext
+                // dataContext
             });
-            if (res && res.type == 'card') {
+            if (typeof res == 'object' && res?.type == 'card') {
                 appendMsg(res);
                 // deleteMsg(msg._id);
             } else {
-                toolMsg.succeeded(displayName);
+                if (name == 'execute_tool') {
+                    msg = `${execToolName} completed`
+                }
+                toolMsg.succeeded(msg);
             }
 
             return res;
         } catch (e) {
             console.error(e);
-            toolMsg.failed(`${displayName}:\n ${e.message}`);
+            if (name == 'execute_tool') {
+                msg = `${execToolName} failed`
+            }
+            toolMsg.failed(`${msg}:\n ${e.message}`);
             return `${name} tool failed to handle your request:` + e.message;
         }
     };
@@ -567,7 +608,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             ...last4Messages,
         ];
     };
-    handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: any, dataContext: string) => {
+    handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: { [x: string]: ITool }, dataContext: string) => {
         const { tool_calls } = response;
         this.push({ role: 'assistant', content: response.content, tool_calls: tool_calls });
 
@@ -576,7 +617,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             const name = tool_call.function.name;
             try {
                 let res;
-                if (typeof toolMap[name] === 'function') {
+                if (typeof toolMap[name] !== 'undefined') {
                     res = await this.handleTools(tool_call, toolMap, message, dataContext);
                 }
                 if (!res) {
@@ -612,6 +653,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
 
             } catch (e) {
+                console.error(e);
                 this.push({
                     "tool_call_id": tool_call.id,
                     "role": "tool",
@@ -702,10 +744,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //     }
     // }
     prependContext = (message: IChatMessage): IMessageBody => {
-        const content = message.context ? message.context + '\n\n' + message.content : message.content
+        const content = message.context ? message.context + '\n\n' + message.content : message.content;
+        // 加上时间戳
+        const datetime = new Date().toLocaleString();
+        // 获取对应的时区
+        const timeZoneName = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const timestamp = `(For reference only: system time = ${datetime}, ${timeZoneName})`
         return {
             role: 'user',
-            content: content
+            content: content + '\n\n' + timestamp
         };
     }
     convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {
@@ -724,7 +771,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         const images = await Promise.all(ps);
         const content = message.context ? message.context + '\n\n' + message.content : message.content;
-        const msgs: any = [{ type: 'text', text: content }, ...images];
+        // 加上时间戳
+        const datetime = new Date().toLocaleString();
+        // 获取对应的时区
+        const timeZoneName = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const timestamp = `(For reference only: system time = ${datetime}, ${timeZoneName})`
+        const msgs: any = [{ type: 'text', text: content + '\n\n' + timestamp }, ...images];
         return {
             role: 'user',
             content: msgs
@@ -825,7 +877,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
             }
         }
-        const { tools, toolMap } = this.buildAllTools();
+        const { tools, toolMap, toolDescription } = this.buildAllTools();
 
         const tarModel = options.model || model;
 
@@ -837,6 +889,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
 
         let instruction = this.instruction;
+        if (toolDescription) {
+            instruction += `\n\n## All available tools:\n${toolDescription}\n\nRULES:\n\nRemember **call get_tools_config to get tools config**,then **call run_tool to use tools**`;
+        }
         let dataContext = '';
         if (this.injectContext) {
             const additionalContext = await this.injectContext();
@@ -869,7 +924,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
 
-        let loopCount = 5;
+        let loopCount = 10;
         let isStream = false;
         // if api dos not support stream,use this var to know if it is stream
         try {
@@ -950,7 +1005,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         // this.push({ role: 'assistant', content: result.content })
                         appendMsg(this.buildChatMessage(result.content));
                     }
-                    const toolCalls = result.tool_calls.filter(p => this.tools.includes(p.function.name));
+                    const toolCalls = result.tool_calls.filter(p => toolMap[p.function.name]);
                     if (toolCalls && toolCalls.length > 0) {
                         await this.handleToolCall(message, { ...result, tool_calls: toolCalls }, toolMap, dataContext);
                     }
@@ -985,7 +1040,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         return this.buildChatMessage(result.content);
                     }
                 } else if (result.tool_calls && result.tool_calls.length > 0) {
-                    const toolCalls = result.tool_calls.filter(p => this.tools.includes(p.function.name));
+                    const toolCalls = result.tool_calls.filter(p => toolMap[p.function.name]);
                     if (toolCalls && toolCalls.length > 0) {
                         await this.handleToolCall(message, { ...result, tool_calls: toolCalls }, toolMap, dataContext);
                     }
@@ -1133,8 +1188,11 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
         setTyping(true);
         setStatus('typing');
-        const { tools = [], toolMap } = this.buildAllTools();
+        const { tools = [], toolMap, toolDescription } = this.buildAllTools();
         let instruction = this.instruction;
+        if (toolDescription) {
+            instruction += `\n\n## All available tools:\n${toolDescription}\n\nRULES:\n\nRemember **call get_tools_config to get tools config**,then **call run_tool to use tools**`;
+        }
         let dataContext = '';
         if (this.injectContext) {
             const additionalContext = await this.injectContext();
@@ -1171,7 +1229,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
 
-        let loopCount = 3;
+        let loopCount = 10;
         try {
             while (loopCount-- > 0) {
                 if (this.context.mute) {
@@ -1310,7 +1368,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         };
 
                     });
-                    const toolCalls = tool_calls.filter(p => this.tools.includes(p.function.name));
+                    const toolCalls = tool_calls.filter(p => toolMap[p.function.name]);
                     if (toolCalls && toolCalls.length > 0) {
                         await this.handleToolCall(message, { ...result, tool_calls: toolCalls }, toolMap, dataContext);
                     }

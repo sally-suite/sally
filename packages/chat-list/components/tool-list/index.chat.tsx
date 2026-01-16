@@ -22,9 +22,10 @@ import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import Tooltip from '../tooltip';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
+import { snakeToWords } from 'chat-list/utils/common';
 
 export default function ToolList() {
-    const { t } = useTranslation(['base', 'tool']);
+    const { t } = useTranslation(['base']);
     const { agentTools, plugin, model, setAgentTools } = useChatState();
 
     const [open, setOpen] = useState(false);
@@ -72,10 +73,10 @@ export default function ToolList() {
     // if (!plugin.tools || plugin.tools.length == 0) {
     //     return null;
     // }
-    const renderToolDescription = (id: string) => {
-        // const tool = tools.find(p => p.name == id);
-        return t(`tool:${id}.description`);
-    };
+    // const renderToolDescription = (id: string) => {
+    //     // const tool = tools.find(p => p.name == id);
+    //     return t(`tool:${id}.description`);
+    // };
     useEffect(() => {
         if (model === 'ERNIE-Speed-128K') {
             setCanUseTool(false);
@@ -176,11 +177,12 @@ export default function ToolList() {
                                                     <div
                                                         className='font-medium overflow-hidden '
                                                     >
-                                                        {t(`tool:${id}`)}
+                                                        {/* {t(`tool:${id}`)} */}
+                                                        {snakeToWords(id)}
                                                     </div>
-                                                    <div className=' overflow-hidden text-gray-700 text-sm py-1'>
+                                                    {/* <div className=' overflow-hidden text-gray-700 text-sm py-1'>
                                                         {renderToolDescription(id)}
-                                                    </div>
+                                                    </div> */}
                                                 </div>
                                             );
                                         })

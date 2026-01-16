@@ -31,7 +31,7 @@ interface IToolListProps {
 
 export default function AgentPanel(props: IToolListProps) {
     const { onAgentSelect } = props;
-    const { t } = useTranslation(['base', 'tool']);
+    const { t } = useTranslation(['base']);
     const { plugin, setPlugin, messages, plugins, resetList, setMode } = useChatState();
 
     const [open, setOpen] = useState(false);

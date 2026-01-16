@@ -86,7 +86,7 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
 
     const msgRef = useRef(null);
     const referenceRef = useRef(null);
-    const { t, i18n } = useTranslation(['base', 'tool']);
+    const { t, i18n } = useTranslation(['base']);
 
     const handleChange = (newChapters: Chapter[]) => {
         setChapters(newChapters);

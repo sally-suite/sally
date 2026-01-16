@@ -24,7 +24,7 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
     const [content, setContent] = useState(message.content)
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
     const { messages, plugin, resetList, sendMsg, loadPrompts } = useChatState();
-    const { t } = useTranslation(['base', 'tool']);
+    const { t } = useTranslation(['base']);
     const [copyOk, setCopyOk] = React.useState(false);
     const [modalOpen, setModalOpen] = useState(false);
 

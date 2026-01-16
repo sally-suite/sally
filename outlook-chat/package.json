@@ -28,7 +28,7 @@
     "watch": "NODE_ENV=development webpack --mode development --watch",
     "build-prod": "node ./script/build-prod.mjs",
     "testmail": "npm run start:web -- --document 'https://outlook.live.com/mail/0/'",
-    "build-test": "webpack --config webpack.cdn.config.js --mode production --name email-vsto"
+    "build-test": "webpack --config webpack.cdn.config.js --mode production --name email-chat-v2"
   },
   "dependencies": {
     "@chatui/core": "^2.4.2",

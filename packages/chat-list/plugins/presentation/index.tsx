@@ -3,7 +3,6 @@ import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
-import CardIntroduce from 'chat-list/components/card-tools';
 import React from 'react';
 import avatar from 'chat-list/assets/img/powerpoint-32.png';
 // import docApi from '@api/doc'
@@ -22,10 +21,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   placeholder = i18n.t('slide.agent.sally.placeholder', 'Input your message...');;
   shortDescription = i18n.t('agent.presentation.short_description');
   description = "Generate PowerPoint for you";
-  // introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
-  introduce = () => {
-    return <CardIntroduce introduction={''} />;
-  };
+  introduce = i18n.t('common.wellcome_message', `Hi! I'm Sally, How can I assist you today?`);
   instruction = instruction;
   fileConfig = {
     accept: {

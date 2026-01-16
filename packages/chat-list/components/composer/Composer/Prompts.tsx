@@ -48,7 +48,7 @@ export const completeTextWithSelectedPrompt = (mention: IPrompts, input: string)
 
 export default React.memo(function Commands(props: ICommandsProps) {
     const { input, onSelect, className = "", prompts = [], style = {} } = props;
-    const { t } = useTranslation(['base', 'tool']);
+    const { t } = useTranslation(['base']);
 
     const [bottom, setBottom] = useState(0);
     const [list, setList] = useState<IPrompts[]>([]);

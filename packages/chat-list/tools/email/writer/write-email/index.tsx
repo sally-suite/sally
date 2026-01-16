@@ -69,7 +69,7 @@ export const main: ITool['func'] = async ({
         return 'Email configured successfully';
 
     } catch (error) {
-        return 'Failed to configure email';
+        return 'Failed to configure email:' + error.message;
     }
 };
 

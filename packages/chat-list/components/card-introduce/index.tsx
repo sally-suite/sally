@@ -41,7 +41,7 @@ const AGENTS: { [x: string]: string[] } = {
 export default React.memo(function ToolList(props: IToolListProps) {
 
     const { className } = props;
-    const { t } = useTranslation(['base', 'tool']);
+    const { t } = useTranslation(['base']);
     const { plugin, setAgentTools, platform, setText, tools, setPlugin, plugins, setMode, setPlaceholder } = useChatState();
     const formula = GPT_FUNCTION['google'];
     const [agents, setAgents] = useState([]);

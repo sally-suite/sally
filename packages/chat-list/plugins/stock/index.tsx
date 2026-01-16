@@ -3,7 +3,6 @@ import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 // import CardProgress from 'chat-list/components/card-tasks/progress'
 import instruction from './promps/instruction.md';
-import CardTools from 'chat-list/components/card-tools';
 import CardStock from 'chat-list/components/card-mystocks';
 import React from "react";
 import CardStockIndicator from 'chat-list/components/card-stock-indicator';
@@ -29,7 +28,6 @@ export class Stocker extends ChatPluginBase implements IChatPlugin {
   introduce = () => {
     return (
       <>
-        <CardTools introduction="Hello, I am a stock market analyst. I can assist you with technical analysis 📈 using GPT-4o." />
         <CardStock />
       </>
     );

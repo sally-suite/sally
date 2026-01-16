@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import Tooltip from '../tooltip';
 
 export default function CardPrompts() {
-    const { t } = useTranslation(['base', 'tool']);
+    const { t } = useTranslation(['base']);
     const { sendMsg, prompts } = useChatState();
     const navigate = useNavigate();
     const onSelect = async (item: any) => {

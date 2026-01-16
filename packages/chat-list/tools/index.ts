@@ -4,8 +4,9 @@ import chatTools from './chat';
 import sideTools from './side';
 import slideTools from './slide';
 import emailTools from './email';
+import toolTools from './tool';
 import { ITool } from 'chat-list/types/plugin';
-import i18n from 'chat-list/locales/i18n';
+// import i18n from 'chat-list/locales/i18n';
 import { snakeToWords } from 'chat-list/utils';
 // export const tools = sheetTools.tools;
 
@@ -16,7 +17,8 @@ const map: { [x: string]: ITool[][] } = {
     'chat': chatTools,
     'side': sideTools,
     "slide": slideTools,
-    'email': emailTools
+    'email': emailTools,
+    'tool': toolTools
 };
 
 function buildToolList(tools: ITool[][]) {
@@ -24,10 +26,11 @@ function buildToolList(tools: ITool[][]) {
         return pre.concat(cur);
     }, []).map((tool) => {
         return {
-            displayName: i18n.t(`tool:${tool.name}`, {
-                ns: 'tool',
-                defaultValue: snakeToWords(tool.name)
-            }) || snakeToWords(tool.name),
+            // displayName: i18n.t(`tool:${tool.name}`, {
+            //     ns: 'tool',
+            //     defaultValue: snakeToWords(tool.name)
+            // }) || snakeToWords(tool.name),
+            displayName: snakeToWords(tool.name),
             ...tool
         };
     });

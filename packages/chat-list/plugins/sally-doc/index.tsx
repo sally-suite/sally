@@ -74,7 +74,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'get_document_content', 'insert_text', 'code_interpreter'];
+  tools: any[] = ['search', 'read_document', 'insert_text', 'code_interpreter'];
   agents: any[] = ['vision', 'uml', 'formula'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

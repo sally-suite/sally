@@ -19,7 +19,7 @@ import { DEFAULT_MODEL } from 'chat-list/config/llm';
 
 
 export default function ToolList() {
-    const { t } = useTranslation(['base', 'tool']);
+    const { t } = useTranslation(['base']);
     const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage } = useChatState();
     const tooList = useMemo(() => {
         return [

@@ -1,4 +1,4 @@
-import { IEmailService } from 'chat-list/types/api/email'
+import { IEmailService, TodoTask, TodoTaskResult } from 'chat-list/types/api/email'
 
 import {
   insertText,
@@ -17,14 +17,24 @@ import {
   deselect,
   getAttachments,
   getRecentEmailHistory,
+} from '../add-on/outlook'
+
+import {
   createTodoTask,
   getTodoTasks,
   deleteTodoTask,
   updateTodoTask
-} from '../add-on/outlook'
+} from '../add-on/outlook-task'
+
+import {
+  createCalendarEvent,
+  updateCalendarEvent,
+  deleteCalendarEvent,
+  getCalendarEvents
+} from '../add-on/outlook-calendar'
 
 
-class EmailServiceMock implements IEmailService {
+class EmailService implements IEmailService {
   insertTable = insertTable;
   insertImage = insertImage;
   insertText = insertText;
@@ -42,10 +52,16 @@ class EmailServiceMock implements IEmailService {
   deselect = deselect;
   getAttachments = getAttachments;
   getRecentEmailHistory = getRecentEmailHistory;
+
   createTodoTask = createTodoTask;
   getTodoTasks = getTodoTasks;
   deleteTodoTask = deleteTodoTask;
   updateTodoTask = updateTodoTask;
+
+  createCalendarEvent = createCalendarEvent;
+  updateCalendarEvent = updateCalendarEvent;
+  deleteCalendarEvent = deleteCalendarEvent;
+  getCalendarEvents = getCalendarEvents;
 }
 
-export default new EmailServiceMock();
+export default new EmailService();

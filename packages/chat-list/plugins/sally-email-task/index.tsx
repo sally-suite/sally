@@ -9,12 +9,12 @@ import sallyPng from 'chat-list/assets/img/steps-80.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
 import emailApi from '@api/email'
-
+import ApiTest from 'chat-list/components/api-test';
 // import introduction from './prompt/introduction.md'
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Task';
   icon = sallyPng;
-  // model = null;
+  mode = 'chat';
   action = "task";
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
   description = "Your AI Assistant, powered by GPT or Gemini.";
@@ -69,7 +69,13 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   //   // 用户发送的消息，拦截，自定义一些操作
   //   return input;
   // };
-  tools: any[] = ['get_recent_email_history', 'create_todo_task'];
+  // tools: any[] = ['get_recent_email_history', 'create_todo_task'];
+  tools = ["read_email_content", "write_email", "read_attachments", "get_recent_email_history", "create_todo_task", "get_todo_tasks", "update_todo_task", "delete_todo_task", "get_calendar_events", "create_calendar_event", "update_calendar_event", "delete_calendar_event", "create_images", "search", "search_papers"];
+  render = () => {
+    return (
+      <ApiTest />
+    )
+  }
 }
 
 export default new Sally();

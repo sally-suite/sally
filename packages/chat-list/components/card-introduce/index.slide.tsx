@@ -13,7 +13,7 @@ const AGENTS: { [x: string]: string[] } = {
 };
 
 export default function ToolList() {
-    const { t } = useTranslation(['base', 'tool']);
+    const { t } = useTranslation(['base']);
     const { plugin, platform, plugins, setMode, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage } = useChatState();
     const [agents, setAgents] = useState([]);
     const navigate = useNavigate();

@@ -54,7 +54,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // const value = await this.getTableImage(sheetInfo);
     // this.uploadFile();
   };
-  tools = ['pip_install', 'python_interpreter'];
+  tools = ['python_interpreter'];
   // injectContext = async () => {
   //   return await getSheetInfo()
   // }
@@ -108,6 +108,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     if (type == 'parts') {
       window.INPUT_EXCEL_FILE = files[0];
     }
+
     // if (!window.INPUT_EXCEL_FILE) {
     //   window.INPUT_EXCEL_FILE = await this.uploadFile();
     // }

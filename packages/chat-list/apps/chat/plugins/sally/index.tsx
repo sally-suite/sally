@@ -5,7 +5,7 @@ import instruction from './prompt/instruction.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import { dataRangeAnalyzeMixin } from 'chat-list/plugins/_mixins/sheet';
 import { initEnv } from "chat-list/tools/sheet/python/util";
-import CardTools from 'chat-list/components/card-tools';
+// import CardTools from 'chat-list/components/card-tools';
 import CardAgents from 'chat-list/components/card-agents';
 import React from 'react';
 import { getSheetInfo } from 'chat-list/service/sheet';
@@ -22,7 +22,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   introduce = () => {
     return (
       <>
-        <CardTools introduction={''} />
+        {/* <CardTools introduction={''} /> */}
         <CardAgents introduction={''} />
       </>
     );

@@ -17,7 +17,7 @@ import { DEFAULT_MODEL } from 'chat-list/config/llm';
 
 
 export default function ToolList() {
-    const { t } = useTranslation(['base', 'tool']);
+    const { t } = useTranslation(['base']);
     const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage, setDataContext } = useChatState();
     const tooList = useMemo(() => {
         return [
@@ -71,11 +71,6 @@ export default function ToolList() {
             // },
         ];
     }, []);
-    const onSelect = (id: string) => {
-        const tip = t(`tool:${id}.tip`, '');
-        setPlaceholder(tip);
-        setAgentTools([{ id, name: id, enable: true }]);
-    };
 
     const callTool = async (item: any) => {
         // setResult('')

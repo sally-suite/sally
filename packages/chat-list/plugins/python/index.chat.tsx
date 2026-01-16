@@ -55,7 +55,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // const value = await this.getTableImage(sheetInfo);
     // this.uploadFile();
   };
-  tools = ['pip_install', 'python_interpreter'];
+  tools = ['python_interpreter'];
   injectContext = async () => {
     return await getSheetInfo();
   };

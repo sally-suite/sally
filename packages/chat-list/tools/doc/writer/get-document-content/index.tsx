@@ -63,8 +63,8 @@ export const main: ITool['func'] = async ({
 };
 
 export default {
-    "name": "get_document_content",
-    "description": "Get all document content if the user wants to process it, such as: summarize, translate, make titles, ask some questions,etc.",
+    "name": "read_document",
+    "description": "Read all document content if the user wants to process it, such as: summarize, translate, make titles, ask some questions,etc.",
     "parameters": {
         "type": "object",
         "properties": {

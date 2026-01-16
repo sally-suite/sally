@@ -31,7 +31,7 @@ const GPT_FUNCTION: { [x: string]: { name: string, functions: string[], examples
 };
 
 export default function GPTFormulas() {
-    const { t } = useTranslation(['base', 'tool']);
+    const { t } = useTranslation(['base']);
     const platform = 'office';
     const formula = GPT_FUNCTION[platform] || GPT_FUNCTION['google'];
     const onSelectFunction = async (index: number) => {

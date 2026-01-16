@@ -63,6 +63,55 @@ export interface TodoTaskResult {
     createdDateTime: string;
 }
 
+/**
+ * 日历事件
+ */
+export interface CalendarEvent {
+    subject: string;
+    body?: {
+        contentType: "HTML" | "Text";
+        content: string;
+    };
+    start: {
+        dateTime: string;
+        timeZone?: string;
+    };
+    end: {
+        dateTime: string;
+        timeZone?: string;
+    };
+    location?: {
+        displayName: string;
+        locationType?: string;
+    };
+    isAllDay?: boolean;
+    validez?: boolean;
+    attendees?: {
+        emailAddress: {
+            address: string;
+            name?: string;
+        };
+        type?: 'required' | 'optional' | 'resource';
+    }[];
+    isOnlineMeeting?: boolean;
+    onlineMeetingProvider?: 'teamsForBusiness' | 'skypeForBusiness' | 'skypeForConsumer';
+    transactionId?: string;
+}
+
+/**
+ * 日历事件结果
+ */
+export interface CalendarEventResult extends CalendarEvent {
+    id: string;
+    webLink?: string;
+    organizer?: {
+        emailAddress: {
+            address: string;
+            name?: string;
+        };
+    };
+}
+
 export interface IEmailService {
     getAttachments: () => Promise<AttachmentResult[]>;
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
@@ -90,6 +139,12 @@ export interface IEmailService {
     getTodoTasks?: (maxResults?: number) => Promise<TodoTaskResult[]>;
     updateTodoTask?: (taskId: string, updates: Partial<TodoTask>) => Promise<TodoTaskResult>;
     deleteTodoTask?: (taskId: string) => Promise<void>;
+
+    // 日历相关
+    createCalendarEvent?: (event: CalendarEvent) => Promise<CalendarEventResult>;
+    getCalendarEvents?: (startDateTime?: string, endDateTime?: string) => Promise<CalendarEventResult[]>;
+    updateCalendarEvent?: (eventId: string, updates: Partial<CalendarEvent>) => Promise<CalendarEventResult>;
+    deleteCalendarEvent?: (eventId: string) => Promise<void>;
 }
 
 
