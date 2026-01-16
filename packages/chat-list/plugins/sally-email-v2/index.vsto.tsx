@@ -67,7 +67,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   // tools: any[] = ['search', 'read_email_content', 'write_email'];
-  tools = ["read_email_content", "write_email", "read_attachments", "get_recent_email_history"];
+  tools = ["read_email_content", "write_email", "read_attachments", "get_recent_email_history", "get_calendar_events", "create_calendar_event", "update_calendar_event", "delete_calendar_event", "search"];
   agents: any[] = [];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

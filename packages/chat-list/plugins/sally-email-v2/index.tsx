@@ -14,7 +14,7 @@ import emailApi from '@api/email'
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
-  // model = null;
+  models = ['deepseek-chat', 'gpt-4o', 'gpt-5', 'gemini-3-pro', 'claude-sonnet-4.5']
   action = "email";
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');;
   description = "Your AI Assistant, powered by GPT or Gemini.";
