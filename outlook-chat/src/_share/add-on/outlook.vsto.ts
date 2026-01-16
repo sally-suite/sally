@@ -268,3 +268,33 @@ export async function getAttachments(): Promise<AttachmentResult[]> {
     }
     return result;
 }
+
+/**
+ * 获取最近N天的历史邮件（包含收件箱和已发送）
+ * @param days 查询天数，默认7天
+ * @param maxResults 最大结果数，-1表示无限制
+ * @returns Promise<EmailHistoryResult> 包含收件箱和已发送邮件的历史记录
+ */
+export async function getRecentEmailHistory(
+    days?: number,
+    maxResults?: number
+): Promise<{
+    received: any[];
+    sent: any[];
+}> {
+    const outlook = getOutlookHost();
+    const resultJson = await outlook.getRecentEmailHistory(days || 7, maxResults || -1);
+    const result = JSON.parse(resultJson);
+    return result;
+}
+
+/**
+ * 获取邮件完整内容
+ * @param emailId 邮件ID（EntryID）
+ * @returns Promise<string> 邮件完整内容
+ */
+export async function getEmailFullContent(emailId: string): Promise<string> {
+    const outlook = getOutlookHost();
+    const content = await outlook.getEmailFullContent(emailId);
+    return content || '';
+}
