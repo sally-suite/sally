@@ -28,7 +28,7 @@ export default function ToolList() {
                 icon: 'translate',
             },
             {
-                code: 'summarize',
+                code: 'summarize_side',
                 icon: '',
             },
             // {

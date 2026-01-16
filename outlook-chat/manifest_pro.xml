@@ -134,8 +134,10 @@
       </Resources>
       <WebApplicationInfo>
         <Id>d421ac7a-557d-40cd-b03f-72e4d3b05b3e</Id>
-        <Resource>https://www.sally.bot</Resource>
+        <Resource>api://www.sally.bot/d421ac7a-557d-40cd-b03f-72e4d3b05b3e</Resource>
         <Scopes>
+          <Scope>openid</Scope>
+          <Scope>profile</Scope>
           <Scope>Mail.Read</Scope>
           <Scope>Tasks.ReadWrite</Scope>
           <Scope>Calendars.ReadWrite</Scope>

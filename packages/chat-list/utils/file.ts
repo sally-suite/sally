@@ -6,6 +6,8 @@ import { blobToBase64Image } from './common';
 // import { addIndex } from 'chat-list/service/search';
 // import parseImage from './image';
 import image from './image';
+import { SHEET_CHAT_SITE } from 'chat-list/config/site';
+import { getToken } from 'chat-list/local/local';
 // import * as pdfjsLib from "pdfjs-dist";
 // import pdfWorker from "pdfjs-dist/build/pdf.worker.mjs?url";
 
@@ -30,15 +32,34 @@ export function chunkText(text: string, chunkSize: number) {
     return chunks;
 }
 
-export function parsePDF(file: File): Promise<string> {
+export async function parsePDF(file: File): Promise<string> {
+    try {
+        const fd = new FormData();
+        fd.append('document', file);
+        const token = await getToken();
+        const res = await fetch(`${SHEET_CHAT_SITE}/api/pandoc/pdf-to-text`, {
+            method: 'POST',
+            body: fd,
+            headers: {
+                Authorization: `Bearer ${token}`,
+            }
+        });
+        const json = await res.json();
+        if (res.ok && json.text) {
+            return json.text;
+        }
+    } catch (e) {
+        console.error('Server PDF parsing failed, fallback to client parsing', e);
+    }
+
     // pdfjsLib.GlobalWorkerOptions.workerSrc = '//cdn2.sally.bot/lib/pdfjs/pdf.worker.mjs';
-    pdfjsLib.GlobalWorkerOptions.workerSrc = '//cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.269/pdf.worker.mjs';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = '/lib/pdfjs/pdf.worker.mjs';
 
     return new Promise((resolve, reject) => {
         const fileReader = new FileReader();
 
         fileReader.onload = function () {
-            const typedArray = new Uint8Array(this.result);
+            const typedArray = new Uint8Array(this.result as ArrayBuffer);
             // Using PDF.js to parse PDF content
             const doc = pdfjsLib.getDocument(typedArray);
             doc.promise.then(function (pdfDoc: any) {
@@ -66,6 +87,7 @@ export function parsePDF(file: File): Promise<string> {
 
         fileReader.readAsArrayBuffer(file);
     });
+
 }
 
 // Function to parse Word document and return a Promise

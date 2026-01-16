@@ -128,8 +128,10 @@
       </Resources>
       <WebApplicationInfo>
         <Id>d421ac7a-557d-40cd-b03f-72e4d3b05b3e</Id>
-        <Resource>https://localhost:3001</Resource>
+        <Resource>api://localhost:3001/d421ac7a-557d-40cd-b03f-72e4d3b05b3e</Resource>
         <Scopes>
+          <Scope>openid</Scope>
+          <Scope>profile</Scope>
           <Scope>Mail.Read</Scope>
           <Scope>Tasks.ReadWrite</Scope>
           <Scope>Calendars.ReadWrite</Scope>
