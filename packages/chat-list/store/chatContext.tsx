@@ -215,30 +215,56 @@ const ChatProvider = ({
 
 
   const showProgress = () => {
-    // const msg = buildChatMessage(0, 'progress', 'user')
+    let currentProgress = 0;
+    const id = uuid();
     const msg: ChatMessageWithoutId = {
-      _id: uuid(),
+      _id: id,
       type: 'progress',
       content: 0,
       position: 'right',
       role: 'user',
     };
     appendMsg(msg);
-    const id = msg._id;
+
+    const timer = setInterval(() => {
+      if (currentProgress < 90) {
+        currentProgress += Math.random() * 2 + 1;
+        if (currentProgress > 90) currentProgress = 90;
+        const update: ChatMessageWithoutId = {
+          type: 'progress',
+          content: Math.floor(currentProgress),
+          position: 'right',
+          role: 'user',
+        };
+        updateMsg(id, update);
+      }
+    }, 500);
+
     return (value: number) => {
-      // console.log(value)
-      if (value === 100) {
-        deleteMsg(id);
+      if (value >= 100) {
+        if (timer) clearInterval(timer);
+        const update: ChatMessageWithoutId = {
+          type: 'progress',
+          content: 100,
+          position: 'right',
+          role: 'user',
+        };
+        updateMsg(id, update);
+        setTimeout(() => {
+          deleteMsg(id);
+        }, 500);
         return;
       }
-      // console.log(id)
-      const msg: ChatMessageWithoutId = {
-        type: 'progress',
-        content: value,
-        position: 'right',
-        role: 'user',
-      };
-      updateMsg(id, msg);
+      if (value > currentProgress) {
+        currentProgress = value;
+        const update: ChatMessageWithoutId = {
+          type: 'progress',
+          content: Math.floor(currentProgress),
+          position: 'right',
+          role: 'user',
+        };
+        updateMsg(id, update);
+      }
     };
   };
 
