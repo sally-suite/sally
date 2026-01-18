@@ -18,6 +18,7 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   mode = 'chat';
   action = 'image';
   models = ['gemini-3-pro-image']
+  tools: any[] = ['search', 'insert_text'];
   fileConfig = {
     accept: {
       text: false,

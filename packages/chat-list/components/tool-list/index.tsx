@@ -87,15 +87,18 @@ export default function ToolList(props: IToolListProps) {
     //     }, 0)
     // }, [canUseTool, plugin]);
 
-    if (plugin?.tools?.length == 0) {
-        return null;
-    }
+
 
     useEffect(() => {
         onToolCheckChange(mode == 'agent')
     }, [mode])
 
+    if (plugin?.tools?.length == 0) {
+        return null;
+    }
+
     const isAgentMode = mode == 'agent';// (agentTools || []).length > 0;
+
     return (
         <div className={cn('flex flex-row items-center rounded-full border p-1 bg-white gap-1 shadow-sm', className)}
             onClick={() => setMode(isAgentMode ? 'chat' : 'agent')}

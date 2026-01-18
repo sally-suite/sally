@@ -16,7 +16,7 @@ RULE:
 - Don't use Promise.all to execute in parallel, use a for loop to execute serially.
 - Use `async` and `await` syntax to implement the code.
 
-UPDATE FONT STYLE CODE TEMPLATE:
+UPDATE TEXT FONT STYLE CODE TEMPLATE:
 
 ```javascript
 function main() {
@@ -55,14 +55,15 @@ UPDATE PARAGRAPH PROPERTY CODE TEMPLATE:
 function main() {
   try {
     return Word.run(async function (context) {
-      var selection = context.document.getSelection();
-
-      selection.paragraphs.load('items');
+      //const paragraphs = context.document.body.paragraphs // all paragraphs
+      var selection = context.document.getSelection();// selected paragraphs
+      var paragraphs = selection.paragraphs;
+      paragraphs.load('items');
 
       await context.sync();
 
-      for (var i = 0; i < selection.paragraphs.items.length; i++) {
-        var paragraph = selection.paragraphs.items[i];
+      for (var i = 0; i < paragraphs.items.length; i++) {
+        var paragraph = paragraphs.items[i];
         // set paragraph style
         paragraph.spaceBefore = 12;
         paragraph.spaceAfter = 12;
@@ -70,6 +71,7 @@ function main() {
         paragraph.alignment = 'Centered'; // "Mixed" | "Unknown" | "Left" | "Centered" | "Right" | "Justified"
         paragraph.leftIndent = 36;
         paragraph.rightIndent = 36;
+        paragraph.firstLineIndent = 36;
       }
 
       await context.sync();
@@ -159,7 +161,8 @@ SET TABLE STYLE CODE TEMPLATE:
 function main() {
   return Word.run(async (context) => {
     try {
-      const selection = context.document.getSelection();
+      //var tables = context.document.body.tables // all tables
+      const selection = context.document.getSelection(); // selected tables
       const tables = selection.tables;
       context.load(tables, 'items');
       await context.sync();
@@ -305,13 +308,14 @@ SET PARAGRAPH STYLE CODE TEMPLATE:
 
 ```javascript
 function main() {
-  await Word.run(async (context) => {
+  return Word.run(async (context) => {
     const paragraphs = context.document.body.paragraphs;
 
     // 加载内置样式枚举
     paragraphs.load("items/styleBuiltIn");
 
     await context.sync();
+    // set font style
     // styleBuiltIn include "Heading1", "Heading2", "Heading3", "Heading4", "Heading5", "Heading6", "Normal", "Title", "Subtitle", "Body Text", "List Paragraph"
     paragraphs.items
       .filter(p => p.styleBuiltIn === "Heading1")
@@ -327,7 +331,43 @@ function main() {
         p.spaceAfter = 8;
       });
 
+      // filter Heading1 and set font size +1
+      // read property need to load it before use it
+      for (let p of paragraphs.items) {
+          if (p.styleBuiltIn === 'Heading1') {
+              p.font.load('size'); // load current font size
+              await context.sync();
+              p.font.size += 1; // font size +1
+          }
+      }
     await context.sync();
+  });
+}
+```
+
+SET IMAGE ALIGNMENT
+```javascript
+function main(){
+  return Word.run(async (context) => {
+      const pictures = context.document.body.inlinePictures;
+      pictures.load("items,items/paragraph");
+      await context.sync();
+
+      for (const pic of pictures.items) {
+          switch (alignment) {
+              case "left":
+                  pic.paragraph.alignment = Word.Alignment.left;
+                  break;
+              case "center":
+                  pic.paragraph.alignment = Word.Alignment.centered;
+                  break;
+              case "right":
+                  pic.paragraph.alignment = Word.Alignment.right;
+                  break;
+          }
+      }
+
+      await context.sync();
   });
 }
 ```

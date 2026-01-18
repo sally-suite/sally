@@ -48,6 +48,7 @@ export class EditFunction extends ChatPluginBase implements IChatPlugin {
   //   return newMsg;
 
   // };
+  tools: any[] = ['search', 'insert_text'];
   render = () => {
     return <FormulaRender />;
   };
