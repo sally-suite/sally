@@ -1,5 +1,5 @@
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
-import { IChatMessage } from 'chat-list/types/message';
+import { IChatMessage, QuickReplyItem } from 'chat-list/types/message';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import CardIntroduce from 'chat-list/components/card-introduce';
@@ -55,7 +55,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // const { appendMsg } = this.context;
     // appendMsg(this.buildChatMessage(mark, 'text'))
   };
-  tools: any[] = ['search', 'get_page_content'];
+  tools: any[] = ['search', 'get_page_content', 'get_tab_content'];
   agents: any[] = [];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

@@ -3,6 +3,10 @@ import { ITool } from 'chat-list/types/plugin';
 
 export async function main({ sheet_name, range }: { sheet_name: string, range: string }) {
     const result = await getValuesByRange(range, 0, 0, 0, sheet_name); // 0,0,0,0 means get all rows and columns
+    // 如果数据超过一万行，只给示例数据，并返回告知数据超过一万行，这是示例数据
+    if (result.length > 5000) {
+        return `The data exceeds 5000 rows, this is only first 10 rows example.\n${JSON.stringify(result.slice(0, 10))}`
+    }
     return JSON.stringify(result);
 }
 

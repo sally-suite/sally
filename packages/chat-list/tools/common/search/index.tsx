@@ -9,43 +9,47 @@ import { Search } from 'lucide-react';
 
 type SearchType = 'web_page' | 'image' | 'news';
 
-export const func = async ({ type, keywords, context }: { type: SearchType, keywords: string, context: ChatState }) => {
+export const func = async ({ type, keywords, page = 1, pageSize = 10, context }: { type: SearchType, keywords: string, page?: number, pageSize?: number, context: ChatState }) => {
     const { appendMsg } = context;
     if (type == 'web_page') {
         const results = await api.search({
-            keyword: keywords
+            keyword: keywords,
+            page,
+            pageSize
         }) as SearchResult[];
         const targets = results.filter(p => p.content || p.snippet);
         if (targets.length == 0) {
             return 'Search result is empty';
         }
-        const msg = buildChatMessage(<CardSearch results={targets} />, 'card', 'assistant');
-        appendMsg(msg);
+        // const msg = buildChatMessage(<CardSearch results={targets} />, 'card', 'assistant');
+        // appendMsg(msg);
         const reply = targets.map((item) => {
             return `URL:${item.url}\n\nTITLE:${item.title}\n\nCONTENT:\n${item.content || item.snippet}`;
         }).join('\n\n');
 
-        return `# SEARCH RESULT:\n\n${reply} \n\nSummarize above pages content, help user add footnotes to the citations.`;
+        return `# SEARCH RESULT:\n\n${reply}`;
     } else if (type == 'news') {
         const results = await api.search({
             type: 2,
-            keyword: keywords
+            keyword: keywords,
+            page,
+            pageSize
         }) as SearchResult[];
         const targets = results.filter(p => p.content || p.snippet || p.title);
         if (targets.length == 0) {
             return 'Search result is empty';
         }
-        const msg = buildChatMessage(<CardSearch results={targets} />, 'card', 'assistant');
-        appendMsg(msg);
+        // const msg = buildChatMessage(<CardSearch results={targets} />, 'card', 'assistant');
+        // appendMsg(msg);
         const reply = targets.map((item, i) => {
             return `${i + 1}. LINK: [${item.title}](${item.url})\n\nCONTENT:\n\n${item.content || item.snippet || item.title}`;
         }).join('\n\n');
 
-        return `# SEARCH NEWS RESULT:\n\n${reply} \n\nSummarize news content, help user add footnotes to the citations.`;
+        return `# SEARCH NEWS RESULT:\n\n${reply}`;
     } else if (type == 'image') {
         const results = await api.searchImages({
             keyword: keywords,
-            num: 10
+            num: pageSize
         }) as ImageSearchResult[];
 
         const targets = results.filter(p => p.imageUrl);
@@ -77,6 +81,14 @@ export default {
                 "type": "string",
                 "description": `Keywords separated by commas`,
                 "enum": ["web_page", "image", "news"]
+            },
+            "page": {
+                "type": "integer",
+                "description": `Page number of the document, default is 1`
+            },
+            "pageSize": {
+                "type": "integer",
+                "description": `Page size of the document, default is 10`
             },
             "keywords": {
                 "type": "string",

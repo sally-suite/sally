@@ -245,6 +245,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         })
     };
     tools: string[] = [];
+    dynamicTools: string[] = [];
     agents: string[] = [];
     injectContext: () => Promise<string>;
     buildChatMessage(content: string | React.ReactNode, type: ChatMessageType = 'text', to?: string, role?: Role, alt?: string): IChatMessage {
@@ -421,7 +422,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             agentMap,
         };
     });
-    buildTools = memoize((agentTools: IAgentToolItem[]) => {
+    buildTools = ((agentTools: IAgentToolItem[]) => {
         const { tools } = this.context;
         if (agentTools.length <= 0) {
             return {
@@ -443,8 +444,23 @@ export abstract class ChatPluginBase implements IChatPlugin {
             return acc;
         }, {} as Record<string, any>);
 
-        if (tarTools.length > 5) {
-            const lazyTools = [getToolSchema, executeTool];
+        if (tarTools.length > 1) {
+            const dynamicToolList = this.dynamicTools.map(name => {
+                const tool = tarTools.find(p => p.name == name);
+                if (tool) {
+                    return {
+                        type: 'function',
+                        function: {
+                            name: tool.name,
+                            description: tool.description,
+                            parameters: tool.parameters
+                        }
+                    }
+                }
+                return null;
+            }).filter(Boolean);
+
+            const lazyTools = [getToolSchema];
             const lazyToolMap = lazyTools.reduce((acc, tool) => {
                 if (tool.name) {
                     acc[tool.name] = tool;
@@ -468,7 +484,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     ...toolMap,
                     ...lazyToolMap
                 },
-                tools: lazyToolList,
+                tools: lazyToolList.concat(dynamicToolList as any),
                 toolDescription
             };
         }
@@ -510,11 +526,26 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const displayName = tool.displayName || snakeToWords(name, false);
         let msg = displayName;
         let execToolName;
+
         if (name == 'execute_tool') {
             // const toolNames = tool_call
             execToolName = snakeToWords(args.toolName, false);
             msg = `Running ${execToolName}`
         }
+
+        if (name === 'get_tool_schema') {
+            const toolNames = args.toolNames as string[];
+            // add new tools to dynamicTools
+            // if dynamicTools.length > 3, remove old tools
+            const newTools = toolNames.filter(p => !this.dynamicTools.includes(p));
+            this.dynamicTools = this.dynamicTools.concat(newTools);
+            if (this.dynamicTools.length > 3) {
+                this.dynamicTools = this.dynamicTools.slice(this.dynamicTools.length - 3);
+            }
+            // clear buildTools cache
+            // this.buildTools.cache.clear();
+        }
+
         const toolMsg = showMessage(msg);
         await sleep(100);
         try {
@@ -877,39 +908,40 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
             }
         }
-        const { tools, toolMap, toolDescription } = this.buildAllTools();
+        // const { tools, toolMap, toolDescription } = this.buildAllTools();
 
         const tarModel = options.model || model;
 
-        if (!IsSupportToolCallModel(tarModel, provider) && tools.length > 0) {
+        if (!IsSupportToolCallModel(tarModel, provider) && this.tools.length > 0) {
             // if (tarModel.toLowerCase().indexOf('deepseek') >= 0) {
             //     return await this.handleByReactForDeepseek(message, options);
             // }
             return await this.handleByReact(message, options);
         }
 
-        let instruction = this.instruction;
-        if (toolDescription) {
-            instruction += `\n\n## All available tools:\n${toolDescription}\n\nRULES:\n\nRemember **call get_tools_config to get tools config**,then **call run_tool to use tools**`;
-        }
+        // let instruction = this.instruction;
+        // if (toolDescription) {
+        //     instruction += `\n\n## All available tools:\n${toolDescription}\n\nIMPORTANT RULES:\n\nRemember **call get_tool_schema to get tools schema**,then **call execute_tool to use tools**`;
+        // }
+
         let dataContext = '';
         if (this.injectContext) {
             const additionalContext = await this.injectContext();
-            instruction = `${this.instruction}\n\n${additionalContext}`;
+            // instruction += `\n\n${additionalContext}`;
             dataContext = additionalContext;
         }
 
-        if (i18n.resolvedLanguage) {
-            instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
-        }
+        // if (i18n.resolvedLanguage) {
+        //     instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
+        // }
 
-        const context: IMessageBody[] = []
-        if (IsSupportSystemRoleModel(tarModel)) {
-            context.push({
-                role: 'system',
-                content: instruction
-            })
-        }
+        // const context: IMessageBody[] = []
+        // if (IsSupportSystemRoleModel(tarModel)) {
+        //     context.push({
+        //         role: 'system',
+        //         content: instruction
+        //     })
+        // }
 
         if (this.memory.length > (options.maxMemoryLength || 30)) {
             this.memory = await this.summaryHistory(this.memory);
@@ -932,12 +964,35 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (this.context.mute) {
                     break;
                 }
+
+                // ------------------ Moved inside ------------------
+                const { tools, toolMap, toolDescription } = this.buildAllTools();
+                let instruction = this.instruction;
+                if (toolDescription) {
+                    instruction += `\n\n## All available tools:\n${toolDescription}\n\nIMPORTANT RULES:\n\nIf you want to use a tool that is not in the list, you can first call **get_tool_schema** to get scheme of it. \n**You can only use 3 tools at the same time.**`;
+                }
+                if (dataContext) {
+                    instruction += `\n\n${dataContext}`;
+                }
+
+                if (i18n.resolvedLanguage) {
+                    instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
+                }
+                const context: IMessageBody[] = []
+                if (IsSupportSystemRoleModel(tarModel)) {
+                    context.push({
+                        role: 'system',
+                        content: instruction
+                    })
+                }
+                // ------------------ Moved inside ------------------
+
                 setTyping(true);
                 setStatus('typing');
                 const messages = this.removeMessageKey(context.concat(this.memory));
                 const stream: boolean = options.stream;
                 const tarTools = options.tools || tools;
-                const tarModel = options.model || model;
+                // const tarModel = options.model || model;
                 const result = await chat({
                     agent: this.action,
                     messages,

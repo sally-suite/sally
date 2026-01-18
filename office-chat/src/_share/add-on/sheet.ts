@@ -1120,7 +1120,7 @@ export const getActiveRange = async () => {
 interface IValuesParams {
     column: number;
     title: string;
-    summarize_by:  "Unknown" | "Automatic" | "Sum" | "Count" | "Average" | "Max" | "Min" | "Product" | "CountNumbers" | "StandardDeviation" | "StandardDeviationP" | "Variance" | "VarianceP";
+    summarize_by: "Unknown" | "Automatic" | "Sum" | "Count" | "Average" | "Max" | "Min" | "Product" | "CountNumbers" | "StandardDeviation" | "StandardDeviationP" | "Variance" | "VarianceP";
     show_as: string;
     chatType: string;
 }
@@ -1699,7 +1699,7 @@ export async function createPivotSheet({
             // });
 
             // 最后激活工作表
-            pivotSheet.activate();
+            // pivotSheet.activate();
 
             pivotSheet.load("name");
             await context.sync();
@@ -1707,6 +1707,10 @@ export async function createPivotSheet({
             const rang = await pivotSheet.getUsedRange(true);
             rang.load('values');
             await context.sync();
+
+            sheet.activate();
+            dataRange.select();
+
             return {
                 pivotSheetName: pivotSheet.name,
                 pivotTableName: title,
@@ -1786,7 +1790,8 @@ export async function createPivotChart({
 
 
             // 最后激活工作表
-            pivotSheet.activate();
+            // pivotSheet.activate();
+
             await context.sync();
 
             return chartImage;

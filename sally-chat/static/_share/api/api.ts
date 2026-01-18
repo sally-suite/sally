@@ -28,6 +28,7 @@ const api = {
   getPoints: "POST /user/get_points",
   getConversation: 'POST /message/get_conversation',
   search: 'POST /search/web_pages',
+  getPageContent: 'POST /search/page_content',
   searchImages: 'POST /search/images',
   generateImages: 'POST /images/generations',
   getModels: 'POST /models/get_models',

@@ -28,6 +28,7 @@ const api = {
   updateAgent: 'POST /agent/update_agent',
   getPoints: "POST /user/get_points",
   search: 'POST /search/web_pages',
+  getPageContent: 'POST /search/page_content',
   searchImages: 'POST /search/images',
   generateImages: 'POST /images/generations',
   getModels: 'POST /models/get_models',

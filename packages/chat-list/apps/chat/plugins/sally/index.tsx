@@ -9,12 +9,14 @@ import { initEnv } from "chat-list/tools/sheet/python/util";
 import CardAgents from 'chat-list/components/card-agents';
 import React from 'react';
 import { getSheetInfo } from 'chat-list/service/sheet';
+import SearchTest from 'chat-list/components/search-test';
 // import mark from './mark.txt';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
   // model = null;
+  mode = 'chat';
   action = "sally";
   placeholder = "Message Sally";
   description = "Your AI Assistant";
@@ -59,7 +61,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // const { appendMsg, setPlugins, plugins } = this.context;
     // appendMsg(this.buildChatMessage(mark, 'text'))
   };
-  tools: any[] = ['search', 'pip_install', 'python_interpreter'];
+  tools: any[] = ['search', 'get_page_content', 'python_interpreter'];
   agents: any[] = ['vision'];
   initialize = false;
   injectContext = async () => {

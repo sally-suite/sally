@@ -198,3 +198,30 @@ def main():
     print(f'Presentation saved at: {presentation_path}')
 
 ```
+
+[Inspect Data Code Sample]
+
+```python
+import pandas as pd
+import json
+
+def main():
+    file_path = '/input/data.xlsx'
+    if file_path.endswith('.csv'):
+        df = pd.read_csv(file_path)
+    else:
+        # Default to reading the first sheet for inspection
+        df = pd.read_excel(file_path)
+    
+    info = {
+        "columns": df.columns.tolist(),
+        "dtypes": {k: str(v) for k, v in df.dtypes.items()},
+        "shape": df.shape,
+        "sample": df.head(3).to_dict(orient='records')
+    }
+
+    output_file = '/output/<name>.md'
+    with open(output_file, 'w') as file:
+        file.write(json.dumps(info, indent=4))
+
+```

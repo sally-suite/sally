@@ -20,17 +20,18 @@ export const getToolSchema: ITool = {
         required: ["toolNames"]
     },
     func: async ({ toolNames, context }) => {
-        const tools = context?.tools || [];
-        const configs = (toolNames as string[]).map(name => {
-            const tool = tools.find(t => t.name === name);
-            if (!tool) return null;
-            return {
-                name: tool.name,
-                description: tool.description,
-                parameters: tool.parameters
-            };
-        }).filter(Boolean);
-        return JSON.stringify(configs, null, 2);
+        // const tools = context?.tools || [];
+        // const configs = (toolNames as string[]).map(name => {
+        //     const tool = tools.find(t => t.name === name);
+        //     if (!tool) return null;
+        //     return {
+        //         name: tool.name,
+        //         description: tool.description,
+        //         parameters: tool.parameters
+        //     };
+        // }).filter(Boolean);
+        // return JSON.stringify(configs, null, 2);
+        return `Tools ${(toolNames as string[]).join(", ")} are ready in tool list.`;
     }
 }
 

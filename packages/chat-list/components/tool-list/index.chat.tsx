@@ -115,7 +115,7 @@ export default function ToolList() {
                                     {t('common.tools')}:{" "}
                                     {
                                         agentTools.length <= 3 && agentTools?.map((item) => {
-                                            return t(`tool:${item.id}`);
+                                            return snakeToWords(item.id);
                                         }).join(' , ')
                                     }
                                     {

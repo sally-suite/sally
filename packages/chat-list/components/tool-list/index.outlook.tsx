@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
+import useLocalStore from 'chat-list/hook/useLocalStore';
 
 interface IToolListProps {
     className?: string;
@@ -13,8 +14,8 @@ interface IToolListProps {
 export default function ToolList(props: IToolListProps) {
     const { className } = props;
     const { t } = useTranslation(['base']);
-    const { agentTools, plugin, model, docType, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
-
+    const { agentTools, plugin, docType, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
+    const { value: mode, setValue: setMode } = useLocalStore<'chat' | 'agent'>(`sally-${docType}-mode`, 'agent');
     const [open, setOpen] = useState(false);
     const navigate = useNavigate();
 
@@ -23,6 +24,7 @@ export default function ToolList(props: IToolListProps) {
     };
     const onToolCheckChange = (checked: boolean) => {
         if (checked) {
+            setMode('agent');
             setAgentTools(plugin.tools.map(id => {
                 return {
                     id,
@@ -31,6 +33,7 @@ export default function ToolList(props: IToolListProps) {
                 };
             }));
         } else {
+            setMode('chat');
             setAgentTools([]);
         }
 
@@ -88,7 +91,7 @@ export default function ToolList(props: IToolListProps) {
         return null;
     }
 
-    const isAgentMode = (agentTools || []).length > 0;
+    const isAgentMode = mode == 'agent';// (agentTools || []).length > 0;
     return (
         <div className={cn('flex flex-row items-center rounded-full border p-1 bg-white gap-1 shadow-sm', className)}
             onClick={() => onToolCheckChange(!isAgentMode)}
