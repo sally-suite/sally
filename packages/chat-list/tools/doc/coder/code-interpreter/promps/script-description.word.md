@@ -144,6 +144,10 @@ function main() {
       }
     }
 
+    const afterRange = table.getRange("After");
+    const p = afterRange.insertParagraph("", Word.InsertLocation.after);
+    p.select();
+
     await context.sync();
   });
 }
@@ -292,6 +296,37 @@ function main() {
     for (var i = inlinePictures.items.length - 1; i >= 0; i--) {
       inlinePictures.items[i].delete();
     }
+    await context.sync();
+  });
+}
+```
+
+SET PARAGRAPH STYLE CODE TEMPLATE:
+
+```javascript
+function main() {
+  await Word.run(async (context) => {
+    const paragraphs = context.document.body.paragraphs;
+
+    // 加载内置样式枚举
+    paragraphs.load("items/styleBuiltIn");
+
+    await context.sync();
+    // styleBuiltIn include "Heading1", "Heading2", "Heading3", "Heading4", "Heading5", "Heading6", "Normal", "Title", "Subtitle", "Body Text", "List Paragraph"
+    paragraphs.items
+      .filter(p => p.styleBuiltIn === "Heading1")
+      .forEach(p => {
+        // 字体样式
+        p.font.name = "宋体";
+        p.font.size = 18;
+        p.font.bold = true;
+        p.font.color = "#1F2937";
+
+        // 段落样式
+        p.spaceBefore = 12;
+        p.spaceAfter = 8;
+      });
+
     await context.sync();
   });
 }

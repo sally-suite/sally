@@ -47,7 +47,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         {...props}
       />
-    );
+    ) as React.ReactNode;
   }
 );
 Button.displayName = "Button";

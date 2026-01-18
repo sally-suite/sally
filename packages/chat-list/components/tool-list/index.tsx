@@ -25,13 +25,13 @@ export default function ToolList(props: IToolListProps) {
     const onToolCheckChange = (checked: boolean) => {
         if (checked) {
             // setMode('agent');
-            setAgentTools(plugin.tools.map(id => {
+            setAgentTools(plugin?.tools?.map((id: string) => {
                 return {
                     id,
                     name: id,
                     enable: true
                 };
-            }));
+            }) || []);
         } else {
             // setMode('chat');
             setAgentTools([]);
