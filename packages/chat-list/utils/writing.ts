@@ -136,7 +136,8 @@ export const insertText = async (selectedRange: SelectedRange, text?: string, ty
 
     } else {
         // const html = await buildHtml(text, true)
-        await copyByClipboard(text, text);
+        const html = `<div style="background-color: transparent;">${text}</div>`;
+        await copyByClipboard(text, html);
         const inputNode = restoreRange(selectedRange);
         // console.log('inputNode', inputNode)
         if (inputNode == 'input') {

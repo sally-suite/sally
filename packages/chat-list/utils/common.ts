@@ -151,7 +151,7 @@ export const uuid = () => {
     return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
 };
 
-export const isCtrlPlus = (e: any, key) => {
+export const isCtrlPlus = (e: any, key: string) => {
     const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
     return (
         (isMac && e.metaKey && !e.ctrlKey && !e.altKey && e.key === key) ||
@@ -374,46 +374,58 @@ export const platform = (): Platform => {
 };
 
 
-export const copyTextByCommand = (type: 'text' | 'html', html: string) => {
-    let textarea;
-    if (type == 'html') {
-        textarea = document.createElement('div');
-        textarea.innerHTML = html.trim();
-    } else {
-        textarea = document.createElement('textarea');
-        textarea.value = html.trim();
-    }
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'absolute';
-    textarea.style.background = 'transparent';
-    textarea.style.left = '-99999px';
+export const copyTextByCommand = (type: 'text' | 'html', content: string) => {
+    const handleCopy = (e: ClipboardEvent) => {
+        e.preventDefault();
+        if (type === 'html') {
+            e.clipboardData?.setData('text/html', content);
+            e.clipboardData?.setData('text/plain', htmlToText(content));
+        } else {
+            e.clipboardData?.setData('text/plain', content);
+        }
+    };
 
+    document.addEventListener('copy', handleCopy);
+
+    const textarea = document.createElement('textarea');
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    textarea.setAttribute('readonly', '');
+    textarea.value = ' ';
     document.body.appendChild(textarea);
-    const range = document.createRange();
-    range.selectNode(textarea);
-    const selection = document.getSelection();
-    selection.empty();
-    selection.addRange(range);
-    document.execCommand('copy');
-    document.body.removeChild(textarea);
+    textarea.select();
+
+    let success = false;
+    try {
+        success = document.execCommand('copy');
+        if (!success) {
+            console.warn('document.execCommand("copy") returned false');
+        }
+    } catch (err) {
+        console.error('execCommand copy failed', err);
+    } finally {
+        document.body.removeChild(textarea);
+        document.removeEventListener('copy', handleCopy);
+    }
+    return success;
 };
 
 export const copyByClipboard = async (content: string, html?: string) => {
-    if (html) {
-        const htmlBlob = new Blob([html], {
-            type: 'text/html',
-        });
-        const textBlob = new Blob([content], {
-            type: 'text/plain',
-        });
-        await navigator.clipboard.write([
-            new ClipboardItem({
-                [htmlBlob.type]: htmlBlob,
-                [textBlob.type]: textBlob,
-            }),
-        ]);
-    } else {
-        try {
+    try {
+        if (html) {
+            const htmlBlob = new Blob([html], {
+                type: 'text/html',
+            });
+            const textBlob = new Blob([content], {
+                type: 'text/plain',
+            });
+            await navigator.clipboard.write([
+                new ClipboardItem({
+                    [htmlBlob.type]: htmlBlob,
+                    [textBlob.type]: textBlob,
+                }),
+            ]);
+        } else {
             const textBlob = new Blob([content], {
                 type: 'text/plain',
             });
@@ -422,9 +434,9 @@ export const copyByClipboard = async (content: string, html?: string) => {
                     [textBlob.type]: textBlob,
                 }),
             ]);
-        } catch (e) {
-            copyTextByCommand('text', content);
         }
+    } catch (e) {
+        copyTextByCommand(html ? 'html' : 'text', html || content);
     }
 };
 

@@ -13,7 +13,6 @@ export const insertText = async (text: string, option: any = {}) => {
         content: text,
         type
     };
-
     return new Promise((resolve, reject) => {
         window.chrome.tabs.sendMessage(tab.id, message, {}, (message: any) => {
             resolve(message);

@@ -133,12 +133,23 @@ function registGetDomEvent() {
             const content = getPageContent();
             sendResponse({ type: 'getPageContent', content })
         } else if (request.action === 'insertText') {
+            window.focus();
             const content = request.content as string;
             const type = request.type as string;
-            insertText(content, type);
+            insertText(content, type as any).then(() => {
+                sendResponse({ status: 'success' })
+            }).catch((err: any) => {
+                sendResponse({ status: 'error', message: err.message })
+            });
+            return true;
         } else if (request.action === 'insertImage') {
             const content = request.content as string;
-            insertImage(content);
+            insertImage(content).then(() => {
+                sendResponse({ status: 'success' })
+            }).catch((err: any) => {
+                sendResponse({ status: 'error', message: err.message })
+            });
+            return true;
         }
     })
 }

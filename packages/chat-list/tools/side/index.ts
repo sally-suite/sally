@@ -5,7 +5,7 @@
 
 import common from 'chat-list/tools/common';
 // import docTool from 'chat-list/tools/doc/writer';
-import slideTool from 'chat-list/tools/side/slide';
+// import slideTool from 'chat-list/tools/side/slide';
 // import wordTool from 'chat-list/tools/side/doc'
 
 // import pythonInterpreter from 'chat-list/tools/sheet/python';
@@ -14,10 +14,10 @@ import slideTool from 'chat-list/tools/side/slide';
 import { ITool } from 'chat-list/types/plugin';
 // import docTool from 'chat-list/tools/side/doc';
 import webPageTool from './web-page';
-
+import writerTool from './writer';
 
 export const toolList: ITool[][] = [
-    common, webPageTool, slideTool
+    common, webPageTool, writerTool
 ];
 
 export default toolList;
