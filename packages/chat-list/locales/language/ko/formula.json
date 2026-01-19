@@ -7,5 +7,7 @@
     "enable_chapter_numbering": "장 번호 매기기 활성화",
     "preview": "미리보기",
     "add_to_selected": "선택한 항목에 추가",
-    "batch_add": "일괄 추가"
+    "batch_add": "일괄 추가",
+    "label": "레이블",
+    "equation": "수식"
 }

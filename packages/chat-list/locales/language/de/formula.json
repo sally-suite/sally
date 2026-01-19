@@ -7,5 +7,7 @@
     "enable_chapter_numbering": "Kapitelnummerierung aktivieren",
     "preview": "Vorschau",
     "add_to_selected": "Zur Auswahl hinzufügen",
-    "batch_add": "Stapelverarbeitung hinzufügen"
+    "batch_add": "Stapelverarbeitung hinzufügen",
+    "label": "Beschriftung",
+    "equation": "Gleichung"
 }

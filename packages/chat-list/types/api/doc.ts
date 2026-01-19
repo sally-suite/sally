@@ -88,6 +88,7 @@ interface ListStyle extends BaseStyle {
 export interface EquationNumberingOptions {
     numberFormat?: string; // '(1)', '[1]'
     chapterMode?: boolean;
+    label?: string;
 }
 
 

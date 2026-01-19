@@ -15,6 +15,7 @@ export default function FormulaNumberingAddin() {
     const { t } = useTranslation('formula');
     const [numberFormat, setNumberFormat] = useState('(1)');
     const [alignment, setAlignment] = useState('right');
+    const [label, setLabel] = useState(t('equation') || 'Equation');
     const [chapterMode, setChapterMode] = useState(false);
     const [startNumber, setStartNumber] = useState(1);
     const [autoUpdate, setAutoUpdate] = useState(true);
@@ -23,20 +24,22 @@ export default function FormulaNumberingAddin() {
     const formatOptions = [
         { value: '(1)', label: '(1)' },
         { value: '[1]', label: '[1]' },
-        // { value: '1.', label: '1.' },
-        // { value: '1-', label: '1-' },
+        { value: 'Eq. 1', label: 'Eq. 1' },
+        { value: t('equation') + '-1', label: t('equation') + '-1' },
     ];
     const addEquationNumbering = () => {
         docApi.addEquationNumbering({
             numberFormat,
-            chapterMode
+            chapterMode,
+            label
         });
     };
 
     const batchAddEquationNumbering = () => {
         docApi.batchAddEquationNumbering({
             numberFormat,
-            chapterMode
+            chapterMode,
+            label
         });
     };
 
@@ -57,6 +60,23 @@ export default function FormulaNumberingAddin() {
                         </Button>
                     ))}
                 </div>
+            </div>
+            <div className="space-y-2">
+                <Input
+                    value={numberFormat}
+                    onChange={(e) => setNumberFormat(e.target.value)}
+                    placeholder={t('custom_number_format') || 'Custom format, e.g. Eq. 1'}
+                />
+            </div>
+
+            <div className="space-y-2">
+                <Label htmlFor="formula-label">{t('label')}</Label>
+                <Input
+                    id="formula-label"
+                    value={label}
+                    onChange={(e) => setLabel(e.target.value)}
+                    placeholder={t('equation')}
+                />
             </div>
 
             {/* 章节编号 */}

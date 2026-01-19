@@ -7,5 +7,7 @@
     "enable_chapter_numbering": "تمكين ترقيم الفصول",
     "preview": "معاينة",
     "add_to_selected": "إضافة إلى المحدد",
-    "batch_add": "إضافة دفعة"
+    "batch_add": "إضافة دفعة",
+    "label": "تسمية",
+    "equation": "معادلة"
 }

@@ -7,5 +7,7 @@
     "enable_chapter_numbering": "Bật đánh số chương",
     "preview": "Xem trước",
     "add_to_selected": "Thêm vào vùng chọn",
-    "batch_add": "Thêm hàng loạt"
+    "batch_add": "Thêm hàng loạt",
+    "label": "Nhãn",
+    "equation": "Phương trình"
 }

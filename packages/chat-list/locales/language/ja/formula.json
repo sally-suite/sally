@@ -7,5 +7,7 @@
     "enable_chapter_numbering": "章番号を有効にする",
     "preview": "プレビュー",
     "add_to_selected": "選択範囲に追加",
-    "batch_add": "一括追加"
+    "batch_add": "一括追加",
+    "label": "ラベル",
+    "equation": "数式"
 }

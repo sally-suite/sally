@@ -7,5 +7,7 @@
     "enable_chapter_numbering": "Activer la Numérotation des Chapitres",
     "preview": "Aperçu",
     "add_to_selected": "Ajouter à la Sélection",
-    "batch_add": "Ajout en Lot"
+    "batch_add": "Ajout en Lot",
+    "label": "Étiquette",
+    "equation": "Équation"
 }

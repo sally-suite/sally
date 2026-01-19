@@ -47,9 +47,19 @@ const formatEquationRange = async (context: Word.RequestContext, range: Word.Ran
     const rightCell = table.getCell(0, 2);
     const p = rightCell.body.paragraphs.getFirst();
 
-    const { numberFormat = '(1)', chapterMode = false } = options;
-    const prefix = numberFormat.substring(0, 1) || '(';
-    const suffix = numberFormat.substring(numberFormat.length - 1) || ')';
+    const { numberFormat = '(1)', chapterMode = false, label = 'Equation' } = options;
+    const placeholder = '1';
+    let prefix = '(';
+    let suffix = ')';
+
+    if (numberFormat.includes(placeholder)) {
+        const parts = numberFormat.split(placeholder);
+        prefix = parts[0];
+        suffix = parts.slice(1).join(placeholder);
+    } else {
+        prefix = numberFormat.substring(0, 1) || '(';
+        suffix = numberFormat.substring(numberFormat.length - 1) || ')';
+    }
     const separator = '.';
 
     p.insertText(prefix, Word.InsertLocation.end);
@@ -62,10 +72,10 @@ const formatEquationRange = async (context: Word.RequestContext, range: Word.Ran
         p.insertText(separator, Word.InsertLocation.end);
 
         // SEQ Equation \s 1
-        p.getRange(Word.RangeLocation.end).insertField(Word.InsertLocation.after, Word.FieldType.seq, 'Equation \\s 1');
+        p.getRange(Word.RangeLocation.end).insertField(Word.InsertLocation.after, Word.FieldType.seq, `${label} \\s 1`);
     } else {
         // Simple SEQ
-        p.getRange(Word.RangeLocation.end).insertField(Word.InsertLocation.after, Word.FieldType.seq, 'Equation');
+        p.getRange(Word.RangeLocation.end).insertField(Word.InsertLocation.after, Word.FieldType.seq, label);
     }
 
     p.insertText(suffix, Word.InsertLocation.end);

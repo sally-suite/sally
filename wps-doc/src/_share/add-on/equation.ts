@@ -51,9 +51,19 @@ const formatEquationRange = async (range: any, options: any) => {
     centerCell.Range.InsertXML(formula);
 
     // 6. 在右侧单元格插入编号
-    const { numberFormat = '(1)', chapterMode = false } = options;
-    const prefix = numberFormat.substring(0, 1) || '(';
-    const suffix = numberFormat.substring(numberFormat.length - 1) || ')';
+    const { numberFormat = '(1)', chapterMode = false, label = 'Equation' } = options;
+    const placeholder = '1';
+    let prefix = '(';
+    let suffix = ')';
+
+    if (numberFormat.indexOf(placeholder) >= 0) {
+        const parts = numberFormat.split(placeholder);
+        prefix = parts[0];
+        suffix = parts.slice(1).join(placeholder);
+    } else {
+        prefix = numberFormat.substring(0, 1) || '(';
+        suffix = numberFormat.substring(numberFormat.length - 1) || ')';
+    }
     const separator = '.';
 
     const rightPara = rightCell.Range.Paragraphs.Item(1);
@@ -111,13 +121,13 @@ const formatEquationRange = async (range: any, options: any) => {
         if (findRange.Find.Execute(pSeq)) {
             findRange.Select();
             sel.Range.Delete();
-            const seqField = doc.Fields.Add(sel.Range, 0, 'SEQ Equation \\s 1', false);
+            const seqField = doc.Fields.Add(sel.Range, 0, `SEQ ${label} \\s 1`, false);
             insertPos = seqField.Range.End;
         }
     } else {
 
         // 简单模式直接插入 SEQ 域
-        const seqField = doc.Fields.Add(doc.Range(insertPos, insertPos), 0, 'SEQ Equation', false);
+        const seqField = doc.Fields.Add(doc.Range(insertPos, insertPos), 0, `SEQ ${label}`, false);
         insertPos = seqField.Range.End;
     }
 
