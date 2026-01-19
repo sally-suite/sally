@@ -660,7 +660,7 @@ export const AddChart = async (option: AddChartOption) => {
                 throw new Error("Plese input right title.");
             }
             const ranges = titleCols.map(({ col, title }) => {
-                const addr = columnNum2letter(col - 1) + (row + 1) + ':' + columnNum2letter(col - 1) + ((row + 1) + numRows - 1);
+                const addr = columnNum2letter(col - 1) + (row + 1) + ':' + columnNum2letter(col - 1) + (row + numRows - 1);
                 const range = sheet.getRange(addr);
                 return {
                     title,

@@ -12,7 +12,6 @@ import taskExecListPrompt from 'chat-list/service/react/task_exec_list.md';
 import userApi from '@api/user';
 import conversationCompressionPrompt from './prompts/conversation_compression_prompt.md'
 import getToolSchema from "chat-list/tools/tool/get_tool_schema";
-import executeTool from "chat-list/tools/tool/execute_tool";
 
 export interface IModelConfig {
     model?: GptModel;
@@ -1243,31 +1242,14 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
         setTyping(true);
         setStatus('typing');
-        const { tools = [], toolMap, toolDescription } = this.buildAllTools();
-        let instruction = this.instruction;
-        if (toolDescription) {
-            instruction += `\n\n## All available tools:\n${toolDescription}\n\nRULES:\n\nRemember **call get_tools_config to get tools config**,then **call run_tool to use tools**`;
-        }
+        const { tools: initTools = [] } = this.buildAllTools();
+
         let dataContext = '';
         if (this.injectContext) {
-            const additionalContext = await this.injectContext();
-            instruction = `${this.instruction}\n\n${additionalContext}`;
-            dataContext = additionalContext;
+            dataContext = await this.injectContext();
         }
 
         const tarModel = options.model || model;
-
-        if (i18n.resolvedLanguage) {
-            instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
-        }
-
-        const context: IMessageBody[] = []
-        if (IsSupportSystemRoleModel(tarModel)) {
-            context.push({
-                role: 'system',
-                content: instruction
-            })
-        }
 
         if (this.memory.length > (options.maxMemoryLength || 30)) {
             this.memory = await this.summaryHistory(this.memory);
@@ -1275,7 +1257,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const userMsg = await this.prepareMessage(message);
         this.push({
             role: 'user',
-            content: tools.length == 0 ? userMsg.content : `<user_input>\n\n${userMsg.content}\n\n</user_input>`,
+            content: initTools.length == 0 ? userMsg.content : `<user_input>\n\n${userMsg.content}\n\n</user_input>`,
             key: message._id
         });
 
@@ -1292,6 +1274,26 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
                 setTyping(true);
                 setStatus('typing');
+
+                const { tools = [], toolMap, toolDescription } = this.buildAllTools();
+                let instruction = this.instruction;
+                if (toolDescription) {
+                    instruction += `\n\n## All available tools:\n${toolDescription}\n\nIMPORTANT RULES:\n\nIf you want to use a tool that is not in the list, you can first call **get_tool_schema** to get scheme of it. \n**You can only use 3 tools at the same time.**`;
+                }
+                if (dataContext) {
+                    instruction += `\n\n${dataContext}`;
+                }
+                if (i18n.resolvedLanguage) {
+                    instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
+                }
+
+                const context: IMessageBody[] = []
+                if (IsSupportSystemRoleModel(tarModel)) {
+                    context.push({
+                        role: 'system',
+                        content: instruction
+                    })
+                }
 
                 const tool_status = this.memory.filter(p => p.role == 'tool').map((task) => {
                     return `tool ${task.tool_call_id}, status:done`;

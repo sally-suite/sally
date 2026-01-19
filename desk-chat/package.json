@@ -29,7 +29,7 @@
     "type": "git",
     "url": ""
   },
-  "author": "Sally Team",
+  "author": "Sally Team <sally-suite@hotmail.com>",
   "license": "ISC",
   "dependencies": {
     "next": "^15.3.5",
