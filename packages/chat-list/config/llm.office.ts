@@ -74,7 +74,7 @@ export const VISION_MODEL_LIST = [
 ];
 
 
-export const DEFAULT_MODEL = 'gpt-4o-mini';
+export const DEFAULT_MODEL = 'deepseek-chat';
 export const DEFAULT_VISION_MODEL = 'gpt-4o-mini';
 
 export default VISION_MODEL_LIST;
