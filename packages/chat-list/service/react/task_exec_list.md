@@ -32,7 +32,8 @@ Please refer to your role definition and chat history to reply to me. Please mak
    - Never invoke the same tool twice for identical purposes
    - Ensure each task has a unique identifier
    - Never invoke the tool that is not in available-tools
-   - If there is no tool schema in available-tools,first use `get_tool_schema` to get tool schema
+   - If there is no tool schema in available-tools, YOU MUST ALWAY use `get_tool_schema` to get tool schema.
+   - DO NOT generate function call if you can not find schema in available-tools.
 
 3. Result Processing
 
@@ -61,7 +62,7 @@ Please refer to your role definition and chat history to reply to me. Please mak
 - The info string of JSON code block must be `action`
 - Invoke one tool at a time
 - Never invoke the tool that is not in available-tools
-- If there is no tool schema in available-tools,first use `get_tool_schema` to get tool schema
+- If there is no tool schema in available-tools, YOU MUST ALWAY use `get_tool_schema` to get tool schema.
 
 ## Response Format
 
@@ -81,7 +82,7 @@ Requirements:
 2. In all LaTeX formulas, any underscores (e.g., in variable names like "cosine*similarity") must be escaped using `\\*` to avoid LaTeX errors.
 3. All backslashes must be double-escaped (i.e., `\\\\`) to ensure valid JSON syntax.
 4. Ensure the entire output is valid JSON and can be parsed and rendered correctly.
-5. First use `get_tool_schema` to get tool schema
+5. If there is no tool schema in available-tools, YOU MUST ALWAY use `get_tool_schema` to get tool schema.
 
 OUTPUT SAMPLE:
 

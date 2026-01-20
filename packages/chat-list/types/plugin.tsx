@@ -1426,8 +1426,20 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
                     });
                     const toolCalls = tool_calls.filter(p => toolMap[p.function.name]);
-                    if (toolCalls && toolCalls.length > 0) {
-                        await this.handleToolCall(message, { ...result, tool_calls: toolCalls }, toolMap, dataContext);
+                    const allowedToolNames = tools.map((t: any) => t.function.name);
+                    const validCalls = toolCalls.filter(p => allowedToolNames.includes(p.function.name));
+                    const invalidCalls = toolCalls.filter(p => !allowedToolNames.includes(p.function.name));
+
+                    if (invalidCalls.length > 0) {
+                        const invalidNames = invalidCalls.map(p => p.function.name).join(', ');
+                        this.push({
+                            role: 'user',
+                            content: `You can't use tool ${invalidNames} before you get schema of it, you must use 'get_tool_schema' to load schema first.`
+                        });
+                    }
+
+                    if (validCalls && validCalls.length > 0) {
+                        await this.handleToolCall(message, { ...result, tool_calls: validCalls }, toolMap, dataContext);
                     }
 
                 } else {
