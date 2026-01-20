@@ -1059,6 +1059,14 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         // this.push({ role: 'assistant', content: result.content })
                         appendMsg(this.buildChatMessage(result.content));
                     }
+                    const invalidCalls = result.tool_calls.filter(p => !toolMap[p.function.name] && !this.agents.includes(p.function.name));
+                    if (invalidCalls.length > 0) {
+                        const invalidNames = invalidCalls.map(p => p.function.name).join(', ');
+                        this.push({
+                            role: 'user',
+                            content: `You can't use tool ${invalidNames} before you get schema of it, you must use 'get_tool_schema' to load schema first.`
+                        });
+                    }
                     const toolCalls = result.tool_calls.filter(p => toolMap[p.function.name]);
                     if (toolCalls && toolCalls.length > 0) {
                         await this.handleToolCall(message, { ...result, tool_calls: toolCalls }, toolMap, dataContext);
@@ -1094,6 +1102,14 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         return this.buildChatMessage(result.content);
                     }
                 } else if (result.tool_calls && result.tool_calls.length > 0) {
+                    const invalidCalls = result.tool_calls.filter(p => !toolMap[p.function.name] && !this.agents.includes(p.function.name));
+                    if (invalidCalls.length > 0) {
+                        const invalidNames = invalidCalls.map(p => p.function.name).join(', ');
+                        this.push({
+                            role: 'user',
+                            content: `You can't use tool ${invalidNames} before you get schema of it, you must use 'get_tool_schema' to load schema first.`
+                        });
+                    }
                     const toolCalls = result.tool_calls.filter(p => toolMap[p.function.name]);
                     if (toolCalls && toolCalls.length > 0) {
                         await this.handleToolCall(message, { ...result, tool_calls: toolCalls }, toolMap, dataContext);
