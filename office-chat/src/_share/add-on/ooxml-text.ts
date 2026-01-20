@@ -49,3 +49,30 @@ export async function getDocumentSelectedText(): Promise<string | null> {
         return selectionData.plainText;
     }
 }
+
+/**
+ * 获取整个文档的文本
+ */
+export async function getDocumentAllText(): Promise<string> {
+    return await Word.run(async (context) => {
+        const selection = context.document.body;
+        selection.load(['text']);
+        await context.sync();
+
+        if (selection.text.length === 0) {
+            return "";
+        }
+
+        try {
+            const ooxml = selection.getOoxml();
+            await context.sync();
+            const content = await convertFlatOpcToMarkdown(ooxml.value, {
+                imageMode: 'skip'
+            })
+            return content;
+        } catch (error) {
+            console.error("处理Office内容时出错:", error);
+            return selection.text;
+        }
+    });
+}

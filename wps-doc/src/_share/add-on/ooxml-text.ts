@@ -67,3 +67,31 @@ export async function getDocumentSelectedText(): Promise<string | null> {
         return selectionData.plainText;
     }
 }
+
+/**
+ * 获取整个文档的文本
+ */
+export async function getDocumentAllText(): Promise<string> {
+    try {
+        const app = wps.WpsApplication() as typeof window.Application;
+        const document = app.ActiveDocument;
+
+        // 获取选中范围
+        const range = document.Content;
+        const plainText = range.Text;
+        const xmlContent = range.WordOpenXML;
+
+        try {
+            const content = await convertFlatOpcToMarkdown(xmlContent, {
+                imageMode: 'skip'
+            })
+            return content;
+        } catch (error) {
+            console.error("处理Office内容时出错:", error);
+            return plainText;
+        }
+    } catch (error) {
+        console.error("获取WPS选择数据时出错:", error);
+        return ""
+    }
+}

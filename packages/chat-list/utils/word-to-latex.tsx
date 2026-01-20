@@ -432,16 +432,19 @@ class OOXMLConverter {
                     text = text.trim();
 
                     if (!text && imageIds.length === 0) continue;
-
                     // 根据样式生成 Markdown
-                    if (style.includes('Heading1')) {
+                    if (style == '1' || style == 'Heading1') {
                         result += `# ${text}\n\n`;
-                    } else if (style.includes('Heading2')) {
+                    } else if (style == '2' || style == 'Heading2') {
                         result += `## ${text}\n\n`;
-                    } else if (style.includes('Heading3')) {
+                    } else if (style == '3' || style == 'Heading3') {
                         result += `### ${text}\n\n`;
-                    } else if (style.includes('Heading4')) {
+                    } else if (style == '4' || style == 'Heading4') {
                         result += `#### ${text}\n\n`;
+                    } else if (style == '5' || style == 'Heading5') {
+                        result += `##### ${text}\n\n`;
+                    } else if (style == '6' || style == 'Heading6') {
+                        result += `###### ${text}\n\n`;
                     } else if (isNumbered) {
                         result += `1. ${text}\n`;
                     } else if (text) {

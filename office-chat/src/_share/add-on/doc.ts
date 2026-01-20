@@ -6,7 +6,7 @@ import { insertMarkdown, insertFootnoteToDoc } from './mark-katex'
 import { Footnote, ParagraphStyle } from "chat-list/types/api/doc";
 import { runCode } from "./code";
 import { convertBase64ToOoxml } from 'chat-list/utils/word-to-ooxml'
-import { getDocumentSelectedText } from './ooxml-text'
+import { getDocumentSelectedText, getDocumentAllText } from './ooxml-text'
 import { WordStyleConfig } from "chat-list/types/word-style";
 
 const doc = {
@@ -242,12 +242,7 @@ export const getSelectedText = async (): Promise<string> => {
 }
 
 export const getDocumentContent = async () => {
-    return Word.run(async (context) => {
-        const body = context.document.body;
-        body.load(['text', 'styleBuiltIn']);
-        await context.sync();
-        return body.text;
-    })
+    return await getDocumentAllText();
 }
 
 export const registSelectEvent = (callback: (text: string) => void) => {

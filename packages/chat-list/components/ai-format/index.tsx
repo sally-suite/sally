@@ -68,7 +68,6 @@ export default function WordTypographyPlugin() {
             // const data = await WordApiService.analyzeDocument()
             // setDocumentData(data)
             await WordApiService.analyzeDocument(headLevel, (data: DocumentData) => {
-                console.log(data)
                 setDocumentData(data)
                 const heads = data.headings
                 if (!heads || heads.length === 0) {

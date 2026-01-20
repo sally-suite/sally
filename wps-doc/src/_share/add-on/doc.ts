@@ -3,7 +3,7 @@
 import { ITableOption } from "chat-list/types/api/sheet";
 import { insertMarkdown, insertFootnoteToDoc, insertOoxml } from './mark-katex'
 import { Footnote } from "chat-list/types/api/doc";
-import { getDocumentSelectedText } from './ooxml-text'
+import { getDocumentSelectedText, getDocumentAllText } from './ooxml-text'
 import { convertBase64ToOoxml } from 'chat-list/utils/word-to-ooxml'
 import { WordStyleConfig } from "chat-list/types/word-style";
 declare const wps: any;
@@ -367,14 +367,7 @@ export const runCode = async (code: string) => {
  * @returns 文档内容文本
  */
 export const getDocumentContent = async (): Promise<string> => {
-    try {
-        const app = wps.WpsApplication() as typeof window.Application;
-        const document = app.ActiveDocument;
-        return document.Content.Text;
-    } catch (error) {
-        console.error("获取文档内容失败:", error);
-        return "";
-    }
+    return await getDocumentAllText();
 };
 
 /**

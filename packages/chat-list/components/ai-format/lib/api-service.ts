@@ -239,10 +239,18 @@ export class WordApiService {
     if (!selectedText) {
       selectedText = await docApi.getDocumentContent();
     }
+    if (!selectedText) {
+      if (callback) {
+        callback({
+          title: '',
+          headings: [],
+        });
+      }
+      return;
+    }
     await analyzeDocumentTitles(selectedText, headLevel, (done, result) => {
       const content = extractCodeFromMd(result.content);
       const title = parseTitle(content);
-      console.log("title", title);
       const titles = parseXmlToTitles(content);
       if (callback) {
         callback({
