@@ -145,6 +145,7 @@ export interface IEmailService {
     // 获取历史邮件相关
     getRecentEmailHistory?: (days?: number, maxResults?: number) => Promise<EmailHistoryResult>;
     getEmailFullContent?: (emailId: string) => Promise<string>;
+    searchEmail?: (keyword: string, maxResults?: number) => Promise<EmailHistoryItem[]>;
 
     // 待办任务相关
     createTodoTask?: (task: TodoTask) => Promise<TodoTaskResult>;

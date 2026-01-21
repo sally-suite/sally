@@ -2,7 +2,7 @@ import { ITableOption } from "chat-list/types/api/sheet";
 import { buildHtml, sleep } from "chat-list/utils";
 import { getOutlookHost } from './utils';
 import { insertHtml, insertMarkdown } from "./mark-katex";
-import { AttachmentResult } from 'chat-list/types/api/email'
+import { AttachmentResult, EmailHistoryItem } from 'chat-list/types/api/email'
 import { parseDocument } from "chat-list/utils/file";
 
 
@@ -298,3 +298,20 @@ export async function getEmailFullContent(emailId: string): Promise<string> {
     const content = await outlook.getEmailFullContent(emailId);
     return content || '';
 }
+
+/**
+ * 搜索邮件
+ * @param keyword 搜索关键字
+ * @param maxResults 最多返回数量，默认 50
+ * @returns {Promise<EmailHistoryItem[]>} 搜索结果
+ */
+export const searchEmail = async (keyword: string, maxResults: number = 50): Promise<EmailHistoryItem[]> => {
+    const outlook = getOutlookHost();
+    // 检查接口是否存在
+    if (!outlook.searchEmail) {
+        throw new Error('The search interface is not available. Your version may be outdated. Please upgrade to the latest version.');
+    }
+    const resultJson = await outlook.searchEmail(keyword, maxResults);
+    const result = JSON.parse(resultJson);
+    return result;
+};

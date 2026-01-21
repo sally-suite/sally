@@ -826,3 +826,62 @@ export const getEmailFullContent = async (emailId: string): Promise<string> => {
     }
 };
 
+/**
+ * 搜索邮件
+ * @param keyword 搜索关键字
+ * @param maxResults 最多返回数量，默认 50
+ * @returns {Promise<EmailHistoryItem[]>} 搜索结果
+ */
+export const searchEmail = async (keyword: string, maxResults: number = 50): Promise<EmailHistoryItem[]> => {
+    try {
+        const accessToken = await getGraphAccessToken();
+        const graphEndpoint = `https://graph.microsoft.com/v1.0/me/messages`;
+
+        // 构建查询参数
+        // 注意：使用了 $search 时，$filter 可能受限，且 $orderby 默认按相关性排序
+        const params = new URLSearchParams({
+            $search: `"${keyword}"`,
+            $top: maxResults.toString(),
+            $select: 'id,subject,from,toRecipients,receivedDateTime,sentDateTime,bodyPreview,hasAttachments,importance,isRead,conversationId'
+        });
+
+        const response = await fetch(`${graphEndpoint}?${params.toString()}`, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${accessToken}`,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Graph API 搜索请求失败: ${response.status} ${response.statusText}`);
+        }
+
+        const data = await response.json();
+
+        // 转换为统一格式
+        return data.value.map((email: any) => ({
+            id: email.id,
+            subject: email.subject || '(无主题)',
+            from: {
+                name: email.from?.emailAddress?.name || '',
+                email: email.from?.emailAddress?.address || ''
+            },
+            to: email.toRecipients?.map((recipient: any) => ({
+                name: recipient.emailAddress?.name || '',
+                email: recipient.emailAddress?.address || ''
+            })) || [],
+            receivedDateTime: email.receivedDateTime,
+            sentDateTime: email.sentDateTime,
+            bodyPreview: email.bodyPreview || '',
+            hasAttachments: email.hasAttachments || false,
+            importance: email.importance || 'normal',
+            isRead: email.isRead || false,
+            conversationId: email.conversationId || ''
+        }));
+    } catch (error) {
+        console.error('搜索邮件失败:', error);
+        throw new Error(`搜索邮件失败: ${error instanceof Error ? error.message : '未知错误'}`);
+    }
+};
+

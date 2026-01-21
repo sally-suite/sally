@@ -17,7 +17,8 @@ import {
   deselect,
   getAttachments,
   getRecentEmailHistory,
-  getEmailFullContent
+  getEmailFullContent,
+  searchEmail
 } from '../add-on/outlook'
 
 import {
@@ -61,6 +62,7 @@ class EmailService implements IEmailService {
   getAttachments = getAttachments;
   getRecentEmailHistory = getRecentEmailHistory;
   getEmailFullContent = getEmailFullContent;
+  searchEmail = searchEmail;
 
   createTodoTask = createTodoTask;
   getTodoTasks = getTodoTasks;
