@@ -1,1 +1,1 @@
-Move one or more emails to a specific folder. Requires the ID or list of IDs of the emails to move and the ID of the destination folder.
+Moves emails to a specified folder in batch. Requires a list of email IDs and the destination folder ID.

@@ -968,7 +968,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
 
-        let loopCount = 10;
+        let loopCount = 15;
         let isStream = false;
         // if api dos not support stream,use this var to know if it is stream
         try {
@@ -1295,7 +1295,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
 
-        let loopCount = 10;
+        let loopCount = 15;
         try {
             while (loopCount-- > 0) {
                 if (this.context.mute) {
