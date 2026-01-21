@@ -33,6 +33,12 @@ import {
   getCalendarEvents
 } from '../add-on/outlook-calendar'
 
+import {
+  moveEmail,
+  createMailFolder,
+  getMailFolders
+} from '../add-on/outlook-folder'
+
 
 class EmailService implements IEmailService {
   insertTable = insertTable;
@@ -62,6 +68,10 @@ class EmailService implements IEmailService {
   updateCalendarEvent = updateCalendarEvent;
   deleteCalendarEvent = deleteCalendarEvent;
   getCalendarEvents = getCalendarEvents;
+
+  moveEmail = moveEmail;
+  createMailFolder = createMailFolder;
+  getMailFolders = getMailFolders;
 }
 
 export default new EmailService();

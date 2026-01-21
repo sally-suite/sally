@@ -112,6 +112,18 @@ export interface CalendarEventResult extends CalendarEvent {
     };
 }
 
+/**
+ * 邮件文件夹
+ */
+export interface MailFolder {
+    id: string;
+    displayName: string;
+    parentFolderId?: string;
+    childFolderCount?: number;
+    unreadItemCount?: number;
+    totalItemCount?: number;
+}
+
 export interface IEmailService {
     getAttachments: () => Promise<AttachmentResult[]>;
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
@@ -145,6 +157,11 @@ export interface IEmailService {
     getCalendarEvents?: (startDateTime?: string, endDateTime?: string) => Promise<CalendarEventResult[]>;
     updateCalendarEvent?: (eventId: string, updates: Partial<CalendarEvent>) => Promise<CalendarEventResult>;
     deleteCalendarEvent?: (eventId: string) => Promise<void>;
+
+    // 文件夹操作
+    getMailFolders?: () => Promise<MailFolder[]>;
+    moveEmail?: (emailId: string, folderId: string) => Promise<void>;
+    createMailFolder?: (displayName: string) => Promise<MailFolder>;
 }
 
 

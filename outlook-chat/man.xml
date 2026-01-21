@@ -28,13 +28,13 @@
   <FormSettings>
     <Form xsi:type="ItemRead">
       <DesktopSettings>
-        <SourceLocation DefaultValue="https://localhost:3001/email-chat/index.html" />
+        <SourceLocation DefaultValue="https://localhost:3001/email-read-v2/index.html" />
         <RequestedHeight>250</RequestedHeight>
       </DesktopSettings>
     </Form>
     <Form xsi:type="ItemEdit">
       <DesktopSettings>
-        <SourceLocation DefaultValue="https://localhost:3001/email-chat/index.html" />
+        <SourceLocation DefaultValue="https://localhost:3001/email-chat-v2/index.html" />
       </DesktopSettings>
     </Form>
   </FormSettings>
@@ -110,8 +110,8 @@
         </bt:Images>
         <bt:Urls>
           <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://localhost:3001" />
-          <bt:Url id="MailChat.Url" DefaultValue="https://localhost:3001/email-chat/index.html" />
-          <bt:Url id="MailRead.Url" DefaultValue="https://localhost:3001/email-read/index.html" />
+          <bt:Url id="MailChat.Url" DefaultValue="https://localhost:3001/email-chat-v2/index.html" />
+          <bt:Url id="MailRead.Url" DefaultValue="https://localhost:3001/email-read-v2/index.html" />
         </bt:Urls>
         <bt:ShortStrings>
           <bt:String id="GetStarted.Title" DefaultValue="Get started with your Sally for Outlook!" />
@@ -128,7 +128,7 @@
       </Resources>
       <WebApplicationInfo>
         <Id>d421ac7a-557d-40cd-b03f-72e4d3b05b3e</Id>
-        <Resource>api://localhost:3001/d421ac7a-557d-40cd-b03f-72e4d3b05b3e</Resource>
+        <Resource>https://localhost:3001</Resource>
         <Scopes>
           <Scope>openid</Scope>
           <Scope>profile</Scope>
