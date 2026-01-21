@@ -12,6 +12,9 @@ import taskExecListPrompt from 'chat-list/service/react/task_exec_list.md';
 import userApi from '@api/user';
 import conversationCompressionPrompt from './prompts/conversation_compression_prompt.md'
 import getToolSchema from "chat-list/tools/tool/get_tool_schema";
+import Ajv from "ajv";
+
+const ajv = new Ajv();
 
 export interface IModelConfig {
     model?: GptModel;
@@ -522,6 +525,16 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const args = JSON.parse(tool_call.function.arguments);
         const name = tool_call.function.name;
         const tool = toolMap[name];
+        if (tool.parameters) {
+            console.log('tool.parameters', tool.parameters)
+            const validate = ajv.compile(tool.parameters);
+            console.log('tool.args', args)
+            const valid = validate(args);
+            console.log('tool.valid', valid)
+            if (!valid) {
+                return `${name} argument validation failed:\n${ajv.errorsText(validate.errors)}`;
+            }
+        }
         const displayName = tool.displayName || snakeToWords(name, false);
         let msg = displayName;
         let execToolName;
