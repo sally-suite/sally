@@ -71,7 +71,6 @@ const LeftNavigation = () => {
                         >
                             <Tooltip tip={item.name} align='center' side='left'>
                                 <Avatar icon={item.icon} height={24} width={24} />
-
                             </Tooltip>
                         </div>
                     );

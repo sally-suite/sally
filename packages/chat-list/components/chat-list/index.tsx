@@ -243,7 +243,7 @@ const App = (props: IChatListProps) => {
 
   if (loading) {
     return (
-      <div className={cn('flex flex-col h-screen relative bg-white', className)}>
+      <div className={cn('flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white items-center justify-center', className)}>
         <Loading />
       </div>
     );

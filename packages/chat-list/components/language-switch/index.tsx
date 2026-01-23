@@ -45,7 +45,6 @@ export default function index() {
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Globe2 width={16} height={16} className="ml-2 cursor-pointer" />
-
                 </DropdownMenuTrigger>
                 <DropdownMenuContent >
                     {

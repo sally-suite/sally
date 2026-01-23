@@ -1,6 +1,6 @@
 import React from 'react';
 import useChatState from 'chat-list/hook/useChatState';
-import { Bookmark, MessageSquarePlus, Twitter, Youtube, History } from 'lucide-react';
+import { Bookmark, MessageSquarePlus, Twitter, Youtube, History, Settings2 } from 'lucide-react';
 import AgentPanel from 'chat-list/components/agent-panel';
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
@@ -20,6 +20,9 @@ export default function index() {
     const onClickHistory = () => {
         navigate(`/history/${plugin.action}`);
     }
+    const gotoSetting = () => {
+        navigate(`/setting/${plugin.id}`);
+    };
     return (
         <div className={cn('w-full relative z-20 border-b shadow',
             // (open) ? "h-10" : " h-0"
@@ -50,6 +53,17 @@ export default function index() {
                     </div>
                 </Tooltip>
                 <div className='flex-1'></div>
+                {
+                    plugin.id && (
+                        <div
+                            className=' w-auto border-none px-1 py-3 cursor-pointer '
+                            onClick={gotoSetting}
+                        >
+                            <Settings2 height={18} width={18} />
+                        </div>
+                    )
+                }
+
                 {
                     messages.length > 0 && (
                         <Button icon={MessageSquarePlus} className='w-auto sm:w-auto h-6' variant='secondary' onClick={newChat} >
