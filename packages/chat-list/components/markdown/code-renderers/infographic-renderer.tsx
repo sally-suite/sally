@@ -2,7 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { BaseCodeRenderer, CodeRendererProps } from './base-renderer';
 import { ChevronDown } from 'lucide-react';
 import { Infographic } from '@antv/infographic';
-import { Popover, PopoverTrigger, PopoverContent } from '../../ui/popover';
+import Modal from '../../modal';
+import { InfographicToolbar } from '../code-toolbars';
 
 /**
  * Template definition interface
@@ -25,13 +26,19 @@ export class InfographicCodeRenderer extends BaseCodeRenderer {
     renderContent(props: CodeRendererProps): React.ReactNode {
         return <InfographicContent {...props} />;
     }
+
+    renderToolbar(props: CodeRendererProps): React.ReactNode {
+        // Toolbar is rendered within InfographicContent component
+        return null;
+    }
 }
 
 /**
  * Component to render infographic content
  */
-const InfographicContent: React.FC<CodeRendererProps> = ({ script }) => {
+const InfographicContent: React.FC<CodeRendererProps> = ({ script, docType }) => {
     const [currentDSL, setCurrentDSL] = useState('');
+    const [open, setOpen] = useState(false);
 
     // Extract the infographic DSL from script
     const infographicDSL = extractInfographicDSL(script);
@@ -52,26 +59,38 @@ const InfographicContent: React.FC<CodeRendererProps> = ({ script }) => {
     const handleTemplateSelect = (templateId: string) => {
         const newDSL = replaceTemplateName(currentDSL, templateId);
         setCurrentDSL(newDSL);
+        setOpen(false);
+    };
+
+    const handleClose = () => {
+        setOpen(false);
     };
 
     return (
         <div className="mt-2 border border-gray-200 rounded-lg overflow-hidden">
             {/* Main infographic rendering area */}
             <div className="p-4 bg-white">
-                <InfographicRenderer dsl={currentDSL} />
+                <InfographicRenderer dsl={currentDSL} docType={docType} />
             </div>
 
-            {/* Show more button with Popover */}
+            {/* Show more button with Modal */}
             <div className="border-t border-gray-200 bg-gray-50 p-3">
-                <Popover>
-                    <PopoverTrigger asChild>
-                        <button className="flex items-center justify-center w-full py-2 px-4 text-sm text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
-                            <ChevronDown className="w-4 h-4 mr-2" />
-                            查看更多模板
-                        </button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto max-w-2xl" align='center' side='bottom'>
-                        <div className="grid grid-cols-4 gap-4">
+                <button
+                    onClick={() => setOpen(true)}
+                    className="flex items-center justify-center w-full py-2 px-4 text-sm text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
+                >
+                    <ChevronDown className="w-4 h-4 mr-2" />
+                    查看更多模板
+                </button>
+                <Modal
+                    open={open}
+                    title="查看更多模板"
+                    showClose={true}
+                    onClose={handleClose}
+                    showConfirm={false}
+                >
+                    <div className='max-w-[80vw] overflow-auto' style={{ maxHeight: '80vh' }}>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             {relatedTemplates.map((template) => (
                                 <TemplateGalleryItem
                                     key={template.id}
@@ -81,8 +100,8 @@ const InfographicContent: React.FC<CodeRendererProps> = ({ script }) => {
                                 />
                             ))}
                         </div>
-                    </PopoverContent>
-                </Popover>
+                    </div>
+                </Modal>
             </div>
         </div>
     );
@@ -119,7 +138,7 @@ const TemplateGalleryItem: React.FC<{
 /**
  * Infographic renderer component using @antv/infographic
  */
-const InfographicRenderer: React.FC<{ dsl: string; preview?: boolean }> = ({ dsl, preview = false }) => {
+const InfographicRenderer: React.FC<{ dsl: string; preview?: boolean; docType?: string }> = ({ dsl, preview = false, docType }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const infographicRef = useRef<Infographic | null>(null);
 
@@ -186,7 +205,12 @@ const InfographicRenderer: React.FC<{ dsl: string; preview?: boolean }> = ({ dsl
         );
     }
 
-    return <div ref={containerRef} className={`w-full h-full ${preview ? 'min-h-[32px]' : ''}`} />;
+    return (
+        <>
+            <div ref={containerRef} className={`w-full h-full ${preview ? 'min-h-[32px]' : ''}`} />
+            {!preview && <InfographicToolbar containerRef={containerRef} docType={docType || 'chat'} />}
+        </>
+    );
 };
 
 /**

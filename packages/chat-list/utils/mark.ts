@@ -10,6 +10,7 @@ import remarkStringify from 'remark-stringify';
 import remarkEchart from './remark-echart';
 import remarkSvgInline from './remark-svg';
 import remarkGfm from 'remark-gfm';
+import remarkInfographic from './remark-infographic';
 import { unified } from 'unified';
 import { renderEChart } from './chart'
 import { visit } from 'unist-util-visit';
@@ -336,6 +337,7 @@ const buildHtmlWithKatex = async (text: string): Promise<string> => {
             // height: 600,
             // width: 800,
         } as any)
+        .use(remarkInfographic as any)
         .use(preserveHtmlPlugin)
         .use(remarkRehype, {
             allowDangerousHtml: true,
@@ -370,6 +372,7 @@ const buildHtmlWithMathjax = async (text: string) => {
             // height: 600,
             // width: 800,
         } as any)
+        .use(remarkInfographic as any)
         .use(preserveHtmlPlugin)
         .use(remarkRehype, {
             allowDangerousHtml: true,
