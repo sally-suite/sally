@@ -117,7 +117,6 @@ async function renderInfographicToSVG(dsl: string, width: number, height: number
                         const dataUrl = await (infographic).toDataURL({
                             type: 'png',
                         });
-                        console.log(dataUrl)
                         document.body.removeChild(container);
                         infographic.destroy();
 

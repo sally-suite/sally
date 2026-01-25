@@ -16,6 +16,9 @@ const TextSelectionToolbar = () => {
 
     useEffect(() => {
         const handleMouseUp = (e: MouseEvent) => {
+            if ((e.target as HTMLElement).closest('svg')) {
+                return;
+            }
             setTimeout(() => {
                 const selection = window.getSelection();
                 const text = selection.toString().trim();

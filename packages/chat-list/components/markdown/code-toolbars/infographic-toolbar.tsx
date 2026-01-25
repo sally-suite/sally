@@ -6,10 +6,13 @@ import { copyByClipboard, svgAsPng } from 'chat-list/utils';
 import sheetApi from '@api/sheet';
 import slideApi from '@api/slide';
 import docApi from '@api/doc';
+import { Infographic } from '@antv/infographic';
 
 interface InfographicToolbarProps {
     containerRef: React.RefObject<HTMLDivElement>;
+    infographicRef: React.RefObject<Infographic>;
     docType: string;
+    dsl: string;
 }
 
 /**
@@ -17,6 +20,8 @@ interface InfographicToolbarProps {
  * Provides insert and copy infographic functionality
  */
 export const InfographicToolbar: React.FC<InfographicToolbarProps> = ({
+    dsl,
+    infographicRef,
     containerRef,
     docType,
 }) => {
@@ -24,24 +29,38 @@ export const InfographicToolbar: React.FC<InfographicToolbarProps> = ({
     const { t } = useTranslation();
 
     const insertToDoc = async () => {
-        const svg = containerRef.current?.childNodes[0] as SVGElement;
-        if (!svg) return;
+        // const svg = containerRef.current?.childNodes[0] as SVGElement;
+        // if (!svg) return;
 
-        const { data } = await svgAsPng(svg, 4);
-        const rect = svg.getBoundingClientRect();
-        const width = rect.width;
-        const height = rect.height;
+        // const { data } = await svgAsPng(svg, 4);
+        // const rect = svg.getBoundingClientRect();
+        // const width = rect.width;
+        // const height = rect.height;
 
+        // if (docType === 'sheet') {
+        //     await sheetApi.insertImage(data, width, height);
+        // } else if (docType === 'doc') {
+        //     if (height > width * 1.5) {
+        //         await docApi.insertImage(data, width, height);
+        //     } else {
+        //         await docApi.insertImage(data);
+        //     }
+        // } else if (docType === 'slide') {
+        //     await slideApi.insertImage(data, width, height);
+        // }
+        const data = await infographicRef.current.toDataURL({
+            type: 'png'
+        });
         if (docType === 'sheet') {
-            await sheetApi.insertImage(data, width, height);
+            await sheetApi.insertImage(data);
         } else if (docType === 'doc') {
-            if (height > width * 1.5) {
-                await docApi.insertImage(data, width, height);
-            } else {
-                await docApi.insertImage(data);
-            }
+            // if (height > width * 1.5) {
+            //     await docApi.insertImage(data, width, height);
+            // } else {
+            await docApi.insertImage(data);
+            // }
         } else if (docType === 'slide') {
-            await slideApi.insertImage(data, width, height);
+            await slideApi.insertImage(data);
         }
     };
 

@@ -156,28 +156,40 @@ const InfographicRenderer: React.FC<{ dsl: string; preview?: boolean; docType?: 
         }
 
         try {
-            // Create infographic instance with container config
-            const infographic = new Infographic({
-                container: containerRef.current,
-                width: '100%',
-                height: '100%',
-                editable: false,
-            });
 
-            infographicRef.current = infographic;
+            if (!infographicRef.current) {
+                infographicRef.current = new Infographic({
+                    container: containerRef.current,
+                    width: '100%',
+                    height: '100%',
+                    editable: false,
+                });
+                infographicRef.current.render(dsl);
+            } else {
+                infographicRef.current.update(dsl);
+            }
+            // Create infographic instance with container config
+            // const infographic = new Infographic({
+            //     container: containerRef.current,
+            //     width: '100%',
+            //     height: '100%',
+            //     editable: false,
+            // });
+
+            // infographicRef.current = infographic;
 
             // Render the DSL to the infographic
-            infographic.render(dsl);
+
 
             return () => {
-                if (infographicRef.current) {
-                    try {
-                        infographicRef.current.destroy();
-                    } catch (error) {
-                        console.error('Error destroying infographic:', error);
-                    }
-                    infographicRef.current = null;
-                }
+                // if (infographicRef.current) {
+                //     try {
+                //         infographicRef.current.destroy();
+                //     } catch (error) {
+                //         console.error('Error destroying infographic:', error);
+                //     }
+                //     infographicRef.current = null;
+                // }
             };
         } catch (error) {
             console.error('Error initializing infographic:', error);
@@ -208,7 +220,7 @@ const InfographicRenderer: React.FC<{ dsl: string; preview?: boolean; docType?: 
     return (
         <>
             <div ref={containerRef} className={`w-full h-full ${preview ? 'min-h-[32px]' : ''}`} />
-            {!preview && <InfographicToolbar containerRef={containerRef} docType={docType || 'chat'} />}
+            {!preview && <InfographicToolbar dsl={dsl} infographicRef={infographicRef} containerRef={containerRef} docType={docType || 'chat'} />}
         </>
     );
 };
