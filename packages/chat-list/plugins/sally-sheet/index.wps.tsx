@@ -261,11 +261,11 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     //     return;
     //   }
     // }
-    const sheetInfo = await sheetApi.getSheetInfo();
-    if (sheetInfo) {
-      const activeRange = sheetInfo.activeRange;
-      await sheetApi.activeSheet(sheetInfo.current, activeRange);
-    }
+    // const sheetInfo = await sheetApi.getSheetInfo();
+    // if (sheetInfo) {
+    //   const activeRange = sheetInfo.activeRange;
+    //   await sheetApi.activeSheet(sheetInfo.current, activeRange);
+    // }
     return await super.onReceive(message);
   };
 }
