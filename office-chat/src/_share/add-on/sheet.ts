@@ -1543,7 +1543,7 @@ const chartMap: { [x: string]: any } = {
 };
 
 
-export async function createPivotSheet({
+export async function createPivotSheet5({
     title = '',
     source_range = '',
     rows = [],
@@ -1705,7 +1705,7 @@ export async function createPivotSheet({
             await context.sync();
 
             const rang = await pivotSheet.getUsedRange(true);
-            rang.load('values');
+            rang.load(['values', 'address']);
             await context.sync();
 
             sheet.activate();
@@ -1714,7 +1714,8 @@ export async function createPivotSheet({
             return {
                 pivotSheetName: pivotSheet.name,
                 pivotTableName: title,
-                values: rang.values
+                values: rang.values,
+                address: rang.address,
                 // valueColumns: valueColumns  // 返回值列的索引信息
             };
 
@@ -1726,21 +1727,288 @@ export async function createPivotSheet({
     });
 }
 
-export async function createPivotChart({
-    pivotSheetName = '',
-    pivotTableName = '',
-    chartType,
-    chartTitle,
+export async function createPivotSheet({
+    pivot_table_name = '',
+    source_range = '',
+    rows = [],
+    columns = [],
+    values = [],
+    filters = [],
+    target_sheet = '',  // 新增：目标工作表名称
+    target_address = 'A1',  // 新增：目标位置地址
 }: {
-    pivotSheetName?: string,
-    pivotTableName?: string,
-    chartType: any;
-    chartTitle: string;
+    pivot_table_name?: string,
+    source_range?: string,
+    rows?: number[],  // 1-based column index
+    columns?: number[],  // 1-based column index
+    values?: IValuesParams[],  // column property is 1-based index
+    filters?: number[],  // 1-based column index
+    target_sheet?: string,  // 目标工作表名称（可选）
+    target_address?: string,  // 目标位置（默认A1）
+}): Promise<{
+    pivotSheetName: string,
+    pivotTableName: string
+    values: string[][],
+    address: string
+} | null> {
+    console.log('createPivotSheet', pivot_table_name, source_range, rows, columns, values, filters, target_sheet, target_address);
+    return await Excel.run(async (context) => {
+        try {
+            if (!source_range) {
+                throw new Error("Source range is required");
+            }
+
+            // 1. 初始化工作表和数据范围
+            let sheet = context.workbook.worksheets.getActiveWorksheet();
+            if (source_range.indexOf('!') > 0) {
+                const sheetName = source_range.split('!')[0];
+                sheet = context.workbook.worksheets.getItemOrNullObject(sheetName);
+            }
+
+            let address = source_range.indexOf('!') > 0 ? source_range.split('!')[1] : source_range;
+            const dataRange = sheet.getRange(address);
+            dataRange.load("values");
+
+            // 第一次同步：获取基础数据
+            await context.sync();
+
+            if (sheet.isNullObject) {
+                throw new Error(`Sheet ${source_range.split('!')[0]} not found`);
+            }
+
+            if (!dataRange || dataRange.values.length === 0) {
+                throw new Error("Invalid data range - empty or undefined");
+            }
+
+            // 验证列索引
+            const columnCount = dataRange.values[0].length;
+            const validateColumnIndex = (index: number, name: string) => {
+                if (index < 1 || index > columnCount) {
+                    throw new Error(`Invalid ${name} index: ${index}. Column index should be between 1 and ${columnCount}`);
+                }
+            };
+
+            rows.forEach(index => validateColumnIndex(index, 'row'));
+            columns.forEach(index => validateColumnIndex(index, 'column'));
+            values.forEach(({ column }) => validateColumnIndex(column, 'value'));
+            filters.forEach(index => validateColumnIndex(index, 'filter'));
+
+            // 2. 处理目标工作表
+            let pivotSheet: Excel.Worksheet;
+            let pivotTable: Excel.PivotTable;
+            const isPivotTable = await isSelectedRangePivotTable(context, dataRange);
+            let pivotTableName = pivot_table_name;
+
+            if (isPivotTable) {
+                // 如果选中的是透视表，直接使用
+                pivotSheet = sheet;
+                pivotTable = await getPivotTableFromSelection(context, dataRange);
+            } else {
+                // 确定目标工作表
+                let targetSheetName = target_sheet;
+                pivotSheet = context.workbook.worksheets.getItemOrNullObject(targetSheetName);
+
+                await context.sync();
+
+                // 如果目标工作表不存在，则创建
+                if (pivotSheet.isNullObject) {
+                    pivotSheet = context.workbook.worksheets.add(targetSheetName);
+                    await context.sync();
+                }
+
+                // 检查目标位置是否被占用
+                const targetRange = pivotSheet.getRange(target_address);
+                targetRange.load("values");
+                await context.sync();
+
+                // 检查目标区域是否为空或可以安全覆盖
+                const isTargetEmpty = targetRange.values.every(row =>
+                    row.every(cell => cell === "" || cell === null || cell === undefined)
+                );
+                console.log('isTargetEmpty', isTargetEmpty);
+                if (!isTargetEmpty) {
+                    // 如果目标位置已被占用，尝试查找可用位置
+                    console.warn(`Target address ${target_address} is occupied. Checking for conflicts...`);
+
+                    // 可选：自动寻找空白区域
+                    // 这里可以实现更复杂的逻辑，比如向右或向下偏移
+                    const usedRange = pivotSheet.getUsedRange(true);
+                    usedRange.load(["rowIndex", "rowCount", "columnIndex", "columnCount", "address"]);
+                    await context.sync();
+
+                    // 记录警告但继续执行（透视表会覆盖该区域）
+                    console.warn(`Warning: Pivot table will be created at ${target_address}, potentially overwriting existing data.`);
+                    // 确定目标位置在usedRange的右侧
+                    target_address = columnNum2letter(usedRange.columnIndex + usedRange.columnCount + 1) + (usedRange.rowIndex + 1);
+                }
+                console.log('target_address', target_address);
+
+                // 获取放置透视表的目标单元格
+                const rangeToPlacePivot = pivotSheet.getRange(target_address);
+                console.log('rangeToPlacePivot', rangeToPlacePivot);
+                // 生成唯一的透视表名称
+
+                let i = 0;
+                let nameExists = true;
+
+                while (nameExists) {
+                    try {
+                        // 等待透视表数据完全加载
+                        const pivotTables = pivotSheet.pivotTables;
+                        pivotTables.load(['items']);
+                        await context.sync();
+                        const testPivot = pivotTables.getItemOrNullObject(pivotTableName);
+                        await context.sync();
+                        if (testPivot.isNullObject) {
+                            nameExists = false;
+                        } else {
+                            pivotTableName = `${pivot_table_name}_${++i}`;
+                        }
+                    } catch (e) {
+                        console.error(e);
+                        nameExists = false;
+                    }
+                }
+                // 创建透视表
+                pivotTable = pivotSheet.pivotTables.add(pivotTableName, dataRange, rangeToPlacePivot);
+            }
+
+            // 3. 批量添加层次结构
+            const hierarchies = {
+                rows: rows.map(index => ({
+                    type: 'row',
+                    name: dataRange.values[0][index - 1],
+                    hierarchy: pivotTable.hierarchies.getItem(dataRange.values[0][index - 1])
+                })),
+                columns: columns.map(index => ({
+                    type: 'column',
+                    name: dataRange.values[0][index - 1],
+                    hierarchy: pivotTable.hierarchies.getItem(dataRange.values[0][index - 1])
+                })),
+                values: values.map(({ column, summarize_by }) => ({
+                    type: 'value',
+                    name: dataRange.values[0][column - 1],
+                    hierarchy: pivotTable.hierarchies.getItem(dataRange.values[0][column - 1]),
+                    summarize_by: ((Excel.AggregationFunction as any)[summarize_by.toLowerCase()]) || Excel.AggregationFunction.sum
+                })),
+                filters: filters.map(index => ({
+                    type: 'filter',
+                    name: dataRange.values[0][index - 1],
+                    hierarchy: pivotTable.hierarchies.getItem(dataRange.values[0][index - 1])
+                }))
+            };
+
+            // 批量添加行
+            for (const item of hierarchies.rows) {
+                pivotTable.rowHierarchies.add(item.hierarchy);
+            }
+
+            // 批量添加列
+            for (const item of hierarchies.columns) {
+                pivotTable.columnHierarchies.add(item.hierarchy);
+            }
+
+            // 批量添加值
+            for (const item of hierarchies.values) {
+                const dataHierarchy = pivotTable.dataHierarchies.add(item.hierarchy);
+                dataHierarchy.summarizeBy = item.summarize_by;
+            }
+
+            // 批量添加过滤器
+            for (const item of hierarchies.filters) {
+                pivotTable.filterHierarchies.add(item.hierarchy);
+            }
+            // 加载透视表数据
+            pivotTable.dataHierarchies.load("items");
+            await context.sync();
+
+            pivotSheet.activate();
+
+            // // 等待透视表完全渲染
+            // await new Promise(resolve => setTimeout(resolve, 5000));
+            // // 重新从工作表获取透视表
+            // const pivotTables = pivotSheet.pivotTables;
+            // pivotTables.load("items");
+            // const pivotTable0 = pivotTables.getItemOrNullObject(pivotTableName);
+            // await context.sync();
+            // console.log('pivotTable0.isNullObject', pivotTable0.isNullObject);
+            // if (!pivotTable0.isNullObject) {
+            //     console.log('pivotTable0', pivotTable0);
+            //     // 获取范围
+            //     const pivotRange = pivotTable0.layout.getRange();
+            //     console.log('=====')
+            //     pivotRange.load(["address", "values"]);
+            //     await context.sync();
+            //     pivotSheet.load("name");
+            //     await context.sync();
+            //     console.log('pivotRange', pivotRange);
+
+            //     // 返回原始数据区域（而不是激活新工作表）
+            //     // sheet.activate();
+            //     // dataRange.select();
+
+            //     return {
+            //         pivotSheetName: pivotSheet.name,
+            //         pivotTableName: pivotTableName,
+            //         values: pivotRange.values,
+            //         address: pivotRange.address,
+            //     };
+            // }
+            pivotSheet.load("name");
+            await context.sync();
+            return {
+                pivotSheetName: pivotSheet.name,
+                pivotTableName: pivotTableName,
+            };
+
+        } catch (error) {
+            console.error("Error in createPivotSheet:", error);
+            console.log(error.stack);
+            throw new Error("Error in create pivot table:" + error.message + '\n\n' + error.stack);
+        }
+    });
+}
+
+// 辅助函数：检查区域是否重叠
+export function checkRangeOverlap(
+    range1: { startRow: number, startCol: number, endRow: number, endCol: number },
+    range2: { startRow: number, startCol: number, endRow: number, endCol: number }
+): boolean {
+    return !(
+        range1.endRow < range2.startRow ||
+        range1.startRow > range2.endRow ||
+        range1.endCol < range2.startCol ||
+        range1.startCol > range2.endCol
+    );
+}
+export async function createPivotChart({
+    pivot_sheet_name,
+    pivot_table_name,
+    target_sheet,
+    target_address,
+    chart_name,
+    chart_type
+}: {
+    pivot_table_name?: string,
+    pivot_sheet_name?: string,
+    target_sheet?: string,
+    target_address?: string,
+    chart_name?: string,
+    chart_type?: string,
 }) {
     return await Excel.run(async (context) => {
         try {
-            const pivotSheet = context.workbook.worksheets.getItem(pivotSheetName);
-
+            const targetSheetName = target_sheet || pivot_sheet_name;
+            // 检查目标sheet是否存在
+            let targetSheet = context.workbook.worksheets.getItemOrNullObject(targetSheetName);
+            await context.sync();
+            if (targetSheet.isNullObject) {
+                //创建新的sheet
+                targetSheet = context.workbook.worksheets.add(targetSheetName);
+                await context.sync();
+            }
+            const pivotSheet = context.workbook.worksheets.getItem(pivot_sheet_name);
+            await context.sync();
             // 等待透视表数据完全加载
             await new Promise(resolve => setTimeout(resolve, 1000));
 
@@ -1750,30 +2018,41 @@ export async function createPivotChart({
             // 第六次同步：加载透视表数据
             await context.sync();
 
-            const pivotTable0 = pivotTables.getItem(pivotTableName);
+            let chartLeft = 0;
+            let chartTop = 0;
+            const pivotTable0 = pivotTables.getItem(pivot_table_name);
             const pivotRange = pivotTable0.layout.getRange();
-            pivotRange.load(["address", "left", "width", "values"]);
+            pivotRange.load(["address", "left", "top", "width", "height", "values"]);
 
             // 第七次同步：加载透视表范围
             await context.sync();
 
-            let chartLeft = pixelsToPoints(pivotRange.left + pivotRange.width);
+            chartLeft = pivotRange.left; //+ pivotRange.width);
+            chartTop = pivotRange.top + pivotRange.height;
 
-            const chartTypeValue = chartMap[chartType];
+            if (target_address) {
+                const targetRange = targetSheet.getRange(target_address);
+                targetRange.load(["address", "left", "top", "width", "height", "values"]);
+                await context.sync();
+                chartLeft = targetRange.left; //+ pivotRange.width);
+                chartTop = targetRange.top + targetRange.height;
+            }
+
+            const chartTypeValue = chartMap[chart_type];
             if (!chartTypeValue) {
-                console.warn(`Unsupported chart type: ${chartType}`);
+                console.warn(`Unsupported chart type: ${chart_type}`);
                 return null;
             }
 
-            const chart = pivotSheet.charts.add(
+            const chart = targetSheet.charts.add(
                 chartTypeValue,
                 pivotRange,
-                Excel.ChartSeriesBy.auto
+                Excel.ChartSeriesBy.auto,
             );
 
-            chart.title.text = chartTitle;
+            chart.title.text = chart_name;
             chart.left = chartLeft;
-            chart.top = pixelsToPoints(50);
+            chart.top = chartTop;
             chart.width = pixelsToPoints(360);
             chart.height = pixelsToPoints(240);
 
@@ -1803,86 +2082,133 @@ export async function createPivotChart({
     });
 }
 
+async function getPivotTableData({
+    pivotSheetName = '',
+    pivotTableName = '',
+}: {
+    pivotSheetName?: string,
+    pivotTableName?: string,
+}) {
+    console.log('getPivotTableData', pivotSheetName, pivotTableName);
+    return await Excel.run(async (context) => {
+        try {
+            const pivotSheet = context.workbook.worksheets.getItem(pivotSheetName);
+            pivotSheet.activate();
+
+            // 等待透视表数据完全加载
+            await new Promise(resolve => setTimeout(resolve, 1000));
+
+            const pivotTables = pivotSheet.pivotTables;
+            pivotTables.load("items");
+            await context.sync();
+            console.log('pivotTables', pivotTables);
+            const pivotTable0 = pivotTables.getItemOrNullObject(pivotTableName);
+            await context.sync();
+            if (pivotTable0.isNullObject) {
+                console.error("Error in readPivotTableData:", "Pivot table not found");
+                return null;
+            }
+            const pivotRange = pivotTable0.layout.getRange();
+            pivotRange.load(["address", "values"]);
+            await context.sync();
+            return {
+                values: pivotRange.values,
+                address: pivotRange.address,
+            };
+        } catch (error) {
+            console.error("Error in readPivotTableData:", error);
+            throw new Error("Error in read pivot table data:" + error.message + '\n\n' + error.stack);
+        }
+    });
+}
+
 export async function createPivotTable({
-    title = '',
+    pivot_table_name = '',
     source_range = '',
     rows = [],
     columns = [],
     values = [],
     filters = [],
-    chartConfig = {
-        chartType: '',
-        chartTitle: ''
-    }
+    target_sheet = '',
+    target_address = ''
 }: {
-    title?: string,
+    pivot_table_name?: string,
     source_range?: string,
+    target_sheet?: string,
+    target_address?: string,
     rows?: number[],  // 1-based column index
     columns?: number[],  // 1-based column index
     values?: IValuesParams[],  // column property is 1-based index
     filters?: number[],  // 1-based column index
-    chartConfig: {
-        chartType: any;
-        chartTitle: string;
-    }
 }): Promise<{
-    image?: string;
-    title?: string;
+    pivotTableName?: string;
     values?: string[][];
+    address?: string;
 } | null> {
 
-    if (chartConfig.chartType == 'Scatter'
-        || chartConfig.chartType == 'Histogram'
-        || chartConfig.chartType == 'Bubble'
-        || chartConfig.chartType == 'Waterfall'
-        || chartConfig.chartType == 'Treemap'
-    ) {
-        const chartImage = await AddChart({
-            address: source_range,
-            type: chartConfig.chartType,
-            title: chartConfig.chartTitle,
-            xAxisTitle: rows[0],
-            yAxisTitle: title,
-            yAxisTitles: values.map((v) => v.column),
-            isStack: true
-        });
-        return {
-            title: chartConfig.chartTitle,
-            image: chartImage
-        }
-    } else {
-        const result = await createPivotSheet({
-            title,
-            source_range,
-            rows,
-            columns,
-            values,
-            filters
-        });
+    const result = await createPivotSheet({
+        pivot_table_name,
+        source_range,
+        rows,
+        columns,
+        values,
+        filters,
+        target_sheet,
+        target_address
+    });
 
-        if (!result)
-            return null;
+    if (!result)
+        return null;
 
-        if (chartConfig && chartConfig.chartType) {
-            const chartImage = await createPivotChart({
-                pivotSheetName: result.pivotSheetName,
-                pivotTableName: result.pivotTableName,
-                chartType: chartConfig.chartType,
-                chartTitle: chartConfig.chartTitle,
-            })
+    console.log('createPivotSheet', result);
 
-            return {
-                image: chartImage.image,
-                title: chartImage.title,
-                values: result.values
-            };
-        } else {
-            return {
-                values: result.values
-            };
-        }
-    }
+    const data = await getPivotTableData({
+        pivotSheetName: result.pivotSheetName,
+        pivotTableName: result.pivotTableName,
+    });
+
+    return {
+        pivotTableName: result.pivotTableName,
+        values: data.values,
+        address: data.address
+    };
 }
+
+export async function getPivotTables({
+    sheetName = ''
+}: {
+    sheetName?: string
+}): Promise<{ pivotTableName: string, values?: string[][], address?: string }[]> {
+    return await Excel.run(async (context) => {
+        const sheet = context.workbook.worksheets.getItemOrNullObject(sheetName);
+        await context.sync();
+        if (sheet.isNullObject) {
+            return [];
+        }
+        const pivotTables = sheet.pivotTables;
+        pivotTables.load("items");
+        await context.sync();
+        const items = pivotTables.items;
+        const result: { pivotTableName: string, values?: string[][], address?: string }[] = [];
+        for (const item of items) {
+            item.load('name');
+            await context.sync();
+            const data = await getPivotTableData({
+                pivotSheetName: sheetName,
+                pivotTableName: item.name,
+            });
+            result.push({
+                pivotTableName: item.name,
+                values: data.values,
+                address: data.address,
+            });
+        }
+
+        await context.sync();
+        return result;
+    });
+}
+
 export async function createPivotTable4({
     title = '',
     source_range = '',

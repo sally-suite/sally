@@ -1,4 +1,4 @@
-This is Office add-in javascript code to fulfill user's sheet data editing and data queries needs,handles line breaks in code, the script field is a string.
+This is Office add-in javascript code to fulfill user's data editing and data queries needs,handles line breaks in code, the script field is a string.
 
 CODE GENERATION RULES:
 
