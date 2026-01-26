@@ -100,7 +100,7 @@ export async function func(agrs: IPivotTableParams = {}) {
 
 export default {
     "type": "function",
-    "name": "generate_pivot_table",
+    "name": "create_pivot_table",
     "description": "Create a pivot table to analyze and summarize data by organizing fields into rows, columns, values and filters. The resulting table will show aggregated values (like sum, average, count) at intersections of row and column groups. Prefer to use rows as the x-axis",
     "tip": "Create a pivot table to analyze and summarize your data. Specify how you want to organize, summarize, and display the information.",
     "parameters": {
