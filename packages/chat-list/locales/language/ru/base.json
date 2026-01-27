@@ -156,6 +156,7 @@
   "doc.agent.vision.short_description": "Извлечь информацию из изображений.",
   "doc.agent.formula": "Формула",
   "doc.agent.uml": "Диаграмма",
+  "doc.agent.infographic": "Инфографика",
   "doc.agent.plot": "Научные графики",
   "doc.agent.uml.short_description": "Помогает создавать UML диаграмму.",
   "doc.agent.function.short_description": "Помогает создавать формулы.",

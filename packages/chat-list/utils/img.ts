@@ -102,10 +102,13 @@ export function svgAsPng(svgElement: SVGElement, superScaling = 1): Promise<{ wi
         // }
         let width: any = 800;
         let height: any = 600;
+
         if (svgElement.getBoundingClientRect) {
             const bound = svgElement.getBoundingClientRect();
-            width = bound.width;
-            height = bound.height;
+            if (bound.width > 0) {
+                width = bound.width;
+                height = bound.height;
+            }
         }
 
         svgElement?.setAttribute?.('width', width + '');

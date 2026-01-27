@@ -153,6 +153,7 @@
   "doc.agent.formula.short_description": "帮助您编写公式",
   "doc.selected_text": "您已选择文本：",
   "doc.agent.uml": "生成图表",
+  "doc.agent.infographic": "信息图",
   "doc.agent.uml.short_description": "帮助您编写流程图/架构图/时序图...）",
   "doc.agent.vision": "图片信息提取",
   "doc.agent.plot": "科研图表",

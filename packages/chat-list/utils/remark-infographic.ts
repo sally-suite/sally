@@ -102,29 +102,36 @@ async function renderInfographicToSVG(dsl: string, width: number, height: number
                     // }
 
                     // // 方法2: 手动从容器中提取 SVG
-                    // const svgElement = container.querySelector('svg');
-                    // if (svgElement) {
-                    //     const serializer = new XMLSerializer();
-                    //     const svgString = serializer.serializeToString(svgElement);
-                    //     document.body.removeChild(container);
-                    //     infographic.destroy();
-                    //     resolve(svgString);
-                    //     return;
-                    // }
-
-                    // 方法3: 尝试导出为 PNG（备用方案）
-                    if (typeof (infographic as any).toDataURL === 'function') {
-                        const dataUrl = await (infographic).toDataURL({
-                            type: 'png',
+                    const svgElement = container.querySelector('svg');
+                    if (svgElement) {
+                        // 修改svg下的所有的foreignobject的width，增大5%,返回新的svg
+                        const foreignObjects = svgElement.querySelectorAll('foreignObject');
+                        foreignObjects.forEach((foreignObject) => {
+                            const width = foreignObject.getAttribute('width');
+                            const newWidth = parseFloat(width) * 1.05;
+                            foreignObject.setAttribute('width', newWidth.toString());
                         });
+                        const serializer = new XMLSerializer();
+                        const svgString = serializer.serializeToString(svgElement);
                         document.body.removeChild(container);
                         infographic.destroy();
-
-                        // 创建 img 标签包装 PNG
-                        const imgHtml = `<img src="${dataUrl}" style="width:100%;max-width:${width}px;" alt="none" />`;
-                        resolve(imgHtml);
+                        resolve(svgString);
                         return;
                     }
+
+                    // 方法3: 尝试导出为 PNG（备用方案）
+                    // if (typeof (infographic as any).toDataURL === 'function') {
+                    //     const dataUrl = await (infographic).toDataURL({
+                    //         type: 'png',
+                    //     });
+                    //     document.body.removeChild(container);
+                    //     infographic.destroy();
+
+                    //     // 创建 img 标签包装 PNG
+                    //     const imgHtml = `<img src="${dataUrl}" style="width:100%;max-width:${width}px;" alt="none" />`;
+                    //     resolve(imgHtml);
+                    //     return;
+                    // }
 
                     document.body.removeChild(container);
                     infographic.destroy();

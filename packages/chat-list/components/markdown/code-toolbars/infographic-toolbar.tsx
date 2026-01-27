@@ -29,39 +29,47 @@ export const InfographicToolbar: React.FC<InfographicToolbarProps> = ({
     const { t } = useTranslation();
 
     const insertToDoc = async () => {
-        // const svg = containerRef.current?.childNodes[0] as SVGElement;
-        // if (!svg) return;
-
-        // const { data } = await svgAsPng(svg, 4);
-        // const rect = svg.getBoundingClientRect();
-        // const width = rect.width;
-        // const height = rect.height;
-
-        // if (docType === 'sheet') {
-        //     await sheetApi.insertImage(data, width, height);
-        // } else if (docType === 'doc') {
-        //     if (height > width * 1.5) {
-        //         await docApi.insertImage(data, width, height);
-        //     } else {
-        //         await docApi.insertImage(data);
-        //     }
-        // } else if (docType === 'slide') {
-        //     await slideApi.insertImage(data, width, height);
-        // }
-        const data = await infographicRef.current.toDataURL({
-            type: 'png'
+        const svg = containerRef.current?.childNodes[0] as SVGElement;
+        if (!svg) return;
+        // 修改svg但是不影响原来的节点
+        const svgCopy = svg.cloneNode(true) as SVGElement;
+        // 修改svg下的所有的foreignobject的width，增大5%,返回新的svg
+        const foreignObjects = svgCopy.querySelectorAll('foreignObject');
+        foreignObjects.forEach((foreignObject) => {
+            const width = foreignObject.getAttribute('width');
+            const newWidth = parseFloat(width) * 1.05;
+            foreignObject.setAttribute('width', newWidth.toString());
         });
+        const { data } = await svgAsPng(svgCopy, 4);
+        const rect = svg.getBoundingClientRect();
+        const width = rect.width;
+        const height = rect.height;
+
         if (docType === 'sheet') {
-            await sheetApi.insertImage(data);
+            await sheetApi.insertImage(data, width, height);
         } else if (docType === 'doc') {
-            // if (height > width * 1.5) {
-            //     await docApi.insertImage(data, width, height);
-            // } else {
-            await docApi.insertImage(data);
-            // }
+            if (height > width * 1.5) {
+                await docApi.insertImage(data, width, height);
+            } else {
+                await docApi.insertImage(data);
+            }
         } else if (docType === 'slide') {
-            await slideApi.insertImage(data);
+            await slideApi.insertImage(data, width, height);
         }
+        // const data = await infographicRef.current.toDataURL({
+        //     type: 'png'
+        // });
+        // if (docType === 'sheet') {
+        //     await sheetApi.insertImage(data);
+        // } else if (docType === 'doc') {
+        //     // if (height > width * 1.5) {
+        //     //     await docApi.insertImage(data, width, height);
+        //     // } else {
+        //     await docApi.insertImage(data);
+        //     // }
+        // } else if (docType === 'slide') {
+        //     await slideApi.insertImage(data);
+        // }
     };
 
     const copyInfographic = async () => {

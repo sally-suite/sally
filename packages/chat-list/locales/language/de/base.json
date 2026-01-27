@@ -153,6 +153,7 @@
     "doc.agent.formula": "Formel",
     "doc.agent.formula.short_description": "Hilft Ihnen beim Schreiben von Formeln.",
     "doc.agent.uml": "UML-Diagramm",
+    "doc.agent.infographic": "Infografik",
     "doc.agent.plot": "Forschungsdiagramme",
     "doc.agent.uml.short_description": "Hilft Ihnen beim Schreiben von UML-Diagrammen.",
     "doc.agent.sally.choose_tool": "Or select the text and choose a tool:",

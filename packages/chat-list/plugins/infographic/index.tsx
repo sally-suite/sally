@@ -9,15 +9,15 @@ import umlPng from 'chat-list/assets/img/flow-chart.png';
 // import mark from './mark.txt';
 
 export class UML extends ChatPluginBase implements IChatPlugin {
-  name = i18n.t('doc.agent.uml', 'Diagram');
+  name = i18n.t('doc.agent.infographic', 'Infographic');
   icon = umlPng;
   action = 'infographic';
-  shortDescription = i18n.t('doc.agent.uml.short_description', "Help you write UML Diagram.");
+  shortDescription = "";
   description = description;
   // placeholder = 'Help me write UML Diagram.';
-  placeholder = i18n.t('agent:uml_placeholder', "Describe your diagramming needs");
+  placeholder = i18n.t('agent:infographic_placeholder', "Describe your Infographic needs");
   instruction = instruction;
-  introduce = i18n.t('agent:uml_introduction', "Hi! I'm Sally,How can I assist you today?");
+  introduce = i18n.t('agent:infographic_introduction', "Hi! I'm Sally,How can I assist you today?");
   quickReplies = () => {
     return [
       // {

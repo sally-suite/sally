@@ -156,6 +156,7 @@
   "doc.agent.vision": "Vision",
   "doc.agent.vision.short_description": "Extract information from images.",
   "doc.agent.formula": "Formula",
+  "doc.agent.infographic": "Infographic",
   "doc.agent.uml": "Diagram",
   "doc.agent.plot": "Research Plots",
   "doc.agent.uml.short_description": "Help you write UML Diagram.",

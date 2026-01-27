@@ -175,6 +175,7 @@
     "sheet.agent.vba": "VBA",
     "sheet.agent.vba.short_description": "Génère du code VBA pour vous.",
     "doc.agent.uml": "Diagramme UML",
+    "doc.agent.infographic": "Infographie",
     "doc.agent.uml.short_description": "Vous aide à rédiger des diagrammes UML.",
     "doc.agent.sally.placeholder": "Veuillez entrer votre question ou demande...",
     "doc.agent.sally.choose_tool": "Ou sélectionnez le texte et choisissez un outil :",

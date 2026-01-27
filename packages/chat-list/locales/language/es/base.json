@@ -182,6 +182,7 @@
   "sheet.agent.vba.short_description": "Genera código VBA para usted.",
   "doc.agent.uml": "Diagrama UML",
   "doc.agent.uml.short_description": "Te ayuda a escribir diagramas UML.",
+  "doc.agent.infographic": "Infografía",
   "doc.agent.sally.placeholder": "Por favor, ingrese su pregunta o solicitud...",
   "doc.agent.sally.choose_tool": "O seleccione el texto y elija una herramienta:",
   "doc.menu.chat_context": "Contexto de chat",
