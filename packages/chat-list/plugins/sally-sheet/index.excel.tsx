@@ -196,33 +196,13 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     //   }
     // });
 
-    // const result = await sheetApi.createPivotTable({
-    //   "title": "City Sales Orders and Revenue Analysis",
-    //   "source_range": "Sheet1!A1:D11",
-    //   "rows": [1],
-    //   "columns": [],
-    //   "values": [
-    //     {
-    //       "column": 3,
-    //       "title": "Total Orders",
-    //       "summarize_by": "SUM"
-    //     },
-    //     // {
-    //     //   "column": 4,
-    //     //   "title": "Total Revenue",
-    //     //   "summarize_by": "SUM"
-    //     // },
-    //     // {
-    //     //   "column": 4,
-    //     //   "title": "Average Order Revenue",
-    //     //   "summarize_by": "AVERAGE"
-    //     // }
-    //   ],
-    //   "chartConfig": {
-    //     "chartType": "Bar",
-    //     "chartTitle": "City Sales Performance Comparison"
-    //   }
-    // });
+    // let result = await sheetApi.createPivotTable(
+    //   { "pivot_table_name": "区域销售额分析", "source_range": "SalesDataAnalysis!A1:G21", "target_sheet": "SalesDataAnalysis", "target_address": "I1", "rows": [2], "values": [{ "column": 5, "title": "总销售额", "summarize_by": "SUM" }], "filters": [], "chartConfig": { "chartType": "Pie", "chartTitle": "区域销售额分布饼图" } }
+    // );
+    // console.log(result)
+    // result = await sheetApi.createPivotTable(
+    //   { "pivot_table_name": "区域销售额分析", "source_range": "SalesDataAnalysis!A1:G21", "target_sheet": "Dashboard", "target_address": "A1", "rows": [2], "values": [{ "column": 5, "title": "总销售额", "summarize_by": "SUM" }], "filters": [], "chartConfig": { "chartType": "Pie", "chartTitle": "区域销售额分布饼图" } }
+    // );
     // console.log(result)
 
   };
@@ -230,7 +210,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = ['get_values_by_range', 'create_table', 'generate_pivot_table', 'code_interpreter', 'search', 'get_page_content', 'python_interpreter'];
+  tools = ['get_values_by_range', 'create_table', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'code_interpreter', 'search', 'get_page_content', 'python_interpreter'];
   agents = ['intelligent', 'translate', 'vision', 'python', 'vba'];
   // injectContext = async () => {
   //   return await getSheetInfo()
@@ -261,11 +241,11 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     //     return;
     //   }
     // }
-    const sheetInfo = await sheetApi.getSheetInfo();
-    if (sheetInfo) {
-      const activeRange = sheetInfo.activeRange;
-      await sheetApi.activeSheet(sheetInfo.current, activeRange);
-    }
+    // const sheetInfo = await sheetApi.getSheetInfo();
+    // if (sheetInfo) {
+    //   const activeRange = sheetInfo.activeRange;
+    //   await sheetApi.activeSheet(sheetInfo.current, activeRange);
+    // }
     return await super.onReceive(message);
   };
 }

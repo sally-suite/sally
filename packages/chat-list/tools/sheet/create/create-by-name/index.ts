@@ -3,7 +3,7 @@ import sheet from '@api/sheet';
 // import second from 'tes'
 import instruction from './instruction.md';
 import { ChatState, ITool } from 'chat-list/types/plugin';
-import { arrayToMarkdownTable, buildChatMessage } from 'chat-list/utils';
+import { arrayToMarkdownTable, buildChatMessage, columnNum2letter } from 'chat-list/utils';
 import { FieldConfig } from 'chat-list/types/field';
 import { DataValidationColConfig } from 'chat-list/types/api/sheet';
 import { Grid3X3 } from 'lucide-react';
@@ -58,8 +58,8 @@ export const func = async ({ table_name, table_headers, table_rows, table_column
     const result = `${sheetName}\n${arrayToMarkdownTable(values)}`;
     context.appendMsg(buildChatMessage(result, 'text', 'assistant'));
 
-    // return `The table ${sheetName} has been created.\n${result}`
-    return `The table ${sheetName} has been created.`;
+    const address = `${sheetName}!A1:${columnNum2letter(table_rows[0].length - 1)}${values.length}`;
+    return `The table ${sheetName} has been created. address: ${address}`;
 
 };
 

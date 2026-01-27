@@ -1507,13 +1507,29 @@ export async function isSelectedRangePivotTable(context, dataRange) {
 
 // 创建透视表工作表
 export async function createPivotSheet({
-    title = '',
+    pivot_table_name = '',
     source_range = '',
     rows = [],
     columns = [],
     values = [],
     filters = [],
-}) {
+    target_sheet = '',  // 目标工作表名称
+    target_address = 'A1',  // 目标位置地址
+}: {
+    pivot_table_name?: string;
+    source_range?: string;
+    rows?: number[];
+    columns?: number[];
+    values?: IValuesParams[];
+    filters?: number[];
+    target_sheet?: string;
+    target_address?: string;
+}): Promise<{
+    pivotSheetName: string,
+    pivotTableName: string,
+    values: string[][],
+    address: string
+} | null> {
     try {
         const wpsApp = wps.EtApplication();
 
@@ -1527,74 +1543,88 @@ export async function createPivotSheet({
             const sheetName = source_range.split('!')[0];
             try {
                 sourceSheet = wpsApp.Worksheets.Item(sheetName);
+
             } catch (e) {
                 throw new Error(`未找到工作表 ${sheetName}`);
             }
         } else {
             sourceSheet = wpsApp.ActiveSheet;
         }
-
         let address = source_range.indexOf('!') > 0 ? source_range.split('!')[1] : source_range;
         const dataRange = sourceSheet.Range(address);
-
         if (!dataRange || dataRange.Rows.Count === 0) {
             throw new Error("无效的数据范围 - 为空或未定义");
         }
 
         // 验证列索引
         const columnCount = dataRange.Columns.Count;
-        const validateColumnIndex = (index, name) => {
+        const validateColumnIndex = (index: number, name: string) => {
             if (index < 1 || index > columnCount) {
                 throw new Error(`无效的${name}索引: ${index}。列索引应在1和${columnCount}之间`);
             }
         };
 
-        rows.forEach(index => validateColumnIndex(index, '行'));
-        columns.forEach(index => validateColumnIndex(index, '列'));
-        values.forEach(({ column }) => validateColumnIndex(column, '值'));
-        filters.forEach(index => validateColumnIndex(index, '筛选器'));
+        rows.forEach((index: number) => validateColumnIndex(index, '行'));
+        columns.forEach((index: number) => validateColumnIndex(index, '列'));
+        values.forEach((item: IValuesParams) => validateColumnIndex(item.column, '值'));
+        filters.forEach((index: number) => validateColumnIndex(index, '筛选器'));
 
         // 2. 处理透视表创建
         let pivotSheet;
         let pivotTable;
         const isPivotTable = await isSelectedRangePivotTable(null, dataRange);
+        let pivotTableName = pivot_table_name;
 
         if (isPivotTable) {
+            // 如果选中的区域已经是透视表，则更新现有透视表
             pivotSheet = sourceSheet;
             pivotTable = dataRange.PivotTable;
         } else {
-            // 检查工作表名称
-            let newTitle = title;
-            try {
-                pivotSheet = wpsApp.Worksheets.Item(newTitle);
-                // 如果存在同名工作表，则添加数字后缀
-                let i = 0;
-                while (pivotSheet) {
-                    newTitle = `${title}_${++i}`;
-                    try {
-                        pivotSheet = wpsApp.Worksheets.Item(newTitle);
-                    } catch {
-                        break;
-                    }
+            // 检查是否指定了目标工作表
+            if (target_sheet) {
+
+                // 尝试获取指定的目标工作表
+                pivotSheet = wpsApp.Worksheets.Item(target_sheet);
+                if (!pivotSheet) {
+                    // 如果目标工作表不存在，创建新工作表并使用指定名称
+                    pivotSheet = wpsApp.Worksheets.Add() as any;
+                    pivotSheet.Name = target_sheet;
                 }
-            } catch {
-                // 工作表不存在，可以创建
+            } else {
+                // 检查工作表名称
+                try {
+                    pivotSheet = wpsApp.Worksheets.Item(pivotTableName);
+                    // 如果存在同名工作表，则添加数字后缀
+                    let i = 0;
+                    while (pivotSheet) {
+                        pivotTableName = `${pivot_table_name}_${++i}`;
+                        try {
+                            pivotSheet = wpsApp.Worksheets.Item(pivotTableName);
+                        } catch {
+                            break;
+                        }
+                    }
+                } catch {
+                    // 工作表不存在，可以创建
+                }
+
+                // 创建新工作表
+                pivotSheet = wpsApp.Worksheets.Add() as any;
+                pivotSheet.Name = pivotTableName;
             }
-
-            // 创建新工作表
-            pivotSheet = wpsApp.Worksheets.Add();
-            pivotSheet.Name = newTitle;
-
             // 创建透视表缓存
             const pivotCache = wpsApp.ActiveWorkbook.PivotCaches().Create(
                 1, // xlDatabase
                 dataRange
             );
             console.log("pivotCache", pivotCache);
+
+            // 使用目标地址创建透视表
+            const targetRange = pivotSheet.Range(target_address);
             // 创建透视表
             pivotTable = pivotCache.CreatePivotTable(
-                pivotSheet.Range("A1"),
-                title
+                targetRange,
+                pivotTableName
             );
         }
 
@@ -1702,20 +1732,26 @@ export async function createPivotSheet({
             }
         }
 
+        // 获取透视表所在位置的完整地址
+        const pivotTableRange = pivotTable.TableRange2;
+        const pivotAddress = pivotTableRange ? pivotTableRange.Address() : target_address;
+
         return {
             pivotSheetName: pivotSheet.Name,
             pivotTableName: pivotTable.Name,
-            values: values2
+            values: values2,
+            address: `${pivotSheet.Name}!${pivotAddress}`
         };
 
     } catch (error) {
         console.error("创建透视表工作表时出错:", error);
-        throw new Error("创建透视表时出错:" + error.message);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        throw new Error("创建透视表时出错:" + errorMessage);
     }
 }
 
 // ArrayBuffer转Base64的辅助函数
-function arrayBufferToBase64(buffer) {
+function arrayBufferToBase64(buffer: ArrayBuffer) {
     let binary = '';
     const bytes = new Uint8Array(buffer);
     const len = bytes.byteLength;
@@ -1726,11 +1762,16 @@ function arrayBufferToBase64(buffer) {
 }
 
 // 创建透视表图表
-export async function createPivotChart({
+export async function createPivotChart2({
     pivotSheetName = '',
     pivotTableName = '',
     chartType,
     chartTitle,
+}: {
+    pivotSheetName?: string;
+    pivotTableName?: string;
+    chartType?: string;
+    chartTitle?: string;
 }) {
     try {
         const wpsApp = wps.EtApplication();
@@ -1758,7 +1799,7 @@ export async function createPivotChart({
         const chartLeft = pivotRange.Left + pivotRange.Width + 10;
 
         // 映射图表类型
-        const wpsChartType = chartMap[chartType];
+        const wpsChartType = chartMap[chartType as keyof typeof chartMap];
         if (!wpsChartType) {
             console.warn(`不支持的图表类型: ${chartType}`);
             return null;
@@ -1823,7 +1864,8 @@ export async function createPivotChart({
 
     } catch (error) {
         console.error("创建透视表图表时出错:", error);
-        throw new Error("创建图表时出错:" + error.message);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        throw new Error("创建图表时出错:" + errorMessage);
     }
 }
 
@@ -1854,7 +1896,7 @@ export async function AddChart({
         const dataRange = sheet.Range(rangeAddress);
 
         // 映射图表类型
-        const wpsChartType = chartMap[type];
+        const wpsChartType = chartMap[type as keyof typeof chartMap];
         if (!wpsChartType) {
             console.warn(`不支持的图表类型: ${type}`);
             return null;
@@ -1942,86 +1984,364 @@ export async function AddChart({
 
         return base64Image;
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("创建普通图表时出错:", error);
-        throw new Error("创建图表时出错:" + error.message);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        throw new Error("创建图表时出错:" + errorMessage);
+    }
+}
+
+async function getPivotTableData({
+    pivotSheetName = '',
+    pivotTableName = '',
+}: {
+    pivotSheetName?: string,
+    pivotTableName?: string,
+}): Promise<{
+    values: string[][],
+    address: string
+}> {
+    try {
+        const wpsApp = wps.EtApplication();
+
+        if (!pivotSheetName || !pivotTableName) {
+            throw new Error("透视表所在工作表名称和透视表名称必须指定");
+        }
+
+        // 获取透视表所在的工作表
+        let pivotSheet: any;
+        try {
+            pivotSheet = wpsApp.Worksheets.Item(pivotSheetName);
+        } catch (e) {
+            throw new Error(`未找到工作表 ${pivotSheetName}`);
+        }
+
+        // 查找指定的透视表
+        let pivotTable = null;
+        for (let i = 1; i <= pivotSheet.PivotTables().Count; i++) {
+            if (pivotSheet.PivotTables(i).Name === pivotTableName) {
+                pivotTable = pivotSheet.PivotTables(i);
+                break;
+            }
+        }
+
+        if (!pivotTable) {
+            throw new Error(`在工作表 ${pivotSheetName} 中未找到透视表 ${pivotTableName}`);
+        }
+
+        // 获取透视表数据区域（DataBodyRange）
+        const dataBodyRange = pivotTable.DataBodyRange;
+        const values = [];
+
+        if (dataBodyRange) {
+            const rowCount = dataBodyRange.Rows.Count;
+            const columnCount = dataBodyRange.Columns.Count;
+
+            // 遍历获取所有单元格的值
+            for (let r = 1; r <= rowCount; r++) {
+                const row = [];
+                for (let c = 1; c <= columnCount; c++) {
+                    const cell = dataBodyRange.Cells.Item(r, c);
+                    row.push(cell.Value2 !== undefined ? cell.Value2 : "");
+                }
+                values.push(row);
+            }
+        }
+
+        // 获取透视表所在位置的完整地址（TableRange2包含整个透视表，包括字段标签和数据）
+        const pivotTableRange = pivotTable.TableRange2;
+        const pivotAddress = pivotTableRange ? pivotTableRange.Address() : '';
+
+        return {
+            values: values,
+            address: `${pivotSheetName}!${pivotAddress}`
+        };
+
+    } catch (error) {
+        console.error("获取透视表数据时出错:", error);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        throw new Error("获取透视表数据失败:" + errorMessage);
     }
 }
 
 // 创建透视表主函数
 export async function createPivotTable({
-    title = '',
+    pivot_table_name = '',
     source_range = '',
     rows = [],
     columns = [],
     values = [],
     filters = [],
-    chartConfig = {
-        chartType: '',
-        chartTitle: ''
-    }
-}) {
+    target_sheet = '',
+    target_address = ''
+}: {
+    pivot_table_name?: string,
+    source_range?: string,
+    target_sheet?: string,
+    target_address?: string,
+    rows?: number[],  // 1-based column index
+    columns?: number[],  // 1-based column index
+    values?: IValuesParams[],  // column property is 1-based index
+    filters?: number[],  // 1-based column index
+}): Promise<{
+    pivotTableName?: string;
+    values?: string[][];
+    address?: string;
+} | null> {
     try {
-        // 特殊图表类型使用普通图表而非透视图表
-        if (chartConfig.chartType == 'Scatter'
-            || chartConfig.chartType == 'Histogram'
-            || chartConfig.chartType == 'Bubble'
-            || chartConfig.chartType == 'Waterfall'
-            || chartConfig.chartType == 'Treemap'
-        ) {
-            const chartImage = await AddChart({
-                address: source_range,
-                type: chartConfig.chartType,
-                title: chartConfig.chartTitle,
-                xAxisTitle: rows[0],
-                yAxisTitle: title,
-                yAxisTitles: values.map((v) => v.column),
-                isStack: true
-            });
+        // 创建透视表工作表
+        const result = await createPivotSheet({
+            pivot_table_name,
+            source_range,
+            rows,
+            columns,
+            values,
+            filters,
+            target_sheet,
+            target_address
+        });
+        console.log("透视表创建结果:", result);
+        if (!result)
+            return null;
 
-            return {
-                title: chartConfig.chartTitle,
-                image: chartImage
-            };
-        } else {
-            // 创建透视表工作表
-            const result = await createPivotSheet({
-                title,
-                source_range,
-                rows,
-                columns,
-                values,
-                filters
-            });
-            console.log("透视表创建结果:", result);
-            if (!result)
-                return null;
+        const data = await getPivotTableData({
+            pivotSheetName: result.pivotSheetName,
+            pivotTableName: result.pivotTableName,
+        });
 
-            // 如果需要创建图表
-            if (chartConfig && chartConfig.chartType) {
-                const chartImage = await createPivotChart({
-                    pivotSheetName: result.pivotSheetName,
-                    pivotTableName: result.pivotTableName,
-                    chartType: chartConfig.chartType,
-                    chartTitle: chartConfig.chartTitle,
-                });
+        return {
+            pivotTableName: result.pivotTableName,
+            values: data.values,
+            address: data.address
+        };
 
-                return {
-                    image: chartImage.image,
-                    title: chartImage.title,
-                    values: result.values
-                };
-            } else {
-                return {
-                    values: result.values
-                };
-            }
-        }
+
     } catch (error) {
         console.error("创建透视表主函数出错:", error);
-        throw new Error("创建透视表失败:" + error.message);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        throw new Error("创建透视表失败:" + errorMessage);
     }
 }
+
+export async function getPivotTables({
+    sheetName = ''
+}: {
+    sheetName?: string
+}): Promise<{ pivotTableName: string, values?: string[][], address?: string }[]> {
+    try {
+        const wpsApp = wps.EtApplication();
+
+        // Get the sheet
+        let sheet: Et.EtWorksheet;
+        if (sheetName) {
+            try {
+                sheet = wpsApp.Worksheets.Item(sheetName);
+            } catch (e) {
+                throw new Error(`未找到工作表 ${sheetName}`);
+            }
+        } else {
+            sheet = wpsApp.ActiveSheet;
+        }
+
+        // Get all pivot tables in the sheet
+        const pivotTables = sheet.PivotTables() as any;
+        const result = [];
+        console.log(pivotTables);
+        // Iterate through each pivot table
+        for (let i = 1; i <= pivotTables.Count; i++) {
+            const pivotTable = sheet.PivotTables(i);
+
+            // Get the pivot table range (TableRange2 includes the entire pivot table)
+            const pivotTableRange = pivotTable.TableRange2;
+            const pivotAddress = pivotTableRange ? pivotTableRange.Address() : '';
+
+            // Optionally get the data values
+            const dataBodyRange = pivotTable.DataBodyRange;
+            const values = [];
+
+            if (dataBodyRange) {
+                const rowCount = dataBodyRange.Rows.Count;
+                const columnCount = dataBodyRange.Columns.Count;
+
+                // Iterate through all cells in the data body range
+                for (let r = 1; r <= rowCount; r++) {
+                    const row = [];
+                    for (let c = 1; c <= columnCount; c++) {
+                        const cell = dataBodyRange.Cells.Item(r, c);
+                        row.push(cell.Value2 !== undefined ? cell.Value2 : "");
+                    }
+                    values.push(row);
+                }
+            }
+
+            // Add pivot table info to result
+            result.push({
+                pivotTableName: pivotTable.Name,
+                address: pivotAddress ? `${sheet.Name}!${pivotAddress}` : undefined,
+                values: values.length > 0 ? values : undefined
+            });
+        }
+
+        return result;
+
+    } catch (error) {
+        console.error("获取透视表时出错:", error);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        throw new Error("获取透视表失败:" + errorMessage);
+    }
+}
+
+export async function createPivotChart({
+    pivot_sheet_name,
+    pivot_table_name,
+    target_sheet,
+    target_address,
+    chart_name,
+    chart_type
+}: {
+    pivot_table_name?: string,
+    pivot_sheet_name?: string,
+    target_sheet?: string,
+    target_address?: string,
+    chart_name?: string,
+    chart_type?: string,
+}) {
+    try {
+        const wpsApp = wps.EtApplication();
+
+        if (!pivot_sheet_name || !pivot_table_name) {
+            throw new Error("透视表所在工作表名称和透视表名称必须指定");
+        }
+
+        // 获取透视表所在的工作表
+        let pivotSheet: any;
+        try {
+            pivotSheet = wpsApp.Worksheets.Item(pivot_sheet_name);
+        } catch (e) {
+            throw new Error(`未找到工作表 ${pivot_sheet_name}`);
+        }
+
+        // 查找指定的透视表
+        let pivotTable = null;
+        for (let i = 1; i <= pivotSheet.PivotTables().Count; i++) {
+            if (pivotSheet.PivotTables(i).Name === pivot_table_name) {
+                pivotTable = pivotSheet.PivotTables(i);
+                break;
+            }
+        }
+
+        if (!pivotTable) {
+            throw new Error(`在工作表 ${pivot_sheet_name} 中未找到透视表 ${pivot_table_name}`);
+        }
+
+        // 获取透视表范围
+        const pivotRange = pivotTable.TableRange2;
+        if (!pivotRange) {
+            throw new Error("无法获取透视表范围");
+        }
+
+        // 确定目标工作表
+        let targetSheet: any;
+        const targetSheetName = target_sheet || pivot_sheet_name;
+
+        try {
+            targetSheet = wpsApp.Worksheets.Item(targetSheetName);
+        } catch (e) {
+            // 如果目标工作表不存在，创建新工作表
+            targetSheet = wpsApp.Worksheets.Add();
+            targetSheet.Name = targetSheetName;
+        }
+
+        // 确定图表位置
+        let chartLeft = 0;
+        let chartTop = 0;
+
+        if (target_address) {
+            // 如果指定了目标地址，使用该地址的位置
+            const targetRange = targetSheet.Range(target_address);
+            chartLeft = targetRange.Left;
+            chartTop = targetRange.Top + targetRange.Height;
+        } else {
+            // 否则，将图表放在透视表的右侧或下方
+            chartLeft = pivotRange.Left + pivotRange.Width + 10;
+            chartTop = pivotRange.Top;
+        }
+
+        // 映射图表类型
+        const wpsChartType = chartMap[chart_type as keyof typeof chartMap];
+        if (!wpsChartType) {
+            console.warn(`不支持的图表类型: ${chart_type}`);
+            return null;
+        }
+
+        // 创建图表对象
+        const chartObj = targetSheet.ChartObjects().Add(
+            chartLeft,
+            chartTop,
+            pixelsToPoints(360),
+            pixelsToPoints(240)
+        ) as Et.ChartObject;
+
+        const chart = chartObj.Chart;
+
+        // 设置图表类型和数据源
+        chart.ChartType = wpsChartType;
+        chart.SetSourceData(pivotRange);
+
+        // 设置图表标题
+        if (chart_name) {
+            chart.HasTitle = true;
+            chart.ChartTitle.Text = chart_name;
+        }
+
+        // 导出图表为临时文件
+        let tempDir;
+        try {
+            tempDir = wpsApp.ActiveWorkbook.Path;
+            if (!tempDir) {
+                tempDir = await wps.FileSystem.tmpdir();
+            }
+        } catch (e) {
+            tempDir = await wps.FileSystem.tmpdir();
+        }
+
+        const tempPath = tempDir + "/pivot_chart_" + Date.now() + ".png";
+        console.log("临时文件路径:", tempPath);
+
+        // 导出图表
+        chart.Export(tempPath, 'PNG');
+
+        // 读取导出的图片文件
+        const binaryData = wps.FileSystem.readAsBinaryString(tempPath);
+
+        // 将二进制字符串转换为 Base64
+        const bytes = new Uint8Array(binaryData.length);
+        for (let i = 0; i < binaryData.length; i++) {
+            bytes[i] = binaryData.charCodeAt(i);
+        }
+
+        let binary = '';
+        bytes.forEach(byte => binary += String.fromCharCode(byte));
+        const base64Data = btoa(binary);
+
+        const base64Image = "data:image/png;base64," + base64Data;
+        console.log("图表Base64数据已生成");
+
+        // 激活目标工作表
+        targetSheet.Activate();
+
+        return {
+            image: base64Image,
+            title: chart_name,
+        };
+
+    } catch (error) {
+        console.error("创建透视表图表时出错:", error);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        throw new Error("创建图表时出错:" + errorMessage);
+    }
+}
+
 
 export const openDialog = async (fullUrl: string, options: any = {}, callback?: (result: any) => void): Promise<void> => {
     return Promise.resolve();

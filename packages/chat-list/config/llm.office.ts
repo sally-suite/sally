@@ -1,4 +1,9 @@
+<<<<<<< HEAD
 import i18n from 'chat-list/locales/i18n'
+=======
+import i18n from "chat-list/locales/i18n";
+
+>>>>>>> main
 export const MODEL_LIST = [
     {
         value: 'gpt-4o-mini',

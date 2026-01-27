@@ -252,18 +252,31 @@ export default function SheetServiceTester() {
     },
     createPivotTable: {
       param: {
-        title: "Test Pivot",
-        source_range: "A1:B16",
+        pivot_table_name: "TestPivotTable",
+        source_range: "Sheet1!$A$1:$B$4",
         rows: [1],
         columns: [],
         values: [
-          { title: "Sum", column: 2, summarize_by: "SUM" }
+          { title: "Sum", column: 2, summarize_by: "SUM", show_as: "" }
         ],
         filters: [],
-        chartConfig: {
-          chartType: "Bar",
-          chartTitle: "Pivot Chart"
-        }
+        target_sheet: "Sheet1",
+        target_address: "E1"
+      }
+    },
+    getPivotTables: {
+      param: {
+        sheetName: "Sheet1"
+      }
+    },
+    createPivotChart: {
+      param: {
+        pivot_table_name: "TestPivotTable",
+        pivot_sheet_name: "Sheet1",
+        target_sheet: "Dashboard",
+        target_address: "I1",
+        chart_name: "PivotChart1",
+        chart_type: "Column"
       }
     },
     copySheet: {
@@ -412,6 +425,12 @@ export default function SheetServiceTester() {
         case "createPivotTable":
           response = await mockSheetService.createPivotTable(params.param);
           break;
+        case "getPivotTables":
+          response = await mockSheetService.getPivotTables(params.param);
+          break;
+        case "createPivotChart":
+          response = await mockSheetService.createPivotChart(params.param);
+          break;
         case "copySheet":
           response = mockSheetService.copySheet(
             params.sourceSheet,
@@ -500,6 +519,11 @@ export default function SheetServiceTester() {
         <div className="bg-gray-100 p-3 rounded overflow-auto max-h-40 text-sm">
           {selection}
         </div>
+      </div>
+      <div>
+        <button onClick={() => window.location.reload()} className="mt-4 px-4 py-2 bg-red-500 text-white rounded">
+         relaod
+        </button>
       </div>
     </div>
   );

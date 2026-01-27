@@ -58,17 +58,26 @@ export interface ISheetService {
     showSidePanel: (name: string, type: string) => Promise<void>;
     getActiveRange: () => Promise<IRangeValue>;
     createPivotTable: (param: {
-        title: string,
+        pivot_table_name?: string,
         source_range: string,
         rows?: number[],
         columns?: number[],
         values?: { title: string, column: number, summarize_by: string, show_as?: string }[],
         filters?: number[],
-        chartConfig: {
-            chartType: any;
-            chartTitle: string;
-        }
-    }) => Promise<{ image: string, title: string, values?: string[][] }>;
+        target_sheet?: string,
+        target_address?: string
+    }) => Promise<{ pivotTableName: string, values?: string[][], address?: string }>;
+    createPivotChart: (param: {
+        pivot_table_name?: string,
+        pivot_sheet_name?: string,
+        target_sheet?: string,
+        target_address?: string,
+        chart_name?: string,
+        chart_type?: string,
+    }) => Promise<{ title: string, image?: string }>;
+    getPivotTables: (param: {
+        sheetName?: string;
+    }) => Promise<{ pivotTableName: string, values?: string[][], address?: string }[]>;
     copySheet: (sourceSheet: string, targetSheet: string) => string;
     activeSheet: (sheetName: string, dataRange?: string) => void;
 }

@@ -1,10 +1,6 @@
 import sheetApi from '@api/sheet';
 import { ChatState, ITool } from 'chat-list/types/plugin';
-import { arrayToMarkdownTable, buildChatMessage } from 'chat-list/utils';
-import { ChartTypeKeys, ChartTypes } from 'chat-list/types/chart';
-import description from './description.md';
-import { LineChart } from 'lucide-react';
-import image from 'chat-list/utils/image';
+import { arrayToMarkdownTable } from 'chat-list/utils';
 
 const SUMMRIZE_FUNCTIONS = [
     'SUM',
@@ -30,18 +26,15 @@ const SHOW_AS = [
 ];
 
 interface IPivotTableParams {
-    title?: string;
+    pivot_table_name?: string;
     source_range?: string;
+    target_sheet?: string;
+    target_address?: string;
     rows?: number[];
     columns?: number[];
     values?: IValuesParams[];
     filters?: number[];
-    explanation?: string;
     context?: ChatState;
-    chartConfig?: {
-        chartType: any;
-        chartTitle: string;
-    }
 }
 
 
@@ -55,15 +48,15 @@ interface IValuesParams {
 
 export async function func(agrs: IPivotTableParams = {}) {
     const {
-        title = '',
+        pivot_table_name = '',
         source_range = '',
         rows = [],
         columns = [],
         values = [],
         filters = [],
-        explanation = '',
-        chartConfig,
-        context
+        context,
+        target_sheet,
+        target_address
     } = agrs;
     //     const content = `
     // **${title || 'Pivot table design'}:**
@@ -79,45 +72,56 @@ export async function func(agrs: IPivotTableParams = {}) {
 
     //     context.appendMsg(buildChatMessage(content, 'text', 'assistant'));
     // console.log({ title, source_range, rows, columns, values, filters, chartConfig })
-    const chart = await sheetApi.createPivotTable({ title, source_range, rows, columns: [], values, filters, chartConfig });
-    if (chart) {
+    const res = await sheetApi.createPivotTable({
+        pivot_table_name,
+        source_range,
+        rows,
+        columns: [],
+        values,
+        filters,
+        target_sheet,
+        target_address
+    });
+    if (res) {
         // console.log(chart)
         let result = '';
-        if (chart.title && chart.image) {
-            const chartTitle = chart.title;
-            const imgId = Math.random().toString(36).substring(2, 9);
-            const url = image.set(chart.image, `pivote.chart/${imgId}`);
-            result += `\n\nHere is ${chartTitle} chart image: ![${chartTitle}](${url})`;
+        if (res.address) {
+            result += `Pivot table created at ${res.address}`;
         }
 
-        if (chart.values && chart.values.length > 0) {
-            result += `\n\nHere is summary table:\n\n${arrayToMarkdownTable(chart.values as any, true)}`;
+        if (res.values && res.values.length > 0) {
+            result += `\n\nHere is pivot table:\n\n${arrayToMarkdownTable(res.values as any, true)}`;
         }
         // context.appendMsg(buildChatMessage(result, 'text', 'assistant'));
         return "Task done," + result;
     }
-    return explanation;
+    return "Task done,";
 }
 
 export default {
     "type": "function",
-    "name": "generate_pivot_table",
-    "description": "Create a pivot table and charts to analyze and summarize data by organizing fields into rows, columns, values and filters. The resulting table will show aggregated values (like sum, average, count) at intersections of row and column groups. Charts will be recommended based on your data structure and analysis goals. Prefer to use rows as the x-axis",
-    "tip": "Create a pivot table to analyze and visualize your data. Specify how you want to organize, summarize, and display the information.",
-    "icon": LineChart,
+    "name": "create_pivot_table",
+    "description": "Create a pivot table to analyze and summarize data by organizing fields into rows, columns, values and filters. The resulting table will show aggregated values (like sum, average, count) at intersections of row and column groups. Prefer to use rows as the x-axis",
+    "tip": "Create a pivot table to analyze and summarize your data. Specify how you want to organize, summarize, and display the information.",
     "parameters": {
         "type": "object",
         "properties": {
-            "title": {
+            "pivot_table_name": {
                 "type": "string",
-                "description": "Title of the pivot table",
-                "minLength": 1,
-                "maxLength": 100
+                "description": "Name of the pivot table."
             },
             "source_range": {
                 "type": "string",
                 "description": "Source data range in A1 notation (e.g., 'A1:H50' or 'Sheet1!A1:H50'), only one data range.",
                 "pattern": "^([A-Za-z0-9]+!)?[A-Z]+[0-9]+:[A-Z]+[0-9]+$"
+            },
+            "target_sheet": {
+                "type": "string",
+                "description": "Target sheet name to create pivot table."
+            },
+            "target_address": {
+                "type": "string",
+                "description": "Target address to create pivot table."
             },
             "rows": {
                 "type": "array",
@@ -177,38 +181,15 @@ export default {
                     "minimum": 1,
                     "description": "Column number (starting from 1) to use as a filter"
                 }
-            },
-            "chartConfig": {
-                "type": "object",
-                "description": "Chart to display alongside the pivot table",
-                "properties": {
-                    "chartType": {
-                        "type": "string",
-                        "description": `Type of chart to create.`,
-                        "enum": ChartTypes
-                    },
-                    "chartTitle": {
-                        "type": "string",
-                        "description": "Chart title",
-                        "maxLength": 100
-                    }
-                },
-                "required": ["chartTitle", "chartType"]
-            },
-            "explanation": {
-                "type": "string",
-                "description": "Description of the pivot table design and analysis goals",
-                "minLength": 10,
-                "maxLength": 1000
             }
         },
         "required": [
-            "title",
+            "pivot_table_name",
             "source_range",
             "rows",
             "values",
-            "explanation",
-            "chartConfig"
+            "target_sheet",
+            "target_address"
         ]
     },
     func

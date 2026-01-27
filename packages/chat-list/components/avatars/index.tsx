@@ -24,6 +24,13 @@ export default function Avatar(props: IAvatarProps) {
     };
     let avatar;
 
+    if (typeof icon === 'string') {
+        avatar = <span className={cn(`flex flex-row items-center justify-center`, className)} style={{
+            fontSize: iconStyle.width,
+            ...iconStyle
+        }}>{icon}</span>;
+    }
+
     // if icon is image link or data:image or ext is png/jpeg/jpg
     if (typeof icon === 'string' && (icon.startsWith('http') || icon.startsWith('data:image') || icon.match(/\.(png|jpeg|jpg)$/i))) {
         avatar = <img src={icon} alt={props.alt} className={props.className} style={iconStyle} />;
@@ -46,12 +53,6 @@ export default function Avatar(props: IAvatarProps) {
         avatar = (
             <Icon className={props.className} height={props.height} width={props.width} style={iconStyle} />
         );
-    }
-    if (typeof icon === 'string' && containsEmoji(icon)) {
-        avatar = <span className={cn(`flex flex-row items-center justify-center`, className)} style={{
-            fontSize: iconStyle.width,
-            ...iconStyle
-        }}>{icon}</span>;
     }
 
     if (!name) {
