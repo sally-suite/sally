@@ -87,6 +87,7 @@ const InfographicContent: React.FC<CodeRendererProps> = ({ script, docType }) =>
                     open={open}
                     title={t('common.more_templates')}
                     showClose={true}
+                    closeText={t('common.close')}
                     onClose={handleClose}
                     showConfirm={false}
                 >
