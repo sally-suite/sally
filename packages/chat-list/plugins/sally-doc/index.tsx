@@ -12,7 +12,7 @@ import CardPrompts from 'chat-list/components/card-prompts';
 // import mark from './mark.txt';
 // import { extractToolJsonDataFromMd } from 'chat-list/utils';
 // import introduction from './prompt/introduction.md'
-import { skillList } from 'chat-list/skills/';
+// import { skillList } from 'chat-list/skills/';
 
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -45,10 +45,10 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
 
   quickReplies = () => {
     return [
-      {
-        code: 'test1',
-        name: 'test1'
-      },
+      // {
+      //   code: 'test1',
+      //   name: 'test1'
+      // },
       // {
       //   code: 'test2',
       //   name: 'test2'
@@ -71,8 +71,8 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     //   }
 
     // }
-    const result = await skillList();
-    console.log(result);
+    // const result = await skillList();
+    // console.log(result);
 
   };
   onSend = (input: IChatMessage) => {
