@@ -165,6 +165,20 @@ const InfographicRenderer: React.FC<{ dsl: string; preview?: boolean; docType?: 
                     width: '100%',
                     height: '100%',
                     editable: false,
+                    // themeConfig: {
+                    //     base: {
+                    //         text: {
+                    //             "font-size": 16
+                    //         }
+                    //     },
+                    //     title: {
+                    //         "font-size": 30
+                    //     },
+                    //     desc: {
+                    //         "font-size": 18,
+                    //         class: "xx"
+                    //     }
+                    // }
                 });
                 infographicRef.current.render(dsl);
             } else {

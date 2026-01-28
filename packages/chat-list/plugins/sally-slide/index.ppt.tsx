@@ -90,7 +90,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'get_selected_slides', 'generate_presentation', 'generate_speaker_notes', 'optimize_slide'];
+  tools: any[] = ['search', 'get_page_content', 'get_selected_slides', 'generate_presentation', 'generate_speaker_notes', 'optimize_slide'];
   agents: any[] = ['uml', 'vision', 'python'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();
