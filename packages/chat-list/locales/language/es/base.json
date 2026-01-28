@@ -129,6 +129,7 @@
   "common.maxtokens_label": "Máximo de tokens",
   "common.maxtokens_description": "Limita la longitud máxima del texto generado. Valores más altos permiten respuestas más largas, pero pueden aumentar el tiempo de respuesta y el costo.",
   "common.apikey_tip": "Por razones de seguridad, su clave API se almacena en el almacenamiento local. Recomendamos usar modelos de OpenRouter, incluidos <b>GPT-4o-mini</b>, <b>GPT-4o</b>, <b>Claude 3.5 Haiku</b>, <b>Claude 3.5 Sonnet</b> y <b>DeepSeek V3</b>.",
+  "common.more_templates": "Más plantillas",
   "doc.translate": "Traducir",
   "doc.summarize": "Resumir",
   "doc.rephrase": "Optimizar",

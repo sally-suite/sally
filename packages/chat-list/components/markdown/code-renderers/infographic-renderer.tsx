@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { Infographic } from '@antv/infographic';
 import Modal from '../../modal';
 import { InfographicToolbar } from '../code-toolbars';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Template definition interface
@@ -39,7 +40,7 @@ export class InfographicCodeRenderer extends BaseCodeRenderer {
 const InfographicContent: React.FC<CodeRendererProps> = ({ script, docType }) => {
     const [currentDSL, setCurrentDSL] = useState('');
     const [open, setOpen] = useState(false);
-
+    const { t } = useTranslation('base');
     // Extract the infographic DSL from script
     const infographicDSL = extractInfographicDSL(script);
 
@@ -80,11 +81,11 @@ const InfographicContent: React.FC<CodeRendererProps> = ({ script, docType }) =>
                     className="flex items-center justify-center w-full py-2 px-4 text-sm text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
                 >
                     <ChevronDown className="w-4 h-4 mr-2" />
-                    查看更多模板
+                    {t('common.more_templates')}
                 </button>
                 <Modal
                     open={open}
-                    title="查看更多模板"
+                    title={t('common.more_templates')}
                     showClose={true}
                     onClose={handleClose}
                     showConfirm={false}

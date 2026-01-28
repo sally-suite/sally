@@ -133,6 +133,7 @@
   "common.maxtokens_label": "أقصى عدد من الرموز",
   "common.maxtokens_description": "يحد من الحد الأقصى لطول النص المُنشأ. القيم الأعلى تسمح باستجابات أطول ولكن قد تزيد من وقت الاستجابة والتكلفة.",
   "common.apikey_tip": "لأسباب أمنية، يتم تخزين مفتاح API الخاص بك في التخزين المحلي. نُوصي باستخدام نماذج OpenRouter ومن بينها <b>GPT-4o-mini</b>، <b>GPT-4o</b>، <b>Claude 3.5 Haiku</b>، <b>Claude 3.5 Sonnet</b> و <b>DeepSeek V3</b>.",
+  "common.more_templates": "المزيد من القوالب",
   "doc.translate": "ترجمة",
   "doc.summarize": "تلخيص",
   "doc.rephrase": "إعادة الصياغة",

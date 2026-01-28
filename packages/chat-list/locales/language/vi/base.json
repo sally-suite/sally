@@ -133,6 +133,7 @@
   "common.maxtokens_label": "Số token tối đa",
   "common.maxtokens_description": "Giới hạn độ dài tối đa của văn bản được tạo. Giá trị cao hơn cho phép phản hồi dài hơn nhưng có thể làm tăng thời gian phản hồi và chi phí.",
   "common.apikey_tip": "Vì lý do bảo mật, API Key của bạn được lưu trữ trong bộ nhớ cục bộ. Chúng tôi khuyên dùng các mô hình từ OpenRouter, bao gồm <b>GPT-4o-mini</b>, <b>GPT-4o</b>, <b>Claude 3.5 Haiku</b>, <b>Claude 3.5 Sonnet</b> và <b>DeepSeek V3</b>.",
+  "common.more_templates": "Thêm mẫu",
   "doc.translate": "Dịch",
   "doc.summarize": "Tóm tắt",
   "doc.rephrase": "Diễn đạt lại",

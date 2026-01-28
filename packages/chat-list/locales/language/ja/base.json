@@ -130,6 +130,7 @@
     "common.maxtokens_label": "最大トークン数",
     "common.maxtokens_description": "生成されるテキストの最大長を制限します。値が高いほど長い応答が可能になりますが、応答時間とコストが増加する可能性があります。",
     "common.apikey_tip": "セキュリティ上の理由から、APIキーはローカルストレージに保存されます。OpenRouterのモデル、例えば <b>GPT-4o-mini</b>、<b>GPT-4o</b>、<b>Claude 3.5 Haiku</b>、<b>Claude 3.5 Sonnet</b>、<b>DeepSeek V3</b> の利用を推奨します。",
+    "common.more_templates": "その他のテンプレート",
     "doc.selected_text": "選択したテキスト:",
     "doc.translate": "翻訳",
     "doc.summarize": "要約",

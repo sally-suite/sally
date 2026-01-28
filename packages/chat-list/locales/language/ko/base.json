@@ -132,6 +132,7 @@
   "common.maxtokens_label": "최대 토큰 수",
   "common.maxtokens_description": "생성되는 텍스트의 최대 길이를 제한합니다. 값이 높을수록 더 긴 응답이 가능하지만 응답 시간과 비용이 증가할 수 있습니다.",
   "common.apikey_tip": "보안 사이다르면, 사용자의 API 키는 보건 가지에 저장됩니다. OpenRouter의 모델(가득 <b>GPT-4o-mini</b>, <b>GPT-4o</b>, <b>Claude 3.5 Haiku</b>, <b>Claude 3.5 Sonnet</b>, <b>DeepSeek V3</b>) 사용을 권장합니다.",
+  "common.more_templates": "더 많은 템플릿",
   "doc.translate": "번역",
   "doc.summarize": "요약",
   "doc.rephrase": "다시 표현",
