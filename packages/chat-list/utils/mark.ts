@@ -657,3 +657,107 @@ export class StreamingMarkdownProcessor2 {
     }
 }
 
+export function extractFrontMatter(markdownContent: string): Record<string, any> {
+    // 匹配YAML front matter块
+    const frontMatterRegex = /^---\s*\n([\s\S]*?)\n---/;
+    const match = markdownContent.match(frontMatterRegex);
+
+    if (!match) {
+        return {};
+    }
+
+    const yamlContent = match[1];
+    const frontMatter: Record<string, any> = {};
+
+    // 按行分割
+    const lines = yamlContent.split('\n');
+    let currentKey = '';
+    let currentIndent = 0;
+    let arrayItems: string[] = [];
+
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+
+        // 跳过空行
+        if (!line.trim()) {
+            continue;
+        }
+
+        // 获取缩进级别
+        const indent = line.search(/\S/);
+
+        // 检查是否是数组项（以 - 开头）
+        if (line.trim().startsWith('-')) {
+            const item = line.trim().substring(1).trim();
+            // 移除引号
+            const cleanItem = item.replace(/^["']|["']$/g, '');
+            arrayItems.push(cleanItem);
+            continue;
+        }
+
+        // 如果之前在处理数组，现在遇到新的键值对，保存数组
+        if (currentKey && arrayItems.length > 0) {
+            frontMatter[currentKey] = arrayItems;
+            arrayItems = [];
+            currentKey = '';
+        }
+
+        // 匹配键值对
+        const keyValueMatch = line.match(/^(\s*)([^:]+):\s*(.*)$/);
+        if (keyValueMatch) {
+            const key = keyValueMatch[2].trim();
+            let value = keyValueMatch[3].trim();
+
+            // 如果值为空，可能是数组或对象的开始
+            if (!value || value === '|' || value === '>') {
+                currentKey = key;
+                currentIndent = indent;
+                continue;
+            }
+
+            // 移除引号
+            value = value.replace(/^["']|["']$/g, '');
+
+            // 尝试解析为数字
+            if (/^\d+$/.test(value)) {
+                frontMatter[key] = parseInt(value, 10);
+            }
+            // 尝试解析为浮点数
+            else if (/^\d+\.\d+$/.test(value)) {
+                frontMatter[key] = parseFloat(value);
+            }
+            // 尝试解析为布尔值
+            else if (value === 'true' || value === 'false') {
+                frontMatter[key] = value === 'true';
+            }
+            // 尝试解析为数组（逗号分隔）
+            else if (value.includes(',')) {
+                frontMatter[key] = value
+                    .split(',')
+                    .map(item => item.trim().replace(/^["']|["']$/g, ''))
+                    .filter(item => item.length > 0);
+            }
+            // 字符串值
+            else {
+                frontMatter[key] = value;
+            }
+
+            currentKey = '';
+        }
+    }
+
+    // 处理最后可能剩余的数组
+    if (currentKey && arrayItems.length > 0) {
+        frontMatter[currentKey] = arrayItems;
+    }
+
+    return frontMatter;
+}
+
+export function removeFrontMatter(markdownContent: string): string {
+    // 匹配YAML front matter块（从开头到第二个 ---）
+    const frontMatterRegex = /^---\s*\n[\s\S]*?\n---\s*\n?/;
+
+    // 移除 front matter 并返回剩余内容
+    return markdownContent.replace(frontMatterRegex, '');
+}

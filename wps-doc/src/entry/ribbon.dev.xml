@@ -24,7 +24,7 @@
                                 getImage="ribbon.GetImage" size="normal" />
                         </box>
                         <box id="writingColumn3" boxStyle="vertical">
-                            <button id="btn_agent_infographic" label="流程图助手"
+                            <button id="btn_agent_uml" label="流程图助手"
                                 onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal" />
                             <button id="btn_page_latex" label="LaTeX转Word"
                                 onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="normal" />

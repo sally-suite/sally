@@ -2,18 +2,17 @@ import React from 'react';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage, QuickReplyItem } from 'chat-list/types/message';
 import instruction from './prompts/instruction.md';
-import description from './prompts/description.md';
 import i18n from 'chat-list/locales/i18n';
-import RenderUml from 'chat-list/components/render-uml';
+// import RenderUml from 'chat-list/components/render-uml';
 import umlPng from 'chat-list/assets/img/flow-chart.png';
 // import mark from './mark.txt';
 
 export class UML extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('doc.agent.infographic', 'Infographic');
   icon = umlPng;
-  action = 'infographic';
+  action = 'uml';
   shortDescription = "";
-  description = description;
+  description = "";
   // placeholder = 'Help me write UML Diagram.';
   placeholder = i18n.t('agent:infographic_placeholder', "Describe your Infographic needs");
   instruction = instruction;
@@ -39,9 +38,9 @@ export class UML extends ChatPluginBase implements IChatPlugin {
   // onReceive = async (message: IChatMessage) => {
   //   return super.onReceive(message, { stream: false });
   // };
-  render = () => {
-    return <RenderUml />;
-  };
+  // render = () => {
+  //   return <RenderUml />;
+  // };
 }
 
 export default new UML();

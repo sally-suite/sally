@@ -11,8 +11,8 @@ import { IsSupportSystemRoleModel, IsSupportToolCallModel } from "chat-list/conf
 import taskExecListPrompt from 'chat-list/service/react/task_exec_list.md';
 import userApi from '@api/user';
 import conversationCompressionPrompt from './prompts/conversation_compression_prompt.md'
-import getToolSchema from "chat-list/tools/tool/get_tool_schema";
-import executeTool from "chat-list/tools/tool/execute_tool";
+import getToolSchema from "chat-list/tools/tool/get-tool-schema";
+import executeTool from "chat-list/tools/tool/execute-tool";
 
 export interface IModelConfig {
     model?: GptModel;

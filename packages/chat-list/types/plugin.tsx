@@ -11,7 +11,9 @@ import { IsSupportSystemRoleModel, IsSupportToolCallModel } from "chat-list/conf
 import taskExecListPrompt from 'chat-list/service/react/task_exec_list.md';
 import userApi from '@api/user';
 import conversationCompressionPrompt from './prompts/conversation_compression_prompt.md'
-import getToolSchema from "chat-list/tools/tool/get_tool_schema";
+import getToolSchema from "chat-list/tools/tool/get-tool-schema";
+import { getSkillInstruction, skillList } from 'chat-list/skills';
+
 import Ajv from "ajv";
 
 const ajv = new Ajv();
@@ -424,7 +426,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             agentMap,
         };
     });
-    buildTools = ((agentTools: IAgentToolItem[]) => {
+    buildTools = async (agentTools: IAgentToolItem[]) => {
         const { tools } = this.context;
         if (agentTools.length <= 0) {
             return {
@@ -446,7 +448,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             return acc;
         }, {} as Record<string, any>);
 
-        if (tarTools.length > 1) {
+        if (tarTools.length > 0) {
             const dynamicToolList = this.dynamicTools.map(name => {
                 const tool = tarTools.find(p => p.name == name);
                 if (tool) {
@@ -462,7 +464,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 return null;
             }).filter(Boolean);
 
-            const lazyTools = [getToolSchema];
+            const lazyTools = [getToolSchema, getSkillInstruction];
             const lazyToolMap = lazyTools.reduce((acc, tool) => {
                 if (tool.name) {
                     acc[tool.name] = tool;
@@ -481,13 +483,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 };
             });
             const toolDescription = tarTools.map(t => `${t.name}: ${t.description}`).join('\n');
+            const skillDescription = (await skillList()).map(t => `${t.name}: ${t.description}`).join('\n');
             return {
                 toolMap: {
                     ...toolMap,
                     ...lazyToolMap
                 },
                 tools: lazyToolList.concat(dynamicToolList as any),
-                toolDescription
+                toolDescription,
+                skillDescription
             };
         }
 
@@ -506,17 +510,18 @@ export abstract class ChatPluginBase implements IChatPlugin {
             toolMap,
             tools: toolList && toolList.length == 0 ? undefined : toolList
         };
-    });
-    buildAllTools = () => {
+    };
+    buildAllTools = async () => {
         const agentTools: IAgentToolItem[] = this.getTools();
-        const { toolMap = {}, tools = [], toolDescription } = this.buildTools(agentTools);
+        const { toolMap = {}, tools = [], toolDescription, skillDescription } = await this.buildTools(agentTools);
         // const { agentMap = {}, agents = [] } = this.buildAgentTools(colAgents);
         return {
             tools: tools,
             toolMap: {
                 ...toolMap,
             },
-            toolDescription
+            toolDescription,
+            skillDescription
         };
     };
     handleTools = async (tool_call: ToolFunctinCall, toolMap: { [x: string]: ITool }, message: any, dataContext: any) => {
@@ -541,12 +546,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         if (name == 'execute_tool') {
             // const toolNames = tool_call
-            execToolName = snakeToWords(args.toolName, false);
+            execToolName = snakeToWords(args.tool_name, false);
             msg = `Running ${execToolName}`
         }
 
         if (name === 'get_tool_schema') {
-            const toolNames = args.toolNames as string[];
+            const toolNames = args.tool_names as string[];
             // add new tools to dynamicTools
             // if dynamicTools.length > 3, remove old tools
             const newTools = toolNames.filter(p => !this.dynamicTools.includes(p));
@@ -978,8 +983,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
 
                 // ------------------ Moved inside ------------------
-                const { tools, toolMap, toolDescription } = this.buildAllTools();
+                const { tools, toolMap, toolDescription, skillDescription } = await this.buildAllTools();
                 let instruction = this.instruction;
+
+                if (skillDescription) {
+                    instruction += `\n\n## All available skills:\n${skillDescription}\n\nIMPORTANT RULES:\n\nIf you want to use a skill that is not in the list, you can first call **get_skill_instruction** to get instruction of it.`;
+                }
+
                 if (toolDescription) {
                     instruction += `\n\n## All available tools:\n${toolDescription}\n\nIMPORTANT RULES:\n\nIf you want to use a tool that is not in the list, you can first call **get_tool_schema** to get scheme of it. \n**You can only use 3 tools at the same time.**`;
                 }
@@ -1166,7 +1176,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }];
 
         // const msgs: any = this.buildContextMessage(message.content);
-        const { tools, toolMap } = this.buildAllTools();
+        const { tools, toolMap } = await this.buildAllTools();
         let isAppend = false;
         const stream = options.stream;
         let isStream = false;
@@ -1271,7 +1281,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
         setTyping(true);
         setStatus('typing');
-        const { tools: initTools = [] } = this.buildAllTools();
+        const { tools: initTools = [] } = await this.buildAllTools();
 
         let dataContext = '';
         if (this.injectContext) {
@@ -1304,8 +1314,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 setTyping(true);
                 setStatus('typing');
 
-                const { tools = [], toolMap, toolDescription } = this.buildAllTools();
+                const { tools = [], toolMap, toolDescription, skillDescription } = await this.buildAllTools();
                 let instruction = this.instruction;
+
+                if (skillDescription) {
+                    instruction += `\n\n## All available skills:\n${skillDescription}\n\nIMPORTANT RULES:\n\nIf you want to use a skill that is not in the list, you can first call **get_skill_instruction** to get instruction of it.`;
+                }
+
                 if (toolDescription) {
                     instruction += `\n\n## All available tools:\n${toolDescription}\n\nIMPORTANT RULES:\n\nIf you want to use a tool that is not in the list, you can first call **get_tool_schema** to get scheme of it. \n**You can only use 3 tools at the same time.**`;
                 }
