@@ -74,7 +74,6 @@ export const VISION_MODEL_LIST = [
     // },
 ];
 
-
 // 中文和英文模式是deepseek-chat
 let defaultModel = 'gpt-4o-mini';
 if (i18n.resolvedLanguage === 'zh-CN' || i18n.resolvedLanguage === 'zh-TW' || i18n.resolvedLanguage === 'en-US') {
