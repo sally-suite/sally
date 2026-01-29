@@ -124,7 +124,15 @@ module.exports = async (env, options) => {
     },
     resolve: {
       mainFields: ["main", "module"],
-      extensions: [...ExtArray, ".tsx", ".ts", ".js", ".md"],
+      extensions: [
+        ...ExtArray,
+        ".zh.tsx",
+        ".zh.ts",
+        ".tsx",
+        ".ts",
+        ".js",
+        ".md"
+      ],
       fallback: {
         os: require.resolve("os-browserify/browser"),
         buffer: false,
@@ -243,7 +251,7 @@ module.exports = async (env, options) => {
             to: path.resolve(__dirname, "dist/assets"),
           },
           {
-            from: "manifest*.xml",
+            from: "manifest.zh.xml",
             to: path.resolve(__dirname, "dist/[name]" + "[ext]"),
             transform(content) {
               if (isProd) {

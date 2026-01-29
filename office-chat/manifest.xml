@@ -1032,7 +1032,7 @@
         <bt:Url id="PPTImage.Url"
           DefaultValue="https://localhost:3001/slide-chat/index.html?agent=vision" />
         <bt:Url id="PPTFlow.Url"
-          DefaultValue="https://localhost:3001/slide-chat/index.html?agent=infographic" />
+          DefaultValue="https://localhost:3001/slide-chat/index.html?agent=uml" />
         <bt:Url id="PPTData.Url"
           DefaultValue="https://localhost:3001/slide-chat/index.html?agent=python" />
         <bt:Url id="PPTHelpChat.Url"
@@ -1049,7 +1049,7 @@
           DefaultValue="https://localhost:3001/doc-chat/index.html?agent=vision" />
         <bt:Url id="Format.Url" DefaultValue="https://localhost:3001/ai-format/index.html" />
         <bt:Url id="Flow.Url"
-          DefaultValue="https://localhost:3001/doc-chat/index.html?agent=infographic" />
+          DefaultValue="https://localhost:3001/doc-chat/index.html?agent=uml" />
         <bt:Url id="Plot.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=plot" />
         <bt:Url id="Data.Url" DefaultValue="https://localhost:3001/doc-chat/index.html?agent=python" />
         <bt:Url id="Latex.Url" DefaultValue="https://localhost:3001/latex/index.html/" />
