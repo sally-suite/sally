@@ -3,6 +3,9 @@ import deepseekLogo from 'chat-list/assets/img/deepseek.png';
 import claudeLogo from 'chat-list/assets/img/claude.png';
 import moonshotLogo from 'chat-list/assets/img/moonshot.png';
 import geminiLogo from 'chat-list/assets/img/gemini.png';
+import minimaxLogo from 'chat-list/assets/img/minimax.png';
+import zhipuLogo from 'chat-list/assets/img/zhipu.png';
+
 
 export const VersionModelMapping: { [x: string]: string[] } = {
     'chrome': ['gpt-4o-mini', 'gpt-4o', 'deepseek-chat', 'claude-3.5-haiku'],
@@ -47,7 +50,10 @@ export const ModelTip: any = {
 export const ModelIcon: any = {
     'gpt-4o-mini': openaiLogo,
     'deepseek-chat': deepseekLogo,
-    'kimi-k2': moonshotLogo,
+    'kimi-k2.5': moonshotLogo,
+    'glm-4.7': zhipuLogo,
+    'glm-4.6v': zhipuLogo,
+    "minimax-m2.1": minimaxLogo,
     'gpt-4o': openaiLogo,
     'gpt-4.1': openaiLogo,
     'gpt-4.1-mini': openaiLogo,
