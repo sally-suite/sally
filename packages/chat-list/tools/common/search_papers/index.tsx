@@ -44,14 +44,11 @@ export const func = async ({ paper_context, keywords, context }: { paper_context
         <CardPaperInfo papers={top3} icon={Sparkles} content={i18n.t('paper:search_top_num', "3", { num: top3.length })} />
     );
 
-    // const msg = buildChatMessage(<CardPapers papers={results} />, 'card', 'assistant');
-    // appendMsg(msg);
-
     const reply = top3.map((item) => {
-        return `URL:${item.link}\n\nTITLE:${item.title}\n\nCONTENT:\n${item.snippet}`;
-    }).join('\n\n');
+        return `- [${item.title}](${item.link})\n${item.snippet}`;
+    }).join('\n');
 
-    return `I've sifted through the three most relevant papers for you:\n\n${reply}`;
+    return `I've sifted through the three most relevant papers for you:\n${reply}`;
 };
 
 export default {
