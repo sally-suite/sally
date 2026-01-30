@@ -76,29 +76,56 @@ class GptServiceMock implements IGptService {
                         lastLine = json;
                         return;
                     }
-
                     // lines.push(json)
                     if (data.choices && data.choices.length > 0) {
                         const choice = data.choices[0]
-                        if (choice.delta?.reasoning_content) {
-                            res.reasoning_content += choice.delta?.reasoning_content;
-                            res.delta.reasoning_content = choice.delta?.reasoning_content;
-                        } else {
-                            res.delta.reasoning_content = '';
-                        }
-                        if (choice.delta?.content) {
-                            res.content += choice.delta?.content;
-                            res.delta.content = choice.delta?.content;
-                        } else {
-                            res.delta.content = '';
-                        }
+                        // if (choice.delta?.reasoning_content) {
+                        //     res.reasoning_content += choice.delta?.reasoning_content;
+                        //     res.delta.reasoning_content = choice.delta?.reasoning_content;
+                        // } else {
+                        //     res.delta.reasoning_content = '';
+                        // }
+                        // if (choice.delta?.content) {
+                        //     res.content += choice.delta?.content;
+                        //     res.delta.content = choice.delta?.content;
+                        // } else {
+                        //     res.delta.content = '';
+                        // }
 
-                        if (choice.delta?.images != undefined) {
-                            res.delta.images = choice.delta?.images;
-                            res.images = choice.delta?.images;
-                        }
+                        // if (choice.delta?.images != undefined) {
+                        //     res.delta.images = choice.delta?.images;
+                        //     res.images = choice.delta?.images;
+                        // }
 
+                        // const toolCalls = choice.delta?.toolCalls || choice.delta?.tool_calls;
+                        // if (toolCalls != undefined) {
+                        //     res.tool_calls = openai.mergeToolCalls(res.tool_calls, toolCalls);
+                        // }
+
+                        const content = choice.delta?.content;
+                        const images = choice.delta?.images;
+                        const reasoning_content = choice.delta?.reasoning_content || choice.delta?.reasoning;
                         const toolCalls = choice.delta?.toolCalls || choice.delta?.tool_calls;
+
+                        if (reasoning_content !== undefined && reasoning_content != null) {
+                            res.reasoning_content += reasoning_content;
+                            res.delta.reasoning_content = reasoning_content;
+                        } else {
+                            res.delta.reasoning_content = "";
+                        }
+
+                        if (content !== undefined && content != null) {
+                            res.content += content;
+                            res.delta.content = content;
+                        } else {
+                            res.delta.content = "";
+                        }
+
+                        if (images != undefined) {
+                            res.delta.images = images;
+                            res.images = images;
+                        }
+
                         if (toolCalls != undefined) {
                             res.tool_calls = openai.mergeToolCalls(res.tool_calls, toolCalls);
                         }

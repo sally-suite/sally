@@ -96,7 +96,7 @@ export const IsSupportToolCallModel = (model = '', provider = '') => {
         return true;
     }
     if (!provider || provider == 'sally' || provider == 'deepseek') {
-        if (name.includes('deepseek')) {
+        if (name == 'deepseek-chat') {
             return true;
         }
     }

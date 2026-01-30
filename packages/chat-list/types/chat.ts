@@ -38,6 +38,7 @@ export interface IMessageBody {
   }[];
   name?: string;
   tool_calls?: ToolFunctinCall[];
+  reasoning_content?: string;
 }
 
 export type Role = 'assistant' | 'user' | 'system' | 'tool';

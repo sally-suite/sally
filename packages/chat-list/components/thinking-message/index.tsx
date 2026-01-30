@@ -12,19 +12,34 @@ export default function Thinking(props: IThinkingProps) {
     const { status, content, time, startTime } = props;
     const [expanded, setExpanded] = useState(false);
     const [elapsed, setElapsed] = useState('');
-
     const isRunning = status === 'running';
+    const intervalRef = React.useRef<any>(null);
 
     useEffect(() => {
-        let interval: any;
         if (isRunning && startTime) {
-            interval = setInterval(() => {
+            intervalRef.current = setInterval(() => {
+                if (!isRunning) {
+                    clearInterval(intervalRef.current);
+                    intervalRef.current = null;
+                    return;
+                }
                 const duration = ((Date.now() - startTime) / 1000).toFixed(0) + 's';
                 setElapsed(duration);
             }, 1000);
         }
+
+        if (!isRunning && startTime) {
+            clearInterval(intervalRef.current);
+            intervalRef.current = null;
+            const duration = ((Date.now() - startTime) / 1000).toFixed(0) + 's';
+            setElapsed(duration);
+        }
+
         return () => {
-            if (interval) clearInterval(interval);
+            if (intervalRef.current) {
+                clearInterval(intervalRef.current);
+                intervalRef.current = null;
+            }
         };
     }, [isRunning, startTime]);
 
@@ -40,10 +55,10 @@ export default function Thinking(props: IThinkingProps) {
 
                 <div className="flex items-center gap-1.5 shrink-0">
                     {status === 'running' && (
-                        <Loader2 size={14} className="animate-spin text-blue-500" />
+                        <Loader2 size={14} className="animate-spin text-gray-400" />
                     )}
-                    <span className={`text-sm font-medium ${isRunning ? 'text-blue-500' : ''}`}>
-                        {status === 'running' ? (elapsed ? `Thinking for ${elapsed}...` : 'Thinking...') : (time ? `Thought for ${time}` : 'Thinking Process')}
+                    <span className={`text-sm font-medium`}>
+                        {status === 'running' ? (elapsed ? `Thinking for ${elapsed}...` : 'Thinking...') : (time || elapsed ? `Thought for ${time || elapsed}` : 'Thinking Process')}
                     </span>
                 </div>
 
@@ -55,7 +70,10 @@ export default function Thinking(props: IThinkingProps) {
             </div>
 
             {expanded && (
-                <div className="pl-6 pr-2 mb-2">
+                <div className="pl-6 pr-2 mb-2" onClick={(e) => {
+                    e.stopPropagation();
+                    setExpanded(false);
+                }}>
                     <div className="text-sm text-gray-500 dark:text-gray-400 whitespace-pre-wrap leading-6 border-l-2 border-gray-200 dark:border-gray-700 pl-3 py-1">
                         {content}
                         {status === 'running' && (

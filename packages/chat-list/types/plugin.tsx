@@ -331,7 +331,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
         if (result.content) {
             this.push({
                 role: 'assistant',
-                content: result.content
+                content: result.content,
+                reasoning_content: result.reasoning_content
             });
         }
         return result;
@@ -658,7 +659,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
     };
     handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: { [x: string]: ITool }, dataContext: string) => {
         const { tool_calls } = response;
-        this.push({ role: 'assistant', content: response.content, tool_calls: tool_calls });
+        this.push({
+            role: 'assistant',
+            content: response.content,
+            tool_calls: tool_calls,
+            reasoning_content: response.reasoning_content
+        });
 
         for (let i = 0; i < tool_calls.length; i++) {
             const tool_call = tool_calls[i];
@@ -1030,16 +1036,18 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     if (!res || (!res.content && !res.reasoning_content && (!res.images || res.images.length == 0))) {
                         return;
                     }
-                    if (!res.content && res.reasoning_content) {
-                        if (!thinkingMsg) {
-                            thinkingMsg = showMessage('', 'thinking');
+
+                    if (res.reasoning_content) {
+                        if (!res.content && !res.images && (!res.tool_calls || res.tool_calls.length === 0)) {
+                            if (!thinkingMsg) {
+                                thinkingMsg = showMessage('', 'thinking');
+                            }
+                            thinkingMsg.update(res.reasoning_content)
+                        } else {
+                            if (thinkingMsg) {
+                                thinkingMsg.succeeded(res.reasoning_content)
+                            }
                         }
-                        thinkingMsg.update(res.reasoning_content)
-                    } else {
-                        if (!thinkingMsg) {
-                            thinkingMsg = showMessage('', 'thinking');
-                        }
-                        thinkingMsg.succeeded(res.reasoning_content)
                     }
 
                     // const content = res.reasoning_content ? `${res.reasoning_content}\n\n----\n\n${res.content}` : res.content;
@@ -1414,16 +1422,17 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         return;
                     }
 
-                    if (!res.content && res.reasoning_content) {
-                        if (!thinkingMsg) {
-                            thinkingMsg = showMessage('', 'thinking');
+                    if (res.reasoning_content) {
+                        if (!res.content && !res.images && (!res.tool_calls || res.tool_calls.length === 0)) {
+                            if (!thinkingMsg) {
+                                thinkingMsg = showMessage('', 'thinking');
+                            }
+                            thinkingMsg.update(res.reasoning_content)
+                        } else {
+                            if (thinkingMsg) {
+                                thinkingMsg.succeeded(res.reasoning_content)
+                            }
                         }
-                        thinkingMsg.update(res.reasoning_content)
-                    } else {
-                        if (!thinkingMsg) {
-                            thinkingMsg = showMessage('', 'thinking');
-                        }
-                        thinkingMsg.succeeded(res.reasoning_content)
                     }
 
                     const content = res.content;

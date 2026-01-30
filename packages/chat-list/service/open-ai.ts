@@ -169,7 +169,7 @@ export const chatStream = async (body: any, callback: any) => {
                 const choice = data.choices[0];
                 const content = choice.delta?.content;
                 const images = choice.delta?.images;
-                const reasoning_content = choice.delta?.reasoning_content;
+                const reasoning_content = choice.delta?.reasoning_content || choice.delta?.reasoning;
                 const toolCalls = choice.delta?.tool_calls;
 
                 if (reasoning_content !== undefined && reasoning_content != null) {
