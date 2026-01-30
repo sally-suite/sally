@@ -844,7 +844,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     async onReceive(message: IChatMessage, options: IChatOptions = { stream: true, maxMemoryLength: 30 }) {
 
-        const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg, provider } = this.context;
+        const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg, provider, showMessage } = this.context;
         setTyping(true);
         setStatus('typing');
 
@@ -1015,6 +1015,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 const stream: boolean = options.stream;
                 const tarTools = options.tools || tools;
                 // const tarModel = options.model || model;
+                let thinkingMsg: any;
                 const result = await chat({
                     agent: this.action,
                     messages,
@@ -1029,9 +1030,21 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     if (!res || (!res.content && !res.reasoning_content && (!res.images || res.images.length == 0))) {
                         return;
                     }
+                    if (!res.content && res.reasoning_content) {
+                        if (!thinkingMsg) {
+                            thinkingMsg = showMessage('', 'thinking');
+                        }
+                        thinkingMsg.update(res.reasoning_content)
+                    } else {
+                        if (!thinkingMsg) {
+                            thinkingMsg = showMessage('', 'thinking');
+                        }
+                        thinkingMsg.succeeded(res.reasoning_content)
+                    }
 
-                    const content = res.reasoning_content ? `${res.reasoning_content}\n\n----\n\n${res.content}` : res.content;
-                    if (!done && (res.content || res.reasoning_content || (res.images && res.images.length > 0))) {
+                    // const content = res.reasoning_content ? `${res.reasoning_content}\n\n----\n\n${res.content}` : res.content;
+                    const content = res.content;
+                    if (!done && (res.content || (res.images && res.images.length > 0))) {
                         if (!isAppend) {
                             setStatus('processing');
                             resMsg.content = content
@@ -1278,7 +1291,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         return result.content;
     }
     async handleByReact(message: IChatMessage, options: IChatOptions = { stream: true, maxMemoryLength: 30 }) {
-        const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
+        const { setTyping, setStatus, platform, showMessage, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
         setTyping(true);
         setStatus('typing');
         const { tools: initTools = [] } = await this.buildAllTools();
@@ -1389,6 +1402,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 const messages = context
                     .concat(hisotry);
                 // console.log(messages)
+                let thinkingMsg: any;
                 const result = await chat({
                     messages,
                     model: tarModel,
@@ -1400,9 +1414,21 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         return;
                     }
 
-                    const content = res.reasoning_content ? `${res.reasoning_content}\n\n----\n\n${res.content}` : res.content;
+                    if (!res.content && res.reasoning_content) {
+                        if (!thinkingMsg) {
+                            thinkingMsg = showMessage('', 'thinking');
+                        }
+                        thinkingMsg.update(res.reasoning_content)
+                    } else {
+                        if (!thinkingMsg) {
+                            thinkingMsg = showMessage('', 'thinking');
+                        }
+                        thinkingMsg.succeeded(res.reasoning_content)
+                    }
 
-                    if (!done && (res.content || res.reasoning_content || (res.images && res.images.length > 0))) {
+                    const content = res.content;
+
+                    if (!done && (res.content || (res.images && res.images.length > 0))) {
                         if (!isAppend) {
                             setStatus('processing');
                             resMsg.content = content
@@ -1580,7 +1606,7 @@ export type ChatState = {
     newChat?: () => void;
     status?: IChatStatus;
     setStatus?: (status: IChatStatus) => void;
-    showMessage?: (message: string | React.ReactNode, role?: 'tool' | 'assistant', type?: ChatMessageType) => ({
+    showMessage?: (message: string | React.ReactNode, role?: 'tool' | 'assistant' | 'thinking', type?: ChatMessageType) => ({
         delete?: () => void,
         update?: (message: string | React.ReactNode) => void,
         succeeded?: (message: string) => void,

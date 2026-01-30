@@ -42,6 +42,7 @@ import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import usePrompts from 'chat-list/hook/usePrompts';
 import imageStore from 'chat-list/utils/image';
 import { initDB, saveSession } from 'chat-list/service/history';
+import Thinking from 'chat-list/components/thinking-message';
 
 const memStore = {
   privateState: false
@@ -478,8 +479,36 @@ const ChatProvider = ({
     }
   };
 
-  const showMessage = (message: string | React.ReactNode, role: 'tool' | 'assistant' = 'tool', type: ChatMessageType = 'text') => {
-    if (role === 'tool') {
+  const showMessage = (message: string | React.ReactNode, role: 'tool' | 'assistant' | 'thinking' = 'tool', type: ChatMessageType = 'text') => {
+    if (role === 'thinking') {
+      const startTime = Date.now();
+      const msg = buildChatMessage(<Thinking status='running' content={`${message}`} startTime={startTime} />, 'card', 'assistant');
+      appendMsg(msg);
+      return {
+        delete() {
+          deleteMsg(msg._id);
+        },
+        update(message: string) {
+          const result = buildChatMessage(<Thinking status='running' content={`${message}`} startTime={startTime} />, 'card', 'assistant',);
+          result._id = msg._id;
+          updateMsg(msg._id, result);
+        },
+        succeeded(message: string) {
+          const endTime = Date.now();
+          const duration = ((endTime - startTime) / 1000).toFixed(0) + 's';
+          const result = buildChatMessage(<Thinking status='success' content={`${message}`} time={duration} />, 'card', 'assistant',);
+          result._id = msg._id;
+          updateMsg(msg._id, result);
+        },
+        failed(error: string) {
+          const endTime = Date.now();
+          const duration = ((endTime - startTime) / 1000).toFixed(0) + 's';
+          const result = buildChatMessage(<Thinking status='failed' content={`${error}`} time={duration} />, 'card', 'assistant',);
+          result._id = msg._id;
+          updateMsg(msg._id, result);
+        }
+      };
+    } else if (role === 'tool') {
       const msg = buildChatMessage(<ToolMessage status='running' content={`${message}`} />, 'card', 'assistant');
       appendMsg(msg);
       return {

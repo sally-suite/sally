@@ -76,6 +76,7 @@ class GptServiceMock implements IGptService {
                         lastLine = json;
                         return;
                     }
+
                     // lines.push(json)
                     if (data.choices && data.choices.length > 0) {
                         const choice = data.choices[0]
