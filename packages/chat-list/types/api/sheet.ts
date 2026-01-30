@@ -74,6 +74,8 @@ export interface ISheetService {
         target_address?: string,
         chart_name?: string,
         chart_type?: string,
+        width?: number,
+        height?: number,
     }) => Promise<{ title: string, image?: string }>;
     getPivotTables: (param: {
         sheetName?: string;

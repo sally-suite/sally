@@ -1495,7 +1495,9 @@ export async function createPivotChart({
     target_sheet,
     target_address,
     chart_name,
-    chart_type
+    chart_type,
+    width,
+    height
 }: {
     pivot_table_name?: string,
     pivot_sheet_name?: string,
@@ -1503,6 +1505,8 @@ export async function createPivotChart({
     target_address?: string,
     chart_name?: string,
     chart_type?: string,
+    width?: number,
+    height?: number,
 }) {
     return await Excel.run(async (context) => {
         try {
@@ -1540,10 +1544,10 @@ export async function createPivotChart({
 
             if (target_address) {
                 const targetRange = targetSheet.getRange(target_address);
-                targetRange.load(["address", "left", "top", "width", "height", "values"]);
+                targetRange.load(["left", "top"]);
                 await context.sync();
-                chartLeft = targetRange.left; //+ pivotRange.width);
-                chartTop = targetRange.top + targetRange.height;
+                chartLeft = targetRange.left;
+                chartTop = targetRange.top;
             }
 
             const chartTypeValue = chartMap[chart_type];
@@ -1561,13 +1565,13 @@ export async function createPivotChart({
             chart.title.text = chart_name;
             chart.left = chartLeft;
             chart.top = chartTop;
-            chart.width = pixelsToPoints(360);
-            chart.height = pixelsToPoints(240);
+            chart.width = pixelsToPoints(width || 360);
+            chart.height = pixelsToPoints(height || 240);
 
             // 第八次同步：确保所有图表创建完成
             await context.sync();
 
-            const base64 = await chart.getImage(600, 400, 'FitAndCenter')
+            const base64 = await chart.getImage(width || 600, height || 400, 'FitAndCenter')
             await context.sync();
 
             let chartImage = ({

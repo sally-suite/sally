@@ -11,6 +11,8 @@ interface ICreatePivotChartParams {
     target_address?: string;
     chart_name?: string;
     chart_type?: string;
+    width?: number;
+    height?: number;
 }
 
 export async function func(args: ICreatePivotChartParams) {
@@ -20,7 +22,9 @@ export async function func(args: ICreatePivotChartParams) {
         target_sheet,
         target_address,
         chart_name,
-        chart_type
+        chart_type,
+        width,
+        height
     } = args;
 
     const chart = await sheetApi.createPivotChart({
@@ -29,7 +33,9 @@ export async function func(args: ICreatePivotChartParams) {
         target_sheet,
         target_address,
         chart_name,
-        chart_type
+        chart_type,
+        width,
+        height
     });
 
     if (chart) {
@@ -77,6 +83,14 @@ export default {
                 "type": "string",
                 "description": "The type of chart to create.",
                 "enum": ChartTypes
+            },
+            "width": {
+                "type": "number",
+                "description": "Width of the chart in pixels."
+            },
+            "height": {
+                "type": "number",
+                "description": "Height of the chart in pixels."
             }
         },
         "required": [
