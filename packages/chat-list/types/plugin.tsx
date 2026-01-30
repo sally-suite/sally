@@ -1353,12 +1353,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
 
                 const context: IMessageBody[] = []
-                if (IsSupportSystemRoleModel(tarModel)) {
-                    context.push({
-                        role: 'system',
-                        content: instruction
-                    })
-                }
+                // if (IsSupportSystemRoleModel(tarModel)) {
+                context.push({
+                    role: 'user',
+                    content: instruction
+                })
+                // }
 
                 const tool_status = this.memory.filter(p => p.role == 'tool').map((task) => {
                     return `tool ${task.tool_call_id}, status:done`;
@@ -1369,7 +1369,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     tools: JSON.stringify(tools, null, 2)
                 });
 
-                const hisotry: IMessageBody[] = this.memory.map((msg) => {
+                const hisotry: IMessageBody[] = context.concat(this.memory).map((msg) => {
                     if (msg.role === 'assistant' && msg?.tool_calls?.length > 0) {
                         return {
                             role: 'assistant',
@@ -1407,9 +1407,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     return prev;
                 }, []);
 
-                const messages = context
-                    .concat(hisotry);
+                // const messages = context
+                //     .concat(hisotry);
                 // console.log(messages)
+                const messages = hisotry;
                 let thinkingMsg: any;
                 const result = await chat({
                     messages,
