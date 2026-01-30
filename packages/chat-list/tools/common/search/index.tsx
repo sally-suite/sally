@@ -3,9 +3,6 @@ import { ChatState, ITool } from 'chat-list/types/plugin';
 import api from "@api/index";
 import { ImageSearchResult, SearchResult } from 'chat-list/types/search';
 import { buildChatMessage } from 'chat-list/utils';
-import CardSearch from 'chat-list/components/card-search';
-import React from 'react';
-import { Search } from 'lucide-react';
 
 type SearchType = 'web_page' | 'image' | 'news';
 
@@ -24,10 +21,10 @@ export const func = async ({ type, keywords, page = 1, pageSize = 10, context }:
         // const msg = buildChatMessage(<CardSearch results={targets} />, 'card', 'assistant');
         // appendMsg(msg);
         const reply = targets.map((item) => {
-            return `URL:${item.url}\n\nTITLE:${item.title}\n\nCONTENT:\n${item.content || item.snippet}`;
+            return `TITLE:[${item.title}](${item.url})\n\nSNIPPET:\n${item.content || item.snippet}`;
         }).join('\n\n');
 
-        return `# SEARCH RESULT:\n\n${reply}`;
+        return `# SEARCH RESULT:\n\n${reply}\n\n`;
     } else if (type == 'news') {
         const results = await api.search({
             type: 2,
@@ -42,10 +39,10 @@ export const func = async ({ type, keywords, page = 1, pageSize = 10, context }:
         // const msg = buildChatMessage(<CardSearch results={targets} />, 'card', 'assistant');
         // appendMsg(msg);
         const reply = targets.map((item, i) => {
-            return `${i + 1}. LINK: [${item.title}](${item.url})\n\nCONTENT:\n\n${item.content || item.snippet || item.title}`;
+            return `${i + 1}. TITLE: [${item.title}](${item.url})\n\nSNIPPET:\n\n${item.content || item.snippet || item.title}`;
         }).join('\n\n');
 
-        return `# SEARCH NEWS RESULT:\n\n${reply}`;
+        return `# SEARCH NEWS RESULT:\n\n${reply}\n\n`;
     } else if (type == 'image') {
         const results = await api.searchImages({
             keyword: keywords,
@@ -71,9 +68,7 @@ export const func = async ({ type, keywords, page = 1, pageSize = 10, context }:
 export default {
     type: 'function',
     name: 'search',
-    "tip": "Search web page, image, from search engine",
-    "icon": Search,
-    description: "Search web page, image, news from search engine",
+    description: "Perform web search and return a list of pages, news or images with titles, URLs, and snippets. Use this first to find relevant pages. Then select specific URLs from the results to pass to get_page_content for detailed reading.",
     parameters: {
         "type": "object",
         "properties": {
