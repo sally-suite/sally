@@ -1721,6 +1721,109 @@ export async function getPivotTables({
     });
 }
 
+export async function createSlicer({
+    pivotTableName,
+    pivotSheetName,
+    fieldName,
+    slicerName,
+    position
+}: {
+    pivotTableName: string,
+    pivotSheetName: string,
+    fieldName: string,
+    slicerName?: string,
+    position?: {
+        left?: number,
+        top?: number
+    }
+}): Promise<{ slicerName: string, position?: { left: number, top: number } }> {
+    console.log('createSlicer', pivotTableName, pivotSheetName, fieldName, slicerName, position);
+    try {
+        return await Excel.run(async (context) => {
+            try {
+                // Get the worksheet containing the pivot table
+                const sheet = context.workbook.worksheets.getItem(pivotSheetName);
+                console.log(sheet)
+                // Get the pivot table
+                const pivotTable = sheet.pivotTables.getItemOrNullObject(pivotTableName);
+                await context.sync();
+                if (pivotTable.isNullObject) {
+                    throw new Error(`Pivot table "${pivotTableName}" not found in sheet "${pivotSheetName}"`);
+                }
+                pivotTable.load('name');
+                await context.sync();
+                // Generate a unique slicer name if not provided
+                let finalSlicerName = slicerName || `Slicer_${fieldName}`;
+
+                // Get all slicers in the workbook to check for name conflicts
+                const slicers = context.workbook.slicers;
+                slicers.load('items/name');
+                await context.sync();
+
+                // Ensure unique slicer name
+                let nameIndex = 1;
+                let nameExists = slicers.items.some(s => s.name === finalSlicerName);
+                while (nameExists) {
+                    finalSlicerName = `${slicerName || `Slicer_${fieldName}`}_${nameIndex}`;
+                    nameExists = slicers.items.some(s => s.name === finalSlicerName);
+                    nameIndex++;
+                }
+
+                // Create the slicer
+                const slicer = sheet.slicers.add(
+                    pivotTableName,
+                    fieldName
+                );
+                slicer.name = finalSlicerName;
+                await context.sync();
+
+                // Set position if provided
+                let slicerPosition: { left: number, top: number } | undefined;
+                if (position) {
+                    if (position.left !== undefined) {
+                        slicer.left = position.left;
+                    }
+                    if (position.top !== undefined) {
+                        slicer.top = position.top;
+                    }
+                    slicerPosition = {
+                        left: position.left || 0,
+                        top: position.top || 0
+                    };
+                } else {
+                    // Get pivot table position to place slicer next to it
+                    const pivotRange = pivotTable.layout.getRange();
+                    pivotRange.load(['left', 'top', 'width']);
+                    await context.sync();
+
+                    // Place slicer to the right of the pivot table
+                    slicer.left = pivotRange.left + pivotRange.width + 20;
+                    slicer.top = pivotRange.top;
+
+                    slicerPosition = {
+                        left: pivotRange.left + pivotRange.width + 20,
+                        top: pivotRange.top
+                    };
+                }
+
+                slicer.load('name');
+                await context.sync();
+
+                return {
+                    slicerName: slicer.name,
+                    position: slicerPosition
+                };
+            } catch (error) {
+                console.error("Error in createSlicer:", error);
+                throw new Error("Error in create slicer: " + error.message + '\n\n' + error.stack);
+            }
+        });
+    } catch (error) {
+        console.error("Error in createSlicer:", error);
+        throw new Error("Error in create slicer: " + error.message + '\n\n' + error.stack);
+    }
+}
+
 export const openDialog = async (fullUrl: string, options: any = {}, callback?: (result: any) => void): Promise<void> => {
     const { height = 60, width = 30 } = options;
     let loginDialog: Office.Dialog;

@@ -80,6 +80,16 @@ export interface ISheetService {
     getPivotTables: (param: {
         sheetName?: string;
     }) => Promise<{ pivotTableName: string, values?: string[][], address?: string }[]>;
+    createSlicer: (param: {
+        pivotTableName: string,
+        pivotSheetName: string,
+        fieldName: string,
+        slicerName?: string,
+        position?: {
+            left?: number,
+            top?: number
+        }
+    }) => Promise<{ slicerName: string, position?: { left: number, top: number } }>;
     copySheet: (sourceSheet: string, targetSheet: string) => string;
     activeSheet: (sheetName: string, dataRange?: string) => void;
 }

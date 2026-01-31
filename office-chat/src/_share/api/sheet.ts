@@ -5,7 +5,7 @@ import {
   setValues, transposeTable, insertImage, showModalDialog, AddChart,
   insertText, insertTable, appendRows, highlightRowsWithColor, clearHighlightRows,
   registSelectEvent, getSheetInfo, runScript, getValuesByRange, setValuesByRange, getActiveRange, createPivotTable, copySheet, activeSheet,
-  createPivotChart, getPivotTables
+  createPivotChart, getPivotTables, createSlicer
 } from '../add-on/sheet'
 
 import {
@@ -51,6 +51,7 @@ class SheetServiceMock implements ISheetService {
   getPivotTables = getPivotTables;
   copySheet = copySheet;
   activeSheet = activeSheet;
+  createSlicer = createSlicer;
 }
 
 export default new SheetServiceMock();

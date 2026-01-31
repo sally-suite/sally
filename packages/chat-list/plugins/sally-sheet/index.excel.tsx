@@ -8,7 +8,7 @@ import CardIntroduce from 'chat-list/components/card-introduce';
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import ContextSheet from "chat-list/components/context-sheet";
 import { ISheetInfo } from "chat-list/types/api/sheet";
-// import sheetApi from '@api/sheet';
+import sheetApi from '@api/sheet';
 import CardPrompts from 'chat-list/components/card-prompts';
 
 /**
@@ -219,12 +219,26 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // );
     // console.log(result)
 
+    // const result = await sheetApi.createSlicer(
+    //   {
+    //     "pivotTableName": "pivot",
+    //     "pivotSheetName": "Sheet3",
+    //     "fieldName": "城市",
+    //     "slicerName": "城市筛选器",
+    //     "position": {
+    //       "left": 1,
+    //       "top": 8
+    //     }
+    //   }
+    // );
+    // console.log(result)
+
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = ['get_values_by_range', 'create_table', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'code_interpreter', 'search', 'get_page_content', 'python_interpreter'];
+  tools = ['get_values_by_range', 'create_table', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'create_slicer', 'code_interpreter', 'search', 'get_page_content', 'python_interpreter'];
   agents = ['intelligent', 'translate', 'vision', 'python', 'vba'];
   // injectContext = async () => {
   //   return await getSheetInfo()
