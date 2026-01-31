@@ -112,8 +112,7 @@ export default {
             },
             "source_range": {
                 "type": "string",
-                "description": "Source data range in A1 notation (e.g., 'A1:H50' or 'Sheet1!A1:H50'), only one data range.",
-                "pattern": "^([A-Za-z0-9]+!)?[A-Z]+[0-9]+:[A-Z]+[0-9]+$"
+                "description": "Source data range in A1 notation (e.g., 'A1:H50' or 'Sheet1!A1:H50'), only one data range."
             },
             "target_sheet": {
                 "type": "string",
@@ -133,15 +132,15 @@ export default {
                 },
                 "minItems": 1
             },
-            // "columns": {
-            //     "type": "array",
-            //     "description": "Column numbers (1-based) to create column headers. Each unique value in these columns will become a column header.Default is empty,don't set numbers as column headers",
-            //     "items": {
-            //         "type": "number",
-            //         "minimum": 1,
-            //         "description": "Column number (starting from 1) to use for column headers,it's value is not same as rows"
-            //     }
-            // },
+            "columns": {
+                "type": "array",
+                "description": "Column numbers (1-based) to create column headers. Each unique value in these columns will become a column header.Default is empty,don't set numbers as column headers",
+                "items": {
+                    "type": "number",
+                    "minimum": 1,
+                    "description": "Column number (starting from 1) to use for column headers,it's value is not same as rows"
+                }
+            },
             "values": {
                 "type": "array",
                 "description": "Metrics to calculate and display in the pivot table cells",

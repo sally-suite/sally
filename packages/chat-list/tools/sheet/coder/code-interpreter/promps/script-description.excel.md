@@ -16,6 +16,19 @@ CODE GENERATION RULES:
 - when read values from range, use range.load('values') to load the range values first.
 - Use `async` and `await` syntax to implement the code.
 
+CREATE SHEET CODE TEMPLATE:
+
+```javascript
+function main() {
+   return await Excel.run(async (context) => {
+    let sheets = context.workbook.worksheets;
+    const name = 'sheet1';
+    const sheet = sheets.add(name);
+    await context.sync();
+  });
+}
+```
+
 UPDATE DATA CODE TEMPLATE:
 
 ```javascript
