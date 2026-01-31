@@ -37,7 +37,7 @@ export const InfographicToolbar: React.FC<InfographicToolbarProps> = ({
         const foreignObjects = svgCopy.querySelectorAll('foreignObject');
         foreignObjects.forEach((foreignObject) => {
             const width = foreignObject.getAttribute('width');
-            const newWidth = parseFloat(width) * 1.01;
+            const newWidth = parseFloat(width) * 1.02;
             foreignObject.setAttribute('width', newWidth.toString());
         });
         const { data } = await svgAsPng(svgCopy, 4);

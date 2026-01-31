@@ -108,7 +108,7 @@ async function renderInfographicToSVG(dsl: string, width: number, height: number
                         const foreignObjects = svgElement.querySelectorAll('foreignObject');
                         foreignObjects.forEach((foreignObject) => {
                             const width = foreignObject.getAttribute('width');
-                            const newWidth = parseFloat(width) * 1.01;
+                            const newWidth = parseFloat(width) * 1.02;
                             foreignObject.setAttribute('width', newWidth.toString());
                         });
                         const serializer = new XMLSerializer();

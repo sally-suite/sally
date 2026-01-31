@@ -10,7 +10,7 @@ import { Grid3X3 } from 'lucide-react';
 
 
 interface ICreateByNameParams {
-    table_name: string,
+    sheet_name: string,
     table_headers: string[],
     table_rows: string[][],
     context: ChatState,
@@ -32,9 +32,12 @@ export function getColConfig(fields: FieldConfig[]): DataValidationColConfig[] {
         .filter((p) => !!p);
     return titles as unknown as DataValidationColConfig[];
 }
-export const func = async ({ table_name, table_headers, table_rows, table_column_options = [], context }: ICreateByNameParams) => {
+export const func = async ({ sheet_name, table_headers, table_rows, table_column_options = [], context }: ICreateByNameParams) => {
     // console.log(table_column_options)
-    const sheetName = await sheet.initSheet(table_name, [], { active: true });
+    const sheetName = await sheet.initSheet(sheet_name, [], { active: true });
+    if (!table_headers || table_headers.length <= 0) {
+        return `The sheet ${sheetName} has been created.`;
+    }
     const values = [table_headers].concat(table_rows);
     await sheet.setValues(values, sheetName);
     await sheet.formatTable();
@@ -71,9 +74,9 @@ export default {
     parameters: {
         "type": "object",
         "properties": {
-            "table_name": {
+            "sheet_name": {
                 "type": "string",
-                "description": `Table name`
+                "description": `Sheet name`
             },
             "table_headers": {
                 "type": "array",
@@ -113,7 +116,7 @@ export default {
                 }
             }
         },
-        "required": ['table_name', 'table_headers', 'table_rows', 'table_column_options']
+        "required": ['sheet_name', 'table_headers', 'table_rows', 'table_column_options']
     },
     func
 } as unknown as ITool;
