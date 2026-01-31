@@ -2197,7 +2197,9 @@ export async function createPivotChart({
     target_sheet,
     target_address,
     chart_name,
-    chart_type
+    chart_type,
+    width,
+    height
 }: {
     pivot_table_name?: string,
     pivot_sheet_name?: string,
@@ -2205,6 +2207,8 @@ export async function createPivotChart({
     target_address?: string,
     chart_name?: string,
     chart_type?: string,
+    width?: number,
+    height?: number,
 }) {
     try {
         const wpsApp = wps.EtApplication();
@@ -2278,8 +2282,8 @@ export async function createPivotChart({
         const chartObj = targetSheet.ChartObjects().Add(
             chartLeft,
             chartTop,
-            pixelsToPoints(360),
-            pixelsToPoints(240)
+            pixelsToPoints(width || 360),
+            pixelsToPoints(height || 240)
         ) as Et.ChartObject;
 
         const chart = chartObj.Chart;
