@@ -1774,6 +1774,7 @@ export async function createSlicer({
                     pivotTableName,
                     fieldName
                 );
+
                 slicer.name = finalSlicerName;
                 await context.sync();
 

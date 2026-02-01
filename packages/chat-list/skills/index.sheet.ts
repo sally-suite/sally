@@ -27,5 +27,15 @@ export const getSkillInstruction: ITool = {
 }
 
 export const skillList = async (): Promise<{ name: string, description: string, instruction: string }[]> => {
-    return [];
+    return import('./sheet').then((module) => {
+        return Object.keys(module.default).map((key) => {
+            const { name, description } = extractFrontMatter(module.default[key]);
+            const instruction = removeFrontMatter(module.default[key]);
+            return {
+                name: name,
+                description: description,
+                instruction: instruction
+            }
+        });
+    });
 }

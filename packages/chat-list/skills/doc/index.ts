@@ -12,7 +12,7 @@ function loadPromptAsync() {
         const content = context(key);
         if (key.endsWith('.md')) {
             const names = key.replace('./', '').replace('.md', '').split('/');
-            const fileName = names[1];
+            const fileName = names[0];
             return {
                 ...pre,
                 [fileName]: content.default
