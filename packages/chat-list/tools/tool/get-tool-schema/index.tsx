@@ -1,5 +1,5 @@
 
-import { ITool } from "chat-list/types/plugin";
+import { ChatState, ITool } from "chat-list/types/plugin";
 
 export const getToolSchema: ITool = {
     name: "get_tool_schema",
@@ -19,8 +19,8 @@ export const getToolSchema: ITool = {
         },
         required: ["tool_names"]
     },
-    func: async ({ tool_names, context }) => {
-        // const tools = context?.tools || [];
+    func: async ({ tool_names, context }: { tool_names: string[], context: ChatState }) => {
+        const tools = context?.tools || [];
         // const configs = (toolNames as string[]).map(name => {
         //     const tool = tools.find(t => t.name === name);
         //     if (!tool) return null;
@@ -31,7 +31,20 @@ export const getToolSchema: ITool = {
         //     };
         // }).filter(Boolean);
         // return JSON.stringify(configs, null, 2);
-        return `Tools ${(tool_names as string[]).join(", ")} are ready in tool list.`;
+        if (tools.length === 0) {
+            return `No tools found in tool list.`;
+        }
+        if (!tool_names || tool_names.length === 0) {
+            return `No tool names provided.`;
+        }
+        // check tool names
+        const toolNames = tool_names as string[];
+        const toolNamesInList = tools.map(tool => tool.name);
+        const toolNamesNotInList = toolNames.filter(name => !toolNamesInList.includes(name));
+        if (toolNamesNotInList.length > 0) {
+            return `Tools ${toolNamesNotInList.join(", ")} are not in tool list, check tool name is correct or it is a skill?`;
+        }
+        return `Tools ${toolNames.join(", ")} are ready in tool list.`;
     }
 }
 
