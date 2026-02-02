@@ -1,6 +1,6 @@
 ---
 name: excel-dashboard
-description: Create professional interactive Excel dashboards with pivot tables, charts, and slicers. Use when users want to build marketing dashboards, sales analytics dashboards, financial reports, operational metrics dashboards, or any data visualization requiring pivot tables, charts, and interactive filtering.
+description: Create interactive Excel dashboards with pivot tables, charts, and slicers for data analysis and reporting.
 ---
 
 # Excel Dashboard Creation Skill
