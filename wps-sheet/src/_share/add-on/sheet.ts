@@ -2347,6 +2347,121 @@ export async function createPivotChart({
 }
 
 
+/**
+ * 创建透视表切片器
+ * @param {Object} param - 切片器参数
+ * @param {string} param.pivotTableName - 透视表名称
+ * @param {string} param.pivotSheetName - 透视表所在工作表名称
+ * @param {string} param.fieldName - 字段名称
+ * @param {string} [param.slicerName] - 切片器名称（可选）
+ * @param {Object} [param.position] - 位置信息（可选）
+ * @param {number} [param.position.left] - 左边距（磅值）
+ * @param {number} [param.position.top] - 上边距（磅值）
+ * @returns {Promise<Object>} - 返回切片器名称和位置信息
+ */
+export async function createSlicer({
+    pivotTableName,
+    pivotSheetName,
+    fieldName,
+    slicerName,
+    position
+}: {
+    pivotTableName: string;
+    pivotSheetName: string;
+    fieldName: string;
+    slicerName?: string;
+    position?: {
+        left?: number;
+        top?: number;
+    };
+}): Promise<{ slicerName: string; position?: { left: number; top: number } }> {
+    try {
+        const wpsApp = wps.EtApplication();
+        const workbook = wpsApp.ActiveWorkbook;
+
+        if (!workbook) {
+            throw new Error("没有打开的工作簿");
+        }
+
+        // 获取透视表所在的工作表
+        let pivotSheet: any;
+        try {
+            pivotSheet = workbook.Worksheets.Item(pivotSheetName);
+        } catch (e) {
+            throw new Error(`未找到工作表 ${pivotSheetName}`);
+        }
+
+        // 查找指定的透视表
+        let pivotTable = null;
+        for (let i = 1; i <= pivotSheet.PivotTables().Count; i++) {
+            if (pivotSheet.PivotTables(i).Name === pivotTableName) {
+                pivotTable = pivotSheet.PivotTables(i);
+                break;
+            }
+        }
+
+        if (!pivotTable) {
+            throw new Error(`在工作表 ${pivotSheetName} 中未找到透视表 ${pivotTableName}`);
+        }
+
+        // 获取指定的字段
+        let pivotField = null;
+        try {
+            pivotField = pivotTable.PivotFields(fieldName);
+        } catch (e) {
+            throw new Error(`在透视表中未找到字段 ${fieldName}`);
+        }
+
+        // 如果没有提供切片器名称，生成一个默认名称
+        const finalSlicerName = slicerName || `Slicer_${fieldName}_${Date.now()}`;
+
+        // 添加切片器缓存并创建切片器
+        // 使用 WPS API: ActiveWorkbook.SlicerCaches.Add2(pivotTable, pivotField, name, xlSlicer)
+        // xlSlicer 的值通常是 1
+        const slicerCache = workbook.SlicerCaches.Add2(
+            pivotTable,
+            pivotField,
+            `Cache_${finalSlicerName}`,
+            1
+        );
+
+        // 确定切片器位置
+        const left = position?.left ?? 252;
+        const top = position?.top ?? 522;
+
+        // 在活动工作表上添加切片器
+        // 使用 WPS API: slicerCache.Slicers.Add(sheet, null, name, caption, left, top, width, height)
+        // 使用类型断言解决 TypeScript 类型定义问题
+        const slicerCacheTyped = slicerCache as any;
+        const slicer = slicerCacheTyped.Slicers.Add(
+            wpsApp.ActiveSheet,
+            null,
+            finalSlicerName,
+            finalSlicerName,
+            left,
+            top,
+            144,
+            216
+        );
+
+        // 激活透视表所在的工作表
+        pivotSheet.Activate();
+
+        return {
+            slicerName: finalSlicerName,
+            position: {
+                left: left,
+                top: top
+            }
+        };
+
+    } catch (error) {
+        console.error("创建切片器时出错:", error);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        throw new Error("创建切片器失败:" + errorMessage);
+    }
+}
+
 export const openDialog = async (fullUrl: string, options: any = {}, callback?: (result: any) => void): Promise<void> => {
     return Promise.resolve();
 }

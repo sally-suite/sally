@@ -286,6 +286,18 @@ export default function SheetServiceTester() {
     activeSheet: {
       sheetName: "Sheet1",
       dataRange: "A1:E10"
+    },
+    createSlicer: {
+      param: {
+        pivotTableName: "TestPivotTable",
+        pivotSheetName: "Sheet2",
+        fieldName: "name",
+        slicerName: "TestSlicer",
+        position: {
+          left: 100,
+          top: 100
+        }
+      }
     }
   };
 
@@ -430,6 +442,9 @@ export default function SheetServiceTester() {
           break;
         case "createPivotChart":
           response = await mockSheetService.createPivotChart(params.param);
+          break;
+        case "createSlicer":
+          response = await mockSheetService.createSlicer(params.param);
           break;
         case "copySheet":
           response = mockSheetService.copySheet(
