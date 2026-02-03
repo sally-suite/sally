@@ -34,13 +34,13 @@ export interface IAddChartOption {
 
 export interface ISheetService {
     initSheet: (name?: string, titles?: string[], options?: ITableOption) => Promise<string>;
-    formatTable: (options?: ITableOption, sheetName?: string) => Promise<void>;
+    formatTable: (options?: ITableOption, sheetName?: string, address?: string) => Promise<void>;
     AddChart: (option: IAddChartOption) => Promise<string>;
-    setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void>
+    setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[], sheetName?: string, address?: string) => Promise<void>
     setFormula: (formula: string) => void;
     transposeTable: () => Promise<void>;
     getValues: (limit?: number, sheetName?: string, options?: { range: 'all' | 'default' }) => Promise<string>;
-    setValues: (values: string[][], sheetName?: string) => Promise<void>;
+    setValues: (values: string[][], sheetName?: string, address?: string) => Promise<void>;
     insertImage: (dataUrl: string, width?: number, height?: number) => Promise<void>;
     getRowColNum: (sheetName?: string, rangeAddress?: string) => Promise<{ row: number; col: number; rowNum: number, colNum: number }>;
     getRangeA1Notation: (sheetName?: string) => Promise<string>;

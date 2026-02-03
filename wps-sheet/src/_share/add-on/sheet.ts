@@ -24,14 +24,42 @@ function getRange(sheet: any, startRow: number, startCol: number, rowCount: numb
     return sheet.Range(sheet.Cells.Item(startRow, startCol), sheet.Cells.Item(endRow, endCol));
 }
 
-export const formatTable = async (options: ITableOption, sheetName?: string) => {
+export const formatTable = async (options: ITableOption, sheetName?: string, address?: string) => {
+    const app = wps.EtApplication();
+    let sheet;
+    if (sheetName) {
+        try {
+            sheet = app.Worksheets.Item(sheetName);
+        } catch (e) {
+            sheet = app.ActiveSheet;
+        }
+    } else {
+        sheet = app.ActiveSheet;
+    }
 
-    // 获取当前选定区域
-    const selection = wps.EtApplication().Selection as any;
-    const startRow = selection.Row;
-    const startColumn = selection.Column;
-    const rowNum = selection.Row.Count;
-    const colNum = selection.Column.Count;
+    let range;
+    let addr = address;
+    if (!addr) {
+        addr = await getRangeA1Notation(sheetName || "");
+    }
+
+    if (addr) {
+        if (addr.indexOf('!') > 0) {
+            addr = addr.split('!')[1];
+        }
+        try {
+            range = sheet.Range(addr);
+        } catch (e) {
+            range = app.Selection;
+        }
+    } else {
+        range = app.Selection;
+    }
+
+    const startRow = range.Row;
+    const startColumn = range.Column;
+    const rowNum = range.Rows.Count;
+    const colNum = range.Columns.Count;
 
     formatTableByRange(startRow, startColumn, rowNum, colNum, options, sheetName || "");
 
@@ -283,78 +311,68 @@ export async function copySheet(sourceSheet: string, targetSheet: string) {
     }
 }
 
-export const setDataValidationAfterRow = async (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => {
-    // await Excel.run(async (context) => {
-    //     const sheet = context.workbook.worksheets.getActiveWorksheet();
-    //     const range = sheet.getUsedRange();
-    //     const lastRowRange = range.getLastRow();
-    //     lastRowRange.load("rowIndex");
-    //     await context.sync();
+export const setDataValidationAfterRow = async (rowIndex: number, colConfigs: DataValidationColConfig[], urls: string[], sheetName?: string, address?: string) => {
+    return new Promise((resolve, reject) => {
+        try {
+            const app = wps.EtApplication();
+            let sheet;
+            if (sheetName) {
+                try {
+                    sheet = app.Worksheets.Item(sheetName);
+                } catch (e) {
+                    sheet = app.ActiveSheet;
+                }
+            } else {
+                sheet = app.ActiveSheet;
+            }
 
-    //     const lastRow = lastRowRange.rowIndex;
-    //     const rowNum = Math.max(lastRow - row, 5);
+            let range;
+            if (address) {
+                try {
+                    range = sheet.Range(address);
+                } catch (e) {
+                    range = sheet.UsedRange;
+                }
+            } else {
+                range = sheet.UsedRange;
+            }
 
-    //     // 创建一个数组来存储需要进行 context.trackedObjects.add() 的范围对象
-    //     const trackedRanges: (Excel.Range | Excel.ConditionalFormat)[] = [];
-    //     const colorMap = [
-    //         '#C6E9FF', // 更浅蓝色
-    //         '#FFE0B2', // 更浅橙色
-    //         '#B3FFB3', // 更浅绿色
-    //         '#FFB2B2', // 更浅红色
-    //         '#D9CCE5', // 更浅紫色
-    //         '#DAD3C3', // 更浅棕色
-    //         '#FFD9EB', // 更浅粉红色
-    //         '#DCDCDC', // 更浅灰色
-    //         '#F5F7B2', // 更浅黄色
-    //         '#B2EFFF', // 更浅青色
-    //     ];
-    //     for (const { col, type, options } of colConfigs) {
-    //         let cellRange = getRange(sheet, row + 1, col + 1, rowNum, 1);
-    //         trackedRanges.push(cellRange);
-    //         cellRange.load('address');
+            const lastRow = range.Row + range.Rows.Count - 1;
+            const startRow = rowIndex + 1;
 
-    //         if (type === 'string') {
-    //             cellRange.numberFormat = [["@"]];
-    //             if (options.length > 0) {
-    //                 cellRange.dataValidation.rule = {
-    //                     list: {
-    //                         inCellDropDown: true,
-    //                         source: options.join(',')
-    //                     }
-    //                 }
-    //             }
-    //         } else if (type === 'boolean') {
-    //             cellRange.dataValidation.rule = {
-    //                 list: {
-    //                     inCellDropDown: true,
-    //                     source: 'Yes,No'
-    //                 }
-    //             }
-    //         }
+            for (const { col, type, options } of colConfigs) {
+                let targetDetailRange;
 
-    //         for (let i = 0; i < options.length; i++) {
-    //             if (colorMap[i]) {
-    //                 const conditionalFormat = cellRange.conditionalFormats.add(Excel.ConditionalFormatType.cellValue);
-    //                 conditionalFormat.cellValue.format.fill.color = colorMap[i];
-    //                 conditionalFormat.cellValue.rule = {
-    //                     formula1: `="${options[i]}"`,
-    //                     operator: "EqualTo"
-    //                 };
-    //                 // 添加到trackedRanges，以便在所有操作完成后移除
-    //                 trackedRanges.push(conditionalFormat);
-    //             }
-    //         }
-    //     }
+                if (address) {
+                    // Relative to the address range
+                    const r = range.Row + rowIndex;
+                    const c = range.Column + col;
+                    const h = Math.max(range.Rows.Count - rowIndex, 1);
+                    targetDetailRange = getRange(sheet, r, c, h, 1);
+                } else {
+                    const h = Math.max(lastRow - rowIndex, 5);
+                    targetDetailRange = getRange(sheet, startRow, col + 1, h, 1);
+                }
 
-    //     // 确保一次性加载和同步所有已跟踪的对象
-    //     await context.sync();
-
-    //     // 在所有操作完成之后，从上下文跟踪列表中移除对象
-    //     trackedRanges.forEach(range => context.trackedObjects.remove(range));
-
-    //     // 最后再次同步以确保所有更改生效
-    //     await context.sync();
-    // });
+                if (type === 'string' && options.length > 0) {
+                    const validation = targetDetailRange.Validation;
+                    validation.Delete();
+                    // xlValidateList = 3, xlValidAlertStop = 1, xlBetween = 1
+                    validation.Add(3, 1, 1, options.join(','));
+                    validation.InCellDropdown = true;
+                } else if (type === 'boolean') {
+                    const validation = targetDetailRange.Validation;
+                    validation.Delete();
+                    validation.Add(3, 1, 1, "Yes,No");
+                    validation.InCellDropdown = true;
+                }
+            }
+            resolve(null);
+        } catch (e) {
+            console.error(e);
+            resolve(null);
+        }
+    });
 }
 
 export const getValues = async (limit?: number, sheetName = '', options = { range: 'default' }): Promise<string> => {
@@ -410,7 +428,7 @@ export const getValues = async (limit?: number, sheetName = '', options = { rang
     }
 };
 
-export const setValues = async (values: string[][], sheetName?: string) => {
+export const setValues = async (values: string[][], sheetName?: string, address?: string) => {
     try {
         // 获取WPS应用程序实例
         const app = wps.EtApplication();
@@ -428,20 +446,35 @@ export const setValues = async (values: string[][], sheetName?: string) => {
             tarSheet = app.ActiveSheet;
         }
 
-        // 获取选中的区域
-        const selection = app.Selection as any;
         let startRow = 1, startColumn = 1;
 
-        // 检查当前选区是否在目标工作表上
-        if (!selection.Parent || selection.Parent.Name === tarSheet.Name) {
-            if (selection.Rows.Count > 0 && selection.Columns.Count > 0) {
-                // 获取选中区域的起始位置
-                startRow = selection.Row;
-                startColumn = selection.Column;
-            } else {
-                // 如果没有选中区域，从A1开始
-                startRow = 1;
-                startColumn = 1;
+        if (address) {
+            try {
+                // 如果提供了地址，使用该地址作为起始点
+                const range = tarSheet.Range(address);
+                startRow = range.Row;
+                startColumn = range.Column;
+                // 如果地址只指定了起始点（例如 "A1"），我们继续使用 values 的维度
+                // 如果地址是区域（例如 "A1:B2"），我们仍然从左上角开始填充，
+                // WPS 中通常可以直接赋值给区域，但为了兼容现有的循环逻辑，我们只取起始点
+            } catch (e) {
+                console.error(" Invalid address: " + address);
+            }
+        } else {
+            // 获取选中的区域
+            const selection = app.Selection as any;
+
+            // 检查当前选区是否在目标工作表上
+            if (!selection.Parent || selection.Parent.Name === tarSheet.Name) {
+                if (selection.Rows.Count > 0 && selection.Columns.Count > 0) {
+                    // 获取选中区域的起始位置
+                    startRow = selection.Row;
+                    startColumn = selection.Column;
+                } else {
+                    // 如果没有选中区域，从A1开始
+                    startRow = 1;
+                    startColumn = 1;
+                }
             }
         }
 

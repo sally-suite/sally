@@ -34,7 +34,7 @@ export const getRange = (sheet: Excel.Worksheet, row: number, col: number, rowNu
     return range;
 }
 
-export const formatTable = async (options: ITableOption, sheetName?: string) => {
+export const formatTable = async (options: ITableOption, sheetName?: string, address?: string) => {
     return await Excel.run(async (context) => {
         let sheets = context.workbook.worksheets;
         let tarSheet;
@@ -45,7 +45,11 @@ export const formatTable = async (options: ITableOption, sheetName?: string) => 
         }
         tarSheet.activate();
         // const sheet = context.workbook.worksheets.getActiveWorksheet();
-        const addr = await getRangeA1Notation(sheetName);
+        let addr = address;
+        if (!addr) {
+            addr = await getRangeA1Notation(sheetName);
+        }
+
         const range = tarSheet.getRange(addr);
         range.load(['rowIndex', 'columnIndex', 'rowCount', 'columnCount'])
         await context.sync();
@@ -194,16 +198,29 @@ export async function copySheet(sourceSheet: string, targetSheet: string) {
         console.error(error);
     }
 }
-export const setDataValidationAfterRow = async (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => {
+export const setDataValidationAfterRow = async (rowIndex: number, colConfigs: DataValidationColConfig[], urls: string[], sheetName?: string, address?: string) => {
     await Excel.run(async (context) => {
-        const sheet = context.workbook.worksheets.getActiveWorksheet();
-        const range = sheet.getUsedRange();
+        let sheet;
+        if (sheetName) {
+            sheet = context.workbook.worksheets.getItem(sheetName);
+        } else {
+            sheet = context.workbook.worksheets.getActiveWorksheet();
+        }
+        let range;
+        if (address) {
+            range = sheet.getRange(address);
+        } else {
+            range = sheet.getUsedRange();
+        }
+
         const lastRowRange = range.getLastRow();
         lastRowRange.load("rowIndex");
+        // range.load("rowIndex");
+        // range.load("rowCount");
         await context.sync();
 
         const lastRow = lastRowRange.rowIndex;
-        const rowNum = Math.max(lastRow - row, 5);
+        const rowNum = Math.max(lastRow - rowIndex, 5);
 
         // 创建一个数组来存储需要进行 context.trackedObjects.add() 的范围对象
         const trackedRanges: (Excel.Range | Excel.ConditionalFormat)[] = [];
@@ -220,7 +237,15 @@ export const setDataValidationAfterRow = async (row: number, colConfigs: DataVal
             '#B2EFFF', // 更浅青色
         ];
         for (const { col, type, options } of colConfigs) {
-            let cellRange = getRange(sheet, row + 1, col + 1, rowNum, 1);
+            let cellRange = getRange(sheet, rowIndex + 1, col + 1, rowNum, 1);
+            if (address) {
+                // if address is set, use address to get range
+                const startRow = range.rowIndex + rowIndex;
+                const startCol = range.columnIndex + col;
+                const numRows = range.rowCount - rowIndex;
+                cellRange = getRange(sheet, startRow + 1, startCol + 1, numRows, 1);
+            }
+
             trackedRanges.push(cellRange);
             cellRange.load('address');
 
@@ -313,7 +338,7 @@ export const getValues = async (limit?: number, sheetName = '', options = { rang
     });
 }
 
-export const setValues = async (values: string[][], sheetName?: string) => {
+export const setValues = async (values: string[][], sheetName?: string, address?: string) => {
     return await Excel.run(async (context) => {
         try {
             const sheets = context.workbook.worksheets
@@ -322,6 +347,12 @@ export const setValues = async (values: string[][], sheetName?: string) => {
                 tarSheet = sheets.getItemOrNullObject(sheetName);
             } else {
                 tarSheet = sheets.getActiveWorksheet();
+            }
+            if (address) {
+                const range = tarSheet.getRange(address);
+                range.values = values;
+                await context.sync();
+                return;
             }
 
             tarSheet.load(['name'])
@@ -332,6 +363,7 @@ export const setValues = async (values: string[][], sheetName?: string) => {
             range.load(['rowCount', 'rowIndex', 'columnCount', 'columnIndex'])
             await context.sync();
             let startRow = 1, startColumn = 1;
+
             if (tarSheet.name === range.worksheet.name) {
                 if (range.rowCount > 0 || range.columnCount > 0) {
                     startRow = range.rowIndex + 1;
