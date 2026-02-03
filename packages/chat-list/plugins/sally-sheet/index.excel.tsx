@@ -1,6 +1,6 @@
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage, QuickReplyItem } from "chat-list/types/message";
-import instruction from './promps/instruction.excel.md';
+import instruction from './promps/instruction.md';
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
