@@ -212,6 +212,7 @@ export const setDataValidationAfterRow = async (rowIndex: number, colConfigs: Da
         } else {
             range = sheet.getUsedRange();
         }
+        range.load(['rowIndex', 'rowCount', 'columnIndex'])
 
         const lastRowRange = range.getLastRow();
         lastRowRange.load("rowIndex");
@@ -220,6 +221,7 @@ export const setDataValidationAfterRow = async (rowIndex: number, colConfigs: Da
         await context.sync();
 
         const lastRow = lastRowRange.rowIndex;
+        console.log(lastRow)
         const rowNum = Math.max(lastRow - rowIndex, 5);
 
         // 创建一个数组来存储需要进行 context.trackedObjects.add() 的范围对象
@@ -348,33 +350,18 @@ export const setValues = async (values: string[][], sheetName?: string, address?
             } else {
                 tarSheet = sheets.getActiveWorksheet();
             }
+
+            let startRow = 1, startColumn = 1;
             if (address) {
                 const range = tarSheet.getRange(address);
-                range.values = values;
+                range.load(['rowIndex', 'columnIndex']);
                 await context.sync();
-                return;
+                startRow = range.rowIndex + 1;
+                startColumn = range.columnIndex + 1;
             }
 
-            tarSheet.load(['name'])
-            await context.sync();
-            const range = context.workbook.getSelectedRange();
-            range.worksheet.load(['name'])
-            await context.sync();
-            range.load(['rowCount', 'rowIndex', 'columnCount', 'columnIndex'])
-            await context.sync();
-            let startRow = 1, startColumn = 1;
-
-            if (tarSheet.name === range.worksheet.name) {
-                if (range.rowCount > 0 || range.columnCount > 0) {
-                    startRow = range.rowIndex + 1;
-                    startColumn = range.columnIndex + 1;
-                    // range.clear('Contents')
-                } else {
-                    // const usedRange = tarSheet.getUsedRange();
-                    // usedRange.clear('Contents')
-                    startRow = 1;
-                    startColumn = 1;
-                }
+            if (!values || values.length == 0) {
+                return;
             }
 
             const numRows = values.length;

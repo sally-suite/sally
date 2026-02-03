@@ -41,7 +41,6 @@ export const func = async ({ sheet_name, table_headers, table_rows, table_column
     }
     const values = [table_headers].concat(table_rows);
     await sheet.setValues(values, sheetName, address);
-
     let rangeAddress = '';
     if (address) {
         const match = address.match(/^([A-Z]+)(\d+)$/);

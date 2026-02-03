@@ -15,6 +15,7 @@ CODE GENERATION RULES:
 - Use latest version of Excel JavsaScript API.
 - when read values from range, use range.load('values') to load the range values first.
 - Use `async` and `await` syntax to implement the code.
+- When creating metric cards, use cell references or formulas instead of hard-coded values to ensure data stays dynamic.
 
 CREATE SHEET CODE TEMPLATE:
 
@@ -194,5 +195,41 @@ function main() {
     // return  result
     return result;
   });
+}
+```
+
+```javascript
+function main() {
+    return Excel.run(async (context) => {
+        const sheet = context.workbook.worksheets.getItem("Dashboard");
+
+        // Reusable function to create KPI cards
+        function createKPICard(range, title, formula, format, color) {
+            const card = sheet.getRange(range);
+
+            // Title
+            card.getCell(0, 0).values = [[title]];
+            card.getCell(0, 0).format.font.size = 11;
+            card.getCell(0, 0).format.font.color = "#666666";
+
+            // Value (using formula)
+            card.getCell(1, 0).formulas = [[formula]];
+            card.getCell(1, 0).numberFormat = [[format]];
+            card.getCell(1, 0).format.font.size = 24;
+            card.getCell(1, 0).format.font.bold = true;
+            card.getCell(1, 0).format.font.color = color;
+
+            // Border and background
+            card.format.borders.getItem("EdgeBottom").style = "Continuous";
+            card.format.borders.getItem("EdgeBottom").weight = "Medium";
+            card.format.borders.getItem("EdgeBottom").color = color;
+            card.format.fill.color = "#F8F9FA";
+        }
+
+        // Create KPI cards 
+        createKPICard("A1:C3", "Total Sales", "=SUM(Sheet1:A2:A10)", "$#,##0", "#4472C4");
+        createKPICard("D1:F3", "Order Count", "=AVERAGETE(Sheet1:A2:A10)", "#,##0", "#70AD47");
+        await context.sync();
+    });
 }
 ```

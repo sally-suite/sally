@@ -1,6 +1,6 @@
 ---
 name: excel-dashboard
-description: Create interactive Excel dashboards with pivot tables, charts, and slicers for data analysis and reporting.
+description: Create Excel dashboards with pivot tables, charts, and slicers for data analysis and reporting.
 ---
 
 # Excel Dashboard Creation Skill

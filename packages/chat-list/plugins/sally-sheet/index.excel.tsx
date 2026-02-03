@@ -10,7 +10,7 @@ import ContextSheet from "chat-list/components/context-sheet";
 import { ISheetInfo } from "chat-list/types/api/sheet";
 import sheetApi from '@api/sheet';
 import CardPrompts from 'chat-list/components/card-prompts';
-
+import { func } from 'chat-list/tools/sheet/create/create-by-name'
 /**
  * Main service, task split ,plan
  */
