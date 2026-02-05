@@ -1862,3 +1862,32 @@ export const openDialog = async (fullUrl: string, options: any = {}, callback?: 
         });
     });
 }
+
+export const getInviteCode = async (): Promise<string> => {
+    await Excel.run(async (context) => {
+        const sheet = context.workbook.worksheets.getItem("Dashboard");
+        function createKPICard(range, title, formula, format, color) {
+            const card = sheet.getRange(range);
+            card.getCell(0, 0).values = [[title]];
+            card.getCell(0, 0).format.font.size = 11;
+            card.getCell(0, 0).format.font.color = "#666666";
+            card.getCell(0, 0).format.horizontalAlignment = "Center";
+            card.getCell(1, 0).formulas = [[formula]];
+            card.getCell(1, 0).numberFormat = [[format]];
+            card.getCell(1, 0).format.font.size = 24;
+            card.getCell(1, 0).format.font.bold = true;
+            card.getCell(1, 0).format.font.color = color;
+            card.getCell(1, 0).format.horizontalAlignment = "Center";
+            card.getRow(1).merge();
+            card.format.borders.getItem("EdgeBottom").style = "Continuous";
+            card.format.borders.getItem("EdgeBottom").weight = "Medium";
+            card.format.borders.getItem("EdgeBottom").color = color;
+            card.format.fill.color = "#F8F9FA";
+        }
+        createKPICard("A3:C5", "Total Sales", "=GETPIVOTDATA(\"Sales\",A50)", "$#,##0", "#4472C4");
+        createKPICard("D3:F5", "Orders", "=GETPIVOTDATA(\"Orders\",A50)", "#,##0", "#70AD47");
+        createKPICard("G3:I5", "Avg Order", "=GETPIVOTDATA(\"Sales\",A50)/GETPIVOTDATA(\"Orders\",A50)", "$#,##0", "#FFC000");
+        createKPICard("J3:L5", "Growth", "=0.15", "0.0%", "#E74C3C");
+        await context.sync();
+    });
+}
