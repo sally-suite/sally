@@ -131,9 +131,12 @@ dist
 
 .DS_Store
 
-./web-chat/
-./desk-chat/server/database.sqlite
-./desk-chat/server/public/lib/pyodide
+# Independent Git repositories (submodules managed separately)
+/desk-chat/
+
+# Database and large files
+desk-chat/server/database.sqlite
+desk-chat/server/public/lib/pyodide
 access_keys.json
 license*.txt
 

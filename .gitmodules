@@ -1,0 +1,15 @@
+[submodule "web-chat"]
+	path = web-chat
+	url = git@github.com:hongyin163/sheet-chat-server.git
+
+[submodule "web-chat-zh"]
+	path = web-chat-zh
+	url = git@github.com:hongyin163/sally-web-cn.git
+
+[submodule "pandoc-server"]
+	path = pandoc-server
+	url = git@github.com:hongyin163/pandoc-server.git
+
+[submodule "sally-cdn"]
+	path = sally-cdn
+	url = git@github.com:hongyin163/sally-cdn.git
