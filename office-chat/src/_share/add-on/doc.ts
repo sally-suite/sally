@@ -129,43 +129,50 @@ export const insertFootnote = async (footnote: Footnote) => {
     });
 }
 
-export const insertImage = async (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string, insertLocation = Word.InsertLocation.after) => {
-    return await Word.run(async function (context) {
-        // 根据指定的位置获取范围
-        var range;
-        if (insertLocation === Word.InsertLocation.end) {
-            // 获取文档的末尾位置
-            console.log('end')
-            range = context.document.body.getRange(Word.InsertLocation.end);
-        } else {
-            // 获取当前选定的范围
-            range = context.document.getSelection();
-        }
-        // 在指定范围中插入图片
-        const img = base64.split(',')[1];
-        const picture = range.insertInlinePictureFromBase64(img, insertLocation);
-        picture.load(['altTextTitle', 'altTextDescription', 'width', 'height']);
-        await context.sync();
-        if (altTitle) {
-            picture.altTextTitle = altTitle;
-        }
-        if (altDescription) {
-            picture.altTextDescription = altDescription;
-        }
-        if (width && height) {
-            picture.width = Math.round(pixelsToPoints(width));
-            picture.height = Math.round(pixelsToPoints(height));
-        }
+export const insertImage = async (
+  base64: string,
+  width?: number,
+  height?: number,
+  altTitle?: string,
+  altDescription?: string,
+  insertLocation = Word.InsertLocation.after
+) => {
+  return await Word.run(async function (context) {
+    let range;
 
-        // if (height) picture.height = height;
+    if (insertLocation === Word.InsertLocation.end) {
+      range = context.document.body.getRange(Word.InsertLocation.end);
+    } else {
+      range = context.document.getSelection();
+    }
 
-        // picture.insertParagraph("", Word.InsertLocation.before).alignment = Word.Alignment.centered;
-        // picture.paragraph.alignment = Word.Alignment.mixed;
+    const img = base64.split(',')[1];
 
-        await context.sync();
-        return;
-    });
-}
+    const picture = range.insertInlinePictureFromBase64(img, insertLocation);
+
+    picture.load(["width", "height"]);
+    await context.sync();
+
+    if (altTitle) {
+      picture.altTextTitle = altTitle;
+    }
+
+    if (altDescription) {
+      picture.altTextDescription = altDescription;
+    }
+
+    if (width && height) {
+      picture.width = Math.round(pixelsToPoints(width));
+      picture.height = Math.round(pixelsToPoints(height));
+    }
+
+    // ⭐ 关键：设置所在段落居中
+    const paragraph = picture.paragraph;
+    paragraph.alignment = Word.Alignment.centered;
+
+    await context.sync();
+  });
+};
 
 
 export const insertTable = async (values: string[][], options: ITableOption) => {

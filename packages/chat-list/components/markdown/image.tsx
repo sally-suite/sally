@@ -38,8 +38,33 @@ export default function Image(props: any) {
                     imageData = props.src;
                 }
             }
-            const tarWidth = width < 600 ? 600 : width;
-            const tarHeight = tarWidth > 0 ? height * (width / tarWidth) : 0;
+            const minWidth = 500;
+            const maxWidth = 600;
+            const maxHeight = 600;
+            let tarWidth = width;
+            let tarHeight = height;
+
+            // 首先确保满足最小宽度（放大）
+            if (tarWidth < minWidth) {
+                const scale = minWidth / tarWidth;
+                tarWidth = minWidth;
+                tarHeight = tarHeight * scale;
+            }
+
+            // 然后检查是否超过最大宽度（缩小）
+            if (tarWidth > maxWidth) {
+                const scale = maxWidth / tarWidth;
+                tarWidth = maxWidth;
+                tarHeight = tarHeight * scale;
+            }
+
+            // 最后检查是否超过最大高度（缩小）
+            if (tarHeight > maxHeight) {
+                const scale = maxHeight / tarHeight;
+                tarHeight = maxHeight;
+                tarWidth = tarWidth * scale;
+            }
+
             if (docType === 'sheet') {
                 await sheetApi.insertImage(imageData, tarWidth, tarHeight);
             } else if (docType === 'doc') {
