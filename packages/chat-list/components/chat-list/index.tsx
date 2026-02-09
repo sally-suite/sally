@@ -26,9 +26,11 @@ import { useNavigate, useParams } from 'react-router-dom';
 import LanguageSelect from 'chat-list/components/language-select';
 import Message from '../message';
 import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
-
+import SurveyPopup from 'chat-list/components/survey-popup'
 import Button from '../button';
 import { PauseCircle } from 'lucide-react';
+
+
 interface IChatListProps {
   className?: string;
 }
@@ -328,6 +330,7 @@ const App = (props: IChatListProps) => {
       </div>
       <ChatFooter />
       <LanguageSelect />
+      <SurveyPopup />
       {
         (docType == 'doc' || docType == 'side' || docType == 'email' || docType == 'slide') && (
           <TextSelectionToolbar />

@@ -52,12 +52,12 @@ export default function LanguageList(props: LanguageListProps) {
     }
   };
 
-  useEffect(() => {
-    if (!lang) {
-      // setLang(i18n.resolvedLanguage || 'en-US');
-      setOpen(true);
-    }
-  }, [lang]);
+  // useEffect(() => {
+  //   if (!lang) {
+  //     // setLang(i18n.resolvedLanguage || 'en-US');
+  //     setOpen(true);
+  //   }
+  // }, [lang]);
 
   return (
     <Modal

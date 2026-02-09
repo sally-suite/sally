@@ -16,8 +16,6 @@ const fs = require("fs");
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 
-
-
 const urlDev = "https://localhost:3001/";
 const urlProd = `https://www.sally.bot/${package.name}/${name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
@@ -124,6 +122,8 @@ module.exports = async (env, options) => {
       mainFields: ["main", "module"],
       extensions: [
         ...mockExts,
+        ".zh.tsx",
+        ".zh.ts",
         ...ExtArray,
         // ".excel.tsx",
         // ".excel.ts",
@@ -131,8 +131,6 @@ module.exports = async (env, options) => {
         // ".word.ts",
         // ".ppt.ts",
         // ".ppt.tsx",
-        ".zh.tsx",
-        ".zh.ts",
         ".tsx",
         ".ts",
         ".js",
