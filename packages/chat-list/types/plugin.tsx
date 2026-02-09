@@ -483,8 +483,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
                 };
             });
-            const toolDescription = tarTools.map(t => `${t.name}: ${t.description}`).join('\n');
-            const skillDescription = (await skillList()).map(t => `${t.name}: ${t.description}`).join('\n');
+            const toolDescription = tarTools.map(t => `*${t.name}*: ${t.description}`).join('\n');
+            const skillDescription = (await skillList()).map(t => `*${t.name}*: ${t.description}`).join('\n');
             return {
                 toolMap: {
                     ...toolMap,

@@ -117,7 +117,7 @@ function AddChart({
   const blob = chart.getAs('image/jpeg');
   return `data:image/jpeg;base64,${blobToBase64(blob)}`;
 }
-function insertImage(imageDataUrl) {
+function insertImage(imageDataUrl,width,height) {
   const sheet = SpreadsheetApp.getActiveSheet();
   let range = sheet.getActiveRange();
   let col = 1,
@@ -126,5 +126,7 @@ function insertImage(imageDataUrl) {
     col = range.getColumn();
     row = range.getRow();
   }
-  sheet.insertImage(imageDataUrl, col, row);
+  const img = sheet.insertImage(imageDataUrl, col, row);
+  img.setWidth(width||600)
+  img.setHeight(height||400)
 }

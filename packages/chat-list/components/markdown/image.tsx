@@ -38,7 +38,7 @@ export default function Image(props: any) {
                     imageData = props.src;
                 }
             }
-            const tarWidth = width < 500 ? 0 : width;
+            const tarWidth = width < 600 ? 600 : width;
             const tarHeight = tarWidth > 0 ? height * (width / tarWidth) : 0;
             if (docType === 'sheet') {
                 await sheetApi.insertImage(imageData, tarWidth, tarHeight);
