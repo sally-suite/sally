@@ -86,11 +86,19 @@ export async function func(agrs: IPivotTableParams = {}) {
         // console.log(chart)
         let result = '';
         if (res.address) {
-            result += `Pivot table created at ${res.address}`;
+            result += `Pivot table created at "${res.address}"`;
+        }
+
+        if (res.pivotTableName) {
+            if (res.pivotTableName === pivot_table_name) {
+                result += `, Pivot table name is "${res.pivotTableName}"`;
+            } else if (res.pivotTableName !== pivot_table_name) {
+                result += `, Pivot table name is not "${pivot_table_name}", it is "${res.pivotTableName}"`
+            }
         }
 
         if (res.values && res.values.length > 0) {
-            result += `\n\nHere is pivot table:\n\n${arrayToMarkdownTable(res.values as any, true)}`;
+            result += `\n\nHere is pivot table values:\n\n${arrayToMarkdownTable(res.values as any, true)}`;
         }
         // context.appendMsg(buildChatMessage(result, 'text', 'assistant'));
         return "Task done," + result;

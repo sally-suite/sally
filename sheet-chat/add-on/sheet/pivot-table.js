@@ -21,13 +21,14 @@ function getColumnNumberByTitle(range, cols = []) {
 }
 
 function createPivotTable({
-  title = '',
+  pivot_table_name = '',
   source_range = '',
   rows = [],
   columns = [],
   values = [],
   filters = [],
-  chartConfig = {},
+  target_sheet = '',
+  target_address = '',
 }) {
   var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   var sourceData = spreadsheet.getRange(source_range);
@@ -39,20 +40,10 @@ function createPivotTable({
   );
   var filterIndexs = getColumnNumberByTitle(sourceData, filters);
   var sheet;
-  if (title) {
-    sheet = spreadsheet.getSheetByName(title);
+  if (target_sheet) {
+    sheet = spreadsheet.getSheetByName(target_sheet);
     if (!sheet) {
-      sheet = spreadsheet.insertSheet(title);
-    } else {
-      let i = 1;
-      while (true) {
-        sheet = spreadsheet.getSheetByName(title + i);
-        if (!sheet) {
-          sheet = spreadsheet.insertSheet(title + i);
-          break;
-        }
-        i++;
-      }
+      sheet = spreadsheet.insertSheet(target_sheet);
     }
   }
 
@@ -63,7 +54,8 @@ function createPivotTable({
   }
 
   sheet.setHiddenGridlines(true);
-  var pivotTable = sheet.getRange('A1').createPivotTable(sourceData);
+  var anchorAddress = target_address || 'A1';
+  var pivotTable = sheet.getRange(anchorAddress).createPivotTable(sourceData);
   rowIndexs.forEach((num) => {
     pivotTable.addRowGroup(num);
   });
@@ -101,17 +93,11 @@ function createPivotTable({
 
   const pivotRange = getPivotTableRange(pivotTable, sheet);
   const pivotValues = pivotRange.getValues();
-  const chartInfo = createPivotChart({
-    pivot_sheet_name: sheet.getName(),
-    pivot_table_name: getPivotTableName(pivotTable),
-    chart_name: chartConfig.chartTitle || '',
-    chart_type: chartConfig.chartType || 'Bar',
-  });
-
+  const sheetName=sheet.getName();
   return {
-    image: chartInfo && chartInfo.image ? chartInfo.image : '',
-    title: chartInfo && chartInfo.title ? chartInfo.title : '',
+    pivotTableName: getPivotTableName(pivotTable) || pivot_table_name || '',
     values: pivotValues,
+    address: `${sheetName}!${pivotRange.getA1Notation()}`,
   };
 }
 
@@ -153,17 +139,17 @@ function getPivotTableRange(pivotTable, fallbackSheet) {
   return _getActiveRange(fallbackSheet);
 }
 
+
 function createPivotChart({
   pivot_sheet_name = '',
   pivot_table_name = '',
   target_sheet = '',
   target_address = '',
   chart_name = '',
-  chart_type = 'Bar',
-  width = 360,
-  height = 240,
-  pivot_range = null,
-}) {
+  chart_type = '',
+  width,
+  height,
+} = {}) {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const pivotSheet = pivot_sheet_name
     ? spreadsheet.getSheetByName(pivot_sheet_name)
@@ -172,21 +158,22 @@ function createPivotChart({
     throw new Error('Pivot sheet not found');
   }
 
-  let targetSheet = target_sheet
-    ? spreadsheet.getSheetByName(target_sheet)
+  const targetSheetName = target_sheet || pivot_sheet_name;
+  let targetSheet = targetSheetName
+    ? spreadsheet.getSheetByName(targetSheetName)
     : pivotSheet;
+  if (!targetSheet && targetSheetName) {
+    targetSheet = spreadsheet.insertSheet(targetSheetName);
+  }
   if (!targetSheet) {
-    targetSheet = spreadsheet.insertSheet(target_sheet);
+    targetSheet = pivotSheet;
   }
 
-  let pivotRange = pivot_range;
-  if (!pivotRange) {
-    const pivotTable = getPivotTableByNameOrAnchor(pivotSheet, pivot_table_name);
-    if (!pivotTable) {
-      throw new Error('Pivot table not found');
-    }
-    pivotRange = getPivotTableRange(pivotTable, pivotSheet);
+  const pivotTable = getPivotTableByNameOrAnchor(pivotSheet, pivot_table_name);
+  if (!pivotTable) {
+    throw new Error('Pivot table not found');
   }
+  const pivotRange = getPivotTableRange(pivotTable, pivotSheet);
 
   const numRows = pivotRange.getNumRows();
   const numCols = pivotRange.getNumColumns();
@@ -208,14 +195,20 @@ function createPivotChart({
     chartCol = targetCell.getColumn();
   }
 
+  const chartTypeValue =
+    chart_type && chartMap[chart_type] ? chartMap[chart_type] : null;
+  if (chart_type && !chartTypeValue) {
+    return null;
+  }
+
   let chart = targetSheet
     .newChart()
     .setNumHeaders(1)
-    .setChartType(chartMap[chart_type] || Charts.ChartType.BAR)
+    .setChartType(chartTypeValue || Charts.ChartType.BAR)
     .setPosition(chartRow, chartCol, 0, 0)
     .setOption('title', chart_name || '')
-    .setOption('height', height)
-    .setOption('width', width)
+    .setOption('height', height || 240)
+    .setOption('width', width || 360)
     .addRange(chartRange)
     .build();
 
@@ -315,22 +308,47 @@ function createSlicer({
 }
 
 function testPivotTable() {
-  createPivotTable({
-    source_range: 'shee1!A1:D7',
-    title: '测试',
+  const result= createPivotTable({
+    pivot_table_name : "test",
+    source_range: 'sheet1!A1:D11',
+    target_sheet: '测试',
+    target_address: 'A30',
     columns: [],
     rows: [1],
     values: [
       {
-        column: 2,
+        column: 3,
         title: '对对对',
         summarize_by: 'SUM',
         show_as: 'DEFAULT',
       },
     ],
-    chartConfig: {
-      chartType: 'Line',
-      chartTitle: '测试',
-    },
   });
+  console.log(result)
+}
+
+function testPivotChart(){
+  createPivotChart({
+  pivot_sheet_name : '测试',
+  pivot_table_name : 'A30',
+  target_sheet : '测试2',
+  target_address : 'A2',
+  chart_name : '饼图',
+  chart_type : 'Bar',
+  width:400,
+  height:300,
+  })
+}
+
+function testGetgetPivotTables(){
+  const result=createSlicer({
+    pivotTableName :'F1',
+  pivotSheetName : 'sheet1',
+  fieldName : 'Sales',
+  slicerName : '测试',
+  position : {
+    top:0,left:0
+  },
+  })
+  console.log(result)
 }
