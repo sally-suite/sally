@@ -107,7 +107,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
         }} />, 'card'));
     });
   };
-  tools = ['get_values_by_range', 'create_table', 'create_pivot_table', 'code_interpreter', 'search', 'get_page_content', 'python_interpreter'];
+  tools = ['get_values_by_range', 'create_table', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'create_slicer', 'code_interpreter', 'search', 'get_page_content', 'python_interpreter'];
   agents = ['intelligent', 'translate', 'vision', 'coder', 'python'];
   // injectContext = async () => {
   //   return await getSheetInfo()

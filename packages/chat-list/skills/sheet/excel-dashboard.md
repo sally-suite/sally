@@ -1,536 +1,698 @@
 ---
 name: excel-dashboard
-description: Create interactive Excel dashboards with pivot tables, charts, and slicers for data analysis and reporting.
+description: Create interactive Google Sheets dashboards with pivot tables, charts, and slicers for data analysis and reporting.
 ---
 
-# Excel Dashboard Creation Skill
+# Google Sheets Dashboard Creation Skill
 
 ## Overview
-Creates professional, interactive Excel dashboards using pivot tables, charts, and slicers in a dedicated Dashboard sheet.
+
+Create professional, interactive Google Sheets dashboards with KPI cards, pivot tables, charts, and slicers using a streamlined workflow.
 
 ## Available Tools
+
 - **create_pivot_table** - Creates pivot tables for data analysis
 - **create_pivot_chart** - Creates charts based on pivot tables
 - **create_slicer** - Creates slicers for interactive filtering
-- **code interpreter** - Executes Office JavaScript for formatting
+- **code interpreter** - Executes Google Apps Script for formatting and styling
 
 ---
 
-## Dashboard Layout Strategy
+## Standard Workflow
 
-### Standard Layout (1920x1080 optimized)
+### Step 1: Analyze Data & Plan Dashboard
 
-```
-Dashboard Sheet Structure:
+**1.1 Examine Source Data**
 
-Row 1-2:   Dashboard Title & Description
-Row 3-15:  Slicers (12 rows high, horizontal arrangement)
-Row 16:    Spacing
-Row 17-40: Charts (2x2 grid)
-Row 41+:   Hidden pivot tables
+- Identify column names and types
+- Categorize fields:
+  - **Dimensions** (categorical): Date, Region, Product, Channel
+  - **Measures** (numerical): Sales, Quantity, Profit, Conversion Rate
 
-Column Layout:
-A-G:   Left column charts (width ~420px)
-H-N:   Right column charts (width ~420px)
-```
+**1.2 Ask User for Layout Preference**
 
-### Positioning Guide
+Two layout options available:
 
-**Slicers (Height: 12 rows ≈ 180px)**
-```javascript
-// Top horizontal bar (Row 3)
-Slicer 1: { left: 10,  top: 40 }   // Column A
-Slicer 2: { left: 230, top: 40 }   // Column D
-Slicer 3: { left: 450, top: 40 }   // Column H  
-Slicer 4: { left: 670, top: 40 }   // Column K
-```
+Option A - Top Slicers (Recommended)
+┌────────────────────────────────────────┐
+│         Dashboard Title (Centered)     │ ← Row 1
+├────────────────────────────────────────┤
+│  [KPI 1] [KPI 2] [KPI 3] [KPI 4]     │ ← Rows 3-5
+├────────────────────────────────────────┤
+│  [Slicer 1] [Slicer 2] [Slicer 3]    │ ← Rows 7-9
+├──────────────────┬─────────────────────┤
+│   Chart 1        │    Chart 2          │ ← Rows 11+
+├──────────────────┼─────────────────────┤
+│   Chart 3        │    Chart 4          │
+└──────────────────┴─────────────────────┘
 
-**Charts (Start at Row 17 to avoid slicer overlap)**
-```javascript
-// Top-left chart (A17)
-{ target_address: "A17", width: 420, height: 280 }
+Option B - Left Slicers
+┌────────────────────────────────────────┐
+│         Dashboard Title (Centered)     │ ← Row 1
+├────────────────────────────────────────┤
+│  [KPI 1] [KPI 2] [KPI 3] [KPI 4]     │ ← Rows 3-5
+├────┬──────────────────────────────────┤
+│ S  │   Chart 1      │   Chart 2       │ ← Rows 7+
+│ l  ├────────────────┼─────────────────┤
+│ i  │   Chart 3      │   Chart 4       │
+│ c  │                │                 │
+│ e  │                │                 │
+│ r  │                │                 │
+│ s  │                │                 │
+└────┴────────────────┴─────────────────┘
 
-// Top-right chart (H17)
-{ target_address: "H17", width: 420, height: 280 }
-
-// Bottom-left chart (A35)
-{ target_address: "A35", width: 420, height: 280 }
-
-// Bottom-right chart (H35)
-{ target_address: "H35", width: 420, height: 280 }
-```
-
-**Pivot Tables (Hidden area)**
-```javascript
-// Place all pivot tables below row 60
-{ target_address: "A60" }  // Pivot 1
-{ target_address: "A80" }  // Pivot 2
-{ target_address: "A100" } // Pivot 3
-{ target_address: "A120" } // Pivot 4
-```
+Which layout would you prefer? (A or B)
 
 ---
 
-## Workflow
+### Step 2: Create Dashboard Title
 
-### Phase 1: Data Analysis
-
-```
-1. Examine source data structure
-   - Column names and types
-   - Dimension fields (Date, Region, Product, etc.)
-   - Measure fields (Sales, Quantity, Profit, etc.)
-
-2. Define dashboard purpose
-   - Overall KPIs
-   - Time trends
-   - Category comparisons
-   - Rankings
-
-3. Create Dashboard sheet
-   wb.create_sheet('Dashboard')
-```
-
----
-
-### Phase 2: Create Pivot Tables
-
-#### Pivot Table Design Principles
-- **One table, one purpose**: Focus on single analysis
-- **Rows**: Primary dimension (Time, Product, Region)
-- **Values**: Metrics with appropriate aggregation (SUM/AVG/COUNT)
-- **Placement**: Hidden area (row 60+)
-
-#### Standard Types
-
-**Time Trend Analysis**
-```javascript
-{
-    pivot_table_name: "Monthly Trend",
-    source_range: "Data!A1:G5000",
-    target_sheet: "Dashboard",
-    target_address: "A60",
-    rows: [1],  // Date column
-    columns: [],
-    values: [
-        { column: 5, title: "Sales", summarize_by: "SUM" },
-        { column: 6, title: "Orders", summarize_by: "COUNT" }
-    ]
-}
-```
-
-**Category Comparison**
-```javascript
-{
-    pivot_table_name: "Product Analysis",
-    source_range: "Data!A1:G5000",
-    target_sheet: "Dashboard",
-    target_address: "A80",
-    rows: [3],  // Product Category
-    columns: [],
-    values: [
-        { column: 5, title: "Sales", summarize_by: "SUM" },
-        { column: 5, title: "Share %", summarize_by: "SUM", 
-          show_as: "PERCENT_OF_COLUMN" }
-    ]
-}
-```
-
-**Top N Ranking**
-```javascript
-{
-    pivot_table_name: "Top Products",
-    source_range: "Data!A1:G5000",
-    target_sheet: "Dashboard",
-    target_address: "A100",
-    rows: [4],  // Product Name
-    columns: [],
-    values: [
-        { column: 5, title: "Sales", summarize_by: "SUM" }
-    ]
-}
-// Use code interpreter to sort descending
-```
-
----
-
-### Phase 3: Create Charts
-
-#### Chart Type Selection
-
-| Data Pattern | Chart Type | Use Case |
-|-------------|-----------|----------|
-| Time series | Line | Trends over time |
-| Category comparison (3-8 items) | Column | Compare categories |
-| Composition | Pie | Percentage breakdown |
-| Ranking | Bar | Top N analysis |
-| Multi-metric | ColumnClustered | Compare 2-3 metrics |
-
-#### Standard Sizes
-```
-Option A (Recommended): 420px × 280px
-Option B (Featured):    500px × 350px
-Option C (Compact):     350px × 250px
-```
-
-#### Positioning Examples
+**Always create first** - Centered title at the top with styling:
 
 ```javascript
-// Chart 1: Top-left (A17)
-{
-    pivot_table_name: "Monthly Trend",
-    pivot_sheet_name: "Dashboard",
-    target_sheet: "Dashboard",
-    target_address: "A17",
-    chart_name: "Sales Trend",
-    chart_type: "Line",
-    width: 420,
-    height: 280
-}
+function createDashboardTitle() {
+  const ss = SpreadsheetApp.getActive();
+  let sheet = ss.getSheetByName('Dashboard');
+  if (!sheet) {
+    sheet = ss.insertSheet('Dashboard');
+  }
+  const range = sheet.getRange('A1:L1');
+  range.merge();
 
-// Chart 2: Top-right (H17)
-{
-    pivot_table_name: "Product Analysis",
-    pivot_sheet_name: "Dashboard",
-    target_sheet: "Dashboard",
-    target_address: "H17",
-    chart_name: "Product Categories",
-    chart_type: "Column",
-    width: 420,
-    height: 280
-}
+  const title = sheet.getRange('A1');
+  title.setValue('Sales Performance Dashboard'); // User's title
+  title
+    .setFontSize(18)
+    .setFontWeight('bold')
+    .setFontColor('#2C3E50')
+    .setHorizontalAlignment('center')
+    .setVerticalAlignment('middle');
 
-// Chart 3: Bottom-left (A35)
-{
-    pivot_table_name: "Regional Sales",
-    pivot_sheet_name: "Dashboard",
-    target_sheet: "Dashboard",
-    target_address: "A35",
-    chart_name: "Regional Distribution",
-    chart_type: "Pie",
-    width: 420,
-    height: 280
-}
-
-// Chart 4: Bottom-right (H35)
-{
-    pivot_table_name: "Top Products",
-    pivot_sheet_name: "Dashboard",
-    target_sheet: "Dashboard",
-    target_address: "H35",
-    chart_name: "Top 10 Products",
-    chart_type: "Bar",
-    width: 420,
-    height: 280
+  range.setBorder(
+    null,
+    null,
+    true,
+    null,
+    null,
+    null,
+    '#4472C4',
+    SpreadsheetApp.BorderStyle.SOLID_MEDIUM
+  );
+  sheet.setRowHeight(1, 35);
 }
 ```
 
 ---
 
-### Phase 4: Create Slicers
+### Step 3: Create Pivot Tables
 
-#### Slicer Selection
-Create 2-4 slicers for most frequently used filters:
-- **Priority 1**: Time dimension (Date, Month, Quarter)
-- **Priority 2**: Primary business dimension (Product, Region, Channel)
+**Create 4-6 pivot tables** covering key analysis dimensions. Place in hidden area (starting at A50).
 
-**Avoid**: Too many unique values (e.g., Order ID) or too few (Yes/No)
+**Pivot Table Types:**
 
-#### Positioning (Row 3, Height: 12 rows)
+**A. Time Trend**
 
 ```javascript
-// Slicer 1: Time Filter
-{
-    pivot_table_name: "Monthly Trend",
-    pivot_sheet_name: "Dashboard",
-    field_name: "Date",
-    slicer_name: "Time Filter",
-    position: { left: 10, top: 40 }
-}
+create_pivot_table({
+  pivot_table_name: 'Monthly Trend',
+  source_range: 'Data!A1:G5000',
+  target_sheet: 'Dashboard',
+  target_address: 'A50',
+  rows: [1], // Date column
+  columns: [],
+  values: [
+    { column: 5, title: 'Sales', summarize_by: 'SUM' },
+    { column: 6, title: 'Orders', summarize_by: 'SUM' },
+  ],
+  filters: [],
+});
+```
 
-// Slicer 2: Product Filter
-{
-    pivot_table_name: "Product Analysis",
-    pivot_sheet_name: "Dashboard",
-    field_name: "Product Category",
-    slicer_name: "Product Filter",
-    position: { left: 230, top: 40 }
-}
+**B. Category Comparison**
 
-// Slicer 3: Region Filter
-{
-    pivot_table_name: "Regional Sales",
-    pivot_sheet_name: "Dashboard",
-    field_name: "Region",
-    slicer_name: "Region Filter",
-    position: { left: 450, top: 40 }
-}
+```javascript
+create_pivot_table({
+  pivot_table_name: 'Product Analysis',
+  source_range: 'Data!A1:G5000',
+  target_sheet: 'Dashboard',
+  target_address: 'A70',
+  rows: [3], // Product Category column
+  columns: [],
+  values: [{ column: 5, title: 'Sales', summarize_by: 'SUM' }],
+  filters: [],
+});
+```
 
-// Slicer 4: Channel Filter (if needed)
-{
-    pivot_table_name: "Channel Analysis",
-    pivot_sheet_name: "Dashboard",
-    field_name: "Sales Channel",
-    slicer_name: "Channel Filter",
-    position: { left: 670, top: 40 }
-}
+**C. Regional/Dimensional**
+
+```javascript
+create_pivot_table({
+  pivot_table_name: 'Regional Analysis',
+  source_range: 'Data!A1:G5000',
+  target_sheet: 'Dashboard',
+  target_address: 'A90',
+  rows: [2], // Region column
+  columns: [],
+  values: [{ column: 5, title: 'Sales', summarize_by: 'SUM' }],
+  filters: [],
+});
+```
+
+**D. Top N Ranking**
+
+```javascript
+create_pivot_table({
+  pivot_table_name: 'Top Products',
+  source_range: 'Data!A1:G5000',
+  target_sheet: 'Dashboard',
+  target_address: 'A110',
+  rows: [4], // Product Name column
+  columns: [],
+  values: [{ column: 5, title: 'Sales', summarize_by: 'SUM' }],
+  filters: [],
+});
 ```
 
 ---
 
-### Phase 5: Manual Slicer Connection
+### Step 4: Create KPI Cards
 
-**⚠️ API Limitation**: Office JavaScript API does not support programmatically connecting one slicer to multiple pivot tables.
+**Create AFTER pivot tables** (GETPIVOTDATA requires existing pivot tables).
 
-**Manual Steps Required**:
+**Position:** Rows 3-5, spanning A3:L5 (4 cards of 3 columns each)
+
+```javascript
+function createKpiCards() {
+  const sheet = SpreadsheetApp.getActive().getSheetByName('Dashboard');
+
+  // Reusable KPI card function
+  function createKpiCard(rangeA1, title, formula, format, color) {
+    const card = sheet.getRange(rangeA1);
+
+    // Title (row 1 of card)
+    card
+      .getCell(1, 1)
+      .setValue(title)
+      .setFontSize(11)
+      .setFontColor('#666666')
+      .setHorizontalAlignment('center');
+
+    // Value (row 2 of card) - uses GETPIVOTDATA
+    const valueRow = sheet.getRange(
+      card.getRow() + 1,
+      card.getColumn(),
+      1,
+      card.getNumColumns()
+    );
+    valueRow.merge();
+    valueRow
+      .getCell(1, 1)
+      .setFormula(formula)
+      .setNumberFormat(format)
+      .setFontSize(24)
+      .setFontWeight('bold')
+      .setFontColor(color)
+      .setHorizontalAlignment('center');
+
+    // Styling
+    card.setBorder(
+      null,
+      null,
+      true,
+      null,
+      null,
+      null,
+      color,
+      SpreadsheetApp.BorderStyle.SOLID_MEDIUM
+    );
+    card.setBackground('#F8F9FA');
+  }
+
+  // Create 4 cards
+  createKpiCard(
+    'A3:C5',
+    'Total Sales',
+    '=GETPIVOTDATA("Sales",A50)',
+    '$#,##0',
+    '#4472C4'
+  );
+  createKpiCard(
+    'D3:F5',
+    'Order Count',
+    '=GETPIVOTDATA("Orders",A50)',
+    '#,##0',
+    '#70AD47'
+  );
+  createKpiCard(
+    'G3:I5',
+    'Avg Order Value',
+    '=GETPIVOTDATA("Sales",A50)/GETPIVOTDATA("Orders",A50)',
+    '$#,##0',
+    '#FFC000'
+  );
+  createKpiCard('J3:L5', 'Growth Rate', '=0.15', '0.0%', '#E74C3C'); // Placeholder formula
+}
 ```
-After dashboard creation:
+
+**Key Points:**
+
+- Use `GETPIVOTDATA("FieldName", PivotTableStartCell)` to reference pivot data, FieldName is the name of the field from pivot table.
+- Format examples: `$#,##0` (currency), `#,##0` (number), `0.0%` (percentage)
+- Colors: Blue (#4472C4), Green (#70AD47), Orange (#FFC000), Red (#E74C3C)
+
+---
+
+### Step 5: Create Charts
+
+**Chart sizes:** 480px × 320px (consistent sizing)
+
+**Chart Type Guide:**
+
+- **Line**: Time trends
+- **Column**: Category comparison (3-8 items)
+- **Bar**: Rankings (Top N)
+- **Pie**: Composition (2-5 categories)
+
+**Layout A (Top Slicers):**
+
+- Chart 1 (Top-left): A11
+- Chart 2 (Top-right): H11
+- Chart 3 (Bottom-left): A31
+- Chart 4 (Bottom-right): H31
+
+**Layout B (Left Slicers):**
+
+- Chart 1 (Top-left): D7
+- Chart 2 (Top-right): K7
+- Chart 3 (Bottom-left): D27
+- Chart 4 (Bottom-right): K27
+
+**Examples:**
+
+```javascript
+// Chart 1: Time Trend (Line)
+create_pivot_chart({
+  pivot_table_name: 'Monthly Trend',
+  pivot_sheet_name: 'Dashboard',
+  target_sheet: 'Dashboard',
+  target_address: 'A11', // Adjust based on layout
+  chart_name: 'Sales Trend',
+  chart_type: 'Line',
+  width: 480,
+  height: 320,
+});
+
+// Chart 2: Category Comparison (Column)
+create_pivot_chart({
+  pivot_table_name: 'Product Analysis',
+  pivot_sheet_name: 'Dashboard',
+  target_sheet: 'Dashboard',
+  target_address: 'H11',
+  chart_name: 'Product Sales',
+  chart_type: 'Column',
+  width: 480,
+  height: 320,
+});
+
+// Chart 3: Regional Distribution (Pie)
+create_pivot_chart({
+  pivot_table_name: 'Regional Analysis',
+  pivot_sheet_name: 'Dashboard',
+  target_sheet: 'Dashboard',
+  target_address: 'A31',
+  chart_name: 'Regional Share',
+  chart_type: 'Pie',
+  width: 480,
+  height: 320,
+});
+
+// Chart 4: Top Products (Bar)
+create_pivot_chart({
+  pivot_table_name: 'Top Products',
+  pivot_sheet_name: 'Dashboard',
+  target_sheet: 'Dashboard',
+  target_address: 'H31',
+  chart_name: 'Top 10 Products',
+  chart_type: 'Bar',
+  width: 480,
+  height: 320,
+});
+```
+
+---
+
+### Step 6: Create Slicers
+
+**Select 2-4 key filter dimensions** (Date, Region, Product, Channel)
+
+**Layout A - Top Slicers (Horizontal):**
+
+```javascript
+// Position: Row 7-9, horizontally aligned
+create_slicer({
+  pivot_table_name: 'Monthly Trend',
+  pivot_sheet_name: 'Dashboard',
+  field_name: 'Date',
+  slicer_name: 'Date Filter',
+  position: { left: 10, top: 210 },
+});
+
+create_slicer({
+  pivot_table_name: 'Product Analysis',
+  pivot_sheet_name: 'Dashboard',
+  field_name: 'Product Category',
+  slicer_name: 'Product Filter',
+  position: { left: 230, top: 210 },
+});
+
+create_slicer({
+  pivot_table_name: 'Regional Analysis',
+  pivot_sheet_name: 'Dashboard',
+  field_name: 'Region',
+  slicer_name: 'Region Filter',
+  position: { left: 400, top: 210 },
+});
+```
+
+**Layout B - Left Slicers (Vertical):**
+
+```javascript
+// Position: Left side, vertically stacked
+create_slicer({
+  pivot_table_name: 'Monthly Trend',
+  pivot_sheet_name: 'Dashboard',
+  field_name: 'Date',
+  slicer_name: 'Date Filter',
+  position: { left: 10, top: 210 },
+});
+
+create_slicer({
+  pivot_table_name: 'Product Analysis',
+  pivot_sheet_name: 'Dashboard',
+  field_name: 'Product Category',
+  slicer_name: 'Product Filter',
+  position: { left: 10, top: 330 },
+});
+
+create_slicer({
+  pivot_table_name: 'Regional Analysis',
+  pivot_sheet_name: 'Dashboard',
+  field_name: 'Region',
+  slicer_name: 'Region Filter',
+  position: { left: 10, top: 450 },
+});
+```
+
+---
+
+### Step 7: Connect Slicers (Manual Step Required)
+
+**⚠️ API Limitation:** Google Apps Script does not provide direct APIs to connect slicers to multiple pivot tables.
+
+**Provide these instructions to user:**
+
+```
+MANUAL STEP REQUIRED - Connecting Slicers:
+
+After opening the Google Sheet, please connect each slicer to all pivot tables:
 
 1. Right-click on any slicer
-2. Select "Report Connections"
-3. Check all pivot tables to control
+2. Select "Report Connections" (or "PivotTable Connections")
+3. Check ALL pivot tables you want this slicer to control
 4. Click OK
 5. Repeat for each slicer
 
-Requirements:
-- All pivot tables use same source_range
-- Field names match exactly
+This allows one slicer to filter all charts simultaneously.
 ```
 
 ---
 
 ## Complete Example
 
-### E-commerce Dashboard
+**Scenario:** E-commerce Sales Dashboard
+
+**Data:** Date (col 1), Region (col 2), Product Category (col 3), Product Name (col 4), Sales (col 5), Orders (col 6)
 
 ```javascript
-// Step 1: Create Dashboard sheet
-function main() {
-   return await Excel.run(async (context) => {
-    let sheets = context.workbook.worksheets;
-    const name = 'sheet1';
-    const sheet = sheets.add(name);
-    await context.sync();
-  });
+// ===== 1. Create Title =====
+function createTitle() {
+  const ss = SpreadsheetApp.getActive();
+  let sheet = ss.getSheetByName('Dashboard');
+  if (!sheet) {
+    sheet = ss.insertSheet('Dashboard');
+  }
+  sheet.getRange('A1:L1').merge();
+  const title = sheet.getRange('A1');
+  title
+    .setValue('E-commerce Sales Dashboard')
+    .setFontSize(18)
+    .setFontWeight('bold')
+    .setFontColor('#2C3E50')
+    .setHorizontalAlignment('center');
+  sheet.setRowHeight(1, 35);
 }
 
-// Step 2: Create 4 pivot tables (hidden area)
-
-// Pivot 1: Monthly Trend (A60)
+// ===== 2. Create Pivot Tables =====
 create_pivot_table({
-    pivot_table_name: "Monthly Trend",
-    source_range: "Data!A1:G5000",
-    target_sheet: "Dashboard",
-    target_address: "A60",
-    rows: [1],
-    values: [
-        { column: 5, title: "Sales", summarize_by: "SUM" },
-        { column: 6, title: "Orders", summarize_by: "SUM" }
-    ]
-})
+  pivot_table_name: 'Monthly Trend',
+  source_range: 'Data!A1:F5000',
+  target_sheet: 'Dashboard',
+  target_address: 'A50',
+  rows: [1],
+  values: [
+    { column: 5, title: 'Sales', summarize_by: 'SUM' },
+    { column: 6, title: 'Orders', summarize_by: 'SUM' },
+  ],
+});
 
-// Pivot 2: Product Categories (A80)
 create_pivot_table({
-    pivot_table_name: "Product Analysis",
-    source_range: "Data!A1:G5000",
-    target_sheet: "Dashboard",
-    target_address: "A80",
-    rows: [3],
-    values: [
-        { column: 5, title: "Sales", summarize_by: "SUM" }
-    ]
-})
+  pivot_table_name: 'Product Analysis',
+  source_range: 'Data!A1:F5000',
+  target_sheet: 'Dashboard',
+  target_address: 'A70',
+  rows: [3],
+  values: [{ column: 5, title: 'Sales', summarize_by: 'SUM' }],
+});
 
-// Pivot 3: Regional Sales (A100)
 create_pivot_table({
-    pivot_table_name: "Regional Sales",
-    source_range: "Data!A1:G5000",
-    target_sheet: "Dashboard",
-    target_address: "A100",
-    rows: [2],
-    values: [
-        { column: 5, title: "Sales", summarize_by: "SUM" }
-    ]
-})
+  pivot_table_name: 'Regional Analysis',
+  source_range: 'Data!A1:F5000',
+  target_sheet: 'Dashboard',
+  target_address: 'A90',
+  rows: [2],
+  values: [{ column: 5, title: 'Sales', summarize_by: 'SUM' }],
+});
 
-// Pivot 4: Top Products (A120)
 create_pivot_table({
-    pivot_table_name: "Top Products",
-    source_range: "Data!A1:G5000",
-    target_sheet: "Dashboard",
-    target_address: "A120",
-    rows: [4],
-    values: [
-        { column: 5, title: "Sales", summarize_by: "SUM" }
-    ]
-})
+  pivot_table_name: 'Top Products',
+  source_range: 'Data!A1:F5000',
+  target_sheet: 'Dashboard',
+  target_address: 'A110',
+  rows: [4],
+  values: [{ column: 5, title: 'Sales', summarize_by: 'SUM' }],
+});
 
-// Step 3: Create 4 charts (visible area)
+// ===== 3. Create KPI Cards =====
+function createKpiCardsExample() {
+  const sheet = SpreadsheetApp.getActive().getSheetByName('Dashboard');
+  function createKpiCard(rangeA1, title, formula, format, color) {
+    const card = sheet.getRange(rangeA1);
+    card
+      .getCell(1, 1)
+      .setValue(title)
+      .setFontSize(11)
+      .setFontColor('#666666')
+      .setHorizontalAlignment('center');
+    const valueRow = sheet.getRange(
+      card.getRow() + 1,
+      card.getColumn(),
+      1,
+      card.getNumColumns()
+    );
+    valueRow.merge();
+    valueRow
+      .getCell(1, 1)
+      .setFormula(formula)
+      .setNumberFormat(format)
+      .setFontSize(24)
+      .setFontWeight('bold')
+      .setFontColor(color)
+      .setHorizontalAlignment('center');
+    card.setBorder(
+      null,
+      null,
+      true,
+      null,
+      null,
+      null,
+      color,
+      SpreadsheetApp.BorderStyle.SOLID_MEDIUM
+    );
+    card.setBackground('#F8F9FA');
+  }
+  createKpiCard(
+    'A3:C5',
+    'Total Sales',
+    '=GETPIVOTDATA("Sales",A50)',
+    '$#,##0',
+    '#4472C4'
+  );
+  createKpiCard(
+    'D3:F5',
+    'Orders',
+    '=GETPIVOTDATA("Orders",A50)',
+    '#,##0',
+    '#70AD47'
+  );
+  createKpiCard(
+    'G3:I5',
+    'Avg Order',
+    '=GETPIVOTDATA("Sales",A50)/GETPIVOTDATA("Orders",A50)',
+    '$#,##0',
+    '#FFC000'
+  );
+  createKpiCard('J3:L5', 'Growth', '=0.15', '0.0%', '#E74C3C');
+}
 
-// Chart 1: Sales Trend (A17)
+// ===== 4. Create Charts (Layout A - Top Slicers) =====
 create_pivot_chart({
-    pivot_table_name: "Monthly Trend",
-    pivot_sheet_name: "Dashboard",
-    target_sheet: "Dashboard",
-    target_address: "A17",
-    chart_name: "Monthly Sales Trend",
-    chart_type: "Line",
-    width: 420,
-    height: 280
-})
+  pivot_table_name: 'Monthly Trend',
+  pivot_sheet_name: 'Dashboard',
+  target_sheet: 'Dashboard',
+  target_address: 'A11',
+  chart_name: 'Sales Trend',
+  chart_type: 'Line',
+  width: 480,
+  height: 320,
+});
 
-// Chart 2: Product Categories (H17)
 create_pivot_chart({
-    pivot_table_name: "Product Analysis",
-    pivot_sheet_name: "Dashboard",
-    target_sheet: "Dashboard",
-    target_address: "H17",
-    chart_name: "Product Category Sales",
-    chart_type: "Column",
-    width: 420,
-    height: 280
-})
+  pivot_table_name: 'Product Analysis',
+  pivot_sheet_name: 'Dashboard',
+  target_sheet: 'Dashboard',
+  target_address: 'H11',
+  chart_name: 'Product Sales',
+  chart_type: 'Column',
+  width: 480,
+  height: 320,
+});
 
-// Chart 3: Regional Distribution (A35)
 create_pivot_chart({
-    pivot_table_name: "Regional Sales",
-    pivot_sheet_name: "Dashboard",
-    target_sheet: "Dashboard",
-    target_address: "A35",
-    chart_name: "Regional Sales Distribution",
-    chart_type: "Pie",
-    width: 420,
-    height: 280
-})
+  pivot_table_name: 'Regional Analysis',
+  pivot_sheet_name: 'Dashboard',
+  target_sheet: 'Dashboard',
+  target_address: 'A31',
+  chart_name: 'Regional Share',
+  chart_type: 'Pie',
+  width: 480,
+  height: 320,
+});
 
-// Chart 4: Top Products (H35)
 create_pivot_chart({
-    pivot_table_name: "Top Products",
-    pivot_sheet_name: "Dashboard",
-    target_address: "H35",
-    chart_name: "Top 10 Products",
-    chart_type: "Bar",
-    width: 420,
-    height: 280
-})
+  pivot_table_name: 'Top Products',
+  pivot_sheet_name: 'Dashboard',
+  target_sheet: 'Dashboard',
+  target_address: 'H31',
+  chart_name: 'Top Products',
+  chart_type: 'Bar',
+  width: 480,
+  height: 320,
+});
 
-// Step 4: Create slicers (Row 3)
+// ===== 5. Create Slicers (Layout A - Horizontal) =====
+create_slicer({
+  pivot_table_name: 'Monthly Trend',
+  pivot_sheet_name: 'Dashboard',
+  field_name: 'Date',
+  slicer_name: 'Date Filter',
+  position: { left: 10, top: 210 },
+});
 
 create_slicer({
-    pivot_table_name: "Monthly Trend",
-    pivot_sheet_name: "Dashboard",
-    field_name: "Date",
-    slicer_name: "Time Filter",
-    position: { left: 10, top: 40 }
-})
+  pivot_table_name: 'Product Analysis',
+  pivot_sheet_name: 'Dashboard',
+  field_name: 'Product Category',
+  slicer_name: 'Product Filter',
+  position: { left: 230, top: 210 },
+});
 
 create_slicer({
-    pivot_table_name: "Product Analysis",
-    pivot_sheet_name: "Dashboard",
-    field_name: "Product Category",
-    slicer_name: "Product Filter",
-    position: { left: 230, top: 40 }
-})
-
-create_slicer({
-    pivot_table_name: "Regional Sales",
-    pivot_sheet_name: "Dashboard",
-    field_name: "Region",
-    slicer_name: "Region Filter",
-    position: { left: 450, top: 40 }
-})
-
-// Step 5: Inform user about manual slicer connection
+  pivot_table_name: 'Regional Analysis',
+  pivot_sheet_name: 'Dashboard',
+  field_name: 'Region',
+  slicer_name: 'Region Filter',
+  position: { left: 400, top: 210 },
+});
 ```
 
 ---
 
 ## Best Practices
 
-### Data Preparation
-- Ensure headers in row 1
-- Date fields use Excel date format
-- No empty rows/columns
-- Consistent data types
+### Data Requirements
 
-### Pivot Table Design
-- Create 4-6 tables per dashboard
-- One purpose per table
-- Place in hidden area (row 60+)
-- Use clear names for reference
+✓ Source data has clear headers in first row
+✓ Date fields use Google Sheets date format
+✓ No empty rows or columns in data range
+✓ Numerical fields contain only numbers
 
-### Chart Design
-- Match chart type to data pattern
-- Use consistent sizes (420×280 recommended)
-- Top-left for most important chart
-- Start at row 17 to avoid slicer overlap
+### Creation Order
 
-### Slicer Design
-- Create 2-4 most-used filters
-- Place at top (row 3, top: 40)
-- Horizontal spacing: 220px apart
-- Provide manual connection guide
+✓ Title first (visual anchor)
+✓ Pivot tables before KPI cards (GETPIVOTDATA dependency)
+✓ Charts after pivot tables
+✓ Slicers last
 
-### Layout Principles
-- Dedicated Dashboard sheet
-- Clear vertical zones: Slicers → Charts → Pivot Tables
-- No overlap between elements
-- Adequate spacing (1-2 row gap minimum)
+### Design Guidelines
 
----
+✓ 3-4 KPI cards maximum (avoid clutter)
+✓ 4-6 pivot tables covering key dimensions
+✓ Consistent chart sizes (480×320)
+✓ 2-4 slicers for most important filters
+✓ Maintain visual hierarchy (title → KPIs → slicers → charts)
 
-## Quality Checklist
+### Layout Selection
 
-**Functionality**
-- [ ] All pivot tables created successfully
-- [ ] All charts display correct data
-- [ ] Slicers filter correctly (after manual connection)
-- [ ] No overlapping elements
-
-**Visual**
-- [ ] Charts aligned in 2×2 grid
-- [ ] Slicers aligned horizontally
-- [ ] Consistent chart sizes
-- [ ] Professional color scheme
-
-**Business Logic**
-- [ ] Metrics match requirements
-- [ ] Analysis dimensions appropriate
-- [ ] Chart types suit data
-- [ ] Filters cover key needs
+- **Layout A (Top Slicers)**: Better for wide dashboards, follows F-pattern
+- **Layout B (Left Slicers)**: Better for many slicers, maximizes chart width
 
 ---
 
 ## Troubleshooting
 
-**Charts overlap slicers**
-- Ensure charts start at row 17 or below
-- Slicers use rows 3-15 (12 rows high)
+**Pivot Table Creation Failed**
+→ Check `source_range` format: "SheetName!A1:H100" with headers
 
-**Charts overlap pivot tables**
-- Place pivot tables at row 60+
-- Each pivot table needs ~15 rows of space
+**Chart Displays Blank**
+→ Verify `pivot_table_name` matches exactly
 
-**Slicer doesn't filter**
-- Check field_name matches exactly
-- Provide manual connection instructions
+**Slicer Not Filtering**
+→ Confirm `field_name` exists in pivot table (case-sensitive)
 
-**Chart position overlap**
-- Left column: target_address A17, A35
-- Right column: target_address H17, H35
-- Use 420px width for both columns
+**KPI Card Shows #REF!**
+→ Create pivot tables BEFORE KPI cards
+
+**Charts Overlap**
+→ Adjust `target_address` - allow 8 columns horizontal, 20 rows vertical spacing
 
 ---
 
 ## Summary
 
-**Key Success Factors**:
-1. Create dedicated Dashboard sheet
-2. Use vertical zoning: Slicers (top) → Charts (middle) → Pivot Tables (bottom)
-3. Standard positioning prevents overlap
-4. Manual slicer connection required (API limitation)
+**Standard Workflow:**
 
-**Recommended Layout**:
-- Slicers: Row 3, horizontal bar, 4 max
-- Charts: 2×2 grid starting row 17, 420×280px
-- Pivot Tables: Hidden area row 60+
+1. Create dashboard title (centered, styled)
+2. Ask user for layout preference (A or B)
+3. Create 4-6 pivot tables (hidden area starting A50)
+4. Create 3-4 KPI cards using GETPIVOTDATA formulas
+5. Create 4 charts with consistent sizing
+6. Create 2-4 slicers
+7. Instruct user to manually connect slicers
+
+**Key Success Factors:**
+
+- Title provides professional branding
+- Correct creation order (pivot tables → KPI cards)
+- Layout choice matches user needs
+- GETPIVOTDATA formulas ensure dynamic KPI updates
+- Manual slicer connection enables cross-filtering

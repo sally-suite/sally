@@ -99,37 +99,218 @@ function createPivotTable({
     pivotTable.addFilter(num, criteria);
   });
 
-  // 创建图表
-  const pivotRange = _getActiveRange(sheet);
-  const lastRow = pivotRange.getLastRow();
-  const lastColumn = pivotRange.getLastColumn();
-  const charRange = sheet.getRange(1, 1, lastRow - 1, lastColumn);
+  const pivotRange = getPivotTableRange(pivotTable, sheet);
+  const pivotValues = pivotRange.getValues();
+  const chartInfo = createPivotChart({
+    pivot_sheet_name: sheet.getName(),
+    pivot_table_name: getPivotTableName(pivotTable),
+    chart_name: chartConfig.chartTitle || '',
+    chart_type: chartConfig.chartType || 'Bar',
+  });
 
-  // 处理每个图表配置
-  const { chartType = 'Bar', chartTitle = '' } = chartConfig;
+  return {
+    image: chartInfo && chartInfo.image ? chartInfo.image : '',
+    title: chartInfo && chartInfo.title ? chartInfo.title : '',
+    values: pivotValues,
+  };
+}
 
-  // 创建新图表
-  let chart = sheet
+function getPivotTableName(pivotTable) {
+  try {
+    const anchor = pivotTable.getAnchorCell();
+    return anchor.getA1Notation();
+  } catch (e) {
+    return '';
+  }
+}
+
+function getPivotTableByNameOrAnchor(sheet, pivotTableName) {
+  const pivotTables = sheet.getPivotTables();
+  if (!pivotTables || pivotTables.length === 0) {
+    return null;
+  }
+  if (!pivotTableName) {
+    return pivotTables[0];
+  }
+  for (var i = 0; i < pivotTables.length; i++) {
+    const anchor = pivotTables[i].getAnchorCell();
+    if (anchor && anchor.getA1Notation() === pivotTableName) {
+      return pivotTables[i];
+    }
+  }
+  return null;
+}
+
+function getPivotTableRange(pivotTable, fallbackSheet) {
+  try {
+    const anchor = pivotTable.getAnchorCell();
+    if (anchor) {
+      return anchor.getDataRegion();
+    }
+  } catch (e) {
+    // ignore and fallback
+  }
+  return _getActiveRange(fallbackSheet);
+}
+
+function createPivotChart({
+  pivot_sheet_name = '',
+  pivot_table_name = '',
+  target_sheet = '',
+  target_address = '',
+  chart_name = '',
+  chart_type = 'Bar',
+  width = 360,
+  height = 240,
+  pivot_range = null,
+}) {
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  const pivotSheet = pivot_sheet_name
+    ? spreadsheet.getSheetByName(pivot_sheet_name)
+    : spreadsheet.getActiveSheet();
+  if (!pivotSheet) {
+    throw new Error('Pivot sheet not found');
+  }
+
+  let targetSheet = target_sheet
+    ? spreadsheet.getSheetByName(target_sheet)
+    : pivotSheet;
+  if (!targetSheet) {
+    targetSheet = spreadsheet.insertSheet(target_sheet);
+  }
+
+  let pivotRange = pivot_range;
+  if (!pivotRange) {
+    const pivotTable = getPivotTableByNameOrAnchor(pivotSheet, pivot_table_name);
+    if (!pivotTable) {
+      throw new Error('Pivot table not found');
+    }
+    pivotRange = getPivotTableRange(pivotTable, pivotSheet);
+  }
+
+  const numRows = pivotRange.getNumRows();
+  const numCols = pivotRange.getNumColumns();
+  const chartRows = Math.max(numRows - 1, 1);
+  const chartRange = pivotRange
+    .getSheet()
+    .getRange(
+    pivotRange.getRow(),
+    pivotRange.getColumn(),
+    chartRows,
+    numCols
+    );
+
+  let chartRow = pivotRange.getLastRow() + 2;
+  let chartCol = pivotRange.getColumn();
+  if (target_address) {
+    const targetCell = targetSheet.getRange(target_address);
+    chartRow = targetCell.getRow();
+    chartCol = targetCell.getColumn();
+  }
+
+  let chart = targetSheet
     .newChart()
     .setNumHeaders(1)
-    .setChartType(chartMap[chartType])
-    .setPosition(lastRow + 2, 1, 0, 0)
-    .setOption('title', chartTitle)
-    .addRange(charRange)
+    .setChartType(chartMap[chart_type] || Charts.ChartType.BAR)
+    .setPosition(chartRow, chartCol, 0, 0)
+    .setOption('title', chart_name || '')
+    .setOption('height', height)
+    .setOption('width', width)
+    .addRange(chartRange)
     .build();
 
-  // 构建并插入图表
-  sheet.insertChart(chart);
-
-  sheet.activate();
+  targetSheet.insertChart(chart);
 
   const blob = chart.getAs('image/jpeg');
-  const image = `data:image/jpeg;base64,${blobToBase64(blob)}`;
-  const pivotValues = pivotRange.getValues();
   return {
-    image,
-    title: chartTitle,
-    values: pivotValues,
+    image: `data:image/jpeg;base64,${blobToBase64(blob)}`,
+    title: chart_name || '',
+  };
+}
+
+function getPivotTables({ sheetName = '' } = {}) {
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = sheetName
+    ? spreadsheet.getSheetByName(sheetName)
+    : spreadsheet.getActiveSheet();
+  if (!sheet) {
+    return [];
+  }
+  const pivotTables = sheet.getPivotTables();
+  if (!pivotTables || pivotTables.length === 0) {
+    return [];
+  }
+  const result = [];
+  for (var i = 0; i < pivotTables.length; i++) {
+    const pivotTable = pivotTables[i];
+    const pivotRange = getPivotTableRange(pivotTable, sheet);
+    result.push({
+      pivotTableName: getPivotTableName(pivotTable),
+      values: pivotRange.getValues(),
+      address: pivotRange.getA1Notation(),
+    });
+  }
+  return result;
+}
+
+function createSlicer({
+  pivotTableName = '',
+  pivotSheetName = '',
+  fieldName = '',
+  slicerName = '',
+  position = null,
+} = {}) {
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = pivotSheetName
+    ? spreadsheet.getSheetByName(pivotSheetName)
+    : spreadsheet.getActiveSheet();
+  if (!sheet) {
+    throw new Error('Sheet not found');
+  }
+
+  const pivotTable = getPivotTableByNameOrAnchor(sheet, pivotTableName);
+  if (!pivotTable) {
+    throw new Error('Pivot table not found');
+  }
+
+  const sourceRange = pivotTable.getSourceDataRange();
+  const header = sourceRange.getValues()[0] || [];
+  const fieldIndex = header.findIndex((name) => String(name) === fieldName);
+  if (fieldIndex < 0) {
+    throw new Error('Field not found in pivot source range');
+  }
+
+  const anchor = pivotTable.getAnchorCell();
+  const anchorRow = anchor.getRow();
+  const anchorCol = anchor.getColumn();
+
+  const slicer = sheet.insertSlicer(sourceRange, anchorRow, anchorCol);
+  if (slicerName) {
+    slicer.setTitle(slicerName);
+  }
+
+  slicer.setApplyToPivotTables(true);
+  slicer.setColumnFilterCriteria(
+    fieldIndex + 1,
+    SpreadsheetApp.newFilterCriteria().build()
+  );
+
+  if (position) {
+    const row = position.top || anchorRow;
+    const col = position.left || anchorCol;
+    slicer.setPosition(row, col, 0, 0);
+    return {
+      slicerName: slicerName || '',
+      position: { top: row, left: col },
+    };
+  }
+  const pivotRange = getPivotTableRange(pivotTable, sheet);
+  const row = pivotRange.getRow();
+  const col = pivotRange.getLastColumn() + 2;
+  slicer.setPosition(row, col, 0, 0);
+  return {
+    slicerName: slicerName || '',
+    position: { top: row, left: col },
   };
 }
 
