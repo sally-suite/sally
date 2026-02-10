@@ -14,6 +14,31 @@ import { useTranslation } from 'react-i18next';
 import useUserState from 'chat-list/hook/useUserState';
 import React from 'react';
 import request from 'chat-list/utils/request'
+
+interface SurveyConfig {
+    id: string;
+    surveyType: string;
+    version: string;
+    language: string;
+    questions: {
+        questions: Question[];
+    };
+}
+
+interface Question {
+    id: string;
+    type: "select" | "multiselect" | "text";
+    question: string;
+    options?: string[];
+    required: boolean;
+    condition?: Condition | Condition[];
+}
+
+interface Condition {
+    field: string;
+    includes: string;
+}
+
 const popupTranslations = {
     "zh-CN": {
         welcome: "欢迎使用 Sally",
@@ -33,35 +58,28 @@ const popupTranslations = {
  */
 export default function SurveyPopup() {
     const { i18n } = useTranslation();
-    // const { data: session, status } = useSession();
     const { user, loading } = useUserState();
     const [isOpen, setIsOpen] = useState(false);
-    // 如果是zh开头的，就用zh-CN，否则用en
+    const [surveyConfig, setSurveyConfig] = useState<SurveyConfig | null>(null);
+    const [isLoadingSurvey, setIsLoadingSurvey] = useState(false);
+    
     const locale = i18n.resolvedLanguage;
     const t = popupTranslations[(locale.startsWith('zh') ? 'zh-CN' : 'en-US')];
 
     useEffect(() => {
-        // Don't check if:
-        // - Session is loading
-        // - User is not authenticated
-        // - Already on survey page (though we might remove this page)
-        // - On admin pages
-        // - On API routes
         if (
             loading ||
             !user?.email ||
-            isOpen // Don't check again if already open
+            isOpen ||
+            isLoadingSurvey
         ) {
             return;
         }
 
         const storageKey = `survey_completed_${user.email}`;
 
-        // Check survey status
         const checkSurveyStatus = async () => {
-            // Check cache first
             const cachedStatus = localStorage.getItem(storageKey);
-            console.log(cachedStatus)
             if (cachedStatus === 'true') {
                 return;
             }
@@ -69,19 +87,37 @@ export default function SurveyPopup() {
             try {
                 const data = await request.get('/api/survey/status');
                 if (data.needsSurvey) {
-                    setIsOpen(true);
+                    // 先加载调查数据，准备好后再弹出弹窗
+                    setIsLoadingSurvey(true);
+                    try {
+                        const surveyData = await request.post("/api/survey/get_survey", {
+                            type: "onboarding",
+                            language: locale.startsWith('zh') ? 'zh-CN' : 'en-US'
+                        });
+                        if (surveyData) {
+                            setSurveyConfig(surveyData);
+                            setIsOpen(true);
+                        } else {
+                            // 数据为空，标记为已完成避免重复弹窗
+                            localStorage.setItem(storageKey, 'true');
+                        }
+                    } catch (surveyError) {
+                        console.error('Error loading survey data:', surveyError);
+                        // 加载失败，标记为已完成避免重复弹窗
+                        localStorage.setItem(storageKey, 'true');
+                    } finally {
+                        setIsLoadingSurvey(false);
+                    }
                 } else {
-                    // Cache that they don't need it
                     localStorage.setItem(storageKey, 'true');
                 }
-
             } catch (error) {
                 console.error('Error checking survey status:', error);
             }
         };
 
         checkSurveyStatus();
-    }, [user, loading, isOpen]);
+    }, [user, loading, isOpen, isLoadingSurvey, locale]);
 
     const handleComplete = () => {
         setIsOpen(false);
@@ -89,6 +125,11 @@ export default function SurveyPopup() {
             localStorage.setItem(`survey_completed_${user.email}`, 'true');
         }
     };
+
+    // 数据未准备好时不显示弹窗
+    if (!isOpen || !surveyConfig) {
+        return null;
+    }
 
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -109,7 +150,11 @@ export default function SurveyPopup() {
                 </DialogHeader>
 
                 <div className="mt-2 flex-1 overflow-hidden flex flex-col">
-                    <SurveyForm onComplete={handleComplete} hideContainer={true} />
+                    <SurveyForm 
+                        surveyConfig={surveyConfig} 
+                        onComplete={handleComplete} 
+                        hideContainer={true} 
+                    />
                 </div>
             </DialogContent>
         </Dialog>

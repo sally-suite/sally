@@ -62,40 +62,20 @@ const translations = {
 };
 
 interface SurveyFormProps {
+    surveyConfig: SurveyConfig;
     onComplete: () => void;
     className?: string;
     hideContainer?: boolean;
 }
 
-export default function SurveyForm({ onComplete, className, hideContainer = false }: SurveyFormProps) {
+export default function SurveyForm({ surveyConfig, onComplete, className, hideContainer = false }: SurveyFormProps) {
     const { i18n } = useTranslation();
-    const [surveyConfig, setSurveyConfig] = useState<SurveyConfig | null>(null);
-    const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [responses, setResponses] = useState<Record<string, any>>({});
     const [currentStep, setCurrentStep] = useState(0);
     const t = translations[(surveyConfig?.language as 'zh-CN' | 'en') || 'en'];
 
     const { handleSubmit } = useForm();
-    const locale = i18n.resolvedLanguage;
-    useEffect(() => {
-        fetchSurvey();
-    }, [locale]);
-
-    const fetchSurvey = async () => {
-        try {
-            const data = await request.post("/api/survey/get_survey", {
-                type: "onboarding",
-                language: locale.startsWith('zh') ? 'zh-CN' : 'en-US'
-            });
-            setSurveyConfig(data);
-
-        } catch (error) {
-            console.error("Error fetching survey:", error);
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const shouldShowQuestion = (question: Question): boolean => {
         if (!question.condition) return true;
@@ -175,22 +155,6 @@ export default function SurveyForm({ onComplete, className, hideContainer = fals
 
         return true;
     };
-
-    if (loading) {
-        return (
-            <div className="flex items-center justify-center min-h-[400px]">
-                <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            </div>
-        );
-    }
-
-    if (!surveyConfig) {
-        return (
-            <div className="text-center py-12">
-                <p className="text-slate-600 dark:text-slate-400">{translations["zh-CN"].error}</p>
-            </div>
-        );
-    }
 
     const currentQuestion = visibleQuestions[currentStep];
     const isLastQuestion = currentStep === visibleQuestions.length - 1;
