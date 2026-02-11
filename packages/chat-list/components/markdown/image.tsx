@@ -80,16 +80,18 @@ export default function Image(props: any) {
 
     };
     const onQuote = async () => {
-        // const plg = plugins.find(p => p.action === 'vision');
-        // if (plg) {
-        // console.log(props.src)
-        // plg['sourceImages'] = [props.src];
-        // setMode('custom');
-        // setPlugin(plg)
-        const file = await base64ToFile(props.src, 'image.png');
+        // 如果src是http开头，需要先下载
+        let imageData = props.src;
+        if (props.src.startsWith('http')) {
+            try {
+                const result = await proxyImage(props.src);
+                imageData = result || props.src;
+            } catch (e) {
+                imageData = props.src;
+            }
+        }
+        const file = await base64ToFile(imageData, 'image.png');
         setFileList([file]);
-        // setText('@Vision ');
-        // }
 
     };
     const onDownload = async () => {

@@ -12,6 +12,8 @@ import paintingPng from 'chat-list/assets/img/paint.png';
 import { blobToBase64Image, buildChatMessage, resizeImg } from 'chat-list/utils';
 import { IMessageBody } from 'chat-list/types/chat';
 import { chat } from 'chat-list/service/message';
+import modelApi from '@api/gpt'
+
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('agent.image', 'Generate Image');
   icon = paintingPng;
@@ -65,8 +67,61 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     };
   };
   onReceive = async (message: IChatMessage) => {
-    const { appendMsg, model } = this.context;
+    const { appendMsg, model, provider } = this.context;
     const { type, text, files } = message;
+    if (provider == 'siliconflow') {
+      try {
+        const images = files?.filter(p => p.type.startsWith('image')) || [];
+        let payload: any = {
+          model,
+          prompt: text
+        };
+        if (images.length > 0) {
+          const base64 = await blobToBase64Image(images[0]);
+          const image = await resizeImg(base64, 1024, 1024);
+          payload = {
+            ...payload,
+            image,
+            num_inference_steps: 20,
+            cfg: 4
+          }
+        } else {
+          payload = {
+            ...payload,
+            image_size: "1024x1024",
+            batch_size: 1,
+            num_inference_steps: 20,
+            guidance_scale: 7.5
+          }
+        }
+        const result: any = await modelApi.generateImages(payload);
+        const res = {
+          role: 'assistant' as const,
+          content: text,
+          images: result.images?.map((item: any) => {
+            return {
+              type: 'image_url',
+              image_url: {
+                url: item.url
+              }
+            }
+          }) || []
+        }
+        this.push(res);
+        if (res.images?.length > 0) {
+          const imgStr = res.images.map((img: any) => {
+            return `![image](${img?.image_url?.url})`
+          }).join('\n');
+          const msg = buildChatMessage(imgStr, 'text', 'assistant');
+          appendMsg(msg);
+        }
+        return res;
+      } catch (e) {
+        console.error(e);
+        appendMsg(buildChatMessage("An exception occurs when generating images, please make sure use the correct language model, and try again."));
+        return;
+      }
+    }
     try {
       const content = text;
       let msg: any = message;

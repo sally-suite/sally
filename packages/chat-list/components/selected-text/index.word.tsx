@@ -33,7 +33,9 @@ export default function index(props: ISelectedTextProps) {
             data += `${selectedText}`;
         }
         // setText(selectedText);
-        setDataContext(data);
+        if (data) {
+            setDataContext(data);
+        }
     };
     // function init() {
     //     docApi.registSelectEvent((text: string) => {
