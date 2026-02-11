@@ -276,8 +276,7 @@ export default function AgenForm(props: IAgentFormProps) {
                             {t('submit', '')}
                         </Button>
                         <Button type="button" variant="secondary" className={cn(
-                            'w-20 group sm:hidden',
-                            docType == 'doc' ? 'hidden' : '')}>
+                            'hidden w-20 group sm:hidden')}>
                             {t('preivew', '')}
                             <div className='bg-white fixed bottom-12 left-1 right-1 rounded-md shadow-md border overflow-hidden hidden group-hover:block'>
                                 <p className=' whitespace-normal text-left p-2'>

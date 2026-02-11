@@ -26,6 +26,7 @@ const api = {
   getAgents: 'POST /agent/get_agents',
   addAgent: 'POST /agent/add_agent',
   updateAgent: 'POST /agent/update_agent',
+  removeAgent: 'POST /agent/remove_agent',
   getPoints: "POST /user/get_points",
   search: 'POST /search/web_pages',
   getPageContent: 'POST /search/page_content',

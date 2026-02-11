@@ -5,10 +5,11 @@ import PageHeader from 'chat-list/components/header';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'chat-list/components/ui/use-toast';
 import ChatList from 'chat-list/components/chat-list';
-import CustomePlugin from 'chat-list/plugins/custom';
+import CustomePlugin, { CustomAgent } from 'chat-list/plugins/custom';
 import useChatState from 'chat-list/hook/useChatState';
 import { IAgent } from 'chat-list/types/agent';
 import Loading from 'chat-list/components/loading-logo';
+
 export default function index() {
     const { setPlugins, setPlugin, plugins, docType, resetList, loadAgents } = useChatState();
     const [loading, setLoading] = useState(true);
@@ -19,29 +20,41 @@ export default function index() {
 
     const onSubmit = async (data: any) => {
         if (!params.id) {
-            await userApi.addAgent({
+            const conf = await userApi.addAgent({
                 type: docType,
                 ...data
-            });
-            toast.show('Create agent successfully');
+            }) as any;
+
+            const agent = new CustomAgent(conf);
+
+            const list = plugins.filter(p => p.id !== 'new').concat(agent);
+
+            navigate('/');
+
+            setTimeout(() => {
+                setPlugins(list);
+                setPlugin(agent);
+            }, 1000)
+
         } else {
             await userApi.updateAgent({
                 id: params.id,
                 type: docType,
                 ...data
             });
+            onBack();
             toast.show('Update agent successfully');
         }
-
-        onBack();
-
     };
     const onFormChange = (values: any) => {
         if (!values.name) {
             return;
         }
         resetList([]);
-        const plg = new CustomePlugin(values);
+        const plg = new CustomePlugin({
+            id: 'new',
+            ...values
+        });
         setPlugin(plg);
         const plgs = pluginList.current;
         setPlugins(plgs.concat([plg]));

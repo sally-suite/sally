@@ -60,7 +60,7 @@ const LeftNavigation = () => {
                     <XCircle height={14} width={14} />
                 </div> */}
             </div>
-            <div className="p-0 flex-1">
+            <div className="p-0 flex-1 overflow-auto">
                 {plugins.map((item) => {
                     return (
                         <div key={item.conversationId} className={cn(

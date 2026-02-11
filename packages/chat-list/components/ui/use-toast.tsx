@@ -1,5 +1,5 @@
 // Inspired by react-hot-toast library
-import  React from "react";
+import React from "react";
 
 import type {
     ToastActionElement,
@@ -197,7 +197,7 @@ function useToast() {
 
 function fail(description: string, duration = 20000) {
     console.log(description)
-    toast({
+    return toast({
         title: '',
         description: (
             <div className="flex flex-row items-start" >
@@ -213,7 +213,7 @@ function fail(description: string, duration = 20000) {
 }
 
 function show(description: string, duration = 20000) {
-    toast({
+    return toast({
         title: '',
         description: (
             <div className="flex flex-row items-start" >

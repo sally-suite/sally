@@ -15,7 +15,8 @@ export interface IUserService {
     deductPoints?: (message: IUserMessage) => Promise<void>;
     getAgents?: (params: { email: string, type: string }) => Promise<IAgent[]>;
     updateAgent?: (agent: IAgent) => Promise<void>;
-    addAgent?: (agent: IAgent) => Promise<void>;
+    removeAgent?: (id: number) => Promise<void>;
+    addAgent?: (agent: IAgent) => Promise<IAgent>;
     getAgent?: (id: string) => Promise<IAgent>;
     getConversation?: (offset?: number, limit?: number) => Promise<IConversation[]>;
     addPlan?: (plan: IPlan) => Promise<void>;

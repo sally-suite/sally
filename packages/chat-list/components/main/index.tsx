@@ -13,7 +13,7 @@ import { Toaster } from "chat-list/components/ui/toaster";
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import { AlertProvider } from 'chat-list/components/ui/use-alert';
 import { useTranslation } from 'react-i18next';
-
+// import { ThemeProvider } from "chat-list/components/theme-provider"
 interface IMainProps {
     docType: DocType;
     plugins: IChatPlugin[];
@@ -34,6 +34,7 @@ export default function Main({ router, docType, plugins }: IMainProps) {
     }, []);
     return (
         <React.StrictMode>
+            {/* <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme"> */}
             <TooltipProvider>
                 <AlertProvider>
                     <UserProvider>
@@ -56,6 +57,7 @@ export default function Main({ router, docType, plugins }: IMainProps) {
                     </UserProvider>
                 </AlertProvider>
             </TooltipProvider>
+            {/* </ThemeProvider> */}
         </React.StrictMode>
     );
 }

@@ -53,12 +53,16 @@ class UserService implements IUserService {
         return await api.getAgents({ email, type });
     }
     addAgent = async (agent: IAgent) => {
-        await api.addAgent(agent);
-        return Promise.resolve();
+        return await api.addAgent(agent);
     }
     updateAgent = async (agent: IAgent) => {
         await api.updateAgent(agent)
         return Promise.resolve();
+    }
+    removeAgent = async (id: number) => {
+        await api.removeAgent({
+            id
+        })
     }
     getPoints = async () => {
         return await api.getPoints({});

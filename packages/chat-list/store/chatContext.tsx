@@ -471,7 +471,8 @@ const ChatProvider = ({
         });
         const allPlugins = insidePlugins.concat(customAgents);
         setPlugins(allPlugins);
-
+      } else {
+        setPlugins([...insidePlugins]);
       }
 
     } catch (e) {

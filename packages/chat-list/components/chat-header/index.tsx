@@ -1,16 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
-import { Bookmark, MessageSquarePlus, Twitter, Youtube, History, Settings2 } from 'lucide-react';
+import { Bookmark, MessageSquarePlus, Twitter, Youtube, History, Settings2, Trash2, Loader2 } from 'lucide-react';
 import AgentPanel from 'chat-list/components/agent-panel';
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
 import Button from '../button';
 import Tooltip from 'chat-list/components/tooltip';
 import { useNavigate } from "react-router-dom";
+import userApi from '@api/user'
+// import { ModeToggle } from 'chat-list/components/mode-toggle';
 
 export default function index() {
-    const { plugin, newChat, messages, docType } = useChatState();
+    const { plugin, newChat, messages, docType, loadAgents, setPlugin, plugins } = useChatState();
     const { t, i18n, } = useTranslation('base');
+    const [removing, setRemoving] = useState(false);
 
     const navigate = useNavigate();
 
@@ -23,6 +26,14 @@ export default function index() {
     const gotoSetting = () => {
         navigate(`/setting/${plugin.id}`);
     };
+    const removeAgent = async () => {
+        setRemoving(true);
+        await userApi.removeAgent(Number(plugin.id) as unknown as number);
+        await loadAgents();
+        setRemoving(false);
+        setPlugin(plugins[0])
+        navigate(`/`);
+    }
     return (
         <div className={cn('w-full relative z-20 border-b shadow',
             // (open) ? "h-10" : " h-0"
@@ -55,12 +66,30 @@ export default function index() {
                 <div className='flex-1'></div>
                 {
                     plugin.id && (
-                        <div
-                            className=' w-auto border-none px-1 py-3 cursor-pointer '
-                            onClick={gotoSetting}
-                        >
-                            <Settings2 height={18} width={18} />
-                        </div>
+                        <>
+                            <div
+                                className=' w-auto border-none px-1 py-3 cursor-pointer '
+                                onClick={gotoSetting}
+                            >
+                                <Settings2 height={18} width={18} />
+                            </div>
+                            <div
+                                className=' w-auto border-none px-1 py-3 cursor-pointer '
+                                onClick={removeAgent}
+                            >
+                                {
+                                    removing && (
+                                        <Loader2 height={18} width={18} className='rotate' />
+                                    )
+                                }
+                                {
+                                    !removing && (
+                                        <Trash2 height={18} width={18} />
+                                    )
+                                }
+                            </div>
+                        </>
+
                     )
                 }
 
@@ -71,7 +100,7 @@ export default function index() {
                         </Button>
                     )
                 }
-
+                {/* <ModeToggle /> */}
                 {
                     messages.length === 0 && i18n.resolvedLanguage !== 'zh-CN' && (
                         <>
