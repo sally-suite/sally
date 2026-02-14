@@ -14,6 +14,7 @@
   "private": true,
   "scripts": {
     "build": "rm -rf ../web-chat/public/outlook-chat && NODE_ENV=production node ./script/build-cdn.mjs",
+    "build:zh": "rm -rf ../web-chat/public/outlook-chat-zh && NODE_ENV=production node ./script/build-cdn-zh.mjs",
     "build:desk": "rm -rf ../desk-chat/server/public/outlook-chat && NODE_ENV=production node ./script/build-desk.mjs",
     "dev": "NODE_ENV=development webpack serve --mode development",
     "mock": "NODE_ENV=development MOCK=true webpack serve --config webpack.dev.config.js --mode development --name ",
