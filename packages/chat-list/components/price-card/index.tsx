@@ -14,6 +14,7 @@ import { getLastAccount, setLastAccount } from 'chat-list/local/local';
 import VersionPopupCard from 'chat-list/components/version-card'
 
 const versions: any = {
+    "starter": "Starter",
     "lite": "Lite",
     "basic": "Basic",
     "standard": "Standard",
@@ -62,7 +63,7 @@ export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
                     }
                     setShowPopup(true)
                 }}>
-                    {user.version.toUpperCase()}
+                    {versions[user.version].toUpperCase()}
                 </div>
                 <VersionPopupCard open={showPopup} onClose={() => setShowPopup(false)} />
             </div>

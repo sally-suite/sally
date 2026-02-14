@@ -249,7 +249,7 @@
     },
     "invite.title": "Einladen & Belohnungen erhalten",
     "invite.desc": "Teile deinen persönlichen Link und erhalte sofort Belohnungen!",
-    "invite.reward_register": "Wenn sich ein Freund registriert, erhalten beide <span class='text-primary font-bold'>3 zusätzliche Gratis-Tage</span>.",
+    "invite.reward_register": "Wenn sich ein Freund registriert, erhalten beide <span class='text-primary font-bold'>7 zusätzliche Gratis-Tage</span>.",
     "invite.reward_subscribe": "Wenn dein Freund ein Abo abschließt, erhalten beide <span class='text-primary font-bold'>1 zusätzlichen Monat gratis</span>.",
     "invite.copy_link": "Link kopieren",
     "invite.copy_success": "Link in die Zwischenablage kopiert",

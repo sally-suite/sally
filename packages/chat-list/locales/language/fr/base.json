@@ -239,7 +239,7 @@
     },
     "invite.title": "Invitez et gagnez",
     "invite.desc": "Partagez votre lien personnel et recevez des récompenses immédiatement !",
-    "invite.reward_register": "Lorsqu’un ami s’inscrit, vous recevez tous les deux <span class='text-primary font-bold'>3 jours d’essai gratuits supplémentaires</span>.",
+    "invite.reward_register": "Lorsqu’un ami s’inscrit, vous recevez tous les deux <span class='text-primary font-bold'>7 jours d’essai gratuits supplémentaires</span>.",
     "invite.reward_subscribe": "Si votre ami s’abonne, vous bénéficiez tous les deux <span class='text-primary font-bold'>d’un mois gratuit supplémentaire</span>.",
     "invite.copy_link": "Copier le lien",
     "invite.copy_success": "Lien copié dans le presse-papiers",

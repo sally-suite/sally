@@ -17,6 +17,7 @@ import Tooltip from 'chat-list/components/tooltip';
 import userApi from '@api/user'
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { getWebsiteLang } from 'chat-list/locales/i18n';
+import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 
 interface InviteEarnProps {
     trigger?: React.ReactNode;
@@ -31,7 +32,7 @@ export default function InviteEarn({ trigger }: InviteEarnProps) {
 
 
     const local = getWebsiteLang();
-    const baseUrl = `https://www.sally.bot/${local}/`
+    const baseUrl = `${SHEET_CHAT_SITE}/`
     const inviteLink = `${baseUrl}?ref=${value}`;
 
     const handleCopy = async () => {
@@ -108,7 +109,7 @@ export default function InviteEarn({ trigger }: InviteEarnProps) {
                     <div className="flex flex-col space-y-2">
                         <div className="group flex items-center gap-4 p-2 bg-white/60 backdrop-blur-sm rounded-2xl border border-white shadow-sm hover:border-orange-200 hover:shadow-md transition-all duration-300">
                             <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-orange-100 text-orange-600 font-bold text-sm shrink-0 group-hover:rotate-6 transition-transform">
-                                +3d
+                                +7d
                             </div>
                             <div className="text-[15px] text-gray-700 leading-relaxed" dangerouslySetInnerHTML={{ __html: t('invite.reward_register') }} />
                         </div>

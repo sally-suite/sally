@@ -249,7 +249,7 @@
     },
     "invite.title": "招待して報酬を獲得",
     "invite.desc": "あなただけのリンクをシェアして、すぐに特典をゲット！",
-    "invite.reward_register": "友だちが登録すると、双方に <span class='text-primary font-bold'>無料トライアル3日分を追加</span>。",
+    "invite.reward_register": "友だちが登録すると、双方に <span class='text-primary font-bold'>無料トライアル7日分を追加</span>。",
     "invite.reward_subscribe": "友だちが購読すると、双方に <span class='text-primary font-bold'>1か月分の無料延長</span> が適用されます。",
     "invite.copy_link": "リンクをコピー",
     "invite.copy_success": "リンクがクリップボードにコピーされました",

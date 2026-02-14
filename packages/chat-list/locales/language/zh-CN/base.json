@@ -251,7 +251,7 @@
   },
   "invite.title": "邀请有礼",
   "invite.desc": "分享您的专属链接，立即获得奖励！",
-  "invite.reward_register": "好友注册后，双方均可获得 <span class='text-primary font-bold'>+3天试用</span>。",
+  "invite.reward_register": "好友注册后，双方均可获得 <span class='text-primary font-bold'>+7天试用</span>。",
   "invite.reward_subscribe": "如果好友订阅，双方均可获得 <span class='text-primary font-bold'>+1个月</span> 延期！",
   "invite.copy_link": "复制链接",
   "invite.copy_success": "链接已复制到剪贴板",

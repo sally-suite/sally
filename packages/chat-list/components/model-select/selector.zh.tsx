@@ -60,9 +60,10 @@ const Tags = [
 
 const VersionSorts: { [x: string]: number } = {
     "trial": 0,
-    'lite': 1,
-    "standard": 2,
-    "pro": 3,
+    "starter": 1,
+    'lite': 2,
+    "standard": 3,
+    "pro": 4,
 }
 
 const getModelWithCache = memoize(async (baseUrl: string, apiKey: string) => {

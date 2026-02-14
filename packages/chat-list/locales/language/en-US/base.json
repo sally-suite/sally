@@ -271,7 +271,7 @@
   },
   "invite.title": "Invite & Earn",
   "invite.desc": "Share your unique link and get rewarded instantly!",
-  "invite.reward_register": "When a friend signs up, both of you get <span class='text-primary font-bold'>an extra 3 days free</span>.",
+  "invite.reward_register": "When a friend signs up, both of you get <span class='text-primary font-bold'>an extra 7 days free</span>.",
   "invite.reward_subscribe": "If your friend subscribes, both of you get <span class='text-primary font-bold'>1 extra month free</span>!",
   "invite.copy_link": "Copy Link",
   "invite.copy_success": "Link copied to clipboard",

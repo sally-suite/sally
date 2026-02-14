@@ -21,12 +21,14 @@ import {
     DialogTrigger,
 } from "chat-list/components/ui/dialog";
 import { Badge } from "../ui/badge"
+import { SHEET_CHAT_SITE } from "chat-list/config/site"
 interface VersionPopupCardProps {
-    open: boolean
-    onClose: () => void
+    title: string;
+    open: boolean;
+    onClose: () => void;
 }
 
-export default function VersionPopupCard({ open, onClose }: VersionPopupCardProps) {
+export default function VersionPopupCard({ title, open, onClose }: VersionPopupCardProps) {
     const [isRefreshing, setIsRefreshing] = useState(false)
     const { t, i18n } = useTranslation('base');
     const [loading, setLoading] = useState(false)
@@ -93,7 +95,7 @@ export default function VersionPopupCard({ open, onClose }: VersionPopupCardProp
                             <CreditCard className="w-4 h-4 text-primary" />
                         </div>
                         <Badge variant="secondary" className="font-semibold text-sm px-3 py-1">
-                            {user?.version.toUpperCase()}
+                            {title || user?.version.toUpperCase()}
                         </Badge>
                     </div>
                 </DialogHeader>
@@ -177,7 +179,7 @@ export default function VersionPopupCard({ open, onClose }: VersionPopupCardProp
                 <hr className="my-2" />
                 {/* 套餐信息 */}
                 <div className="flex  items-center justify-center group">
-                    <a className='link text-sm flex flex-row items-center' target='_blank' rel="noreferrer" onClick={openPricing} href={`https://www.sally.bot/${local}/pricing`} >
+                    <a className='link text-sm flex flex-row items-center' target='_blank' rel="noreferrer" onClick={openPricing} href={`${SHEET_CHAT_SITE}/pricing`} >
                         {
                             t('common.plans_pricing', 'Plans & Pricing')
                         }
