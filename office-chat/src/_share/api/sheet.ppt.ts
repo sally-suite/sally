@@ -95,36 +95,44 @@ class SheetServiceMock implements ISheetService {
         // 获取工作簿中所有工作表的信息
         const sheetInfo = sheetNames.map(sheetName => {
             const sheet = workbook.Sheets[sheetName];
-            const data = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+            const data: string[][] = XLSX.utils.sheet_to_json(sheet, { header: 1 });
             if (data.length == 0) {
                 return {
                     sheetName: sheetName,
-                    headers: [],
-                    dataRangeCells: 'A1',
-                    dataRowExample: []
+                    values: [],
+                    address: 'A1',
+                    rowCoords: [],
+                    colCoords: []
                 };
             }
-            // 获取表头（假设第一行是表头）
-            const headersRow = data[0];
-            const headers: ISheetHead[] = headersRow.map((header: string, index: number) => {
-                const cellAddress = XLSX.utils.encode_cell({ r: 0, c: index });
-                return {
-                    name: header,
-                    addr: cellAddress,
-                    row: 1,
-                    column: index + 1
-                };
-            });
+            // Limit to 50 rows
+            const values = data.slice(0, 50);
 
-            // 获取数据范围
-            const range = XLSX.utils.decode_range(sheet['!ref']);
-            const dataRangeCells = `${XLSX.utils.encode_cell(range.s)}:${XLSX.utils.encode_cell(range.e)}`;
+            // 获取数据范围 start range
+            const range = XLSX.utils.decode_range(sheet['!ref'] || 'A1');
+            const startRow = range.s.r + 1;
+            const startCol = range.s.c + 1;
+            const numRows = values.length;
+            const numCols = values[0].length;
+
+            const rowCoords = Array.from({ length: numRows }, (_, k) => startRow + k);
+            const colCoords = Array.from({ length: numCols }, (_, k) => numberToLetter(startCol + k));
+
+            const endRow = startRow + numRows - 1;
+            const endCol = startCol + numCols - 1;
+            const address = `${numberToLetter(startCol)}${startRow}:${numberToLetter(endCol)}${endRow}`;
+
+            const valuesWithCoords = [
+                ['', ...colCoords],
+                ...values.map((row, i) => [`${rowCoords[i]}`, ...row])
+            ];
 
             return {
                 sheetName: sheetName,
-                headers: headers,
-                dataRangeCells: dataRangeCells,
-                dataRowExample: data.slice(1, 3)
+                values: valuesWithCoords,
+                address,
+                rowCoords,
+                colCoords
             };
         });
 

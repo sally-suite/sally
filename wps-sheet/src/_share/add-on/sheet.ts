@@ -4,6 +4,7 @@ import { DataValidationColConfig, ITableOption } from "chat-list/types/api/sheet
 import { columnNum2letter, pixelsToPoints, transposeArray } from './utils'
 import { DOMAIN_NAME } from './constants'
 import { runCode } from './code'
+import { arrayToMarkdownTable } from 'chat-list/utils/common'
 import WpsEnum from "./wps-enum";
 
 // import { ExcelScript } from '@microsoft/office-scripts-excel';
@@ -1176,65 +1177,59 @@ export async function getSheetInfo() {
                 let range;
 
                 // 如果是当前活动的工作表，使用之前确定的活动区域
-                if (sheet.Name === activeSheet.Name) {
+                if (sheet.Name === activeSheet.Name && (activeRange.Rows.Count > 1 || activeRange.Columns.Count > 1)) {
                     range = activeRange;
                 } else {
                     // 否则使用该表的已使用区域
                     range = sheet.UsedRange;
                 }
 
-                // 获取区域中的值
-                // let values = range.Value;
-                const values = [];
-                for (let i = 1; i <= range.Rows.Count; i++) {
-                    const row = [];
-                    for (let j = 1; j <= range.Columns.Count; j++) {
-                        // WPS中可以使用Cells(row, column)访问单元格
-                        const cell = range.Cells.Item(i, j);
-                        row.push(cell.Value2 !== undefined ? cell.Value2 : "");
-                    }
-                    values.push(row);
-                }
-                // 如果没有值，跳过此表
-                if (!values || values.length === 0) {
+                if (!range || range.Rows.Count === 0 || range.Columns.Count === 0) {
                     continue;
                 }
 
-                // 获取表头（第一行）
-                let headers = values[0];
+                // Limit rows to top 20
+                const limitRows = 20;
+                const numRows = Math.min(range.Rows.Count, limitRows);
+                const numCols = range.Columns.Count;
 
-                // 获取数据区域地址
+                const values = [];
+                for (let r = 1; r <= numRows; r++) {
+                    const rowValues = [];
+                    for (let c = 1; c <= numCols; c++) {
+                        const cell = range.Cells.Item(r, c);
+                        rowValues.push(cell.Value2 !== undefined ? cell.Value2 : "");
+                    }
+                    values.push(rowValues);
+                }
+
+                if (values.length === 0) continue;
+
+                const rowStart = range.Row; // 1-based
+                const colStart = range.Column - 1; // 0-based for columnNum2letter
+
+                const rowCoords = Array.from({ length: values.length }, (_, k) => rowStart + k);
+                const colCoords = Array.from({ length: values[0].length }, (_, k) => columnNum2letter(colStart + k));
+
+                const valuesWithCoords = [
+                    ['#', ...colCoords],
+                    ...values.map((row, j) => [`${rowCoords[j]}`, ...row])
+                ];
+
+                const markdown = arrayToMarkdownTable(valuesWithCoords);
+
                 let rangeAddr = range.Address();
                 if (rangeAddr.indexOf('!') > -1) {
                     rangeAddr = rangeAddr.split('!')[1];
                 }
 
-                let dataRange = `${sheet.Name}!${rangeAddr}`;
-
-                // 获取起始行列索引
-                let row = range.Row;
-                let col = range.Column;
-
-                // 创建表头信息
-                let headerInfo = [];
-                for (let j = 0; j < headers.length; j++) {
-                    headerInfo.push({
-                        name: headers[j],
-                        addr: columnNum2letter(col + j - 1) + row,
-                        row: row,
-                        column: col + j,
-                    });
-                }
-
-                // 获取数据示例（前两行）
-                let dataRowExample = values.slice(1, 3);
-
-                // 将该表的信息添加到结果中
                 sheetInfo.push({
                     sheetName: sheet.Name,
-                    headers: headerInfo,
-                    dataRangeCells: dataRange,
-                    dataRowExample
+                    first20Rows: markdown,
+                    address: rangeAddr,
+                    rowCount: range.Rows.Count,
+                    columnCount: range.Columns.Count,
+                    description: `Data range is ${rangeAddr}, first20Rows is the first 20 rows of data in the data range. The first row of values is column letters, the first item of each row is row number`
                 });
             }
 
@@ -1735,6 +1730,12 @@ export async function createPivotSheet({
             }
 
             pivotField.Function = functionType;
+            // 🆕 设置自定义显示名称
+            // if (valueItem.title) {
+            //     // 获取刚添加的数据字段（最后一个）
+            //     const dataField = pivotTable.DataFields(pivotTable.DataFields.Count);
+            //     dataField.Caption = valueItem.title;  // 设置显示名称
+            // }
         }
 
         // 添加筛选字段
@@ -2397,7 +2398,8 @@ export async function createSlicer({
     pivotSheetName,
     fieldName,
     slicerName,
-    position
+    position,
+    targetSheetName
 }: {
     pivotTableName: string;
     pivotSheetName: string;
@@ -2407,6 +2409,7 @@ export async function createSlicer({
         left?: number;
         top?: number;
     };
+    targetSheetName?: string;
 }): Promise<{ slicerName: string; position?: { left: number; top: number } }> {
     try {
         const wpsApp = wps.EtApplication();
@@ -2445,6 +2448,18 @@ export async function createSlicer({
             throw new Error(`在透视表中未找到字段 ${fieldName}`);
         }
 
+        // 确定目标工作表
+        let targetSheet = wpsApp.ActiveSheet;
+        if (targetSheetName) {
+            try {
+                targetSheet = workbook.Worksheets.Item(targetSheetName);
+            } catch (e) {
+                // 如果目标工作表不存在，创建新工作表
+                targetSheet = workbook.Worksheets.Add();
+                targetSheet.Name = targetSheetName;
+            }
+        }
+
         // 如果没有提供切片器名称，生成一个默认名称
         const finalSlicerName = slicerName || `Slicer_${fieldName}_${Date.now()}`;
 
@@ -2462,12 +2477,10 @@ export async function createSlicer({
         const left = position?.left ?? 252;
         const top = position?.top ?? 522;
 
-        // 在活动工作表上添加切片器
-        // 使用 WPS API: slicerCache.Slicers.Add(sheet, null, name, caption, left, top, width, height)
-        // 使用类型断言解决 TypeScript 类型定义问题
+        // 在目标工作表上添加切片器
         const slicerCacheTyped = slicerCache as any;
         const slicer = slicerCacheTyped.Slicers.Add(
-            wpsApp.ActiveSheet,
+            targetSheet,
             null,
             finalSlicerName,
             finalSlicerName,
@@ -2477,8 +2490,8 @@ export async function createSlicer({
             216
         );
 
-        // 激活透视表所在的工作表
-        pivotSheet.Activate();
+        // 激活目标工作表
+        targetSheet.Activate();
 
         return {
             slicerName: finalSlicerName,

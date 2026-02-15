@@ -15,7 +15,7 @@ const doc = {
 
 let i = 0;
 export const insertText = async (text: string, options: {
-    type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown' | 'ooxml' | 'base64'
+    type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown' | 'ooxml' | 'base64' | 'svg'
     position?: Word.InsertLocation,
     style?: WordStyleConfig
 } = {
@@ -51,6 +51,22 @@ export const insertText = async (text: string, options: {
             await context.sync();
         })
 
+    } else if (type === 'svg') {
+        return new Promise((resolve, reject) => {
+            Office.context.document.setSelectedDataAsync(
+                text,
+                {
+                    coercionType: Office.CoercionType.XmlSvg,
+                },
+                (asyncResult) => {
+                    if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
+                        resolve(null);
+                    } else {
+                        reject(asyncResult.error);
+                    }
+                }
+            );
+        })
     } else if (type === 'base64') {
         await Word.run(async (context) => {
             // 获取当前选定的范围
@@ -130,48 +146,48 @@ export const insertFootnote = async (footnote: Footnote) => {
 }
 
 export const insertImage = async (
-  base64: string,
-  width?: number,
-  height?: number,
-  altTitle?: string,
-  altDescription?: string,
-  insertLocation = Word.InsertLocation.after
+    base64: string,
+    width?: number,
+    height?: number,
+    altTitle?: string,
+    altDescription?: string,
+    insertLocation = Word.InsertLocation.after
 ) => {
-  return await Word.run(async function (context) {
-    let range;
+    return await Word.run(async function (context) {
+        let range;
 
-    if (insertLocation === Word.InsertLocation.end) {
-      range = context.document.body.getRange(Word.InsertLocation.end);
-    } else {
-      range = context.document.getSelection();
-    }
+        if (insertLocation === Word.InsertLocation.end) {
+            range = context.document.body.getRange(Word.InsertLocation.end);
+        } else {
+            range = context.document.getSelection();
+        }
 
-    const img = base64.split(',')[1];
+        const img = base64.split(',')[1];
 
-    const picture = range.insertInlinePictureFromBase64(img, insertLocation);
+        const picture = range.insertInlinePictureFromBase64(img, insertLocation);
 
-    picture.load(["width", "height"]);
-    await context.sync();
+        picture.load(["width", "height"]);
+        await context.sync();
 
-    if (altTitle) {
-      picture.altTextTitle = altTitle;
-    }
+        if (altTitle) {
+            picture.altTextTitle = altTitle;
+        }
 
-    if (altDescription) {
-      picture.altTextDescription = altDescription;
-    }
+        if (altDescription) {
+            picture.altTextDescription = altDescription;
+        }
 
-    if (width && height) {
-      picture.width = Math.round(pixelsToPoints(width));
-      picture.height = Math.round(pixelsToPoints(height));
-    }
+        if (width && height) {
+            picture.width = Math.round(pixelsToPoints(width));
+            picture.height = Math.round(pixelsToPoints(height));
+        }
 
-    // ⭐ 关键：设置所在段落居中
-    const paragraph = picture.paragraph;
-    paragraph.alignment = Word.Alignment.centered;
+        // ⭐ 关键：设置所在段落居中
+        const paragraph = picture.paragraph;
+        paragraph.alignment = Word.Alignment.centered;
 
-    await context.sync();
-  });
+        await context.sync();
+    });
 };
 
 

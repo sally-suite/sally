@@ -42,8 +42,8 @@ export const dataRangeAnalyzeMixin = {
         const { appendMsg } = this.context;
 
         const currentSheet = sheetInfo.sheetInfo.find(p => p.sheetName == sheetInfo.current);
-        const address = currentSheet.dataRangeCells;
-        const originValues = await getValues(5, currentSheet.sheetName);
+        const address = currentSheet.address;
+        const originValues = currentSheet.values;
         if (isEmpty(originValues)) {
             return;
         }
@@ -82,7 +82,7 @@ export const dataRangeAnalyzeMixin = {
             appendMsg(this.buildChatMessage(
                 <CardTable
                     sheetName={currentSheet.sheetName}
-                    dataRange={currentSheet.dataRangeCells}
+                    dataRange={currentSheet.address}
                     values={fullValues}
                     onScreenshot={async (base64) => {
                         // console.log(base64)

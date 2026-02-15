@@ -8,9 +8,8 @@ import CardIntroduce from 'chat-list/components/card-introduce';
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import ContextSheet from "chat-list/components/context-sheet";
 import { ISheetInfo } from "chat-list/types/api/sheet";
-import sheetApi from '@api/sheet';
+// import sheetApi from '@api/sheet';
 import CardPrompts from 'chat-list/components/card-prompts';
-import { func } from 'chat-list/tools/sheet/create/create-by-name'
 /**
  * Main service, task split ,plan
  */
@@ -67,11 +66,11 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // });
 
     // return [
-    //   ...agents,
-    //   // {
-    //   //   code: 'test',
-    //   //   name: 'test'
-    //   // }
+    //   // ...agents,
+    //   {
+    //     code: 'test',
+    //     name: 'test'
+    //   }
     // ]
 
     // const { agentTools = [], setAgentTool } = this.context;
@@ -198,21 +197,32 @@ export class Main extends ChatPluginBase implements IChatPlugin {
 
     // let result = await sheetApi.createPivotTable(
     //   {
-    //     "pivot_table_name": "部门薪资分析",
-    //     "source_range": "数据分析测试表!A1:O21",
-    //     "target_sheet": "仪表板",
+    //     "pivot_table_name": "部门分析",
+    //     "source_range": "数据分析测试表!A22:O42",
+    //     "target_sheet": "PivotTable",
     //     "target_address": "A1",
-    //     "rows": [
-    //       6
-    //     ],
+    //     "rows": [6],
+    //     "columns": [],
     //     "values": [
     //       {
     //         "column": 9,
     //         "title": "平均月薪",
     //         "summarize_by": "AVERAGE"
+    //       },
+    //       {
+    //         "column": 10,
+    //         "title": "平均绩效",
+    //         "summarize_by": "AVERAGE"
+    //       },
+    //       {
+    //         "column": 2,
+    //         "title": "员工数",
+    //         "summarize_by": "COUNT"
     //       }
-    //     ]
-    //   });
+    //     ],
+    //     "filters": []
+    //   }
+    // );
     // console.log(result)
     // result = await sheetApi.createPivotTable(
     //   { "pivot_table_name": "区域销售额分析", "source_range": "SalesDataAnalysis!A1:G21", "target_sheet": "Dashboard", "target_address": "A1", "rows": [2], "values": [{ "column": 5, "title": "总销售额", "summarize_by": "SUM" }], "filters": [], "chartConfig": { "chartType": "Pie", "chartTitle": "区域销售额分布饼图" } }

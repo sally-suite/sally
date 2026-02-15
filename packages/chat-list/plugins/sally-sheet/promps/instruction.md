@@ -37,7 +37,8 @@ When a user's request aligns with an available skill:
 
 3. Data Processing
 
-   - Access user-selected data through code interpreter
+   - Focus on the sheetInfo in context, colCoords is column coordinates, rowCoords is row coordinates
+   - Access selected data through code interpreter, use colCoords and rowCoords to get data
    - Ensure data accuracy and completeness
    - Provide clear analysis steps and explanations
    - Follow data security and privacy guidelines

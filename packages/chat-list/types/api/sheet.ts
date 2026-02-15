@@ -88,7 +88,8 @@ export interface ISheetService {
         position?: {
             left?: number,
             top?: number
-        }
+        },
+        targetSheetName?: string,
     }) => Promise<{ slicerName: string, position?: { left: number, top: number } }>;
     copySheet: (sourceSheet: string, targetSheet: string) => string;
     activeSheet: (sheetName: string, dataRange?: string) => void;
@@ -105,10 +106,9 @@ export interface ISheetInfo {
     activeRange?: string,
     sheetInfo?: {
         sheetName: string,
-        headers: ISheetHead[],
-        dataRangeCells: string
-        firstThreeRowData?: string[][],
-        dataRowExample?: string[][],
+        first20Rows: string[][],
+        address: string,
+        description: string
     }[],
 
 }

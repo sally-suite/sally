@@ -538,7 +538,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             const valid = validate(args);
             console.log('tool.valid', valid)
             if (!valid) {
-                return `${name} argument validation failed:\n${ajv.errorsText(validate.errors)}`;
+                return `${name} argument validation failed:\n${ajv.errorsText(validate.errors)}\nTry to call get_tool_schema to get the tool schema.`;
             }
         }
         const displayName = tool.displayName || snakeToWords(name, false);

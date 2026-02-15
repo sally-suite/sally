@@ -22,6 +22,10 @@ Create professional, interactive Excel dashboards with KPI cards, pivot tables, 
 
 **1.1 Examine Source Data**
 - Identify column names and types
+- List column names, cell address and types, like
+   - name(A1, string)
+   - age(A2, number)
+   - gender(A3, string)
 - Categorize fields:
   - **Dimensions** (categorical): Date, Region, Product, Channel
   - **Measures** (numerical): Sales, Quantity, Profit, Conversion Rate
@@ -70,9 +74,15 @@ Which layout would you prefer? (A or B)
 ```javascript
 Excel.run(async (context) => {
     let sheet = context.workbook.worksheets.getItemOrNullObject("Dashboard");
+    let pivotSheet = context.workbook.worksheets.getItemOrNullObject("PivotTable");
     await context.sync();
     if(sheet.isNullObject){
         sheet = context.workbook.worksheets.add("Dashboard");
+    }
+    if(pivotSheet.isNullObject){
+        pivotSheet = context.workbook.worksheets.add("PivotTable");
+        // Note: Don't set PivotTable worksheet to hidden, it will cause error
+        // pivotSheet.visibility = "Hidden";
     }
     await context.sync();
     const range =  sheet.getRange("A1:L1");
@@ -87,6 +97,9 @@ Excel.run(async (context) => {
     title.format.font.color = "#2C3E50";
     title.format.horizontalAlignment = "Center";
     title.format.verticalAlignment = "Center";
+
+    // Note: Don't set column width, it will cause layout deformation
+    // sheet.getRange("A:L").format.columnWidth = 12;
     
     // Optional: Add bottom border
     range.format.borders.getItem("EdgeBottom").style = "Continuous";
@@ -101,7 +114,7 @@ Excel.run(async (context) => {
 
 ### Step 3: Create Pivot Tables
 
-**Create 4-6 pivot tables** covering key analysis dimensions. Place in hidden area (starting at A50).
+**Create 4-6 pivot tables** covering key analysis dimensions. Place them in a separate sheet named "PivotTable" and arrange them horizontally (e.g., A1, K1, U1, AE1) to prevent overlap when data grows.
 
 **Pivot Table Types:**
 
@@ -110,8 +123,8 @@ Excel.run(async (context) => {
 create_pivot_table({
     pivot_table_name: "Monthly Trend",
     source_range: "Data!A1:G5000",
-    target_sheet: "Dashboard",
-    target_address: "A50",
+    target_sheet: "PivotTable",
+    target_address: "A1",
     rows: [1],  // Date column
     columns: [],
     values: [
@@ -127,8 +140,8 @@ create_pivot_table({
 create_pivot_table({
     pivot_table_name: "Product Analysis",
     source_range: "Data!A1:G5000",
-    target_sheet: "Dashboard",
-    target_address: "A70",
+    target_sheet: "PivotTable",
+    target_address: "K1",
     rows: [3],  // Product Category column
     columns: [],
     values: [
@@ -143,8 +156,8 @@ create_pivot_table({
 create_pivot_table({
     pivot_table_name: "Regional Analysis",
     source_range: "Data!A1:G5000",
-    target_sheet: "Dashboard",
-    target_address: "A90",
+    target_sheet: "PivotTable",
+    target_address: "U1",
     rows: [2],  // Region column
     columns: [],
     values: [
@@ -159,8 +172,8 @@ create_pivot_table({
 create_pivot_table({
     pivot_table_name: "Top Products",
     source_range: "Data!A1:G5000",
-    target_sheet: "Dashboard",
-    target_address: "A110",
+    target_sheet: "PivotTable",
+    target_address: "AE1",
     rows: [4],  // Product Name column
     columns: [],
     values: [
@@ -209,11 +222,11 @@ await Excel.run(async (context) => {
     
     // Create 4 cards
     createKPICard("A3:C5", "Total Sales", 
-        "=GETPIVOTDATA(\"Sales\",A50)", "$#,##0", "#4472C4");
+        "=GETPIVOTDATA(\"Sales\",'PivotTable'!$A$1)", "$#,##0", "#4472C4");
     createKPICard("D3:F5", "Order Count", 
-        "=GETPIVOTDATA(\"Orders\",A50)", "#,##0", "#70AD47");
+        "=GETPIVOTDATA(\"Orders\",'PivotTable'!$A$1)", "#,##0", "#70AD47");
     createKPICard("G3:I5", "Avg Order Value", 
-        "=GETPIVOTDATA(\"Sales\",A50)/GETPIVOTDATA(\"Orders\",A50)", "$#,##0", "#FFC000");
+        "=GETPIVOTDATA(\"Sales\",'PivotTable'!$A$1)/GETPIVOTDATA(\"Orders\",'PivotTable'!$A$1)", "$#,##0", "#FFC000");
     createKPICard("J3:L5", "Growth Rate", 
         "=0.15", "0.0%", "#E74C3C");  // Placeholder formula
     
@@ -222,7 +235,7 @@ await Excel.run(async (context) => {
 ```
 
 **Key Points:**
-- Use `GETPIVOTDATA("FieldName", PivotTableStartCell)` to reference pivot data, FieldName is the name of the field from pivot table.
+- Use `GETPIVOTDATA("FieldName", 'SheetName'!$CellAddress)` to reference pivot data from another sheet. FieldName is the name of the field from pivot table.
 - Format examples: `$#,##0` (currency), `#,##0` (number), `0.0%` (percentage)
 - Colors: Blue (#4472C4), Green (#70AD47), Orange (#FFC000), Red (#E74C3C)
 
@@ -256,7 +269,7 @@ await Excel.run(async (context) => {
 // Chart 1: Time Trend (Line)
 create_pivot_chart({
     pivot_table_name: "Monthly Trend",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
     target_sheet: "Dashboard",
     target_address: "A11",  // Adjust based on layout
     chart_name: "Sales Trend",
@@ -268,7 +281,7 @@ create_pivot_chart({
 // Chart 2: Category Comparison (Column)
 create_pivot_chart({
     pivot_table_name: "Product Analysis",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
     target_sheet: "Dashboard",
     target_address: "H11",
     chart_name: "Product Sales",
@@ -280,7 +293,7 @@ create_pivot_chart({
 // Chart 3: Regional Distribution (Pie)
 create_pivot_chart({
     pivot_table_name: "Regional Analysis",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
     target_sheet: "Dashboard",
     target_address: "A31",
     chart_name: "Regional Share",
@@ -292,7 +305,7 @@ create_pivot_chart({
 // Chart 4: Top Products (Bar)
 create_pivot_chart({
     pivot_table_name: "Top Products",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
     target_sheet: "Dashboard",
     target_address: "H31",
     chart_name: "Top 10 Products",
@@ -313,7 +326,8 @@ create_pivot_chart({
 // Position: Row 7-9, horizontally aligned
 create_slicer({
     pivot_table_name: "Monthly Trend",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
+    target_sheet_name: "Dashboard",
     field_name: "Date",
     slicer_name: "Date Filter",
     position: { left: 10, top: 210 }
@@ -321,7 +335,8 @@ create_slicer({
 
 create_slicer({
     pivot_table_name: "Product Analysis",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
+    target_sheet_name: "Dashboard",
     field_name: "Product Category",
     slicer_name: "Product Filter",
     position: { left: 230, top: 210 }
@@ -329,7 +344,8 @@ create_slicer({
 
 create_slicer({
     pivot_table_name: "Regional Analysis",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
+    target_sheet_name: "Dashboard",
     field_name: "Region",
     slicer_name: "Region Filter",
     position: { left: 400, top: 210 }
@@ -341,7 +357,8 @@ create_slicer({
 // Position: Left side, vertically stacked
 create_slicer({
     pivot_table_name: "Monthly Trend",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
+    target_sheet_name: "Dashboard",
     field_name: "Date",
     slicer_name: "Date Filter",
     position: { left: 10, top: 210 }
@@ -349,7 +366,8 @@ create_slicer({
 
 create_slicer({
     pivot_table_name: "Product Analysis",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
+    target_sheet_name: "Dashboard",
     field_name: "Product Category",
     slicer_name: "Product Filter",
     position: { left: 10, top: 330 }
@@ -357,7 +375,8 @@ create_slicer({
 
 create_slicer({
     pivot_table_name: "Regional Analysis",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
+    target_sheet_name: "Dashboard",
     field_name: "Region",
     slicer_name: "Region Filter",
     position: { left: 10, top: 450 }
@@ -395,9 +414,16 @@ This allows one slicer to filter all charts simultaneously.
 **Data:** Date (col 1), Region (col 2), Product Category (col 3), Product Name (col 4), Sales (col 5), Orders (col 6)
 
 ```javascript
-// ===== 1. Create Title =====
 await Excel.run(async (context) => {
-    const sheet = context.workbook.worksheets.getItem("Dashboard");
+    let sheet = context.workbook.worksheets.getItemOrNullObject("Dashboard");
+    let pivotSheet = context.workbook.worksheets.getItemOrNullObject("PivotTable");
+    await context.sync();
+    if(sheet.isNullObject) sheet = context.workbook.worksheets.add("Dashboard");
+    if(pivotSheet.isNullObject) {
+        pivotSheet = context.workbook.worksheets.add("PivotTable");
+        pivotSheet.visibility = "Hidden";
+    }
+    
     sheet.getRange("A1:L1").merge();
     const title = sheet.getRange("A1");
     title.values = [["E-commerce Sales Dashboard"]];
@@ -413,8 +439,8 @@ await Excel.run(async (context) => {
 create_pivot_table({
     pivot_table_name: "Monthly Trend",
     source_range: "Data!A1:F5000",
-    target_sheet: "Dashboard",
-    target_address: "A50",
+    target_sheet: "PivotTable",
+    target_address: "A1",
     rows: [1],
     values: [
         { column: 5, title: "Sales", summarize_by: "SUM" },
@@ -425,8 +451,8 @@ create_pivot_table({
 create_pivot_table({
     pivot_table_name: "Product Analysis",
     source_range: "Data!A1:F5000",
-    target_sheet: "Dashboard",
-    target_address: "A70",
+    target_sheet: "PivotTable",
+    target_address: "K1",
     rows: [3],
     values: [{ column: 5, title: "Sales", summarize_by: "SUM" }]
 })
@@ -434,8 +460,8 @@ create_pivot_table({
 create_pivot_table({
     pivot_table_name: "Regional Analysis",
     source_range: "Data!A1:F5000",
-    target_sheet: "Dashboard",
-    target_address: "A90",
+    target_sheet: "PivotTable",
+    target_address: "U1",
     rows: [2],
     values: [{ column: 5, title: "Sales", summarize_by: "SUM" }]
 })
@@ -443,8 +469,8 @@ create_pivot_table({
 create_pivot_table({
     pivot_table_name: "Top Products",
     source_range: "Data!A1:F5000",
-    target_sheet: "Dashboard",
-    target_address: "A110",
+    target_sheet: "PivotTable",
+    target_address: "AE1",
     rows: [4],
     values: [{ column: 5, title: "Sales", summarize_by: "SUM" }]
 })
@@ -470,9 +496,9 @@ await Excel.run(async (context) => {
         card.format.borders.getItem("EdgeBottom").color = color;
         card.format.fill.color = "#F8F9FA";
     }
-    createKPICard("A3:C5", "Total Sales", "=GETPIVOTDATA(\"Sales\",A50)", "$#,##0", "#4472C4");
-    createKPICard("D3:F5", "Orders", "=GETPIVOTDATA(\"Orders\",A50)", "#,##0", "#70AD47");
-    createKPICard("G3:I5", "Avg Order", "=GETPIVOTDATA(\"Sales\",A50)/GETPIVOTDATA(\"Orders\",A50)", "$#,##0", "#FFC000");
+    createKPICard("A3:C5", "Total Sales", "=GETPIVOTDATA(\"Sales\",'PivotTable'!$A$1)", "$#,##0", "#4472C4");
+    createKPICard("D3:F5", "Orders", "=GETPIVOTDATA(\"Orders\",'PivotTable'!$A$1)", "#,##0", "#70AD47");
+    createKPICard("G3:I5", "Avg Order", "=GETPIVOTDATA(\"Sales\",'PivotTable'!$A$1)/GETPIVOTDATA(\"Orders\",'PivotTable'!$A$1)", "$#,##0", "#FFC000");
     createKPICard("J3:L5", "Growth", "=0.15", "0.0%", "#E74C3C");
     await context.sync();
 });
@@ -480,7 +506,7 @@ await Excel.run(async (context) => {
 // ===== 4. Create Charts (Layout A - Top Slicers) =====
 create_pivot_chart({
     pivot_table_name: "Monthly Trend",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
     target_sheet: "Dashboard",
     target_address: "A11",
     chart_name: "Sales Trend",
@@ -491,7 +517,7 @@ create_pivot_chart({
 
 create_pivot_chart({
     pivot_table_name: "Product Analysis",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
     target_sheet: "Dashboard",
     target_address: "H11",
     chart_name: "Product Sales",
@@ -502,7 +528,7 @@ create_pivot_chart({
 
 create_pivot_chart({
     pivot_table_name: "Regional Analysis",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
     target_sheet: "Dashboard",
     target_address: "A31",
     chart_name: "Regional Share",
@@ -513,7 +539,7 @@ create_pivot_chart({
 
 create_pivot_chart({
     pivot_table_name: "Top Products",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
     target_sheet: "Dashboard",
     target_address: "H31",
     chart_name: "Top Products",
@@ -525,7 +551,8 @@ create_pivot_chart({
 // ===== 5. Create Slicers (Layout A - Horizontal) =====
 create_slicer({
     pivot_table_name: "Monthly Trend",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
+    target_sheet_name: "Dashboard",
     field_name: "Date",
     slicer_name: "Date Filter",
     position: { left: 10, top: 210 }
@@ -533,7 +560,8 @@ create_slicer({
 
 create_slicer({
     pivot_table_name: "Product Analysis",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
+    target_sheet_name: "Dashboard",
     field_name: "Product Category",
     slicer_name: "Product Filter",
     position: { left: 230, top: 210 }
@@ -541,7 +569,8 @@ create_slicer({
 
 create_slicer({
     pivot_table_name: "Regional Analysis",
-    pivot_sheet_name: "Dashboard",
+    pivot_sheet_name: "PivotTable",
+    target_sheet_name: "Dashboard",
     field_name: "Region",
     slicer_name: "Region Filter",
     position: { left: 400, top: 210 }
@@ -566,7 +595,7 @@ create_slicer({
 
 ### Design Guidelines
 ✓ 3-4 KPI cards maximum (avoid clutter)
-✓ 4-6 pivot tables covering key dimensions
+✓ 4-6 pivot tables covering key dimensions, placed in "PivotTable" sheet
 ✓ Consistent chart sizes (480×320)
 ✓ 2-4 slicers for most important filters
 ✓ Maintain visual hierarchy (title → KPIs → slicers → charts)
@@ -601,9 +630,9 @@ create_slicer({
 **Standard Workflow:**
 1. Create dashboard title (centered, styled)
 2. Ask user for layout preference (A or B)
-3. Create 4-6 pivot tables (hidden area starting A50)
-4. Create 3-4 KPI cards using GETPIVOTDATA formulas
-5. Create 4 charts with consistent sizing
+3. Create 4-6 pivot tables (horizontal layout in "PivotTable" sheet)
+4. Create 3-4 KPI cards using GETPIVOTDATA formulas referencing "PivotTable" sheet
+5. Create 4 charts with consistent sizing referencing "PivotTable" sheet
 6. Create 2-4 slicers
 7. Instruct user to manually connect slicers
 

@@ -6,6 +6,7 @@ interface ICreateSlicerParams {
     pivot_sheet_name: string;
     field_name: string;
     slicer_name?: string;
+    target_sheet_name?: string;
     position?: {
         left?: number;
         top?: number;
@@ -19,7 +20,8 @@ export async function func(args: ICreateSlicerParams & { [x: string]: unknown })
         pivot_sheet_name,
         field_name,
         slicer_name,
-        position
+        position,
+        target_sheet_name
     } = args;
 
     const res = await sheetApi.createSlicer({
@@ -27,7 +29,8 @@ export async function func(args: ICreateSlicerParams & { [x: string]: unknown })
         pivotSheetName: pivot_sheet_name,
         fieldName: field_name,
         slicerName: slicer_name,
-        position
+        position,
+        targetSheetName: target_sheet_name
     });
 
     if (res) {
@@ -66,6 +69,10 @@ export default {
             "slicer_name": {
                 "type": "string",
                 "description": "Optional custom name for the slicer. If not provided, a default name will be generated."
+            },
+            "target_sheet_name": {
+                "type": "string",
+                "description": "Optional name of the sheet where the slicer will be created. If not provided, it will be created on the sheet containing the pivot table."
             },
             "position": {
                 "type": "object",

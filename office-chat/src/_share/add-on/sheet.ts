@@ -3,6 +3,7 @@ import { columnNum2letter, pixelsToPoints, transposeArray } from './utils'
 import jwt_decode from "jwt-decode";
 import { DOMAIN_NAME } from './constants'
 import { runCode } from './code'
+import { arrayToMarkdownTable } from 'chat-list/utils/common'
 // import { ExcelScript } from '@microsoft/office-scripts-excel';
 
 export const getEmail = async (): Promise<string> => {
@@ -972,81 +973,93 @@ export const getSheetInfo2 = (): Promise<{ current: string, sheets: string[] }> 
 
 export async function getSheetInfo() {
     return await Excel.run(async (context) => {
-        var workbook = context.workbook;
-        var sheets = workbook.worksheets;
+        const workbook = context.workbook;
+        const sheets = workbook.worksheets;
         sheets.load('items/name');
-        var activeSheet = sheets.getActiveWorksheet();
+        const activeSheet = sheets.getActiveWorksheet();
         activeSheet.load('name')
         await context.sync();
 
-        var current = activeSheet.name;
+        const current = activeSheet.name;
+        const names = sheets.items.map((sheet) => sheet.name);
+        const sheetInfo: any = [];
 
-        var names = sheets.items.map((sheet) => sheet.name);
-        var sheetInfo: any = [];
         let activeRange = workbook.getSelectedRange();
         activeRange.load(["address", "worksheet", 'rowCount', 'columnCount']);
         await context.sync();
+
+        // If selection is single cell, check used range
         if (activeRange.rowCount <= 1 && activeRange.columnCount <= 1) {
-            activeRange = activeSheet.getUsedRange();
+            // But we want to get info for ALL sheets, so we iterate
         }
-        activeRange.load(["address"]);
-        await context.sync();
-        const addr = activeRange.address.split('!')[1];
-        var activeRangeAddress = `${activeSheet.name}!${addr}`;
+        console.log(activeRange.address)
+        const activeRangeAddress = activeRange.address;//.split('!')[1] || activeRange.address;
 
         for (let i = 0; i < sheets.items.length; i++) {
-            var sheet = sheets.items[i];
-            var range;
-            if (sheet.name == activeSheet.name) {
-                // activeRange.load(['rowCount', 'columnCount'])
-                // await context.sync();
-                // if (activeRange.rowCount <= 1 && activeRange.columnCount <= 1) {
-                //     activeRange = sheet.getUsedRange();
-                // }
+            const sheet = sheets.items[i];
+            let range;
+
+            if (sheet.name === activeSheet.name && (activeRange.rowCount > 1 || activeRange.columnCount > 1)) {
                 range = activeRange;
             } else {
-                range = sheet.getUsedRange()
+                range = sheet.getUsedRange();
             }
 
-            range.load(["values", "address", "rowIndex", "columnIndex"]);
-            await context.sync();
-            var values = range.values;
-
-            if (values.length == 0)
+            try {
+                // Load range properties to check if it's valid/non-empty
+                range.load(["rowIndex", "columnIndex", "rowCount", "columnCount", "address"]);
+                await context.sync();
+            } catch (e) {
+                // Likely empty sheet
                 continue;
+            }
 
-            var headers = values[0];
-            var rangeAddr = range.address.split('!')[1];
-            var dataRange = `${sheet.name}!${rangeAddr}`;;
-            var row = range.rowIndex + 1; // Excel row indexes are 0-based
-            var col = range.columnIndex + 1; // Excel column indexes are 0-based
+            if (range.rowCount === 0 || range.columnCount === 0) {
+                continue;
+            }
 
-            var headerInfo = headers.map((header, index) => {
-                return {
-                    name: header,
-                    addr: columnNum2letter(col + index - 1) + row,
-                    row: row,
-                    column: col + index,
-                };
-            });
+            // Limit to top 20 rows to avoid context limits
+            const limitRows = 20;
+            const numRows = Math.min(range.rowCount, limitRows);
+            const numCols = range.columnCount;
+            // Excel.Range.getRangeByIndexes is 0-indexed
+            const subRange = sheet.getRangeByIndexes(range.rowIndex, range.columnIndex, numRows, numCols);
 
-            var dataRowExample = values.slice(1, 3);
+            subRange.load(["values", "address"]);
+            await context.sync();
+
+            const values = subRange.values;
+            if (!values || values.length === 0) continue;
+
+            const rowStart = range.rowIndex + 1; // 1-based for display
+            const colStart = range.columnIndex; // 0-based for columnNum2letter
+
+            const rowCoords = Array.from({ length: values.length }, (_, k) => rowStart + k);
+            const colCoords = Array.from({ length: values[0].length }, (_, k) => columnNum2letter(colStart + k));
+
+            const valuesWithCoords = [
+                ['#', ...colCoords],
+                ...values.map((row, i) => [`${rowCoords[i]}`, ...row])
+            ];
+
+            const markdown = arrayToMarkdownTable(valuesWithCoords);
 
             sheetInfo.push({
                 sheetName: sheet.name,
-                headers: headerInfo,
-                dataRangeCells: dataRange,
-                dataRowExample
+                first20Rows: markdown,
+                address: range.address,
+                rowCount: range.rowCount,
+                columnCount: range.columnCount,
+                description: `Data range is ${range.address}, first20Rows is the first 20 rows of data in the data range. The first row of values is column letters, the first item of each row is row number`
             });
         }
         return {
             current,
             sheets: names,
             sheetInfo,
-            activeRange: activeRangeAddress,
+            activeRange: activeRangeAddress
         };
     });
-
 }
 
 /**
@@ -1275,8 +1288,8 @@ export async function createPivotSheet({
 }): Promise<{
     pivotSheetName: string,
     pivotTableName: string
-    values: string[][],
-    address: string
+    values?: string[][],
+    address?: string
 } | null> {
     console.log('createPivotSheet', pivot_table_name, source_range, rows, columns, values, filters, target_sheet, target_address);
     return await Excel.run(async (context) => {
@@ -1333,12 +1346,15 @@ export async function createPivotSheet({
             } else {
                 // 确定目标工作表
                 let targetSheetName = target_sheet;
+                console.log('targetSheetName', targetSheetName);
                 pivotSheet = context.workbook.worksheets.getItemOrNullObject(targetSheetName);
 
                 await context.sync();
 
                 // 如果目标工作表不存在，则创建
+                console.log('pivotSheet.isNullObject', pivotSheet.isNullObject);
                 if (pivotSheet.isNullObject) {
+                    console.log('targetSheetName', targetSheetName);
                     pivotSheet = context.workbook.worksheets.add(targetSheetName);
                     await context.sync();
                 }
@@ -1398,6 +1414,15 @@ export async function createPivotSheet({
                 }
                 // 创建透视表
                 pivotTable = pivotSheet.pivotTables.add(pivotTableName, dataRange, rangeToPlacePivot);
+                // 设置为表格布局
+                pivotTable.layout.layoutType = Excel.PivotLayoutType.tabular;
+
+                // 或者设置为大纲布局
+                // pivotTable.layout.layoutType = Excel.PivotLayoutType.outline;
+
+                // 可选：显示所有项目的标签
+                pivotTable.layout.showColumnGrandTotals = true;
+                pivotTable.layout.showRowGrandTotals = true;
             }
 
             // 3. 批量添加层次结构
@@ -1412,9 +1437,10 @@ export async function createPivotSheet({
                     name: dataRange.values[0][index - 1],
                     hierarchy: pivotTable.hierarchies.getItem(dataRange.values[0][index - 1])
                 })),
-                values: values.map(({ column, summarize_by }) => ({
+                values: values.map(({ title, column, summarize_by }) => ({
                     type: 'value',
                     name: dataRange.values[0][column - 1],
+                    title,
                     hierarchy: pivotTable.hierarchies.getItem(dataRange.values[0][column - 1]),
                     summarize_by: ((Excel.AggregationFunction as any)[summarize_by.toLowerCase()]) || Excel.AggregationFunction.sum
                 })),
@@ -1428,6 +1454,7 @@ export async function createPivotSheet({
             // 批量添加行
             for (const item of hierarchies.rows) {
                 pivotTable.rowHierarchies.add(item.hierarchy);
+                // row.name = item.name;
             }
 
             // 批量添加列
@@ -1439,6 +1466,11 @@ export async function createPivotSheet({
             for (const item of hierarchies.values) {
                 const dataHierarchy = pivotTable.dataHierarchies.add(item.hierarchy);
                 dataHierarchy.summarizeBy = item.summarize_by;
+
+                // 设置自定义显示名称
+                if (item.title) {
+                    dataHierarchy.name = item.title;
+                }
             }
 
             // 批量添加过滤器
@@ -1451,36 +1483,7 @@ export async function createPivotSheet({
 
             pivotSheet.activate();
 
-            // // 等待透视表完全渲染
-            // await new Promise(resolve => setTimeout(resolve, 5000));
-            // // 重新从工作表获取透视表
-            // const pivotTables = pivotSheet.pivotTables;
-            // pivotTables.load("items");
-            // const pivotTable0 = pivotTables.getItemOrNullObject(pivotTableName);
-            // await context.sync();
-            // console.log('pivotTable0.isNullObject', pivotTable0.isNullObject);
-            // if (!pivotTable0.isNullObject) {
-            //     console.log('pivotTable0', pivotTable0);
-            //     // 获取范围
-            //     const pivotRange = pivotTable0.layout.getRange();
-            //     console.log('=====')
-            //     pivotRange.load(["address", "values"]);
-            //     await context.sync();
-            //     pivotSheet.load("name");
-            //     await context.sync();
-            //     console.log('pivotRange', pivotRange);
 
-            //     // 返回原始数据区域（而不是激活新工作表）
-            //     // sheet.activate();
-            //     // dataRange.select();
-
-            //     return {
-            //         pivotSheetName: pivotSheet.name,
-            //         pivotTableName: pivotTableName,
-            //         values: pivotRange.values,
-            //         address: pivotRange.address,
-            //     };
-            // }
             pivotSheet.load("name");
             await context.sync();
             return {
@@ -1745,7 +1748,8 @@ export async function createSlicer({
     pivotSheetName,
     fieldName,
     slicerName,
-    position
+    position,
+    targetSheetName
 }: {
     pivotTableName: string,
     pivotSheetName: string,
@@ -1754,17 +1758,29 @@ export async function createSlicer({
     position?: {
         left?: number,
         top?: number
-    }
+    },
+    targetSheetName?: string
 }): Promise<{ slicerName: string, position?: { left: number, top: number } }> {
-    console.log('createSlicer', pivotTableName, pivotSheetName, fieldName, slicerName, position);
+    console.log('createSlicer', pivotTableName, pivotSheetName, fieldName, slicerName, position, targetSheetName);
     try {
         return await Excel.run(async (context) => {
             try {
                 // Get the worksheet containing the pivot table
-                const sheet = context.workbook.worksheets.getItem(pivotSheetName);
-                console.log(sheet)
+                const pivotSheet = context.workbook.worksheets.getItem(pivotSheetName);
+
+                // Get the target worksheet for the slicer
+                let targetSheet = pivotSheet;
+                if (targetSheetName) {
+                    targetSheet = context.workbook.worksheets.getItemOrNullObject(targetSheetName);
+                    await context.sync();
+                    if (targetSheet.isNullObject) {
+                        targetSheet = context.workbook.worksheets.add(targetSheetName);
+                        await context.sync();
+                    }
+                }
+
                 // Get the pivot table
-                const pivotTable = sheet.pivotTables.getItemOrNullObject(pivotTableName);
+                const pivotTable = pivotSheet.pivotTables.getItemOrNullObject(pivotTableName);
                 await context.sync();
                 if (pivotTable.isNullObject) {
                     throw new Error(`Pivot table "${pivotTableName}" not found in sheet "${pivotSheetName}"`);
@@ -1789,8 +1805,8 @@ export async function createSlicer({
                 }
 
                 // Create the slicer
-                const slicer = sheet.slicers.add(
-                    pivotTableName,
+                const slicer = targetSheet.slicers.add(
+                    pivotTable,
                     fieldName
                 );
 
@@ -1863,31 +1879,3 @@ export const openDialog = async (fullUrl: string, options: any = {}, callback?: 
     });
 }
 
-export const getInviteCode = async (): Promise<string> => {
-    await Excel.run(async (context) => {
-        const sheet = context.workbook.worksheets.getItem("Dashboard");
-        function createKPICard(range, title, formula, format, color) {
-            const card = sheet.getRange(range);
-            card.getCell(0, 0).values = [[title]];
-            card.getCell(0, 0).format.font.size = 11;
-            card.getCell(0, 0).format.font.color = "#666666";
-            card.getCell(0, 0).format.horizontalAlignment = "Center";
-            card.getCell(1, 0).formulas = [[formula]];
-            card.getCell(1, 0).numberFormat = [[format]];
-            card.getCell(1, 0).format.font.size = 24;
-            card.getCell(1, 0).format.font.bold = true;
-            card.getCell(1, 0).format.font.color = color;
-            card.getCell(1, 0).format.horizontalAlignment = "Center";
-            card.getRow(1).merge();
-            card.format.borders.getItem("EdgeBottom").style = "Continuous";
-            card.format.borders.getItem("EdgeBottom").weight = "Medium";
-            card.format.borders.getItem("EdgeBottom").color = color;
-            card.format.fill.color = "#F8F9FA";
-        }
-        createKPICard("A3:C5", "Total Sales", "=GETPIVOTDATA(\"Sales\",A50)", "$#,##0", "#4472C4");
-        createKPICard("D3:F5", "Orders", "=GETPIVOTDATA(\"Orders\",A50)", "#,##0", "#70AD47");
-        createKPICard("G3:I5", "Avg Order", "=GETPIVOTDATA(\"Sales\",A50)/GETPIVOTDATA(\"Orders\",A50)", "$#,##0", "#FFC000");
-        createKPICard("J3:L5", "Growth", "=0.15", "0.0%", "#E74C3C");
-        await context.sync();
-    });
-}
