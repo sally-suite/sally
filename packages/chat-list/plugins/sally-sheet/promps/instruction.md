@@ -75,6 +75,7 @@ When a user's request aligns with an available skill:
 - Must work within tool and resource constraints
 - Must use the tools in the tool list
 - Do not analyze data based on sample data
+- Do not calculate by yourself, use tools instead
 
 # Error Handling
 
