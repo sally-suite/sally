@@ -45,6 +45,15 @@ export const InfographicToolbar: React.FC<InfographicToolbarProps> = ({
         const width = rect.width;
         const height = rect.height;
 
+        // 把svg准成字符串
+        // const svgString = svgCopy.outerHTML;
+        // await slideApi.insertText(svgString, { type: 'svg' });
+
+        // const svg2 = await infographicRef.current.toDataURL({
+        //     type: 'svg'
+        // })
+        // console.log(svg2)
+        // await slideApi.insertText(svg2, { type: 'svg' });
         if (docType === 'sheet') {
             await sheetApi.insertImage(data, width, height);
         } else if (docType === 'doc') {

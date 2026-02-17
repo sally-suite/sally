@@ -1,6 +1,7 @@
 import React, {
     useState,
     useContext,
+    useEffect,
 } from 'react';
 import { ChatContext } from 'chat-list/store/chatContext';
 import { UserContext } from 'chat-list/store/userContext';
@@ -12,12 +13,10 @@ import Modal from 'chat-list/components/modal';
 import LicenseSetting from 'chat-list/components/license-setting';
 import LanguageSwitch from 'chat-list/components/language-switch';
 import { useTranslation } from 'react-i18next';
-import PriceCard from 'chat-list/components/price-card';
-import Loading from '../loading';
-import { Headphones } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ModelConfig from 'chat-list/components/model-config';
 import InviteEarn from 'chat-list/components/invite-earn';
+import i18n from 'chat-list/locales/i18n';
 
 export default function index() {
     const { t } = useTranslation('base');
@@ -42,6 +41,11 @@ export default function index() {
     const onFeedback = () => {
         navigate(`/eric`);
     };
+
+    useEffect(() => {
+        i18n.changeLanguage('zh-CN');
+    }, []);
+
     return (
         <div className='flex flex-row px-1 pb-1 justify-between items-center text-gray-500'>
             <div className='flex flex-row items-center space-x-1'>
@@ -67,9 +71,9 @@ export default function index() {
                         <Headphones width={16} height={16} className="ml-2" />
                     </div>
                 </Tooltip> */}
-                {/*<Tooltip tip={t('common.change_language', 'Change Language')}>
+                {/* <Tooltip tip={t('common.change_language', 'Change Language')}>
                     <LanguageSwitch />
-                </Tooltip>*/}
+                </Tooltip> */}
             </div>
             <Modal
                 open={alert.open}

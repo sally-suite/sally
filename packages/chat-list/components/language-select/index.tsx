@@ -17,10 +17,8 @@ interface LanguageListProps {
 }
 
 export default function LanguageList(props: LanguageListProps) {
-  const { value = '-', onChange, className } = props;
   const [open, setOpen] = useState(false);
   const { platform, docType } = useChatState();
-  const { value: lang, setValue: setLang } = useLocalStore<string>('sheet-chat-lang', '');
 
   const { t, i18n } = useTranslation(['translate', 'language']);
 
@@ -33,7 +31,7 @@ export default function LanguageList(props: LanguageListProps) {
     setOpen(false);
   }
   const onLngSelect = async (lng: string) => {
-    setLang(lng);
+
     await i18n.changeLanguage(lng);
     setOpen(false);
     if (platform === 'google') {

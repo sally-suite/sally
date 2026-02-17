@@ -10,13 +10,13 @@ const doc = {
 
 
 export const insertText = async (text: string, options: {
-    type?: 'text' | 'html' | 'title' | 'paragraph'
+    type?: 'text' | 'html' | 'title' | 'paragraph' | 'svg'
     position?: any
 } = {
         type: 'html',
         position: ''
     }): Promise<void> => {
-
+    const { type = 'text', } = options;
     // try {
     //     await PowerPoint.run(async (context) => {
     //         const slide = context.presentation.getSelectedSlides().getItemAt(0);
@@ -43,22 +43,56 @@ export const insertText = async (text: string, options: {
     //     console.log("Error: " + error);
     // }
     // const type = options.type;
-    return new Promise((resolve, reject) => {
-        Office.context.document.setSelectedDataAsync(
-            text,
-            {
-                coercionType: Office.CoercionType.Text
-            },
-            (asyncResult) => {
-                if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
-                    resolve(null);
-                } else {
-                    reject(asyncResult.error);
+    if (type == 'svg') {
+        return new Promise((resolve, reject) => {
+            Office.context.document.setSelectedDataAsync(
+                text,
+                {
+                    coercionType: Office.CoercionType.XmlSvg,
+                },
+                (asyncResult) => {
+                    if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
+                        resolve(null);
+                    } else {
+                        reject(asyncResult.error);
+                    }
                 }
-            }
-        );
-    })
+            );
+        })
+    } else if (type == 'html') {
+        return new Promise((resolve, reject) => {
+            Office.context.document.setSelectedDataAsync(
+                text,
+                {
+                    coercionType: Office.CoercionType.Html,
 
+                },
+                (asyncResult) => {
+                    if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
+                        resolve(null);
+                    } else {
+                        reject(asyncResult.error);
+                    }
+                }
+            );
+        })
+    } else {
+        return new Promise((resolve, reject) => {
+            Office.context.document.setSelectedDataAsync(
+                text,
+                {
+                    coercionType: Office.CoercionType.Text
+                },
+                (asyncResult) => {
+                    if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
+                        resolve(null);
+                    } else {
+                        reject(asyncResult.error);
+                    }
+                }
+            );
+        })
+    }
 }
 
 // 插入一个段落

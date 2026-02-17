@@ -16,7 +16,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { languages } from 'chat-list/locales/i18n';
 import useChatState from 'chat-list/hook/useChatState';
-export default function index() {
+export default function LanguageSwitch() {
     const { platform, docType } = useChatState();
 
     const { t, i18n } = useTranslation();

@@ -48,7 +48,7 @@ i18n
     ns: Object.keys(language['en-US']),
     defaultNS: ['base'],
     fallbackLng: normalizeLang(officeLang),
-    preload: ['en-US', 'zh-CN', 'es'],
+    preload: ['en-US', 'zh-CN'],
     interpolation: {
       escapeValue: false // react already safes from xss
     },

@@ -40,7 +40,7 @@ export interface ISlideItem {
 
 export interface ISlideService {
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
-    insertText: (value: string) => Promise<void>;
+    insertText: (value: string, options?: { type: 'svg' }) => Promise<void>;
     insertImage: (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string) => Promise<void>;
     getSelectedText: () => Promise<string>;
     getDocumentContent: () => Promise<string>;
