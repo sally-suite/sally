@@ -1,4 +1,5 @@
 import { ChatState, ITool } from 'chat-list/types/plugin';
+import { openUrl } from 'chat-list/utils';
 
 const DRAWIO_BASE_URL = 'https://app.diagrams.net/';
 
@@ -160,7 +161,7 @@ export const func = async ({ content, type, lightbox = false, dark = 'auto', con
         dark: darkValue === 'auto' ? false : darkValue,
     });
 
-    window.open(url, '_blank');
+    openUrl(url);
 
     const msg = `🎨 **Draw.io Diagram URL**
 

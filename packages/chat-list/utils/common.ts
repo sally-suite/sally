@@ -805,3 +805,11 @@ export async function generateHashName(text: string) {
 
     return hashHex.slice(0, 16);
 }
+
+export function openUrl(url: string) {
+    if ((window as any).wps != null) {
+        (window as any).wps.OAAssist.ShellExecute(url);
+    } else {
+        window.open(url, '_blank');
+    }
+}
