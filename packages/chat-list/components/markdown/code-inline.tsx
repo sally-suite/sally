@@ -45,12 +45,12 @@ export const Code = ({ children }: any) => {
     }, []);
     return (
         <div
-            className="inline-flex flex-row items-start relative py-2 rounded "
+            className="inline-flex flex-row items-start relative py-2 rounded max-w-full "
             style={{
                 width: 'auto'
             }}
         >
-            <code className='bg-slate-700 p-1 rounded'>
+            <code className='bg-slate-700 p-1 rounded w-full'>
                 {children}
             </code>
             <div className='flex flex-row items-center '>

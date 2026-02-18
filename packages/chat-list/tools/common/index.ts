@@ -3,6 +3,7 @@ import createImage from './create-image';
 // import searchImage from './search-image';
 import search from './search';
 import readPageContent from './get-page-content'
+import drawio from './drawio'
 // import createInfographic from './create-infographic'
 // import searchPaper from './search_papers';
 // import searchNews from './search-news';
@@ -13,6 +14,7 @@ export const tools: ITool[] = [
     // searchImage,
     search,
     readPageContent,
+    drawio,
     // createInfographic
     // searchPaper,
     // searchNews,

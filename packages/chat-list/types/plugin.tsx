@@ -13,6 +13,7 @@ import userApi from '@api/user';
 import conversationCompressionPrompt from './prompts/conversation_compression_prompt.md'
 import getToolSchema from "chat-list/tools/tool/get-tool-schema";
 import { getSkillInstruction, skillList } from 'chat-list/skills';
+import { MCPRegistry, adaptMCPTools } from 'chat-list/mcp';
 
 import Ajv from "ajv";
 
@@ -61,6 +62,10 @@ export interface ITool {
     parameters: { [x: string]: unknown };
     func: IToolFunction;
     tip?: string;
+    /** 'native' = local tool (default), 'mcp' = routed through MCPRegistry */
+    source?: 'native' | 'mcp';
+    /** ID of the MCP server that provides this tool (when source === 'mcp') */
+    mcpServerId?: string;
 }
 
 export interface IChatPlugin {
@@ -428,7 +433,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         };
     });
     buildTools = async (agentTools: IAgentToolItem[]) => {
-        const { tools } = this.context;
+        const { tools, mcpRegistry } = this.context;
         if (agentTools.length <= 0) {
             return {
                 toolMap: {},
@@ -442,16 +447,31 @@ export abstract class ChatPluginBase implements IChatPlugin {
             };
         }, {});
         const tarTools = tools.filter(p => enableToolMap[p.name]);
-        const toolMap = tarTools.reduce((acc, tool) => {
+
+        // Merge MCP tools from the registry (if connected)
+        let mcpTools: ITool[] = [];
+        console.log(mcpRegistry?.client?.isConnected)
+        if (mcpRegistry?.client?.isConnected) {
+            try {
+                const discovered = await mcpRegistry.discoverTools();
+                mcpTools = adaptMCPTools(discovered, mcpRegistry);
+            } catch (e) {
+                console.warn('[buildTools] MCP tool discovery failed:', e);
+            }
+        }
+        console.log(mcpTools)
+        const allTools = [...tarTools, ...mcpTools];
+
+        const toolMap = allTools.reduce((acc, tool) => {
             if (tool.name) {
                 acc[tool.name] = tool;
             }
             return acc;
         }, {} as Record<string, any>);
 
-        if (tarTools.length > 0) {
+        if (tarTools.length > 0 || mcpTools.length > 0) {
             const dynamicToolList = this.dynamicTools.map(name => {
-                const tool = tarTools.find(p => p.name == name);
+                const tool = allTools.find(p => p.name == name);
                 if (tool) {
                     return {
                         type: 'function',
@@ -483,7 +503,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
                 };
             });
-            const toolDescription = tarTools.map(t => `*${t.name}*: ${t.description}`).join('\n');
+            const toolDescription = allTools.map(t => `*${t.name}*: ${t.description}`).join('\n');
             const skillDescription = (await skillList()).map(t => `*${t.name}*: ${t.description}`).join('\n');
             return {
                 toolMap: {
@@ -496,7 +516,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             };
         }
 
-        const toolList: ToolFunction[] = tarTools.map(({ name, description, parameters }) => {
+        const toolList: ToolFunction[] = allTools.map(({ name, description, parameters }) => {
             return {
                 type: 'function',
                 function: {
@@ -557,12 +577,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
             // if dynamicTools.length > 3, remove old tools
             const newTools = toolNames.filter(p => !this.dynamicTools.includes(p));
             this.dynamicTools = this.dynamicTools.concat(newTools);
-            if (this.dynamicTools.length > 3) {
-                this.dynamicTools = this.dynamicTools.slice(this.dynamicTools.length - 3);
+            if (this.dynamicTools.length > 5) {
+                this.dynamicTools = this.dynamicTools.slice(this.dynamicTools.length - 5);
             }
             // clear buildTools cache
             // this.buildTools.cache.clear();
         }
+        console.log('this.dynamicTools',this.dynamicTools)
 
         const toolMsg = showMessage(msg);
         await sleep(100);
@@ -1629,5 +1650,9 @@ export type ChatState = {
     loadAgents?: () => Promise<void>;
     prompts?: IQuickPrompt[];
     loadPrompts?: () => Promise<void>;
+    /** MCP Registry — connects to the MCP Gateway and manages tool discovery */
+    mcpRegistry?: MCPRegistry;
+    /** Update the MCP Gateway URL and reconnect */
+    setMCPGatewayUrl?: (url: string) => void;
 };
 

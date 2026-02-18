@@ -43,6 +43,7 @@ import usePrompts from 'chat-list/hook/usePrompts';
 import imageStore from 'chat-list/utils/image';
 import { initDB, saveSession } from 'chat-list/service/history';
 import Thinking from 'chat-list/components/thinking-message';
+import { MCPRegistry } from 'chat-list/mcp';
 
 const memStore = {
   privateState: false
@@ -108,6 +109,18 @@ const ChatProvider = ({
   const [status, setStatus] = useState<IChatStatus>('done');
   const [placeholder, setPlaceholder] = useState('');
   const [preview, setPreview] = useState<IPreview>(null);
+
+  // MCP Integration
+  const [mcpGatewayUrl, setMCPGatewayUrl] = useState('ws://localhost:3002');
+  const mcpRegistryRef = useRef<MCPRegistry | null>(null);
+
+  // Initialize registry once (or when url changes)
+  if (!mcpRegistryRef.current || mcpRegistryRef.current.client['url'] !== mcpGatewayUrl) {
+    if (mcpRegistryRef.current) {
+      mcpRegistryRef.current.disconnect();
+    }
+    mcpRegistryRef.current = new MCPRegistry(mcpGatewayUrl);
+  }
 
   const handleAt = useCallback(
     (text: string, messages: any) => {
@@ -652,7 +665,9 @@ const ChatProvider = ({
     setPreview,
     loadAgents,
     prompts,
-    loadPrompts
+    loadPrompts,
+    mcpRegistry: mcpRegistryRef.current,
+    setMCPGatewayUrl
   };
 
   useEffect(() => {
@@ -730,6 +745,20 @@ const ChatProvider = ({
     saveChatHistory();
 
   }, [messages, plugin, model]);
+
+  // MCP Connection Effect
+  // useEffect(() => {
+  //   const registry = mcpRegistryRef.current;
+  //   if (registry) {
+  //     console.log('[ChatContext] Connecting to MCP Gateway:', mcpGatewayUrl);
+  //     registry.connect().catch(err => {
+  //       console.warn('[ChatContext] Failed to connect to MCP Gateway:', err);
+  //     });
+  //     return () => {
+  //       registry.disconnect();
+  //     };
+  //   }
+  // }, [mcpGatewayUrl]);
 
   // console.log('agent_tools', agentTools)
 

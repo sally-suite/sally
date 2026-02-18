@@ -39,11 +39,11 @@ export const getToolSchema: ITool = {
         }
         // check tool names
         const toolNames = tool_names as string[];
-        const toolNamesInList = tools.map(tool => tool.name);
-        const toolNamesNotInList = toolNames.filter(name => !toolNamesInList.includes(name));
-        if (toolNamesNotInList.length > 0) {
-            return `Tools ${toolNamesNotInList.join(", ")} are not in tool list, check tool name is correct or it is a skill?`;
-        }
+        // const toolNamesInList = tools.map(tool => tool.name);
+        // const toolNamesNotInList = toolNames.filter(name => !toolNamesInList.includes(name));
+        // if (toolNamesNotInList.length > 0) {
+        //     return `Tools ${toolNamesNotInList.join(", ")} are not in tool list, check tool name is correct or it is a skill?`;
+        // }
         return `Tools ${toolNames.join(", ")} are ready in tool list.`;
     }
 }

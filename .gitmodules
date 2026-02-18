@@ -13,3 +13,7 @@
 [submodule "sally-cdn"]
 	path = sally-cdn
 	url = git@github.com:hongyin163/sally-cdn.git
+	
+[submodule "mcp-server"]
+	path = mcp-server
+	url = git@github.com:hongyin163/mcp-server.git
