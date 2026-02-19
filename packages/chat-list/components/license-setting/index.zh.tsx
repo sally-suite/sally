@@ -158,7 +158,14 @@ export default function LicenseSetting({ className = '' }: { className?: string 
                     </Button>
                 </div>
                 <p className="px-1 text-sm">
-                    您可以在我们的网站上注册以获取 <b>许可证密钥</b> ，<a className='text-blue-700 underline' target='_blank' href='#' onClick={()=>openUrl('https://sallybot.cn')} rel='noreferrer'>立即注册(https://sallybot.cn) 🚀</a>.
+                    您可以在我们的网站上注册以获取 <b>许可证密钥</b> ，<a className='text-blue-700 underline' 
+                    target='_blank' 
+                    href='javascript:void(0)' 
+                    onClick={(e)=>{
+                        e.preventDefault();
+                        openUrl('https://sallybot.cn');
+                    }} 
+                    rel='noreferrer'>立即注册(https://sallybot.cn) 🚀</a>.
                 </p>
             </Modal>
         </>

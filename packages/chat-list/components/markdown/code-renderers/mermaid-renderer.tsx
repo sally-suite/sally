@@ -163,7 +163,7 @@ const MermaidDiagram: React.FC<CodeRendererProps> = ({ script, isGenerating, doc
     return (
         <div className="mt-4">
             <div ref={svgContainer} dangerouslySetInnerHTML={{ __html: mermaidSvg }} />
-            <MermaidToolbar svgContainer={svgContainer} docType={docType} />
+            <MermaidToolbar script={script} svgContainer={svgContainer} docType={docType} />
         </div>
     );
 };
