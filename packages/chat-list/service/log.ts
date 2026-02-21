@@ -28,7 +28,7 @@ export const logEvent = async (event: EventType, properties: EventProperty = { m
 export const init = () => {
     posthog.init('phc_wxFFiS7sNu1rV1PWewr5fe7eUp6OW3A3KpNJVvCOHB3', {
         api_host: 'https://us.i.posthog.com',
-        defaults: '2025-05-24',
+        defaults: '2026-01-30',
         person_profiles: 'identified_only',
         autocapture: false,
         loaded: async () => {
