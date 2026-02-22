@@ -3,8 +3,13 @@ import { IChatWithPromptOptions, IDocService } from 'chat-list/types/api/doc'
 import {
   insertText, insertTable, getSelectedText, registSelectEvent, runScript,
   insertImage, getDocumentContent, getSelectedImageInfo, deselect, insertParagraph, insertTitle,
-  removeLineBreaks, openDialog, insertFootnote, setTitleStyle, setParagraphStyle, setTableStyle, setImageStyle, insertFileFromBase64
+  removeLineBreaks, openDialog, insertFootnote, setTitleStyle, setParagraphStyle, setTableStyle, setImageStyle, insertFileFromBase64,
+
 } from '../add-on/doc'
+
+import {
+  readOoxml, ooxmlReplace, getDocumentMap
+} from '../add-on/ooxml'
 
 // import { setListStyleByLevel, setListStyle } from '../add-on/doc-style';
 
@@ -38,6 +43,9 @@ class DocServiceMock implements IDocService {
   // setListStyle = setListStyle;
   setImageStyle = setImageStyle;
   addEquationNumbering = addEquationNumbering;
-  batchAddEquationNumbering = batchAddEquationNumbering
+  batchAddEquationNumbering = batchAddEquationNumbering;
+  readOoxml = readOoxml;
+  ooxmlReplace = ooxmlReplace;
+  getDocumentMap = getDocumentMap;
 }
 export default new DocServiceMock();

@@ -134,6 +134,9 @@ export interface IDocService {
     }) => Promise<void>;
     addEquationNumbering?: (options: EquationNumberingOptions) => Promise<void>;
     batchAddEquationNumbering?: (options: EquationNumberingOptions) => Promise<void>;
+    readOoxml?: (options?: IOOXMLReadOptions) => Promise<IOOXMLReadResponse>;
+    ooxmlReplace?: (options: IOOXMLReplaceOptions) => Promise<IOOXMLReplaceResponse>;
+    getDocumentMap?: (options?: IDocMapOptions) => Promise<IDocMapResponse>;
 }
 
 
@@ -192,4 +195,103 @@ export interface Footnote {
     title: string;
     url: string;
     journal?: Journal;
+}
+
+export interface IOOXMLReadOptions {
+    view_range?: [number, number] | null;
+    include_line_numbers?: boolean;
+    return_metadata?: boolean;
+    around_keyword?: string | null;
+    context_lines?: number;
+}
+
+export interface IOOXMLMetadata {
+    total_lines: number;
+    total_chars: number;
+    viewed_range: [number, number];
+    is_partial: boolean;
+    estimated_tokens: number;
+    next_range_suggestion?: [number, number];
+    located_by_keyword?: string;
+}
+
+export interface IOOXMLReadResponse {
+    success: boolean;
+    content?: string;
+    metadata?: IOOXMLMetadata;
+    error?: string;
+}
+
+export interface IOOXMLReplaceOptions {
+    old_str: string;
+    new_str: string;
+    expected_count?: number | null;
+    view_range?: [number, number] | null;
+    include_line_numbers?: boolean;
+    return_metadata?: boolean;
+}
+
+export interface IOOXMLDiff {
+    old: string;
+    new: string;
+    old_full_length: number;
+    new_full_length: number;
+}
+
+export interface IOOXMLReplaceResponse {
+    success: boolean;
+    message?: string;
+    diff?: IOOXMLDiff;
+    old_length?: number;
+    new_length?: number;
+    chars_changed?: number;
+    error?: string;
+    suggestion?: string;
+    details?: string;
+    occurrences?: number;
+}
+
+export interface IDocMapOptions {
+    sample_interval?: number;
+    keywords?: string[];
+}
+
+export interface IKeywordLocation {
+    line_number: number;
+    context: string;
+    suggested_range: [number, number];
+}
+
+export interface IDocumentStructure {
+    headings: Array<{
+        level: number;
+        text: string;
+        line_number: number;
+        suggested_range: [number, number];
+    }>;
+    tables: Array<{
+        start_line: number;
+        preview: string;
+    }>;
+    sections: Array<{
+        line_number: number;
+    }>;
+}
+
+export interface IDocMapResponse {
+    success: boolean;
+    stats?: {
+        total_lines: number;
+        total_chars: number;
+        estimated_tokens: number;
+    };
+    samples?: Array<{
+        line_number: number;
+        preview: string;
+        xml_preview: string;
+    }>;
+    keyword_locations?: Record<string, IKeywordLocation[]>;
+    structure?: IDocumentStructure;
+    usage_hint?: string;
+    error?: string;
 }

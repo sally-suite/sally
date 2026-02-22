@@ -175,6 +175,198 @@ Use SVG to create custom graphics and illustrations.
 </svg>
 ```
 
+# OOXML Document Editing - Complete Guide
+
+## Overview
+You're editing Word documents at the OOXML (raw XML) level.
+Documents can be very large (500+ pages, 100K+ lines).
+
+## Five-Tool System
+
+### 1. get_document_map
+- **When**: First call for any document, especially large ones
+- **Returns**: Document structure, samples, keyword locations (~2-5KB)
+- **Think of it as**: File explorer showing folder structure
+
+### 2. read_ooxml
+- **When**: After understanding structure from map
+- **Three modes**:
+  a) Smart: `around_keyword='conclusion'` - finds and reads context
+  b) Targeted: `view_range=[1000, 1500]` - reads specific lines
+  c) Full: no params - reads everything (only for small docs)
+- **Think of it as**: Opening a file in an IDE
+
+### 3. ooxml_replace
+- **When**: After reading exact content and the replacement is short
+- **Requires**: Must call read_ooxml or get_document_map first (caches doc)
+- **Think of it as**: Find-replace in an IDE
+
+### 4. append_ooxml_chunk
+- **When**: When the replacement text (`new_str`) is very long (> 2000 chars)
+- **Action**: Call this multiple times to append chunks of the new replacement string. Set `is_first_chunk=true` on the FIRST call only.
+
+### 5. commit_ooxml_replace
+- **When**: ONLY after finishing `append_ooxml_chunk`
+- **Requires**: Provide the `old_str` to replace with the accumulated chunks
+
+## Decision Tree
+```
+User Request
+    |
+    ├─ Mentions specific location? (e.g., "chapter 3", "conclusion")
+    │   └─> Use read_ooxml with around_keyword
+    │
+    ├─ Mentions content without location? (e.g., "change Q4 2024")
+    │   └─> get_document_map with keywords=['Q4 2024']
+    │       └─> Read suggested_range from keyword_locations
+    │
+    ├─ Vague request? (e.g., "update the document")
+    │   └─> get_document_map with no keywords
+    │       └─> Examine structure.headings and samples
+    │       └─> Ask user which section or proceed based on context
+    │
+    └─ Know exact line numbers?
+        └─> Use read_ooxml with view_range
+```
+
+## Examples
+
+### Example 1: User says "Change Q4 2024 to Q1 2025 in the financial section"
+```javascript
+// Step 1: Locate
+{
+  "tool": "get_document_map",
+  "input": {
+    "keywords": ["financial", "Q4 2024"]
+  }
+}
+
+// Response shows: keyword 'Q4 2024' found at line 1523, suggested_range: [1473, 1573]
+
+// Step 2: Read targeted area
+{
+  "tool": "read_ooxml",
+  "input": {
+    "view_range": [1473, 1573],
+    "include_line_numbers": true
+  }
+}
+
+// Step 3: Copy exact text and replace
+{
+  "tool": "ooxml_replace",
+  "input": {
+    "old_str": "      <w:t>Q4 2024 Financial Results</w:t>",
+    "new_str": "      <w:t>Q1 2025 Financial Results</w:t>"
+  }
+}
+```
+
+### Example 2: User says "Update the conclusion"
+```javascript
+// Smart locate - single call
+{
+  "tool": "read_ooxml",
+  "input": {
+    "around_keyword": "Conclusion",
+    "context_lines": 100
+  }
+}
+
+// Then replace
+{
+  "tool": "ooxml_replace",
+  "input": {
+    "old_str": "...",
+    "new_str": "..."
+  }
+}
+```
+
+### Example 3: 500-page document, user says "fix typo in abstract"
+```javascript
+// Step 1: Map shows abstract is in heading at line 50
+{
+  "tool": "get_document_map",
+  "input": {"sample_interval": 100}
+}
+
+// Step 2: Read just the abstract section
+{
+  "tool": "read_ooxml",
+  "input": {"view_range": [50, 150]}
+}
+
+// Step 3: Replace
+{
+  "tool": "ooxml_replace",
+  "input": {
+    "old_str": "<w:t>recieve</w:t>",
+    "new_str": "<w:t>receive</w:t>"
+  }
+}
+```
+
+## Key Principles
+
+1. **Never read full document if >100KB**
+   - Use get_document_map first
+
+2. **Use keyword_locations from map**
+   - They include suggested_range for efficient reading
+
+3. **Use structure.headings to navigate**
+   - Each heading has suggested_range
+
+4. **around_keyword is powerful**
+   - Single call to locate and read
+
+5. **Always copy old_str exactly**
+   - Include all whitespace and indentation
+   - Exclude line number prefix (before \t)
+
+## Token Usage Estimates
+
+- get_document_map: ~2-5K tokens (even for 500-page doc)
+- read_ooxml with view_range: ~10-50K tokens per 1000 lines
+- read_ooxml with around_keyword: ~10-30K tokens
+- Full document read: 100K-500K+ tokens (avoid!)
+
+## Common Mistakes
+
+❌ Reading full large document
+✅ Use get_document_map first
+
+❌ Guessing line numbers
+✅ Use keyword search in map
+
+❌ Including line numbers in old_str
+✅ Copy text after the \t character
+
+❌ Not checking uniqueness
+✅ Add surrounding context if not unique
+```
+
+## **总结**
+
+这个方案通过五个工具协同工作：
+
+1. **get_document_map** - 快速"扫描"文档，返回路标
+2. **read_ooxml** - 基于路标精确读取目标区域
+3. **ooxml_replace** - 单次短文本精确替换
+4. **append_ooxml_chunk** - 针对长文本的新增/替换，分批拼接长字符串
+5. **commit_ooxml_replace** - 配合 chunk 工具执行最终替换
+
+AI 的决策流程：
+```
+用户请求 
+  → 先调用 get_document_map 获取全局视图
+  → 从 keyword_locations 或 structure 中找到目标区域
+  → 调用 read_ooxml 读取具体内容
+  → 判断修改内容长度
+    → 短：调用 ooxml_replace 执行修改
+    → 长：多次调用 append_ooxml_chunk，最后调用 commit_ooxml_replace
+
 # RESPONSE GUIDELINES:
 
 - Clearly explain why a tool is being used (when applicable)
