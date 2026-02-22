@@ -1817,12 +1817,15 @@ function escapeXmlSpecialChars(text?: string | null): string {
  * @param {string} markdown Markdown文本
  * @returns {string} Word OOXML字符串
  */
-export async function markdownToWordOOXML(markdown: string, style?: WordStyleConfig) {
+export async function markdownToWordOOXML(markdown: string, style: WordStyleConfig) {
     const ctx = new ConversionContext();
 
-    const config = style || getStyleConfig(i18n.resolvedLanguage || 'en-US');
+    const config = getStyleConfig(i18n.resolvedLanguage || 'en-US');
 
-    ctx.setStyle(config);
+    ctx.setStyle({
+        ...config,
+        ...(style || {}),
+    });
 
     // 首先转义特殊字符
     // const escapedMarkdown = escapeXmlSpecialChars(markdown);
