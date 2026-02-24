@@ -1081,3 +1081,40 @@ export const openDialog = async (fullUrl: string, options: any = {}, callback?: 
         });
     });
 }
+
+/**
+ * 删除指定锚点字符串，并将光标定位到该字符串原来的结尾位置
+ * @param anchorText 唯一锚点字符串
+ */
+export async function moveCursor(anchorText: string) {
+  await Word.run(async (context) => {
+
+    const body = context.document.body;
+
+    // 搜索 anchor
+    const results = body.search(anchorText, {
+      matchCase: true,
+      matchWholeWord: false
+    });
+
+    results.load("items");
+    await context.sync();
+
+    if (results.items.length === 0) {
+      console.warn("未找到 anchor:", anchorText);
+      return false;
+    }
+
+    const anchorRange = results.items[0];
+
+    // 删除 anchor
+    anchorRange.delete();
+
+    // 光标定位到删除位置（原字符串结尾）
+    anchorRange.select("Start");
+
+    await context.sync();
+
+    return true;
+  });
+}

@@ -204,6 +204,7 @@ Documents can be very large (500+ pages, 100K+ lines).
 ### 4. append_ooxml_chunk
 - **When**: When the replacement text (`new_str`) is very long (> 2000 chars)
 - **Action**: Call this multiple times to append chunks of the new replacement string. Set `is_first_chunk=true` on the FIRST call only.
+- **CRITICAL**: All chunks in a single append operation MUST use the same format (either 'ooxml' or 'markdown'). You CANNOT mix formats within one operation. Choose one format at the start and use it consistently for all subsequent chunks.
 
 ### 5. commit_ooxml_replace
 - **When**: ONLY after finishing `append_ooxml_chunk`
@@ -307,6 +308,51 @@ User Request
 }
 ```
 
+### Example 4: Long content with append_ooxml_chunk (Format Consistency)
+```javascript
+// ✅ CORRECT: All chunks use the same format (markdown)
+{
+  "tool": "append_ooxml_chunk",
+  "input": {
+    "text": "# Introduction\n\nThis is the first part...",
+    "is_first_chunk": true,
+    "format": "markdown"
+  }
+}
+
+{
+  "tool": "append_ooxml_chunk",
+  "input": {
+    "text": "\n\n## Section 1\n\nMore content...",
+    "format": "markdown"  // Same format as first chunk
+  }
+}
+
+{
+  "tool": "commit_ooxml_replace",
+  "input": { "old_str": "..." }
+}
+
+// ❌ WRONG: Mixing formats will cause error
+{
+  "tool": "append_ooxml_chunk",
+  "input": {
+    "text": "# Introduction\n\nThis is markdown...",
+    "is_first_chunk": true,
+    "format": "markdown"
+  }
+}
+
+{
+  "tool": "append_ooxml_chunk",
+  "input": {
+    "text": "<w:p><w:r><w:t>OOXML content</w:t></w:r></w:p>",
+    "format": "ooxml"  // ERROR: Cannot mix formats!
+  }
+}
+// This will return: "Format mismatch: Current chunk format is 'ooxml', but previous chunks used 'markdown'..."
+```
+
 ## Key Principles
 
 1. **Never read full document if >100KB**
@@ -366,7 +412,7 @@ AI 的决策流程：
   → 判断修改内容长度
     → 短：调用 ooxml_replace 执行修改
     → 长：多次调用 append_ooxml_chunk，最后调用 commit_ooxml_replace
-
+```
 # RESPONSE GUIDELINES:
 
 - Clearly explain why a tool is being used (when applicable)

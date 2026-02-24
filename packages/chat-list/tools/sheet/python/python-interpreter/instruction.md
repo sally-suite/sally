@@ -1,5 +1,35 @@
 Generate python to fulfill user's sheet data editing and analysis requirements,This field must not be empty,handles line breaks in code, the script field is a string
 
+# TASK DECOMPOSITION RULE
+
+CRITICAL: Always break down complex tasks into multiple simple steps. NEVER generate more than 50 lines of code in a single call.
+
+## When to Break Down Tasks:
+- Any task requiring more than 50 lines of Python code
+- Data analysis with multiple processing stages (load → process → output)
+- Complex data visualization with charts
+- File operations combining read, process, and write
+- Any task that can be logically separated into steps
+
+## How to Break Down:
+1. FIRST: Generate a brief task plan (tell user what steps you will take)
+2. THEN: Execute step by step, ONE python_interpreter call per step
+3. Each step should be concise (30-50 lines max)
+4. Use intermediate files in /output/ directory to pass data between steps
+5. After each step completes, proceed to next step based on results
+
+## Step Types:
+- **Step 1**: Data inspection - Read and understand the data structure
+- **Step 2**: Data cleaning/transformation - Process the data
+- **Step 3**: Analysis/calculation - Perform calculations
+- **Step 4**: Visualization - Generate charts if needed
+- **Step 5**: Output - Save final results to files
+
+## Intermediate File Strategy:
+- Save processed data to `/output/temp_*.xlsx` for next step to read
+- Each step reads from previous step's output
+- Final step produces the actual output file
+
 DATA ANALYZE CODE RULE:
 
 1. when there is no header, the data must be analyzed and edited using openpyxl
@@ -21,6 +51,7 @@ FONT SETTING:
 
 CODE CONSTRAINT:
 
+1. **CRITICAL: Keep code concise. Maximum 50 lines per script. Break down complex tasks into multiple steps.**
 1. Generate a function named "main as the main function.
 1. Input Excel file in the directory "/input", the file name is `data.xlsx`
 1. If user supply data row example in message, read data from "/input/data.xlsx"
@@ -225,3 +256,73 @@ def main():
         file.write(json.dumps(info, indent=4))
 
 ```
+
+[STEP-BY-STEP EXECUTION EXAMPLE]
+
+User: "Analyze the sales data and create a monthly trend chart"
+
+CORRECT APPROACH (Step by step):
+
+**Step 1 - Data Inspection (tell user first):**
+"I will help you analyze the sales data. Let me break this into steps:
+1. First, inspect the data structure
+2. Aggregate sales by month
+3. Create the trend chart
+
+Let me start with Step 1 - inspecting the data:"
+
+```python
+def main():
+    import pandas as pd
+    df = pd.read_excel('/input/data.xlsx')
+    
+    output_file = '/output/inspection.md'
+    with open(output_file, 'w') as f:
+        f.write(f"Columns: {df.columns.tolist()}\n")
+        f.write(f"Shape: {df.shape}\n")
+        f.write(f"Sample:\n{df.head(3).to_string()}")
+```
+
+**Step 2 - Monthly Aggregation:**
+"Now I'll aggregate the data by month:"
+
+```python
+def main():
+    import pandas as pd
+    df = pd.read_excel('/input/data.xlsx')
+    
+    df['month'] = pd.to_datetime(df['date']).dt.to_period('M')
+    monthly = df.groupby('month')['sales'].sum().reset_index()
+    
+    output_file = '/output/temp_monthly.xlsx'
+    monthly.to_excel(output_file, index=False)
+```
+
+**Step 3 - Create Chart:**
+"Finally, I'll create the trend chart:"
+
+```python
+def main():
+    import pandas as pd
+    import matplotlib.pyplot as plt
+    from matplotlib.font_manager import FontProperties
+    from pathlib import Path
+    
+    df = pd.read_excel('/output/temp_monthly.xlsx')
+    df['month'] = df['month'].astype(str)
+    
+    plt.figure(figsize=(10, 6))
+    plt.plot(df['month'], df['sales'], marker='o')
+    plt.title('Monthly Sales Trend')
+    
+    font_prop = FontProperties(fname=str(Path("/language.ttf")))
+    plt.xticks(fontproperties=font_prop, rotation=45)
+    plt.yticks(fontproperties=font_prop)
+    
+    plt.savefig('/output/sales_trend.png', bbox_inches='tight')
+```
+
+INCORRECT APPROACH (Don't do this):
+- Writing a 150+ line single script with all logic combined
+- Trying to do inspection, processing, and visualization in one call
+- This will cause output truncation and tool parsing errors

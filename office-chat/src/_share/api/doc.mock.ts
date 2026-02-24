@@ -4,7 +4,7 @@ import {
   insertText, insertTable, getSelectedText, registSelectEvent, runScript,
   insertImage, getDocumentContent, getSelectedImageInfo, deselect, insertParagraph, insertTitle,
   removeLineBreaks, openDialog, insertFootnote, setTitleStyle, setParagraphStyle, setTableStyle, setImageStyle, insertFileFromBase64,
-
+  moveCursor
 } from '../add-on/doc'
 
 import {
@@ -47,5 +47,6 @@ class DocServiceMock implements IDocService {
   readOoxml = readOoxml;
   ooxmlReplace = ooxmlReplace;
   getDocumentMap = getDocumentMap;
+  moveCursor = moveCursor;
 }
 export default new DocServiceMock();

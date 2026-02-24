@@ -137,6 +137,7 @@ export interface IDocService {
     readOoxml?: (options?: IOOXMLReadOptions) => Promise<IOOXMLReadResponse>;
     ooxmlReplace?: (options: IOOXMLReplaceOptions) => Promise<IOOXMLReplaceResponse>;
     getDocumentMap?: (options?: IDocMapOptions) => Promise<IDocMapResponse>;
+    moveCursor?:(anchorText: string) => Promise<void>;
 }
 
 
