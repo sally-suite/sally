@@ -138,17 +138,20 @@ export const insertText = async (text: string, options: {
         position: 'After'
     }): Promise<void> => {
     const { type = 'html', position = 'After', style } = options;
+    if (position === 'Replace') {
+        // 如果是替换，先删除选中文本,使用wpsjsapi删除选中文本
+        window.Application.ActiveDocument.Application.Selection.Delete();
+    }
     if (type === 'html') {
         window.Application.ActiveDocument.Application.Selection.Range.InsertXML(text);
     } else if (type == 'ooxml') {
         await insertOoxml(text);
     } else {
-        if (style) {
-            await insertMarkdown(text, style);
-        } else {
-            const curStyle = await getCurrentCursorStyle();
-            await insertMarkdown(text, curStyle);
-        }
+        const curStyle = await getCurrentCursorStyle();
+        await insertMarkdown(text, {
+            ...style,
+            ...curStyle,
+        });
     }
 };
 

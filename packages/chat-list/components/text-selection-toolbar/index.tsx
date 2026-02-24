@@ -95,7 +95,8 @@ const TextSelectionToolbar = () => {
         // }
         if (docType == 'doc' || docType == 'side') {
             await docApi.insertText(html, {
-                type: 'html',
+                type: 'markdown',
+                position:"Replace",
                 text: result,
             });
         } else if (docType == 'slide') {

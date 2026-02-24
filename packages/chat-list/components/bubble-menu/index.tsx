@@ -50,7 +50,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
         await docApi.insertText(result, {
           text: result,
           type: 'markdown',
-          position: 'After',
+          position: 'Replace',
           style: wordStyleConfig ? JSON.parse(wordStyleConfig) : null
         });
       } else if (platform == 'google' || platform == 'chrome') {
