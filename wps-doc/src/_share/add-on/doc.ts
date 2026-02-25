@@ -6,6 +6,8 @@ import { Footnote } from "chat-list/types/api/doc";
 import { getDocumentSelectedText, getDocumentAllText } from './ooxml-text'
 import { convertBase64ToOoxml } from 'chat-list/utils/word-to-ooxml'
 import { WordStyleConfig } from "chat-list/types/word-style";
+import { getStyleConfig } from "chat-list/config/word-style";
+import i18n from "chat-list/locales/i18n";
 declare const wps: any;
 // window.wps.WpsApplication = wps.WpsApplication;
 
@@ -14,13 +16,121 @@ const doc = {
 };
 
 /**
+ * 获取当前选择的文本的样式配置，或鼠标所在位置的默认样式配置
+ */
+export const getCurrentCursorStyle = async (): Promise<WordStyleConfig> => {
+    // 获取默认样式配置作为基础
+    const defaultConfig = getStyleConfig(i18n.resolvedLanguage as string);
+
+    try {
+        const selection = window.Application.ActiveDocument.Application.Selection;
+
+        let font = selection.Font;
+        let paragraphFormat = selection.ParagraphFormat;
+        let style = selection.Style;
+
+        const fontFamily = font.Name || defaultConfig.paragraph.fontFamily;
+        const fontSize = font.Size || defaultConfig.paragraph.fontSize;
+        const isBold = font.Bold === 1 || font.Bold === -1 || (font.Bold as any) === true;
+        const isItalic = font.Italic === 1 || font.Italic === -1 || (font.Italic as any) === true;
+        const isUnderline = font.Underline !== 0 && (font.Underline as any) !== 9999999 && font.Underline !== undefined;
+
+        let fontColor = defaultConfig.paragraph.color;
+        const colorVal = font.Color as any;
+        // 9999999 is wdUndefined
+        if (typeof colorVal === 'number' && colorVal !== -16777216 && colorVal !== 9999999 && colorVal !== 0xFF000000) {
+            const r = colorVal & 0xFF;
+            const g = (colorVal >> 8) & 0xFF;
+            const b = (colorVal >> 16) & 0xFF;
+            fontColor = `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+        }
+
+        let alignment: "start" | "center" | "end" | "both" = "start";
+        switch (paragraphFormat.Alignment) {
+            case 0: alignment = "start"; break; // wdAlignParagraphLeft
+            case 1: alignment = "center"; break; // wdAlignParagraphCenter
+            case 2: alignment = "end"; break; // wdAlignParagraphRight
+            case 3: alignment = "both"; break; // wdAlignParagraphJustify
+        }
+
+        const spaceBefore = paragraphFormat.SpaceBefore >= 0 && (paragraphFormat.SpaceBefore as any) !== 9999999 ? paragraphFormat.SpaceBefore : defaultConfig.paragraph.spaceBefore;
+        const spaceAfter = paragraphFormat.SpaceAfter >= 0 && (paragraphFormat.SpaceAfter as any) !== 9999999 ? paragraphFormat.SpaceAfter : defaultConfig.paragraph.spaceAfter;
+        const lineSpacing = paragraphFormat.LineSpacing && (paragraphFormat.LineSpacing as any) !== 9999999 ? (paragraphFormat.LineSpacing / 12) : defaultConfig.paragraph.lineSpacing;
+        const firstLineIndent = paragraphFormat.FirstLineIndent >= 0 && (paragraphFormat.FirstLineIndent as any) !== 9999999 ? paragraphFormat.FirstLineIndent : defaultConfig.paragraph.firstLineIndent;
+
+        const paragraphStyle: WordStyleConfig['paragraph'] = {
+            fontSize: fontSize,
+            fontFamily: fontFamily,
+            color: fontColor,
+            alignment: alignment,
+            spaceBefore: spaceBefore,
+            spaceAfter: spaceAfter,
+            lineSpacing: lineSpacing,
+            firstLineIndent: firstLineIndent,
+            bold: isBold,
+            italic: isItalic,
+            underline: isUnderline,
+        };
+
+        let headingLevel: number | null = null;
+        try {
+            const styleName = style.NameLocal || style.Name || '';
+            if (typeof styleName === 'string') {
+                if (styleName.includes('标题 1') || styleName.includes('Heading 1')) headingLevel = 1;
+                else if (styleName.includes('标题 2') || styleName.includes('Heading 2')) headingLevel = 2;
+                else if (styleName.includes('标题 3') || styleName.includes('Heading 3')) headingLevel = 3;
+                else if (styleName.includes('标题 4') || styleName.includes('Heading 4')) headingLevel = 4;
+                else if (styleName.includes('标题 5') || styleName.includes('Heading 5')) headingLevel = 5;
+                else if (styleName.includes('标题 6') || styleName.includes('Heading 6')) headingLevel = 6;
+            }
+        } catch (e) {
+            // ignore
+        }
+
+        const headings = { ...defaultConfig.headings };
+        if (headingLevel && headingLevel >= 1 && headingLevel <= 6) {
+            const headingKey = `h${headingLevel}` as keyof typeof headings;
+            headings[headingKey] = {
+                fontSize: String(fontSize),
+                fontFamily: fontFamily,
+                bold: isBold,
+                alignment: alignment,
+                spaceBefore: spaceBefore,
+                spaceAfter: spaceAfter,
+                lineSpacing: lineSpacing,
+            };
+        }
+
+        const pageConfig: WordStyleConfig['page'] = {
+            width: defaultConfig.page.width,
+            height: defaultConfig.page.height,
+            marginTop: defaultConfig.page.marginTop,
+            marginBottom: defaultConfig.page.marginBottom,
+            marginLeft: defaultConfig.page.marginLeft,
+            marginRight: defaultConfig.page.marginRight,
+        };
+
+        return {
+            headings,
+            paragraph: paragraphStyle,
+            numbering: defaultConfig.numbering,
+            table: defaultConfig.table,
+            page: pageConfig,
+        };
+    } catch (error) {
+        console.error('获取当前样式失败:', error);
+        return defaultConfig;
+    }
+}
+
+/**
  * 在WPS文档中插入文本
  * @param text 要插入的文本
  * @param options 插入选项
  * @returns Promise
  */
 export const insertText = async (text: string, options: {
-    type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown' | 'ooxml'
+    type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown' | 'ooxml' | 'base64' | 'svg'
     position?: string,
     style?: WordStyleConfig
 } = {
@@ -28,14 +138,20 @@ export const insertText = async (text: string, options: {
         position: 'After'
     }): Promise<void> => {
     const { type = 'html', position = 'After', style } = options;
+    if (position === 'Replace') {
+        // 如果是替换，先删除选中文本,使用wpsjsapi删除选中文本
+        window.Application.ActiveDocument.Application.Selection.Delete();
+    }
     if (type === 'html') {
         window.Application.ActiveDocument.Application.Selection.Range.InsertXML(text);
     } else if (type == 'ooxml') {
         await insertOoxml(text);
     } else {
-        // const html = await buildHtml(text, true);
-        // window.Application.ActiveDocument.Application.Selection.Range.InsertXML(html);
-        await insertMarkdown(text, style);
+        const curStyle = await getCurrentCursorStyle();
+        await insertMarkdown(text, {
+            ...style,
+            ...curStyle,
+        });
     }
 };
 

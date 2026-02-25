@@ -8,6 +8,8 @@ import { runCode } from "./code";
 import { convertBase64ToOoxml } from 'chat-list/utils/word-to-ooxml'
 import { getDocumentSelectedText, getDocumentAllText } from './ooxml-text'
 import { WordStyleConfig } from "chat-list/types/word-style";
+import { getStyleConfig } from "chat-list/config/word-style";
+import i18n from "chat-list/locales/i18n";
 
 const doc = {
     selectedText: ''
@@ -22,7 +24,15 @@ export const insertText = async (text: string, options: {
         type: 'text',
         position: Word.InsertLocation.after
     }): Promise<void> => {
-    const { type = 'html', position = Word.InsertLocation.after, style } = options;
+    const { type = 'html', position = Word.InsertLocation.after, style = {} } = options;
+    if (position == "Replace") {
+        // 如果是替换，先删除选中文本
+        await Word.run(async (context) => {
+            var range = context.document.getSelection();
+            range.delete();
+            await context.sync();
+        })
+    }
     if (type == 'html') {
         return new Promise((resolve, reject) => {
             Office.context.document.setSelectedDataAsync(
@@ -78,7 +88,17 @@ export const insertText = async (text: string, options: {
             await context.sync();
         })
     } else {
-        await insertMarkdown(text, style)
+        // if(style){
+        //     await insertMarkdown(text, style)
+        // }else{
+        //     const curStyle = await getCurrentCursorStyle();
+        //     await insertMarkdown(text, curStyle)
+        // }
+        const curStyle = await getCurrentCursorStyle();
+        await insertMarkdown(text, {
+            ...style,
+            ...curStyle,
+        });
     }
 
     // return await Word.run(async function (context) {
@@ -90,6 +110,183 @@ export const insertText = async (text: string, options: {
     //     instance.insertMarkdown(text);
     //     return context.sync();
     // });
+}
+/**
+ * 获取当前选择的文本的样式配置，或鼠标标所在位置的默认样式配置
+ */
+export const getCurrentCursorStyle = async (): Promise<WordStyleConfig> => {
+    // 获取默认样式配置作为基础
+    const defaultConfig = getStyleConfig(i18n.resolvedLanguage);
+
+    try {
+        return await Word.run(async (context) => {
+            const selection = context.document.getSelection();
+            selection.load(['isEmpty', 'font', 'paragraphs']);
+            await context.sync();
+
+            // 获取段落
+            const paragraphs = selection.paragraphs;
+            paragraphs.load(['items']);
+            await context.sync();
+
+            let paragraph: Word.Paragraph | null = null;
+            if (paragraphs.items.length > 0) {
+                paragraph = paragraphs.items[0];
+            }
+
+            // 如果有选中文本，获取选中文本的字体样式
+            let font: Word.Font | null = null;
+            if (!selection.isEmpty) {
+                font = selection.font;
+                font.load(['name', 'size', 'bold', 'italic', 'underline', 'color', 'highlightColor']);
+            }
+
+            // 获取段落格式
+            let paragraphFormat: {
+                alignment?: Word.Alignment;
+                spaceBefore?: number;
+                spaceAfter?: number;
+                lineSpacing?: number;
+                firstLineIndent?: number;
+                styleBuiltIn?: Word.BuiltInStyleName;
+            } = {};
+
+            if (paragraph) {
+                paragraph.load(['alignment', 'spaceBefore', 'spaceAfter', 'lineSpacing', 'firstLineIndent', 'styleBuiltIn', 'font']);
+                await context.sync();
+
+                paragraphFormat = {
+                    alignment: paragraph.alignment as Word.Alignment,
+                    spaceBefore: paragraph.spaceBefore,
+                    spaceAfter: paragraph.spaceAfter,
+                    lineSpacing: paragraph.lineSpacing,
+                    firstLineIndent: paragraph.firstLineIndent,
+                    styleBuiltIn: paragraph.styleBuiltIn as Word.BuiltInStyleName,
+                };
+
+                // 如果没有选中文本，使用段落的字体
+                if (!font) {
+                    font = paragraph.font;
+                    font.load(['name', 'size', 'bold', 'italic', 'underline', 'color', 'highlightColor']);
+                }
+            }
+
+            await context.sync();
+
+            // 获取字体属性
+            const fontFamily = font?.name || defaultConfig.paragraph.fontFamily;
+            const fontSize = font?.size || defaultConfig.paragraph.fontSize;
+            const isBold = font?.bold || false;
+            const isItalic = font?.italic || false;
+            const isUnderline = font?.underline !== Word.UnderlineType.none && font?.underline !== undefined;
+            const fontColor = font?.color || defaultConfig.paragraph.color;
+
+            // 获取段落对齐方式
+            const alignment = convertWordAlignment(paragraphFormat.alignment);
+
+            // 判断是否为标题段落
+            const headingLevel = getHeadingLevel(paragraphFormat.styleBuiltIn);
+
+            // 构建段落样式
+            const paragraphStyle: WordStyleConfig['paragraph'] = {
+                fontSize: fontSize,
+                fontFamily: fontFamily,
+                color: fontColor,
+                alignment: alignment,
+                spaceBefore: paragraphFormat.spaceBefore ?? defaultConfig.paragraph.spaceBefore,
+                spaceAfter: paragraphFormat.spaceAfter ?? defaultConfig.paragraph.spaceAfter,
+                lineSpacing: paragraphFormat.lineSpacing ? paragraphFormat.lineSpacing / 12 : defaultConfig.paragraph.lineSpacing,
+                firstLineIndent: paragraphFormat.firstLineIndent ?? defaultConfig.paragraph.firstLineIndent,
+                bold: isBold,
+                italic: isItalic,
+                underline: isUnderline,
+            };
+            console.log(paragraphStyle)
+
+            // 构建标题样式 - 基于当前段落是否为标题
+            const headings = { ...defaultConfig.headings };
+
+            if (headingLevel && headingLevel >= 1 && headingLevel <= 6) {
+                const headingKey = `h${headingLevel}` as keyof typeof headings;
+                headings[headingKey] = {
+                    fontSize: String(fontSize),
+                    fontFamily: fontFamily,
+                    bold: isBold,
+                    alignment: alignment,
+                    spaceBefore: paragraphFormat.spaceBefore ?? defaultConfig.headings[headingKey].spaceBefore,
+                    spaceAfter: paragraphFormat.spaceAfter ?? defaultConfig.headings[headingKey].spaceAfter,
+                    lineSpacing: paragraphFormat.lineSpacing ? paragraphFormat.lineSpacing / 12 : defaultConfig.headings[headingKey].lineSpacing,
+                };
+            }
+
+            // 构建页面配置 - 使用默认值，因为pageSetup在Body上不可用
+            const pageConfig: WordStyleConfig['page'] = {
+                width: defaultConfig.page.width,
+                height: defaultConfig.page.height,
+                marginTop: defaultConfig.page.marginTop,
+                marginBottom: defaultConfig.page.marginBottom,
+                marginLeft: defaultConfig.page.marginLeft,
+                marginRight: defaultConfig.page.marginRight,
+            };
+
+            // 返回完整的样式配置
+            return {
+                headings,
+                paragraph: paragraphStyle,
+                numbering: defaultConfig.numbering,
+                table: defaultConfig.table,
+                page: pageConfig,
+            };
+        });
+    } catch (error) {
+        console.error('获取当前样式失败:', error);
+        // 出错时返回默认配置
+        return defaultConfig;
+    }
+}
+
+/**
+ * 将Word对齐方式转换为样式配置中的对齐方式
+ */
+function convertWordAlignment(alignment: Word.Alignment | undefined): "start" | "center" | "end" | "both" {
+    switch (alignment) {
+        case Word.Alignment.left:
+            return "start";
+        case Word.Alignment.centered:
+            return "center";
+        case Word.Alignment.right:
+            return "end";
+        case Word.Alignment.justified:
+            return "both";
+        default:
+            return "start";
+    }
+}
+
+/**
+ * 根据内置样式名称获取标题级别
+ */
+function getHeadingLevel(styleBuiltIn: Word.BuiltInStyleName | undefined): number | null {
+    if (!styleBuiltIn) return null;
+
+    switch (styleBuiltIn) {
+        case Word.BuiltInStyleName.title:
+            return 0;
+        case Word.BuiltInStyleName.heading1:
+            return 1;
+        case Word.BuiltInStyleName.heading2:
+            return 2;
+        case Word.BuiltInStyleName.heading3:
+            return 3;
+        case Word.BuiltInStyleName.heading4:
+            return 4;
+        case Word.BuiltInStyleName.heading5:
+            return 5;
+        case Word.BuiltInStyleName.heading6:
+            return 6;
+        default:
+            return null;
+    }
 }
 
 export const insertFileFromBase64 = async (base64String: string, position?: 'End' | 'After' | 'Replace'): Promise<void> => {

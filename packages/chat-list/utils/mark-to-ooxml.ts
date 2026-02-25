@@ -904,7 +904,7 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
     async function processParagraph(node: HTMLElement, equations: any[], inline: boolean, level: number, style: WordStyleConfig): Promise<string> {
 
         // 构建段落属性
-        // const paragraphProps = buildParagraphProperties(style.paragraph);
+        const paragraphProps = buildParagraphProperties(style.paragraph);
         // 获取属性
         const isMath = node.getAttribute('math');
         if (isMath) {
@@ -913,10 +913,14 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
                 if (inline) {
                     return `<w:br/><w:r> ${equations[index].ooxml} </w:r><w:br/>`;
                 }
+                // return `<w:p>
+                //            <w:pPr>
+                //             <w:pStyle w:val="Normal"/>
+                //            </w:pPr>
+                //           <w:r>${equations[index].ooxml}</w:r>
+                //       </w:p>`;
                 return `<w:p>
-                           <w:pPr>
-                            <w:pStyle w:val="Normal"/>
-                           </w:pPr>
+                           ${paragraphProps}
                           <w:r>${equations[index].ooxml}</w:r>
                       </w:p>`;
             }
@@ -928,11 +932,13 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
             return content;
         }
 
+            //          <w:pPr>
+            //     <w:pStyle w:val="Normal"/>
+            // </w:pPr>
+
         return `
         <w:p>
-             <w:pPr>
-                <w:pStyle w:val="Normal"/>
-            </w:pPr>
+            ${paragraphProps}
             ${content}
         </w:p>
         `;
@@ -1529,14 +1535,14 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
         })
 
         // Normal 段落样式
-        const pPr = buildParagraphProperties(config.paragraph);
-        styles.push(`
-            <w:style w:type="paragraph" w:styleId="Normal">
-                <w:name w:val="Normal"/>
-                <w:qFormat/>
-                ${pPr}
-            </w:style>
-        `)
+        // const pPr = buildParagraphProperties(config.paragraph);
+        // styles.push(`
+        //     <w:style w:type="paragraph" w:styleId="Normal">
+        //         <w:name w:val="Normal"/>
+        //         <w:qFormat/>
+        //         ${pPr}
+        //     </w:style>
+        // `)
 
         const stylesXml = styles.join('');
 
@@ -1817,12 +1823,15 @@ function escapeXmlSpecialChars(text?: string | null): string {
  * @param {string} markdown Markdown文本
  * @returns {string} Word OOXML字符串
  */
-export async function markdownToWordOOXML(markdown: string, style?: WordStyleConfig) {
+export async function markdownToWordOOXML(markdown: string, style: WordStyleConfig) {
     const ctx = new ConversionContext();
 
-    const config = style || getStyleConfig(i18n.resolvedLanguage || 'en-US');
+    const config = getStyleConfig(i18n.resolvedLanguage || 'en-US');
 
-    ctx.setStyle(config);
+    ctx.setStyle({
+        ...config,
+        ...(style || {}),
+    });
 
     // 首先转义特殊字符
     // const escapedMarkdown = escapeXmlSpecialChars(markdown);

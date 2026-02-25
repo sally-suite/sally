@@ -1,4 +1,3 @@
-
 import { Footnote } from 'chat-list/types/api/doc';
 import { WordStyleConfig } from 'chat-list/types/word-style';
 import { markdownToWordOOXML } from 'chat-list/utils/mark-to-ooxml';
