@@ -465,6 +465,10 @@ export const getDocumentContent = async () => {
     return await getDocumentAllText();
 }
 
+export const updateDocumentContent = async (content: string) => {
+    return "";
+}
+
 export const registSelectEvent = (callback: (text: string) => void) => {
     const handler = async () => {
         // 获取当前选定的图片
@@ -1284,34 +1288,50 @@ export const openDialog = async (fullUrl: string, options: any = {}, callback?: 
  * @param anchorText 唯一锚点字符串
  */
 export async function moveCursor(anchorText: string) {
-  await Word.run(async (context) => {
+    await Word.run(async (context) => {
 
-    const body = context.document.body;
+        const body = context.document.body;
 
-    // 搜索 anchor
-    const results = body.search(anchorText, {
-      matchCase: true,
-      matchWholeWord: false
+        // 搜索 anchor
+        const results = body.search(anchorText, {
+            matchCase: true,
+            matchWholeWord: false
+        });
+
+        results.load("items");
+        await context.sync();
+
+        if (results.items.length === 0) {
+            console.warn("未找到 anchor:", anchorText);
+            return false;
+        }
+
+        const anchorRange = results.items[0];
+
+        // 删除 anchor
+        anchorRange.delete();
+
+        // 光标定位到删除位置（原字符串结尾）
+        anchorRange.select("Start");
+
+        await context.sync();
+
+        return true;
     });
-
-    results.load("items");
-    await context.sync();
-
-    if (results.items.length === 0) {
-      console.warn("未找到 anchor:", anchorText);
-      return false;
-    }
-
-    const anchorRange = results.items[0];
-
-    // 删除 anchor
-    anchorRange.delete();
-
-    // 光标定位到删除位置（原字符串结尾）
-    anchorRange.select("Start");
-
-    await context.sync();
-
-    return true;
-  });
 }
+
+export const getOoxml = async () => {
+    return Word.run(async (context) => {
+        const ooxml = await context.document.body.getOoxml();
+        await context.sync();
+        return ooxml.value;
+    });
+}
+
+export const updateOoxml = async (ooxml: string) => {
+    return Word.run(async (context) => {
+        await context.document.body.insertOoxml(ooxml, Word.InsertLocation.replace);
+        await context.sync();
+    });
+}
+

@@ -1,8 +1,8 @@
 import { ITool, ChatState } from 'chat-list/types/plugin';
-import docApi from '@api/doc';
+import {readOoxml} from 'chat-list/utils/ooxml-map';
 
 export const main: ITool['func'] = async ({ context, ...options }: any): Promise<any> => {
-    return await docApi.readOoxml(options);
+    return await readOoxml(options);
 };
 
 export default {

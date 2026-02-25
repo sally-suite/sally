@@ -25,7 +25,7 @@ export const main: ITool['func'] = async ({ text, replace, context }: { text: st
 
 export default {
     "name": "insert_text",
-    "description": "Write text to document at cursor position in markdown format.",
+    "description": "Write text to document at cursor position in markdown format. IMPORTANT: For content longer than 2000 characters, use append_text_chunk + commit_text_insert instead to avoid JSON truncation errors.",
     "parameters": {
         "type": "object",
         "properties": {

@@ -4,12 +4,8 @@ import {
   insertText, insertTable, getSelectedText, registSelectEvent, runScript,
   insertImage, getDocumentContent, getSelectedImageInfo, deselect, insertParagraph, insertTitle,
   removeLineBreaks, openDialog, insertFootnote, setTitleStyle, setParagraphStyle, setTableStyle, setImageStyle, insertFileFromBase64,
-  moveCursor
+  moveCursor, getOoxml, updateOoxml, updateDocumentContent
 } from '../add-on/doc'
-
-import {
-  readOoxml, ooxmlReplace, getDocumentMap
-} from '../add-on/ooxml'
 
 // import { setListStyleByLevel, setListStyle } from '../add-on/doc-style';
 
@@ -44,9 +40,12 @@ class DocServiceMock implements IDocService {
   setImageStyle = setImageStyle;
   addEquationNumbering = addEquationNumbering;
   batchAddEquationNumbering = batchAddEquationNumbering;
-  readOoxml = readOoxml;
-  ooxmlReplace = ooxmlReplace;
-  getDocumentMap = getDocumentMap;
+
+  getOoxml = getOoxml;
+  updateOoxml = updateOoxml;
+  getDocumentContent = getDocumentContent;
+  updateDocumentContent = updateDocumentContent;
+
   moveCursor = moveCursor;
 }
 export default new DocServiceMock();

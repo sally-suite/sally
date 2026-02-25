@@ -1,13 +1,14 @@
 import { ITool, ChatState } from 'chat-list/types/plugin';
-import docApi from '@api/doc';
+import { getMarkdownMap } from 'chat-list/utils/md-map';
 
 export const main: ITool['func'] = async ({ context, ...options }: any): Promise<any> => {
-    return await docApi.getDocumentMap(options);
+    return await getMarkdownMap(options);
 };
 
 export default {
     "name": "get_document_map",
-    "description": "Get a high-level overview of the document structure WITHOUT reading the full content. Returns: total lines, sampled content previews, keyword locations, headings, tables. Use this FIRST for large documents to understand what's where, then use read_ooxml with targeted ranges. Very efficient: returns <5KB even for 500-page documents.",
+    "displayName":"Analyze Document",
+    "description": "Get a high-level overview of the document structure WITHOUT reading the full content. Returns: total lines, sampled content previews, keyword locations, headings, code blocks, lists, and tables. Use this FIRST for large documents to understand what's where, then use read_document with targeted ranges. Very efficient: returns <5KB even for 500-page documents.",
     "parameters": {
         "type": "object",
         "properties": {

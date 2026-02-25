@@ -1293,7 +1293,7 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
         const levels: string[] = []
         const styles: string[] = []
         let levelIndex = 0
-        console.log(config)
+
         for (const key of Object.keys(config)) {
             const style = config[key as keyof NumberingConfig]
             if (!style.enabled) {

@@ -100,7 +100,6 @@ export interface IDocService {
     generateDocumentReferences: (options?: any) => Promise<any>;
     insertImage: (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string, position?: string) => Promise<void>;
     getSelectedText: () => Promise<string>;
-    getDocumentContent: () => Promise<string>;
     registSelectEvent?: (callback: (text: string, type?: string) => void) => () => void;
     showSidePanel: (name: string, type: string) => Promise<void>;
     getSelectedImageInfo: () => Promise<{ title: string, description: string, src: string }>;
@@ -134,10 +133,14 @@ export interface IDocService {
     }) => Promise<void>;
     addEquationNumbering?: (options: EquationNumberingOptions) => Promise<void>;
     batchAddEquationNumbering?: (options: EquationNumberingOptions) => Promise<void>;
-    readOoxml?: (options?: IOOXMLReadOptions) => Promise<IOOXMLReadResponse>;
-    ooxmlReplace?: (options: IOOXMLReplaceOptions) => Promise<IOOXMLReplaceResponse>;
-    getDocumentMap?: (options?: IDocMapOptions) => Promise<IDocMapResponse>;
-    moveCursor?:(anchorText: string) => Promise<void>;
+
+    getOoxml?: () => Promise<string>;
+    updateOoxml?: (ooxml: string) => Promise<void>;
+
+    getDocumentContent: () => Promise<string>;
+    updateDocumentContent?: (content: string) => Promise<void>;
+    
+    moveCursor?: (anchorText: string) => Promise<void>;
 }
 
 

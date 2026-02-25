@@ -9,6 +9,7 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
 import docApi from '@api/doc';
+import { getOoxmlMap } from 'chat-list/utils/ooxml-map'
 // import mark from './mark.txt';
 // import { extractToolJsonDataFromMd } from 'chat-list/utils';
 // import introduction from './prompt/introduction.md'
@@ -45,18 +46,18 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
 
   quickReplies = () => {
     return [
-      {
-        code: 'readOoxml',
-        name: 'readOoxml'
-      },
-      {
-        code: 'ooxmlReplace',
-        name: 'ooxmlReplace'
-      },
-      {
-        code: 'getDocumentMap',
-        name: 'getDocumentMap'
-      }
+      // {
+      //   code: 'readOoxml',
+      //   name: 'readOoxml'
+      // },
+      // {
+      //   code: 'ooxmlReplace',
+      //   name: 'ooxmlReplace'
+      // },
+      // {
+      //   code: 'getDocumentMap',
+      //   name: 'getDocumentMap'
+      // }
     ];
   };
   onQuickReply = async (item: QuickReplyItem) => {
@@ -94,8 +95,8 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
         }
       )
     } else if (item.code == 'getDocumentMap') {
-      docApi.getDocumentMap({
-        keywords: ["你好"]
+      getOoxmlMap({
+        keywords: ["前无古人的海上力量"]
       })
     }
 
@@ -105,7 +106,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'get_page_content', 'read_document', 'insert_text', 'open_drawio', 'read_ooxml', 'ooxml_replace', 'get_document_map', 'code_interpreter', 'append_ooxml_chunk', 'commit_ooxml_replace'];
+  tools: any[] = ['search', 'get_page_content', 'open_drawio', 'insert_text', 'get_document_map', 'read_document', 'append_text_chunk', 'commit_text_insert', 'code_interpreter'];
   agents: any[] = ['vision', 'uml', 'formula'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();
